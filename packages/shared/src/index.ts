@@ -13,6 +13,7 @@ export * from './analytics-contracts';
 export * from './ai-contracts';
 export * from './storefront-page';
 export * from './ficha-limpia';
+export * from './secciones-repetidas';
 export * from './encuadre';
 export * from './event-seat-map';
 export * from './sale-settings';

@@ -6,6 +6,11 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 24-12-2026 17:46–18:10 UTC (claude-code, PC de Adam): reglas generales del generador de páginas y de la plantilla, en main sin desplegar
+
+- Generador y plantilla: textos completos, sin relleno ni reglas sin fuente, portada enmarcada si la foto no alcanza, sin repetir entre rutas.
+- Falta medirlo con la IA real (espera el sí de Adam para el token), capataz y láminas. **No desplegar antes.** Detalle en la bitácora.
+
 ## 24-12-2026 16:55–17:50 UTC (claude-code, PC de Adam): escáner sin señal en producción (API y panel 0d5067a)
 
 - API `16c9133185d1` y panel `028fdd71cbcf` (0d5067a) en vivo; regreso 45b98cd (no `rollback-20261224`). Sin respaldos nuevos, por Adam.

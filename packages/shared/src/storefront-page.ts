@@ -16,7 +16,8 @@
  * Precios, fechas, sede y boletos NUNCA salen de la ficha: los pone la base.
  */
 
-import { etiquetarBeneficio, limpiarInfo, momentoCorto, sinColgar, sinDato, sinRelleno } from './ficha-limpia';
+import { etiquetarBeneficio, limpiarInfo, momentoCorto, sinColgar, sinDato, sinFuente, sinRelleno } from './ficha-limpia';
+import { mismaPregunta } from './secciones-repetidas';
 
 export const STOREFRONT_PAGE_VERSION = 1 as const;
 
@@ -605,6 +606,8 @@ export type ValidatePageContext = {
   assets: string[];
   /** Con `offers`, un beneficio que nombra a un boleto queda etiquetado para salir solo en ese. */
   facts: Pick<StorefrontEventFacts, 'startsAt' | 'endsAt'> & Partial<Pick<StorefrontEventFacts, 'offers'>>;
+  /** Todo lo que se le dio a la IA (base, indicaciones, páginas, notas). Sin esto no se revisa de dónde sale cada regla. */
+  fuente?: string;
 };
 
 export type ValidatePageResult = {
@@ -692,7 +695,6 @@ function clean(value: unknown): string {
   return value.replace(EMOJI, '').replace(/\s+/g, ' ').trim();
 }
 
-/** Corta en el último fin de frase que quepa; si no hay, en la última palabra entera. Nunca deja «…». */
 /** Corta en palabra completa y sin separadores colgando («… Boletos oficiales ·» → «… Boletos oficiales»). */
 export function fitChars(text: string, max: number): string {
   let out = text.length > max ? text.slice(0, max).replace(/\s+\S*$/, '') : text;
@@ -700,13 +702,41 @@ export function fitChars(text: string, max: number): string {
   return out;
 }
 
+/**
+ * Baja un texto a `max` palabras sin dejar una frase abierta: cierra en la última frase completa que quepa o, si no hay,
+ * en la última coma que deje una idea entera. Si no hay dónde cerrar, regresa el texto COMPLETO: el validador le pide a
+ * la IA que lo reescriba. Antes cortaba por número de palabras («Acceso con código QR, que entra una sola»).
+ */
 export function fitWords(text: string, max: number): string {
   const w = words(text);
   if (w.length <= max) return text;
   const head = w.slice(0, max).join(' ');
-  const lastStop = Math.max(head.lastIndexOf('. '), head.lastIndexOf('! '), head.lastIndexOf('? '));
-  if (lastStop >= head.length * 0.4) return head.slice(0, lastStop + 1);
-  return sinColgar(sinColgar(head.replace(/[,;:\-–—]+$/, '')).replace(/\s+antes$/i, ''));
+  const frase = finDeFrase(head);
+  if (frase) return frase;
+  for (const m of [...`${head} `.matchAll(/[,;:](?=\s)|\s[-–—](?=\s)/g)].reverse()) {
+    if (m.index < head.length * 0.35) break;
+    const parte = head.slice(0, m.index).trim();
+    if (cierra(parte)) return parte;
+  }
+  return text;
+}
+
+/** Las frases completas que caben al inicio; '' si ninguna. */
+function finDeFrase(head: string): string {
+  const fin = [...`${head} `.matchAll(/[.!?](?=\s)/g)].at(-1)?.index ?? -1;
+  return fin >= head.length * 0.4 ? head.slice(0, fin + 1) : '';
+}
+
+/** ¿Se entiende sola? Sin preposición al final, sin paréntesis o comillas abiertas y sin quedarse en la condición. */
+function cierra(parte: string): boolean {
+  const cuenta = (c: string) => parte.split(c).length;
+  return (
+    words(parte).length >= 2 &&
+    sinColgar(parte) === parte &&
+    cuenta('(') === cuenta(')') &&
+    cuenta('«') === cuenta('»') &&
+    !/^(?:si|cuando|aunque|para|al|desde|como|mientras|donde|después|despues|antes)\s/i.test(parte)
+  );
 }
 
 /** Minúsculas de oración para botones y menú (regla de botones en sentence case). */
@@ -861,12 +891,17 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
   const L = PAGE_LIMITS;
   const offerNames = (ctx.facts.offers ?? []).map((o) => o.name);
 
-  const text = (path: string, value: unknown, max: number, opts: { cta?: boolean } = {}): string => {
+  const text = (path: string, value: unknown, max: number, opts: { cta?: boolean; libre?: boolean } = {}): string => {
     let out = clean(value);
     if (opts.cta) out = sentenceCase(out.replace(/[.!¡]+$/g, ''));
     if (wordCount(out) > max) {
+      const entero = out;
       out = fitWords(out, max);
-      fixed.push(`${path}: recortado a ${max} palabras`);
+      fixed.push(out === entero ? `${path}: pasa de ${max} palabras` : `${path}: recortado a ${max} palabras`);
+      // Cerrar en una frase es seguro; en una coma (o sin dónde cerrar) quien lo escribe bien es la IA.
+      if (!/[.!?]$/.test(out) && !path.endsWith('.alt') && !opts.libre) {
+        issues.push({ path, rule: 'texto-largo', message: `Pasa de ${max} palabras: «${entero}». Reescríbelo como frase completa de ${max} palabras o menos.` });
+      }
     }
     if (MONEY.test(out)) {
       issues.push({ path, rule: 'precio-inventado', message: 'Lleva un precio: los precios solo salen de la base.' });
@@ -930,6 +965,9 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
   if (wordCount(`${titleLight} ${titleBold}`) > L.heroTitleWords) {
     titleLight = fitWords(titleLight, Math.max(1, L.heroTitleWords - wordCount(titleBold)));
     fixed.push('hero: título recortado');
+    if (wordCount(`${titleLight} ${titleBold}`) > L.heroTitleWords) {
+      issues.push({ path: 'hero.titleLight', rule: 'texto-largo', message: `El título completo pasa de ${L.heroTitleWords} palabras: acórtalo.` });
+    }
   }
   if (!titleBold && titleLight) {
     titleBold = titleLight;
@@ -1395,8 +1433,8 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
         q: text(`info.faq[${j}].q`, x?.q, L.faqQuestionWords),
         a: text(`info.faq[${j}].a`, x?.a, L.faqAnswerWords),
       }))
-      // La misma pregunta no sale en la portada y en «Preguntas».
-      .filter((x) => x.q && x.a && !homeFaq.has(x.q.toLocaleLowerCase('es-MX')))
+      // La misma pregunta no sale en la portada y en «Preguntas», aunque la diga con otras palabras.
+      .filter((x, j, lista) => x.q && x.a && ![...homeFaq, ...lista.slice(0, j).map((y) => y.q)].some((q) => mismaPregunta(q, x.q)))
       .slice(0, L.infoFaqMax),
     stats: arr(infoRaw.stats)
       .map((x) => ({ value: fitChars(clean(x?.value), 10), label: fitWords(clean(x?.label), 4) }))
@@ -1412,7 +1450,23 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
       .slice(0, 6),
   };
   // Relleno sin dato («aún se confirma», «consulta antes de tu visita»): se quita y se dice, no se publica.
-  const info = limpiarInfo(crudo);
+  const limpia = limpiarInfo(crudo);
+  // Reglas, servicios y consejos que nadie dio («lleva ropa abrigadora»): no se publican, se le preguntan al cliente.
+  const porConfirmar: string[] = [];
+  const consta = (texto: string) => {
+    if (ctx.fuente === undefined || !sinFuente(texto, ctx.fuente)) return true;
+    porConfirmar.push(`Confirmar con el cliente: ${texto}`);
+    return false;
+  };
+  const info: PageInfo = {
+    ...limpia,
+    transport: limpia.transport.filter((t) => consta(`${t.title}: ${t.detail}`)),
+    rules: limpia.rules.filter(consta),
+    faq: limpia.faq.filter((f) => consta(`${f.q} ${f.a}`)),
+    services: limpia.services.filter((s) => consta(`${s.title}: ${s.detail}`)),
+  };
+  for (const s of ordered) if (s.type === 'arrive') s.faq = s.faq.filter((f) => consta(`${f.q} ${f.a}`));
+  if (porConfirmar.length) fixed.push(`${porConfirmar.length} dato(s) sin fuente, pasaron a pendientes`);
   const quitadas = crudo.faq.length - info.faq.length;
   if (quitadas) fixed.push(`info.faq: ${quitadas} pregunta(s) sin respuesta cierta, se quitaron`);
   if (JSON.stringify({ ...crudo, faq: [] }) !== JSON.stringify({ ...info, faq: [] })) fixed.push('info: frases sin dato, se quitaron');
@@ -1449,7 +1503,7 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
       .map((u) => clean(u))
       .filter((u) => /^https?:\/\//i.test(u))
       .slice(0, 12),
-    pending: (Array.isArray(src.pending) ? src.pending : [])
+    pending: [...(Array.isArray(src.pending) ? src.pending : []), ...porConfirmar]
       .map((x) => clean(x))
       .filter(Boolean)
       .slice(0, 12),

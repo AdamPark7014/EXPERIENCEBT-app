@@ -25,6 +25,8 @@ export function momentoCorto(texto: string): string {
   return sinColgar(t.length > MOMENTO_MAX ? t.slice(0, MOMENTO_MAX + 1).replace(/\s+\S*$/, '') : t);
 }
 
+const MANDA = '(?<!\\p{L})(?:consulta|revisa|verifica|checa|confirma|pregunta|busca)(?!\\p{L})';
+
 const SIN_DATO = [
   // «La duración aún se confirma», «Todavía no está confirmada», «Aún no confirmamos el tipo de asiento».
   /(?:^|[^\p{L}])(?:a[úu]n|todav[íi]a)(?!\p{L})[^.]{0,30}?(?<!\p{L})confirm(?:a|an|amos|ad[oa]s?)(?!\p{L})/iu,
@@ -33,7 +35,35 @@ const SIN_DATO = [
   /(?<!\p{L})(?:consulta|confirma|verifica|pregunta)(?:l[aeo]s?)?(?!\p{L})(?![^.]*(?<!\p{L})mapa)[^.]{0,60}?(?<!\p{L})antes de (?:tu visita|ir|asistir|comprar|llegar)(?!\p{L})/iu,
   /(?<!\p{L})l[ao]s? publicaremos(?!\p{L})/iu,
   /(?<!\p{L})consulta (?:esta|la) p[áa]gina(?!\p{L})/iu,
+  // Mandar a la persona a averiguar: «Consulta en tu app de transporte…», «Revisa si hay estacionamiento», «Revisa los objetos…».
+  new RegExp(`${MANDA}[^.]{0,40}?(?<!\\p{L})(?:apps?|aplicaci[óo]n(?:es)?|redes(?: sociales)?)(?!\\p{L})`, 'iu'),
+  new RegExp(`${MANDA}[^.]{0,40}?(?<!\\p{L})si (?:hay|existen?|cuentan? con|tienen?|se (?:permite|puede)|est[áa]n?)(?!\\p{L})`, 'iu'),
+  new RegExp(`${MANDA}[^.]{0,30}?(?<!\\p{L})(?:objetos|art[íi]culos|reglas|reglamento|pol[íi]ticas|restricciones|requisitos)(?!\\p{L})`, 'iu'),
 ];
+
+/** Temas de los que la página solo habla si alguien los dio: el cliente, la base, una página leída o la investigación. */
+const TEMAS_CON_FUENTE: readonly RegExp[] = [
+  /abrig|(?<!\p{L})ropa(?!\p{L})|calzado|zapato|impermeable|paraguas|bloqueador|sombrero|gorra/iu,
+  /mascota|(?<!\p{L})perros?(?!\p{L})/iu,
+  /estacionamiento|valet/iu,
+  /aliment|bebida|(?<!\p{L})comida|dulcer[íi]a|(?<!\p{L})snacks?(?!\p{L})|food truck|antojito/iu,
+  /reingres|volver a entrar|salir y (?:volver|entrar)/iu,
+  /objetos|mochila|vidrio|(?<!\p{L})armas?(?!\p{L})|c[áa]maras?(?!\p{L})|(?<!\p{L})flash|grabar|fotograf[íi]a/iu,
+  /accesib|rampa|silla de ruedas|discapacidad/iu,
+  /(?<!\p{L})ba[ñn]os(?!\p{L})|sanitario/iu,
+  /guardarropa|paqueter[íi]a/iu,
+  /identificaci[óo]n|(?<!\p{L})INE(?!\p{L})|credencial/u,
+  /(?<!\p{L})(?:metro|metrob[úu]s|tren|l[íi]nea \d+)(?!\p{L})/iu,
+  /lluvia|clima|aire libre|techad|bajo techo/iu,
+  /numerad/iu,
+  /(?<!\p{L})dura(?:ci[óo]n)?(?!\p{L})|intermedio/iu,
+  /acompa[ñn]ad[oa]s?|menores de/iu,
+];
+
+/** ¿El texto afirma algo de un tema que no aparece en ninguna parte de lo que se le dio a la IA? */
+export function sinFuente(texto: string, fuente: string): boolean {
+  return TEMAS_CON_FUENTE.some((re) => re.test(texto) && !re.test(fuente));
+}
 
 export function sinDato(texto: string): boolean {
   return SIN_DATO.some((re) => re.test(texto));

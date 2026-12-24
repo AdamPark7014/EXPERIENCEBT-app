@@ -118,10 +118,12 @@ describe('validateStorefrontPage', () => {
     const raw = feria();
     raw.hero.secondaryLabel = 'VER CARTELERA 🎉';
     raw.sections[1].items[0].blurb = Array.from({ length: 40 }, (_, i) => `palabra${i}`).join(' ');
-    const { page } = validateStorefrontPage(raw, ctx);
+    const { page, issues } = validateStorefrontPage(raw, ctx);
     assert.equal(page.hero.secondaryLabel, 'Ver cartelera');
     const blurb = page.sections.find((s) => s.type === 'highlights').items[0].blurb;
-    assert.equal(blurb.split(' ').length, PAGE_LIMITS.cardWords);
+    // 24-12-2026: sin dónde cerrar la frase no se corta a la mitad; queda completa y la IA la reescribe.
+    assert.equal(blurb.split(' ').length, 40);
+    assert.ok(issues.some((i) => i.rule === 'texto-largo' && i.path === 'sections[1].items[0].blurb' && i.message.includes(`${PAGE_LIMITS.cardWords} palabras`)));
     assert.ok(!blurb.includes('…'));
   });
 

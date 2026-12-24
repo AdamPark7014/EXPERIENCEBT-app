@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { EMPTY_PAGE_INFO, eventDays, type AutoIcon as IconName, type PageImageRef, type PageInfo, type StorefrontPage } from '@boletera/shared';
+import { atraccionesSinRepetir, dicenLoMismo, EMPTY_PAGE_INFO, eventDays, repartirPreguntas, soloRepiteHoras, type AutoIcon as IconName, type PageImageRef, type PageInfo, type StorefrontPage } from '@boletera/shared';
 import { formatPrice } from '@/lib/event-config';
 import { isoDateAttr } from '@/lib/format';
 import { scheduleLabel, showtimesLabel, type PublicStorefront } from '@/lib/tenant-page';
@@ -11,7 +11,7 @@ import { AutoRoot, autoScene, type AutoRouteKey } from './AutoRoot';
 import { MapArt, SceneGlyph } from './AutoScenes';
 import base from './AutoHome.module.scss';
 import styles from './AutoPages.module.scss';
-import { fechaLarga } from './arte';
+import { aTodoLoAncho, atraccionDe, esFoto, fechaLarga } from './arte';
 import arte from './Arte.module.scss';
 import { bankCount, bankShot, esCartel, foto, fotoChica, SIZES } from './photo';
 
@@ -59,7 +59,9 @@ function fotosDeRuta(sf: PublicStorefront, page: StorefrontPage, tarjeta: number
   const scene = autoScene(sf, page);
   const banco = Array.from({ length: bankCount(scene) }, (_, i) => bankShot(scene, tarjeta + i));
   // Una foto libre por ruta (1, 2 y 4 → primera, segunda y tercera): si no alcanza, la de su tarjeta; así no abren todas igual.
-  const [propiaCabeza] = libres.splice(Math.min(tarjeta, 3) - 1, 1);
+  // A todo lo ancho solo va una que lo aguante.
+  const propiaCabeza = libres.filter((s) => aTodoLoAncho(s.src))[Math.min(tarjeta, 3) - 1];
+  if (propiaCabeza) libres.splice(libres.indexOf(propiaCabeza), 1);
   const cabeza = propiaCabeza ?? banco.shift()!;
   const fila = [...libres, ...propias.filter((k) => usadas.has(k)).map(shot), ...banco];
   return {
@@ -68,7 +70,11 @@ function fotosDeRuta(sf: PublicStorefront, page: StorefrontPage, tarjeta: number
     otra: (): Shot | null => fila.shift() ?? null,
     quedan: () => fila.length,
     /** Para lo que va a todo lo ancho: el banco mide 3200 px y una foto subida, 1920. */
-    ancha: (): Shot => (fila.at(-1)?.src.startsWith('/auto-banco/') ? fila.pop()! : (fila.shift() ?? cabeza)),
+    ancha: (): Shot => {
+      if (fila.at(-1)?.src.startsWith('/auto-banco/')) return fila.pop()!;
+      const k = fila.findIndex((f) => aTodoLoAncho(f.src));
+      return k === -1 ? cabeza : fila.splice(k, 1)[0];
+    },
     /** Aparta una foto que la sección ya trae para que no salga otra vez. */
     usar: (src: string) => {
       const k = fila.findIndex((f) => f.src === src);
@@ -213,7 +219,9 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
   const fotos = fotosDeRuta(sf, page, 1);
   // La foto de las atracciones se aparta primero: es la suya, no una al azar.
   const deAtracciones = page.sections.find((x) => x.type === 'highlights');
-  const propia = deAtracciones?.type === 'highlights' && deAtracciones.image ? sf.assets[deAtracciones.image.asset] : undefined;
+  // Con párrafos y programa propios, la ruta no vuelve a poner las atracciones: ya salieron en la portada.
+  const yaEnPortada = info.about.length > 1 && info.program.length > 1;
+  const propia = !yaEnPortada && deAtracciones?.type === 'highlights' && deAtracciones.image ? sf.assets[deAtracciones.image.asset] : undefined;
   if (propia) fotos.usar(propia);
   const photo = fotos.otra() ?? fotos.cabeza;
   const times = facts.showtimes ?? [];
@@ -264,11 +272,20 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
   const host = info.host;
   const hostName = sf.brand.name || facts.orgName;
   const fotoPrograma = program.length > 1 ? fotos.otra() : null;
-  const suelta = propia || !deAtracciones ? null : fotos.otra();
+  const suelta = propia || !deAtracciones || yaEnPortada ? null : fotos.otra();
   const cierre = fotos.ancha();
   const fotoBoletos = offers.length ? fotos.otra() : null;
   // Mosaico de cuatro fotos que no salieron arriba; si no alcanzan o la página ya trae su galería, no se pone.
   const galeria = page.sections.some((x) => x.type === 'gallery') ? [] : Array.from({ length: 4 }, () => fotos.otra()).filter((x): x is Shot => Boolean(x));
+  // Quién lo presenta: su propio cartel, completo; sin cartel, una foto que nadie más usó.
+  const cartel = sf.assets.cover;
+  const fotoHost: Shot | null = !host
+    ? null
+    : cartel
+      ? { src: cartel, alt: page.hero.image?.asset === 'cover' ? page.hero.image.alt : `Cartel de ${facts.eventName}` }
+      : fotos.otra();
+  // Lo que cada boleto ya dice abajo no se repite en las atracciones.
+  const dichos = offers.map((o) => `${o.name}: ${o.description ?? ''}`);
   // Alterna fondos sin dos iguales seguidos: si hay «Quién lo presenta» (suave), lo que sigue empieza en blanco.
   let tone = host ? 1 : 0;
   const nextTone = () => (tone++ % 2 === 0 ? base.toneSoft : base.toneBase);
@@ -331,15 +348,18 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
 
       {host ? (
         <section className={`${base.block} ${base.toneSoft}`} aria-labelledby="host-h">
-          <div className={`${base.shell} ${styles.hostGrid}`}>
-            <span className={styles.hostMark} aria-hidden="true">
-              {sf.brand.logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={sf.brand.logoUrl} alt="" width={160} height={160} />
-              ) : (
-                <SceneGlyph scene={scene} />
-              )}
-            </span>
+          <div className={`${base.shell} ${styles.hostGrid}`} data-foto={fotoHost ? '' : undefined}>
+            {/* Con foto no va el logo: ya está en el encabezado y a veces es la misma imagen. */}
+            {fotoHost ? null : (
+              <span className={styles.hostMark} aria-hidden="true">
+                {sf.brand.logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={sf.brand.logoUrl} alt="" width={160} height={160} />
+                ) : (
+                  <SceneGlyph scene={scene} />
+                )}
+              </span>
+            )}
             <div>
               <Kicker>Quién lo presenta</Kicker>
               <h2 id="host-h" className={`${base.h2} ${hostName.length > 24 ? styles.nombreLargo : ''}`}>
@@ -347,6 +367,14 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
               </h2>
               <p className={styles.para}>{host}</p>
             </div>
+            {fotoHost ? (
+              <figure className={styles.hostFoto} data-cartel={cartel && !esFoto(cartel) ? '' : undefined}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={fotoChica(fotoHost.src)} alt="" aria-hidden="true" width={64} height={64} loading="lazy" decoding="async" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img {...foto(fotoHost.src)} sizes={SIZES.tile} alt={fotoHost.alt} width={1440} height={960} loading="lazy" decoding="async" />
+              </figure>
+            ) : null}
           </div>
         </section>
       ) : null}
@@ -357,7 +385,9 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
             // La portada ya enseñó las atracciones en tarjetas; aquí van en lista con su foto.
             const im = propia && s.image ? { src: propia, ref: s.image } : null;
             const mas = im ? null : suelta;
-            return <HighlightsList key={s.id} s={s} image={im ?? (mas ? { src: mas.src, ref: { asset: 'ruta', alt: mas.alt } } : null)} tone={nextTone()} />;
+            if (yaEnPortada) return null;
+            const items = atraccionesSinRepetir(s.items, dichos, s.image ? atraccionDe(s, s.image.alt) : -1);
+            return <HighlightsList key={s.id} s={{ ...s, items }} image={im ?? (mas ? { src: mas.src, ref: { asset: 'ruta', alt: mas.alt } } : null)} tone={nextTone()} />;
           }
           case 'lineup':
             return <Lineup key={s.id} s={s} dayLabel={dayLabel} />;
@@ -496,17 +526,45 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
     ...BASE_RULES.filter((r) => !info.rules.some((x) => x.toLowerCase().includes('qr') && r.toLowerCase().includes('qr'))),
   ].slice(0, 8);
   const times = showtimesLabel(facts.showtimes ?? []);
+  // La frase del horario sale una vez: si aconseja cuándo llegar, en el paso 3; si solo repite las horas de arriba, no sale.
+  const horario = a?.hours && !soloRepiteHoras(a.hours, facts.showtimes ?? []) ? a.hours : '';
+  const consejo = /(?<!\p{L})(?:llega|llegar|antes)(?!\p{L})/iu.test(horario) ? horario : '';
+  const horarioSede = consejo ? '' : horario;
   const fotos = fotosDeRuta(sf, page, 2);
   if (photo) fotos.usar(photo.src);
   const viaje = fotos.otra();
   const cierre = fotos.ancha();
   const doorShot = fotos.otra() ?? fotos.cabeza;
+  // Si las formas de llegar solo vuelven a dar la sede, van en la misma sección: una vez el lugar y debajo cómo llegar.
+  const juntas = dicenLoMismo(
+    [v?.name, v?.address, v?.city, horarioSede].map((x) => x ?? ''),
+    transport.flatMap((t) => [t.title, t.detail]),
+  );
   const steps: { title: string; detail: string }[] = [
     { title: '1. Compra en línea', detail: 'Elige tu boleto y paga aquí mismo, en el sitio oficial del evento.' },
     { title: '2. Recibe tu QR', detail: 'Llega a tu correo al confirmarse el pago y queda guardado en tu cuenta.' },
-    { title: '3. Llega con margen', detail: a?.hours || 'Calcula 30 minutos antes de la hora de inicio.' },
+    { title: '3. Llega con margen', detail: consejo || 'Calcula 30 minutos antes de la hora de inicio.' },
     { title: '4. Muestra tu QR', detail: 'Desde el celular, con el brillo arriba. Cada código entra una vez.' },
   ];
+  const formas = (
+    <div className={viaje ? styles.viaje : undefined}>
+      {viaje ? <Foto shot={viaje} className={styles.viajeFoto} /> : null}
+      <ul className={styles.cards} data-count={viaje ? 1 : transport.length}>
+        {transport.map((t) => (
+          <li key={t.title}>
+            <span className={base.factIcon}>
+              <AutoIcon3D name={TRANSPORT_ICON.find(([re]) => re.test(t.title))?.[1] ?? 'pin'} />
+            </span>
+            <h3>{t.title}</h3>
+            <p>{t.detail}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+  // Alterna los fondos aunque falte una sección.
+  let tono = 1;
+  const otroTono = () => (tono++ % 2 === 0 ? base.toneSoft : base.toneBase);
   return (
     <Frame
       sf={sf}
@@ -543,7 +601,7 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
           </figure>
           <div>
             <h2 id="sede-h" className={base.h2}>
-              La sede
+              {juntas ? 'La sede y cómo llegar' : 'La sede'}
             </h2>
             <ul className={base.arriveList}>
               <li>
@@ -564,13 +622,13 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
                   {times ? ((facts.showtimes ?? []).length > 1 ? `Funciones: ${times}` : `Empieza a las ${times}`) : null}
                 </span>
               </li>
-              {a?.hours ? (
+              {horarioSede ? (
                 <li>
                   <span className={base.factIcon}>
                     <AutoIcon3D name="clock" />
                   </span>
                   <span>
-                    <strong>{a.hours}</strong>
+                    <strong>{horarioSede}</strong>
                   </span>
                 </li>
               ) : null}
@@ -582,6 +640,7 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
             ) : null}
           </div>
         </div>
+        {juntas ? <div className={base.shell}>{formas}</div> : null}
       </section>
 
       <section className={`${base.block} ${base.toneSoft}`} aria-labelledby="pasos-h">
@@ -593,30 +652,19 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
         </div>
       </section>
 
-      <section className={base.block} aria-labelledby="rutas-h">
-        <div className={base.shell}>
-          <h2 id="rutas-h" className={base.h2}>
-            Formas de llegar
-          </h2>
-          <div className={viaje ? styles.viaje : undefined}>
-            {viaje ? <Foto shot={viaje} className={styles.viajeFoto} /> : null}
-            <ul className={styles.cards} data-count={viaje ? 1 : transport.length}>
-              {transport.map((t) => (
-                <li key={t.title}>
-                  <span className={base.factIcon}>
-                    <AutoIcon3D name={TRANSPORT_ICON.find(([re]) => re.test(t.title))?.[1] ?? 'pin'} />
-                  </span>
-                  <h3>{t.title}</h3>
-                  <p>{t.detail}</p>
-                </li>
-              ))}
-            </ul>
+      {juntas ? null : (
+        <section className={`${base.block} ${otroTono()}`} aria-labelledby="rutas-h">
+          <div className={base.shell}>
+            <h2 id="rutas-h" className={base.h2}>
+              Formas de llegar
+            </h2>
+            {formas}
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {info.services.length ? (
-        <section className={`${base.block} ${base.toneSoft}`} aria-labelledby="servicios-h">
+        <section className={`${base.block} ${otroTono()}`} aria-labelledby="servicios-h">
           <div className={base.shell}>
             <h2 id="servicios-h" className={base.h2}>
               Servicios
@@ -636,7 +684,7 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
         </section>
       ) : null}
 
-      <section className={`${base.block} ${info.services.length ? base.toneBase : base.toneSoft}`} aria-labelledby="reglas-h">
+      <section className={`${base.block} ${otroTono()}`} aria-labelledby="reglas-h">
         <div className={`${base.shell} ${styles.rulesGrid}`}>
           <div>
             <h2 id="reglas-h" className={base.h2}>
@@ -717,7 +765,7 @@ export function AutoFaqPage({ sf, page, salesOpen, preview = null }: Props) {
   const info = infoOf(page);
   const arrive = page.sections.find((s) => s.type === 'arrive');
   const a = arrive && arrive.type === 'arrive' ? arrive : null;
-  const eventFaq = [...(a?.faq ?? []), ...info.faq];
+  const eventFaq = repartirPreguntas(a?.faq ?? [], info.faq).ruta;
   const fotos = fotosDeRuta(sf, page, 4);
   const cierre = fotos.ancha();
   // Primero las cuatro tarjetas de ayuda; lo que sobre va a las secciones.

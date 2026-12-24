@@ -10,6 +10,23 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 24-12-2026 17:46–18:10 UTC (claude-code, PC de Adam): reglas generales del generador de páginas y de la plantilla, en main sin desplegar
+
+- Encargo: subir la nota de las páginas que arma la IA de la plataforma, sin arreglos a mano ni por slug. Todo sale de `page-prompt.ts`,
+  `page-studio.service.ts`, el validador de `packages/shared` y la plantilla general.
+- Textos: `fitWords` cierra en frase o idea completa; si no puede, deja el texto entero y pide a la IA reescribirlo (`texto-largo`).
+- Relleno: se quita lo que manda a la persona a averiguar. Reglas, servicios y consejos sin fuente pasan a «pendientes».
+- Portada: con foto chica (escala > 1.25 en 1536×864) o cara muy cerca (> 60 % del alto) va enmarcada. La IA recibe tamaño y tipo de cada foto.
+- Repeticiones: preguntas repartidas entre portada y /preguntas, atracciones y horario una sola vez, sede y formas de llegar juntas si dicen lo mismo.
+- Pruebas: shared 136, API (página e inquilino) 37, tipos y lint de la web y build bien. Las 4 pruebas de planos no corren en este clon
+  (falta `@boletera/venue-engine`); no se tocaron. Feria local contra producción: mismo alto y mismo texto en 1366 y 390.
+- Ensayo del generador completo con respuestas guardadas, sin IA: `C:\dev\temporal\ebt-1224-logs\ia`. No mide calidad.
+- **Pendiente:** armar 4 eventos dos veces con la IA real (espera el sí de Adam para el token, tope US$1), capataz, láminas y revisión a ojo.
+  Las notas en producción siguen siendo 9.4 (payasos) y 9.6 (noche). Las fotos sin versión 2× en monitores piden originales de hasta
+  3840 px; hoy miden 1920 o menos, y no se inflan.
+- Capataz: sin correr en este bloque. Referencias: ninguna aplica (ajuste de reglas propias). Web y API: hecho, sin desplegar.
+  Android e iOS: no aplica (la tienda generada es web; las apps ignoran los datos nuevos de la foto).
+
 ## 24-12-2026 16:55–17:50 UTC (claude-code, PC de Adam): escáner sin señal en producción (API y panel 0d5067a)
 
 - Adam: tarjeta «Subir servidor y panel» (16:48 UTC) y «deja de hacer respaldos por el momento» (16:58 UTC): sin respaldo de base ni

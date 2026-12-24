@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import {
+  atraccionesSinRepetir,
   eventDays,
   galleryAssets,
   perksForOffer,
@@ -11,7 +12,9 @@ import {
   type ScheduleSection,
   type StatsSection,
   type StorefrontPage,
+  repartirPreguntas,
   type TicketsSection,
+  yaDicho,
 } from '@boletera/shared';
 import { eventSaleMode, readSeatMap, saleZonesFromMap, type AutoScene } from '@boletera/shared';
 import { EventCountdown } from '@/components/EventCountdown';
@@ -24,7 +27,7 @@ import { AutoRoot, autoScene, autoWordmark } from './AutoRoot';
 import { MapArt, SceneArt } from './AutoScenes';
 import { SeatMapSection, type SeatMapSectionEvent } from './SeatMapSection';
 import { bancoLibre, bankShot, esCartel, foto, fotoChica, SIZES } from './photo';
-import { detallesDeZona, esFoto, fechaLarga, fotoTarjetas, medidaTitulo, type GrupoTarjetas } from './arte';
+import { aTodoLoAncho, atraccionDe, detallesDeZona, esFoto, fechaLarga, fotoTarjetas, medidaTitulo, type GrupoTarjetas } from './arte';
 import arte from './Arte.module.scss';
 
 /**
@@ -37,7 +40,7 @@ import arte from './Arte.module.scss';
  */
 export function AutoHome({
   sf,
-  page,
+  page: guardada,
   salesOpen,
   seatEvent = null,
   preview = null,
@@ -68,6 +71,29 @@ export function AutoHome({
   const desde = precios.length ? Math.min(...precios) : null;
   const buyLabel =
     desde == null ? 'Ver boletos' : precios.length > 1 ? `Boletos desde ${formatPrice(desde)}` : `${salesOpen ? 'Comprar' : 'Ver boletos'} · ${formatPrice(desde)}`;
+  // Las preguntas se reparten con la ruta «Preguntas»: ninguna sale en las dos.
+  const ficha: StorefrontPage = {
+    ...guardada,
+    sections: guardada.sections.map((x) => (x.type === 'arrive' ? { ...x, faq: repartirPreguntas(x.faq, guardada.info?.faq ?? []).portada } : x)),
+  };
+  // Lo que los boletos y «Cómo llegar» ya dicen completo no se repite en las atracciones. Con mapa la sección de boletos no
+  // sale: solo cuentan los beneficios con etiqueta, que van junto al recinto.
+  const dichos = [
+    ...(hasMap ? [] : offers.map((o) => `${o.name}: ${o.description ?? ''}`)),
+    ...ficha.sections.flatMap((x) =>
+      x.type === 'tickets'
+        ? x.perks.filter((p) => !hasMap || p.includes(':'))
+        : x.type === 'arrive'
+          ? [...x.faq.map((f) => `${f.q} ${f.a}`), x.notice, x.hours, x.transport]
+          : [],
+    ),
+  ];
+  const page: StorefrontPage = {
+    ...ficha,
+    sections: ficha.sections.map((x) =>
+      x.type === 'highlights' ? { ...x, items: atraccionesSinRepetir(x.items, dichos, x.image ? atraccionDe(x, x.image.alt) : -1) } : x,
+    ),
+  };
   const img = (ref: PageImageRef | null) => (ref && sf.assets[ref.asset] ? { src: sf.assets[ref.asset], ref } : null);
   const heroImg = img(page.hero.image);
   const wordmark = autoWordmark(sf);
@@ -98,8 +124,9 @@ export function AutoHome({
   // del boleto y el cierre con fotos encimadas. La ficha de la IA solo trae textos y el orden.
   const shots = pagePhotos(page, sf.assets);
   // El arte a sangre (maqueta del 21-12-2026): una foto llena la primera pantalla; un cartel se ve completo sobre su
-  // propio arte difuminado, con el texto a un lado. Sin imagen queda el cartel dibujado de siempre.
-  const heroCartel = heroImg && (heroImg.ref.asset === 'cover' ? !esFoto(heroImg.src) : esCartel(heroImg.src)) ? heroImg : null;
+  // propio arte difuminado, con el texto a un lado. Una foto chica o con la cara muy cerca va enmarcada como el cartel.
+  // Sin imagen queda el cartel dibujado de siempre.
+  const heroCartel = heroImg && (heroImg.ref.asset === 'cover' ? !esFoto(heroImg.src) : esCartel(heroImg.src)) || (heroImg && !aTodoLoAncho(heroImg.src)) ? heroImg : null;
   const heroPhoto = heroImg && !heroCartel ? heroImg : null;
   const tarjetas = fotoTarjetas(page, img);
   const hasGallery = page.sections.some((s) => s.type === 'gallery');
@@ -125,10 +152,12 @@ export function AutoHome({
   // Con tarjetas, la página cierra como abrió: con el evento a sangre y una foto que aún no sale.
   const cierre =
     tarjetas && finalShots.length < 2
-      ? ((hasMap ? free[0] : null) ?? spare[0] ?? banco.shift() ?? null)
+      ? ([hasMap ? free[0] : null, spare[0]].find((p) => p && aTodoLoAncho(p.src)) ?? banco.shift() ?? null)
       : null;
   const fotoBoleto = ticketShot ?? (hasMap ? null : (banco.shift() ?? null));
   const fotoFunciones = hasMap ? bankShot('teatro', 1) : (banco.shift() ?? null);
+  // Sin foto del lugar va el plano; la del banco acompaña a las preguntas con su aviso, nunca como si fuera la sede.
+  const fotoAmbiente = arriveShot || page.sections.some((x) => x.type === 'arrive' && img(x.image)) ? null : (banco.shift() ?? null);
   const secondaryOk =
     page.hero.secondaryLabel &&
     page.hero.secondaryTarget &&
@@ -295,7 +324,7 @@ export function AutoHome({
               // Con mapa, las zonas y sus precios ya están junto al recinto: repetirlos solo alarga la página.
               return hasMap ? null : <Tickets key={s.id} s={s} sf={sf} salesOpen={salesOpen} shot={fotoBoleto} />;
             case 'arrive':
-              return <Arrive key={s.id} s={s} sf={sf} image={img(s.image)} tone={tone} shot={arriveShot} />;
+              return <Arrive key={s.id} s={s} sf={sf} image={img(s.image)} tone={tone} shot={arriveShot} ambiente={fotoAmbiente} />;
             case 'final':
               return [
                 <Explore key="explora" preview={preview} tone={tone} scene={scene} />,
@@ -638,7 +667,9 @@ function Tickets({
   const offers = sf.facts.offers.filter((o) => o.available);
   const [main, ...others] = offers;
   // La lista es de toda la sección: en el boleto grande solo va lo que sí es suyo.
-  const perks = main ? perksForOffer(s.perks, main.name, offers.map((o) => o.name)) : s.perks;
+  const perks = (main ? perksForOffer(s.perks, main.name, offers.map((o) => o.name)) : s.perks).filter(
+    (p) => !main?.description || !yaDicho(p, [main.description]),
+  );
   return (
     <section id={s.id} className={styles.tickets} aria-labelledby={`${s.id}-h`}>
       <div className={styles.shell}>
@@ -727,12 +758,14 @@ function Arrive({
   image,
   tone,
   shot,
+  ambiente,
 }: {
   s: ArriveSection;
   sf: PublicStorefront;
   image: { src: string; ref: PageImageRef } | null;
   tone: string;
   shot: Shot | null;
+  ambiente: { src: string; alt: string } | null;
 }) {
   const v = sf.facts.venue;
   const mapQuery = v && v.name && !/por anunciar/i.test(v.name) ? [v.name, v.address, v.city, v.state].filter(Boolean).join(', ') : '';
@@ -817,6 +850,13 @@ function Arrive({
         </div>
         {s.faq.length || s.notice ? (
           <aside className={styles.faq} aria-label="Preguntas frecuentes">
+            {ambiente ? (
+              <figure className={styles.ambiente}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img {...foto(ambiente.src)} sizes={SIZES.full} alt={ambiente.alt} width={1600} height={896} loading="lazy" decoding="async" />
+                <figcaption>Foto ilustrativa</figcaption>
+              </figure>
+            ) : null}
             {s.faq.map((f) => (
               <details key={f.q}>
                 <summary>{f.q}</summary>

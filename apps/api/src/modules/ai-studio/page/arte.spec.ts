@@ -45,7 +45,7 @@ describe('arte del evento', () => {
   it('las imágenes públicas llevan su encuadre y una ficha vieja sin arte sigue igual', () => {
     const state = readPageState({ storefrontPage: { photos: [{ url: '/p.jpg', addedAt: '' }], arte: { '/p.jpg': arte({ x: 20 }), '/x': { x: 'no' } } } });
     expect(Object.keys(state.arte)).toEqual(['/p.jpg']);
-    expect(pageAssets('/c.jpg', state)).toEqual({ cover: '/c.jpg', 'photo:0': '/p.jpg#foco=20,50&tipo=foto' });
+    expect(pageAssets('/c.jpg', state)).toEqual({ cover: '/c.jpg', 'photo:0': '/p.jpg#foco=20,50&tipo=foto&px=1920x1280' });
     expect(readPageState({ storefrontPage: { photos: [] } }).arte).toEqual({});
   });
 

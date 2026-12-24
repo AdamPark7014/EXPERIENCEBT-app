@@ -1,6 +1,6 @@
 // Lo que la portada a sangre y las tarjetas de fotos deciden sin IA (maqueta aprobada el 21-12-2026).
 
-import { eventDays, leerEncuadre, type HighlightsSection, type PageImageRef, type StorefrontPage } from '@boletera/shared';
+import { eventDays, leerEncuadre, llenaPortada, type HighlightsSection, type PageImageRef, type StorefrontPage } from '@boletera/shared';
 import { scheduleLabel, showtimesLabel, type PublicStorefront } from '@/lib/tenant-page';
 
 export type ConFoto = { src: string; ref: PageImageRef };
@@ -10,6 +10,9 @@ export function esFoto(url: string): boolean {
   const e = leerEncuadre(url);
   return e.conocido && e.tipo === 'foto';
 }
+
+/** ¿Aguanta ir a todo lo ancho? Una chica o con la cara muy cerca va enmarcada. */
+export const aTodoLoAncho = (url: string): boolean => llenaPortada(leerEncuadre(url));
 
 const DIA_LARGO = new Intl.DateTimeFormat('es-MX', {
   timeZone: 'America/Mexico_City',

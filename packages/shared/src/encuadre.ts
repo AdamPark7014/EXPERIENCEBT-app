@@ -14,6 +14,10 @@ export type Encuadre = {
   tipo: TipoImagen;
   /** Color del borde del cartel (`rrggbb`, sin #), para rellenar a los lados. */
   color?: string;
+  /** Tamaño real en píxeles y alto de la cara más grande (% de la imagen), si ya se leyeron. */
+  ancho?: number;
+  alto?: number;
+  cara?: number;
 };
 
 export const ENCUADRE_BASE: Encuadre = { x: 50, y: 50, tipo: 'foto' };
@@ -34,10 +38,11 @@ export function limpiarEncuadre(v: unknown): Encuadre | null {
   return { x, y, tipo: o.tipo === 'cartel' ? 'cartel' : 'foto', ...(/^[0-9a-f]{6}$/.test(color) ? { color } : {}) };
 }
 
-export function conEncuadre(url: string, e: Encuadre | null | undefined): string {
+export function conEncuadre(url: string, e: (Encuadre & { caras?: CaraArte[] }) | null | undefined): string {
   if (!e) return url;
+  const cara = Math.max(0, ...(e.caras ?? []).map((c) => c.h));
   const base = url.split('#')[0];
-  return `${base}#foco=${e.x},${e.y}&tipo=${e.tipo}${e.color ? `&color=${e.color}` : ''}`;
+  return `${base}#foco=${e.x},${e.y}&tipo=${e.tipo}${e.color ? `&color=${e.color}` : ''}${e.ancho && e.alto ? `&px=${e.ancho}x${e.alto}` : ''}${cara ? `&cara=${Math.round(cara)}` : ''}`;
 }
 
 /** Separa la imagen de su encuadre. Sin fragmento: al centro y como foto (`conocido` en false). */
@@ -52,7 +57,28 @@ export function leerEncuadre(url: string): Encuadre & { src: string; conocido: b
   );
   const [x, y] = (q.get('foco') ?? '').split(',');
   const e = limpiarEncuadre({ x, y, tipo: q.get('tipo'), color: q.get('color') });
-  return { src: url.slice(0, i), conocido: e !== null, ...(e ?? ENCUADRE_BASE) };
+  const px = /^(\d{1,5})x(\d{1,5})$/.exec(q.get('px') ?? '');
+  const cara = pct(q.get('cara'));
+  return {
+    src: url.slice(0, i),
+    conocido: e !== null,
+    ...(e ?? ENCUADRE_BASE),
+    ...(px && Number(px[1]) && Number(px[2]) ? { ancho: Number(px[1]), alto: Number(px[2]) } : {}),
+    ...(cara ? { cara } : {}),
+  };
+}
+
+/** Caja de una portada a todo lo ancho en una laptop. */
+const PORTADA = { ancho: 1536, alto: 864 };
+
+/**
+ * ¿La foto aguanta la portada a todo lo ancho? No, si habría que ampliarla más de 1.25 veces (se ve borrosa) o si al
+ * llenar la pantalla la cara ocupa más de seis décimos del alto. Esa va enmarcada. Sin medidas guardadas, como siempre.
+ */
+export function llenaPortada(e: Pick<Encuadre, 'ancho' | 'alto' | 'cara'>): boolean {
+  if (!e.ancho || !e.alto) return true;
+  const escala = Math.max(PORTADA.ancho / e.ancho, PORTADA.alto / e.alto);
+  return escala <= 1.25 && ((e.cara ?? 0) / 100) * e.alto * escala <= PORTADA.alto * 0.6;
 }
 
 /**

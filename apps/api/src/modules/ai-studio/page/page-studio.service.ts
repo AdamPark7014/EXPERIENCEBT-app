@@ -6,6 +6,8 @@ import {
   STOREFRONT_PAGE_JSON_SCHEMA,
   eventDays,
   fitChars,
+  leerEncuadre,
+  llenaPortada,
   validateStorefrontPage,
   type PageIssue,
   type StorefrontEventFacts,
@@ -83,6 +85,19 @@ export function factsBrief(f: StorefrontEventFacts): string {
       ? `Boletos a la venta (los pinta la tienda con su precio): ${offers.map((o) => `${o.name}${o.description ? ` — ${o.description}` : ''}`).join('; ')}`
       : 'Boletos: aún sin inventario',
   ].join('\n');
+}
+
+/** Imágenes con su tamaño, para que la IA no ponga de portada una que saldría borrosa o con la cara gigante. */
+export function imagesBrief(assets: Record<string, string>): string {
+  return (
+    Object.entries(assets)
+      .map(([k, url]) => {
+        const e = leerEncuadre(url);
+        const datos = [e.ancho && e.alto ? `${e.ancho}×${e.alto}` : '', e.conocido ? e.tipo : '', llenaPortada(e) ? '' : 'no llena la portada'].filter(Boolean);
+        return datos.length ? `${k} (${datos.join(', ')})` : k;
+      })
+      .join('; ') || 'ninguna'
+  );
 }
 
 /**
@@ -391,7 +406,7 @@ export class PageStudioService {
       '<datos_de_la_base>',
       factsBrief(facts),
       '</datos_de_la_base>',
-      `<imagenes_disponibles>${Object.keys(assets).join(', ') || 'ninguna'}</imagenes_disponibles>`,
+      `<imagenes_disponibles>${imagesBrief(assets)}</imagenes_disponibles>`,
       input.instructions ? `<indicaciones_del_cliente>\n${input.instructions}\n</indicaciones_del_cliente>` : '',
       excerpts.length ? `<paginas_del_cliente>\n${excerpts.join('\n')}\n</paginas_del_cliente>` : '',
       notes ? `<notas_de_investigacion>\n${notes}\n</notas_de_investigacion>` : '',
@@ -422,9 +437,9 @@ export class PageStudioService {
     }
     usage.push(first.usage);
 
-    const repaired = await this.validateAndRepair(first.data, Object.keys(assets), facts, usage);
+    const repaired = await this.validateAndRepair(first.data, Object.keys(assets), facts, usage, user);
     // 4) Rutas interiores en una llamada aparte (esquema chico): con la ficha la gramática no cabe.
-    const { page, warnings } = await this.writeRoutes(repaired, user, null, Object.keys(assets), facts, usage);
+    const { page, warnings } = await this.writeRoutes(repaired, user, null, Object.keys(assets), facts, usage, user);
     page.pending = [...new Set([...page.pending, ...pending])];
     return {
       id: newId(),
@@ -455,7 +470,7 @@ export class PageStudioService {
         '<datos_de_la_base>',
         factsBrief(facts),
         '</datos_de_la_base>',
-        `<imagenes_disponibles>${Object.keys(assets).join(', ') || 'ninguna'}</imagenes_disponibles>`,
+        `<imagenes_disponibles>${imagesBrief(assets)}</imagenes_disponibles>`,
         `<ficha_actual>${JSON.stringify(withoutInfo(current))}</ficha_actual>`,
         `<cambio_pedido>${instruction}</cambio_pedido>`,
         'Aplica solo el cambio pedido y devuelve la ficha completa. Lo que no se pidió se queda igual, palabra por palabra.',
@@ -464,7 +479,9 @@ export class PageStudioService {
       maxTokens: 16000,
     });
     usage.push(res.usage);
-    const repaired = await this.validateAndRepair(withoutInfo(res.data), Object.keys(assets), facts, usage);
+    // Lo que el cliente ya había dicho, lo que pide ahora y lo que la página ya decía.
+    const fuente = [factsBrief(facts), state.input?.instructions ?? '', instruction, JSON.stringify(current)].join('\n');
+    const repaired = await this.validateAndRepair(withoutInfo(res.data), Object.keys(assets), facts, usage, fuente);
     const { page, warnings } = await this.writeRoutes(
       repaired,
       `<datos_de_la_base>\n${factsBrief(facts)}\n</datos_de_la_base>`,
@@ -472,6 +489,7 @@ export class PageStudioService {
       Object.keys(assets),
       facts,
       usage,
+      fuente,
     );
     return {
       id: newId(),
@@ -488,7 +506,7 @@ export class PageStudioService {
   /**
    * Escribe (o edita) `info`, el contenido de «El evento», «Cómo llegar» y «Preguntas», con su propio esquema
    * chico. Si falla, la ficha se queda sin `info` y cada ruta sale con lo que sabe la base (nunca vacía).
-   * Una segunda vuelta solo si el validador dice que una ruta quedó corta.
+   * Una segunda vuelta solo si el validador encuentra algo en las rutas (una corta, un texto que no cabe).
    */
   private async writeRoutes(
     base: { page: StorefrontPage; warnings: PageIssue[] },
@@ -497,10 +515,11 @@ export class PageStudioService {
     assets: string[],
     facts: StorefrontEventFacts,
     usage: LlmUsage[],
+    fuente: string,
   ): Promise<{ page: StorefrontPage; warnings: PageIssue[] }> {
-    const ctx = { assets, facts: { startsAt: facts.startsAt, endsAt: facts.endsAt, offers: facts.offers } };
+    const ctx = { assets, facts: { startsAt: facts.startsAt, endsAt: facts.endsAt, offers: facts.offers }, fuente };
     const { version: _v, info: _i, ...page } = base.page;
-    const ask = async (problems: string) => {
+    const ask = async (problems: string, previa?: StorefrontPage['info']) => {
       const res = await this.llm.jsonWithUsage<{ info?: unknown }>({
         proceso: edit ? 'ebt-pagina-rutas-edita' : 'ebt-pagina-rutas',
         system: PAGE_SYSTEM_PROMPT,
@@ -512,6 +531,7 @@ export class PageStudioService {
           `<ficha_de_la_portada>${JSON.stringify(page)}</ficha_de_la_portada>`,
           edit?.current ? `<info_actual>${JSON.stringify(edit.current)}</info_actual>` : '',
           edit ? `<cambio_pedido>${edit.instruction}</cambio_pedido>` : '',
+          previa ? `<info_anterior>${JSON.stringify(previa)}</info_anterior>` : '',
           problems ? `<problemas_del_capataz>\n${problems}\n</problemas_del_capataz>` : '',
           edit
             ? 'Devuelve solo "info". Si el cambio pedido toca estas rutas, aplícalo; lo demás se queda igual, palabra por palabra.'
@@ -527,9 +547,12 @@ export class PageStudioService {
     };
     try {
       let result = await ask('');
-      const short = result.issues.filter((i) => i.rule === 'ruta-vacia');
-      if (short.length) {
-        const second = await ask(short.map((i) => `- ${i.path}: ${i.message}`).join('\n'));
+      const propios = result.issues.filter((i) => i.path.startsWith('info'));
+      if (propios.length) {
+        const second = await ask(
+          [...propios.map((i) => `- ${i.path}: ${i.message}`), 'Corrige solo eso; lo demás de <info_anterior> se queda igual.'].join('\n'),
+          result.page.info,
+        );
         if (second.issues.length <= result.issues.length) result = second;
       }
       return { page: result.page, warnings: [...base.warnings, ...result.issues.filter((i) => i.path.startsWith('info'))] };
@@ -547,8 +570,9 @@ export class PageStudioService {
     assets: string[],
     facts: StorefrontEventFacts,
     usage: LlmUsage[],
+    fuente: string,
   ): Promise<{ page: StorefrontPage; warnings: PageIssue[] }> {
-    const ctx = { assets, facts: { startsAt: facts.startsAt, endsAt: facts.endsAt, offers: facts.offers } };
+    const ctx = { assets, facts: { startsAt: facts.startsAt, endsAt: facts.endsAt, offers: facts.offers }, fuente };
     let result = validateStorefrontPage(raw, ctx);
     if (result.issues.length) {
       const { version: _v, info: _info, ...current } = result.page;
