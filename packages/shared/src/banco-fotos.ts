@@ -1,0 +1,121 @@
+import type { AutoScene } from './storefront-page';
+
+/**
+ * Banco propio de fotos de ambiente (`apps/web/public/auto-banco`), para lo que el cliente no cubre con las suyas
+ * (24-12-2026). Cada foto dice qué se ve: una que enseña algo concreto (futbol, ballet, un pastel) solo sale si el evento
+ * trata de eso. Si no hay ninguna que quede, salen fotos neutras (gradas, luces, público); nunca una que contradiga.
+ */
+export type FotoBanco = {
+  id: string;
+  /** Qué se ve, sin decir que sea la sede, el artista ni el elenco. */
+  ve: string;
+  /** Ancho real del archivo. */
+  ancho: number;
+  /** Solo si el evento habla de esto. */
+  solo?: RegExp;
+  /** Nunca si el evento habla de esto. */
+  no?: RegExp;
+};
+
+const palabra = (s: string) => new RegExp(`(?<!\\p{L})(?:${s})`, 'iu');
+const FUTBOL = palabra('f[uú]tbol(?! americano)|futbolito|fut ?7');
+const CIRCO = palabra('circo|circense|payas|malabar|acr[oó]bat|trapec|carpa');
+const DANZA = palabra('ballet|danza|bailar[ií]n|cascanueces');
+const ORQUESTA = palabra('sinf[oó]nic|filarm[oó]nic|orquesta|coro(?!\\p{L})|coral(?!\\p{L})|[oó]pera(?!\\p{L})|piano|violin|violín|c[aá]mara(?!\\p{L})');
+const JUEGOS = palabra('feria|juegos mec[aá]nicos|kerm[eé]s|carnaval|rueda de la fortuna');
+
+const f = (id: string, ve: string, mas: Partial<FotoBanco> = {}): FotoBanco => ({ id, ve, ancho: 3200, ...mas });
+
+/** Sin nada concreto del evento: gradas, luces y público. */
+const GRADAS = [
+  f('publico-2', 'Luces, pantalla y gradas de un recinto'),
+  f('publico-1', 'Gradas llenas y luces de un recinto'),
+  f('publico-3', 'Público con los brazos en alto', { ancho: 1280 }),
+];
+const SALA = [f('teatro-1', 'Butacas y palcos de un teatro'), f('teatro-2', 'Escenario con telón rojo'), f('publico-4', 'Público a oscuras frente a un escenario', { ancho: 2560 })];
+
+/** Por escena y en orden: la 1, la 2 y la 4 abren las rutas interiores; la primera sirve de portada. */
+const BANCO: Record<AutoScene, FotoBanco[]> = {
+  circo: [
+    f('circo-1', 'Gente llegando a las carpas de un circo', { solo: CIRCO }),
+    f('circo-2', 'Público alrededor de una pista de circo', { solo: CIRCO }),
+    f('circo-3', 'Malabarista frente al público', { solo: CIRCO }),
+    f('circo-4', 'Trapecista bajo la carpa', { solo: CIRCO }),
+    f('circo-5', 'Familia caminando hacia una carpa', { solo: CIRCO }),
+    f('circo-6', 'Clavas de malabares de colores', { solo: CIRCO }),
+    f('circo-7', 'Público en las gradas de un circo', { solo: CIRCO }),
+    f('circo-8', 'Artista en un columpio de circo', { solo: CIRCO }),
+  ],
+  concierto: [
+    f('concierto-1', 'Público con las manos en alto en un concierto', { no: ORQUESTA }),
+    f('concierto-2', 'Escenario con humo y luces', { no: ORQUESTA }),
+    f('concierto-3', 'Músico frente al público', { no: ORQUESTA }),
+    f('concierto-4', 'Festival de noche al aire libre', { no: ORQUESTA }),
+    f('gala-4', 'Músicos de cuerda frente al público', { solo: ORQUESTA }),
+    f('teatro-1', 'Butacas y palcos de un teatro', { solo: ORQUESTA }),
+  ],
+  teatro: [
+    f('teatro-1', 'Butacas y palcos de un teatro'),
+    f('teatro-2', 'Escenario con telón rojo'),
+    f('teatro-3', 'Bailarinas de ballet en escena', { solo: DANZA }),
+    f('teatro-4', 'Máscaras y zapatillas de ballet en un camerino', { solo: DANZA }),
+    f('publico-4', 'Público a oscuras frente a un escenario', { ancho: 2560 }),
+    f('charla-3', 'Personas platicando antes de entrar'),
+  ],
+  feria: [
+    f('feria-1', 'Rueda de la fortuna iluminada de noche', { solo: JUEGOS }),
+    f('feria-2', 'Carrusel con luces', { solo: JUEGOS }),
+    f('feria-3', 'Gente entre puestos y papel picado'),
+    f('feria-4', 'Antojitos en la plancha'),
+  ],
+  deporte: [
+    f('deporte-1', 'Estadio de futbol lleno', { solo: FUTBOL }),
+    f('deporte-2', 'Corredores en una pista', { solo: palabra('atletismo|marat[oó]n|carrera|running|corredor|triatl[oó]n') }),
+    f('deporte-3', 'Balón de futbol en el pasto', { solo: FUTBOL }),
+    f('deporte-4', 'Afición en un estadio de futbol', { solo: FUTBOL }),
+  ],
+  gala: [
+    f('gala-1', 'Cena de gala con candelabros'),
+    f('gala-2', 'Brindis entre amigos'),
+    f('gala-3', 'Escalinata con flores y velas', { solo: palabra('boda|gala|xv|quince a[ñn]os|graduaci[oó]n') }),
+    f('gala-4', 'Músicos de cuerda frente al público', { solo: ORQUESTA }),
+  ],
+  sabor: [
+    f('sabor-1', 'Mesa con tacos, salsas y limones', { solo: palabra('taco|mole|mexican|antojit|gastron|comida|food|sabor|cocina') }),
+    f('sabor-2', 'Cocina con chef trabajando', { solo: palabra('cocina|chef|gastron|food|degustaci[oó]n|comida') }),
+    f('sabor-3', 'Caballitos de mezcal con naranja', { solo: palabra('mezcal|tequila') }),
+    f('sabor-4', 'Gente entre puestos de comida'),
+  ],
+  charla: [
+    f('charla-1', 'Público frente a una pantalla'),
+    f('charla-2', 'Ponente ante el público'),
+    f('charla-3', 'Personas platicando en un descanso'),
+    f('charla-4', 'Asistentes tomando notas'),
+  ],
+  fiesta: [
+    f('fiesta-1', 'Pista de baile con luces de colores', { solo: palabra('dj|electr[oó]|antro|rave|baile|noche|neon|neón|fiesta|party') }),
+    f('fiesta-2', 'DJ en la consola', { solo: palabra('dj|electr[oó]|antro|rave|party') }),
+    f('fiesta-3', 'Reunión de noche con luces y globos', { solo: palabra('fiesta|party|aniversario|cumplea[ñn]os|posada|celebra') }),
+    f('fiesta-4', 'Pastel con velas y globos', { solo: palabra('cumplea[ñn]os|infantil|ni[ñn][oa]s') }),
+  ],
+};
+
+/** Lo neutro de cada escena, para completar cuando sus fotos muestran otra cosa. */
+const NEUTRAS: Partial<Record<AutoScene, FotoBanco[]>> = { deporte: GRADAS, circo: SALA, concierto: SALA, teatro: SALA };
+
+/**
+ * Fotos del banco que le quedan a un evento, sin repetir y en orden. `texto` es lo que dice el evento de sí mismo (nombre y
+ * portada). Las neutras solo entran si quedan menos de tres de su escena.
+ */
+export function bancoPara(scene: AutoScene, texto: string): FotoBanco[] {
+  const van = (x: FotoBanco) => (!x.solo || x.solo.test(texto)) && !(x.no && x.no.test(texto));
+  const suyas = (BANCO[scene] ?? []).filter(van);
+  if (suyas.length >= 3) return suyas;
+  const ids = new Set(suyas.map((x) => x.id));
+  return [...suyas, ...(NEUTRAS[scene] ?? [SALA[2], GRADAS[2]]).filter((x) => !ids.has(x.id))];
+}
+
+/** Ancho real de un archivo del banco (por su `id`). */
+export function anchoDelBanco(id: string): number {
+  return [...Object.values(BANCO).flat(), ...GRADAS, ...SALA].find((x) => x.id === id)?.ancho ?? 3200;
+}

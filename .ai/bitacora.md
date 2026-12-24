@@ -10,6 +10,39 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 24-12-2026 19:15–19:50 UTC (claude-code, PC de Adam): tercera ronda de las páginas con IA, fotos del banco que no contradicen; sin desplegar
+
+- Encargo: tercera ronda en el generador y la plantilla general, sin IA, sin token y sin desplegar, sobre las mismas 8 fichas guardadas. Parte del
+  pedido de Adam: «Revisa que las páginas suban de calificación pero se hayan hecho con el sistema de ia interior de la plataforma vale».
+- **Fotos:** `packages/shared/src/banco-fotos.ts` (`bancoPara`) dice qué enseña cada foto y con qué eventos queda. Voleibol, basquetbol, box y lucha
+  no llevan futbol; un drama no lleva ballet; una sinfónica no lleva público de rock. Si no hay, fotos neutras; si se acaban, dibujo.
+  Cuatro recortes neutros de fotos propias: `publico-1..4.webp`. No se descargó nada.
+- **Sin fotos del cliente:** portada a sangre con foto del banco, «Imagen ilustrativa» visible, y ninguna foto repetida en una misma página.
+- **Contraste:** 4,761 pares de colores de marca por tema en `banco-fotos.test.cjs`, mínimo 4.5. Encontró y se corrigió el acento sobre fondo
+  suave en tema oscuro (llegaba a 4.41).
+- **Corrección a la entrada de abajo:** no había tarjeta con letra blanca sobre verde lima. Era la barra fija de compra del teléfono tapando la primera
+  tarjeta. Ahora el botón va en la portada y la barra sale cuando ese botón deja de verse (con mapa de asientos sigue igual).
+- **Espacios y repetidas:** «Para quién» al final, texto y foto a la misma altura, tercera función a renglón completo, ids únicos en /evento y las
+  atracciones que solo hablan del boleto se quitan de la lista secundaria cuando ya las cuenta la sección de boletos.
+
+| Evento | Ronda 2 (corrida 1 / 2) | Ronda 3 medida | Sin contar resolución |
+|---|---|---|---|
+| Payasos | 6.9 / 9.6 | 6.9 / 6.9 | 6.9 / 6.9 |
+| Noche de Rock | 9.4 / 9.6 | 9.6 / 9.6 | 9.9 / 9.9 |
+| Teatro, sin fotos | 4.1 / 5.5 | 6.5 / 6.5 | 6.9 / 6.8 |
+| Voleibol, sin fotos | 4.4 / 5.5 | 5.8 / 6.3 | 6.3 / 6.8 |
+
+- **Payasos 2 bajó de 9.6 a 6.9 por un defecto de esta ronda:** el letrero «Imagen ilustrativa» iba encima de la foto. Después de la pasada se movió
+  debajo, y se corrigió la foto de gradas borrosa en el teléfono y el título demasiado grande. **Eso no está calificado** (el encargo era una sola pasada).
+  Quitando de las cuentas el letrero y la foto borrosa saldría Payasos 9.6 / 9.6, Noche 9.6 / 9.6 y 6.9 los otros cuatro: es estimación, no medición.
+- **Tope de teatro y voleibol (6.9):** el banco no alcanza. Quedan secciones con dibujo o sin foto; el cierre de la portada del voleibol va sin foto.
+  Convendría agregar: voleibol, basquetbol, box o lucha, gradas y duela de gimnasio, ensayo, camerino y vestíbulo de teatro sin ballet, y magia.
+- Pruebas: shared 155, API (página e inquilino) 38, tipos, lint y build de la web bien. Feria local contra producción: mismo alto, mismo texto y 0 fotos
+  rotas en 1366 y 390 (solo portada). 0 fotos e ids repetidos en 8 fichas × 4 rutas (a 390).
+- Láminas: `.ai/maquetas/ia-1224-ronda3-computadora.jpg` y `ia-1224-ronda3-telefono.jpg`. Informes: `C:\dev\datos\capataz\ebt-ia-<evento>-<corrida>`.
+- Capataz: de 5.8 a 9.6 (una pasada, 4 rutas × 11 anchos); no se desplegó. Referencias: ninguna aplica (reglas propias). Web: en main, sin desplegar.
+  API: solo cambia el paquete compartido, sin desplegar. Android e iOS: no aplica (la tienda generada es web).
+
 ## 24-12-2026 18:10–19:15 UTC (claude-code, PC de Adam): páginas armadas por la IA real, calificadas; ninguna llega a 10, sin desplegar
 
 - Adam: «Revisa que las páginas suban de calificación pero se hayan hecho con el sistema de ia interior de la plataforma vale» y «Sí,

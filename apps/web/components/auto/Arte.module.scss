@@ -160,9 +160,15 @@ $shell-wide: 1440px;
   flex-direction: row-reverse;
   flex-wrap: wrap;
   gap: 12px;
-  // En el teléfono la compra está en la barra fija.
+  // En el teléfono solo va el botón de compra, y la barra fija espera a que salga de la vista. Con recinto, la compra es la barra.
   @media (max-width: 759px) {
     display: none;
+    &[data-telefono] {
+      display: flex;
+    }
+    > .arteOtro {
+      display: none;
+    }
   }
 }
 
@@ -315,6 +321,101 @@ $shell-wide: 1440px;
     height: calc(100% - 80px);
     border: 2px solid color-mix(in srgb, var(--auto-deep-ink) 72%, var(--auto-deep));
     border-radius: 32px;
+  }
+}
+
+// Aviso de que la foto es de ambiente, no del evento: un pie debajo de la foto, nunca encima.
+.ilustrativa.ilustrativa {
+  position: absolute;
+  inset: auto 0 0;
+  box-sizing: border-box;
+  height: 36px;
+  margin: 0;
+  padding: 0 16px;
+  background: var(--auto-deep);
+  color: var(--auto-deep-ink);
+  font-size: 14px;
+  line-height: 36px;
+}
+
+figure:has(> .ilustrativa) {
+  position: relative;
+  > img {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: calc(100% - 36px);
+  }
+}
+
+// En la portada va en su renglón, arriba del título.
+.enPortada {
+  display: block;
+  width: fit-content;
+  margin: 0 0 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--auto-deep);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+// Enlaces sin foto: título, una línea y la flecha; toda la tarjeta se toca. Los pasos llevan su número en el título.
+.ligas {
+  display: grid;
+  gap: 16px;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+  @media (min-width: 760px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    &[data-count='3'] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  li {
+    position: relative;
+    padding: 24px;
+    border: 1px solid var(--auto-line);
+    border-top: 4px solid var(--auto-support);
+    border-radius: 20px;
+    background: var(--auto-bg);
+    color: var(--auto-ink);
+    &:has(a):hover {
+      border-color: currentColor;
+    }
+  }
+  h3 {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.25;
+  }
+  p {
+    margin: 8px 0 0;
+    color: var(--auto-muted);
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    color: inherit;
+    text-decoration: none;
+    &::after {
+      content: '→' / '';
+    }
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+    }
+    &:focus-visible::before {
+      outline: 3px solid var(--auto-accent-ink);
+      outline-offset: 2px;
+    }
   }
 }
 

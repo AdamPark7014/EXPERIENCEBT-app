@@ -60,6 +60,7 @@ export function AutoRoot({
   sobreArte = false,
   abreMapa = false,
   desde,
+  ctaEnPortada = false,
   children,
 }: {
   sf: PublicStorefront;
@@ -76,6 +77,8 @@ export function AutoRoot({
   abreMapa?: boolean;
   /** Precio más bajo a la venta; sin él sale de los boletos del evento. */
   desde?: number | null;
+  /** La portada ya trae el botón de compra en el teléfono: la barra fija espera a que salga de la vista. */
+  ctaEnPortada?: boolean;
   children: ReactNode;
 }) {
   const { brand } = sf;
@@ -163,7 +166,7 @@ export function AutoRoot({
         desde={precios.length ? formatPrice(Math.min(...precios)) : null}
         etiqueta={abreMapa ? 'Elegir lugar' : salesOpen ? 'Comprar' : 'Ver boletos'}
         abreMapa={abreMapa}
-        trasCabecera={active !== 'inicio'}
+        trasCabecera={active !== 'inicio' || ctaEnPortada}
       />
     </div>
   );

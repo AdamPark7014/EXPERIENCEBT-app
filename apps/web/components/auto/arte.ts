@@ -41,8 +41,8 @@ export function medidaTitulo(lineas: string[]): Record<`--${string}`, string> {
   const renglon = Math.max(1, ...lineas.map((l) => l.length));
   const total = lineas.join(' ').length;
   const paso = (n: number) => Math.floor(n / 8) * 8;
-  const movil = Math.max(32, Math.min(total > 24 ? 48 : 64, paso(320 / (0.62 * palabra))));
-  const amplio = Math.max(48, Math.min(120, paso(760 / (0.58 * renglon))));
+  const movil = Math.max(32, Math.min(total > 24 ? 48 : 56, paso(320 / (0.62 * palabra))));
+  const amplio = Math.max(48, Math.min(96, paso(760 / (0.58 * renglon))));
   return { '--t-movil': `${movil}px`, '--t-medio': `${Math.max(movil, Math.min(80, amplio))}px`, '--t-amplio': `${amplio}px` };
 }
 
@@ -55,6 +55,17 @@ export function detallesDeZona(page: StorefrontPage): Record<string, string> {
     if (m) out[m[1].trim().toLocaleLowerCase('es-MX')] = m[2].charAt(0).toLocaleUpperCase('es-MX') + m[2].slice(1);
   }
   return out;
+}
+
+/** Lo que el evento dice de sí mismo en su portada: con eso se escogen las fotos del banco. */
+export const textoDelEvento = (sf: PublicStorefront, page: StorefrontPage): string =>
+  [sf.facts.eventName, page.hero.kicker, page.hero.titleLight, page.hero.titleBold, page.hero.intro].filter(Boolean).join('. ');
+
+/** Los dos renglones del título. Si uno queda en una sola palabra («La casa de los / ecos»), va junto y lo parte el navegador. */
+export function renglones(light: string, bold: string): string[] {
+  const dos = [light, bold].filter(Boolean);
+  const n = dos.map((t) => t.trim().split(/\s+/).length);
+  return dos.length === 2 && Math.min(...n) === 1 && Math.max(...n) > 2 ? [dos.join(' ')] : dos;
 }
 
 export type GrupoTarjetas = {

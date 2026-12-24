@@ -6,7 +6,7 @@
 // de la API (la ruta relativa no la sirve el servidor de la tienda); sin origen https queda la foto original.
 
 import type { CSSProperties } from 'react';
-import { leerEncuadre, posicionDe } from '@boletera/shared';
+import { anchoDelBanco, bancoPara, leerEncuadre, posicionDe, type AutoScene } from '@boletera/shared';
 
 const WIDTHS = [384, 640, 828, 1200, 1920] as const;
 
@@ -24,7 +24,11 @@ export function photoSrcSet(url0: string): string | undefined {
   const src = url0.split('#')[0];
   // Banco propio de ambientes (`public/auto-banco`, 3200 px): lo sirve la misma tienda.
   if (src.startsWith('/auto-banco/')) {
-    return [...WIDTHS].map((w) => `/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=75 ${w}w`).join(', ') + `, ${src} 3200w`;
+    // Las panorámicas son bajitas: una versión angosta se vería borrosa en un hueco alto. Pesan menos de 100 KB: van completas.
+    if (/\/publico-[12]\.webp$/.test(src)) return undefined;
+    const ancho = anchoDelBanco(src.slice('/auto-banco/'.length).replace(/\.webp$/, ''));
+    const chicas = WIDTHS.filter((w) => w < ancho).map((w) => `/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=75 ${w}w`);
+    return [...chicas, `${src} ${ancho}w`].join(', ');
   }
   if (!ASSET_ORIGIN || !src.startsWith('/api/v1/tenant/assets/')) return undefined;
   const url = encodeURIComponent(`${ASSET_ORIGIN}${src}`);
@@ -78,31 +82,17 @@ export const SIZES = {
   tarjeta: '(max-width: 759px) 520px, (max-width: 999px) max(100vw, 660px), 800px',
 } as const;
 
-const BANK_LABEL: Record<string, string> = {
-  circo: 'un show de circo',
-  concierto: 'un concierto',
-  teatro: 'una obra de teatro',
-  feria: 'una feria',
-  deporte: 'un evento deportivo',
-  gala: 'una gala',
-  sabor: 'un festival gastronómico',
-  charla: 'una conferencia',
-  fiesta: 'una fiesta',
-};
-
-/** Las del banco que la portada no usa en «Conoce más» (1, 2 y 4), en el orden en que se reparten sin repetir. */
-export function bancoLibre(scene: string): { src: string; alt: string }[] {
-  return [3, 8, 5, 7, 6].filter((n) => n <= bankCount(scene)).map((n) => bankShot(scene, n));
-}
-
-/** Fotos por escena: cuatro; el circo tiene ocho (24-12-2026). */
-export const bankCount = (scene: string): number => (scene === 'circo' ? 8 : 4);
+export type Shot = { src: string; alt: string };
 
 /**
- * Foto de ambiente del banco propio (`public/auto-banco/ESCENA-N.webp`, 14-12-2026): para clientes sin
- * fotos. Se marca como ilustrativa en el texto alternativo: no es del evento.
+ * Fotos de ambiente del banco propio (`public/auto-banco`) que le quedan a este evento, sin repetir. Son ilustrativas y así
+ * lo dice su texto alternativo: nunca son la sede, el artista ni el elenco.
  */
-export function bankShot(scene: string, n: number): { src: string; alt: string } {
-  const k = ((Math.max(1, Math.floor(n)) - 1) % bankCount(scene)) + 1;
-  return { src: `/auto-banco/${scene}-${k}.webp`, alt: `Ambiente de ${BANK_LABEL[scene] ?? 'un evento'} (imagen ilustrativa)` };
+export function bancoDe(scene: AutoScene, texto: string): Shot[] {
+  return bancoPara(scene, texto).map((x) => ({ src: `/auto-banco/${x.id}.webp`, alt: `${x.ve} (imagen ilustrativa)` }));
 }
+
+export const esDelBanco = (src: string): boolean => src.startsWith('/auto-banco/');
+
+/** ¿El archivo del banco llena una franja a todo lo ancho? */
+export const bancoAncho = (src: string): boolean => anchoDelBanco(src.slice('/auto-banco/'.length).replace(/\.webp$/, '')) >= 2500;

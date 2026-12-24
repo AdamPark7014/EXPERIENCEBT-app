@@ -6,6 +6,12 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 24-12-2026 19:15–19:50 UTC (claude-code, PC de Adam): tercera ronda de las páginas con IA, fotos del banco que no contradicen; sin desplegar
+
+- Notas medidas: Payasos 6.9 / 6.9 (letrero encimado, ya corregido y sin volver a calificar), Noche 9.6 / 9.6, teatro 6.5 / 6.5, voleibol 5.8 / 6.3.
+- **No desplegar.** Sigue: una pasada nueva del capataz y fotos nuevas en el banco (voleibol, gimnasio, teatro sin ballet). Una foto nueva se declara en
+  `packages/shared/src/banco-fotos.ts` o no sale. Detalle en la bitácora.
+
 ## 24-12-2026 18:10–19:15 UTC (claude-code, PC de Adam): páginas armadas por la IA real, calificadas; ninguna llega a 10, sin desplegar
 
 - Notas de la IA desde cero: Payasos 6.9 y 9.6, Noche 9.4 y 9.6, teatro sin fotos 4.1 y 5.5, torneo sin fotos 4.4 y 5.5. **No desplegar.**

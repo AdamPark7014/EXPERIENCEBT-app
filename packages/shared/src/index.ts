@@ -14,6 +14,7 @@ export * from './ai-contracts';
 export * from './storefront-page';
 export * from './ficha-limpia';
 export * from './secciones-repetidas';
+export * from './banco-fotos';
 export * from './encuadre';
 export * from './event-seat-map';
 export * from './sale-settings';

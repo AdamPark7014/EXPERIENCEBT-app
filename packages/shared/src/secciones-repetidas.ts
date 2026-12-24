@@ -50,6 +50,17 @@ export function atraccionesSinRepetir<T extends { name: string; blurb: string }>
   return quedan.length >= 2 ? quedan : [...items];
 }
 
+/**
+ * ¿La atracción en realidad habla del boleto? «Zona VIP» cuando hay un boleto VIP con su descripción, o «Acceso con QR»: eso ya
+ * lo cuenta la sección de boletos.
+ */
+export function hablaDelBoleto(nombre: string, boletos: readonly { name: string; description?: string | null }[]): boolean {
+  const mias = [...palabrasDe(nombre)].filter((w) => !DE_ADORNO.has(w));
+  if (!mias.length) return false;
+  if (mias.every((w) => w === 'qr' || w === 'codigo')) return true;
+  return boletos.some((b) => b.description && mias.every((w) => palabrasDe(b.name).has(w)));
+}
+
 /** Qué se pregunta: hora, lugar, modo, cantidad… */
 const interrogativo = (q: string): string => {
   const m = /(?<!\p{L})(qu[ée] hora|cu[áa]ndo|qu[ée]|d[óo]nde|c[óo]mo|cu[áa]nt|qui[ée]n|cu[áa]l)/iu.exec(q);

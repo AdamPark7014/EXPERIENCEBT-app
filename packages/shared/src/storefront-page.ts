@@ -1629,7 +1629,7 @@ export function autoThemeTokens(
   const actionBg = onAction === '#ffffff' ? action : action;
   const actionSafe = contrastRatio(actionBg, onAction) >= 4.5 ? actionBg : ensureContrast(actionBg, onAction, 4.5);
   const hover = onAction === '#ffffff' ? mix(actionSafe, '#000000', 0.14) : mix(actionSafe, '#ffffff', 0.18);
-  const accentInk = ensureContrast(action, dark ? bg : soft, 4.6);
+  const accentInk = ensureContrast(action, soft, 4.6);
   const support = ensureContrast(secondary, dark ? bg : '#ffffff', 3.2);
   // Tercer color de la marca para adornos (papel picado, confeti, estelares del cartel).
   // Solo un color con saturación: un negro o gris de marca saldría gris apagado sobre el fondo fuerte.
