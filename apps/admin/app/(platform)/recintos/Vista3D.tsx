@@ -65,7 +65,7 @@ export function Vista3D({ nombre, vista }: { nombre: string; vista: NonNullable<
   };
 
   return (
-    <div>
+    <div className={styles.vista3D}>
       <div className={styles.tres}>
         <iframe
           ref={marco}
