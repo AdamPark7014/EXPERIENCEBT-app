@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mesasSalon, PISTA_SALON, SALON, TARIMA_SALON } from '@boletera/venue-engine';
+import { medidasSalon, mesasSalon, TARIMA_SALON } from '@boletera/venue-engine';
 import type { FichaRecinto } from '@boletera/shared';
 import { mixHex } from '../theme';
 import { focos, gentes, luzPlena, Malla, mate, pon, rayos, viendo } from './armado';
@@ -9,7 +9,6 @@ import { porCuadro, tipicoFrente, vistaFrente, type Contexto, type Plantilla3D }
 
 /** Salón de gala: mesas redondas, pista de baile, candiles y escenario al frente. */
 
-const S = SALON;
 const T = TARIMA_SALON;
 
 /** Piso de mármol en losetas grandes, con vetas. */
@@ -58,6 +57,8 @@ function brillo(gl: THREE.WebGLRenderer): THREE.Texture {
 
 function arma(c: Contexto) {
   const { ficha, arte } = c;
+  const medidas = medidasSalon(ficha.lugares);
+  const S = medidas.sala;
   const g = new THREE.Group();
   const r = azar(23);
   const [uno, dos] = ficha.colores;
@@ -73,8 +74,9 @@ function arma(c: Contexto) {
   const tela = mixHex(uno, '#3a1420', 0.35);
   const brillan: V3[] = [];
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 8; i++) {
-      const [z0, z1] = [S.y0 + (largo * i) / 8, S.y0 + (largo * (i + 1)) / 8];
+    const tramos = Math.max(4, Math.round(largo / 5.5));
+    for (let i = 0; i < tramos; i++) {
+      const [z0, z1] = [S.y0 + (largo * i) / tramos, S.y0 + (largo * (i + 1)) / tramos];
       muro.cuadro([s * S.x, 0, z0], [s * S.x, 0, z1], [s * S.x, S.alto, z1], [s * S.x, S.alto, z0], crema, [0.72, 0.72, 0.92, 0.92]);
       const x = s * (S.x - 0.06);
       const w = z1 - z0;
@@ -130,8 +132,13 @@ function arma(c: Contexto) {
   const cristal: Caja[] = [];
   const velas: V3[] = [];
   const cadena: Caja[] = [];
-  for (const x of [-10.6, 0, 10.6])
-    for (const z of [6.5, 17.5, 28.5]) {
+  // Un candil cada once metros; en salones chicos, uno o dos.
+  const reparte = (desde: number, hasta: number) => {
+    const n = Math.max(1, Math.round((hasta - desde) / 11));
+    return Array.from({ length: n }, (_, i) => desde + ((hasta - desde) * (i + 0.5)) / n);
+  };
+  for (const x of S.x < 11 ? [-4.6, 4.6] : reparte(-S.x + 2, S.x - 2))
+    for (const z of reparte(1, S.y1 - 3)) {
       const y = S.alto - 1.9;
       cadena.push(barra([x, y + 0.3, z], [x, S.alto, z], 0.04));
       for (const [q, dy, n] of [[1.25, 0, 14], [0.8, 0.42, 9], [0.4, 0.78, 6]] as const) {
@@ -147,7 +154,7 @@ function arma(c: Contexto) {
   g.add(cajas(oro, cadena), cajas(new THREE.MeshBasicMaterial({ color: '#fff0d6', transparent: true, opacity: 0.82 }), cristal, new THREE.OctahedronGeometry(0.6)), focos(velas, '#ffe2ae', 0.1, 0.8));
 
   // Mesas: mantel con caída, platos, copas y centro de flores con vela.
-  const mesas = mesasSalon();
+  const mesas = mesasSalon(medidas);
   const falda = new Malla();
   const nf = 28;
   for (const m of mesas)
@@ -175,7 +182,7 @@ function arma(c: Contexto) {
       copas.push({ p: [m.x + Math.cos(a + 0.2) * 0.56, 0.85, m.y + Math.sin(a + 0.2) * 0.56], s: [0.065, 0.17, 0.065] });
     }
     tallos.push({ p: [m.x, 0.83, m.y], s: [0.17, 0.13, 0.17] });
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0; i < (mesas.length > 120 ? 14 : 34); i++) {
       const [a, h, q] = [r() * 7, r(), Math.sqrt(r()) * 0.17];
       flores.push({ p: [m.x + Math.cos(a) * q, 0.91 + (0.17 - q) * 0.62 + h * 0.05, m.y + Math.sin(a) * q], s: [0.085, 0.07, 0.085], giro: a, color: i % 5 ? ramo[i % 4] : '#5f7d4a' });
     }
@@ -196,7 +203,7 @@ function arma(c: Contexto) {
   g.add(huella);
 
   // Pista de baile de tablero, con filo de luz.
-  const P = PISTA_SALON;
+  const P = medidas.pista;
   const { c: cv, g: x2 } = lienzo(512, 512);
   for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) (x2.fillStyle = (i + j) % 2 ? '#15141a' : '#f3ede2'), x2.fillRect(i * 64, j * 64, 64, 64);
   pon(g, new THREE.PlaneGeometry(P.x * 2, P.y1 - P.y0).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex(cv), roughness: 0.14, envMap: env, envMapIntensity: 0.9 }), [0, 0.02, (P.y0 + P.y1) / 2]);
@@ -207,8 +214,9 @@ function arma(c: Contexto) {
   // Parejas bailando.
   const baila: Lugar[] = [];
   const vestidos = [TONO.uno, TONO.dos, 7, 1, 3, 9];
-  for (let i = 0; i < 8; i++) {
-    const [x, z] = [-4.2 + (i % 4) * 2.8 + (r() - 0.5) * 0.8, 3.6 + Math.floor(i / 4) * 3.8 + (r() - 0.5)];
+  const parejas = P.x > 5 ? 4 : 2;
+  for (let i = 0; i < parejas * 2; i++) {
+    const [x, z] = [(-0.75 + ((i % parejas) * 1.5) / (parejas - 1)) * P.x + (r() - 0.5) * 0.8, P.y0 + (P.y1 - P.y0) * (Math.floor(i / parejas) ? 0.72 : 0.26) + (r() - 0.5)];
     const a = r() * 7;
     const [dx, dz] = [Math.cos(a) * 0.3, Math.sin(a) * 0.3];
     baila.push({ ...viendo(x + dx, z + dz, x, z, 0.02), tono: [TONO.negro, i % 5, i % 4, 1] }, { ...viendo(x - dx, z - dz, x, z, 0.02), tono: [vestidos[i % 6]!, (i + 2) % 5, (i + 1) % 4, i % 2 ? TONO.pantUno : TONO.pantDos] });
@@ -242,11 +250,12 @@ function arma(c: Contexto) {
 }
 
 export function salon(ficha: FichaRecinto): Plantilla3D {
+  const { sala } = medidasSalon(ficha.lugares);
   return {
     arma,
     luz: () => 1,
     trozo: porCuadro(8.7),
-    vista: vistaFrente({ casa: { a: 0.42, k: 0.74, h: 5.1 }, llega: { a: -0.35, k: 1, h: 5.6 }, centro: [0, 1.5, 7], r: [7, 28], alto: [2.3, 5.6], giro: 0.66, ancho: 16, horiz: 1.2 }),
+    vista: vistaFrente({ casa: { a: 0.42, k: 0.74, h: 5.1 }, llega: { a: -0.35, k: 1, h: 5.6 }, centro: [0, 1.5, Math.min(7, sala.y1 * 0.28)], r: [Math.min(7, sala.y1 * 0.4), Math.min(46, sala.y1 - 9)], alto: [2.3, 5.6], giro: 0.66, ancho: sala.x - 2, horiz: 1.2 }),
     mira: [0, 2.3, T.y + 2],
     // Del lado de la mesa que mira al escenario.
     tipico: (a, m) => tipicoFrente(a, m) + Math.abs(Math.atan2(Math.sin(a.giro), Math.cos(a.giro))) * 4,

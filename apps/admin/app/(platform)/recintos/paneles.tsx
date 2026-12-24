@@ -20,20 +20,26 @@ export function ChatPanel({
   act,
   busy,
   zones,
+  hecho3D,
   onChanged,
+  on3D,
 }: {
   act: Actions;
   busy: boolean;
   zones: string[];
+  /** Cuándo se armó el 3D que ya hay; si cambia, el chat hizo uno nuevo. */
+  hecho3D?: string;
   onChanged: () => void;
+  on3D: () => void;
 }) {
   const [text, setText] = useState('');
   const [lines, setLines] = useState<Line[]>([]);
   const logRef = useRef<HTMLUListElement>(null);
   const ideas = useMemo(() => {
+    const en3D = 'Hazme este mapa en 3D realista';
     const [a, b] = zones;
     const free = ['Preferente', 'Platea', 'VIP', 'Gradas'].find((x) => !zones.some((z) => z.toLowerCase() === x.toLowerCase()));
-    return [a ? `${a} son 300 lugares` : null, b ? `Quita ${b}` : null, a && free ? `${a} ahora se llama ${free}` : null].filter(
+    return [en3D, a ? `${a} son 300 lugares` : null, b ? `Quita ${b}` : null, a && free ? `${a} ahora se llama ${free}` : null].filter(
       (x): x is string => Boolean(x),
     );
   }, [zones]);
@@ -55,6 +61,7 @@ export function ChatPanel({
     try {
       const r = await act.chat.mutateAsync({ message: ask, history });
       if (r.done.length) onChanged();
+      if (r.vista3D && r.vista3D.hecho !== hecho3D) on3D();
       setLines((l) => [...l, { role: 'assistant', text: r.reply, done: r.done, skipped: r.skipped }]);
     } catch (err) {
       setLines((l) => [...l, { role: 'assistant', text: errorText(err), error: true }]);
@@ -81,7 +88,7 @@ export function ChatPanel({
               ) : null}
             </li>
           ))}
-          {act.chat.isPending ? <li data-role="assistant">Cambiando el plano…</li> : null}
+          {act.chat.isPending ? <li data-role="assistant">{/3\s*d|realista/i.test(lines.at(-1)?.text ?? '') ? 'Armando el recinto en 3D…' : 'Cambiando el plano…'}</li> : null}
         </ul>
       ) : (
         <div className={styles.ideas} role="group" aria-label="Ejemplos">

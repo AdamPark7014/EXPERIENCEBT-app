@@ -35,7 +35,7 @@ export interface EventZonePlanInput {
    * Lo que cambia de un evento a otro en los recintos de plantilla. Sin ficha, `teatro`, `arena`, `estadio` y
    * `explanada` salen como plano genérico.
    */
-  ficha?: { centro?: string; colores?: string[]; lleno?: number; momento?: string };
+  ficha?: { centro?: string; colores?: string[]; lleno?: number; momento?: string; lugares?: number; entorno?: string };
 }
 
 export const EVENT_VENUE_SHAPES: EventVenueShape[] = ['teatro', 'arena', 'palenque', 'estadio', 'foro', 'explanada', 'coliseo', 'feria', 'salon'];

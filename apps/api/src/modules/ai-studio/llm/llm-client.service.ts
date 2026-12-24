@@ -74,7 +74,7 @@ export function usageCostUsd(u: LlmUsage | LlmUsage[]): number {
         1_000_000 +
       x.webSearches * WEB_SEARCH_USD;
   }
-  return Math.round(usd * 10000) / 10000;
+  return Math.round(usd * 1_000_000) / 1_000_000;
 }
 
 function toUsage(model: string, u: Anthropic.Beta.BetaUsage | undefined): LlmUsage {

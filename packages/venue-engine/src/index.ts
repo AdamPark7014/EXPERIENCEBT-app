@@ -18,3 +18,4 @@ export * from './section-transform';
 export * from './plantillas/coliseo';
 export * from './plantillas/comun';
 export * from './plantillas/recintos';
+export * from './plantillas/ruedo';

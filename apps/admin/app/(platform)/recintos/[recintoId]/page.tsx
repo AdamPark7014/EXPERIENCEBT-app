@@ -13,6 +13,7 @@ import { placeOf, useCatalogVenue, useCatalogVenueActions } from '@/lib/queries/
 import { useSession } from '@/lib/use-session';
 import { ChatPanel, DataPanel, errorText, PlanPanel } from '../paneles';
 import styles from '../recintos.module.scss';
+import { Vista3D } from '../Vista3D';
 
 const KIND = { standing: 'De pie', tables: 'Mesas' } as const;
 const n = (v: number) => v.toLocaleString('es-MX');
@@ -27,6 +28,7 @@ export default function CatalogVenuePage() {
   const detail = useCatalogVenue(recintoId, allowed);
   const act = useCatalogVenueActions(recintoId);
   const [read, setRead] = useState<{ image: string; read: PlanRead } | null>(null);
+  const [en3D, setEn3D] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const top = useRef<HTMLDivElement>(null);
 
@@ -85,8 +87,9 @@ export default function CatalogVenuePage() {
   const hasMap = zones.length > 0;
 
   /** El cambio se ve arriba: en el teléfono el chat y la imagen quedan muy abajo del plano. */
-  function showPlan(r: { image: string; read: PlanRead } | null) {
+  function showPlan(r: { image: string; read: PlanRead } | null, tres = false) {
     setRead(r);
+    setEn3D(tres);
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.setTimeout(() => top.current?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }), 50);
   }
@@ -138,7 +141,19 @@ export default function CatalogVenuePage() {
       <div className={styles.layout}>
         <div className={styles.column}>
           <section className={`${page.panel} ${styles.first}`} aria-label="Plano">
-            {!hasMap ? (
+            {data.vista3D ? (
+              <div className={styles.vistas} role="group" aria-label="Cómo verlo">
+                <button type="button" aria-pressed={!en3D} onClick={() => setEn3D(false)}>
+                  Plano
+                </button>
+                <button type="button" aria-pressed={en3D} onClick={() => setEn3D(true)}>
+                  3D
+                </button>
+              </div>
+            ) : null}
+            {en3D && data.vista3D ? (
+              <Vista3D nombre={venue.name} vista={data.vista3D} />
+            ) : !hasMap ? (
               <EmptyState
                 headingLevel="h2"
                 title="Este recinto no tiene plano"
@@ -187,7 +202,14 @@ export default function CatalogVenuePage() {
 
         <div className={styles.column}>
           {hasMap ? (
-            <ChatPanel act={act} busy={busy} zones={zones.map((z) => z.name)} onChanged={() => setRead(null)} />
+            <ChatPanel
+              act={act}
+              busy={busy}
+              zones={zones.map((z) => z.name)}
+              hecho3D={data.vista3D?.hecho}
+              onChanged={() => showPlan(null)}
+              on3D={() => showPlan(null, true)}
+            />
           ) : null}
           <PlanPanel act={act} busy={busy} onRead={showPlan} />
           <section className={`${page.panel} ${styles.last}`} aria-label="Borrar recinto">

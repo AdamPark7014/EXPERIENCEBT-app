@@ -38,13 +38,14 @@ function makeService(llmResult: unknown | Error | null) {
   };
   const prisma = {
     event: { findUnique: jest.fn(async () => eventRow()), update: tx.event.update },
+    venueLayout: { findFirst: jest.fn(async () => null) },
     $transaction: jest.fn(async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
   };
   const llm = {
     isConfigured: () => llmResult !== null,
-    json: jest.fn(async () => {
+    jsonWithUsage: jest.fn(async () => {
       if (llmResult instanceof Error) throw llmResult;
-      return llmResult;
+      return { data: llmResult, usage: { model: 'claude-haiku-5-5', inputTokens: 1500, outputTokens: 100, cacheReadTokens: 0, cacheWriteTokens: 0, webSearches: 0 } };
     }),
   };
   return { svc: new EventMapStudioService(prisma as never, llm as never), prisma, llm, calls };
@@ -79,8 +80,9 @@ describe('mapa del evento', () => {
       ],
     });
     const r = await svc.generate('ev1', { role: 'ADMIN', organizationId: 'org1' }, {});
-    expect(llm.json).toHaveBeenCalledTimes(1);
+    expect(llm.jsonWithUsage).toHaveBeenCalledTimes(1);
     expect(r.mode).toBe('ai');
+    expect(r.uso).toMatchObject({ entrada: 1500, salida: 100, usd: 0.0002 });
     expect(r.check.ok).toBe(true);
     expect(r.zones.map((z) => z.href).sort()).toEqual(['/boletos?zona=gradas', '/boletos?zona=pista', '/boletos?zona=vip']);
     expect(r.zones.find((z) => z.zone === 'vip')!.color.toLowerCase()).toBe('#e4572e');
@@ -142,7 +144,9 @@ describe('mapa del evento', () => {
 
   it('un centro que el recinto no admite se cambia por uno que sí', () => {
     expect(mergeChoice({ shape: 'salon', centro: 'box', colores: [], zones: [] } as never, offers() as never, '').ficha?.centro).toBe('banquete');
-    expect(mergeChoice({ shape: 'palenque', centro: 'concierto', colores: [], zones: [] } as never, offers() as never, '').ficha).toBeUndefined();
+    expect(mergeChoice({ shape: 'palenque', centro: 'futbol', colores: [], zones: [] } as never, offers() as never, '').ficha?.centro).toBe('concierto');
+    expect(mergeChoice({ shape: 'explanada', centro: 'concierto', entorno: 'club', colores: [], zones: [] } as never, offers() as never, 'Zócalo').ficha?.entorno).toBe('plaza');
+    expect(mergeChoice({ shape: 'teatro', centro: 'obra', entorno: 'playa', colores: [], zones: [] } as never, offers() as never, '').ficha?.entorno).toBeUndefined();
   });
 
   it('la luz al aire libre sale de la hora de México', () => {

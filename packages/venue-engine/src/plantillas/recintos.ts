@@ -1,6 +1,7 @@
-import type { CentroRecinto, FichaRecinto, PlantillaRecinto, SeatMapData } from '@boletera/shared';
+import type { CentroRecinto, EntornoRecinto, FichaRecinto, PlantillaRecinto, SeatMapData } from '@boletera/shared';
 import type { EventZoneInput } from '../event-zone-plan';
 import { butacasAnillos, mapaColiseo, type AnilloColiseo, type MedidasColiseo } from './coliseo';
+import { ANILLOS_RUEDO, butacasRuedo, medidasRuedo, pisoRuedo, tarimaRuedo } from './ruedo';
 import { armarMapa, letra, ordenDe, porPrecio, repartirFilas, type ButacaRecinto, type LugarRecinto } from './comun';
 
 /**
@@ -14,10 +15,20 @@ export const CENTROS_RECINTO: Record<PlantillaRecinto, readonly CentroRecinto[]>
   coliseo: ['concierto', 'basquet', 'box'],
   estadio: ['futbol', 'concierto'],
   auditorio: ['obra', 'orquesta', 'conferencia', 'infantil', 'concierto'],
-  explanada: ['concierto'],
+  explanada: ['concierto', 'exhibicion'],
   feria: ['feria'],
   salon: ['banquete'],
+  ruedo: ['concierto', 'toros', 'palenque'],
+  foro: ['concierto', 'conferencia'],
 };
+
+/** Entornos que admite cada plantilla; el primero es el de siempre. */
+export const ENTORNOS_RECINTO: Partial<Record<PlantillaRecinto, readonly EntornoRecinto[]>> = {
+  explanada: ['parque', 'plaza', 'estacionamiento', 'playa', 'hacienda', 'pista'],
+  foro: ['club', 'nave'],
+};
+
+const entre = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 export interface Tarima {
   ancho: number;
@@ -70,25 +81,59 @@ export const NIVELES_AUDITORIO: readonly [NivelAuditorio, NivelAuditorio, NivelA
 ];
 export const FILAS_AUDITORIO = NIVELES_AUDITORIO.reduce((n, l) => n + l.filas, 0);
 /** Medio ancho de la sala a cada distancia: se abre hacia atrás. */
-export const muroAuditorio = (y: number) => 13.5 + Math.max(0, Math.min(1, y / 24)) * 4.5;
+export const muroAuditorio = (y: number, ancho = 1) => (13.5 + Math.max(0, Math.min(1, y / 24)) * 4.5) * ancho;
 /** Ángulos de los pasillos que suben entre los bloques. */
 export const PASILLOS_AUDITORIO = [-0.2, 0.2];
 
-export function butacasAuditorio(): ButacaRecinto[] {
+export interface MedidasAuditorio {
+  /** Luneta y, si el aforo lo pide, balcón y galería. */
+  niveles: NivelAuditorio[];
+  /** Cuánto más ancha o angosta que la sala de siempre. */
+  ancho: number;
+  /** Muro del fondo y altura del techo. */
+  fondo: number;
+  techo: number;
+}
+
+/** Butacas que caben en una fila, para calcular cuántas filas pide el aforo. */
+const porFila = (ancho: number) => 44 * ancho;
+
+/** La sala según su aforo: chica y de un solo piso, o ancha con dos balcones. */
+export function medidasAuditorio(lugares?: number): MedidasAuditorio {
+  if (!lugares) return { niveles: [...NIVELES_AUDITORIO], ancho: 1, fondo: 26.5, techo: 16.4 };
+  const ancho = entre(Math.sqrt(lugares / 1100), 0.8, 1.45);
+  const filas = lugares / porFila(ancho);
+  const pisos = lugares <= 620 ? 1 : lugares <= 1000 ? 2 : 3;
+  const parte = pisos === 1 ? [1] : pisos === 2 ? [0.72, 0.28] : [0.58, 0.23, 0.19];
+  const [a, b, c] = NIVELES_AUDITORIO;
+  const nL = Math.round(entre(filas * parte[0]!, 5, 28));
+  const L = { ...a, filas: nL };
+  const niveles: NivelAuditorio[] = [L];
+  const alturaL = (nL - 1) * a.alza;
+  const finL = L.r0 + nL * L.fondo;
+  if (pisos > 1) niveles.push({ ...b, r0: finL - 4.44, z0: Math.max(b.z0, alturaL + 2.75), filas: Math.round(entre(filas * parte[1]!, 4, 10)) });
+  if (pisos > 2) niveles.push({ ...c, r0: niveles[1]!.r0 + 3, z0: niveles[1]!.z0 + Math.max(5.2, niveles[1]!.filas * b.alza + 2), filas: Math.round(entre(filas * parte[2]!, 4, 9)) });
+  const fin = Math.max(...niveles.map((n) => n.r0 + n.filas * n.fondo));
+  const alto = niveles.at(-1)!;
+  return { niveles, ancho, fondo: FOCO_AUDITORIO + fin + (pisos === 1 ? 2.2 : 0.6), techo: pisos === 1 ? 12.2 : Math.max(14, alto.z0 + alto.filas * alto.alza + 2.2) };
+}
+
+export function butacasAuditorio(lugares?: number): ButacaRecinto[] {
   const out: ButacaRecinto[] = [];
   const paso = 0.58;
+  const { niveles, ancho } = medidasAuditorio(lugares);
   let antes = 0;
-  NIVELES_AUDITORIO.forEach((n, nivel) => {
+  niveles.forEach((n, nivel) => {
     for (let i = 0; i < n.filas; i++) {
       const r = n.r0 + (i + 0.5) * n.fondo;
-      const cuantas = Math.ceil((r * 0.62) / paso);
+      const cuantas = Math.ceil((r * 0.62 * Math.max(1, ancho)) / paso);
       let tramo = -1;
       let numero = 0;
       for (let k = -cuantas; k < cuantas; k++) {
         const t = ((k + 0.5) * paso) / r;
         const x = r * Math.sin(t);
         const y = FOCO_AUDITORIO + r * Math.cos(t);
-        if (Math.abs(x) > muroAuditorio(y) - (nivel ? 0.7 : 1.5)) continue;
+        if (Math.abs(t) > 1.3 || Math.abs(x) > muroAuditorio(y, ancho) - (nivel ? 0.7 : 1.5)) continue;
         if (PASILLOS_AUDITORIO.some((p) => Math.abs(t - p) * r < 0.72)) continue;
         const s = PASILLOS_AUDITORIO.filter((p) => t > p).length;
         if (s !== tramo) numero = 0;
@@ -108,6 +153,31 @@ export const TARIMA_EXPLANADA: Tarima = { ancho: 26, fondo: 14, y: -14, alto: 1.
 export const TARIMA_FERIA: Tarima = { ancho: 15, fondo: 9, y: -9, alto: 1.4 };
 export const AREA_EXPLANADA = { x: 27, y0: 5.5, y1: 58 };
 export const AREA_FERIA = { x: 15, y0: 4.5, y1: 30 };
+export interface AreaPiso {
+  x: number;
+  y0: number;
+  y1: number;
+}
+
+/** Explanada según su aforo: de un jardín para 100 a un campo para 50,000. */
+export function medidasExplanada(lugares?: number): { area: AreaPiso; tarima: Tarima } {
+  if (!lugares) return { area: AREA_EXPLANADA, tarima: TARIMA_EXPLANADA };
+  const m2 = entre(lugares / 2.4, 170, 13500);
+  const x = entre(Math.sqrt(m2) * 0.52, 8, 60);
+  const ancho = entre(8 + Math.sqrt(lugares) * 0.17, 9, 40);
+  const fondo = ancho * 0.54;
+  return { area: { x, y0: 5.5, y1: 5.5 + m2 / (2 * x) }, tarima: { ancho, fondo, y: -fondo, alto: entre(ancho * 0.073, 0.9, 2.4) } };
+}
+
+/** Foro techado: antro, bodega o salón de exposiciones, con el público de pie o en sillas. */
+export function medidasForo(lugares = 800, entorno: EntornoRecinto = 'club'): { area: AreaPiso; tarima: Tarima; alto: number } {
+  const m2 = entre(lugares / 1.7, 60, 4200);
+  const x = entre(Math.sqrt(m2) * 0.56, 5, 36);
+  const ancho = entre(x * 1.25, 6.5, 24);
+  const fondo = entre(ancho * 0.42, 3.4, 9);
+  const alto = entre(4.4 + Math.sqrt(m2) * 0.1, 5, 11) + (entorno === 'nave' ? 1.4 : 0);
+  return { area: { x, y0: 2.6, y1: 2.6 + m2 / (2 * x) }, tarima: { ancho, fondo, y: -fondo, alto: entre(ancho * 0.07, 0.6, 1.4) }, alto };
+}
 
 /** Reparte el piso en franjas, de adelante hacia atrás; izquierda, centro y derecha comparten franja. */
 export function repartirPiso(zonas: EventZoneInput[], area: { x: number; y0: number; y1: number }): LugarRecinto[] {
@@ -141,11 +211,11 @@ export function repartirPiso(zonas: EventZoneInput[], area: { x: number; y0: num
   return out;
 }
 
-/** Sillas dentro de una franja; las de hasta atrás van en grada. */
-function sillasEn(l: LugarRecinto, n: number): ButacaRecinto[] {
+/** Sillas dentro de una franja; las de hasta atrás van en grada, salvo en un piso `plano`. */
+function sillasEn(l: LugarRecinto, n: number, plano = false): ButacaRecinto[] {
   if (!l.piso) return [];
   const [x0, x1] = [(l.x0 ?? 0) + 0.4, (l.x1 ?? 0) - 0.4];
-  const grada = l.zona.position === 'balcony' || l.zona.position === 'back';
+  const grada = !plano && (l.zona.position === 'balcony' || l.zona.position === 'back');
   const fondo = grada ? 0.85 : 1.05;
   const out: ButacaRecinto[] = [];
   const bloques = Math.max(1, Math.round((x1 - x0) / 11));
@@ -178,20 +248,48 @@ export interface Mesa {
   y: number;
   fila: number;
 }
-export function mesasSalon(): Mesa[] {
+export const LUGARES_MESA = 10;
+const [PASO_X, PASO_Y] = [4.35, 4.2];
+export interface MedidasSalon {
+  sala: typeof SALON;
+  pista: typeof PISTA_SALON;
+  columnas: number;
+  filas: number;
+  /** Tope de mesas; sin él, las que quepan. */
+  mesas: number;
+}
+const MESAS_ANCHAS: MedidasSalon = { sala: SALON, pista: PISTA_SALON, columnas: 8, filas: FILAS_SALON, mesas: Infinity };
+
+/** Salón según su aforo: una mesa por cada diez lugares. */
+export function medidasSalon(lugares?: number): MedidasSalon {
+  if (!lugares) return MESAS_ANCHAS;
+  const mesas = Math.max(2, Math.min(320, Math.ceil(lugares / LUGARES_MESA)));
+  const columnas = 2 * Math.round(entre(Math.sqrt(mesas * 0.95) / 2, 2, 8));
+  const pista = mesas < 14 ? { x: 2.6, y0: 1.4, y1: 5.4 } : mesas < 30 ? { x: 3.6, y0: 1.5, y1: 7.6 } : PISTA_SALON;
+  const m = { sala: SALON, pista, columnas, filas: 1, mesas };
+  while (mesasSalon({ ...m, mesas: Infinity }).length < mesas && m.filas < 40) m.filas++;
+  return { ...m, sala: { ...SALON, x: Math.max(9.6, (columnas / 2) * PASO_X + 0.6), y1: Math.max(14, 4 + (m.filas - 1) * PASO_Y + 3.6) } };
+}
+
+export function mesasSalon(m: MedidasSalon = MESAS_ANCHAS): Mesa[] {
   const out: Mesa[] = [];
-  for (let f = 0; f < FILAS_SALON; f++)
-    for (let c = 0; c < 8; c++) {
-      const x = (c - 3.5) * 4.35;
-      const y = 4 + f * 4.2;
-      if (y < PISTA_SALON.y1 + 1.8 && Math.abs(x) < PISTA_SALON.x + 1.9) continue;
-      out.push({ n: out.length + 1, x, y, fila: f });
+  for (let f = 0; f < m.filas; f++) {
+    const fila: Mesa[] = [];
+    for (let c = 0; c < m.columnas; c++) {
+      const x = (c - (m.columnas - 1) / 2) * PASO_X;
+      const y = 4 + f * PASO_Y;
+      if (y < m.pista.y1 + 1.8 && Math.abs(x) < m.pista.x + 1.9) continue;
+      fila.push({ n: 0, x, y, fila: f });
     }
+    // Si sobran, se quitan las de la orilla de la última fila.
+    const caben = Math.max(0, m.mesas - out.length);
+    const orillas = fila.length > caben ? [...fila].sort((a, b) => Math.abs(a.x) - Math.abs(b.x)).slice(0, caben).sort((a, b) => a.x - b.x) : fila;
+    for (const q of orillas) out.push({ ...q, n: out.length + 1 });
+  }
   return out;
 }
-export const LUGARES_MESA = 10;
-export function butacasSalon(): ButacaRecinto[] {
-  return mesasSalon().flatMap((m) =>
+export function butacasSalon(lugares?: number): ButacaRecinto[] {
+  return mesasSalon(medidasSalon(lugares)).flatMap((m) =>
     Array.from({ length: LUGARES_MESA }, (_, i) => {
       // Cada silla mira al centro de su mesa.
       const g = ((i + 0.5) / LUGARES_MESA) * Math.PI * 2;
@@ -238,35 +336,75 @@ export function mapaRecinto(todas: EventZoneInput[], ficha: FichaRecinto, colorD
       });
     }
     case 'auditorio': {
-      const butacas = butacasAuditorio();
-      const [a, b] = NIVELES_AUDITORIO;
-      const desde = [0, a.filas, a.filas + b.filas];
+      const butacas = butacasAuditorio(ficha.lugares);
+      const { niveles, ancho, fondo } = medidasAuditorio(ficha.lugares);
+      const desde = niveles.map((_, i) => niveles.slice(0, i).reduce((n, q) => n + q.filas, 0));
       return armarMapa({
         ...base,
         // En una sala con butacas nadie va de pie, aunque el boleto diga «general».
-        lugares: repartirFilas(zonas.map((z) => ({ ...z, seated: true })), FILAS_AUDITORIO, desde.slice(1)),
+        lugares: repartirFilas(zonas.map((z) => ({ ...z, seated: true })), niveles.reduce((n, q) => n + q.filas, 0), desde.slice(1)),
         suyas: (l) => butacas.filter((q) => enFilas(l, q)),
-        medio: [21, 21],
-        yCentro: 8,
-        niveles: ['Luneta', 'Balcón', 'Galería'].map((name, i) => ({ id: name.toLowerCase(), name, alto: NIVELES_AUDITORIO[i]!.z0, desde: desde[i]! })),
+        medio: [21 * Math.max(1, ancho), (fondo + 15.5) / 2],
+        yCentro: (fondo - 10.5) / 2,
+        niveles: niveles.map((n, i) => ({ id: ['luneta', 'balcón', 'galería'][i]!, name: ['Luneta', 'Balcón', 'Galería'][i]!, alto: n.z0, desde: desde[i]! })),
         centro: tarima(TARIMA_AUDITORIO),
       });
     }
     case 'salon': {
-      const butacas = butacasSalon();
+      const butacas = butacasSalon(ficha.lugares);
+      const { sala, filas } = medidasSalon(ficha.lugares);
       return armarMapa({
         ...base,
-        lugares: repartirFilas(zonas.map((z) => ({ ...z, seated: true })), FILAS_SALON),
+        lugares: repartirFilas(zonas.map((z) => ({ ...z, seated: true })), filas),
         suyas: (l) => butacas.filter((q) => enFilas(l, q)),
-        medio: [21, 24],
-        yCentro: 15,
+        medio: [sala.x + 3, (sala.y1 - sala.y0) / 2 + 2],
+        yCentro: (sala.y1 + sala.y0) / 2,
         niveles: [{ id: 'piso', name: 'Salón', alto: 0, desde: 0 }],
         centro: tarima(TARIMA_SALON),
       });
     }
+    case 'ruedo': {
+      const concierto = ficha.centro === 'concierto';
+      const m = medidasRuedo(ficha);
+      const anillos = ANILLOS_RUEDO(ficha);
+      const filas = anillos[0]!.filas;
+      // En concierto la arena es del público de hasta adelante; el resto va en el tendido.
+      let pista = concierto ? zonas.filter((z) => z.position === 'front') : [];
+      if (concierto && !pista.length && zonas.length > 1) pista = zonas.filter((z) => !z.seated).sort(porPrecio).slice(0, 1);
+      if (pista.length === zonas.length && zonas.length > 1) pista = [...zonas].sort(porPrecio).slice(0, -1);
+      const gradas = zonas.filter((z) => !pista.includes(z)).map((z) => ({ ...z, seated: true }));
+      const butacas = butacasRuedo(ficha);
+      const piso = repartirPiso(pista, pisoRuedo(ficha));
+      return armarMapa({
+        ...base,
+        lugares: [...piso, ...repartirFilas(gradas, filas)],
+        suyas: (l) => (l.piso ? sillasEn(l, piso.indexOf(l)) : butacas.filter((b) => enFilas(l, b))),
+        medio: [m.A + 28, m.B + 28],
+        niveles: [
+          { id: 'piso', name: 'Ruedo', alto: 0, desde: -1 },
+          { id: 'tendido', name: 'Tendido', alto: anillos[0]!.z0, desde: 0 },
+        ],
+        centro: concierto ? tarima(tarimaRuedo(ficha)) : { x: -m.A * 0.5, y: -m.A * 0.5, w: m.A, h: m.A, kind: ficha.centro === 'toros' ? 'field' : 'stage' },
+        aireLibre: ficha.centro !== 'palenque',
+      });
+    }
+    case 'foro': {
+      const { area, tarima: t } = medidasForo(ficha.lugares, ficha.entorno);
+      const lugares = repartirPiso(zonas, area);
+      return armarMapa({
+        ...base,
+        lugares,
+        suyas: (l) => sillasEn(l, lugares.indexOf(l), true),
+        medio: [area.x + 4, (area.y1 + t.fondo) / 2 + 3],
+        yCentro: (area.y1 - t.fondo) / 2,
+        niveles: [{ id: 'piso', name: 'Piso', alto: 0, desde: -1 }],
+        centro: tarima(t),
+      });
+    }
     default: {
       const feria = ficha.id === 'feria';
-      const area = feria ? AREA_FERIA : AREA_EXPLANADA;
+      const abierta = medidasExplanada(ficha.lugares);
+      const area = feria ? AREA_FERIA : abierta.area;
       const lugares = repartirPiso(zonas, area);
       return armarMapa({
         ...base,
@@ -275,7 +413,7 @@ export function mapaRecinto(todas: EventZoneInput[], ficha: FichaRecinto, colorD
         medio: [area.x + 8, (area.y1 + 22) / 2],
         yCentro: (area.y1 - 14) / 2,
         niveles: [{ id: 'piso', name: 'Explanada', alto: 0, desde: -1 }],
-        centro: tarima(feria ? TARIMA_FERIA : TARIMA_EXPLANADA),
+        centro: tarima(feria ? TARIMA_FERIA : abierta.tarima),
         aireLibre: true,
       });
     }
@@ -287,7 +425,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
 /** Llena lo que falte de la ficha: la IA solo dice qué hay al centro y, si acaso, los colores. */
 export function fichaRecinto(
   id: PlantillaRecinto,
-  cruda: { centro?: unknown; colores?: unknown; lleno?: unknown; momento?: unknown },
+  cruda: { centro?: unknown; colores?: unknown; lleno?: unknown; momento?: unknown; lugares?: unknown; entorno?: unknown },
   marca: { acento?: string | null; segundo?: string | null } = {},
 ): FichaRecinto {
   const c = Array.isArray(cruda.colores) ? cruda.colores.filter((x): x is string => typeof x === 'string' && HEX.test(x)) : [];
@@ -296,11 +434,21 @@ export function fichaRecinto(
   const lleno = typeof cruda.lleno === 'number' && Number.isFinite(cruda.lleno) ? Math.min(0.95, Math.max(0.3, cruda.lleno)) : 0.82;
   const centros = CENTROS_RECINTO[id];
   const centro = centros.find((x) => x === cruda.centro) ?? centros[0]!;
-  const abierto = id === 'explanada' || id === 'feria' || id === 'estadio';
-  return { id, centro, colores: [uno, dos], lleno, ...(abierto ? { momento: cruda.momento === 'tarde' ? ('tarde' as const) : ('noche' as const) } : {}) };
+  const abierto = id === 'explanada' || id === 'feria' || id === 'estadio' || id === 'ruedo';
+  const entornos = ENTORNOS_RECINTO[id];
+  const lugares = Math.round(Number(cruda.lugares) || 0);
+  return {
+    id,
+    centro,
+    colores: [uno, dos],
+    lleno,
+    ...(lugares > 0 ? { lugares } : {}),
+    ...(entornos ? { entorno: entornos.find((x) => x === cruda.entorno) ?? entornos[0]! } : {}),
+    ...(abierto ? { momento: cruda.momento === 'tarde' ? ('tarde' as const) : ('noche' as const) } : {}),
+  };
 }
 
-/** Plantilla de cada forma de recinto. Las que no están (palenque, foro) siguen con el plano genérico. */
+/** Plantilla de cada forma de recinto. */
 export const PLANTILLA_DE: Partial<Record<string, PlantillaRecinto>> = {
   coliseo: 'coliseo',
   arena: 'coliseo',
@@ -309,4 +457,6 @@ export const PLANTILLA_DE: Partial<Record<string, PlantillaRecinto>> = {
   explanada: 'explanada',
   feria: 'feria',
   salon: 'salon',
+  palenque: 'ruedo',
+  foro: 'foro',
 };

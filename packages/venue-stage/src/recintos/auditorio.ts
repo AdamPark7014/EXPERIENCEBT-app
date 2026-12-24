@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FOCO_AUDITORIO, muroAuditorio, NIVELES_AUDITORIO, PASILLOS_AUDITORIO, TARIMA_AUDITORIO } from '@boletera/venue-engine';
+import { FOCO_AUDITORIO, medidasAuditorio, muroAuditorio, PASILLOS_AUDITORIO, TARIMA_AUDITORIO } from '@boletera/venue-engine';
 import type { FichaRecinto } from '@boletera/shared';
 import { mixHex } from '../theme';
 import { focos, gentes, luzPlena, Malla, mate, pon, rayos, viendo } from './armado';
@@ -11,21 +11,17 @@ import { porCuadro, tipicoFrente, vistaFrente, type Contexto, type Plantilla3D }
 
 const F = FOCO_AUDITORIO;
 const T = TARIMA_AUDITORIO;
-const TECHO = 16.4;
-/** Fondo de la sala. */
-const Z1 = 26.5;
-
 /** Hasta qué ángulo llega una fila de radio r antes del muro. */
-function tope(r: number) {
+function tope(r: number, ancho: number) {
   let t = 0.5;
-  for (let i = 0; i < 8; i++) t = Math.asin(Math.min(0.98, muroAuditorio(F + r * Math.cos(t)) / r));
+  for (let i = 0; i < 8; i++) t = Math.asin(Math.min(0.98, muroAuditorio(F + r * Math.cos(t), ancho) / r));
   return t;
 }
 const en = (r: number, t: number, y: number): V3 => [r * Math.sin(t), y, F + r * Math.cos(t)];
 
 /** Banda curva entre dos radios y alturas, de muro a muro. */
-function curva(m: Malla, r0: number, y0: number, r1: number, y1: number, color: string, luz: [number, number], n = 40) {
-  const [a, b] = [tope(r0), tope(r1)];
+function curvaDe(sala: number, m: Malla, r0: number, y0: number, r1: number, y1: number, color: string, luz: [number, number], n = 40) {
+  const [a, b] = [tope(r0, sala), tope(r1, sala)];
   for (let i = 0; i < n; i++) {
     const [u, v] = [-1 + (2 * i) / n, -1 + (2 * (i + 1)) / n];
     m.cuadro(en(r0, u * a, y0), en(r0, v * a, y0), en(r1, v * b, y1), en(r1, u * b, y1), color, [luz[0], luz[0], luz[1], luz[1]]);
@@ -77,6 +73,12 @@ const luz = (y: number) => 0.92 - Math.min(0.2, y * 0.014);
 function arma(c: Contexto) {
   const { ficha, arte } = c;
   const g = new THREE.Group();
+  const { niveles, ancho: sala, fondo: Z1, techo: TECHO } = medidasAuditorio(ficha.lugares);
+  const curva = (m: Malla, r0: number, y0: number, r1: number, y1: number, color: string, l: [number, number]) => curvaDe(sala, m, r0, y0, r1, y1, color, l);
+  const muro = (y: number) => muroAuditorio(y, sala);
+  /** Radio que ya queda detrás del muro del fondo. */
+  const RF = Z1 - F + 1.5;
+  const WT = muro(Z1) + 1;
   const [uno, dos] = ficha.colores;
   const tela = mixHex(uno, '#5a0d14', ficha.centro === 'infantil' ? 0.1 : 0.45);
   const nogal = '#6f452a';
@@ -84,20 +86,21 @@ function arma(c: Contexto) {
 
   // Luneta: escalones anchos de alfombra.
   const piso = new Malla();
-  const [L, B, G] = NIVELES_AUDITORIO;
-  piso.cuadro([-15, -0.02, -0.4], [15, -0.02, -0.4], [15, -0.02, 6], [-15, -0.02, 6], alfombra, 1);
+  const [L, ...altos] = niveles as [(typeof niveles)[0], ...typeof niveles];
+  const orilla = Math.max(15, muro(6) + 1);
+  piso.cuadro([-orilla, -0.02, -0.4], [orilla, -0.02, -0.4], [orilla, -0.02, 6], [-orilla, -0.02, 6], alfombra, 1);
   for (let i = 0; i < L.filas; i++) {
     const [r, y] = [L.r0 + i * L.fondo, L.z0 + i * L.alza];
     if (i) curva(piso, r, y - L.alza, r, y, alfombra, [0.5, 0.8]);
     curva(piso, r, y, r + L.fondo, y, alfombra, [1.15, 0.6]);
   }
   const yf = L.z0 + (L.filas - 1) * L.alza;
-  curva(piso, L.r0 + L.filas * L.fondo, yf, 45, yf, alfombra, [0.7, 0.35]);
+  curva(piso, L.r0 + L.filas * L.fondo, yf, RF, yf, alfombra, [0.7, 0.35]);
   // Balcones: charola curva con frente de madera, luz indirecta y barandal de latón.
-  for (const n of [B, G]) {
+  for (const n of altos) {
     const r0 = n.r0 - 0.25;
     curva(piso, r0, n.z0 - 0.75, r0, n.z0 + 0.72, mixHex(nogal, '#c98d58', 0.35), [0.62, 1.05]);
-    curva(piso, r0, n.z0 - 0.75, 45, n.z0 - 0.35, '#8a6a4c', [0.95, 0.4]);
+    curva(piso, r0, n.z0 - 0.75, RF, n.z0 - 0.35, '#8a6a4c', [0.95, 0.4]);
     curva(piso, r0, n.z0 + 0.72, r0 + 0.16, n.z0 + 0.72, '#d8a860', [1.1, 1.1]);
     curva(piso, r0 + 0.16, n.z0 + 0.72, r0 + 0.16, n.z0, nogal, [0.6, 0.4]);
     for (let i = 0; i < n.filas; i++) {
@@ -109,41 +112,42 @@ function arma(c: Contexto) {
   g.add(piso.malla());
   // Luz de escalón en los pasillos y filo de luz de los balcones.
   const guia: Caja[] = [];
-  for (const n of NIVELES_AUDITORIO)
+  for (const n of niveles)
     for (let i = 0; i < n.filas; i++) for (const p of PASILLOS_AUDITORIO) guia.push({ p: en(n.r0 + i * n.fondo + 0.04, p, n.z0 + i * n.alza + 0.015), s: [1.1, 0.02, 0.05], giro: p });
   g.add(cajas(new THREE.MeshBasicMaterial({ color: '#ffd79a' }), guia));
   const filo = new Malla();
-  for (const n of [B, G]) curva(filo, n.r0 - 0.24, n.z0 - 0.82, n.r0 - 0.24, n.z0 - 0.72, '#ffd08a', [1, 1]);
-  g.add(filo.malla(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+  for (const n of altos) curva(filo, n.r0 - 0.24, n.z0 - 0.82, n.r0 - 0.24, n.z0 - 0.72, '#ffd08a', [1, 1]);
+  if (altos.length) g.add(filo.malla(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
 
   // Muros de paneles de nogal en abanico, con luz entre panel y panel.
   const muros = new Malla();
   const tiras = new Malla();
-  const N = 10;
+  const N = Math.max(4, Math.round(Z1 / 2.65));
   for (const s of [-1, 1])
     for (let i = 0; i < N; i++) {
       const z0 = 0.4 + ((Z1 - 0.4) * i) / N;
       const z1 = 0.4 + ((Z1 - 0.4) * (i + 1)) / N;
-      const [x0, x1] = [s * (muroAuditorio(z0) + 0.55), s * (muroAuditorio(z1) - 0.1 + 0.2)];
-      const l = 1.12 - i * 0.05;
+      const [x0, x1] = [s * (muro(z0) + 0.55), s * (muro(z1) + 0.1)];
+      const l = 1.12 - (i / N) * 0.5;
       muros.cuadro([x0, -0.1, z0], [x1, -0.1, z1], [x1, TECHO, z1], [x0, TECHO, z0], i % 2 ? '#8d5a35' : '#7a4c2c', [l * 0.72, l, l * 0.55, l * 0.4]);
       tiras.cuadro([x0 - s * 0.02, 1.2, z0], [x0 - s * 0.02, 1.2, z0 + 0.14], [x0 - s * 0.02, TECHO - 3, z0 + 0.14], [x0 - s * 0.02, TECHO - 3, z0], '#ffc98a', [1, 1, 0.35, 0.35]);
     }
-  muros.cuadro([-19, -0.1, Z1], [19, -0.1, Z1], [19, TECHO, Z1], [-19, TECHO, Z1], '#5a3823', [0.8, 0.8, 0.4, 0.4]);
+  muros.cuadro([-WT, -0.1, Z1], [WT, -0.1, Z1], [WT, TECHO, Z1], [-WT, TECHO, Z1], '#5a3823', [0.8, 0.8, 0.4, 0.4]);
   // Plafones curvos del techo.
-  for (let i = 0; i < 7; i++) {
+  const tablas = Math.ceil(Z1 / 3.8);
+  for (let i = 0; i < tablas; i++) {
     const z0 = 0.5 + i * 3.8;
     const y = TECHO - 0.4 - i * 0.12;
     for (let k = 0; k < 6; k++) {
       const [a, b] = [k / 6, (k + 1) / 6];
       const h = (t: number) => y - Math.sin(t * Math.PI) * 0.7 + t * 0.6;
-      const w = 19;
+      const w = WT;
       muros.cuadro([-w, h(a), z0 + a * 3.5], [w, h(a), z0 + a * 3.5], [w, h(b), z0 + b * 3.5], [-w, h(b), z0 + b * 3.5], '#a87a50', [0.62 - a * 0.3, 0.62 - a * 0.3, 0.62 - b * 0.3, 0.62 - b * 0.3]);
     }
     tiras.cuadro([-14, y + 0.35, z0 - 0.12], [14, y + 0.35, z0 - 0.12], [14, y + 0.12, z0 - 0.02], [-14, y + 0.12, z0 - 0.02], '#ffd6a0', 0.95);
   }
   g.add(muros.malla(), tiras.malla(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false })));
-  pon(g, new THREE.PlaneGeometry(60, 60).rotateX(Math.PI / 2), luzPlena('#0c0908'), [0, TECHO + 0.6, 8]);
+  pon(g, new THREE.PlaneGeometry(90, 90).rotateX(Math.PI / 2), luzPlena('#0c0908'), [0, TECHO + 0.6, 8]);
 
   // Boca del escenario.
   const W = T.ancho / 2;
@@ -351,11 +355,15 @@ function arma(c: Contexto) {
 }
 
 export function auditorio(ficha: FichaRecinto): Plantilla3D {
+  const { niveles, ancho, fondo } = medidasAuditorio(ficha.lugares);
+  // La cámara vuela sobre la luneta: en salas de un piso va más baja.
+  const bajo = niveles.length === 1;
+  const h = bajo ? Math.min(6.4, 4.3 + fondo * 0.09) : 8.6 + Math.max(0, niveles[1]!.z0 - 5.6);
   return {
     arma,
     luz,
     trozo: porCuadro(7),
-    vista: vistaFrente({ casa: { a: 0.2, k: 0.96, h: 8.6 }, llega: { a: -0.3, k: 1, h: 9.6 }, centro: [0, 2.7, -1], r: [7, 19], alto: [2.6, 10], giro: 0.62, ancho: 12, horiz: 1.12 }),
+    vista: vistaFrente({ casa: { a: 0.2, k: 0.96, h }, llega: { a: -0.3, k: 1, h: h + 1 }, centro: [0, 2.7, -1], r: [7, Math.max(12, fondo - (bajo ? 0.6 : 7.5))], alto: [2.6, h + 1.4], giro: 0.62, ancho: 12 * ancho, horiz: 1.12 }),
     mira: [0, 3.3, -5],
     tipico: tipicoFrente,
     tapa: { y: T.alto + 3.6, z: T.y, w: 6, h: 3.4 },

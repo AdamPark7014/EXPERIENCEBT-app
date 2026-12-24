@@ -42,6 +42,8 @@ export type CatalogDetail = {
   capacity: number;
   /** Cambios del plano que aún no se guardan. */
   draft: { source: 'plano' | 'chat'; notes: string[]; warnings: string[]; canUndo: boolean } | null;
+  /** El recinto en 3D, si ya se pidió. `uso` es lo que gastó la IA. */
+  vista3D: { mapData: SeatMapData; hecho: string; uso: { entrada: number; salida: number; usd: number } | null } | null;
 };
 
 export type CatalogChatReply = CatalogDetail & { reply: string; done: string[]; skipped: string[]; warnings: string[] };
@@ -74,6 +76,7 @@ export function useCatalogVenueActions(id: string) {
       zones: d.zones,
       capacity: d.capacity,
       draft: d.draft,
+      vista3D: d.vista3D,
     });
   const refreshList = () => void client.invalidateQueries({ queryKey: LIST });
   const saved = (d: CatalogDetail) => {

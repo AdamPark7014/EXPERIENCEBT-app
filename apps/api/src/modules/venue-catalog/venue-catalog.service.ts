@@ -22,6 +22,8 @@ import {
 } from './palco4';
 import { catalogName, uniqueCatalog } from './catalog-unique';
 import { askMapChange, type ChatTurn } from './map-chat';
+import { VISTA_3D, type Vista3DMeta } from '../ai-studio/map/map-ficha';
+import { dibuja3D, hazVista3D, pide3D, respuesta3D } from './vista-3d';
 
 /** Organización que guarda el catálogo compartido de recintos (no vende: solo plantillas). */
 export const CATALOG_ORG_SLUG = 'catalogo-recintos';
@@ -293,6 +295,8 @@ export class VenueCatalogService {
     const source = await this.asCatalog(orgId, () => this.layouts.getActiveLayout(catalogVenueId, orgId));
     const mapData = source.layout.mapData as SeatMapData;
     if (!mapData?.sections?.length) return;
+    const vista = await this.vista3DRow(catalogVenueId);
+    if (vista) await this.putVista3D(venueId, reidMap(vista.map, `d${venueId.slice(-10)}`), vista.meta);
     // Butacas y zonas nuevas: sus ids son únicos en toda la base y los del catálogo ya están ocupados.
     await this.layouts.saveMap(venueId, organizationId, reidMap(mapData, `v${venueId.slice(-10)}`));
     const seats = mapData.sections.reduce((n, s) => n + (s.seats?.length ? s.seats.length : (s.capacity ?? 0)), 0);
@@ -347,7 +351,36 @@ export class VenueCatalogService {
       draft: draft
         ? { source: draft.meta.source, notes: draft.meta.notes, warnings: draft.meta.warnings, canUndo: Boolean(draft.meta.previous) }
         : null,
+      vista3D: await this.vista3DRow(id).then((v) => v && { mapData: v.map, hecho: v.meta.hecho, uso: v.meta.uso ?? null }),
     };
+  }
+
+  // ------------------------------------------------------------------ vista 3D
+
+  /** La vista 3D vive en un layout apagado del mismo recinto: no toca el plano con el que se vende. */
+  private async vista3DRow(venueId: string) {
+    const row = await this.prisma.venueLayout.findFirst({ where: { venueId, name: VISTA_3D, isActive: false }, orderBy: { updatedAt: 'desc' } });
+    return row && { id: row.id, map: row.mapData as unknown as SeatMapData, meta: row.metadata as unknown as Vista3DMeta };
+  }
+
+  private async putVista3D(venueId: string, map: SeatMapData, meta: Vista3DMeta) {
+    const old = await this.prisma.venueLayout.findFirst({ where: { venueId, name: VISTA_3D, isActive: false }, select: { id: true } });
+    const data = { mapData: map as unknown as Prisma.InputJsonValue, metadata: meta as unknown as Prisma.InputJsonValue };
+    if (old) await this.prisma.venueLayout.update({ where: { id: old.id }, data });
+    else await this.prisma.venueLayout.create({ data: { venueId, name: VISTA_3D, isActive: false, ...data } });
+  }
+
+  /** Arma el recinto en 3D con lo que pide la persona, aunque sea una sola frase. */
+  private async vista3D(id: string, venue: { name: string; address: string | null; city: string | null; state: string | null }, map: SeatMapData, message: string) {
+    let made: Awaited<ReturnType<typeof hazVista3D>>;
+    try {
+      made = await hazVista3D(this.llm, venue, map, message, `v3-${id.slice(-8)}`);
+    } catch (err) {
+      this.logger.warn(`Vista 3D de ${id} falló: ${(err as Error).message}`);
+      throw new BadRequestException('No se pudo armar el 3D. Intenta otra vez en un momento.');
+    }
+    await this.putVista3D(id, made.mapData, made.meta);
+    return { reply: respuesta3D(made.meta), done: [], skipped: [], warnings: [], ...(await this.detail(id)) };
   }
 
   async update(id: string, input: { name?: string; address?: string; city?: string; state?: string; totalCapacity?: number }) {
@@ -376,7 +409,17 @@ export class VenueCatalogService {
     // Ids nuevos en cada guardado: los de antes pueden repetirse al cambiar el tamaño de una zona.
     const fresh = reidMap(map, `c${id.slice(-8)}${Date.now().toString(36)}`);
     await this.asCatalog(orgId, () => this.layouts.saveMap(id, orgId, fresh));
-    await this.prisma.venue.update({ where: { id }, data: { totalCapacity: mapCapacity(map) } });
+    const venue = await this.prisma.venue.update({
+      where: { id },
+      data: { totalCapacity: mapCapacity(map) },
+      select: { name: true, address: true },
+    });
+    // El 3D sigue al plano: se vuelve a dibujar con lo que la IA ya había decidido, sin gastar.
+    const vista = await this.vista3DRow(id);
+    if (vista) {
+      const { choice, mapData } = dibuja3D(venue, map, vista.meta.choice, `v3-${id.slice(-8)}`);
+      await this.putVista3D(id, mapData, { ...vista.meta, choice });
+    }
   }
 
   /** Cambia el plano con palabras. No guarda: queda como borrador a la vista. */
@@ -386,6 +429,7 @@ export class VenueCatalogService {
     const draft = await this.draftRow(id);
     const map = draft?.map ?? (await this.activeMap(id, orgId));
     if (!map.sections.length) throw new BadRequestException('Este recinto no tiene plano todavía. Sube una imagen del plano.');
+    if (pide3D(message)) return this.vista3D(id, venue, map, message);
     const asked = await askMapChange(this.llm, { name: venue.name, zones: listZones(map), capacity: mapCapacity(map), message, history });
     return this.applyOps(id, map, draft?.meta ?? null, asked.ops, asked.reply);
   }

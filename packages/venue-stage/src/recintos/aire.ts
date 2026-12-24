@@ -1,16 +1,17 @@
 import * as THREE from 'three';
-import { AREA_EXPLANADA, AREA_FERIA, TARIMA_EXPLANADA, TARIMA_FERIA } from '@boletera/venue-engine';
+import { AREA_FERIA, medidasExplanada, TARIMA_FERIA } from '@boletera/venue-engine';
 import type { FichaRecinto } from '@boletera/shared';
 import { mixHex } from '../theme';
 import { cielo, escenarioAbierto, focos, gentes, guirnalda, luzPlena, Malla, mate, pon, rotulo, torre } from './armado';
 import { lienzo, tex } from './lienzos';
+import { autos, entorno, sueloDe } from './entornos';
 import { azar, barra, bulto, cajas, FESTEJA, grupo, PARADA, SENTADA, type Caja, type Lugar, type V3 } from './piezas';
 import { porCuadro, tipicoFrente, vistaFrente, type Contexto, type Plantilla3D } from './plantilla';
 
 /** Recintos al aire libre: explanada de festival y feria con juegos. */
 
 /** Suelo con manchas, para que no se vea como un plano liso. */
-function suelo(base: string, claro: string, oscuro: string, lado: number, repite: number): THREE.Mesh {
+export function suelo(base: string, claro: string, oscuro: string, lado: number, repite: number): THREE.Mesh {
   const { c, g } = lienzo(1024, 1024);
   const r = azar(31);
   g.fillStyle = base;
@@ -39,7 +40,7 @@ function suelo(base: string, claro: string, oscuro: string, lado: number, repite
 }
 
 /** Árboles: tronco y copa de varias bolas, en tres llamadas. */
-function arboles(lugares: Array<[number, number, number]>, noche: boolean): THREE.Object3D[] {
+export function arboles(lugares: Array<[number, number, number]>, noche: boolean): THREE.Object3D[] {
   const r = azar(17);
   const copa = new THREE.IcosahedronGeometry(0.5, 4);
   const p = copa.getAttribute('position');
@@ -137,10 +138,12 @@ function armaExplanada(c: Contexto) {
   const noche = c.ficha.momento !== 'tarde';
   const [uno, dos] = c.ficha.colores;
   const r = azar(77);
-  const A = AREA_EXPLANADA;
+  const { area: A, tarima } = medidasExplanada(c.ficha.lugares);
+  const lugar = c.ficha.entorno ?? 'parque';
+  const expo = c.ficha.centro === 'exhibicion';
   g.add(cielo(noche ? 'noche' : 'tarde'));
-  g.add(noche ? suelo('#3a5440', '#4c6c50', '#29402f', 250, 26) : suelo('#6f8a45', '#8ea65a', '#546d33', 250, 26));
-  const e = escenarioAbierto(c, TARIMA_EXPLANADA, noche);
+  g.add(sueloDe(lugar, noche));
+  const e = escenarioAbierto(c, tarima, noche, expo);
   g.add(e.grupo, ...gradaSuelta(c));
 
   // Torre de control al fondo y torres de audio a media explanada.
@@ -149,8 +152,11 @@ function armaExplanada(c: Contexto) {
   for (const x of [-3.4, 3.4]) for (const z of [zf, zf + 4.4]) tubos.push(barra([x, 0, z], [x, 5.6, z], 0.14));
   for (const y of [2.6, 5.6]) tubos.push({ p: [0, y, zf + 2.2], s: [7.2, 0.16, 4.8] });
   for (const s of [-1, 1]) {
-    torre(tubos, s * (A.x + 2.2), 32, 0, 11, 1.1, 0.1);
-    for (let i = 0; i < 6; i++) tubos.push({ p: [s * (A.x + 2), 10.4 - i * 0.62, 31.2 - 0.03 * i * i], s: [1.3, 0.56, 0.8], color: '#15171c' });
+    // Torres de audio a media explanada, solo si el público llega lejos.
+    for (let z = 32; z < A.y1 - 8; z += 38) {
+      torre(tubos, s * (A.x + 2.2), z, 0, 11, 1.1, 0.1);
+      for (let i = 0; i < 6; i++) tubos.push({ p: [s * (A.x + 2), 10.4 - i * 0.62, z - 0.8 - 0.03 * i * i], s: [1.3, 0.56, 0.8], color: '#15171c' });
+    }
   }
   g.add(cajas(new THREE.MeshLambertMaterial(), tubos.map((t) => ({ ...t, color: t.color ?? '#7c8593' }))));
   pon(g, new THREE.BoxGeometry(7.4, 0.1, 5), mate('#22262f'), [0, 5.75, zf + 2.2]);
@@ -159,37 +165,31 @@ function armaExplanada(c: Contexto) {
   const m = new Malla();
   const luces: V3[] = [];
   const tonos: Array<[string, string]> = [[uno, '#f7efe0'], [dos, '#f7efe0'], ['#e0a526', '#f7efe0'], ['#1c8f86', '#f7efe0']];
-  for (const s of [-1, 1]) for (let i = 0; i < 7; i++) puesto(m, luces, s * (A.x + 10), 9 + i * 7.4, -s * (Math.PI / 2), ...tonos[(i + (s > 0 ? 1 : 0)) % 4]!, 5);
+  const nP = expo ? 0 : Math.max(2, Math.floor((A.y1 - 5) / 7.4));
+  for (const s of [-1, 1]) for (let i = 0; i < nP; i++) puesto(m, luces, s * (A.x + 10), 9 + i * 7.4, -s * (Math.PI / 2), ...tonos[(i + (s > 0 ? 1 : 0)) % 4]!, 5);
   g.add(m.malla());
   const postes: Caja[] = [];
   for (const s of [-1, 1])
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < nP; i++) {
       const z = 6 + i * 8;
       postes.push(barra([s * (A.x + 1), 0, z], [s * (A.x + 1), 5, z], 0.1, '#4d545f'), barra([s * (A.x + 14), 0, z], [s * (A.x + 14), 5.4, z], 0.1, '#4d545f'));
-      luces.push(...guirnalda([s * (A.x + 1), 5, z], [s * (A.x + 14), 5.4, z], 0.9), ...(i < 6 ? guirnalda([s * (A.x + 1), 5, z], [s * (A.x + 14), 5.4, z + 8], 1) : []));
+      luces.push(...guirnalda([s * (A.x + 1), 5, z], [s * (A.x + 14), 5.4, z], 0.9), ...(i < nP - 1 ? guirnalda([s * (A.x + 1), 5, z], [s * (A.x + 14), 5.4, z + 8], 1) : []));
     }
   g.add(cajas(new THREE.MeshLambertMaterial(), postes), focos(luces, noche ? '#ffd68c' : '#fff0c8', 0.17, noche ? 1.5 : 0.7));
   // Accesos con el nombre del evento.
   const t = rotulo(c.nombre, uno, '#ffffff', 9);
+  const xa = Math.max(9, A.x * 0.6);
   for (const s of [-1, 1]) {
-    pon(g, new THREE.BoxGeometry(12, 1.35, 0.3), mate(mixHex(uno, '#000000', 0.3)), [s * 16, 5.2, A.y1 + 14]);
-    for (const k of [0, Math.PI]) pon(g, new THREE.PlaneGeometry(11.8, 1.25), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }), [s * 16, 5.2, A.y1 + 14 + (k ? -0.17 : 0.17)], k);
-    for (const e2 of [-1, 1]) pon(g, new THREE.BoxGeometry(0.5, 5.8, 0.5), mate(dos), [s * 16 + e2 * 6, 2.9, A.y1 + 14]);
+    pon(g, new THREE.BoxGeometry(12, 1.35, 0.3), mate(mixHex(uno, '#000000', 0.3)), [s * xa, 5.2, A.y1 + 14]);
+    for (const k of [0, Math.PI]) pon(g, new THREE.PlaneGeometry(11.8, 1.25), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }), [s * xa, 5.2, A.y1 + 14 + (k ? -0.17 : 0.17)], k);
+    for (const e2 of [-1, 1]) pon(g, new THREE.BoxGeometry(0.5, 5.8, 0.5), mate(dos), [s * xa + e2 * 6, 2.9, A.y1 + 14]);
   }
-  const bosque: Array<[number, number, number]> = [];
-  for (let i = 0; i < 90; i++) {
-    const a = r() * Math.PI * 2;
-    const q = 62 + r() * 50;
-    const [x, z] = [Math.cos(a) * q, 22 + Math.sin(a) * q];
-    // Al frente se deja libre para no tapar la cámara.
-    if (z > 62 && Math.abs(x) < 52) continue;
-    if (z < 4 && Math.abs(x) < 26 && z > -20) continue;
-    bosque.push([x, z, 1.1 + r() * 0.9]);
-  }
-  g.add(...arboles(bosque, noche));
+  g.add(...entorno(lugar, A, tarima, noche, c));
+  if (expo) g.add(...autos(A, tarima, c));
   const pasean: Array<[number, number]> = [];
-  for (let i = 0; i < 320; i++) pasean.push([(r() < 0.5 ? -1 : 1) * (A.x + 2.6 + r() * 4.6), 4 + r() * 56]);
-  for (let i = 0; i < 90; i++) pasean.push([(r() - 0.5) * 60, A.y1 + 4 + r() * 12]);
+  const pie = Math.min(1, (A.x * A.y1) / 1500);
+  for (let i = 0; i < 320 * pie; i++) pasean.push([(r() < 0.5 ? -1 : 1) * (A.x + 2.6 + r() * 4.6), 4 + r() * (A.y1 - 2)]);
+  for (let i = 0; i < 90 * pie; i++) pasean.push([(r() - 0.5) * A.x * 2.2, A.y1 + 4 + r() * 12]);
   g.add(...paseo(c, pasean.filter(([x, z]) => !(Math.abs(x) < 5 && z > zf - 1 && z < zf + 6))));
   return { grupo: g, pantallas: e.pantallas, anima: e.anima };
 }
@@ -384,15 +384,17 @@ const luz = (y: number) => 1 - Math.min(0.1, y * 0.01);
 
 export function explanada(ficha: FichaRecinto): Plantilla3D {
   const noche = ficha.momento !== 'tarde';
-  const T = TARIMA_EXPLANADA;
+  const { area, tarima: T } = medidasExplanada(ficha.lugares);
+  // La cámara se acerca o se aleja con el tamaño del lugar.
+  const e = Math.max(0.45, Math.min(1.75, area.y1 / 58));
   return {
     arma: armaExplanada,
     luz,
     trozo: porCuadro(9),
-    vista: vistaFrente({ casa: { a: 0.42, k: 0.5, h: 9 }, llega: { a: -0.25, k: 1, h: 20 }, centro: [0, 5, 6], r: [16, 66], alto: [4.5, 26], sube: 7, giro: 1.1, horiz: 1.12 }),
+    vista: vistaFrente({ casa: { a: 0.42, k: 0.5, h: 3 + 6 * e }, llega: { a: -0.25, k: 1, h: 8 + 12 * e }, centro: [0, 2.6 + 2.4 * e, 6 * e], r: [16 * e, 66 * e], alto: [Math.min(4.5, 3 + 1.5 * e), 26 * e], sube: 7 * e, giro: 1.1, horiz: 1.12 }),
     mira: [0, 6, T.y + 3],
     tipico: tipicoFrente,
-    tapa: { y: 7.4, z: T.y + 1, w: 8.6, h: 5 },
+    tapa: { y: T.ancho * 0.285, z: T.y + 1, w: T.ancho * 0.33, h: T.ancho * 0.19 },
     luces: noche
       ? { cielo: ['#a9b6ee', '#4a4f66', 2.3], sol: [[-6, 26, -30], 1.7, mixHex(ficha.colores[0], '#ffffff', 0.4)], relleno: [[14, 24, 30], 1.5, mixHex(ficha.colores[1], '#ffffff', 0.5)] }
       : { cielo: ['#dfe7ff', '#8a7a58', 1.9], sol: [[-50, 34, 34], 2.6, '#ffd2a0'], relleno: [[30, 30, -10], 0.7, '#cddcff'] },

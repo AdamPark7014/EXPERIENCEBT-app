@@ -16,9 +16,11 @@ import { estadio } from './estadio';
 import { etiqueta } from './lienzos';
 import { azar, bulto, butaca, cajas, FESTEJA, grupo, matriz, materialGente, mota, PARADA, persona, SENTADA, sillaSuelta, type Lugar } from './piezas';
 import type { Asiento, Pista, Plantilla3D, Pose, Vista } from './plantilla';
+import { foro } from './foro';
+import { ruedo } from './ruedo';
 import { salon } from './salon';
 
-const PLANTILLAS: Record<FichaRecinto['id'], (f: FichaRecinto) => Plantilla3D> = { coliseo, estadio, auditorio, explanada, feria, salon };
+const PLANTILLAS: Record<FichaRecinto['id'], (f: FichaRecinto) => Plantilla3D> = { coliseo, estadio, auditorio, explanada, feria, salon, ruedo, foro };
 
 export interface Recinto3DProps {
   map: SeatMapData;
@@ -75,6 +77,8 @@ interface Trozo {
 const LEJOS = [2.5, 15, 42, Infinity];
 /** Personas de pie que se dibujan en todo el recinto. */
 const DE_PIE = 3000;
+/** En lugares enormes se dibuja más gente: de lejos cada una es solo una mota. */
+const dePie = (lugares = 0) => (lugares > 6000 ? Math.min(6500, 3000 + (lugares - 6000) * 0.2) : DE_PIE);
 const trozoVacio = (): Trozo => ({ esfera: new THREE.Sphere(), niveles: LEJOS.map(() => []) });
 
 /** Arma todo el recinto una vez. */
@@ -137,7 +141,7 @@ function armar(
   const areaTotal = pistas.reduce((n, q) => n + (q.x1 - q.x0) * (q.z1 - q.z0), 0);
   for (const q of pistas) {
     const area = (q.x1 - q.x0) * (q.z1 - q.z0);
-    const total = Math.min(Math.round(q.zona.drawn * 0.85), Math.round(area * 2.1), Math.round((DE_PIE * area) / areaTotal));
+    const total = Math.min(Math.round(q.zona.drawn * 0.85), Math.round(area * 2.1), Math.round((dePie(ficha.lugares) * area) / areaTotal));
     const paso = Math.sqrt(area / Math.max(1, total));
     const mira = pl.mira[2];
     const corte = 7;
@@ -156,7 +160,7 @@ function armar(
         partes.set(k, l);
       }
     for (const l of partes.values()) {
-      const arriba = l.filter(() => r() < 0.38);
+      const arriba = l.filter(() => r() < (ficha.centro === 'exhibicion' || ficha.centro === 'conferencia' ? 0.03 : 0.38));
       const abajo = l.filter((x) => !arriba.includes(x));
       const tr = trozoVacio();
       for (const [geos, quien] of [[parada, abajo], [festeja, arriba]] as const) {
@@ -595,7 +599,7 @@ export function Recinto3D({ map, ficha, zones, zoneOf, cartel = null, onPickZone
   const target = useMemo(() => (asiento ? { x: asiento.x, y: asiento.y + asiento.alza + 0.04, z: asiento.z } : null), [asiento]);
   const [dpr] = useState(() => (typeof window === 'undefined' ? 1.5 : Math.min(2.5, window.devicePixelRatio || 1)));
   const { cielo, sol, relleno } = pl.luces;
-  const redondo = ficha.id === 'coliseo' || ficha.id === 'estadio';
+  const redondo = ficha.id === 'coliseo' || ficha.id === 'estadio' || ficha.id === 'ruedo';
 
   return (
     <Canvas

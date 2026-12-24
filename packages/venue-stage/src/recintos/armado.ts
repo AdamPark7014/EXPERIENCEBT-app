@@ -194,7 +194,8 @@ export function torre(out: Caja[], x: number, z: number, y0: number, y1: number,
 }
 
 /** Escenario de concierto al aire libre: tarima, techo de armadura, pantallas, torres de audio, músicos y haces. */
-export function escenarioAbierto(c: Contexto, T: Tarima, noche: boolean): { grupo: THREE.Group; pantallas: THREE.MeshBasicMaterial[]; anima: (t: number) => void } {
+/** `vacio`: sin grupo ni instrumentos, para subir otra cosa a la tarima. */
+export function escenarioAbierto(c: Contexto, T: Tarima, noche: boolean, vacio = false): { grupo: THREE.Group; pantallas: THREE.MeshBasicMaterial[]; anima: (t: number) => void } {
   const g = new THREE.Group();
   const [uno, dos] = c.ficha.colores;
   const W = T.ancho;
@@ -242,12 +243,12 @@ export function escenarioAbierto(c: Contexto, T: Tarima, noche: boolean): { grup
   for (const s of [-1, 1]) {
     for (let i = 0; i < 10; i++) eq.push({ p: [s * (x0 + 0.2), yt - 0.8 - i * 0.52, frente + 1 - 0.028 * i * i], s: [1.35, 0.48, 0.8], color: '#15171c' });
     for (let i = 0; i < 5; i++) eq.push({ p: [s * (W * 0.12 + i * W * 0.085), 0.55, frente + 1], s: [1.4, 1.05, 0.9], color: '#121419' });
-    eq.push({ p: [s * W * 0.27, T.alto + 0.6, zc - 1], s: [1.5, 1.2, 0.9], color: '#22252d' });
-    eq.push({ p: [s * W * 0.16, T.alto + 0.16, frente - 1.1], s: [0.8, 0.32, 0.5], color: '#1d2027' });
+    if (!vacio) eq.push({ p: [s * W * 0.27, T.alto + 0.6, zc - 1], s: [1.5, 1.2, 0.9], color: '#22252d' });
+    if (!vacio) eq.push({ p: [s * W * 0.16, T.alto + 0.16, frente - 1.1], s: [0.8, 0.32, 0.5], color: '#1d2027' });
   }
-  eq.push({ p: [0, T.alto + 0.4, zc - 2], s: [4, 0.8, 2.6], color: '#24272f' });
+  if (!vacio) eq.push({ p: [0, T.alto + 0.4, zc - 2], s: [4, 0.8, 2.6], color: '#24272f' });
   // Batería: bombo, tambores y platillos.
-  g.add(
+  if (!vacio) g.add(
     cajas(
       mate('#c9ced6'),
       [[0, 0.75, -1.4, 0.75], [-0.75, 0.95, -1.7, 0.42], [0.75, 0.95, -1.7, 0.46], [-1.15, 1.5, -1.6, 0.5], [1.15, 1.55, -1.6, 0.5]].map(([x, y, z, s]) => ({ p: [x!, T.alto + 0.4 + y!, zc + z!] as V3, s: [s!, y! > 1.4 ? 0.02 : s! * 0.7, s!] as V3 })),
@@ -259,8 +260,9 @@ export function escenarioAbierto(c: Contexto, T: Tarima, noche: boolean): { grup
   for (let x = -W * 0.62; x <= W * 0.62; x += 1.2) valla.push(barra([x, 0, frente + 3.6], [x, 1.1, frente + 3.6], 0.05), { p: [x + 0.6, 0.62, frente + 3.6], s: [1.12, 0.9, 0.03] });
   g.add(cajas(new THREE.MeshLambertMaterial({ color: noche ? '#8a92a0' : '#a9b0ba' }), tubos), cajas(new THREE.MeshLambertMaterial(), eq), cajas(mate('#7b828d'), valla));
   const en = (x: number, z: number, y = T.alto, k = false): Lugar => ({ x, z, y, giro: Math.PI, luz: 1.6, escala: 1.05, tono: [k ? TONO.blanco : TONO.dos, Math.floor(c.r() * 5), Math.floor(c.r() * 4), 1] });
-  gentes(g, c, FESTEJA, [en(0, frente - 2.4, T.alto, true)]);
-  gentes(g, c, PARADA, [en(-W * 0.18, frente - 3), en(W * 0.19, frente - 3.2), en(-W * 0.3, zc), en(W * 0.31, zc + 0.4), en(0, zc - 2.7, T.alto + 0.8)]);
+  if (vacio) gentes(g, c, PARADA, [en(-W * 0.4, frente - 1.4, T.alto, true)]);
+  else gentes(g, c, FESTEJA, [en(0, frente - 2.4, T.alto, true)]);
+  if (!vacio) gentes(g, c, PARADA, [en(-W * 0.18, frente - 3), en(W * 0.19, frente - 3.2), en(-W * 0.3, zc), en(W * 0.31, zc + 0.4), en(0, zc - 2.7, T.alto + 0.8)]);
   // Luces del techo y haces.
   const lamparas: V3[] = [];
   const n = 13;

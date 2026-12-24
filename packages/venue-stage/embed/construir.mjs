@@ -1,5 +1,6 @@
 /**
- * Empaqueta el recinto 3D en un solo HTML para las apps (apps/mobile-public/recinto/recinto.html).
+ * Empaqueta el recinto 3D en un solo HTML para las apps (apps/mobile-public/recinto/recinto.html) y para la vista 3D de
+ * «Recintos» en el panel (apps/admin/public/recinto3d.html).
  * Correr cuando cambie la escena:  node packages/venue-stage/embed/construir.mjs
  */
 import { createRequire } from 'node:module';
@@ -55,6 +56,7 @@ canvas{touch-action:none}
 const destino = join(raiz, 'apps/mobile-public/recinto');
 mkdirSync(destino, { recursive: true });
 writeFileSync(join(destino, 'recinto.html'), html);
+writeFileSync(join(raiz, 'apps/admin/public/recinto3d.html'), html);
 console.log(`recinto.html ${(html.length / 1024).toFixed(0)} KB`);
 
 // Recinto de muestra para las capturas de las apps: los mismos boletos del evento demo. Nada está a la venta.

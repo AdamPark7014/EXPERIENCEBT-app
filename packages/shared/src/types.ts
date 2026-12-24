@@ -27,15 +27,20 @@ export interface FichaRecinto {
   lleno: number;
   /** Solo al aire libre: luz de tarde o de noche. Sale de la hora del evento. */
   momento?: 'tarde' | 'noche';
+  /** Aforo real: la plantilla crece o se achica con él. Sin dato (mapas viejos) queda de su tamaño de siempre. */
+  lugares?: number;
+  entorno?: EntornoRecinto;
   /**
    * Solo en recintos enormes (estadio): qué filas son de cada zona. El mapa lleva una muestra de butacas y la escena
    * dibuja todas con la plantilla, para que el plano no pese.
    */
   reparto?: Array<{ zona: string; filas: [number, number]; lado: -1 | 0 | 1 }>;
 }
-export type PlantillaRecinto = 'coliseo' | 'estadio' | 'auditorio' | 'explanada' | 'feria' | 'salon';
+export type PlantillaRecinto = 'coliseo' | 'estadio' | 'auditorio' | 'explanada' | 'feria' | 'salon' | 'ruedo' | 'foro';
+/** Lo que rodea al público: cambia el piso, los muros y el paisaje, no los lugares. */
+export type EntornoRecinto = 'parque' | 'plaza' | 'estacionamiento' | 'playa' | 'hacienda' | 'pista' | 'club' | 'nave';
 /** Qué hay al centro o en el escenario. Cada plantilla admite solo algunos. */
-export type CentroRecinto = 'basquet' | 'box' | 'concierto' | 'futbol' | 'obra' | 'orquesta' | 'conferencia' | 'infantil' | 'feria' | 'banquete';
+export type CentroRecinto = 'basquet' | 'box' | 'concierto' | 'futbol' | 'obra' | 'orquesta' | 'conferencia' | 'infantil' | 'feria' | 'banquete' | 'toros' | 'palenque' | 'exhibicion';
 
 export interface SeatMapVenueMeta {
   /** Recinto hecho con una plantilla interna: la escena 3D usa la plantilla en vez del plano genérico. */
