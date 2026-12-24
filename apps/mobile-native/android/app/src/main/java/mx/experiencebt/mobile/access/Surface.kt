@@ -36,7 +36,8 @@ sealed class Landing {
 
 /**
  * Orden de decision (el primero que aplica, manda):
- *   1. Operador de plataforma → consola de plataforma.
+ *   0. Comprador o artista → nada: su sitio es la app ExperienceBT, no esta.
+ *   1. Equipo de ExperienceBT → consola de plataforma.
  *   2. SCANNER → acceso; TAQUILLA → taquilla. Con un evento, directo; con
  *      varios, primero elige.
  *   3. Cualquier otro rol con eventos → hub de eventos.
@@ -47,7 +48,11 @@ sealed class Landing {
  */
 object SurfaceResolver {
 
+    /** Cuentas sin puesto de trabajo: el comprador y el artista. */
+    fun isPublic(boot: BootstrapResponse): Boolean = boot.user.role in setOf("CUSTOMER", "ARTIST")
+
     fun surfaces(boot: BootstrapResponse): List<Surface> {
+        if (isPublic(boot)) return emptyList()
         if (boot.isPlatformOperator) return Surface.entries
         val out = linkedSetOf<Surface>()
         val events = boot.events
@@ -69,7 +74,7 @@ object SurfaceResolver {
     fun landing(boot: BootstrapResponse): Landing {
         if (boot.isPlatformOperator) return Landing.Platform
         val events = boot.events
-        if (events.isEmpty()) return Landing.Nothing
+        if (events.isEmpty() || isPublic(boot)) return Landing.Nothing
         return when (boot.user.role) {
             "SCANNER" -> single(events.filter { it.can("ticket:scan") }, Surface.ACCESS)
             "TAQUILLA" -> single(events.filter { it.can("order:write") }, Surface.POS)

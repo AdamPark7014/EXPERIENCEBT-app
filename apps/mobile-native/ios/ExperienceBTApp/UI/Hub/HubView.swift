@@ -49,7 +49,7 @@ struct HubView: View {
     private var contextLine: String? {
         guard let bootstrap = auth.bootstrap else { return nil }
         if let organization = bootstrap.organization?.name, !organization.isEmpty { return organization }
-        return bootstrap.isPlatformOperator ? "Operador de plataforma" : nil
+        return bootstrap.isPlatformOperator ? "Administración de ExperienceBT" : nil
     }
 
     @ViewBuilder
@@ -80,7 +80,14 @@ struct HubView: View {
                 if bootstrap.isPlatformOperator {
                     platformCard
                 }
-                if bootstrap.events.isEmpty {
+                if SurfaceResolver.isPublic(bootstrap) {
+                    EbtEmpty(
+                        "Esta app es para el equipo",
+                        body: "Con tu cuenta, tus boletos están en la app ExperienceBT. Si trabajas en un evento, pide a tu encargado una cuenta de equipo."
+                    )
+                    EbtSecondaryButton("Cerrar sesión", action: onLogout)
+                        .padding(.horizontal, EbtDimens.gutter)
+                } else if bootstrap.events.isEmpty {
                     EbtEmpty(
                         "Sin eventos asignados",
                         body: bootstrap.user.eventScoped

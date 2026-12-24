@@ -124,7 +124,7 @@
 ## 13-12-2026 04:57–05:50 UTC (claude-code, PC de Adam): app pública nativa
 
 - Nueva `apps/mobile-public/` (comprador, `mx.experiencebt.boletos`): Android Compose + iOS SwiftUI; README en la carpeta.
-- CI: `.github/workflows/mobile-public.yml` compila Android (pruebas + APK) e iOS (simulador, sin firmar).
+- CI: `.github/workflows/mobile-public.yml` (Android: pruebas + APK) y `mobile-public-ios.yml` (iPhone: simulador, sin firmar).
 - Android verde en local (JDK 21, `-PDEMO=1` para capturas). iOS sin compilar todavía: revisar la corrida del flujo.
 - Pendientes: ícono 3D, token de Mercado Pago, enlaces universales, capturas de tienda (bitácora, pendiente z).
 

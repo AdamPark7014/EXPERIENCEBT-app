@@ -83,7 +83,7 @@ fun HubScreen(
 
     EbtModuleScaffold(
         title = boot?.user?.displayName ?: "ExperienceBT",
-        context = boot?.organization?.name ?: if (boot?.isPlatformOperator == true) "Operador de plataforma" else null,
+        context = boot?.organization?.name ?: if (boot?.isPlatformOperator == true) "Administración de ExperienceBT" else null,
         showBack = false,
         actions = { IconButton(onClick = onLogout) { Icon(Icons.Outlined.Logout, contentDescription = "Cerrar sesión", tint = EbtColors.Muted) } },
     ) { padding ->
@@ -94,7 +94,8 @@ fun HubScreen(
             b == null -> EbtEmpty("Sin datos", "No se pudo cargar tu perfil.", "Reintentar", ::reload)
             else -> EbtScreen(isRefreshing = loading, onRefresh = ::reload) {
                 val surfaces = SurfaceResolver.surfaces(b)
-                val events = b.events
+                val soloPublico = SurfaceResolver.isPublic(b)
+                val events = if (soloPublico) emptyList() else b.events
                 LazyColumn(contentPadding = PaddingValues(bottom = 32.dp), modifier = Modifier.padding(padding)) {
                     if (b.isPlatformOperator) {
                         item {
@@ -113,8 +114,9 @@ fun HubScreen(
                     if (events.isEmpty()) {
                         item {
                             EbtEmpty(
-                                "Sin eventos asignados",
-                                if (b.user.eventScoped) "Tu cuenta está limitada a eventos concretos y todavía no tienes ninguno. Pídele a quien administra que te asigne uno."
+                                if (soloPublico) "Esta app es para el equipo" else "Sin eventos asignados",
+                                if (soloPublico) "Con tu cuenta, tus boletos están en la app ExperienceBT. Si trabajas en un evento, pide a tu encargado una cuenta de equipo."
+                                else if (b.user.eventScoped) "Tu cuenta está limitada a eventos concretos y todavía no tienes ninguno. Pídele a quien administra que te asigne uno."
                                 else "Tu organización aún no tiene eventos.",
                             )
                         }

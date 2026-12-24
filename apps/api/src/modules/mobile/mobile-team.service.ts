@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
+import { accountRoleLabel } from '@boletera/shared';
 import * as bcrypt from 'bcrypt';
 import { AuditService } from '../../common/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -53,17 +54,6 @@ const PERMISSION_LABELS: Record<Permission, { label: string; group: string; hint
   'audit:read': { group: 'Gobierno', label: 'Ver auditoría', hint: 'Historial de acciones del equipo.' },
   'role:write': { group: 'Gobierno', label: 'Gestionar usuarios', hint: 'Crear cuentas y cambiar permisos.' },
   'tenant:manage': { group: 'Gobierno', label: 'Administrar el cliente', hint: 'Marca, dominios y facturación.' },
-};
-
-const ROLE_LABELS: Record<UserRole, string> = {
-  CUSTOMER: 'Cliente',
-  SCANNER: 'Control de acceso',
-  ARTIST: 'Artista',
-  TAQUILLA: 'Taquilla',
-  VENUE_MANAGER: 'Encargado de recinto',
-  PROMOTER: 'Promotor / organizador',
-  ADMIN: 'Administrador',
-  SUPER_ADMIN: 'Operador de plataforma',
 };
 
 const TEAM_ROLE_LIST: readonly UserRole[] = ['PROMOTER', 'VENUE_MANAGER', 'ADMIN', 'TAQUILLA', 'SCANNER'];
@@ -140,7 +130,7 @@ export class MobileTeamService {
       permissions: ALL_PERMISSIONS.map((key) => ({ key, ...PERMISSION_LABELS[key] })),
       roles: (['SCANNER', 'TAQUILLA', 'VENUE_MANAGER', 'PROMOTER', 'ADMIN'] as const).map((role) => ({
         role,
-        label: ROLE_LABELS[role],
+        label: accountRoleLabel(role),
         basePermissions: [...permissionsForRole(role)].sort(),
       })),
     };
@@ -491,7 +481,7 @@ export class MobileTeamService {
       firstName: member.firstName,
       lastName: member.lastName,
       role: member.role,
-      roleLabel: ROLE_LABELS[member.role] ?? member.role,
+      roleLabel: accountRoleLabel(member.role),
       accessRole: member.accessRole ? { id: member.accessRole.id, name: member.accessRole.name } : null,
       active: member.active,
       eventScoped: member.eventScoped,

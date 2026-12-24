@@ -57,7 +57,8 @@ enum Landing: Equatable, Sendable {
 }
 
 /// Orden de decision (el primero que aplica, manda):
-///   1. Operador de plataforma → consola de plataforma.
+///   0. Comprador o artista → nada: su sitio es la app ExperienceBT, no esta.
+///   1. Equipo de ExperienceBT → consola de plataforma.
 ///   2. SCANNER → acceso; TAQUILLA → taquilla. Con un evento, directo; con
 ///      varios, primero elige.
 ///   3. Cualquier otro rol con eventos → hub de eventos.
@@ -67,7 +68,11 @@ enum Landing: Equatable, Sendable {
 /// `EventCard.permissions` y los filtra `ModuleCatalog`.
 enum SurfaceResolver {
 
+    /// Cuentas sin puesto de trabajo: el comprador y el artista.
+    static func isPublic(_ bootstrap: BootstrapResponse) -> Bool { ["CUSTOMER", "ARTIST"].contains(bootstrap.user.role) }
+
     static func surfaces(_ bootstrap: BootstrapResponse) -> [Surface] {
+        if isPublic(bootstrap) { return [] }
         if bootstrap.isPlatformOperator { return Surface.allCases }
         var result: [Surface] = []
         func add(_ surface: Surface) {
@@ -91,7 +96,7 @@ enum SurfaceResolver {
     static func landing(_ bootstrap: BootstrapResponse) -> Landing {
         if bootstrap.isPlatformOperator { return .platform }
         let events = bootstrap.events
-        if events.isEmpty { return .nothing }
+        if events.isEmpty || isPublic(bootstrap) { return .nothing }
         switch bootstrap.user.role {
         case "SCANNER":
             return single(events.filter { $0.can("ticket:scan") }, surface: .access)
