@@ -232,6 +232,7 @@ class AccessViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun submit(code: String) {
+        val readAtMs = System.currentTimeMillis()
         val s = _state.value
         _state.update { it.copy(submitting = true) }
         val isQrJson = code.startsWith("{")
@@ -246,6 +247,7 @@ class AccessViewModel(app: Application) : AndroidViewModel(app) {
                     station = s.station,
                     direction = s.direction,
                     idempotencyKey = key,
+                    readAtMs = readAtMs,
                 )
                 applyResult(result, fallbackLabel = if (isQrJson) "Código QR" else code, entryId = key, direction = s.direction)
                 val scanId = result.outcome.scanId

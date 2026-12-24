@@ -16,7 +16,6 @@ import mx.experiencebt.mobile.core.net.JsonMaps
 import mx.experiencebt.mobile.core.net.serverMessage
 import mx.experiencebt.mobile.core.net.toUserMessage
 import mx.experiencebt.mobile.core.offline.OfflineQueue
-import mx.experiencebt.mobile.core.offline.QueuedOp
 import okhttp3.ResponseBody
 import retrofit2.HttpException
 import retrofit2.http.GET
@@ -158,7 +157,8 @@ class AccessRepository {
     /**
      * Un intento de puerta. `idempotencyKey` la genera quien llama y es la misma
      * que viaja a la cola: el servidor deduplica y responde `replayed=true` en
-     * vez de admitir dos veces.
+     * vez de admitir dos veces. `readAtMs` es el momento en que se leyo el
+     * boleto y solo se usa si termina en la cola.
      */
     suspend fun scan(
         eventId: String,
@@ -168,6 +168,7 @@ class AccessRepository {
         station: String?,
         direction: String,
         idempotencyKey: String,
+        readAtMs: Long,
     ): ScanResult = withContext(Dispatchers.IO) {
         val request = ScanRequest(
             qrPayload = qrPayload?.takeIf { it.isNotBlank() },
@@ -186,18 +187,7 @@ class AccessRepository {
                 clientMs = clientMs,
             )
         } catch (_: IOException) {
-            OfflineQueue.enqueue(
-                QueuedOp(
-                    // El id de la operacion ES la clave de idempotencia: asi la
-                    // pantalla correlaciona la fila "en cola" con el resultado
-                    // que llega despues, al sincronizar.
-                    id = idempotencyKey,
-                    kind = QUEUE_KIND_SCAN,
-                    eventId = eventId,
-                    payloadJson = encodeScanRequest(request),
-                    idempotencyKey = idempotencyKey,
-                ),
-            )
+            OfflineQueue.enqueue(queuedScan(eventId, request, idempotencyKey, readAtMs))
             ScanResult(
                 outcome = ScanOutcome(
                     verdict = ScanVerdict.OFFLINE_QUEUED,

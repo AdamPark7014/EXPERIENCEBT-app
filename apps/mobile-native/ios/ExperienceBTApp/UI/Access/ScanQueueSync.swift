@@ -75,6 +75,8 @@ final class ScanQueueSync: ObservableObject {
     private static let maxAttempts = 6
     private static let discardCodes: Set<Int> = [400, 403, 404, 409, 422]
     private static let discardLimit = 50
+    /// La API admite 60 lecturas por minuto: seis esperas cubren la ventana.
+    private static let rateLimitWaitNanos: UInt64 = 15_000_000_000
 
     @Published private(set) var isReplaying = false
     @Published private(set) var discarded: [DiscardedScan] = []
@@ -169,7 +171,7 @@ final class ScanQueueSync: ObservableObject {
 
         for op in pending {
             if stop { break }
-            guard let request = decodeScanRequest(op.payloadJson) else {
+            guard let request = replayRequest(op) else {
                 discard(op, label: "Código QR", reason: "La operación guardada no se pudo leer")
                 continue
             }
@@ -236,7 +238,7 @@ final class ScanQueueSync: ObservableObject {
                             )
                             settled = true
                         } else {
-                            try? await Task.sleep(nanoseconds: backoffNanos(attempts))
+                            try? await Task.sleep(nanoseconds: code == 429 ? Self.rateLimitWaitNanos : backoffNanos(attempts))
                         }
                     }
                 }

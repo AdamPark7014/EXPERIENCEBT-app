@@ -12,6 +12,8 @@ data class ScanRequest(
     val direction: String = "ENTRY",
     val channel: String? = null,
     val clientLatencyMs: Long? = null,
+    /** Solo en envios de la cola: hora ISO en que se leyo el boleto. Una API anterior al 24-12-2026 lo rechaza. */
+    val offlineScannedAt: String? = null,
 )
 
 @JsonClass(generateAdapter = false)

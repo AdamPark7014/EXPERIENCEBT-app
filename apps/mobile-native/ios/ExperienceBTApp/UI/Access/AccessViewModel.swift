@@ -242,6 +242,7 @@ final class AccessViewModel: ObservableObject {
     }
 
     private func submit(_ code: String) {
+        let readAt = Date()
         let zoneId = state.zoneId
         let station = state.station
         let direction = state.direction
@@ -261,7 +262,8 @@ final class AccessViewModel: ObservableObject {
                     zoneId: zoneId,
                     station: station,
                     direction: direction,
-                    idempotencyKey: key
+                    idempotencyKey: key,
+                    readAt: readAt
                 )
                 self.applyResult(
                     result,

@@ -9,6 +9,9 @@ struct ScanRequest: Encodable, Sendable {
     var direction: String = "ENTRY"
     var channel: String?
     var clientLatencyMs: Int?
+    /// Solo en envíos de la cola: hora ISO en que se leyó el boleto. Una API
+    /// anterior al 24-12-2026 lo rechaza.
+    var offlineScannedAt: String?
 
     init(
         qrPayload: String? = nil,
@@ -17,7 +20,8 @@ struct ScanRequest: Encodable, Sendable {
         scannedBy: String? = nil,
         direction: String = "ENTRY",
         channel: String? = nil,
-        clientLatencyMs: Int? = nil
+        clientLatencyMs: Int? = nil,
+        offlineScannedAt: String? = nil
     ) {
         self.qrPayload = qrPayload
         self.ticketCode = ticketCode
@@ -26,6 +30,7 @@ struct ScanRequest: Encodable, Sendable {
         self.direction = direction
         self.channel = channel
         self.clientLatencyMs = clientLatencyMs
+        self.offlineScannedAt = offlineScannedAt
     }
 }
 

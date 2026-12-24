@@ -82,6 +82,7 @@ struct QueuedScanPayload: Codable, Sendable {
     var scannedBy: String?
     var direction: String
     var channel: String?
+    var offlineScannedAt: String?
 
     init(_ request: ScanRequest) {
         qrPayload = request.qrPayload
@@ -90,6 +91,7 @@ struct QueuedScanPayload: Codable, Sendable {
         scannedBy = request.scannedBy
         direction = request.direction
         channel = request.channel
+        offlineScannedAt = request.offlineScannedAt
     }
 
     func toRequest() -> ScanRequest {
@@ -99,7 +101,8 @@ struct QueuedScanPayload: Codable, Sendable {
             zoneId: zoneId,
             scannedBy: scannedBy,
             direction: AccessDirection.normalized(direction),
-            channel: channel
+            channel: channel,
+            offlineScannedAt: offlineScannedAt
         )
     }
 }
@@ -118,6 +121,25 @@ func decodeScanRequest(_ json: String) -> ScanRequest? {
         return nil
     }
     return payload.toRequest()
+}
+
+/// Petición lista para reenviar, o `nil` si lo guardado no se puede leer.
+///
+/// El QR rota cada 15 s: la API lo comprueba contra la hora en que se leyó. Las
+/// lecturas de versiones anteriores no la traen y usan la de su alta en la cola,
+/// que es la más cercana que existe.
+func replayRequest(_ op: QueuedOp) -> ScanRequest? {
+    guard var request = decodeScanRequest(op.payloadJson) else { return nil }
+    if request.offlineScannedAt == nil {
+        request.offlineScannedAt = isoInstant(Date(timeIntervalSince1970: op.createdAt / 1000))
+    }
+    return request
+}
+
+func isoInstant(_ date: Date) -> String {
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    return formatter.string(from: date)
 }
 
 /// El servidor no manda códigos tipados: manda frases en español. Se clasifican
@@ -202,7 +224,8 @@ struct AccessRepository: Sendable {
     ///
     /// `idempotencyKey` la genera quien llama y es la misma que viaja a la cola:
     /// el servidor deduplica y responde `replayed=true` en vez de admitir dos
-    /// veces.
+    /// veces. `readAt` es el momento en que se leyó el boleto y solo se usa si
+    /// termina en la cola.
     func scan(
         eventId: String,
         qrPayload: String?,
@@ -210,7 +233,8 @@ struct AccessRepository: Sendable {
         zoneId: String?,
         station: String?,
         direction: String,
-        idempotencyKey: String
+        idempotencyKey: String,
+        readAt: Date
     ) async throws -> ScanResult {
         let request = ScanRequest(
             qrPayload: nonBlank(qrPayload),
@@ -236,6 +260,8 @@ struct AccessRepository: Sendable {
         } catch let error as ApiError {
             if error.isSessionExpired || error.isForbidden { throw error }
             if error.isOffline {
+                var queued = request
+                queued.offlineScannedAt = isoInstant(readAt)
                 OfflineQueue.shared.enqueue(
                     QueuedOp(
                         // El id de la operación ES la clave de idempotencia: así
@@ -244,8 +270,9 @@ struct AccessRepository: Sendable {
                         id: idempotencyKey,
                         kind: queueKindScan,
                         eventId: eventId,
-                        payloadJson: encodeScanRequest(request),
-                        idempotencyKey: idempotencyKey
+                        payloadJson: encodeScanRequest(queued),
+                        idempotencyKey: idempotencyKey,
+                        createdAt: readAt.timeIntervalSince1970 * 1000
                     )
                 )
                 return ScanResult(

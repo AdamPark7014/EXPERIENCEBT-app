@@ -63,7 +63,9 @@ data class DiscardedScan(
 object ScanQueueSync {
 
     private const val MAX_ATTEMPTS = 6
-    private val DISCARD_CODES = setOf(400, 403, 404, 409, 422)
+
+    /** La API admite 60 lecturas por minuto: seis esperas cubren la ventana completa. */
+    private const val RATE_LIMIT_WAIT_MS = 15_000L
 
     private val api: AccessApi by lazy { ApiClient.service<AccessApi>() }
     private val mutex = Mutex()
@@ -132,7 +134,7 @@ object ScanQueueSync {
         var stop = false
         for (op in pending) {
             if (stop) break
-            val request = decodeScanRequest(op.payloadJson)
+            val request = replayRequest(op)
             if (request == null) {
                 discard(op, label(null), "La operación guardada no se pudo leer")
                 continue
@@ -163,8 +165,8 @@ object ScanQueueSync {
                         ),
                     )
                 } catch (e: HttpException) {
-                    when {
-                        e.code() in DISCARD_CODES -> {
+                    when (val action = replayActionFor(e.code())) {
+                        ReplayAction.DISCARD -> {
                             val outcome = classifyScanError(e)
                             discard(op, label(request), outcome.message)
                             _events.tryEmit(
@@ -178,17 +180,17 @@ object ScanQueueSync {
                             )
                             settled = true
                         }
-                        e.code() == 401 -> {
+                        ReplayAction.WAIT_SESSION -> {
                             keep(op, attempts, "Tu sesión expiró: la cola espera a que vuelvas a entrar.")
                             stop = true
                         }
-                        else -> {
+                        ReplayAction.WAIT_RATE_LIMIT, ReplayAction.RETRY -> {
                             attempts++
                             if (attempts >= MAX_ATTEMPTS) {
                                 keep(op, attempts, e.toUserMessage("El servidor no aceptó el reenvío."))
                                 settled = true
                             } else {
-                                delay(backoffMs(attempts))
+                                delay(if (action == ReplayAction.WAIT_RATE_LIMIT) RATE_LIMIT_WAIT_MS else backoffMs(attempts))
                             }
                         }
                     }
