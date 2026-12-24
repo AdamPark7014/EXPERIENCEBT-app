@@ -10,6 +10,20 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 24-12-2026 14:30–14:31 UTC (claude-code, PC de Adam): la respuesta del QR dice cómo funciona, sin desplegar
+
+- **Pedido:** nota del asistente del proyecto (no de Adam): corregir la respuesta que decía que con una captura «entra quien llegue
+  primero», si la API de verdad rechaza un código vencido.
+- **Confirmado en el código:** `scanTicket` llama a `verifyQrEnvelope` y un código vencido da «QR inválido o expirado». La firma vale en su
+  ventana de 15 s, una adelante y dos atrás (de 30 a 45 s desde que aparece). Una compra en línea tampoco entra con el código fijo;
+  el boleto impreso de taquilla sí.
+- **Cambio** (e03d2d87): la respuesta queda «No. Cada código QR entra una sola vez y cambia cada 15 segundos, así que una captura de pantalla no
+  sirve.».
+- **Comprobado:** compilación, tipos, lint, web 2/2, pruebas de `packages/crypto`; la respuesta abierta en los dos eventos a 390 y 1366.
+- **Notado, no tocado (leído, sin probar):** el escáner web sin conexión pone en cola el QR y lo valida al volver la señal; si pasaron más de
+  45 s, la API lo rechazaría por vencido.
+- «Mi cuenta» la lleva otra sesión. Web: en main, sin desplegar. API, Android e iOS: no aplica. Referencias: ninguna aplica.
+
 ## 24-12-2026 14:28–14:29 UTC (claude-code, PC de Adam): tienda sin promesa de factura, en main sin desplegar
 
 - **Pedido:** nota del asistente del proyecto (no de Adam): quitar la promesa de factura. Adam aún no contesta si se sube.

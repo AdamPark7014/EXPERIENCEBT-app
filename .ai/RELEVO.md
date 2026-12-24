@@ -6,6 +6,11 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 24-12-2026 14:30–14:31 UTC (claude-code, PC de Adam): la respuesta del QR dice cómo funciona, sin desplegar
+
+- e03d2d87: /preguntas ya dice que el QR cambia cada 15 s y que una captura no sirve (confirmado en `access.service.ts`). Sin desplegar:
+  espera a Adam.
+
 ## 24-12-2026 14:28–14:29 UTC (claude-code, PC de Adam): tienda sin promesa de factura, en main sin desplegar
 
 - 4617cbea quita la promesa de factura de /preguntas y /ayuda; sobre 9685c8a entra con `cherry-pick`. Sin desplegar: espera a Adam.
