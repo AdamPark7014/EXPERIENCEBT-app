@@ -6,6 +6,11 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 24-12-2026 08:12–10:40 UTC (claude, nube): app del público ExperienceBT y cuentas por puesto
+
+- En main sin desplegar ni publicar. Falta terminar de compilar y revisar la de iPhone, y el «súbelo» de Adam (primero API y
+  corporativo, luego «Mostrar en la app» por cliente, luego las apps). Detalle en la bitácora.
+
 ## 24-12-2026 08:24–09:25 UTC (claude, nube): los 79 recintos en 3D con una frase
 
 - En main sin desplegar: chat de «Recintos» con «hazme este mapa en 3D realista», plantillas ruedo y foro, paisajes y vista 3D en el

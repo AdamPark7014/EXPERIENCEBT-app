@@ -10,6 +10,20 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 24-12-2026 08:12–10:40 UTC (claude, nube): la app del público es ExperienceBT y cada cuenta ve lo suyo, en main sin publicar
+
+- **Adam:** la app «no es Experience», se ve rosa como si fuera de la Feria, y al entrar con cuenta administrativa salió un perfil de
+  comprador. Pidió revisar cada tipo de cuenta y estandarizar. De las maquetas 8 y 9: buena dirección, «un 5 de 10».
+- **App (Android e iPhone):** casco propio con Inicio, Buscar, Mis boletos y Cuenta, y los eventos de todos los clientes. El color del
+  cliente solo aparece dentro de su evento. Cuenta enseña el puesto, sus eventos y las secciones del panel que ese puesto abre. La app
+  de un solo cliente (marca blanca) no cambió.
+- **API:** `GET /marketplace/events`, `POST /orders/recover/app`, `POST /devices/app`; permisos corregidos por tipo de cuenta. `ADMIN` es de
+  un cliente; solo `SUPER_ADMIN` opera la plataforma. Un solo nombre por puesto: `packages/shared/src/roles.ts`.
+- **App del equipo:** un comprador o un artista ya no ve eventos; se le dice cuál es su app.
+- **Sitio corporativo:** `/ayuda`, `/privacidad` y `/terminos`. Son borradores: Adam debe revisarlos.
+- **GitHub:** Android en `mobile-public.yml`, iPhone en `mobile-public-ios.yml`; las capturas quedan en el borrador de release «capturas-app».
+- **Falta:** «súbelo» de Adam. Orden: API y corporativo, prender «Mostrar en la app» por cliente, versiones nuevas a las tiendas.
+
 ## 24-12-2026 08:24–09:25 UTC (claude, nube): los 79 recintos del catálogo en 3D con una frase, en main sin desplegar
 
 - **Adam:** «hazlo con los 79 con la API y así dime cuántos gasta en cada uno y enséñame cómo quedó», con un pedido corto
