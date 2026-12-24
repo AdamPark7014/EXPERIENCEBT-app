@@ -212,6 +212,8 @@ class Api(val host: String) {
         cuando: String? = null,
         q: String? = null,
         ciudad: String? = null,
+        /** `/marketplace/events`: los eventos de todos los clientes, cada uno con su `tenant`. */
+        general: Boolean = false,
     ): JSONArray = withContext(Dispatchers.IO) {
         val qs = buildList {
             add("limit=${limite.coerceIn(1, 100)}")
@@ -221,7 +223,7 @@ class Api(val host: String) {
             q?.trim()?.takeIf { it.isNotEmpty() }?.let { add("q=${cod(it.take(120))}") }
             ciudad?.let { add("city=${cod(it)}") }
         }.joinToString("&")
-        JSONArray(get("/discovery/events?$qs"))
+        JSONArray(get((if (general) "/marketplace/events" else "/discovery/events") + "?$qs"))
     }
 
     /** `GET /discovery/facets`: ciudades y categorías con eventos. */
@@ -413,8 +415,9 @@ class Api(val host: String) {
      * Pide reenviar los enlaces de las compras de un correo (`POST /orders/recover`). La API responde 202 siempre,
      * haya o no compras; 429 si se pidió hace poco; 404 si el servidor aún no tiene esta función.
      */
-    suspend fun recuperar(correo: String) = withContext(Dispatchers.IO) {
-        post("/orders/recover", JSONObject().put("email", correo.trim().lowercase()), emptyMap())
+    suspend fun recuperar(correo: String, general: Boolean = false) = withContext(Dispatchers.IO) {
+        // La app ExperienceBT pide las compras de todos los clientes en un solo correo.
+        post(if (general) "/orders/recover/app" else "/orders/recover", JSONObject().put("email", correo.trim().lowercase()), emptyMap())
         Unit
     }
 
@@ -430,11 +433,21 @@ class Api(val host: String) {
      * `POST /devices` (avisos push, ola 3): el teléfono manda su lista completa (reemplaza la anterior): guardados por
      * slug y compras con su llave. 404 en una API vieja: se ignora.
      */
-    suspend fun registrarDispositivo(token: String, slugs: List<String>, ordenes: List<Pair<String, String>>) = withContext(Dispatchers.IO) {
+    suspend fun registrarDispositivo(token: String, slugs: List<String>, ordenes: List<Pair<String, String>>) =
+        registrar("/devices", token, ordenes) { put("eventSlugs", JSONArray(slugs.filter { it.matches(SLUG) }.distinct().take(50))) }
+
+    /** Lo mismo para la app ExperienceBT (`POST /devices/app`): cada evento guardado dice de qué cliente es. */
+    suspend fun registrarDispositivoApp(token: String, eventos: List<Pair<String, String>>, ordenes: List<Pair<String, String>>) =
+        registrar("/devices/app", token, ordenes) {
+            val lista = eventos.filter { (t, s) -> t.matches(SLUG) && t.length <= 63 && s.matches(SLUG) }.distinct().take(50)
+            put("events", JSONArray(lista.map { (t, s) -> JSONObject().put("tenant", t).put("slug", s) }))
+        }
+
+    private suspend fun registrar(ruta: String, token: String, ordenes: List<Pair<String, String>>, mas: JSONObject.() -> Unit) = withContext(Dispatchers.IO) {
         val cuerpo = JSONObject()
             .put("token", token)
             .put("platform", "android")
-            .put("eventSlugs", JSONArray(slugs.filter { it.matches(Regex("[a-z0-9-]{1,120}")) }.distinct().take(50)))
+            .apply(mas)
             .put(
                 "orders",
                 JSONArray(
@@ -442,7 +455,7 @@ class Api(val host: String) {
                         .map { (id, t) -> JSONObject().put("publicId", id).put("token", t) },
                 ),
             )
-        post("/devices", cuerpo, emptyMap())
+        post(ruta, cuerpo, emptyMap())
         Unit
     }
 
@@ -493,6 +506,11 @@ class Api(val host: String) {
 
     suspend fun miCuenta(acceso: String): JSONObject = withContext(Dispatchers.IO) {
         JSONObject(ejecutar(Request.Builder().url("$apiBase/auth/me").get().header("Authorization", "Bearer $acceso")))
+    }
+
+    /** `GET /mobile/bootstrap`: puesto, cliente y eventos de una cuenta de trabajo. */
+    suspend fun trabajo(acceso: String): JSONObject = withContext(Dispatchers.IO) {
+        JSONObject(ejecutar(Request.Builder().url("$apiBase/mobile/bootstrap").get().header("Authorization", "Bearer $acceso")))
     }
 
     suspend fun borrarCuenta(acceso: String, contrasena: String?) = withContext(Dispatchers.IO) {
@@ -628,6 +646,8 @@ class Api(val host: String) {
             .readTimeout(20, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
             .build()
+
+        private val SLUG = Regex("[a-z0-9-]{1,120}")
 
         fun nuevaLlave(): String = UUID.randomUUID().toString()
 

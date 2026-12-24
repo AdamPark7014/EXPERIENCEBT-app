@@ -272,7 +272,7 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit, cerrar: (() 
     if (modoMapa && listo != null && mapa != null) {
         // Comprar con recinto 3D: la escena a sangre, la hoja «Elige tu zona» y la barra de abajo (Zona y Lugares).
         val elegida = carrito.filterValues { it > 0 }.keys.singleOrNull()
-        val sinVentaUi: (@Composable () -> Unit)? = if (abierta) null else { { SinVenta(modelo, listo, principal) } }
+        val sinVentaUi: (@Composable () -> Unit)? = if (abierta) null else { { SinVenta(modelo, listo, modelo.puedeAvisar) } }
         ElegirZona(
             mapa = mapa, crudo = mapaCrudo, ofertas = listo.evento.ofertas, nombre = listo.evento.titulo,
             fecha = listo.evento.inicia?.let { fechaSinRomper(Fechas.diaYHora(it)) },
@@ -300,7 +300,7 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit, cerrar: (() 
             totalConCargos = desgloseCarrito?.total,
             sinVenta = sinVentaUi,
             avisos = {
-                AvisosDeVenta(modelo, listo, abierta, principal, pideCodigo)
+                AvisosDeVenta(modelo, listo, abierta, modelo.puedeAvisar, pideCodigo)
                 if (principal && c.beneficios.isNotEmpty()) Beneficios(c.beneficios)
             },
             pie = {
@@ -338,7 +338,7 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit, cerrar: (() 
             TituloGrande("Comprar", subtitulo = subtitulo)
 
             // Solo con la carga lista: mientras carga no sabemos si la venta está abierta ni cuándo abre.
-            if (listo != null) AvisosDeVenta(modelo, listo, abierta, principal, pideCodigo)
+            if (listo != null) AvisosDeVenta(modelo, listo, abierta, modelo.puedeAvisar, pideCodigo)
 
             when {
                 carga is Carga.Cargando && listo == null -> Esqueleto()
@@ -462,11 +462,11 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit, cerrar: (() 
     EstadoCompra(compra, modelo, verBoleto)
 }
 
-/** En lugar de «Continuar» cuando la venta no está abierta: «Avisarme» (evento principal) o el motivo. */
+/** En lugar de «Continuar» cuando la venta no está abierta: «Avisarme» si se sabe cuándo abre, o el motivo. */
 @Composable
-private fun SinVenta(modelo: AppModelo, listo: Carga.Listo, principal: Boolean) {
+private fun SinVenta(modelo: AppModelo, listo: Carga.Listo, puedeAvisar: Boolean) {
     val p = LocalPaleta.current
-    if (principal) {
+    if (puedeAvisar) {
         ControlAviso(modelo, primario = true, compacto = true, modifier = Modifier.widthIn(min = 140.dp))
     } else {
         Text(
@@ -482,13 +482,13 @@ private fun SinVenta(modelo: AppModelo, listo: Carga.Listo, principal: Boolean) 
  * en una preventa, el primer paso: el código. Solo con la carga lista: antes no se sabe si la venta está abierta.
  */
 @Composable
-private fun AvisosDeVenta(modelo: AppModelo, listo: Carga.Listo, abierta: Boolean, principal: Boolean, pideCodigo: Boolean) {
+private fun AvisosDeVenta(modelo: AppModelo, listo: Carga.Listo, abierta: Boolean, puedeAvisar: Boolean, pideCodigo: Boolean) {
     val c = modelo.catalogo
     if (!abierta) {
         val tituloApertura = listo.evento.ventaInicia
             ?.let { "La venta abre el " + it.atZone(ZonaEvento).format(FormatoApertura) }
-            ?: c.ventaCerradaTitulo
-        if (principal) {
+            ?: if (modelo.marketplace) "La venta aún no abre" else c.ventaCerradaTitulo
+        if (puedeAvisar) {
             Franja(Icons.Outlined.Schedule, tituloApertura, texto = c.ventaCerradaTexto)
             BotonCalendario(modelo, Modifier.padding(top = Medidas.xs))
         } else {

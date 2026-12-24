@@ -17,14 +17,24 @@ import javax.crypto.spec.GCMParameterSpec
  * Cuenta del comprador (ola 3 §3.1): con ella sus compras aparecen en cualquier teléfono. Solo se guarda el refresh
  * (30 días, rota en cada uso); el access de 15 min vive en memoria.
  */
-data class Sesion(val correo: String, val nombre: String, val refresh: String, val verificada: Boolean = false, val conClave: Boolean = true) {
+data class Sesion(
+    val correo: String,
+    val nombre: String,
+    val refresh: String,
+    val verificada: Boolean = false,
+    val conClave: Boolean = true,
+    /** Tipo de cuenta de la API; una sesión guardada antes de este campo lo recibe al actualizarse. */
+    val rol: String = "CUSTOMER",
+) {
+    val puesto: Puesto get() = Puesto.de(rol)
+
     fun aJson(): JSONObject = JSONObject().put("correo", correo).put("nombre", nombre).put("refresh", refresh).put("verificada", verificada)
-        .put("conClave", conClave)
+        .put("conClave", conClave).put("rol", rol)
 
     companion object {
         fun deJson(o: JSONObject): Sesion? {
             val refresh = o.optString("refresh").takeIf { it.isNotBlank() } ?: return null
-            return Sesion(o.optString("correo"), o.optString("nombre"), refresh, o.optBoolean("verificada", false), o.optBoolean("conClave", true))
+            return Sesion(o.optString("correo"), o.optString("nombre"), refresh, o.optBoolean("verificada", false), o.optBoolean("conClave", true), o.optString("rol").ifBlank { "CUSTOMER" })
         }
 
         /** Respuesta de `/auth/login|register|refresh` en modo nativo. */
@@ -35,7 +45,7 @@ data class Sesion(val correo: String, val nombre: String, val refresh: String, v
             val nombre = listOfNotNull(u?.optStringOrNull("firstName"), u?.optStringOrNull("lastName")?.takeIf { it != "-" })
                 .joinToString(" ").ifBlank { anterior?.nombre ?: "" }
             val verificada = if (u != null && u.has("emailVerified")) u.optBoolean("emailVerified") else anterior?.verificada ?: false
-            return Sesion(correo, nombre, refresh, verificada, anterior?.conClave ?: true)
+            return Sesion(correo, nombre, refresh, verificada, anterior?.conClave ?: true, u?.optStringOrNull("role") ?: anterior?.rol ?: "CUSTOMER")
         }
     }
 }
@@ -66,8 +76,13 @@ class BovedaSesion(context: Context) {
     }
 
     fun borrar() {
-        prefs.edit().remove("sesion").remove("ligadas").apply()
+        prefs.edit().remove("sesion").remove("ligadas").remove("trabajo").apply()
     }
+
+    /** Último `mobile/bootstrap`, para que la cuenta de trabajo abra sin señal. */
+    var trabajo: JSONObject?
+        get() = prefs.getString("trabajo", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+        set(v) { prefs.edit().putString("trabajo", v?.toString()).apply() }
 
     /** Compras que ya se ligaron a la cuenta: no se vuelven a mandar. */
     var ligadas: Set<String>

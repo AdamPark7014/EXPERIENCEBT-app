@@ -15,10 +15,13 @@ import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mx.experiencebt.boletos.avisos.AvisosApertura
+import mx.experiencebt.boletos.avisos.AvisosPush
 import mx.experiencebt.boletos.data.Cartera
+import mx.experiencebt.boletos.data.Catalogo
 import mx.experiencebt.boletos.ui.AppBoletos
 import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.ui.Pestana
+import mx.experiencebt.boletos.ui.plataforma.AppPlataforma
 import mx.experiencebt.boletos.ui.theme.Apariencia
 import mx.experiencebt.boletos.ui.theme.TemaBoletos
 
@@ -55,11 +58,16 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = barra, navigationBarStyle = barra)
             }
             TemaBoletos(apariencia, modelo.acento) {
-                AppBoletos(
-                    modelo, ordenPorAbrir, pestanaPorAbrir,
-                    pantallaDemo = if (BuildConfig.DEMO) mx.experiencebt.boletos.ui.Demo.pantalla else null,
-                    abrirEventoEnlace = eventoPorAbrir, abrirCuenta = cuentaPorAbrir,
-                ) { ordenPorAbrir = null; pestanaPorAbrir = null; eventoPorAbrir = null; cuentaPorAbrir = false }
+                val pantalla = if (BuildConfig.DEMO) mx.experiencebt.boletos.ui.Demo.pantalla else null
+                val listo = { ordenPorAbrir = null; pestanaPorAbrir = null; eventoPorAbrir = null; cuentaPorAbrir = false }
+                if (modelo.marketplace) {
+                    AppPlataforma(modelo, ordenPorAbrir, pestanaPorAbrir, pantalla, eventoPorAbrir, cuentaPorAbrir, listo)
+                } else {
+                    AppBoletos(
+                        modelo, ordenPorAbrir, pestanaPorAbrir, pantallaDemo = pantalla, abrirEventoEnlace = eventoPorAbrir,
+                        abrirCuenta = cuentaPorAbrir, alAbrirOrden = listo,
+                    )
+                }
             }
         }
     }
@@ -95,7 +103,11 @@ class MainActivity : ComponentActivity() {
         }
         // Avisos: los locales traen `abrir`; los push tocados en segundo plano traen los datos de FCM (`tipo`).
         when (intent?.getStringExtra(AvisosApertura.EXTRA_ABRIR) ?: intent?.getStringExtra("tipo")) {
-            "comprar", "venta" -> pestanaPorAbrir = Pestana.Boletos
+            "comprar", "venta" -> {
+                val evento = intent?.getStringExtra(AvisosApertura.EXTRA_EVENTO) ?: AvisosPush.de(intent?.getStringExtra("host"), intent?.getStringExtra("slug"))
+                val (host, slug) = evento?.split('|', limit = 2)?.takeIf { it.size == 2 } ?: listOf("", "")
+                if (Catalogo.permitido(host) && slug.isNotBlank()) eventoPorAbrir = host to slug else pestanaPorAbrir = Pestana.Boletos
+            }
             "cartera", "boleto" -> pestanaPorAbrir = Pestana.Cartera
         }
         val datos = intent?.dataString ?: return

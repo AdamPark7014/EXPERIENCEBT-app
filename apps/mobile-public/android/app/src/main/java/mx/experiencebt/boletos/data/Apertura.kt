@@ -22,10 +22,10 @@ object Apertura {
     fun avisos(apertura: Instant, evento: String, ahora: Instant): List<AvisoApertura> = listOf(
         AvisoApertura(
             1, apertura.minus(Duration.ofHours(24)), "Mañana abre la venta",
-            "La $evento sale a la venta mañana a las ${apertura.atZone(zona).format(hora)}.",
+            "$evento sale a la venta mañana a las ${apertura.atZone(zona).format(hora)}.",
         ),
         AvisoApertura(2, apertura.minus(Duration.ofMinutes(10)), "La venta abre en 10 minutos", "Ten listo tu método de pago."),
-        AvisoApertura(3, apertura, "¡Ya está a la venta!", "Compra tus boletos de la $evento."),
+        AvisoApertura(3, apertura, "¡Ya está a la venta!", "Compra tus boletos para $evento."),
     ).filter { it.cuando.isAfter(ahora) }
 
     /** «15 ene, 10:00» para el botón «Te avisaremos». Quita el punto de la abreviatura del mes («ene.»). */

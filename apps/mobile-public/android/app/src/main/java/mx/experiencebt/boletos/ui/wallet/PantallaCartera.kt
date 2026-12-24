@@ -133,7 +133,6 @@ import mx.experiencebt.boletos.data.Pase
 import mx.experiencebt.boletos.data.PasesOrden
 import mx.experiencebt.boletos.data.QrDinamico
 import mx.experiencebt.boletos.ui.AppModelo
-import mx.experiencebt.boletos.data.Catalogo
 import mx.experiencebt.boletos.ui.components.ImagenCliente
 import mx.experiencebt.boletos.ui.components.fechaSinRomper
 import mx.experiencebt.boletos.ui.components.colorProfundo
@@ -167,22 +166,23 @@ import mx.experiencebt.boletos.ui.theme.Cromo
 import mx.experiencebt.boletos.ui.theme.Dato
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
-import mx.experiencebt.boletos.ui.theme.PaletaOscura
 import mx.experiencebt.boletos.ui.theme.TemaPaleta
+import mx.experiencebt.boletos.ui.theme.paletaPara
 import mx.experiencebt.boletos.ui.util.Acciones
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-/** Lo del cliente de esta app que pinta un pase sin red: su host, la foto de su evento principal y sus fechas. */
+/** Lo del cliente de una orden que pinta su pase sin red: su host, la foto del evento y sus fechas. */
 data class ClienteApp(val host: String = "", val portada: String? = null, val fechas: String = "", val portadaEsFoto: Boolean = false)
 
-val LocalClienteApp = staticCompositionLocalOf { ClienteApp() }
+/** Da lo del cliente de cada orden: Mis boletos junta los de todos. */
+val LocalClienteApp = staticCompositionLocalOf<(OrdenGuardada) -> ClienteApp> { { ClienteApp() } }
 
 /** «22 abr – 9 may, 2027»: las fechas guardadas con la orden o, si es del cliente de la app, las de su evento. */
 @Composable
 internal fun fechasPase(o: OrdenGuardada): String {
-    val cli = LocalClienteApp.current
+    val cli = LocalClienteApp.current(o)
     val propias = o.fechas
     if (o.host != cli.host) return propias
     // Una orden vieja sin fecha de cierre diría «22 abr, 2027» en un evento de 18 días: mandan las del evento.
@@ -192,7 +192,7 @@ internal fun fechasPase(o: OrdenGuardada): String {
 /** Cabecera del pase: la foto del evento si es del cliente de la app; si no, la superficie plana de su marca. */
 @Composable
 internal fun FondoEvento(o: OrdenGuardada, modifier: Modifier = Modifier) {
-    val cli = LocalClienteApp.current
+    val cli = LocalClienteApp.current(o)
     Box(modifier.background(colorProfundo(o))) {
         if (o.host == cli.host && cli.portada != null) ImagenCliente(cli.portada, null, Modifier.matchParentSize(), respaldo = {})
     }
@@ -200,8 +200,8 @@ internal fun FondoEvento(o: OrdenGuardada, modifier: Modifier = Modifier) {
 
 @Composable
 internal fun ConClienteApp(modelo: AppModelo, content: @Composable () -> Unit) {
-    val c = modelo.catalogo
-    CompositionLocalProvider(LocalClienteApp provides ClienteApp(modelo.hostCliente, c.portada, c.fechas, c.portadaEsFoto), content = content)
+    val de = remember(modelo, modelo.catalogo) { { o: OrdenGuardada -> modelo.clienteApp(o) } }
+    CompositionLocalProvider(LocalClienteApp provides de, content = content)
 }
 
 /**
@@ -298,11 +298,21 @@ private fun PantallaCarteraContenido(
                 item {
                     Grupo(
                         Modifier.padding(top = Medidas.m),
-                        encabezado = if (modelo.hostCliente == Catalogo.HOST_FERIA) "Para el día de la feria" else "Para el día del evento",
+                        encabezado = "Para el día del evento",
                         pie = "Tus QR quedan guardados en este teléfono y se abren sin señal.",
                     ) {
-                        val c = modelo.catalogo
-                        Fila("Cómo llegar", icono = Icons.Outlined.Place, subtitulo = c.sede, chevron = true, onClick = irAInfo)
+                        if (modelo.marketplace) {
+                            // Los boletos son de varios lugares: se llega al del más próximo.
+                            val mapa = destacada?.let { modelo.comoLlegar(it) }
+                            if (destacada != null && mapa != null) {
+                                Fila(
+                                    "Cómo llegar", icono = Icons.Outlined.Place, subtitulo = destacada.titulo, chevron = true,
+                                    onClick = { Acciones.abrirMapa(ctx, mapa) },
+                                )
+                            }
+                        } else {
+                            Fila("Cómo llegar", icono = Icons.Outlined.Place, subtitulo = modelo.catalogo.sede, chevron = true, onClick = irAInfo)
+                        }
                         Fila(
                             "Agregar otro boleto", icono = Icons.Outlined.ContentPaste, subtitulo = "Pega el enlace de tu correo",
                             chevron = true, divisor = true, onClick = { agregar = true },
@@ -311,12 +321,15 @@ private fun PantallaCarteraContenido(
                             "Recuperar mis boletos", icono = Icons.Outlined.MarkEmailRead, subtitulo = "Te reenviamos los enlaces a tu correo",
                             chevron = true, divisor = true, onClick = abrirRecuperar,
                         )
-                        Fila(
-                            if (sesion == null) "Tus boletos en cualquier teléfono" else "Tu cuenta",
-                            icono = Icons.Outlined.PhonelinkRing,
-                            subtitulo = sesion?.correo ?: "Entra o crea tu cuenta",
-                            chevron = true, divisor = true, onClick = abrirCuenta,
-                        )
+                        // En la app ExperienceBT la cuenta tiene su pestaña.
+                        if (!modelo.marketplace) {
+                            Fila(
+                                if (sesion == null) "Tus boletos en cualquier teléfono" else "Tu cuenta",
+                                icono = Icons.Outlined.PhonelinkRing,
+                                subtitulo = sesion?.correo ?: "Entra o crea tu cuenta",
+                                chevron = true, divisor = true, onClick = abrirCuenta,
+                            )
+                        }
                         Fila(
                             "En la puerta", icono = Icons.Outlined.LightMode,
                             subtitulo = "Abre tu boleto: el brillo sube solo para el lector", divisor = true,
@@ -408,7 +421,7 @@ fun PantallaBoleto(
     recuperar: () -> Unit,
 ) {
     // Negro de sala siempre; el acento es el del cliente de la orden (el QR y los neutros no cambian).
-    TemaPaleta(PaletaOscura) {
+    TemaPaleta(paletaPara(oscuro = true, acento = modelo.acentoDeOrden(o))) {
         ConClienteApp(modelo) { PantallaBoletoContenido(modelo, o, cerrar, quitar, detalles, abrirCuenta, comprarDeNuevo, recuperar) }
     }
 }
@@ -525,7 +538,7 @@ private fun PantallaBoletoContenido(
                         secundario = "Actualizar", alSecundario = actualizar, cargando = trabajando,
                         extra = {
                             Grupo(Modifier.padding(top = Medidas.l), encabezado = "Ayuda con esta compra") {
-                                FilasContacto(modelo.catalogo, o.publicId)
+                                FilasContacto(modelo.catalogoApp, o.publicId)
                             }
                         },
                     )
@@ -556,8 +569,7 @@ private fun PantallaBoletoContenido(
                             iconoPrimario = Icons.Outlined.Refresh,
                         )
                         else -> {
-                            val c = modelo.catalogo
-                            val destino = c.mapsQuery.takeIf { o.host == modelo.hostCliente && it.isNotBlank() }
+                            val destino = modelo.comoLlegar(o)
                             Pases(
                                 o, datos, sinSenal = fallo?.sinRed == true, altoUtil = altoUtil - BarraBoleto, anchoUtil = anchoUtil,
                                 vencido = if (o.enlaceVencido) vencido else null, recuperar = recuperar,
@@ -816,7 +828,7 @@ private fun PaseQrContenido(
         QrDinamico.payload(pase, ventana)?.let { runCatching { matrizQr(it) }.getOrNull() }
     }
     // Un cartel con letras no aguanta texto encima: el nombre baja a la placa blanca. Foto o color de marca, sí.
-    val cli = LocalClienteApp.current
+    val cli = LocalClienteApp.current(o)
     val titularSobre = !(o.host == cli.host && cli.portada != null) || cli.portadaEsFoto
     val titulo = datos.eventTitle ?: o.titulo
     val fecha = fechaEventoDe(o, fechasPase(o))

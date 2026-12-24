@@ -225,7 +225,7 @@ private fun PantallaDetalleContenido(modelo: AppModelo, o: OrdenGuardada, cerrar
                 }
 
                 Grupo(Modifier.padding(top = Medidas.s), encabezado = "Ayuda con esta compra") {
-                    FilasContacto(modelo.catalogo, o.publicId)
+                    FilasContacto(modelo.catalogoApp, o.publicId)
                     Fila("Copiar folio", icono = Icons.Outlined.ContentCopy, divisor = true, onClick = copiar)
                 }
             }

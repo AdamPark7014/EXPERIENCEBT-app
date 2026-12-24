@@ -229,7 +229,7 @@ class Cartera(context: Context) {
                 }
                 in ESQUEMAS -> {
                     val id = uri.pathSegments.firstOrNull() ?: return null
-                    val host = uri.getQueryParameter("host")?.lowercase() ?: Catalogo.hostFijo
+                    val host = uri.getQueryParameter("host")?.lowercase() ?: Catalogo.hostSinDecir
                     if (!Catalogo.permitido(host)) return null
                     Triple(host, id, token)
                 }

@@ -75,6 +75,9 @@ object AvisosPush {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
     }
 
+    /** `host|slug` de los datos de un aviso de venta. */
+    fun de(host: String?, slug: String?): String? = if (host.isNullOrBlank() || slug.isNullOrBlank()) null else "$host|$slug"
+
     internal fun crearCanal(ctx: Context) {
         ctx.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
             NotificationChannel(CANAL, "Avisos de tus eventos", NotificationManager.IMPORTANCE_HIGH).apply {
@@ -83,7 +86,7 @@ object AvisosPush {
         )
     }
 
-    internal fun mostrar(ctx: Context, titulo: String, texto: String, tipo: String?) {
+    internal fun mostrar(ctx: Context, titulo: String, texto: String, tipo: String?, evento: String? = null) {
         if (titulo.isBlank()) return
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -93,6 +96,7 @@ object AvisosPush {
         crearCanal(ctx)
         val abrir = Intent(ctx, MainActivity::class.java)
             .putExtra(AvisosApertura.EXTRA_ABRIR, if (tipo == "boleto") "cartera" else "comprar")
+            .putExtra(AvisosApertura.EXTRA_EVENTO, evento)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val id = 500_000 + ((titulo + texto).hashCode() and 0xFFFF)
         val tocar = PendingIntent.getActivity(ctx, id, abrir, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -123,6 +127,6 @@ class ServicioAvisos : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         val n = message.notification
-        AvisosPush.mostrar(applicationContext, n?.title.orEmpty(), n?.body.orEmpty(), message.data["tipo"])
+        AvisosPush.mostrar(applicationContext, n?.title.orEmpty(), n?.body.orEmpty(), message.data["tipo"], AvisosPush.de(message.data["host"], message.data["slug"]))
     }
 }

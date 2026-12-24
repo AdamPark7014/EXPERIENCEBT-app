@@ -53,6 +53,8 @@ data class Paleta(
     val acentoTexto: Color = acento,
     /** Superficie plana del evento (héroe sin foto, cabecera del pase de otro cliente); texto blanco ≥ 9:1. */
     val profundo: Color = Color(0xFF8F0251),
+    /** Relleno del botón primario cuando no es liso: el verde a azul de ExperienceBT. */
+    val cta: Brush? = null,
 )
 
 val PaletaClara = Paleta(
@@ -108,6 +110,9 @@ object Medidas {
     /** Pase y héroe. */
     val radioPase = 24.dp
 }
+
+/** Acción principal de ExperienceBT, la misma del panel y la taquilla. Blanco encima da ≥ 5:1 en todo el recorrido. */
+val DegradadoCta: Brush = Brush.linearGradient(0f to Color(0xFF0F7A43), 0.5f to Color(0xFF0B6B7A), 1f to Color(0xFF1D4ED8))
 
 /** Cromo del logo (ebt-mark.svg): blanco, plata, acero y vuelta al brillo. */
 object Cromo {
@@ -211,6 +216,9 @@ sealed interface AcentoApp {
     /** Rosa mexicano del canon de la ronda 6: la build de la Feria (`MARCA_FIJA`), idéntica a la ronda 8. */
     data object Feria : AcentoApp
 
+    /** App ExperienceBT: neutros, cromo y la acción principal en verde a azul. */
+    data object Plataforma : AcentoApp
+
     /** Casco ExperienceBT: un solo acento neutro en tinta. */
     data object Neutro : AcentoApp
 
@@ -230,6 +238,10 @@ fun paletaPara(oscuro: Boolean, acento: AcentoApp): Paleta {
     val base = if (oscuro) PaletaOscura else PaletaClara
     return when (acento) {
         AcentoApp.Feria -> base
+        AcentoApp.Plataforma -> base.copy(
+            acento = Color(0xFF0B6B7A), sobreAcento = Color.White, foco = if (oscuro) Color(0xFF6FC7E8) else Color(0xFF0B6B7A),
+            acentoTexto = if (oscuro) Color(0xFF6FC7E8) else Color(0xFF1D4ED8), profundo = Color(0xFF14171C), cta = DegradadoCta,
+        )
         AcentoApp.Neutro -> base.copy(
             acento = base.texto, sobreAcento = base.fondo, foco = base.texto, acentoTexto = base.texto,
             profundo = Color(0xFF14171C),

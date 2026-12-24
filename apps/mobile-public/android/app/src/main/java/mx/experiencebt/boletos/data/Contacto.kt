@@ -17,7 +17,7 @@ object Contacto {
 
     /** Mensaje inicial de WhatsApp; con folio si hay una orden (nunca el token). */
     fun textoWhatsapp(folio: String?): String =
-        if (folio.isNullOrBlank()) "Hola, tengo una duda con la Feria de Puebla 2027." else "Hola, tengo una duda con mi compra $folio"
+        if (folio.isNullOrBlank()) "Hola, tengo una duda con ExperienceBT." else "Hola, tengo una duda con mi compra $folio"
 
     fun asuntoCorreo(folio: String?): String = if (folio.isNullOrBlank()) "Ayuda" else "Ayuda · $folio"
 

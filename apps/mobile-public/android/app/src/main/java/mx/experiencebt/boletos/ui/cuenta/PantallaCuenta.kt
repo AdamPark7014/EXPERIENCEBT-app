@@ -5,6 +5,7 @@ import android.os.Build
 import android.util.Patterns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -157,7 +159,7 @@ private fun Hoja(contenido: @Composable ColumnScope.() -> Unit) {
 @Composable
 private fun Portada(modelo: AppModelo, cerrar: () -> Unit, usarCorreo: () -> Unit) {
     val p = LocalPaleta.current
-    val c = modelo.catalogo
+    val c = modelo.catalogoApp
     val ctx = LocalContext.current
     val estado by modelo.estadoCuenta.collectAsStateWithLifecycle()
     val accesos by modelo.accesos.collectAsStateWithLifecycle()
@@ -169,7 +171,9 @@ private fun Portada(modelo: AppModelo, cerrar: () -> Unit, usarCorreo: () -> Uni
         val alto = maxHeight
         // En un teléfono corto el título baja de tamaño para no subirse a la parte clara de la foto.
         val titulo = if (alto < 700.dp) 34f else 42f
-        if (foto != null) ImagenCliente(foto, null, Modifier.fillMaxWidth().height(alto * 0.7f), respaldo = {})
+        if (modelo.marketplace) {
+            Image(painterResource(R.drawable.foto_ebt), null, Modifier.fillMaxWidth().height(alto * 0.7f), contentScale = ContentScale.Crop)
+        } else if (foto != null) ImagenCliente(foto, null, Modifier.fillMaxWidth().height(alto * 0.7f), respaldo = {})
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
@@ -418,11 +422,7 @@ private fun ConSesion(modelo: AppModelo, s: Sesion, cerrar: () -> Unit, irACarte
         BotonTexto("Eliminar mi cuenta", onClick = { borrar = true }, modifier = Modifier.fillMaxWidth(), color = p.apagado)
     }
 
-    if (codigo) {
-        HojaSimple(onCerrar = { codigo = false }) {
-            Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState())) { RecibirConCodigo(modelo) { codigo = false } }
-        }
-    }
+    if (codigo) HojaCodigo(modelo) { codigo = false }
     if (privacidad) {
         HojaSimple(onCerrar = { privacidad = false }) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
@@ -431,46 +431,60 @@ private fun ConSesion(modelo: AppModelo, s: Sesion, cerrar: () -> Unit, irACarte
                     "Tu cuenta guarda tu nombre, tu correo y tus compras para mostrarte tus boletos en cualquier teléfono.",
                     style = MaterialTheme.typography.bodyLarge, color = p.apagado, modifier = Modifier.padding(top = Medidas.s, bottom = Medidas.l),
                 )
-                FilaModulo(Modulo.Escudo, "Aviso de privacidad") { Acciones.abrirWeb(ctx, modelo.catalogo.web + "/privacidad") }
-                FilaModulo(Modulo.Recibo, "Términos y condiciones", divisor = true) { Acciones.abrirWeb(ctx, modelo.catalogo.web + "/terminos") }
+                FilaModulo(Modulo.Escudo, "Aviso de privacidad") { Acciones.abrirWeb(ctx, modelo.catalogoApp.web + "/privacidad") }
+                FilaModulo(Modulo.Recibo, "Términos y condiciones", divisor = true) { Acciones.abrirWeb(ctx, modelo.catalogoApp.web + "/terminos") }
             }
         }
     }
 
-    if (borrar) {
-        var clave by rememberSaveable { mutableStateOf("") }
-        val enviando = estado is EstadoCuenta.Enviando
-        AlertDialog(
-            onDismissRequest = { if (!enviando) { borrar = false; modelo.reiniciarCuenta() } },
-            title = { Text("¿Eliminar tu cuenta?") },
-            text = {
-                Column {
-                    Text(
-                        "Se borran tu cuenta y tus datos. Tus compras siguen siendo válidas y los boletos de este teléfono siguen abriendo.",
-                        style = MaterialTheme.typography.bodyMedium, color = p.apagado,
-                    )
-                    Spacer(Modifier.height(Medidas.m))
-                    if (s.conClave) CampoClave(clave, { clave = it }, "Tu contraseña", error = false, alEnviar = {})
-                    (estado as? EstadoCuenta.Error)?.let {
-                        Spacer(Modifier.height(Medidas.s))
-                        Text(it.mensaje, color = p.error, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(enabled = (!s.conClave || clave.length >= 8) && !enviando, onClick = { modelo.borrarCuenta(clave.takeIf { s.conClave }) { borrar = false; cerrar() } }) {
-                    Text(if (enviando) "Eliminando…" else "Eliminar", color = p.error)
-                }
-            },
-            dismissButton = {
-                TextButton(enabled = !enviando, onClick = { borrar = false; modelo.reiniciarCuenta() }) { Text("Cancelar", color = p.texto) }
-            },
-            containerColor = p.superficie,
-        )
+    if (borrar) DialogoBorrar(modelo, s, cerrar = { borrar = false }, borrada = { borrar = false; cerrar() })
+}
+
+/** Escribir el código de un boleto que mandó otra persona. */
+@Composable
+internal fun HojaCodigo(modelo: AppModelo, cerrar: () -> Unit) {
+    HojaSimple(onCerrar = cerrar) {
+        Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState())) { RecibirConCodigo(modelo, cerrar) }
     }
 }
 
-private const val SIN_PERMISO = "Activa las notificaciones en Ajustes para avisarte"
+/** Confirmar que se borra la cuenta; con contraseña si la cuenta la tiene. */
+@Composable
+internal fun DialogoBorrar(modelo: AppModelo, s: Sesion, cerrar: () -> Unit, borrada: () -> Unit) {
+    val p = LocalPaleta.current
+    val estado by modelo.estadoCuenta.collectAsStateWithLifecycle()
+    var clave by rememberSaveable { mutableStateOf("") }
+    val enviando = estado is EstadoCuenta.Enviando
+    AlertDialog(
+        onDismissRequest = { if (!enviando) { cerrar(); modelo.reiniciarCuenta() } },
+        title = { Text("¿Eliminar tu cuenta?") },
+        text = {
+            Column {
+                Text(
+                    "Se borran tu cuenta y tus datos. Tus compras siguen siendo válidas y los boletos de este teléfono siguen abriendo.",
+                    style = MaterialTheme.typography.bodyMedium, color = p.apagado,
+                )
+                Spacer(Modifier.height(Medidas.m))
+                if (s.conClave) CampoClave(clave, { clave = it }, "Tu contraseña", error = false, alEnviar = {})
+                (estado as? EstadoCuenta.Error)?.let {
+                    Spacer(Modifier.height(Medidas.s))
+                    Text(it.mensaje, color = p.error, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = (!s.conClave || clave.length >= 8) && !enviando, onClick = { modelo.borrarCuenta(clave.takeIf { s.conClave }) { borrada() } }) {
+                Text(if (enviando) "Eliminando…" else "Eliminar", color = p.error)
+            }
+        },
+        dismissButton = {
+            TextButton(enabled = !enviando, onClick = { cerrar(); modelo.reiniciarCuenta() }) { Text("Cancelar", color = p.texto) }
+        },
+        containerColor = p.superficie,
+    )
+}
+
+internal const val SIN_PERMISO = "Activa las notificaciones en Ajustes para avisarte"
 
 /** Iniciales sobre los colores de la app: hasta dos letras del nombre (o la del correo). */
 @Composable
@@ -489,7 +503,7 @@ private fun Avatar(nombre: String) {
 
 /** Tres cifras de un vistazo, separadas por una línea. */
 @Composable
-private fun Cifras(lista: List<Triple<Int, String, (() -> Unit)?>>) {
+internal fun Cifras(lista: List<Triple<Int, String, (() -> Unit)?>>) {
     val p = LocalPaleta.current
     TopeLetra(1.2f) {
         Row(Modifier.fillMaxWidth().superficie(RadioMaqueta).height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {

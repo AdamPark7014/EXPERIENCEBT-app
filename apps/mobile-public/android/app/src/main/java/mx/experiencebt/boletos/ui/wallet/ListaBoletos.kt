@@ -212,7 +212,7 @@ internal fun TarjetaGrande(o: OrdenGuardada, abrir: () -> Unit, detalles: () -> 
     val fecha = fechaEventoDe(o, fechasPase(o))
     var menu by remember { mutableStateOf(false) }
     // Un cartel con letras no aguanta texto encima: el nombre baja a la tarjeta. Foto o color de marca, sí.
-    val cli = LocalClienteApp.current
+    val cli = LocalClienteApp.current(o)
     val titularSobre = !(o.host == cli.host && cli.portada != null) || cli.portadaEsFoto
     Column(
         modifier.fillMaxWidth()

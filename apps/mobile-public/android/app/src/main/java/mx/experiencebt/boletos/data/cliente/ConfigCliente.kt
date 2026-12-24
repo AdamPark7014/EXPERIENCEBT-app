@@ -45,7 +45,7 @@ data class ConfigCliente(
 
     val esCartelera: Boolean get() = Cartelera.esCartelera(banderas.inicio, eventos)
 
-    val web: String get() = "https://$host"
+    val web: String get() = Hosts.web(host)
 
     /** Lo que el casco necesita del evento principal en textos ya listos (antes `Catalogo.feria`). */
     val vista: EventoCatalogo by lazy { EventoCatalogo.de(this) }
@@ -95,6 +95,26 @@ data class ConfigCliente(
                 obtenidaEn = sobre.optLong("obtenidaEn", 0L),
                 empaquetada = empaquetada,
             )
+        }
+
+        /**
+         * La app ExperienceBT vista como un cliente más: su nombre, siempre cartelera y sin color propio (el casco
+         * neutro). [sobre] solo trae `eventos`, los de todos los clientes.
+         */
+        fun plataforma(sobre: JSONObject): ConfigCliente =
+            deSobre(sobre).copy(nombre = NOMBRE_PLATAFORMA, marca = null, banderas = Banderas(inicio = "cartelera"))
+
+        const val NOMBRE_PLATAFORMA = "ExperienceBT"
+
+        /** Lo que ya se sabe del cliente por su evento en la cartelera, mientras baja su ficha. */
+        fun deEvento(c: ClienteEvento): ConfigCliente {
+            val tema = JSONObject().put("displayName", c.nombre).put("subdomain", c.slug)
+            c.logoUrl?.let { tema.put("logoUrl", it) }
+            val base = deSobre(
+                JSONObject().put("host", c.host).put("tenant", JSONObject().put("name", c.nombre).put("slug", c.slug).put("theme", tema)),
+                empaquetada = true,
+            )
+            return base.copy(marca = c.marca)
         }
 
         /** Sobre nuevo con las respuestas de la API (las que fallaron se toman de [anterior]). */
@@ -215,7 +235,7 @@ data class EventoCatalogo(
     val portadaEsFoto: Boolean = false,
 ) {
     val apiBase: String get() = "https://$host/api/v1"
-    val web: String get() = "https://$host"
+    val web: String get() = Hosts.web(host)
 
     /** «Feria de Puebla 2027». */
     val titulo: String get() = listOf(nombre, edicion).filter { it.isNotBlank() }.joinToString(" ")
@@ -224,6 +244,21 @@ data class EventoCatalogo(
         const val AVISO_EXCLUSIVIDAD = "Compra solo aquí o en taquillas autorizadas. Cada QR entra una sola vez."
         const val VENTA_CERRADA_TITULO = "La venta abre pronto"
         const val VENTA_CERRADA_TEXTO = "Ese día podrás comprar aquí y recibir tu QR al instante."
+
+        /**
+         * Los textos de un evento del cliente que no es el de su ficha: solo lo que dice ese evento. La historia, las
+         * preguntas y el programa de la ficha son del principal y aquí mentirían.
+         */
+        fun deOtro(
+            c: ConfigCliente, slug: String, titulo: String, inicia: Instant?, termina: Instant?, sede: String?, ciudad: String?,
+            direccion: String?, consultaMapa: String?, imagen: String?,
+        ): EventoCatalogo = de(c).copy(
+            slug = slug, nombre = titulo, edicion = "", lema = "", fechas = Fechas.rango(inicia, termina), horario = "",
+            sede = sede.orEmpty(), direccion = direccion?.takeIf { it.isNotBlank() } ?: ciudad.orEmpty(),
+            mapsQuery = consultaMapa ?: listOfNotNull(sede, ciudad).joinToString(" "), mapsUrl = null,
+            preguntas = emptyList(), beneficios = emptyList(), portada = imagen, fotoLlegar = imagen,
+            portadaEsFoto = imagen?.let { Encuadre.leer(it) }?.let { it.conocido && !it.cartel } ?: false,
+        )
 
         fun de(c: ConfigCliente): EventoCatalogo {
             val p = c.pagina
@@ -274,6 +309,9 @@ data class EventoCatalogo(
  */
 object Hosts {
     private val CORPORATIVOS = setOf("experiencebt.com.mx", "www.experiencebt.com.mx", "admin.experiencebt.com.mx", "api.experiencebt.com.mx")
+
+    /** Sitio público de un host. Los de la plataforma no tienen tienda: su ayuda y sus avisos están en el corporativo. */
+    fun web(host: String): String = if (host.lowercase() in CORPORATIVOS) "https://experiencebt.com.mx" else "https://$host"
 
     fun permitido(host: String?, extra: Collection<String> = emptyList()): Boolean {
         val h = host?.trim()?.lowercase()?.removeSuffix(".") ?: return false

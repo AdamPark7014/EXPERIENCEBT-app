@@ -99,7 +99,7 @@ fun BotonPrimario(
             .heightIn(min = 52.dp)
             .graphicsLayer { scaleX = escala; scaleY = escala }
             .clip(CircleShape)
-            .background(if (habilitado) p.acento else p.superficie2)
+            .then(if (habilitado && p.cta != null) Modifier.background(p.cta) else Modifier.background(if (habilitado) p.acento else p.superficie2))
             .clickable(interactionSource = fuente, indication = null, enabled = activo, role = Role.Button) {
                 haptica.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()

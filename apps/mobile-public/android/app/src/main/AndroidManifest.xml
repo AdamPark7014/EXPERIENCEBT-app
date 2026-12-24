@@ -20,6 +20,8 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="geo" />
         </intent>
+        <!-- App del equipo: la cuenta de trabajo la abre si está instalada. -->
+        <package android:name="mx.experiencebt.mobile" />
         <!-- Contacto de soporte y «Abrir mi correo» al recuperar boletos. -->
         <intent>
             <action android:name="android.intent.action.SENDTO" />
@@ -53,8 +55,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <!-- Enlaces del cliente (ronda 9 §1.9): el correo de compra (/orders/) abre el boleto y lo guarda; un
-                 evento (/events/) abre su detalle. El host lo pone el flavor (${hostEnlaces}: el host fijo del
-                 cliente o *.experiencebt.com.mx); la app además valida el host contra su lista blanca. autoVerify:
+                 evento (/events/) abre su detalle. El host lo pone el flavor (${hostEnlaces}); cada cliente nuevo se agrega
+                 aquí porque *.experiencebt.com.mx incluiría el panel. La app además valida el host contra su lista blanca. autoVerify:
                  Android lo confirma contra /.well-known/assetlinks.json del host (APP_ANDROID_SHA256). -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />

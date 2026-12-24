@@ -10,7 +10,7 @@ repo; después, en orden, lo que **solo Adam puede hacer** (cuentas, consolas, l
 | Pieza | Dónde | Qué hace |
 |---|---|---|
 | TestFlight | `.github/workflows/mobile-public-testflight.yml` | Solo manual. Genera el proyecto con XcodeGen, archiva en Release, firma automáticamente con la clave de ASC, **revisa que el binario no lleve código DEMO**, valida y sube. Usa los **mismos seis secretos** que la app de operación (`IOS_DIST_CERT_P12`, `IOS_DIST_CERT_PASSWORD`, `IOS_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY`). |
-| AAB de Play (en CI) | `.github/workflows/mobile-public-play.yml` | Solo manual. Pruebas, `bundleFeriaRelease` firmado (flavor `feria`), revisa que el dex no lleve DEMO y deja el AAB y `mapping.txt` como artefacto. **No sube a Play.** |
+| AAB de Play (en CI) | `.github/workflows/mobile-public-play.yml` | Solo manual. Pruebas, `bundleExperiencebtRelease` firmado (flavor `experiencebt`), revisa que el dex no lleve DEMO y deja el AAB y `mapping.txt` como artefacto. **No sube a Play.** |
 | AAB de Play (en la PC) | `scripts/mobile/build-play-aab-boletos.ps1` | Crea el keystore fuera del repo, compila el AAB firmado, revisa DEMO, guarda `mapping.txt` y, si quieres, carga los secretos de Android en GitHub. |
 | Capturas de tienda | `.github/workflows/mobile-public-capturas-tienda.yml` | Solo manual. iPhone 6.9" (1320×2868) y Play 1080×1920 + tableta 1200×1920, con la barra de estado limpia (9:41). |
 | Firma Android | `android/app/build.gradle.kts` | Toma la llave de `BOLETOS_KEYSTORE_*` (CI) o de `android/key.properties` (ignorado por Git). Sin llave, `bundleRelease` se detiene: nunca sale un release firmado en debug. `-PDEMO=1` también lo detiene. R8 y el recorte de recursos están activos. |

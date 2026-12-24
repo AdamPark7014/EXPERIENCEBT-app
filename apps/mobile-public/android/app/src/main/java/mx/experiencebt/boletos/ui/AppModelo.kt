@@ -36,6 +36,7 @@ import mx.experiencebt.boletos.data.Cartera
 import mx.experiencebt.boletos.data.AccesoExterno
 import mx.experiencebt.boletos.data.ComprasCuenta
 import mx.experiencebt.boletos.data.Sesion
+import mx.experiencebt.boletos.data.Trabajo
 import mx.experiencebt.boletos.data.Catalogo
 import mx.experiencebt.boletos.data.ConfigPago
 import mx.experiencebt.boletos.data.Desglose
@@ -55,6 +56,9 @@ import mx.experiencebt.boletos.data.OrdenGuardada
 import mx.experiencebt.boletos.data.Pase
 import mx.experiencebt.boletos.data.PasesOrden
 import mx.experiencebt.boletos.ui.theme.AcentoApp
+import mx.experiencebt.boletos.ui.theme.acentoDe
+import mx.experiencebt.boletos.ui.wallet.ClienteApp
+import mx.experiencebt.boletos.data.cliente.Encuadre
 import mx.experiencebt.boletos.ui.theme.Apariencia
 import mx.experiencebt.boletos.ui.theme.TemaCliente
 import androidx.compose.runtime.getValue
@@ -191,30 +195,51 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     /** Host del cliente de esta build (ronda 9 §4.1). */
     val hostCliente: String = if (BuildConfig.DEMO) Demo.hostCliente() ?: Catalogo.hostFijo else Catalogo.hostFijo
 
-    private val _config = MutableStateFlow(repo.inicial(hostCliente))
+    /** App ExperienceBT con los eventos de todos los clientes; falso en la app de un cliente y en sus capturas. */
+    val marketplace: Boolean = Catalogo.marketplace && !(BuildConfig.DEMO && Demo.cliente != null)
+
+    private val _config = MutableStateFlow(if (marketplace) repo.plataforma(hostCliente) else repo.inicial(hostCliente))
 
     /** Marca, ficha IA y cartelera del cliente, con copia (stale-while-revalidate). */
     val config: StateFlow<ConfigCliente> = _config
 
+    /** Fichas de los clientes ya abiertos en esta sesión (app ExperienceBT), por host. */
+    private val clientes = androidx.compose.runtime.mutableStateMapOf<String, ConfigCliente>()
+    private val bajando = mutableSetOf<String>()
+
+    /** El cliente del evento abierto. En la app de un solo cliente es [config]. */
+    private val _configEvento = MutableStateFlow(if (marketplace) clienteDe(Catalogo.HOST_FERIA) else _config.value)
+    val configEvento: StateFlow<ConfigCliente> = _configEvento
+
     /**
-     * Textos del evento principal (antes `Catalogo.feria`). Estado de Compose: las pantallas que lo leen se repintan
+     * Textos del evento abierto o, en la app de un cliente, de su evento principal (antes `Catalogo.feria`). Estado de Compose: las pantallas que lo leen se repintan
      * cuando llega la config nueva del cliente.
      */
-    var catalogo: EventoCatalogo by mutableStateOf(_config.value.vista)
+    var catalogo: EventoCatalogo by mutableStateOf(_configEvento.value.vista)
         private set
 
     /** Acento de la app: la Feria fija su rosa; las demás builds toman la marca del cliente (o el neutro). */
     var acento: AcentoApp by mutableStateOf(acentoDe(_config.value))
         private set
 
-    /** Evento que compra «Comprar» (el principal o el que se abrió desde la cartelera) y su host. */
-    var eventoHost: String = hostCliente
+    /** Color de las pantallas del evento abierto: el de su cliente. En la app de un cliente es el mismo [acento]. */
+    var acentoEvento: AcentoApp by mutableStateOf(acentoDe(_configEvento.value))
         private set
-    var eventoSlug: String = _config.value.eventoPrincipal ?: Catalogo.SLUG_FERIA
+
+    /** Ayuda, términos y privacidad: de ExperienceBT en su app; del cliente en la suya. */
+    val catalogoApp: EventoCatalogo get() = if (marketplace) _config.value.vista else catalogo
+
+    /** Evento que compra «Comprar» (el principal o el que se abrió desde la cartelera) y su host. */
+    var eventoHost: String = _configEvento.value.host
+        private set
+
+    /** Vacío en la app ExperienceBT hasta que se abre un evento. */
+    var eventoSlug: String = if (marketplace) "" else _config.value.eventoPrincipal ?: Catalogo.SLUG_FERIA
         private set
 
     /** El evento activo es el principal del cliente (el que usan Inicio, Comprar y los avisos de apertura). */
-    val activoEsPrincipal: Boolean get() = eventoHost == hostCliente && eventoSlug == (_config.value.eventoPrincipal ?: eventoSlug)
+    val activoEsPrincipal: Boolean
+        get() = _configEvento.value.let { c -> eventoHost == c.host && eventoSlug == (c.eventoPrincipal ?: eventoSlug) }
 
     private val apis = mutableMapOf<String, Api>()
     private fun apiDe(host: String): Api = synchronized(apis) { apis.getOrPut(host.lowercase()) { Api(host.lowercase()) } }
@@ -344,19 +369,25 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     private val candadoSesion = Mutex()
     private var ultimaSincronia = 0L
 
-    private val _avisoActivo = MutableStateFlow(AvisosApertura.activo(app))
+    private val _asignado = MutableStateFlow(if (BuildConfig.DEMO) Demo.trabajo else boveda.trabajo?.let { runCatching { Trabajo.leer(it) }.getOrNull() })
+    /** Cliente y eventos asignados de una cuenta de trabajo; null en la de un comprador. */
+    val asignado: StateFlow<Trabajo?> = _asignado
+
+    private val _avisoActivo = MutableStateFlow(!marketplace && AvisosApertura.activo(app))
     val avisoActivo: StateFlow<Boolean> = _avisoActivo
 
     init {
         if (BuildConfig.DEMO) Demo.preparar(this) else cargarLugar()
         // Los clientes de muestra traen su evento armado: no se pregunta a la red.
-        if (!(BuildConfig.DEMO && Demo.cliente != null)) recargar()
+        if (!(BuildConfig.DEMO && Demo.armado)) recargar()
         // Avisos push: al abrir y cada vez que cambian las compras guardadas (después del init: `yield`).
         viewModelScope.launch {
             kotlinx.coroutines.yield()
             cartera.ordenes.map { lista -> lista.map { it.publicId } }.distinctUntilChanged().collect {
                 registrarPush()
                 ligarPendientes()
+                // Mis boletos junta clientes: cada pase lleva la foto y el color del suyo.
+                if (marketplace) cartera.ordenes.value.map { it.host }.distinct().forEach { bajarCliente(it) }
             }
         }
         // Avisos del evento: se rehacen si cambia qué compras hay, si ya se pagaron o cuándo empieza el evento.
@@ -377,14 +408,18 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     private fun acentoDe(c: ConfigCliente): AcentoApp = when {
         // Las capturas de clientes de muestra pintan su marca aunque la build sea la de la Feria.
         BuildConfig.MARCA_FIJA && !(BuildConfig.DEMO && Demo.cliente != null) -> AcentoApp.Feria
-        else -> c.marca?.let { TemaCliente.tokens(it) }?.let { AcentoApp.Cliente(it) } ?: AcentoApp.Neutro
+        else -> c.marca?.let { TemaCliente.tokens(it) }?.let { AcentoApp.Cliente(it) } ?: if (marketplace) AcentoApp.Plataforma else AcentoApp.Neutro
     }
 
     private fun aplicarConfig(c: ConfigCliente) {
         val principalAntes = _config.value.eventoPrincipal
         _config.value = c
-        catalogo = c.vista
         acento = acentoDe(c)
+        if (!marketplace) {
+            _configEvento.value = c
+            catalogo = c.vista
+            acentoEvento = acento
+        }
         if (c.eventos != null) {
             _cartelera.value = _cartelera.value.copy(
                 eventos = if (_cartelera.value.categoria == null) c.eventos else _cartelera.value.eventos,
@@ -394,6 +429,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
             )
         }
         // El evento principal cambió (o la copia no lo sabía): Comprar sigue al principal si no se eligió otro.
+        if (marketplace) return
         val nuevo = c.eventoPrincipal
         if (BuildConfig.DEMO && Demo.cliente != null) return
         if (nuevo != null && eventoHost == hostCliente && eventoSlug == (principalAntes ?: eventoSlug) && nuevo != eventoSlug) {
@@ -402,8 +438,93 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // --- Cliente de cada evento (app ExperienceBT) ----------------------------------------------
+
+    /** Lo mejor que se sabe del cliente de [host] sin red: su ficha guardada o lo que dice la cartelera. */
+    fun clienteDe(host: String): ConfigCliente {
+        val h = host.lowercase()
+        if (!marketplace && h == hostCliente) return _config.value
+        clientes[h]?.let { return it }
+        if (repo.hayCopia(h)) return repo.inicial(h).also { clientes[h] = it }
+        val suyos = _config.value.eventos.orEmpty().filter { it.host == h }
+        return suyos.firstNotNullOfOrNull { it.cliente }?.let { ConfigCliente.deEvento(it).copy(eventos = suyos) } ?: repo.inicial(h)
+    }
+
+    /** Lo que pinta un pase sin red: foto y fechas del evento de la orden. Host vacío si no se sabe nada de él. */
+    fun clienteApp(o: OrdenGuardada): ClienteApp {
+        if (!marketplace) return catalogo.let { c -> if (o.host == hostCliente) ClienteApp(o.host, c.portada, c.fechas, c.portadaEsFoto) else ClienteApp() }
+        val c = clienteDe(o.host)
+        if (o.eventoSlug == null || o.eventoSlug == c.eventoPrincipal) return c.vista.let { ClienteApp(o.host, it.portada, it.fechas, it.portadaEsFoto) }
+        val e = (_config.value.eventos.orEmpty() + c.eventos.orEmpty()).firstOrNull { it.host == o.host && it.slug == o.eventoSlug } ?: return ClienteApp()
+        val foto = e.imagen?.let { Encuadre.leer(it) }
+        return ClienteApp(o.host, e.imagen, Fechas.rango(e.inicia, e.termina), foto != null && foto.conocido && !foto.cartel)
+    }
+
+    /** Color de un boleto abierto: el de su cliente en la app ExperienceBT; el de la app en las demás. */
+    fun acentoDeOrden(o: OrdenGuardada): AcentoApp =
+        if (!marketplace) AcentoApp.Feria else acentoDe(o.marca ?: clienteDe(o.host).marca, AcentoApp.Plataforma)
+
+    /** Qué buscar en el mapa para llegar al evento de una orden; null si no se sabe dónde es. */
+    fun comoLlegar(o: OrdenGuardada): String? {
+        val recibo = o.detalle?.let { d -> listOfNotNull(d.sede, d.direccion, d.ciudad).filter { it.isNotBlank() }.joinToString(", ") }?.takeIf { it.isNotBlank() }
+        val c = if (marketplace) clienteDe(o.host) else _config.value
+        val suyo = o.host == c.host && (!marketplace || o.eventoSlug == null || o.eventoSlug == c.eventoPrincipal)
+        return c.vista.mapsQuery.takeIf { suyo && it.isNotBlank() } ?: recibo
+    }
+
+    /** Baja la ficha del cliente si no se tiene o ya es vieja. */
+    private fun bajarCliente(host: String) {
+        val h = host.lowercase()
+        if (BuildConfig.DEMO || !Catalogo.permitido(h) || h in bajando) return
+        if (repo.hayCopia(h) && !RepositorioCliente.vencida(clienteDe(h), System.currentTimeMillis(), primerPlano = true)) return
+        bajando += h
+        viewModelScope.launch {
+            try {
+                val nueva = repo.refrescar(h) ?: return@launch
+                clientes[h] = nueva
+                if (eventoHost == h) aplicarEvento(nueva)
+            } finally {
+                bajando -= h
+            }
+        }
+    }
+
+    /** Textos y color del evento abierto. Uno que no es el de la ficha de su cliente se arma con sus propios datos. */
+    private fun aplicarEvento(c: ConfigCliente) {
+        _configEvento.value = c
+        acentoEvento = acentoDe(c)
+        val e = (_carga.value as? Carga.Listo)?.evento
+        val r = cartelera.value.eventos.firstOrNull { it.host == eventoHost && it.slug == eventoSlug }
+        catalogo = when {
+            activoEsPrincipal -> c.vista
+            e != null -> EventoCatalogo.deOtro(
+                c, eventoSlug, e.titulo, e.inicia, e.termina, e.extra.sede?.nombre, e.extra.sede?.ciudad, e.extra.sede?.direccion,
+                e.extra.sede?.consultaMapa, e.extra.banner ?: e.extra.imagen,
+            )
+            r != null -> EventoCatalogo.deOtro(c, eventoSlug, r.titulo, r.inicia, r.termina, r.sede, r.ciudad, null, null, r.imagen)
+            else -> EventoCatalogo.deOtro(c, eventoSlug, c.nombre, null, null, null, null, null, null, null)
+        }
+    }
+
+    /** La pantalla del evento sobrevivió a que Android cerrara la app: se vuelve a cargar el que estaba abierto. */
+    fun retomarEvento(): Boolean {
+        if (eventoSlug.isNotEmpty()) return true
+        val (host, slug) = prefs.getString("evento", null)?.split('|', limit = 2)?.takeIf { it.size == 2 } ?: return false
+        abrirEvento(host, slug)
+        return true
+    }
+
+    /** Pide la cartelera: la de todos los clientes en la app ExperienceBT, la del host en las demás. */
+    private suspend fun pedirCartelera(
+        limite: Int, categoria: String? = null, cuando: String? = null, cursor: String? = null, q: String? = null,
+    ): JSONArray = apiDe(hostCliente).cartelera(limite, cursor, categoria, cuando, q, general = marketplace)
+
     /** Baja marca, ficha y cartelera del cliente en segundo plano; sin red se queda la copia. */
     fun refrescarCliente() {
+        if (marketplace) {
+            cargarCartelera(null)
+            return
+        }
         if (_refrescandoCliente.value) return
         _refrescandoCliente.value = true
         viewModelScope.launch {
@@ -428,10 +549,17 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
      * «Comprar» y su host manda en pago, apartados, orden y fila (ronda 9 §1.6).
      */
     fun abrirEvento(host: String, slug: String) {
+        if (BuildConfig.DEMO && marketplace) return demoEventoPlataforma(host, slug)
         if (host.equals(eventoHost, ignoreCase = true) && slug == eventoSlug && _carga.value is Carga.Listo) return
         eventoHost = host.lowercase()
         eventoSlug = slug
         _carga.value = Carga.Cargando
+        _charla.value = emptyList()
+        if (marketplace) {
+            prefs.edit().putString("evento", llaveFavorito(eventoHost, slug)).apply()
+            aplicarEvento(clienteDe(eventoHost))
+            bajarCliente(eventoHost)
+        }
         _campos.value = CamposCompra()
         _cotizacion.value = Cotizacion()
         totales.clear()
@@ -451,6 +579,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
 
     /** Al cerrar el detalle en modo evento único, Comprar vuelve al evento principal. */
     fun volverAPrincipal() {
+        if (marketplace) return
         val principal = _config.value.eventoPrincipal ?: return
         abrirEvento(hostCliente, principal)
     }
@@ -459,13 +588,13 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
 
     /** Chip de categoría (null = «Todo») o jalar para actualizar. */
     fun cargarCartelera(categoria: String? = _cartelera.value.categoria) {
-        if (BuildConfig.DEMO && Demo.cartelera) return
+        if (BuildConfig.DEMO && (Demo.cartelera || marketplace)) return
         trabajoCartelera?.cancel()
         _cartelera.value = _cartelera.value.copy(categoria = categoria, cargando = true)
         trabajoCartelera = viewModelScope.launch {
             val a = apiDe(hostCliente)
             val lista = try {
-                a.cartelera(limite = LIMITE_CARTELERA, categoria = categoria)
+                pedirCartelera(LIMITE_CARTELERA, categoria = categoria)
             } catch (e: ApiError) {
                 _cartelera.value = _cartelera.value.copy(cargando = false, sinRed = true)
                 return@launch
@@ -474,10 +603,14 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                 return@launch
             }
             val eventos = Cartelera.leerEventos(lista, hostCliente)
-            if (categoria == null) repo.guardarCartelera(hostCliente, lista)
-            val facetas = _cartelera.value.facetas ?: runCatching { Cartelera.leerFacetas(a.facetas()) }.getOrNull()
+            if (categoria == null) {
+                if (marketplace) aplicarConfig(repo.guardarPlataforma(hostCliente, lista)) else repo.guardarCartelera(hostCliente, lista)
+            }
+            val facetas = if (marketplace) {
+                if (categoria == null) Cartelera.facetasDe(eventos) else _cartelera.value.facetas
+            } else _cartelera.value.facetas ?: runCatching { Cartelera.leerFacetas(a.facetas()) }.getOrNull()
             val semana = if (categoria == null) {
-                runCatching { Cartelera.leerEventos(a.cartelera(limite = 12, cuando = "WEEK"), hostCliente) }.getOrDefault(emptyList())
+                runCatching { Cartelera.leerEventos(pedirCartelera(12, cuando = "WEEK"), hostCliente) }.getOrDefault(emptyList())
             } else {
                 _cartelera.value.semana
             }
@@ -490,10 +623,10 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
 
     /** Busca por título, lugar, ciudad o género en toda la cartelera del cliente, no solo en lo ya cargado. */
     suspend fun buscarEventos(texto: String): List<EventoResumen> {
-        if (BuildConfig.DEMO && Demo.cartelera) {
+        if (BuildConfig.DEMO && (Demo.cartelera || marketplace)) {
             return _cartelera.value.eventos.filter { (it.titulo + " " + it.renglon).contains(texto, ignoreCase = true) }
         }
-        return Cartelera.leerEventos(apiDe(hostCliente).cartelera(limite = 40, q = texto), hostCliente)
+        return Cartelera.leerEventos(pedirCartelera(40, q = texto), hostCliente)
     }
 
     /** Siguiente página de «Próximos» (`cursor` = `id` del último). */
@@ -504,7 +637,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         _cartelera.value = actual.copy(cargandoMas = true)
         viewModelScope.launch {
             val mas = runCatching {
-                Cartelera.leerEventos(apiDe(hostCliente).cartelera(limite = LIMITE_CARTELERA, cursor = cursor, categoria = actual.categoria), hostCliente)
+                Cartelera.leerEventos(pedirCartelera(LIMITE_CARTELERA, cursor = cursor, categoria = actual.categoria), hostCliente)
             }.getOrNull()
             val ahora = _cartelera.value
             _cartelera.value = if (mas == null) {
@@ -522,6 +655,11 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         trabajo?.cancel()
         val host = eventoHost
         val slug = eventoSlug
+        if (slug.isEmpty()) {
+            // Aún no se abre ningún evento: solo se ponen al día los boletos guardados.
+            trabajo = viewModelScope.launch { refrescarBoletos() }
+            return
+        }
         trabajo = viewModelScope.launch {
             if (_carga.value !is Carga.Listo) _carga.value = Carga.Cargando
             _carga.value = try {
@@ -533,13 +671,17 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                 totales.clear()
                 // Mapa de zonas (§2.1): sin mapa (404) o sin red, la compra cae a la lista de ofertas.
                 _mapa.value = if (evento.extra.modoMapa) runCatching { a.mapa(evento.id) }.getOrNull() else null
-                Carga.Listo(evento, pago).also { if (activoEsPrincipal) sincronizarAviso(it) }
+                Carga.Listo(evento, pago).also { if (activoEsPrincipal && !marketplace) sincronizarAviso(it) }
             } catch (e: ApiError) {
                 if (_carga.value is Carga.Listo) return@launch
                 Carga.Error(e.message ?: "No pudimos cargar el evento.", e.sinRed, noEncontrado = e.status == 404)
             } catch (e: org.json.JSONException) {
                 if (_carga.value is Carga.Listo) return@launch
                 Carga.Error("La respuesta del servidor no se pudo leer.", false)
+            }
+            if (marketplace) {
+                aplicarEvento(_configEvento.value)
+                revisarAvisoEvento()
             }
             refrescarBoletos()
         }
@@ -592,7 +734,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
             _cotizacion.value = Cotizacion(cantidad, it, cargando = false, carrito = clave)
             return
         }
-        if (BuildConfig.DEMO && (Demo.pantalla == "comprar-desglose" || Demo.cliente != null)) return
+        if (BuildConfig.DEMO && (Demo.pantalla == "comprar-desglose" || Demo.armado)) return
         _cotizacion.value = Cotizacion(cantidad, null, cargando = true, carrito = clave)
         trabajoTotal?.cancel()
         trabajoTotal = viewModelScope.launch {
@@ -832,7 +974,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         val campos = _campos.value
         val host = eventoHost
         val a = api
-        val marca = if (host == hostCliente) _config.value.marca else null
+        val marca = _configEvento.value.takeIf { it.host == host }?.marca
         val promo = _promo.value.aplicado
         viewModelScope.launch {
             val pase = paseVigente()
@@ -942,7 +1084,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         val (host, id, token) = Cartera.leerEnlace(texto) ?: return false
         if (cartera.buscar(id) == null) {
             // El título real llega con el detalle; mientras, el del evento principal si el enlace es de este cliente.
-            val titulo = if (host == hostCliente) catalogo.titulo else "Tu compra"
+            val titulo = if (!marketplace && host == hostCliente) catalogo.titulo else "Tu compra"
             cartera.guardar(OrdenGuardada(host, id, token, titulo, EstadoPago.PENDIENTE.api, emptyList(), System.currentTimeMillis(), vista = false))
         } else {
             // Reabrir el enlace del correo reactiva un boleto con la llave vencida (la del correo dura hasta la feria).
@@ -1224,7 +1366,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
      */
     suspend fun refrescarDisponibilidad() {
         val listo = _carga.value as? Carga.Listo ?: return
-        if (BuildConfig.DEMO && Demo.cliente != null) return
+        if (BuildConfig.DEMO && Demo.armado) return
         val nuevo = runCatching { apiDe(eventoHost).evento(listo.evento.slug) }.getOrNull() ?: return
         val ahora = _carga.value as? Carga.Listo ?: return
         if (ahora.evento.id == nuevo.id) _carga.value = ahora.copy(evento = nuevo)
@@ -1269,9 +1411,19 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         if (quitar) {
             AvisosApertura.cancelarGuardado(getApplication(), llave)
         } else if (titulo != null && apertura != null) {
-            AvisosApertura.programarGuardado(getApplication(), llave, titulo, apertura)
+            AvisosApertura.programarGuardado(getApplication(), llave, titulo, apertura, completo = marketplace)
         }
+        revisarAvisoEvento()
     }
+
+    /** En la app ExperienceBT el aviso de apertura es de cada evento: guardarlo es pedirlo. */
+    private fun revisarAvisoEvento() {
+        if (marketplace && !(BuildConfig.DEMO && Demo.pantalla == "aviso-activo")) _avisoActivo.value = esFavorito(eventoHost, eventoSlug)
+    }
+
+    /** Se puede avisar de la apertura del evento abierto: aún no vende y se sabe cuándo abre. */
+    val puedeAvisar: Boolean
+        get() = if (marketplace) aperturaConocida()?.isAfter(Instant.now()) == true else activoEsPrincipal
 
     // --- Avisos push (ola 3) -------------------------------------------------------------------
 
@@ -1292,14 +1444,17 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                 val (h, slug) = llave.split('|', limit = 2).takeIf { it.size == 2 } ?: return@mapNotNull null
                 slug.takeIf { h.equals(host, true) }
             }.sorted()
-            val ordenes = cartera.ordenes.value.filter { it.host.equals(host, true) && it.token.isNotBlank() }
+            // La app ExperienceBT sigue eventos y compras de todos los clientes.
+            val guardados = _favoritos.value.mapNotNull { l -> l.split('|', limit = 2).takeIf { it.size == 2 } }
+                .map { (h, slug) -> h.removeSuffix(".experiencebt.com.mx") to slug }.sortedBy { it.toString() }
+            val ordenes = cartera.ordenes.value.filter { (marketplace || it.host.equals(host, true)) && it.token.isNotBlank() }
                 .sortedByDescending { it.guardadaEn }.map { it.publicId to it.token }
             val token = runCatching { AvisosPush.token(ctx) }.getOrNull() ?: return@launch
-            val firma = (listOf(token) + slugs + ordenes.map { it.first }).joinToString(",").hashCode().toString()
+            val firma = (listOf(token) + slugs + (if (marketplace) guardados.map { it.toString() } else emptyList()) + ordenes.map { it.first }).joinToString(",").hashCode().toString()
             val ahora = System.currentTimeMillis()
             if (AvisosPush.yaRegistrado(ctx, firma, ahora)) return@launch
             try {
-                apiDe(host).registrarDispositivo(token, slugs, ordenes)
+                if (marketplace) apiDe(host).registrarDispositivoApp(token, guardados, ordenes) else apiDe(host).registrarDispositivo(token, slugs, ordenes)
                 AvisosPush.marcarRegistrado(ctx, firma, ahora)
             } catch (e: CancellationException) {
                 throw e
@@ -1322,7 +1477,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     }
 
     /** FAQ de la ficha del cliente: la respuesta sin red ni IA. */
-    val faqAsistente: List<Pair<String, String>> get() = _config.value.pagina?.info?.faq.orEmpty()
+    val faqAsistente: List<Pair<String, String>> get() = _configEvento.value.takeIf { activoEsPrincipal }?.pagina?.info?.faq.orEmpty()
 
     fun preguntar(texto: String) {
         val pregunta = texto.trim().take(AsistenteIa.MAX_PREGUNTA)
@@ -1361,6 +1516,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
 
     /** Clientes (host → nombre) de los que hay compras en este teléfono, más el de esta build. */
     fun clientesConCompras(): List<Pair<String, String>> {
+        if (marketplace) return emptyList()
         val hosts = (listOf(hostCliente) + cartera.ordenes.value.map { it.host }).distinct()
         return hosts.map { h ->
             h to (if (h == hostCliente) _config.value.nombre else cartera.ordenes.value.firstOrNull { it.host == h }?.titulo ?: h)
@@ -1372,7 +1528,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         _recuperacion.value = Recuperacion.Enviando
         viewModelScope.launch {
             _recuperacion.value = try {
-                apiDe(hostRecuperar ?: hostCliente).recuperar(correo)
+                apiDe(hostRecuperar ?: hostCliente).recuperar(correo, general = marketplace)
                 Recuperacion.Enviada
             } catch (e: ApiError) {
                 when (e.status) {
@@ -1508,6 +1664,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         boveda.borrar()
         acceso = null
         _cuenta.value = null
+        _asignado.value = null
         _buzon.value = BuzonTransferencias()
         _estadoCuenta.value = EstadoCuenta.Quieta
     }
@@ -1526,8 +1683,14 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                 runCatching { apiCuenta.miCuenta(a) }.getOrNull()?.let { u ->
                     val s = _cuenta.value ?: return@let
                     val v = u.optBoolean("emailVerified", s.verificada)
-                    val nueva = s.copy(verificada = v, conClave = u.optBoolean("hasPassword", s.conClave))
+                    val nueva = s.copy(verificada = v, conClave = u.optBoolean("hasPassword", s.conClave), rol = u.optString("role").ifBlank { s.rol })
                     if (nueva != s) { boveda.guardar(nueva); _cuenta.value = nueva }
+                }
+                if (_cuenta.value?.puesto?.trabaja == true) {
+                    runCatching { apiCuenta.trabajo(a) }.getOrNull()?.let { o -> boveda.trabajo = o; _asignado.value = Trabajo.leer(o) }
+                } else if (_asignado.value != null) {
+                    boveda.trabajo = null
+                    _asignado.value = null
                 }
                 val ahora = System.currentTimeMillis()
                 val nuevas = ComprasCuenta.leer(apiCuenta.comprasDeCuenta(a), ahora) { Catalogo.permitido(it) }
@@ -1684,16 +1847,25 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
 
     // --- Avisarme cuando abra (ronda 8 §4.7) ----------------------------------------------------
 
-    private fun aperturaActual(): Instant =
-        (_carga.value as? Carga.Listo)?.evento?.let { it.ventaInicia ?: it.venta.siguienteCambio } ?: AperturaPorOmision
+    private fun aperturaConocida(): Instant? = (_carga.value as? Carga.Listo)?.evento?.let { it.ventaInicia ?: it.venta.siguienteCambio }
+
+    private fun aperturaActual(): Instant = aperturaConocida() ?: AperturaPorOmision
 
     /** Activa los avisos locales (el permiso ya se pidió en la pantalla). */
     fun activarAviso() {
+        if (marketplace) {
+            if (!esFavorito(eventoHost, eventoSlug)) alternarFavorito(eventoHost, eventoSlug, catalogo.titulo, aperturaActual())
+            return
+        }
         AvisosApertura.activar(getApplication(), aperturaActual(), catalogo.titulo)
         _avisoActivo.value = true
     }
 
     fun desactivarAviso() {
+        if (marketplace) {
+            if (esFavorito(eventoHost, eventoSlug)) alternarFavorito(eventoHost, eventoSlug)
+            return
+        }
         AvisosApertura.desactivar(getApplication())
         _avisoActivo.value = false
     }
@@ -1709,7 +1881,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     }
 
     /** Hora de apertura para el botón «Te avisaremos · 15 ene, 10:00». */
-    fun aperturaAviso(): Instant = AvisosApertura.apertura(getApplication()) ?: aperturaActual()
+    fun aperturaAviso(): Instant = AvisosApertura.apertura(getApplication())?.takeIf { !marketplace } ?: aperturaActual()
 
     private fun sincronizarAviso(listo: Carga.Listo) {
         if (BuildConfig.DEMO && Demo.pantalla == "aviso-activo") return
@@ -1739,8 +1911,19 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         eventoSlug = slug
         _campos.value = campos
         _carga.value = c
+        if (marketplace) aplicarEvento(clienteDe(host))
+    }
+    internal fun demoEventoPlataforma(host: String, slug: String) =
+        demoEvento(host, slug, Carga.Listo(DemoPlataforma.evento(host, slug), DemoClientes.pago), CamposCompra())
+    internal fun demoPlataforma(eventos: List<EventoResumen>) {
+        aplicarConfig(_config.value.copy(eventos = eventos))
+        _cartelera.value = EstadoCartelera(eventos = eventos, facetas = Cartelera.facetasDe(eventos), actualizadaEn = System.currentTimeMillis())
     }
     internal fun demoAviso(activo: Boolean) {
+        if (marketplace) {
+            _avisoActivo.value = activo
+            return
+        }
         if (activo) {
             AvisosApertura.activar(getApplication(), AperturaPorOmision, catalogo.titulo)
         } else {
@@ -1775,7 +1958,17 @@ object Demo {
     @Volatile var vacio = false
 
     /** Cuenta de muestra, sin red, para las capturas `cuenta-sesion` y `transferir-sesion`. */
-    val sesion: Sesion? get() = Sesion("prueba@ejemplo.com", "Persona de Prueba", "demo", verificada = true).takeIf { pantalla?.endsWith("-sesion") == true }
+    val sesion: Sesion?
+        get() = puesto?.let { DemoPlataforma.sesion(it) }
+            ?: Sesion("prueba@ejemplo.com", "Persona de Prueba", "demo", verificada = true).takeIf { pantalla?.endsWith("-sesion") == true }
+
+    /** `-e pantalla cuenta-taquilla` y las demás: la cuenta de muestra de ese puesto. */
+    private val puesto: mx.experiencebt.boletos.data.Puesto?
+        get() = mx.experiencebt.boletos.data.Puesto.entries.firstOrNull { "cuenta-" + it.name.lowercase() == pantalla }
+    val trabajo: Trabajo? get() = puesto?.takeIf { it.trabaja }?.let { DemoPlataforma.trabajo(it) }
+
+    /** Los datos de muestra ya están puestos: no se pide nada a la red. */
+    val armado: Boolean get() = cliente != null || Catalogo.marketplace
     val buzon get() = BuzonTransferencias(
         enviadas = listOf(Transferencia("d1", "demo-0002-feria", "ana@ejemplo.com", null, "PENDING", "Feria de Puebla 2027", null, null)),
         recibidas = listOf(Transferencia("d2", "demo-recibido", "prueba@ejemplo.com", "TRF-0000000000000000", "PENDING", "Gala de Primavera", "VIP · Fila A · Asiento 4", null)),
@@ -1861,6 +2054,19 @@ object Demo {
                 )
             }
         }
+        if (m.marketplace) {
+            m.demoPlataforma(DemoPlataforma.eventos())
+            if (pantalla == "evento-feria" || pantalla == "tu-dia" || pantalla == "asistente" || pantalla == "aviso-activo") {
+                m.demoEventoPlataforma(Catalogo.HOST_FERIA, Catalogo.SLUG_FERIA)
+            } else if (pantalla != null) {
+                m.demoEvento(
+                    DemoPlataforma.HOST_ROCK, DemoPlataforma.SLUG_ROCK,
+                    Carga.Listo(DemoPlataforma.evento(DemoPlataforma.HOST_ROCK, DemoPlataforma.SLUG_ROCK, conMapa), DemoClientes.pago),
+                    if (pantalla == "datos-asistentes") DemoClientes.campos else CamposCompra(),
+                )
+                if (conMapa) m.demoMapa()
+            }
+        }
         // El boleto de muestra es de la Feria aunque la captura sea de otro cliente (Mis boletos junta clientes).
         val host = Catalogo.HOST_FERIA
         if (!vacio && m.cartera.buscar(ORDEN)?.pases == null) m.cartera.guardar(orden(host))
@@ -1889,7 +2095,7 @@ object Demo {
             "fila-turno" -> m.demoFila(
                 PasoFila.Turno(EstadoFila.Admitida("demo-fila", 1_520, "demo-pase", Instant.now().plusSeconds(9 * 60 + 41))),
             )
-            "comprar-varias", "datos-asistentes" -> if (cliente != null) m.demoCotizacion(
+            "comprar-varias", "datos-asistentes" -> if (armado) m.demoCotizacion(
                 Cotizacion(
                     3, Desglose(cantidad = 3, subtotal = 2_250.0, cargos = 180.0, iva = 28.8, descuento = 0.0, total = 2_458.8),
                     carrito = mapOf("o-vip" to 2, "o-gen" to 1),

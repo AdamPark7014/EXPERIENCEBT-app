@@ -1,0 +1,318 @@
+package mx.experiencebt.boletos.ui.plataforma
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import mx.experiencebt.boletos.data.cliente.EventoResumen
+import mx.experiencebt.boletos.ui.AppModelo
+import mx.experiencebt.boletos.ui.Demo
+import mx.experiencebt.boletos.ui.PasoFila
+import mx.experiencebt.boletos.ui.Pestana
+import mx.experiencebt.boletos.ui.asistente.PantallaAsistente
+import mx.experiencebt.boletos.ui.cuenta.PantallaCuenta
+import mx.experiencebt.boletos.ui.evento.PantallaEvento
+import mx.experiencebt.boletos.ui.fila.PantallaFila
+import mx.experiencebt.boletos.ui.info.PantallaInfo
+import mx.experiencebt.boletos.ui.theme.LocalPaleta
+import mx.experiencebt.boletos.ui.theme.TemaAcento
+import mx.experiencebt.boletos.ui.tickets.PantallaBoletos
+import mx.experiencebt.boletos.ui.wallet.PantallaBoleto
+import mx.experiencebt.boletos.ui.wallet.PantallaCartera
+import mx.experiencebt.boletos.ui.wallet.PantallaDetalle
+import mx.experiencebt.boletos.ui.wallet.PantallaRecuperar
+
+/**
+ * La app ExperienceBT: los eventos de todos los clientes. El casco (Inicio, Buscar, Mis boletos y Cuenta) lleva la marca
+ * de ExperienceBT; el color de un cliente solo aparece dentro de su evento, en su compra y en su boleto.
+ */
+@Composable
+fun AppPlataforma(
+    modelo: AppModelo,
+    abrirOrden: String?,
+    abrirPestana: Pestana?,
+    pantallaDemo: String?,
+    abrirEventoEnlace: Pair<String, String>?,
+    abrirCuenta: Boolean,
+    alAbrir: () -> Unit,
+) {
+    val p = LocalPaleta.current
+    var lugar by rememberSaveable { mutableStateOf(Lugar.Inicio) }
+    // Filtro con el que se abre Buscar (una categoría de Inicio o «Guardados»).
+    var filtro by rememberSaveable { mutableStateOf<String?>(null) }
+    // Del evento hacia arriba: detalle, su compra, su día y su asistente.
+    var evento by rememberSaveable { mutableStateOf(false) }
+    var comprar by rememberSaveable { mutableStateOf(false) }
+    var dia by rememberSaveable { mutableStateOf(false) }
+    var asistente by rememberSaveable { mutableStateOf(false) }
+    var boleto by rememberSaveable { mutableStateOf<String?>(null) }
+    var detalle by rememberSaveable { mutableStateOf<String?>(null) }
+    var recuperar by rememberSaveable { mutableStateOf(false) }
+    var entrar by rememberSaveable { mutableStateOf(false) }
+
+    val fila by modelo.fila.collectAsStateWithLifecycle()
+    val ordenes by modelo.cartera.ordenes.collectAsStateWithLifecycle()
+    val sesion by modelo.cuenta.collectAsStateWithLifecycle()
+    val buzon by modelo.buzon.collectAsStateWithLifecycle()
+    val aviso by modelo.aviso.collectAsStateWithLifecycle()
+    val avisos = remember { SnackbarHostState() }
+    val hayNuevo = ordenes.any { it.pagada && !it.vista }
+    val pendientes = ordenes.count { it.pagada && !it.vista } + buzon.recibidas.count { it.pendiente(System.currentTimeMillis()) }
+
+    val limpiar = {
+        evento = false; comprar = false; dia = false; asistente = false
+        boleto = null; detalle = null; recuperar = false; entrar = false
+    }
+    val verEvento: (EventoResumen) -> Unit = { e ->
+        modelo.abrirEvento(e.host, e.slug)
+        evento = true
+    }
+    val verBoleto: (String) -> Unit = { id ->
+        limpiar()
+        lugar = Lugar.Boletos
+        boleto = id
+    }
+
+    LaunchedEffect(abrirPestana) {
+        val destino = when (abrirPestana) {
+            null -> return@LaunchedEffect
+            Pestana.Cartera -> Lugar.Boletos
+            Pestana.Info -> Lugar.Cuenta
+            else -> Lugar.Inicio
+        }
+        limpiar()
+        lugar = destino
+        alAbrir()
+    }
+    LaunchedEffect(abrirEventoEnlace) {
+        val (host, slug) = abrirEventoEnlace ?: return@LaunchedEffect
+        limpiar()
+        modelo.abrirEvento(host, slug)
+        evento = true
+        alAbrir()
+    }
+    LaunchedEffect(abrirOrden) {
+        if (abrirOrden != null) {
+            verBoleto(abrirOrden)
+            alAbrir()
+        }
+    }
+    LaunchedEffect(abrirCuenta) {
+        if (abrirCuenta) {
+            limpiar()
+            lugar = Lugar.Cuenta
+            // Si Google no dejó entrar, la pantalla de entrar dice por qué.
+            entrar = modelo.cuenta.value == null
+            alAbrir()
+        }
+    }
+    LaunchedEffect(sesion != null) {
+        if (sesion != null && entrar) {
+            entrar = false
+            lugar = Lugar.Cuenta
+        }
+    }
+    // Android cerró la app con un evento abierto: se vuelve a cargar o, si no se sabe cuál era, se regresa a Inicio.
+    LaunchedEffect(Unit) { if (evento && !modelo.retomarEvento()) limpiar() }
+    LaunchedEffect(lugar, hayNuevo) { if (lugar == Lugar.Boletos && hayNuevo) modelo.marcarVistas() }
+    LaunchedEffect(aviso) {
+        aviso?.let {
+            avisos.showSnackbar(it)
+            modelo.avisar(null)
+        }
+    }
+    LaunchedEffect(pantallaDemo) {
+        when (pantallaDemo) {
+            "buscar" -> lugar = Lugar.Buscar
+            "cuenta", "cuenta-sesion" -> lugar = Lugar.Cuenta
+            "entrar", "cuenta-correo" -> { lugar = Lugar.Cuenta; entrar = true }
+            "cartera-sesion" -> lugar = Lugar.Boletos
+            "evento", "evento-feria", "aviso-activo" -> evento = true
+            "tu-dia" -> { evento = true; dia = true }
+            "asistente" -> { evento = true; asistente = true }
+            "recuperar" -> { lugar = Lugar.Boletos; recuperar = true }
+            "detalle-compra" -> { lugar = Lugar.Boletos; detalle = Demo.ORDEN }
+            "comprar-varias", "datos-asistentes", "comprar-mapa", "comprar-zona", "comprar-lugares", "comprar-pagar", "comprar-desglose" -> {
+                evento = true
+                comprar = true
+            }
+            else -> if (pantallaDemo?.startsWith("cuenta-") == true) lugar = Lugar.Cuenta
+        }
+    }
+
+    // El último registrado manda: se cierra primero lo de más arriba.
+    BackHandler(enabled = lugar != Lugar.Inicio) { lugar = Lugar.Inicio }
+    BackHandler(enabled = evento) { evento = false }
+    BackHandler(enabled = dia) { dia = false }
+    BackHandler(enabled = comprar) { comprar = false }
+    BackHandler(enabled = boleto != null) { boleto = null }
+    BackHandler(enabled = detalle != null) { detalle = null }
+    BackHandler(enabled = asistente) { asistente = false }
+    BackHandler(enabled = recuperar) { recuperar = false }
+    BackHandler(enabled = entrar) { entrar = false }
+    BackHandler(enabled = fila !is PasoFila.Fuera) { modelo.salirFila() }
+
+    val estados = rememberSaveableStateHolder()
+    Box(Modifier.fillMaxSize().background(p.fondo)) {
+        Scaffold(
+            containerColor = p.fondo,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            bottomBar = {
+                BarraPlataforma(lugar, elegir = { if (it == Lugar.Buscar) filtro = null; lugar = it }) { l -> if (l == Lugar.Boletos && l != lugar) pendientes else 0 }
+            },
+        ) { relleno ->
+            Box(Modifier.fillMaxSize().padding(relleno).consumeWindowInsets(relleno)) {
+                AnimatedContent(
+                    targetState = lugar, modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp).fillMaxSize(),
+                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) }, label = "lugares",
+                ) { actual ->
+                    // Volver a una pestaña la deja donde estaba.
+                    estados.SaveableStateProvider(actual.name) {
+                        when (actual) {
+                            Lugar.Inicio -> PantallaInicioEbt(
+                                modelo, verEvento = verEvento, verBoleto = verBoleto,
+                                buscar = { f -> filtro = f; lugar = Lugar.Buscar }, irACuenta = { lugar = Lugar.Cuenta },
+                            )
+                            Lugar.Buscar -> PantallaBuscar(modelo, filtro, filtrar = { filtro = it }, verEvento = verEvento)
+                            Lugar.Boletos -> PantallaCartera(
+                                modelo, abrir = { boleto = it }, irABoletos = { lugar = Lugar.Inicio }, irAInfo = {},
+                                abrirDetalle = { detalle = it }, abrirRecuperar = { recuperar = true }, abrirCuenta = { entrar = true },
+                            )
+                            Lugar.Cuenta -> PantallaCuentaEbt(
+                                modelo, entrar = { entrar = true }, irABoletos = { lugar = Lugar.Boletos }, recuperar = { recuperar = true },
+                                irAGuardados = { filtro = GUARDADOS; lugar = Lugar.Buscar },
+                            )
+                        }
+                    }
+                }
+                Box(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(20.dp)
+                        .background(Brush.verticalGradient(listOf(p.fondo.copy(alpha = 0f), p.fondo))),
+                )
+            }
+        }
+        // El contenido que sube no choca con la hora y la batería.
+        Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(p.fondo))
+
+        // Dentro del evento manda el color de su cliente.
+        TemaAcento(modelo.acentoEvento) {
+            Encima(evento) {
+                PantallaEvento(
+                    modelo, cerrar = { evento = false }, comprar = { comprar = true }, irAInfo = { dia = true }, abrirAsistente = { asistente = true },
+                )
+            }
+            Encima(dia) { PantallaInfo(modelo, abrirAsistente = { asistente = true }, cerrar = { dia = false }) }
+            Encima(comprar) { PantallaBoletos(modelo, verBoleto = verBoleto, cerrar = { comprar = false }) }
+        }
+
+        AnimatedContent(
+            targetState = boleto?.takeIf { id -> ordenes.any { it.publicId == id } },
+            transitionSpec = {
+                (slideInVertically(tween(240)) { it / 6 } + fadeIn(tween(200))) togetherWith (slideOutVertically(tween(200)) { it / 6 } + fadeOut(tween(160)))
+            },
+            label = "boleto",
+        ) { id ->
+            val orden = id?.let { abierto -> ordenes.firstOrNull { it.publicId == abierto } }
+            if (orden != null) {
+                PantallaBoleto(
+                    modelo, orden, cerrar = { boleto = null },
+                    quitar = {
+                        modelo.cartera.quitar(orden.publicId)
+                        boleto = null
+                        modelo.avisar("Boleto quitado de este teléfono")
+                    },
+                    detalles = { detalle = orden.publicId }, abrirCuenta = { entrar = true },
+                    comprarDeNuevo = {
+                        boleto = null
+                        val slug = orden.eventoSlug ?: modelo.clienteDe(orden.host).eventoPrincipal
+                        if (slug == null) {
+                            lugar = Lugar.Inicio
+                        } else {
+                            modelo.abrirEvento(orden.host, slug)
+                            evento = true
+                            comprar = true
+                        }
+                    },
+                    recuperar = { recuperar = true },
+                )
+            }
+        }
+        AnimatedContent(
+            targetState = detalle?.takeIf { id -> ordenes.any { it.publicId == id } },
+            transitionSpec = { (slideInHorizontally(tween(220)) { it / 4 } + fadeIn(tween(180))) togetherWith fadeOut(tween(140)) },
+            label = "detalle",
+        ) { id ->
+            val orden = id?.let { abierto -> ordenes.firstOrNull { it.publicId == abierto } }
+            if (orden != null) {
+                PantallaDetalle(
+                    modelo, orden, cerrar = { detalle = null }, recuperar = { recuperar = true },
+                    abrirQr = { detalle = null; boleto = orden.publicId },
+                )
+            }
+        }
+
+        TemaAcento(modelo.acentoEvento) {
+            Encima(asistente) {
+                PantallaAsistente(
+                    modelo, cerrar = { asistente = false }, abrirBoleto = verBoleto,
+                    comprar = { asistente = false; comprar = true }, recuperar = { recuperar = true },
+                )
+            }
+        }
+        Encima(recuperar) { PantallaRecuperar(modelo, cerrar = { recuperar = false }) }
+        Encima(entrar && sesion == null) { PantallaCuenta(modelo, cerrar = { entrar = false }) }
+
+        TemaAcento(modelo.acentoEvento) {
+            AnimatedVisibility(visible = fila !is PasoFila.Fuera, enter = fadeIn(tween(180)), exit = fadeOut(tween(140))) {
+                PantallaFila(modelo, fila, alUsarTurno = { evento = true; comprar = true })
+            }
+        }
+        SnackbarHost(avisos, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 84.dp))
+    }
+}
+
+/** Una pantalla completa sobre las pestañas, con ancho de lectura en tableta. */
+@Composable
+private fun Encima(visible: Boolean, contenido: @Composable () -> Unit) {
+    AnimatedVisibility(
+        visible = visible, enter = slideInHorizontally(tween(220)) { it / 4 } + fadeIn(tween(180)), exit = fadeOut(tween(140)),
+    ) {
+        Box(Modifier.fillMaxSize().background(LocalPaleta.current.fondo), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.widthIn(max = 640.dp).fillMaxSize()) { contenido() }
+        }
+    }
+}

@@ -114,8 +114,8 @@ jobs:
 
       # Las contrasenas viajan como variables de entorno del paso, nunca como
       # -P (quedarian en el log de Gradle y en el cache de configuracion).
-      # Ronda 9: la app de Play es el flavor `feria` (mx.experiencebt.boletos); el flavor experiencebt no se firma aqui.
-      - name: Pruebas y bundleFeriaRelease
+      # Ronda 9: la app de Play es el flavor `experiencebt` (mx.experiencebt.boletos); la marca blanca de la feria no se firma aqui.
+      - name: Pruebas y bundleExperiencebtRelease
         working-directory: ${{ env.ANDROID_DIR }}
         env:
           BOLETOS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_BOLETOS_KEYSTORE_PASSWORD }}
@@ -126,7 +126,7 @@ jobs:
           FCM_API_KEY: ${{ secrets.FCM_API_KEY }}
           FCM_APP_ID_FERIA: ${{ secrets.FCM_APP_ID_FERIA }}
         run: |
-          ./gradlew testFeriaDebugUnitTest bundleFeriaRelease --no-daemon --no-configuration-cache \
+          ./gradlew testExperiencebtDebugUnitTest bundleExperiencebtRelease --no-daemon --no-configuration-cache \
             -PVERSION_CODE=$VERSION_CODE \
             -PVERSION_NAME=${{ inputs.version_name }}
 
@@ -140,7 +140,7 @@ jobs:
           ALIAS: ${{ secrets.ANDROID_BOLETOS_KEY_ALIAS }}
         run: |
           set -euo pipefail
-          AAB=app/build/outputs/bundle/feriaRelease/app-feria-release.aab
+          AAB=app/build/outputs/bundle/experiencebtRelease/app-experiencebt-release.aab
           [ -f "$AAB" ] || { echo "::error::No se genero $AAB"; exit 1; }
           rm -rf "$RUNNER_TEMP/aab" && mkdir -p "$RUNNER_TEMP/aab"
           unzip -q "$AAB" 'base/dex/*' -d "$RUNNER_TEMP/aab"
@@ -164,8 +164,8 @@ jobs:
         with:
           name: boletos-play-${{ inputs.version_name }}-${{ env.VERSION_CODE }}
           path: |
-            ${{ env.ANDROID_DIR }}/app/build/outputs/bundle/feriaRelease/app-feria-release.aab
-            ${{ env.ANDROID_DIR }}/app/build/outputs/mapping/feriaRelease/mapping.txt
+            ${{ env.ANDROID_DIR }}/app/build/outputs/bundle/experiencebtRelease/app-experiencebt-release.aab
+            ${{ env.ANDROID_DIR }}/app/build/outputs/mapping/experiencebtRelease/mapping.txt
           if-no-files-found: error
           retention-days: 90
 
@@ -182,8 +182,8 @@ jobs:
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: mx.experiencebt.boletos
-          releaseFiles: ${{ env.ANDROID_DIR }}/app/build/outputs/bundle/feriaRelease/app-feria-release.aab
-          mappingFile: ${{ env.ANDROID_DIR }}/app/build/outputs/mapping/feriaRelease/mapping.txt
+          releaseFiles: ${{ env.ANDROID_DIR }}/app/build/outputs/bundle/experiencebtRelease/app-experiencebt-release.aab
+          mappingFile: ${{ env.ANDROID_DIR }}/app/build/outputs/mapping/experiencebtRelease/mapping.txt
           track: ${{ inputs.pista }}
           status: completed
           releaseName: ${{ inputs.version_name }} (${{ env.VERSION_CODE }})

@@ -82,7 +82,11 @@ import mx.experiencebt.boletos.ui.components.Etiqueta
 import mx.experiencebt.boletos.ui.components.Fila
 import mx.experiencebt.boletos.ui.components.Franja
 import mx.experiencebt.boletos.ui.components.Grupo
+import mx.experiencebt.boletos.ui.components.FilaModulo
+import mx.experiencebt.boletos.ui.components.GrupoModulos
 import mx.experiencebt.boletos.ui.components.HojaSimple
+import mx.experiencebt.boletos.ui.components.Modulo
+import mx.experiencebt.boletos.ui.plataforma.VolverPlataforma
 import mx.experiencebt.boletos.ui.components.ImagenCliente
 import mx.experiencebt.boletos.ui.components.Pastilla
 import mx.experiencebt.boletos.ui.components.TextoHoja
@@ -106,10 +110,10 @@ private enum class PestanaEvento(val titulo: String) { Resumen("Resumen"), ElEve
  * con «Desde $X» y un solo primario según el estado de la venta.
  */
 @Composable
-fun PantallaEvento(modelo: AppModelo, cerrar: () -> Unit, comprar: () -> Unit, irAInfo: () -> Unit = {}) {
+fun PantallaEvento(modelo: AppModelo, cerrar: () -> Unit, comprar: () -> Unit, irAInfo: () -> Unit = {}, abrirAsistente: () -> Unit = {}) {
     val p = LocalPaleta.current
     val carga by modelo.carga.collectAsStateWithLifecycle()
-    val config by modelo.config.collectAsStateWithLifecycle()
+    val config by modelo.configEvento.collectAsStateWithLifecycle()
     val listo = carga as? Carga.Listo
     val ctx = LocalContext.current
     val enlace = "https://${modelo.eventoHost}/events/${modelo.eventoSlug}"
@@ -123,7 +127,12 @@ fun PantallaEvento(modelo: AppModelo, cerrar: () -> Unit, comprar: () -> Unit, i
                     Modifier.statusBarsPadding().fillMaxWidth().padding(horizontal = Medidas.s, vertical = Medidas.xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = cerrar) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Volver", tint = p.texto) }
+                    // El evento lleva la marca de su cliente; la salida siempre dice en qué app se está.
+                    if (modelo.marketplace) {
+                        VolverPlataforma(cerrar)
+                    } else {
+                        IconButton(onClick = cerrar) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Volver", tint = p.texto) }
+                    }
                     Spacer(Modifier.weight(1f))
                     val e = listo?.evento
                     if (e?.inicia != null) {
@@ -160,6 +169,12 @@ fun PantallaEvento(modelo: AppModelo, cerrar: () -> Unit, comprar: () -> Unit, i
                     contenidoEvento(
                         modelo, listo, config.pagina?.takeIf { modelo.activoEsPrincipal && !it.versionNueva }, comprar, abrirMapa, irAInfo,
                     )
+                    if (modelo.marketplace) item(key = "tu-dia") {
+                        GrupoModulos(Modifier.padding(horizontal = Medidas.margen).padding(top = Medidas.xl)) {
+                            FilaModulo(Modulo.Calendario, "Tu día en el evento", "Horarios, reglas y cómo llegar", onClick = irAInfo)
+                            FilaModulo(Modulo.Asistente, "Pregúntale al asistente", "Responde con lo que publicó el organizador", divisor = true, onClick = abrirAsistente)
+                        }
+                    }
                 }
                 carga is Carga.Error -> item {
                     val e = carga as Carga.Error
@@ -501,7 +516,7 @@ private fun BarraCompra(modelo: AppModelo, listo: Carga.Listo, comprar: () -> Un
                 }
                 listo.ventaAbierta -> BotonPrimario("Comprar boletos", onClick = comprar, modifier = Modifier.widthIn(min = 180.dp))
                 e.extra.requiereCodigo -> Text("Venta con código", style = MaterialTheme.typography.bodyMedium, color = p.apagado)
-                (estado == "ANNOUNCED" || estado == "PRESALE") && modelo.activoEsPrincipal ->
+                (estado == "ANNOUNCED" || estado == "PRESALE") && modelo.puedeAvisar ->
                     ControlAviso(modelo, primario = true, compacto = true, modifier = Modifier.widthIn(min = 160.dp))
                 else -> Text(
                     e.extra.mensajeVenta ?: Cartelera.pastilla(ventaDe(e), null)?.texto ?: "Venta no disponible",

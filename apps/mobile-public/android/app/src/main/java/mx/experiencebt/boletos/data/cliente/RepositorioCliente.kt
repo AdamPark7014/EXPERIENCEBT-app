@@ -30,6 +30,15 @@ class RepositorioCliente(private val ctx: Context) {
         return ConfigCliente.deSobre(JSONObject().put("host", host), empaquetada = true)
     }
 
+    /** Cartelera de la app ExperienceBT guardada en el teléfono; vacía la primera vez. */
+    fun plataforma(host: String): ConfigCliente = ConfigCliente.plataforma(guardada(host) ?: JSONObject().put("host", host))
+
+    fun guardarPlataforma(host: String, eventos: JSONArray): ConfigCliente {
+        val sobre = ConfigCliente.sobre(host, null, null, eventos, null, System.currentTimeMillis())
+        escribir(host, sobre)
+        return ConfigCliente.plataforma(sobre)
+    }
+
     fun hayCopia(host: String): Boolean = archivo(host).exists() || empaquetada(host) != null
 
     private fun guardada(host: String): JSONObject? = runCatching {

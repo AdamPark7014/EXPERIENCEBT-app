@@ -195,7 +195,7 @@ fun PantallaRecuperar(modelo: AppModelo, cerrar: () -> Unit) {
                     Modifier.padding(top = Medidas.xxl), encabezado = "¿No encuentras el correo?",
                     pie = "Búscalo como «Ver mis boletos» de ExperienceBT, también en Spam y Promociones. Llegó al correo que escribiste al comprar.",
                 ) {
-                    FilasContacto(modelo.catalogo, folio = null)
+                    FilasContacto(modelo.catalogoApp, folio = null)
                 }
             }
         }

@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat
 import mx.experiencebt.boletos.MainActivity
 import mx.experiencebt.boletos.R
 import mx.experiencebt.boletos.data.Apertura
+import mx.experiencebt.boletos.data.AvisoApertura
 import mx.experiencebt.boletos.data.AvisosEvento
 import mx.experiencebt.boletos.data.Cartera
 import mx.experiencebt.boletos.data.OrdenGuardada
@@ -31,6 +32,10 @@ object AvisosApertura {
     private const val CANAL = "apertura"
     private const val CANAL_EVENTOS = "eventos"
     const val EXTRA_ABRIR = "abrir"
+
+    /** `host|slug` del evento del aviso: tocarlo abre ese evento. */
+    const val EXTRA_EVENTO = "evento"
+    private const val GUARDADO = "guardado:"
 
     fun activo(ctx: Context): Boolean = prefs(ctx).getBoolean("activo", false)
 
@@ -76,7 +81,7 @@ object AvisosApertura {
         cancelar(ctx)
         if (!activo(ctx)) return
         val apertura = apertura(ctx) ?: return
-        val evento = prefs(ctx).getString("evento", null) ?: "Feria de Puebla 2027"
+        val evento = prefs(ctx).getString("evento", null) ?: return
         val alarmas = ctx.getSystemService(AlarmManager::class.java) ?: return
         Apertura.avisos(apertura, evento, Instant.now()).forEach { a ->
             val pi = pendiente(ctx, a.id, a.titulo, a.texto)
@@ -86,22 +91,54 @@ object AvisosApertura {
 
     /**
      * Ronda 9 §2.6: un evento guardado que aún no vende avisa una vez, al abrir la venta: «{evento} ya está a la
-     * venta». Sin permiso de notificaciones no se muestra nada (el corazón igual guarda).
+     * venta». Sin permiso de notificaciones no se muestra nada (el corazón igual guarda). Con [completo] (app
+     * ExperienceBT, donde no hay un evento principal) avisa también un día y 10 minutos antes.
      */
-    fun programarGuardado(ctx: Context, llave: String, evento: String, cuando: Instant) {
+    fun programarGuardado(ctx: Context, llave: String, evento: String, cuando: Instant, completo: Boolean) {
+        cancelarGuardado(ctx, llave)
         if (!cuando.isAfter(Instant.now())) return
+        // Se guarda para volver a programarlo al reiniciar el teléfono.
+        prefs(ctx).edit().putString(GUARDADO + llave, "${cuando.toEpochMilli()}|$completo|$evento").apply()
+        ponerGuardado(ctx, llave, evento, cuando, completo)
+    }
+
+    private fun ponerGuardado(ctx: Context, llave: String, evento: String, cuando: Instant, completo: Boolean) {
         val alarmas = ctx.getSystemService(AlarmManager::class.java) ?: return
-        val pi = pendiente(ctx, idGuardado(llave), "$evento ya está a la venta", "Abre la app para elegir tus boletos.")
-        alarmas.setWindow(AlarmManager.RTC_WAKEUP, cuando.toEpochMilli(), 60_000L, pi)
+        val lista = if (completo) {
+            // Cada aviso se lee solo en la pantalla bloqueada: lleva el nombre del evento en el título.
+            Apertura.avisos(cuando, evento, Instant.now()).map { if (it.id == 1) it else it.copy(titulo = "$evento: ${it.titulo.replaceFirstChar(Char::lowercase)}") }
+        } else {
+            listOf(AvisoApertura(3, cuando, "$evento ya está a la venta", "Abre la app para elegir tus boletos."))
+        }
+        lista.forEach { a ->
+            alarmas.setWindow(
+                AlarmManager.RTC_WAKEUP, a.cuando.toEpochMilli(), 60_000L, pendiente(ctx, idGuardado(llave, a.id), a.titulo, a.texto, evento = llave),
+            )
+        }
     }
 
     fun cancelarGuardado(ctx: Context, llave: String) {
+        prefs(ctx).edit().remove(GUARDADO + llave).apply()
         val alarmas = ctx.getSystemService(AlarmManager::class.java) ?: return
-        alarmas.cancel(pendiente(ctx, idGuardado(llave), "", ""))
+        (1..3).forEach { alarmas.cancel(pendiente(ctx, idGuardado(llave, it), "", "")) }
     }
 
-    /** Ids lejos de los de la apertura (1–3): uno por evento guardado. */
-    private fun idGuardado(llave: String): Int = 10_000 + (llave.hashCode() and 0x3FFFFFFF) % 1_000_000
+    /** Al reiniciar el teléfono: los eventos guardados que aún no abren vuelven a tener sus avisos. */
+    fun reprogramarGuardados(ctx: Context) {
+        prefs(ctx).all.forEach { (k, v) ->
+            if (!k.startsWith(GUARDADO)) return@forEach
+            val partes = (v as? String)?.split('|', limit = 3)?.takeIf { it.size == 3 }
+            val cuando = partes?.get(0)?.toLongOrNull()?.let(Instant::ofEpochMilli)
+            if (partes == null || cuando == null || !cuando.isAfter(Instant.now())) {
+                prefs(ctx).edit().remove(k).apply()
+            } else {
+                ponerGuardado(ctx, k.removePrefix(GUARDADO), partes[2], cuando, partes[1] == "true")
+            }
+        }
+    }
+
+    /** Ids lejos de los de la apertura (1–3) y de los eventos con boleto (desde 2,000,000): tres por evento guardado. */
+    private fun idGuardado(llave: String, aviso: Int): Int = 10_000 + ((llave.hashCode() and 0x3FFFFFFF) % 160_000) * 3 + aviso
 
     private fun cancelar(ctx: Context) {
         val alarmas = ctx.getSystemService(AlarmManager::class.java) ?: return
@@ -130,17 +167,18 @@ object AvisosApertura {
         prefs(ctx).edit().putStringSet("eventosIds", lista.map { it.id.toString() }.toSet()).apply()
     }
 
-    private fun pendiente(ctx: Context, id: Int, titulo: String, texto: String, abrir: String = "comprar"): PendingIntent {
+    private fun pendiente(ctx: Context, id: Int, titulo: String, texto: String, abrir: String = "comprar", evento: String? = null): PendingIntent {
         val i = Intent(ctx, ReceptorAviso::class.java)
             .setAction("mx.experiencebt.boletos.AVISO_$id")
             .putExtra("id", id)
             .putExtra("titulo", titulo)
             .putExtra("texto", texto)
             .putExtra(EXTRA_ABRIR, abrir)
+            .putExtra(EXTRA_EVENTO, evento)
         return PendingIntent.getBroadcast(ctx, id, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
-    internal fun mostrar(ctx: Context, id: Int, titulo: String, texto: String, destino: String = "comprar") {
+    internal fun mostrar(ctx: Context, id: Int, titulo: String, texto: String, destino: String = "comprar", evento: String? = null) {
         // Tras el último aviso ya no queda nada programado: el botón vuelve a «Avisarme».
         if (id == 3) prefs(ctx).edit().putBoolean("activo", false).apply()
         if (!permitidas(ctx) || titulo.isBlank()) return
@@ -161,6 +199,7 @@ object AvisosApertura {
         // Tocar el aviso abre Comprar, o Mis boletos si es de un evento con boleto.
         val abrir = Intent(ctx, MainActivity::class.java)
             .putExtra(EXTRA_ABRIR, destino)
+            .putExtra(EXTRA_EVENTO, evento)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val tocar = PendingIntent.getActivity(ctx, 100 + id, abrir, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(ctx, canal)
@@ -198,6 +237,7 @@ class ReceptorAviso : BroadcastReceiver() {
             intent.getStringExtra("titulo").orEmpty(),
             intent.getStringExtra("texto").orEmpty(),
             intent.getStringExtra(AvisosApertura.EXTRA_ABRIR) ?: "comprar",
+            intent.getStringExtra(AvisosApertura.EXTRA_EVENTO),
         )
     }
 }
@@ -208,6 +248,7 @@ class ReceptorArranque : BroadcastReceiver() {
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
                 AvisosApertura.programar(context)
+                AvisosApertura.reprogramarGuardados(context)
                 AvisosApertura.programarEventos(context, Cartera(context).ordenes.value)
             }
         }

@@ -309,7 +309,7 @@ fun PantallaCartelera(modelo: AppModelo, abrirEvento: (EventoResumen) -> Unit, a
 }
 
 @Composable
-private fun CampoBuscar(texto: String, cambiar: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun CampoBuscar(texto: String, cambiar: (String) -> Unit, modifier: Modifier = Modifier) {
     val p = LocalPaleta.current
     val teclado = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     androidx.compose.material3.OutlinedTextField(
@@ -332,7 +332,7 @@ private fun CampoBuscar(texto: String, cambiar: (String) -> Unit, modifier: Modi
 
 /** Toque largo en un evento (§2.6 y §2.9): guardar, compartir y agregar al calendario. */
 @Composable
-private fun MenuEvento(modelo: AppModelo, e: EventoResumen, guardado: Boolean, cerrar: () -> Unit) {
+internal fun MenuEvento(modelo: AppModelo, e: EventoResumen, guardado: Boolean, cerrar: () -> Unit) {
     val ctx = LocalContext.current
     val enlace = "https://${e.host}/events/${e.slug}"
     HojaSimple(onCerrar = cerrar) {
@@ -436,7 +436,7 @@ private fun Destacado(e: EventoResumen, abrir: () -> Unit) {
 
 /** Tarjeta chica de «Esta semana» (cartel 4:5 de 148 de ancho). */
 @Composable
-private fun TarjetaSemana(e: EventoResumen, abrir: () -> Unit) {
+internal fun TarjetaSemana(e: EventoResumen, abrir: () -> Unit) {
     val p = LocalPaleta.current
     Column(
         Modifier.width(148.dp).clip(RoundedCornerShape(Medidas.radioTarjeta)).clickable(role = Role.Button, onClick = abrir)
@@ -452,7 +452,7 @@ private fun TarjetaSemana(e: EventoResumen, abrir: () -> Unit) {
 /** Fila de «Próximos»: cartel 4:5, título, renglón «sáb 24 abr · Sede», pastilla y precio en mono. */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
-private fun FilaEvento(e: EventoResumen, guardado: Boolean, menu: () -> Unit, abrir: () -> Unit) {
+internal fun FilaEvento(e: EventoResumen, guardado: Boolean, menu: () -> Unit, abrir: () -> Unit) {
     val p = LocalPaleta.current
     Row(
         Modifier
@@ -519,7 +519,7 @@ internal fun PastillaEvento(v: PastillaVenta, sobreFoto: Boolean = false) {
 
 /** Chip de categoría: el activo en tinta (nunca en color de marca), objetivo de 48. */
 @Composable
-private fun ChipCategoria(texto: String, activo: Boolean, alTocar: () -> Unit) {
+internal fun ChipCategoria(texto: String, activo: Boolean, alTocar: () -> Unit) {
     val p = LocalPaleta.current
     Box(
         Modifier
@@ -537,7 +537,7 @@ private fun ChipCategoria(texto: String, activo: Boolean, alTocar: () -> Unit) {
 }
 
 @Composable
-private fun EsqueletoEvento() {
+internal fun EsqueletoEvento() {
     val p = LocalPaleta.current
     Row(Modifier.padding(horizontal = Medidas.margen, vertical = Medidas.xs).fillMaxWidth().superficie().padding(Medidas.m)) {
         Box(Modifier.width(80.dp).aspectRatio(0.8f).clip(RoundedCornerShape(Medidas.radioFila)).background(p.superficie2))

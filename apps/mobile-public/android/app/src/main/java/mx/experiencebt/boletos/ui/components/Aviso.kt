@@ -141,7 +141,7 @@ fun BotonCalendario(modelo: AppModelo, modifier: Modifier = Modifier) {
 
 private fun agendarApertura(ctx: android.content.Context, modelo: AppModelo) {
     val c = modelo.catalogo
-    Acciones.agendar(ctx, "Abre la venta: ${c.nombre} ${c.edicion}", modelo.aperturaAviso(), c.web + "/boletos")
+    Acciones.agendar(ctx, "Abre la venta: ${c.nombre} ${c.edicion}", modelo.aperturaAviso(), if (modelo.marketplace) "${c.web}/events/${c.slug}" else c.web + "/boletos")
 }
 
 /** Hoja inferior centrada, con el relleno y el borde inferior del canon. */

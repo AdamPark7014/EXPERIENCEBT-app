@@ -38,8 +38,8 @@ jobs:
         working-directory: ${{ env.ANDROID_DIR }}
       - name: Pruebas y APK de depuración
         working-directory: ${{ env.ANDROID_DIR }}
-        # Ronda 9 §1.10: un flavor por cliente; las pruebas JVM corren una vez (feria) y se compilan los dos APK.
-        run: ./gradlew testFeriaDebugUnitTest assembleFeriaDebug assembleExperiencebtDebug --no-daemon
+        # Ronda 9 §1.10: un flavor por cliente; las pruebas JVM corren una vez (la app ExperienceBT) y se compilan los dos APK.
+        run: ./gradlew testExperiencebtDebugUnitTest assembleExperiencebtDebug assembleFeriaDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: boletos-android-debug-${{ github.run_number }}
@@ -51,6 +51,8 @@ jobs:
     name: Android · capturas en el emulador (${{ matrix.parte }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: write # solo para dejar las capturas en un borrador de release
     # Un emulador por parte: con todas las pantallas en uno solo se moría a los 20 minutos.
     strategy:
       fail-fast: false
@@ -70,7 +72,7 @@ jobs:
       # Variante DEMO: un boleto de muestra y extras para abrir cada pestaña (solo capturas del capataz).
       - name: APK de capturas
         working-directory: ${{ env.ANDROID_DIR }}
-        # Feria (la app de siempre) y ExperienceBT (casco neutro): capturas-ci.sh toma las dos.
+        # ExperienceBT (la de las tiendas) y la marca blanca de la Feria: capturas-ci.sh toma las dos.
         run: ./gradlew assembleFeriaDebug assembleExperiencebtDebug -PDEMO=1 --no-daemon
       - name: Habilitar KVM
         run: |
@@ -94,6 +96,24 @@ jobs:
           path: ${{ env.ANDROID_DIR }}/capturas/*.png
           if-no-files-found: error
           retention-days: 14
+      # Las mismas capturas (datos de muestra) en un borrador de release, que no es público y se pisa en cada corrida:
+      # los agentes en la nube no alcanzan los artefactos de Actions y así las pueden revisar.
+      - name: Capturas al borrador «capturas-app»
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tar -cf "android-${{ matrix.parte }}.tar" -C "$ANDROID_DIR/capturas" .
+          buscar() { gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[] | select(.draft and .name=="capturas-app")][0].id // empty'; }
+          sleep $(( RANDOM % 20 ))
+          ID=$(buscar)
+          [ -n "$ID" ] || ID=$(gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name=capturas-app -f name=capturas-app -F draft=true --jq .id)
+          gh api "repos/$GITHUB_REPOSITORY/releases/$ID/assets?per_page=100" --jq '.[] | select(.name=="android-${{ matrix.parte }}.tar") | .id' \
+            | xargs -r -I{} gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/{}"
+          curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/x-tar' \
+            --data-binary "@android-${{ matrix.parte }}.tar" \
+            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$ID/assets?name=android-${{ matrix.parte }}.tar" > /dev/null
 
   ios:
     name: iOS · compilar para simulador

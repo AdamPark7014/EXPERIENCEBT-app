@@ -48,10 +48,9 @@ val declaredVersionName: String? = project.findProperty("VERSION_NAME") as Strin
  *
  * Ronda 9 §4.5: un flavor por cliente (dimension "cliente"). Alta de un cliente nuevo = un flavor aqui +
  * `src/<cliente>/res` (icono, nombre, splash) + su copia `assets/clientes/<host>.json`, sin tocar Kotlin.
- *  - feria (por omision): la app que ya existe, `mx.experiencebt.boletos`, host fijo de la Feria y su rosa fijo
- *    (MARCA_FIJA): se ve y se porta igual que en la ronda 8.
- *  - experiencebt: casco neutro ExperienceBT con la marca del cliente en tiempo de ejecucion (contraste automatico).
- *    Modo "cliente" apuntando a la Feria hasta que exista la API de marketplace (ronda 9 §4.5-a).
+ *  - experiencebt (por omision): la app de las tiendas, `mx.experiencebt.boletos`. Modo "marketplace": los eventos de
+ *    todos los clientes, con la marca de ExperienceBT; el color de cada cliente solo sale dentro de su evento.
+ *  - feria: marca blanca de la Feria de Puebla (`mx.experiencebt.boletos.feria`), con su host y su rosa fijos. No se publica.
  */
 android {
     namespace = "mx.experiencebt.boletos"
@@ -83,27 +82,27 @@ android {
 
     flavorDimensions += "cliente"
     productFlavors {
-        create("feria") {
+        create("experiencebt") {
             dimension = "cliente"
             isDefault = true
             applicationId = "mx.experiencebt.boletos"
+            buildConfigField("String", "MODO", "\"marketplace\"")
+            buildConfigField("String", "HOST_FIJO", "\"admin.experiencebt.com.mx\"")
+            buildConfigField("String", "HOSTS_EXTRA", "\"\"")
+            buildConfigField("boolean", "MARCA_FIJA", "false")
+            // El secreto conserva su nombre: Firebase lo dio para este mismo applicationId.
+            buildConfigField("String", "FCM_APP_ID", "\"${datoFirebase("FCM_APP_ID_FERIA")}\"")
+            manifestPlaceholders["hostEnlaces"] = "feriapuebla.experiencebt.com.mx"
+        }
+        create("feria") {
+            dimension = "cliente"
+            applicationId = "mx.experiencebt.boletos.feria"
             buildConfigField("String", "MODO", "\"cliente\"")
             buildConfigField("String", "HOST_FIJO", "\"feriapuebla.experiencebt.com.mx\"")
             buildConfigField("String", "HOSTS_EXTRA", "\"\"")
             buildConfigField("boolean", "MARCA_FIJA", "true")
-            buildConfigField("String", "FCM_APP_ID", "\"${datoFirebase("FCM_APP_ID_FERIA")}\"")
+            buildConfigField("String", "FCM_APP_ID", "\"\"")
             manifestPlaceholders["hostEnlaces"] = "feriapuebla.experiencebt.com.mx"
-        }
-        create("experiencebt") {
-            dimension = "cliente"
-            // Decision de Adam (ronda 9 §8-1): id de la app ExperienceBT (marketplace) en las tiendas.
-            applicationId = "mx.experiencebt.app"
-            buildConfigField("String", "MODO", "\"cliente\"")
-            buildConfigField("String", "HOST_FIJO", "\"feriapuebla.experiencebt.com.mx\"")
-            buildConfigField("String", "HOSTS_EXTRA", "\"\"")
-            buildConfigField("boolean", "MARCA_FIJA", "false")
-            buildConfigField("String", "FCM_APP_ID", "\"${datoFirebase("FCM_APP_ID_EXPERIENCEBT")}\"")
-            manifestPlaceholders["hostEnlaces"] = "*.experiencebt.com.mx"
         }
     }
 

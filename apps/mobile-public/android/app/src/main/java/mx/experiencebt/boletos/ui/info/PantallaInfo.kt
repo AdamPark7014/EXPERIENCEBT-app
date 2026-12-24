@@ -27,6 +27,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import mx.experiencebt.boletos.ui.components.BotonRedondo
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.PrivacyTip
@@ -55,7 +57,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mx.experiencebt.boletos.BuildConfig
-import mx.experiencebt.boletos.data.Catalogo
 import mx.experiencebt.boletos.data.TuDia
 import mx.experiencebt.boletos.data.cliente.Fechas
 import mx.experiencebt.boletos.data.cliente.Momento
@@ -92,12 +93,14 @@ private enum class Hoja { Llegar, Estacionar, Comer, Acceso, Reglas, Servicios, 
  * ficha y de la base; lo que el cliente no ha capturado no aparece.
  */
 @Composable
-fun PantallaInfo(modelo: AppModelo, abrirAsistente: () -> Unit = {}, abrirCuenta: () -> Unit = {}) {
+fun PantallaInfo(modelo: AppModelo, abrirAsistente: () -> Unit = {}, abrirCuenta: () -> Unit = {}, cerrar: (() -> Unit)? = null) {
     val p = LocalPaleta.current
     val c = modelo.catalogo
     val ctx = LocalContext.current
     val apariencia by modelo.apariencia.collectAsStateWithLifecycle()
-    val config by modelo.config.collectAsStateWithLifecycle()
+    val ficha by modelo.configEvento.collectAsStateWithLifecycle()
+    // La ficha es del evento principal del cliente: con otro abierto solo vale lo que dice ese evento.
+    val config = if (cerrar == null || modelo.activoEsPrincipal) ficha else ficha.copy(pagina = null, hechos = null)
     val carga by modelo.carga.collectAsStateWithLifecycle()
     val ordenes by modelo.cartera.ordenes.collectAsStateWithLifecycle()
     val sesion by modelo.cuenta.collectAsStateWithLifecycle()
@@ -105,7 +108,7 @@ fun PantallaInfo(modelo: AppModelo, abrirAsistente: () -> Unit = {}, abrirCuenta
 
     val info = config.pagina?.info
     val llegar = config.pagina?.primera<Seccion.Llegar>()
-    val evento = (carga as? Carga.Listo)?.evento?.takeIf { modelo.activoEsPrincipal }
+    val evento = (carga as? Carga.Listo)?.evento?.takeIf { cerrar != null || modelo.activoEsPrincipal }
     val inicia = evento?.inicia ?: config.hechos?.inicia
     val termina = if (evento != null) evento.termina else config.hechos?.termina
     val ahora = remember { Instant.now() }
@@ -126,7 +129,8 @@ fun PantallaInfo(modelo: AppModelo, abrirAsistente: () -> Unit = {}, abrirCuenta
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = Medidas.l),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Column(Modifier.padding(top = Medidas.l)) {
+        if (cerrar != null) BotonRedondo(Icons.AutoMirrored.Outlined.ArrowBack, "Volver al evento", onClick = cerrar, modifier = Modifier.padding(top = Medidas.s))
+        Column(Modifier.padding(top = if (cerrar == null) Medidas.l else 0.dp)) {
             TopeLetra(1.3f) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("Tu día", style = MaterialTheme.typography.displaySmall, color = p.texto, modifier = Modifier.weight(1f).semantics { heading() })
@@ -168,24 +172,25 @@ fun PantallaInfo(modelo: AppModelo, abrirAsistente: () -> Unit = {}, abrirCuenta
                 onClick = abrirAsistente,
             )
             if (c.preguntas.isNotEmpty()) FilaModulo(Modulo.Preguntas, "Preguntas frecuentes", divisor = true) { hoja = Hoja.Preguntas }
-            FilaModulo(Modulo.Compartir, if (c.host == Catalogo.HOST_FERIA) "Comparte la feria" else "Comparte el evento", divisor = true, chevron = false) {
-                Acciones.compartir(ctx, "${c.titulo} · ${c.fechas}. Boletos oficiales: ${c.web}")
+            FilaModulo(Modulo.Compartir, "Comparte el evento", divisor = true, chevron = false) {
+                Acciones.compartir(ctx, "${c.titulo} · ${c.fechas}. Boletos oficiales: ${c.web}/events/${c.slug}")
             }
         }
 
-        GrupoModulos {
+        // Abierta desde un evento: la cuenta, la apariencia y la ayuda viven en su pestaña.
+        if (cerrar == null) GrupoModulos {
             FilaModulo(
                 Modulo.Cuenta, sesion?.nombre?.ifBlank { null } ?: if (sesion != null) "Tu cuenta" else "Entra o crea tu cuenta",
                 sesion?.correo ?: "Tus boletos en cualquier teléfono", onClick = abrirCuenta,
             )
         }
 
-        Column {
+        if (cerrar == null) Column {
             Etiqueta("Apariencia", Modifier.padding(start = Medidas.l, top = Medidas.s, bottom = Medidas.s))
             Segmentado(apariencia) { modelo.cambiarApariencia(it) }
         }
 
-        Column {
+        if (cerrar == null) Column {
             Etiqueta("Ayuda", Modifier.padding(start = Medidas.l, top = Medidas.s, bottom = Medidas.s))
             GrupoModulos {
                 // WhatsApp y correo de soporte salen solos cuando `data/Contacto.kt` tenga los datos oficiales.
@@ -196,10 +201,10 @@ fun PantallaInfo(modelo: AppModelo, abrirAsistente: () -> Unit = {}, abrirCuenta
         }
 
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            SelloEbt()
+            if (cerrar == null) SelloEbt()
             // «Acerca de esta app» (ronda 9 §1.7): de quién son los boletos y quién los opera.
             Text("${c.cliente} · Boletos con ExperienceBT", style = MaterialTheme.typography.bodySmall, color = p.apagado, textAlign = TextAlign.Center)
-            Text("Versión ${BuildConfig.VERSION_NAME}", style = Dato.etiqueta, color = p.apagado, modifier = Modifier.padding(top = Medidas.xs, bottom = Medidas.xl))
+            if (cerrar != null) Spacer(Modifier.height(Medidas.xl)) else Text("Versión ${BuildConfig.VERSION_NAME}", style = Dato.etiqueta, color = p.apagado, modifier = Modifier.padding(top = Medidas.xs, bottom = Medidas.xl))
         }
     }
 
@@ -334,7 +339,7 @@ private fun HojaPreguntas(preguntas: List<Pair<String, String>>, cerrar: () -> U
 
 /** Segmentado Claro / Oscuro / Sistema: pista neutra y la opción activa en superficie (sin color de acento). */
 @Composable
-private fun Segmentado(actual: Apariencia, elegir: (Apariencia) -> Unit) {
+internal fun Segmentado(actual: Apariencia, elegir: (Apariencia) -> Unit) {
     val p = LocalPaleta.current
     Row(
         Modifier.fillMaxWidth().clip(CircleShape).background(p.superficie2).padding(Medidas.xs).selectableGroup(),

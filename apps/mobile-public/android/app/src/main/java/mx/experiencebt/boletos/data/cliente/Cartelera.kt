@@ -1,5 +1,6 @@
 package mx.experiencebt.boletos.data.cliente
 
+import mx.experiencebt.boletos.ui.theme.Marca
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
@@ -33,10 +34,15 @@ data class EventoResumen(
     /** Suma de `remainingQuantity` de las ofertas; null si no vienen ofertas. */
     val restantes: Int?,
     val host: String,
+    /** Dueño del evento en la app ExperienceBT (`tenant`); null en la app de un cliente. */
+    val cliente: ClienteEvento? = null,
 ) {
     /** «sáb 25 abr · Auditorio Metropolitano». */
     val renglon: String get() = listOfNotNull(inicia?.let { Fechas.diaCorto(it) }, sede?.takeIf { it.isNotBlank() }).joinToString(" · ")
 }
+
+/** Cliente de un evento de la cartelera general: dónde se compra y con qué marca. */
+data class ClienteEvento(val host: String, val slug: String, val nombre: String, val logoUrl: String?, val marca: Marca?)
 
 data class VentaResumen(
     val estado: String,
@@ -109,7 +115,28 @@ object Cartelera {
     fun leerEventos(arr: JSONArray, host: String): List<EventoResumen> =
         (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let { o -> runCatching { leerEvento(o, host) }.getOrNull() } }
 
-    fun leerEvento(o: JSONObject, host: String): EventoResumen {
+    /** `tenant` de `/marketplace/events`. */
+    private fun leerCliente(t: JSONObject): ClienteEvento? {
+        val host = t.texto("host").lowercase().takeIf { it.isNotBlank() } ?: return null
+        val b = t.optJSONObject("brand")
+        return ClienteEvento(
+            host = host, slug = t.texto("slug"), nombre = t.texto("name"), logoUrl = absoluta(t.texto("logoUrl"), host),
+            marca = b?.texto("primary")?.takeIf { it.isNotBlank() }?.let { p ->
+                Marca(p, b.texto("secondary").ifBlank { p }, b.texto("accent").takeIf { it.isNotBlank() })
+            },
+        )
+    }
+
+    /** Categorías con cuántos eventos hay de cada una, de la más llena a la más vacía. */
+    fun facetasDe(eventos: List<EventoResumen>): Facetas {
+        fun contar(claves: List<String>) = claves.groupingBy { it }.eachCount().toList().sortedByDescending { it.second }
+        return Facetas(contar(eventos.mapNotNull { it.ciudad }), contar(eventos.mapNotNull { it.categoria?.uppercase() }.filter { it in CATEGORIAS }))
+    }
+
+    /** [hostApp] es el host que contestó; en la cartelera general cada fila trae el de su cliente. */
+    fun leerEvento(o: JSONObject, hostApp: String): EventoResumen {
+        val cliente = o.optJSONObject("tenant")?.let { leerCliente(it) }
+        val host = cliente?.host ?: hostApp
         val venta = o.optJSONObject("sale") ?: JSONObject()
         val ofertas = o.optJSONArray("offers")
         val restantes = ofertas?.let { a -> (0 until a.length()).sumOf { a.optJSONObject(it)?.optInt("remainingQuantity", 0) ?: 0 } }
@@ -136,6 +163,7 @@ object Cartelera {
             organizacion = o.optJSONObject("organization")?.texto("name")?.takeIf { it.isNotBlank() },
             restantes = restantes,
             host = host,
+            cliente = cliente,
         )
     }
 

@@ -16,10 +16,10 @@ class AperturaTest {
         assertEquals(Instant.parse("2027-01-15T15:50:00Z"), a[1].cuando)
         assertEquals(apertura, a[2].cuando)
         assertEquals("Mañana abre la venta", a[0].titulo)
-        assertEquals("La Feria de Puebla 2027 sale a la venta mañana a las 10:00.", a[0].texto)
+        assertEquals("Feria de Puebla 2027 sale a la venta mañana a las 10:00.", a[0].texto)
         assertEquals("La venta abre en 10 minutos", a[1].titulo)
         assertEquals("¡Ya está a la venta!", a[2].titulo)
-        assertEquals("Compra tus boletos de la Feria de Puebla 2027.", a[2].texto)
+        assertEquals("Compra tus boletos para Feria de Puebla 2027.", a[2].texto)
     }
 
     @Test fun losAvisosPasadosNoSeProgramaron() {

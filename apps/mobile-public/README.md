@@ -21,7 +21,7 @@ operación (`apps/mobile-native`, taquilla y acceso): distinto público, distint
 
 ## Compilar
 
-- Android: `./gradlew testFeriaDebugUnitTest assembleFeriaDebug` (JDK 17+; flavors `feria` = la app de Play y `experiencebt` = casco neutro, ronda 9 §4.5). `-PDEMO=1` siembra una orden de muestra para capturas; `-e cliente cartelera|marca` abre los clientes de muestra.
+- Android: `./gradlew testExperiencebtDebugUnitTest assembleExperiencebtDebug` (JDK 17+; flavors `experiencebt` = la app de Play, con los eventos de todos los clientes, y `feria` = marca blanca de la Feria). `-PDEMO=1` siembra una orden de muestra para capturas; `-e cliente cartelera|marca` abre los clientes de muestra.
 - iOS: solo en macOS o en CI (`.github/workflows/mobile-public.yml`): `xcodegen generate` y `xcodebuild` sin firmar.
   En DEBUG, el argumento `-demo` siembra la orden de muestra.
 
