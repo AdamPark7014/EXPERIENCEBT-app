@@ -10,6 +10,28 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 24-12-2026 13:15–16:35 UTC (claude-code, PC de Adam): api, panel, taquilla y sitio en producción; Feria y prueba en la app
+
+- **Adam:** «Si publícala en ambos cuando acabes» (13:13 UTC) y, en la tarjeta de las 16:23 UTC, «Feria y evento de prueba» para
+  la cartelera de la app. El encargo de los pasos llegó por el asistente del proyecto.
+- **Desplegado** desde la copia limpia `C:\dev\temporal\ebt-prod-1224` = `45b98cd` (igual en código a `9685c8a`; no lleva
+  `0755183` ni `628722b`): api 16:16, panel 16:20, taquilla 16:27 y sitio corporativo 16:28 UTC, sanos. El worker no se tocó.
+  Sin migraciones pendientes (16 de 16).
+- **Respaldo** `/opt/experiencebt/backups/ebt-db-20261224-1315-predeploy.dump` (5.6 MB, 56 tablas con datos). **Regresar:**
+  `docker tag experiencebt-<s>:rollback-20261224 experiencebt-<s>:latest` y `bash scripts/remote-recreate.sh <servicio>`
+  (api; admin → manager; taquilla; corporate). Script de relevo con regreso automático: `/tmp/ebt-relevo-1224.sh`.
+- **Cartelera de la app:** `settings.marketplace.listed = true` solo en `feriapuebla` y `prueba-noche` (una transacción, 2
+  filas, las demás claves iguales). Settings de antes en `C:\dev\datos\respaldos-ebt\*-settings-20261224-antes-marketplace.json`.
+  `GET /api/v1/marketplace/events` devuelve `feria-puebla-2027` (venta anunciada, abre 15-01-2027) y `prueba-de-pago-1-peso`
+  (a la venta), cada uno con su marca; sus 3 imágenes dan 200.
+- **Comprobado en vivo:** health 200, contraseña falsa 401, panel `/login` y `/dashboard`, taquilla, sitio `/`, `/ayuda`,
+  `/privacidad`, `/terminos`, Feria `/`, `/boletos`, `/cuenta` en 200. Sin pagos. No se probó: Google, compra, escáner.
+- **Precio:** la Feria sigue a $1 desde el 18-12 (0 órdenes). Regresar los precios reales desde
+  `C:\dev\datos\respaldos-experiencebt\precios-antes-de-1peso-20261218.csv` antes del 15-01-2027. No se cambió.
+- **Tienda:** se arma en la PC desde `45c0fb8` (`C:\dev\temporal\ebt-tienda-45c0fb8`), **sin subir**: al servidor le quedan
+  3.6 GB y la tienda lo dejaría bajo 3 GB. Espera la decisión de Adam sobre qué imagen borrar.
+- **Docker Desktop** se colgó en la PC a media compilación; se relanzó con `docker-destrabar.ps1` sin borrar nada.
+
 ## 24-12-2026 16:18–16:23 UTC (claude-code, PC de Adam): el escáner sin señal ya no rechaza un QR leído a tiempo, en main sin desplegar
 
 - **Pedido:** nota del asistente del proyecto (no de Adam): preparar en main, sin desplegar, el arreglo del escáner sin señal.

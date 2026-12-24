@@ -6,6 +6,11 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 24-12-2026 13:15–16:35 UTC (claude-code, PC de Adam): api, panel, taquilla y sitio en producción (45b98cd)
+
+- Respaldo `ebt-db-20261224-1315-predeploy.dump`, regreso `:rollback-20261224`. App: Feria y prueba-noche encendidas en
+  `marketplace`. Tienda `45c0fb8` armada en la PC, sin subir por espacio (3.6 GB). Detalle en la bitácora.
+
 ## 24-12-2026 16:18–16:23 UTC (claude-code, PC de Adam): el escáner sin señal ya no rechaza un QR leído a tiempo, en main sin desplegar
 
 - 628722b4: escáner sin señal arreglado en API y panel, sin desplegar (API primero, luego panel). Faltan Android e iOS, que mandan la firma
