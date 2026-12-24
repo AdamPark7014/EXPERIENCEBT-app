@@ -21,6 +21,8 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
   un cliente; solo `SUPER_ADMIN` opera la plataforma. Un solo nombre por puesto: `packages/shared/src/roles.ts`.
 - **App del equipo:** un comprador o un artista ya no ve eventos; se le dice cuál es su app.
 - **Sitio corporativo:** `/ayuda`, `/privacidad` y `/terminos`. Son borradores: Adam debe revisarlos.
+- **Taquilla y web:** la taquilla dice por qué una cuenta no puede vender y ya no la deja a medias; `/cuenta` sin factura de prueba y con
+  enlace al panel para el equipo (`isWorkRole` en `roles.ts`).
 - **GitHub:** Android en `mobile-public.yml`, iPhone en `mobile-public-ios.yml`; las capturas quedan en el borrador de release «capturas-app».
 - **Falta:** «súbelo» de Adam. Orden: API y corporativo, prender «Mostrar en la app» por cliente, versiones nuevas a las tiendas.
 
