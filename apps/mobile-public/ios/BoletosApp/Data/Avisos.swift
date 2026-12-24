@@ -22,11 +22,11 @@ enum Avisos {
         let hora = horaSede(apertura)
         let todos = [
             Programado(id: ids[0], fecha: apertura.addingTimeInterval(-24 * 3600), titulo: "Mañana abre la venta",
-                       cuerpo: "La \(evento) sale a la venta mañana a las \(hora)."),
+                       cuerpo: "\(evento) sale a la venta mañana a las \(hora)."),
             Programado(id: ids[1], fecha: apertura.addingTimeInterval(-10 * 60), titulo: "La venta abre en 10 minutos",
                        cuerpo: "Ten listo tu método de pago."),
             Programado(id: ids[2], fecha: apertura, titulo: "¡Ya está a la venta!",
-                       cuerpo: "Compra tus boletos de la \(evento)."),
+                       cuerpo: "Compra tus boletos de \(evento)."),
         ]
         return todos.filter { $0.fecha > ahora }
     }
@@ -96,22 +96,33 @@ final class DelegadoAvisos: NSObject, UNUserNotificationCenterDelegate {
     static let compartido = DelegadoAvisos()
 
     /// La app lo conecta al arrancar; si el toque llega antes (arranque en frío), queda pendiente.
-    var alAbrir: (() -> Void)? {
-        didSet { if pendiente, let alAbrir { pendiente = false; alAbrir() } }
+    /// Lleva el evento del aviso si se sabe cuál es (host y slug).
+    var alAbrir: (((host: String, slug: String)?) -> Void)? {
+        didSet { if pendiente, let alAbrir { pendiente = false; alAbrir(pendienteEvento) } }
     }
     private var pendiente = false
+    private var pendienteEvento: (host: String, slug: String)?
     /// Aviso push «Hoy es tu evento» (`tipo: boleto`): abre Mis boletos.
     var alAbrirBoletos: (() -> Void)?
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
-        let tipo = response.notification.request.content.userInfo["tipo"] as? String
+        let datos = response.notification.request.content.userInfo
+        let tipo = datos["tipo"] as? String
+        var evento: (host: String, slug: String)?
+        if let host = datos["host"] as? String, let slug = datos["slug"] as? String, Build.permitido(host) { evento = (host, slug) }
+        let deEvento = evento
         let abreComprar = response.notification.request.identifier.hasPrefix(Avisos.prefijo) || tipo == "venta"
         DispatchQueue.main.async {
             if tipo == "boleto" {
                 self.alAbrirBoletos?()
             } else if abreComprar {
-                if let abrir = self.alAbrir { abrir() } else { self.pendiente = true }
+                if let abrir = self.alAbrir {
+                    abrir(deEvento)
+                } else {
+                    self.pendiente = true
+                    self.pendienteEvento = deEvento
+                }
             }
             completionHandler()
         }

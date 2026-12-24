@@ -24,6 +24,8 @@ struct HojaRecuperar: View {
 
     /// Tiendas posibles: la del cliente de la app primero y luego las de las órdenes guardadas.
     private var tiendas: [String] {
+        // La app ExperienceBT pide las de todos los clientes en un solo correo.
+        if modelo.plataforma { return [] }
         var vistas: [String] = [modelo.cliente.host.lowercased()]
         for o in modelo.ordenes where !vistas.contains(o.host.lowercased()) { vistas.append(o.host.lowercased()) }
         return vistas
@@ -215,7 +217,7 @@ struct HojaRecuperar: View {
         envio = .enviando
         Task {
             do {
-                try await modelo.apiDe(tienda ?? modelo.cliente.host).recuperar(correo: correo)
+                try await modelo.apiDe(tienda ?? modelo.hostCasa).recuperar(correo: correo, general: modelo.plataforma)
                 envio = .enviado
                 UIAccessibility.post(notification: .announcement, argument: "Si hay compras con ese correo, te enviamos los enlaces.")
             } catch let e as ApiError where e.status == 429 {

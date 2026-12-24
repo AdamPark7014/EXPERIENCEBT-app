@@ -115,7 +115,14 @@ struct DiaEvento {
 
 extension Modelo {
     /// En modo cartelera, el próximo evento con boleto; si no hay, o en una app de un solo evento, el principal.
+    /// En la app ExperienceBT, siempre el evento abierto: se entra a «Tu día» desde él.
     var dia: DiaEvento {
+        if plataforma {
+            let e = carga.evento
+            let suyo = e == nil || esElPrincipal(e?.slug, host: hostCompra)
+            return DiaEvento(pr: presentar(e, esPrincipal: suyo), inicia: e?.startsAt, termina: e?.endsAt, puertas: e?.doorsAt,
+                             cancelado: e?.cancelado ?? false, punto: Self.punto(e), info: suyo ? cliente.pagina?.info : nil)
+        }
         let principal = cliente.slugPrincipal
         let propia = modoInicio == .cartelera ? proximaPagada : nil
         if let o = propia {
@@ -143,11 +150,12 @@ extension Modelo {
             .min { ($0.iniciaEvento ?? .distantFuture) < ($1.iniciaEvento ?? .distantFuture) }
     }
 
-    /// Un evento de este cliente que ya está cargado: el de la compra o uno de la cartelera.
-    func eventoConocido(_ slug: String?) -> Evento? {
+    /// Un evento que ya está cargado: el de la compra o uno de la cartelera. Sin `host`, del cliente de la app.
+    func eventoConocido(_ slug: String?, host: String? = nil) -> Evento? {
         guard let slug else { return nil }
-        if let e = carga.evento, e.slug == slug, hostCompra == cliente.host { return e }
-        return cartelera.eventos.first { $0.slug == slug }
+        let h = (host ?? cliente.host).lowercased()
+        if let e = carga.evento, e.slug == slug, hostCompra.lowercased() == h { return e }
+        return cartelera.eventos.first { $0.slug == slug && hostDe($0).lowercased() == h }
     }
 
     private static func punto(_ e: Evento?) -> CLLocationCoordinate2D? {

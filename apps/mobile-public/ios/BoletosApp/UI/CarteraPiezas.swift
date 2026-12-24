@@ -178,7 +178,7 @@ struct CarteraFoto: View {
         if let ref = modelo.imagenPase(orden) {
             ImagenCliente(ref: ref, ambiente: conTexto)
         } else {
-            (orden.marca.map { Color(hexTexto: $0.profundo) } ?? modelo.profundo)
+            (orden.marca.map { Color(hexTexto: $0.profundo) } ?? modelo.profundo(de: modelo.clienteDe(orden.host)))
         }
     }
 }

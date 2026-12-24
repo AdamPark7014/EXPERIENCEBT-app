@@ -130,6 +130,11 @@ struct ConfigCliente: Equatable {
     /// `nil` = solo la copia empaquetada (nunca habló con la API).
     var obtenidaEn: Date?
 
+    static let nombrePlataforma = "ExperienceBT"
+
+    /// Lo que se sabe de un cliente por la fila de su evento en la cartelera general, mientras baja su ficha.
+    static func deEvento(_ t: Evento.Cliente) -> ConfigCliente { ConfigCliente(host: t.host.lowercased(), tenant: t.comoTenant) }
+
     /// Versión del esquema del archivo local (cambia si cambia `ArchivoCliente`).
     static let version = 1
 
@@ -213,8 +218,12 @@ enum Build {
         return t.isEmpty || t.hasPrefix("$(") ? nil : t
     }
 
-    /// `cliente` (host fijo) o `marketplace` (cuando exista `GET /marketplace/*`, Ola 3).
+    /// `cliente` (host fijo, marca blanca) o `marketplace` (la app ExperienceBT, con los eventos de todos).
     static var modo: String { valor("EBTModo") ?? "cliente" }
+    static var marketplace: Bool { modo == "marketplace" }
+
+    /// Host de un enlace propio (`experiencebt://…`) que no lo trae: son de cuando la app solo era de la Feria.
+    static var hostEnlaces: String { marketplace ? Catalogo.hostFeria : hostFijo }
 
     /// Host del cliente de esta app. Sin xcconfig, la Feria (la app que ya existía).
     static var hostFijo: String { valor("EBTHostFijo") ?? Catalogo.hostFeria }

@@ -53,7 +53,9 @@ extension Modelo {
     // MARK: Marca
 
     /// Tokens de la marca para la paleta (`nil` = canon tal cual: la Feria con su rosa mexicano).
-    func tokens(oscuro: Bool) -> MarcaCliente.Tokens? {
+    func tokens(oscuro: Bool) -> MarcaCliente.Tokens? { tokens(de: cliente, oscuro: oscuro) }
+
+    private func tokens(de cliente: ConfigCliente, oscuro: Bool) -> MarcaCliente.Tokens? {
         let build = cliente.build
         if build?.acento == "canon" { return nil }
         if let f = build?.marcaFija { return MarcaCliente.fijo(oscuro ? f.oscuro : f.claro, oscuro: oscuro) }
@@ -63,20 +65,35 @@ extension Modelo {
         return MarcaCliente.neutro(oscuro: oscuro)
     }
 
-    func paleta(oscuro: Bool) -> Paleta { (oscuro ? Paleta.oscura : Paleta.clara).conMarca(tokens(oscuro: oscuro)) }
+    /// La paleta del casco: la de ExperienceBT o la del cliente de la app.
+    func paleta(oscuro: Bool) -> Paleta {
+        let base = oscuro ? Paleta.oscura : Paleta.clara
+        return plataforma ? base.dePlataforma() : base.conMarca(tokens(oscuro: oscuro))
+    }
 
-    /// La paleta de «negro de sala» del boleto, con el acento del cliente.
-    var paletaOscura: Paleta { paleta(oscuro: true) }
+    /// Dentro de un evento manda el color de su cliente. Si aún no tiene marca, el de ExperienceBT.
+    func paleta(de host: String?, oscuro: Bool) -> Paleta {
+        guard plataforma, let host else { return paleta(oscuro: oscuro) }
+        let c = clienteDe(host)
+        if esPlataforma(c) || (c.marca == nil && c.build?.acento == nil && c.build?.marcaFija == nil) { return paleta(oscuro: oscuro) }
+        return (oscuro ? Paleta.oscura : Paleta.clara).conMarca(tokens(de: c, oscuro: oscuro))
+    }
+
+    /// La paleta de «negro de sala» de un boleto, con el acento de su cliente.
+    func paletaBoleto(_ orden: OrdenGuardada?) -> Paleta { paleta(de: orden?.host, oscuro: true) }
 
     /// Colores que viajan con una orden para pintar su pase sin red (solo clientes con marca propia).
     func marcaGuardada(_ host: String) -> MarcaGuardada? {
-        guard host.caseInsensitiveCompare(cliente.host) == .orderedSame, cliente.build?.acento != "canon",
-              let m = cliente.marca else { return nil }
+        guard plataforma || host.caseInsensitiveCompare(cliente.host) == .orderedSame else { return nil }
+        let c = clienteDe(host)
+        guard c.build?.acento != "canon", let m = c.marca else { return nil }
         return MarcaGuardada(primario: m.primario, secundario: m.secundario, acento: m.acento)
     }
 
     /// Superficie fuerte del cliente (héroe sin foto, cabecera del pase sin imagen).
-    var profundo: Color {
+    var profundo: Color { profundo(de: cliente) }
+
+    func profundo(de cliente: ConfigCliente) -> Color {
         if let m = cliente.marca, cliente.build?.acento != "canon" {
             return Color(hexTexto: MarcaCliente.tokens(primario: m.primario, secundario: m.secundario, acento: m.acento, oscuro: false).profundo)
         }
@@ -87,14 +104,14 @@ extension Modelo {
 
     /// El evento principal del cliente (Inicio en modo evento, Info, cartera).
     var presentacion: Presentacion {
-        let principal = carga.evento.flatMap { $0.slug == cliente.slugPrincipal && hostCompra == cliente.host ? $0 : nil }
+        let principal = carga.evento.flatMap { esElPrincipal($0.slug, host: hostCompra) ? $0 : nil }
         return presentar(principal, esPrincipal: true)
     }
 
     /// El evento que está en compra (puede ser otro que el principal, desde la cartelera).
     var presentacionCompra: Presentacion {
         guard let e = carga.evento else { return presentacion }
-        let esPrincipal = e.slug == cliente.slugPrincipal && hostCompra == cliente.host
+        let esPrincipal = esElPrincipal(e.slug, host: hostCompra)
         return presentar(e, esPrincipal: esPrincipal)
     }
 
@@ -167,7 +184,7 @@ extension Modelo {
 
     /// Cartel para guardar con la orden: el editorial de la build (catálogo de la app) o la imagen del evento.
     func imagenEvento(_ evento: Evento, host: String) -> String? {
-        if host.caseInsensitiveCompare(cliente.host) == .orderedSame, let ed = cliente.editorial, ed.slug == evento.slug {
+        if let ed = clienteDe(host).editorial, ed.slug == evento.slug {
             return ed.portada
         }
         return evento.imagenRef(host: host)
@@ -176,15 +193,16 @@ extension Modelo {
     /// Cartel del pase de una orden (las órdenes de antes de la ronda 9 no lo guardaban: el del editorial de su host).
     func imagenPase(_ orden: OrdenGuardada) -> String? {
         if let i = orden.imagen { return i }
-        if orden.host.caseInsensitiveCompare(cliente.host) == .orderedSame, orden.marca == nil {
-            return cliente.editorial?.portada ?? cliente.portadaUrl
+        let suyo = clienteDe(orden.host)
+        if orden.marca == nil, orden.eventoSlug == nil || orden.eventoSlug == suyo.slugPrincipal, let i = suyo.editorial?.portada ?? suyo.portadaUrl {
+            return i
         }
-        return nil
+        return eventoConocido(orden.eventoSlug, host: orden.host)?.imagenRef(host: orden.host)
     }
 
     /// «22 abr – 9 may, 2027»: el editorial de la Feria o las fechas reales de la orden.
     func fechas(de orden: OrdenGuardada) -> String? {
-        if orden.host.caseInsensitiveCompare(cliente.host) == .orderedSame, let ed = cliente.editorial,
+        if let ed = clienteDe(orden.host).editorial,
            orden.eventoSlug == nil || orden.eventoSlug == ed.slug {
             return ed.fechas
         }
@@ -195,7 +213,7 @@ extension Modelo {
 
     /// Marca y ficha del host (cache → API). `forzar`: aunque la copia esté vigente (jalar para actualizar).
     func refrescarCliente(forzar: Bool) async {
-        if demoCliente || refrescandoCliente { return }
+        if demoCliente || refrescandoCliente || plataforma { return }
         guard forzar || RepositorioCliente.vencida(cliente) else { return }
         refrescandoCliente = true
         defer { refrescandoCliente = false }
@@ -219,7 +237,7 @@ extension Modelo {
         var q = ["limit=\(Self.pagina)"]
         if let cursor { q.append("cursor=\(Api.consulta(cursor))") }
         if categoria != "ALL" { q.append("category=\(Api.consulta(categoria))") }
-        return "/discovery/events?" + q.joined(separator: "&")
+        return (plataforma ? "/marketplace/events?" : "/discovery/events?") + q.joined(separator: "&")
     }
 
     /// Filas sueltas: una fila rota no se lleva la cartelera.
@@ -231,19 +249,19 @@ extension Modelo {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("clientes", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("\(cliente.host.lowercased()).eventos.json")
+        return dir.appendingPathComponent("\(hostCasa.lowercased()).eventos.json")
     }
 
     /// Primera página de la cartelera. Decide «evento único o cartelera»: la bandera `app.inicio` (o la build) manda;
     /// sin bandera, 1 evento → Inicio del evento; 2 o más → cartelera.
     func cargarCartelera() async {
         if demoCliente { return }
-        let forzado = cliente.inicioForzado.flatMap(ModoInicio.init(rawValue:))
+        let forzado: ModoInicio? = plataforma ? .cartelera : cliente.inicioForzado.flatMap(ModoInicio.init(rawValue:))
         if forzado == .evento {
             cambiarModo(.evento)
             return
         }
-        let api = self.apiDe(cliente.host)
+        let api = self.apiDe(hostCasa)
         do {
             let datos = try await api.crudo(rutaEventos())
             let lista = try Self.decodificarEventos(datos)
@@ -253,6 +271,11 @@ extension Modelo {
             }
             cartelera = .lista(lista, sinRed: false, actualizada: .now)
             hayMasEventos = lista.count >= Self.pagina
+            if plataforma {
+                categorias = Self.facetas(lista)
+                semana = (try? await api.eventos(limite: 12, cuando: "WEEK", general: true)) ?? []
+                return
+            }
             if modoInicio == .cartelera, categoria == "ALL" {
                 async let f = api.facetas()
                 async let w = api.eventos(limite: 12, cuando: "WEEK")
@@ -263,8 +286,9 @@ extension Modelo {
             if categoria == "ALL", let datos = try? Data(contentsOf: archivoCartelera), let copia = try? Self.decodificarEventos(datos) {
                 let fecha = (try? archivoCartelera.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
                 cartelera = .lista(copia, sinRed: true, actualizada: fecha)
+                if plataforma { categorias = Self.facetas(copia) }
             } else if cartelera.eventos.isEmpty {
-                cartelera = .error("No pudimos cargar los eventos de \(cliente.nombre). Revisa tu conexión.", sinRed: Self.esSinRed(error))
+                cartelera = .error((plataforma ? "No pudimos cargar los eventos." : "No pudimos cargar los eventos de \(cliente.nombre).") + " Revisa tu conexión.", sinRed: Self.esSinRed(error))
             }
         }
     }
@@ -274,23 +298,24 @@ extension Modelo {
         guard hayMasEventos, !cargandoMas, !demoCliente, let ultimo = cartelera.eventos.last else { return }
         cargandoMas = true
         defer { cargandoMas = false }
-        guard let datos = try? await apiDe(cliente.host).crudo(rutaEventos(cursor: ultimo.id)),
+        guard let datos = try? await apiDe(hostCasa).crudo(rutaEventos(cursor: ultimo.id)),
               let mas = try? Self.decodificarEventos(datos) else { return }
         let vistos = Set(cartelera.eventos.map(\.id))
         cartelera = .lista(cartelera.eventos + mas.filter { !vistos.contains($0.id) }, sinRed: false, actualizada: .now)
         hayMasEventos = mas.count >= Self.pagina
+        if plataforma { categorias = Self.facetas(cartelera.eventos) }
     }
 
     /// Busca por título, lugar, ciudad o género en toda la cartelera del cliente, no solo en lo ya cargado.
     func buscarEventos(_ texto: String) async throws -> [Evento] {
         #if DEBUG
         if demoCliente {
-            return ClienteDemo.eventos(host: cliente.host).filter {
+            return (plataforma ? cartelera.eventos : ClienteDemo.eventos(host: cliente.host)).filter {
                 ($0.title + " " + ($0.venue?.name ?? "")).localizedStandardContains(texto)
             }
         }
         #endif
-        return try await apiDe(cliente.host).eventos(limite: 40, busca: texto)
+        return try await apiDe(hostCasa).eventos(limite: 40, busca: texto, general: plataforma)
     }
 
     /// Chip de categoría: vuelve a pedir la cartelera con ese filtro (sin cambiar el modo del Inicio).
@@ -311,6 +336,8 @@ extension Modelo {
     /// Detalle de un evento por su host (o el de muestra en capturas).
     func detalleEvento(host: String, slug: String) async throws -> Evento {
         #if DEBUG
+        if demoCliente, plataforma, let e = carga.evento, e.slug == slug, hostCompra == host { return e }
+        if demoCliente, plataforma { return PlataformaDemo.evento(host: host, slug: slug) }
         if demoCliente, let e = ClienteDemo.eventos(host: host).first(where: { $0.slug == slug }) { return e }
         #endif
         if let e = carga.evento, e.slug == slug, hostCompra == host { return e }
@@ -320,6 +347,11 @@ extension Modelo {
     /// Abre un enlace de evento (`/events/{slug}`): el principal en modo evento va al Inicio; otro, a su detalle.
     func abrirEvento(host: String, slug: String) {
         boletoAbierto = nil
+        if plataforma {
+            // Encima de la pestaña donde se estaba: «Atrás» regresa ahí.
+            rutas = [.evento(host: host.lowercased(), slug: slug)]
+            return
+        }
         pestana = .inicio
         if modoInicio == .evento, host.caseInsensitiveCompare(cliente.host) == .orderedSame, slug == cliente.slugPrincipal {
             rutas = []

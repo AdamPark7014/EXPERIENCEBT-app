@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# Capturas de la app de iPhone en el simulador, con datos de muestra (`-demo`). Uso: capturas-ci.sh <ruta de ExperienceBT.app>
+#   (sin prefijo)  la app ExperienceBT: su inicio, buscar, boletos y cuenta por puesto
+#   cliente-…      la app de un solo cliente (marca blanca) desde la misma build: `-cliente feria|demo`
+#   se-…           iPhone SE; letra13-/letra20-  letra grande
+set -euo pipefail
+APP=$1
+ID_APP=mx.experiencebt.boletos
+RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']];print(r[-1]['identifier'])")
+mkdir -p capturas
+PUESTOS="customer artist scanner taquilla venue_manager promoter admin super_admin"
+
+encender() {
+  UDID=$(xcrun simctl create "cap-$1" "com.apple.CoreSimulator.SimDeviceType.$1" "$RT")
+  xcrun simctl boot "$UDID"
+  xcrun simctl bootstatus "$UDID" -b
+  xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+  xcrun simctl install "$UDID" "$APP"
+}
+
+tomar() {
+  local nombre=$1; shift
+  xcrun simctl terminate "$UDID" "$ID_APP" 2>/dev/null || true
+  xcrun simctl launch "$UDID" "$ID_APP" -demo "$@" > /dev/null
+  sleep "${ESPERA:-6}"
+  xcrun simctl io "$UDID" screenshot "capturas/$pre$nombre.png" 2> /dev/null
+}
+
+principales() {
+  tomar inicio
+  tomar inicio-equipo -pantalla inicio-equipo
+  tomar buscar -pestana buscar
+  tomar buscar-texto -pestana buscar -busca rock
+  tomar cartera -pestana cartera
+  tomar cartera-vacia -pestana cartera -vacio YES
+  tomar cuenta -pestana cuenta
+  tomar cuenta-comprador -pantalla cuenta-customer
+  tomar cuenta-organizador -pantalla cuenta-promoter
+  tomar evento -pantalla evento
+}
+
+# --- iPhone 16 Pro ---
+pre=""
+encender iPhone-16-Pro
+principales
+for P in $PUESTOS; do tomar "puesto-$P" -pantalla "cuenta-$P"; done
+for P in entrar recuperar detalle-compra evento-feria tu-dia aviso-activo comprar; do tomar "$P" -pantalla "$P"; done
+tomar boleto -boleto YES
+tomar inicio-oscuro -apariencia oscuro
+tomar buscar-oscuro -pestana buscar -apariencia oscuro
+tomar cartera-oscuro -pestana cartera -apariencia oscuro
+tomar cuenta-oscuro -pestana cuenta -apariencia oscuro
+tomar evento-oscuro -pantalla evento -apariencia oscuro
+for P in customer taquilla promoter super_admin; do tomar "puesto-$P-oscuro" -pantalla "cuenta-$P" -apariencia oscuro; done
+
+pre="cliente-"
+tomar feria-inicio -cliente feria
+tomar feria-comprar -cliente feria -pestana comprar
+tomar feria-info -cliente feria -pestana info
+tomar feria-boleto -cliente feria -boleto YES
+tomar feria-fila -cliente feria -pantalla fila-espera
+tomar inicio -cliente demo
+tomar info -cliente demo -pestana info
+tomar cuenta-sesion -cliente demo -pantalla cuenta-sesion
+tomar cartelera -cliente demo -inicio cartelera
+tomar evento -cliente demo -inicio cartelera -evento noche-de-jazz-2027
+tomar comprar-evento -cliente demo -inicio cartelera -evento noche-de-jazz-2027 -pantalla comprar-evento
+# El simulador dibuja el recinto 3D sin tarjeta de video: necesita más tiempo que las pantallas nativas.
+ESPERA=40
+for P in comprar-mapa comprar-zona comprar-lugares comprar-pagar; do
+  tomar "$P" -cliente demo -inicio cartelera -evento gala-de-primavera -pantalla "$P"
+done
+ESPERA=6
+xcrun simctl spawn "$UDID" log show --last 6m --style compact --predicate 'eventMessage CONTAINS "recinto3d"' > capturas/recinto3d.txt || true
+
+for T in extra-extra-large:letra13 accessibility-extra-large:letra20; do
+  xcrun simctl ui "$UDID" content_size "${T%%:*}"
+  pre="${T##*:}-"
+  principales
+done
+xcrun simctl shutdown "$UDID"
+
+# --- iPhone SE: nada debe amontonarse en el chico ---
+pre="se-"
+encender iPhone-SE-3rd-generation
+principales
+for P in entrar comprar boleto; do
+  if [ "$P" = boleto ]; then tomar boleto -boleto YES; else tomar "$P" -pantalla "$P"; fi
+done
+xcrun simctl shutdown "$UDID"

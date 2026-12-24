@@ -11,7 +11,14 @@ struct HojaCuenta: View {
     var body: some View {
         @Bindable var m = modelo
         Group {
-            if let s = modelo.cuenta { ConSesion(sesion: s) } else { SinSesion() }
+            // La app ExperienceBT tiene la cuenta en su pestaña: esta hoja solo es para entrar.
+            if let s = modelo.cuenta, !modelo.plataforma { ConSesion(sesion: s) } else { SinSesion() }
+        }
+        .onChange(of: modelo.cuenta != nil) { _, entro in
+            if entro, modelo.plataforma {
+                modelo.cuentaAbierta = false
+                modelo.pestana = .cuenta
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { p.fondo.ignoresSafeArea() }
@@ -391,7 +398,7 @@ private struct ConSesion: View {
             HojaCodigo().presentationDetents([.medium, .large]).presentationDragIndicator(.visible).environment(\.paleta, p)
         }
         .sheet(isPresented: $verPrivacidad) {
-            SafariVista(url: modelo.cliente.web.appendingPathComponent("privacidad")).ignoresSafeArea()
+            SafariVista(url: modelo.webCasa.appendingPathComponent("privacidad")).ignoresSafeArea()
         }
         .alert("Activa las notificaciones", isPresented: $sinPermiso) {
             Button("Abrir Ajustes") {

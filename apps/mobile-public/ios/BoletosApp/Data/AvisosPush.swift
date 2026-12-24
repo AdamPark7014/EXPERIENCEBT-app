@@ -57,6 +57,10 @@ extension Modelo {
     /// Registra guardados y compras del cliente de esta build para los avisos push.
     func registrarPush() async {
         guard !demoCliente, let token = AvisosPush.token else { return }
+        if plataforma {
+            await registrarPushApp(token)
+            return
+        }
         let host = cliente.host.lowercased()
         let slugs = favoritos.compactMap { clave -> String? in
             let partes = clave.split(separator: "|", maxSplits: 1).map(String.init)
@@ -77,6 +81,32 @@ extension Modelo {
             AvisosPush.marcarRegistrado(firma)
         } catch {
             // Sin red o API sin `/devices`: se intenta en la siguiente apertura.
+        }
+    }
+
+    /// La app ExperienceBT registra lo guardado y lo comprado de todos los clientes.
+    private func registrarPushApp(_ token: String) async {
+        func valido(_ s: String, _ tope: Int) -> Bool {
+            s.count <= tope && s.range(of: #"^[a-z0-9-]+$"#, options: .regularExpression) != nil
+        }
+        let guardados = favoritos.sorted().compactMap { clave -> (String, String)? in
+            let partes = clave.split(separator: "|", maxSplits: 1).map(String.init)
+            guard partes.count == 2, Build.permitido(partes[0]), let cliente = partes[0].split(separator: ".").first.map(String.init),
+                  valido(cliente, 63), valido(partes[1], 120) else { return nil }
+            return (cliente, partes[1])
+        }.prefix(50)
+        let compras = (AvisosEvento.encendido ? ordenes : [])
+            .filter { (16...600).contains($0.token.count) }
+            .sorted { $0.guardadaEn > $1.guardadaEn }
+            .prefix(20)
+        let firma = (["app", token] + guardados.map { "\($0.0)/\($0.1)" } + compras.map(\.publicId)).joined(separator: ",")
+        guard !AvisosPush.yaRegistrado(firma) else { return }
+        do {
+            try await apiDe(hostCasa).registrarDispositivoApp(token: token, eventos: Array(guardados),
+                                                             ordenes: compras.map { ($0.publicId, $0.token) })
+            AvisosPush.marcarRegistrado(firma)
+        } catch {
+            // Sin red o API sin `/devices/app`: se intenta en la siguiente apertura.
         }
     }
 }

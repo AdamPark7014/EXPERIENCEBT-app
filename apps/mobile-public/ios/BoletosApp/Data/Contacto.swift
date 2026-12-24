@@ -16,11 +16,6 @@ enum Contacto {
 
     static var hayDirecto: Bool { whatsapp != nil || correo != nil }
 
-    /// Centro de ayuda de la tienda del cliente (web `/ayuda` en su host), siempre disponible.
-    static func centroAyuda(host: String) -> URL {
-        URL(string: "https://\(host)/ayuda") ?? URL(string: "https://\(Catalogo.hostFeria)/ayuda")!
-    }
-
     /// `https://wa.me/<número>?text=Hola, tengo una duda con mi compra <folio>`.
     static func urlWhatsApp(folio: String?) -> URL? {
         guard let whatsapp, !whatsapp.isEmpty else { return nil }

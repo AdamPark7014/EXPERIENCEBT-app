@@ -36,6 +36,8 @@ targetTemplates:
     sources:
       - path: BoletosApp
       - path: Resources/Assets.xcassets
+      # Carteles de los eventos de ejemplo: solo para las capturas (Release no los lleva).
+      - path: Resources/Demo.xcassets
       - path: Resources/Fonts
         buildPhase: resources
       # Copia empaquetada de cada cliente (`{host}.json`, en la raíz del bundle): primer arranque y sin red se ven
@@ -66,8 +68,8 @@ targetTemplates:
       configs:
         Release:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: ""
-          # Recinto de muestra: solo para las capturas.
-          EXCLUDED_SOURCE_FILE_NAMES: muestra.json
+          # Recinto y carteles de muestra: solo para las capturas.
+          EXCLUDED_SOURCE_FILE_NAMES: muestra.json Demo.xcassets
           DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
           VALIDATE_PRODUCT: true
 
@@ -85,13 +87,13 @@ targets:
       base:
         PRODUCT_NAME: ExperienceBT
     # Enlace del correo de compra (universal link). iOS lo confirma contra
-    # https://feriapuebla.experiencebt.com.mx/.well-known/apple-app-site-association (APP_APPLE_TEAM_ID en el servidor).
+    # https://{cliente}.experiencebt.com.mx/.well-known/apple-app-site-association (APP_APPLE_TEAM_ID en el servidor).
     # En CI se compila sin firmar, así que no pide el Team ID.
     entitlements:
       path: Resources/BoletosApp.entitlements
       properties:
         com.apple.developer.associated-domains:
-          - applinks:feriapuebla.experiencebt.com.mx
+          - applinks:*.experiencebt.com.mx
         # Avisos push (ola 3). El perfil de App Store trae la capacidad (scripts/mobile/asc_perfil_boletos.py).
         aps-environment: production
         # Iniciar sesión con Apple: capacidad activa en el App ID desde el 21-12-2026.

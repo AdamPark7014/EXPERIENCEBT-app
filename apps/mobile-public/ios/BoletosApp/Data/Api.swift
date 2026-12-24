@@ -104,6 +104,34 @@ struct Evento: Decodable, Identifiable {
         @Suave var logoUrl: String?
         @Suave var verified: Bool?
     }
+    /// `tenant` de `GET /marketplace/events`: de qué cliente es el evento, su host y su marca.
+    struct Cliente: Decodable {
+        struct Marca: Decodable {
+            @Suave var primary: String?
+            @Suave var secondary: String?
+            @Suave var accent: String?
+        }
+        let host: String
+        @Suave var slug: String?
+        @Suave var name: String?
+        @Suave var logoUrl: String?
+        @Suave var brand: Marca?
+
+        var comoTenant: TenantActual? {
+            var tema: [String: Any] = [:]
+            tema["primaryColor"] = brand?.primary
+            tema["secondaryColor"] = brand?.secondary
+            tema["accentColor"] = brand?.accent
+            tema["logoUrl"] = logoUrl
+            tema["displayName"] = name
+            tema["subdomain"] = slug
+            var o: [String: Any] = ["theme": tema]
+            o["name"] = name
+            o["slug"] = slug
+            guard let datos = try? JSONSerialization.data(withJSONObject: o) else { return nil }
+            return try? JsonApi.decodificador.decode(TenantActual.self, from: datos)
+        }
+    }
     struct Tienda: Decodable {
         @Suave var maxPerOrder: Int?
         @Suave var legalText: String?
@@ -134,6 +162,8 @@ struct Evento: Decodable, Identifiable {
     /// `map`: el evento vende por zonas de un mapa publicado (`GET /inventory/:eventId/map`); si no, `general`.
     @Suave var saleMode: String?
     @Suave var hasSeatMap: Bool?
+    /// Solo en la cartelera general.
+    @Suave var tenant: Cliente?
 
     var ofertas: [Oferta] { offers ?? [] }
     var puedeComprar: Bool { sale?.canPurchase ?? false }
@@ -401,13 +431,14 @@ struct Api {
 
     /// Cartelera del host. Sin `nextCursor`: si llegan `limite` filas, se pide otra página con `cursor = última.id`.
     func eventos(limite: Int = 40, cursor: String? = nil, cuando: String? = nil, categoria: String? = nil,
-                 busca: String? = nil) async throws -> [Evento] {
+                 busca: String? = nil, general: Bool = false) async throws -> [Evento] {
         var q = ["limit=\(limite)"]
         if let cursor { q.append("cursor=\(Self.consulta(cursor))") }
         if let cuando { q.append("when=\(Self.consulta(cuando))") }
         if let categoria, categoria != "ALL" { q.append("category=\(Self.consulta(categoria))") }
         if let busca, !busca.isEmpty { q.append("q=\(Self.consulta(busca))") }
-        return try await pedir("/discovery/events?" + q.joined(separator: "&"))
+        // `/marketplace/events`: los eventos de todos los clientes, cada uno con su `tenant`.
+        return try await pedir((general ? "/marketplace/events?" : "/discovery/events?") + q.joined(separator: "&"))
     }
 
     func facetas() async throws -> Facetas {
@@ -564,9 +595,10 @@ struct Api {
     }
 
     /// Reenvía al correo los enlaces de sus compras. Responde siempre `{ ok: true }` (no revela si el correo existe).
-    func recuperar(correo: String) async throws {
+    /// `general`: la app ExperienceBT pide las compras de todos los clientes en un solo correo.
+    func recuperar(correo: String, general: Bool = false) async throws {
         struct Ok: Decodable { let ok: Bool? }
-        let _: Ok = try await pedir("/orders/recover", metodo: "POST", cuerpo: [
+        let _: Ok = try await pedir(general ? "/orders/recover/app" : "/orders/recover", metodo: "POST", cuerpo: [
             "email": correo.trimmingCharacters(in: .whitespaces).lowercased(),
         ])
     }
@@ -583,6 +615,16 @@ struct Api {
             "token": token,
             "platform": "ios",
             "eventSlugs": slugs,
+            "orders": ordenes.map { ["publicId": $0.0, "token": $0.1] },
+        ], cabeceras: [:])
+    }
+
+    /// Lo mismo para la app ExperienceBT (`POST /devices/app`): cada evento guardado dice de qué cliente es.
+    func registrarDispositivoApp(token: String, eventos: [(String, String)], ordenes: [(String, String)]) async throws {
+        _ = try await enviar("/devices/app", metodo: "POST", cuerpo: [
+            "token": token,
+            "platform": "ios",
+            "events": eventos.map { ["tenant": $0.0, "slug": $0.1] },
             "orders": ordenes.map { ["publicId": $0.0, "token": $0.1] },
         ], cabeceras: [:])
     }
@@ -641,6 +683,11 @@ struct Api {
 
     func miCuenta(acceso: String) async throws -> [String: Any] {
         try objeto(try await enviar("/auth/me", metodo: "GET", cuerpo: nil, cabeceras: ["Authorization": "Bearer \(acceso)"]))
+    }
+
+    /// `GET /mobile/bootstrap`: puesto, cliente y eventos de una cuenta de trabajo.
+    func trabajo(acceso: String) async throws -> [String: Any] {
+        try objeto(try await enviar("/mobile/bootstrap", metodo: "GET", cuerpo: nil, cabeceras: ["Authorization": "Bearer \(acceso)"]))
     }
 
     func borrarCuenta(acceso: String, contrasena: String?) async throws {

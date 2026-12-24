@@ -34,6 +34,8 @@ enum Favoritos {
         contenido.title = "\(e.title) ya está a la venta"
         contenido.body = "Lo guardaste en tus eventos. Compra tus boletos antes de que se agoten."
         contenido.sound = .default
+        let partes = clave.split(separator: "|", maxSplits: 1).map(String.init)
+        if partes.count == 2 { contenido.userInfo = ["tipo": "venta", "host": partes[0], "slug": partes[1]] }
         let segundos = max(1, fecha.timeIntervalSinceNow)
         let disparo = UNTimeIntervalNotificationTrigger(timeInterval: segundos, repeats: false)
         try? await centro.add(UNNotificationRequest(identifier: prefijoAviso + clave, content: contenido, trigger: disparo))
@@ -61,7 +63,8 @@ extension Modelo {
             aviso = Favoritos.salidaVenta(e) == nil ? "Guardado" : "Guardado · Te avisamos cuando salga a la venta"
             Task { await Favoritos.programarAviso(e, clave: clave) }
         }
-        Favoritos.escribir(favoritos)
+        if escribirCartera { Favoritos.escribir(favoritos) }
+        if plataforma { revisarAvisoEvento() }
         if favoritos.isEmpty { soloGuardados = false }
     }
 }

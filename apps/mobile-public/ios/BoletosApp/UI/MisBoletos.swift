@@ -94,8 +94,7 @@ private struct CarteraLista: View {
     /// Mismo host y mismo evento. Las órdenes de antes de la ronda 9 (sin slug) del host de la app son de su evento
     /// principal (la Feria), así no se parten en dos grupos.
     private func clave(_ o: OrdenGuardada) -> String {
-        guard o.eventoSlug == nil, o.host.caseInsensitiveCompare(modelo.cliente.host) == .orderedSame,
-              let principal = modelo.cliente.slugPrincipal else { return o.claveEvento }
+        guard o.eventoSlug == nil, let principal = modelo.clienteDe(o.host).slugPrincipal else { return o.claveEvento }
         return "\(o.host.lowercased())|\(principal)"
     }
 
@@ -175,13 +174,16 @@ private struct DiaDeLaFeria: View {
                 FilaGrupo(icono: "doc.on.clipboard", titulo: "Agregar otro boleto", detalle: "Pega el enlace o recupéralo con tu correo", accesorio: .flecha)
             }
             .buttonStyle(PresionFila())
-            DivisorFila()
-            Button { modelo.cuentaAbierta = true } label: {
-                FilaGrupo(icono: "iphone.radiowaves.left.and.right",
-                          titulo: modelo.cuenta == nil ? "Tus boletos en cualquier teléfono" : "Tu cuenta",
-                          detalle: modelo.cuenta?.correo ?? "Entra o crea tu cuenta", accesorio: .flecha)
+            // La app ExperienceBT ya tiene su pestaña Cuenta: aquí solo hace falta para entrar.
+            if !modelo.plataforma || modelo.cuenta == nil {
+                DivisorFila()
+                Button { modelo.cuentaAbierta = true } label: {
+                    FilaGrupo(icono: "iphone.radiowaves.left.and.right",
+                              titulo: modelo.cuenta == nil ? "Tus boletos en cualquier teléfono" : "Tu cuenta",
+                              detalle: modelo.cuenta?.correo ?? "Entra o crea tu cuenta", accesorio: .flecha)
+                }
+                .buttonStyle(PresionFila())
             }
-            .buttonStyle(PresionFila())
             DivisorFila()
             FilaGrupo(icono: "sun.max", titulo: "En la puerta", detalle: "Abre tu boleto: el brillo sube solo para el lector")
             DivisorFila()

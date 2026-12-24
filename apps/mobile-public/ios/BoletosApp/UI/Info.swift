@@ -61,8 +61,11 @@ struct Info: View {
                 }
                 .tarjeta(radio: Medida.radioPase)
 
-                ajustes.padding(.top, Medida.s)
-                PieVersion()
+                // En la app ExperienceBT esto es «Tu día» de un evento: lo de la cuenta está en su pestaña.
+                if !modelo.plataforma {
+                    ajustes.padding(.top, Medida.s)
+                    PieVersion()
+                }
             }
             .padding(.horizontal, Medida.margen).padding(.bottom, Medida.xl)
         }
@@ -330,7 +333,7 @@ private struct PieVersion: View {
 
 /// Control segmentado propio: cada segmento mide ≥ 44 pt (el `Picker` segmentado del sistema se queda en ~32 pt).
 /// Neutro, sin rosa: el activo es tinta sobre superficie, encima de un riel `superficie2`.
-private struct SelectorApariencia: View {
+struct SelectorApariencia: View {
     @Environment(\.paleta) private var p
     @Environment(\.accessibilityReduceMotion) private var quieto
     @Binding var seleccion: Apariencia

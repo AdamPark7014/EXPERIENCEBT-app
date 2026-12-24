@@ -27,7 +27,8 @@ enum Compra: Equatable {
     case fallo(String)
 }
 
-enum Pestana: Hashable { case inicio, comprar, cartera, info }
+/// `buscar` y `cuenta` solo están en la app ExperienceBT; `comprar` e `info`, en las de un solo cliente.
+enum Pestana: Hashable { case inicio, buscar, comprar, cartera, info, cuenta }
 
 /// Inicio de un evento (la Feria) o cartelera de varios (ronda 9 §1.3).
 enum ModoInicio: String { case evento, cartelera }
@@ -37,6 +38,8 @@ enum Ruta: Hashable {
     case evento(host: String, slug: String)
     /// Comprar del evento que está en `carga` (modo cartelera: no hay pestaña Comprar).
     case comprar
+    /// «Tu día» del evento abierto (app ExperienceBT).
+    case dia
 }
 
 /// Selección de la compra: cantidad por oferta (`ofertaId → n`).
@@ -49,13 +52,24 @@ final class Modelo {
 
     // MARK: Cliente (ronda 9)
 
-    /// Marca, ficha IA y datos del cliente de esta build. Arranca con la cache o la copia empaquetada.
+    /// La app ExperienceBT, con los eventos de todos los clientes; `false` en una app de marca blanca.
+    let plataforma: Bool
+    /// Marca, ficha IA y datos del cliente de esta build (cache o copia empaquetada). En la app ExperienceBT, los del
+    /// cliente del último evento abierto: el casco no los usa, solo lo que va dentro del evento.
     var cliente: ConfigCliente
+    /// Clientes ya leídos, por host (app ExperienceBT).
+    @ObservationIgnored var clientes: [String: ConfigCliente] = [:]
+    /// Filtro de Buscar: una categoría, `Modelo.guardados` o nada.
+    var filtroBuscar: String?
+    /// Lo asignado a una cuenta de trabajo.
+    var trabajo: Trabajo?
     var modoInicio: ModoInicio = .evento
     var cartelera: EstadoCartelera = .cargando
     /// Host del evento que está en `carga` (la compra, el apartado, la orden y la fila van por ese host).
     var hostCompra: String
-    var rutas: [Ruta] = []
+    var rutas: [Ruta] = [] {
+        didSet { if plataforma { alinearCliente() } }
+    }
     /// Cartelera: «Esta semana», chips de categoría (solo las que tienen eventos) y paginación por `cursor`.
     var semana: [Evento] = []
     var categorias: [Facetas.Categoria] = []
@@ -74,7 +88,10 @@ final class Modelo {
     var carga: Carga = .cargando
     var compra: Compra = .quieta
     var ordenes: [OrdenGuardada] = []
-    var pestana: Pestana = .inicio
+    var pestana: Pestana = .inicio {
+        // Ir a una pestaña cierra el evento que estuviera abierto encima.
+        didSet { if plataforma, !rutas.isEmpty { rutas = [] } }
+    }
     var boletoAbierto: String?
     /// Recibo abierto desde la cartera (desde el boleto abierto, lo presenta el propio boleto).
     var detalleAbierto: String?
@@ -172,12 +189,23 @@ final class Modelo {
     var nombreEvento: String { presentacion.titulo }
 
     init() {
-        let host = Build.hostFijo
-        cliente = RepositorioCliente.local(host)
+        var general = Build.marketplace
+        var host = Build.hostFijo
+        #if DEBUG
+        // Capturas de la app de un cliente desde esta misma build: `-cliente feria` o `-cliente demo`.
+        if general, UserDefaults.standard.string(forKey: "cliente") != nil {
+            general = false
+            host = Catalogo.hostFeria
+        }
+        #endif
+        plataforma = general
+        cliente = general ? Self.configPlataforma : RepositorioCliente.local(host)
         hostCompra = host
         ordenes = cartera.leer()
-        avisoActivo = UserDefaults.standard.double(forKey: "avisoApertura") > 0
-        if let guardado = UserDefaults.standard.string(forKey: "inicio.\(host)"), let modo = ModoInicio(rawValue: guardado) {
+        avisoActivo = !general && UserDefaults.standard.double(forKey: "avisoApertura") > 0
+        if general {
+            modoInicio = .cartelera
+        } else if let guardado = UserDefaults.standard.string(forKey: "inicio.\(host)"), let modo = ModoInicio(rawValue: guardado) {
             modoInicio = modo
         }
         if let forzado = cliente.inicioForzado { modoInicio = ModoInicio(rawValue: forzado) ?? .evento }
@@ -188,6 +216,10 @@ final class Modelo {
         let d = UserDefaults.standard
         // Cliente de muestra (marca y eventos falsos, sin red): `-cliente demo [-marca amarilla|negra|roja]`,
         // `-inicio cartelera` (varios eventos) y `-evento <slug>` (detalle abierto).
+        if general, ProcessInfo.processInfo.arguments.contains("-demo") {
+            prepararPlataformaDemo(d)
+            return
+        }
         prepararClienteDemo(d)
         if ProcessInfo.processInfo.arguments.contains("-demo"), !d.bool(forKey: "vacio") {
             sembrarDemo()
@@ -228,7 +260,7 @@ final class Modelo {
     }
 
     /// Recibo de muestra (folio y montos de ejemplo, sin datos reales).
-    private static func detalleDemo(_ publicId: String, estado: String, total: Double) -> DetalleOrden {
+    static func detalleDemo(_ publicId: String, estado: String, total: Double) -> DetalleOrden {
         let creada = ISO8601DateFormatter().date(from: "2027-01-15T16:03:00Z")
         return DetalleOrden(
             publicId: publicId, status: estado, createdAt: creada, completedAt: creada,
@@ -323,7 +355,12 @@ final class Modelo {
 
     /// De vuelta a primer plano: pases frescos y, si la copia del cliente tiene más de 30 min, su marca y ficha.
     func alVolverAPrimerPlano() async {
-        if RepositorioCliente.vencida(cliente, primerPlano: true) { await refrescarCliente(forzar: false) }
+        if plataforma {
+            if carteleraVencida { await cargarCartelera() }
+            if !esPlataforma(cliente) { await bajarCliente(cliente.host, primerPlano: true) }
+        } else if RepositorioCliente.vencida(cliente, primerPlano: true) {
+            await refrescarCliente(forzar: false)
+        }
         await sincronizarTodo()
         if let u = ultimaSincroniaCuenta, Date.now.timeIntervalSince(u) < 600 { return }
         await sincronizarCuenta()
@@ -331,7 +368,7 @@ final class Modelo {
 
     /// El evento principal en `carga` (modo evento y la pestaña Comprar). No pisa una compra de otro evento.
     func cargarPrincipal() async {
-        if demoCliente { return }
+        if demoCliente || plataforma { return }
         let slug = cliente.slugPrincipal ?? cartelera.eventos.first?.slug
         // Una compra de otro evento (desde su detalle) no se pisa.
         if let actual = carga.evento, actual.slug != slug { return }
@@ -363,6 +400,7 @@ final class Modelo {
             fila = .fuera
         }
         carga = .listo(evento, mismo ? pagoActual : nil)
+        if plataforma { revisarAvisoEvento() }
         #if DEBUG
         if demoCliente {
             carga = .listo(evento, Self.pagoDemo)
@@ -658,7 +696,7 @@ final class Modelo {
             ordenes[i].enlaceVencido = nil
             persistir()
         } else {
-            let propio = enlace.host.caseInsensitiveCompare(cliente.host) == .orderedSame
+            let propio = !plataforma && enlace.host.caseInsensitiveCompare(cliente.host) == .orderedSame
             var o = OrdenGuardada(host: enlace.host, publicId: id, token: enlace.token,
                                   titulo: propio ? nombreEvento : "Tu boleto", estado: "PENDING", codigos: [], guardadaEn: .now)
             if propio {
@@ -700,6 +738,7 @@ final class Modelo {
     /// Programa los tres avisos del evento en compra. `false` si el comprador negó el permiso (la vista abre el
     /// calendario de respaldo).
     func activarAviso() async -> Bool {
+        if plataforma { return await activarAvisoEvento() }
         let apertura = aperturaVenta
         guard await Avisos.activar(apertura: apertura, evento: nombreEventoEnCompra) else { return false }
         UserDefaults.standard.set(apertura.timeIntervalSince1970, forKey: "avisoApertura")
@@ -708,6 +747,10 @@ final class Modelo {
     }
 
     func desactivarAviso() {
+        if plataforma {
+            if let e = carga.evento, esFavorito(host: hostCompra, slug: e.slug) { alternarFavorito(e, host: hostCompra) }
+            return
+        }
         Avisos.cancelar()
         UserDefaults.standard.removeObject(forKey: "avisoApertura")
         avisoActivo = false

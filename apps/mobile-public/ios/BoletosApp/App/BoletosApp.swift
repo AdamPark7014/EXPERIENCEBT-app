@@ -64,11 +64,15 @@ struct Raiz: View {
         @Bindable var m = modelo
         let p = modelo.paleta(oscuro: esquema == .dark)
         Group {
-            switch m.pestana {
-            case .inicio: InicioPila()
-            case .comprar: Comprar()
-            case .cartera: MisBoletos()
-            case .info: Info()
+            if modelo.plataforma {
+                PilaPlataforma()
+            } else {
+                switch m.pestana {
+                case .inicio, .buscar, .cuenta: InicioPila()
+                case .comprar: Comprar()
+                case .cartera: MisBoletos()
+                case .info: Info()
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -76,7 +80,11 @@ struct Raiz: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // En el detalle de un evento y en su compra manda la barra de «Comprar»: la de pestañas la tapaba.
             if !enDetalle {
-                BarraPestanas(pestana: $m.pestana, pestanas: pestanas, pendientes: pendientes)
+                if modelo.plataforma {
+                    BarraPlataforma(pestana: $m.pestana, pendientes: pendientes)
+                } else {
+                    BarraPestanas(pestana: $m.pestana, pestanas: pestanas, pendientes: pendientes)
+                }
             }
         }
         // «Folio copiado», «Te avisaremos…»: sobre la pantalla y la barra (bajo la paleta de la app).
@@ -88,15 +96,20 @@ struct Raiz: View {
             set: { modelo.boletoAbierto = $0?.id }
         )) { boleto in
             // El boleto siempre es «negro de sala» (con el acento del cliente), sea cual sea la apariencia de la app.
-            BoletoPantalla(publicId: boleto.id).environment(\.paleta, modelo.paletaOscura)
+            BoletoPantalla(publicId: boleto.id)
+                .environment(\.paleta, modelo.paletaBoleto(modelo.ordenes.first { $0.publicId == boleto.id }))
         }
         .onAppear {
             DelegadoAvisos.compartido.alAbrirBoletos = { [modelo] in
                 modelo.boletoAbierto = nil
                 modelo.pestana = .cartera
             }
-            DelegadoAvisos.compartido.alAbrir = { [modelo] in
+            DelegadoAvisos.compartido.alAbrir = { [modelo] evento in
                 modelo.boletoAbierto = nil
+                if modelo.plataforma {
+                    if let evento { modelo.abrirEvento(host: evento.host, slug: evento.slug) } else { modelo.pestana = .inicio }
+                    return
+                }
                 if modelo.modoInicio == .cartelera {
                     modelo.pestana = .inicio
                     if modelo.carga.evento != nil { modelo.rutas = [.comprar] }
@@ -107,6 +120,7 @@ struct Raiz: View {
         }
         .task {
             await modelo.recargar()
+            await modelo.bajarClientesDeOrdenes()
             await modelo.registrarPush()
             await modelo.programarAvisosEvento()
         }
@@ -138,7 +152,7 @@ struct Raiz: View {
     }
 
     /// Hay una pantalla apilada sobre Inicio (evento o compra): se vuelve con «Atrás».
-    private var enDetalle: Bool { modelo.pestana == .inicio && !modelo.rutas.isEmpty }
+    private var enDetalle: Bool { (modelo.plataforma || modelo.pestana == .inicio) && !modelo.rutas.isEmpty }
 
     private var pendientes: Int {
         modelo.ordenes.filter { $0.pagada && $0.nueva == true }.count + modelo.buzon.recibidas.filter(\.pendiente).count
@@ -170,6 +184,8 @@ struct InicioPila: View {
                     DetalleEvento(host: host, slug: slug)
                 case .comprar:
                     Comprar(apilado: true)
+                case .dia:
+                    Info()
                 }
             }
         }

@@ -10,6 +10,10 @@ struct Sesion: Codable, Equatable {
     var verificada = false
     /// `false`: entró con Google o Apple y no tiene contraseña. Las sesiones guardadas antes no lo traen.
     var conClave: Bool?
+    /// Rol de la API (`CUSTOMER`, `SCANNER`…): decide qué enseña Cuenta. Las sesiones de antes no lo traen; llega con `/auth/me`.
+    var rol: String?
+
+    var puesto: Puesto { Puesto(clave: rol) }
 
     /// Respuesta de `/auth/login|register|refresh` en modo nativo. `/auth/refresh` puede no traer el usuario: se
     /// queda el de la sesión anterior con el refresh nuevo.
@@ -21,7 +25,7 @@ struct Sesion: Codable, Equatable {
         let nombre = [u?["firstName"] as? String, apellido].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
         let verificada = (u?["emailVerified"] as? Bool) ?? anterior?.verificada ?? false
         return Sesion(correo: correo, nombre: nombre.isEmpty ? (anterior?.nombre ?? "") : nombre, refresh: refresh, verificada: verificada,
-                      conClave: anterior?.conClave)
+                      conClave: anterior?.conClave, rol: (u?["role"] as? String) ?? anterior?.rol)
     }
 }
 

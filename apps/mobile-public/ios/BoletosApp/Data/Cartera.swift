@@ -189,7 +189,7 @@ struct Cartera {
             guard comp.host == "orden" || segmentos.first == "orden" else { return nil }
             let resto = comp.host == "orden" ? segmentos : Array(segmentos.dropFirst())
             guard let id = resto.first else { return nil }
-            let host = comp.queryItems?.first(where: { $0.name == "host" })?.value ?? Build.hostFijo
+            let host = comp.queryItems?.first(where: { $0.name == "host" })?.value ?? Build.hostEnlaces
             guard Build.permitido(host) else { return nil }
             return (host.lowercased(), id, token)
         default:
@@ -209,7 +209,7 @@ struct Cartera {
             return (host.lowercased(), segmentos[i + 1])
         case let esquema? where Self.esquemasPropios.contains(esquema):
             guard comp.host == "evento", let slug = segmentos.first else { return nil }
-            let host = comp.queryItems?.first(where: { $0.name == "host" })?.value ?? Build.hostFijo
+            let host = comp.queryItems?.first(where: { $0.name == "host" })?.value ?? Build.hostEnlaces
             return Build.permitido(host) ? (host.lowercased(), slug) : nil
         default:
             return nil

@@ -2,7 +2,7 @@ import Foundation
 
 /// Pasar boletos a otra persona y recibir los que mandan a esta cuenta.
 extension Modelo {
-    private var apiTransferir: Api { apiDe(cliente.host) }
+    private var apiTransferir: Api { apiDe(hostCasa) }
 
     /// Los boletos que otras personas pasaron a esta cuenta, con su QR para abrir sin señal. Los que esta cuenta ya no
     /// tiene (los volvió a transferir o se reembolsaron) salen de la cartera; los de otra cuenta no se tocan.

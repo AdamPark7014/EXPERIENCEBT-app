@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - Botones (un primario por pantalla, tonal, texto)
 
-/// Primario: relleno rosa mexicano, texto blanco, 52 de alto. Uno por pantalla, con golpe háptico ligero.
+/// Primario: el color del cliente (o el degradado de ExperienceBT), texto blanco, 52 de alto. Uno por pantalla, con golpe háptico ligero.
 struct BotonPrimario: View {
     @Environment(\.paleta) private var p
     let texto: String
@@ -33,7 +33,7 @@ struct BotonPrimario: View {
             // Con letra grande el texto ya no cabe en 52: la cápsula crece y el texto no toca el borde.
             .padding(.vertical, Medida.s)
             .frame(maxWidth: completo ? .infinity : nil, minHeight: Medida.boton)
-            .background(Capsule().fill(habilitado ? p.acento : p.superficie2))
+            .background(Capsule().fill(habilitado ? p.rellenoPrimario : AnyShapeStyle(p.superficie2)))
             .contentShape(Capsule())
         }
         .buttonStyle(Presionable())
@@ -83,7 +83,7 @@ struct BotonCompacto: View {
             .font(Tipo.renglon()).foregroundStyle(p.sobreAcento)
             .padding(.horizontal, Medida.l)
             .frame(minWidth: 88, minHeight: 46)
-            .background(Capsule().fill(p.acento))
+            .background(Capsule().fill(p.rellenoPrimario))
             .contentShape(Capsule())
         }
         .buttonStyle(Presionable())
@@ -675,9 +675,27 @@ enum Formato {
 // MARK: - Barra de pestañas
 
 extension Pestana {
-    var titulo: String { switch self { case .inicio: "Inicio"; case .comprar: "Comprar"; case .cartera: "Mis boletos"; case .info: "Info" } }
-    var icono: String { switch self { case .inicio: "house"; case .comprar: "ticket"; case .cartera: "wallet.pass"; case .info: "info.circle" } }
-    var iconoActivo: String { icono + ".fill" }
+    var titulo: String {
+        switch self {
+        case .inicio: "Inicio"
+        case .buscar: "Buscar"
+        case .comprar: "Comprar"
+        case .cartera: "Mis boletos"
+        case .info: "Info"
+        case .cuenta: "Cuenta"
+        }
+    }
+    var icono: String {
+        switch self {
+        case .inicio: "house"
+        case .buscar: "magnifyingglass"
+        case .comprar: "ticket"
+        case .cartera: "wallet.pass"
+        case .info: "info.circle"
+        case .cuenta: "person"
+        }
+    }
+    var iconoActivo: String { self == .buscar ? icono : icono + ".fill" }
 }
 
 /// Barra flotante en cápsula: la pestaña activa va llena con el color del cliente y los pendientes llevan un globo rojo.

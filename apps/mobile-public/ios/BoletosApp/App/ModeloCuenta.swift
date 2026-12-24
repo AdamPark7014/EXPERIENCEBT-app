@@ -1,8 +1,8 @@
 import Foundation
 
-/// Cuenta entre teléfonos (ola 3 §3.1). Las cuentas son de toda la plataforma: se habla con el host de esta build.
+/// Cuenta entre teléfonos (ola 3 §3.1). Las cuentas son de toda la plataforma: se habla con el host de la app.
 extension Modelo {
-    private var apiCuenta: Api { apiDe(cliente.host) }
+    private var apiCuenta: Api { apiDe(hostCasa) }
 
     /// Abre sesión con lo que devolvió `/auth/login` o `/auth/register` y trae las compras de la cuenta.
     func abrirSesion(_ r: [String: Any]) async throws {
@@ -26,7 +26,7 @@ extension Modelo {
     func urlAcceso(_ proveedor: String, verificador: String) -> URL? {
         var c = URLComponents()
         c.scheme = "https"
-        c.host = cliente.host
+        c.host = hostCasa
         c.path = "/api/v1/auth/oauth/\(proveedor)/start"
         c.queryItems = [
             URLQueryItem(name: "return_to", value: "\(AccesoExterno.esquema)://cuenta"),
@@ -70,6 +70,7 @@ extension Modelo {
         BovedaSesion.borrar()
         accesoCuenta = nil
         cuenta = nil
+        trabajo = nil
         buzon = BuzonTransferencias()
     }
 
@@ -84,11 +85,13 @@ extension Modelo {
         if let u = try? await apiCuenta.miCuenta(acceso: a), var s = cuenta {
             s.verificada = (u["emailVerified"] as? Bool) ?? s.verificada
             s.conClave = (u["hasPassword"] as? Bool) ?? s.conClave
+            s.rol = (u["role"] as? String) ?? s.rol
             if s != cuenta {
                 BovedaSesion.guardar(s)
                 cuenta = s
             }
         }
+        if plataforma, cuenta?.puesto.trabaja == true, let o = try? await apiCuenta.trabajo(acceso: a) { trabajo = Trabajo.leer(o) }
         await sincronizarRecibidos(a)
         guard let arr = try? await apiCuenta.comprasDeCuenta(acceso: a) else { return }
         var nuevas: [String] = []

@@ -70,7 +70,10 @@ struct DetalleEvento: View {
 
     private func cargar() async {
         do {
-            estado = .listo(try await modelo.detalleEvento(host: host, slug: slug))
+            let e = try await modelo.detalleEvento(host: host, slug: slug)
+            estado = .listo(e)
+            // «Tu día», el asistente y la compra son del evento abierto.
+            if modelo.plataforma { await modelo.prepararCompra(e, host: host) }
         } catch let e as ApiError where e.status == 404 {
             estado = .error("Este evento ya no está disponible.", noExiste: true)
         } catch {
@@ -100,6 +103,14 @@ struct DetalleEvento: View {
                     PaginaBasica(evento: e, esPrincipal: false, alComprar: comprador(e))
                         .padding(.top, Medida.xxl)
                 }
+                if modelo.plataforma, esPrincipal, modelo.cliente.pagina != nil || modelo.cliente.editorial != nil {
+                    Button { modelo.rutas.append(.dia) } label: {
+                        CarteraFilaCompra(modulo: "llegar", titulo: "Tu día en el evento", detalle: "Cómo llegar, horarios, preguntas y asistente") { FlechaFila() }
+                    }
+                    .buttonStyle(PresionFila())
+                    .tarjeta(radio: Medida.radioPase)
+                    .padding(.horizontal, Medida.margen).padding(.top, Medida.xl)
+                }
                 PoliticasEvento(evento: e)
                     .padding(.horizontal, Medida.margen).padding(.top, Medida.xl)
                 SelloEbt()
@@ -107,7 +118,8 @@ struct DetalleEvento: View {
             .padding(.bottom, Medida.l)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            BarraEvento(evento: e, preparando: preparando, comprar: comprador(e) ?? {}, avisar: { avisar(e) },
+            BarraEvento(evento: e, preparando: preparando, avisado: modelo.plataforma && modelo.esFavorito(host: host, slug: slug),
+                        quitarAviso: { modelo.alternarFavorito(e, host: host) }, comprar: comprador(e) ?? {}, avisar: { avisar(e) },
                         esperar: { listaEspera = true })
         }
     }
@@ -259,6 +271,9 @@ private struct BarraEvento: View {
     @Environment(\.dynamicTypeSize) private var letra
     let evento: Evento
     let preparando: Bool
+    /// Ya está guardado: se le avisará cuando abra la venta.
+    var avisado = false
+    var quitarAviso: () -> Void = {}
     let comprar: () -> Void
     let avisar: () -> Void
     /// Agotado: «Avisarme si se liberan» (lista de espera).
@@ -301,6 +316,9 @@ private struct BarraEvento: View {
             // Preventa con código: en Comprar el código es el primer paso.
             BotonPrimario(texto: "Tengo un código", icono: "key", cargando: preparando, completo: completo, accion: comprar)
                 .accessibilityHint("Esta preventa necesita un código")
+        } else if ["ANNOUNCED", "PRESALE", "DRAFT"].contains(estado), Self.apertura(evento) != nil, avisado {
+            BotonTonal(texto: "Te avisaremos", icono: "bell.fill", completo: completo, accion: quitarAviso)
+                .accessibilityHint("Toca para dejar de recibir el aviso")
         } else if ["ANNOUNCED", "PRESALE", "DRAFT"].contains(estado), Self.apertura(evento) != nil {
             BotonPrimario(texto: "Avisarme", icono: "bell", completo: completo, accion: avisar)
                 .accessibilityHint("Te mandamos una notificación cuando abra la venta")

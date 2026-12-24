@@ -32,6 +32,8 @@ struct Paleta {
     var profundo = Color(hex: 0x15181D)
     /// Tokens con los que se tiñó (nil = canon).
     var marca: MarcaCliente.Tokens?
+    /// Degradado del primario en la app ExperienceBT; `nil`: el acento plano del cliente.
+    var cta: LinearGradient?
 
     var tintaAcento: Color { acentoTexto ?? texto }
 
@@ -46,6 +48,23 @@ struct Paleta {
         p.marca = t
         return p
     }
+
+    /// El casco de la app ExperienceBT: tinta, cromo y verde a azul en lo principal. Ningún color de cliente.
+    func dePlataforma() -> Paleta {
+        var p = self
+        p.acento = Color(hex: 0x0B6B7A)
+        p.sobreAcento = .white
+        p.acentoTexto = oscuro ? Color(hex: 0x6FC7E8) : Color(hex: 0x1D4ED8)
+        p.profundo = Color(hex: 0x14171C)
+        p.cta = Self.degradadoCta
+        return p
+    }
+
+    static let degradadoCta = LinearGradient(colors: [Color(hex: 0x0F7A43), Color(hex: 0x0B6B7A), Color(hex: 0x1D4ED8)],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing)
+
+    /// Relleno del botón primario.
+    var rellenoPrimario: AnyShapeStyle { cta.map { AnyShapeStyle($0) } ?? AnyShapeStyle(acento) }
 
     static let clara = Paleta(
         oscuro: false,

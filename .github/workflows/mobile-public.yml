@@ -1,4 +1,4 @@
-name: Apps · mobile-public (boletos)
+name: App del público · Android
 
 # App pública del comprador (mx.experiencebt.boletos), separada de la app de
 # operación (apps/mobile-native). Mismo principio que mobile-ios.yml: compilar
@@ -8,8 +8,7 @@ name: Apps · mobile-public (boletos)
 on:
   push:
     paths:
-      - 'apps/mobile-public/**'
-      - '.github/workflows/mobile-public.yml'
+      - 'apps/mobile-public/android/**'
   workflow_dispatch:
 
 concurrency:
@@ -114,137 +113,3 @@ jobs:
           curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/x-tar' \
             --data-binary "@android-${{ matrix.parte }}.tar" \
             "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$ID/assets?name=android-${{ matrix.parte }}.tar" > /dev/null
-
-  ios:
-    name: iOS · compilar para simulador
-    runs-on: macos-15
-    timeout-minutes: 50
-    env:
-      IOS_DIR: apps/mobile-public/ios
-    steps:
-      - uses: actions/checkout@v4
-      - run: brew install xcodegen
-      - name: Generar proyecto
-        working-directory: ${{ env.IOS_DIR }}
-        run: xcodegen generate
-      - name: Compilar (simulador, sin firmar)
-        working-directory: ${{ env.IOS_DIR }}
-        run: |
-          set -euo pipefail
-          xcodebuild build \
-            -project BoletosApp.xcodeproj \
-            -scheme BoletosApp \
-            -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
-            -configuration Debug \
-            -derivedDataPath build/dd \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM=""
-
-      # App de marca blanca de la Feria (Clientes/Feria.xcconfig): solo compila; misma base, otro bundle y nombre.
-      - name: Compilar BoletosFeria (marca blanca, simulador, sin firmar)
-        working-directory: ${{ env.IOS_DIR }}
-        run: |
-          set -euo pipefail
-          xcodebuild build \
-            -project BoletosApp.xcodeproj \
-            -scheme BoletosFeria \
-            -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
-            -configuration Debug \
-            -derivedDataPath build/dd-feria \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM=""
-
-      # Capturas para el capataz: la app con datos reales de la feria y una orden de muestra (-demo).
-      - name: Capturas en el simulador
-        working-directory: ${{ env.IOS_DIR }}
-        run: |
-          set -euo pipefail
-          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']];print(r[-1]['identifier'])")
-          APP=$(find build/dd/Build/Products -name 'ExperienceBT.app' -maxdepth 3 | head -1)
-          mkdir -p capturas
-          # iPhone 16 Pro (grande) e iPhone SE (chico): nada debe amontonarse en el chico.
-          for EQUIPO in iPhone-16-Pro iPhone-SE-3rd-generation; do
-            UDID=$(xcrun simctl create "cap-$EQUIPO" "com.apple.CoreSimulator.SimDeviceType.$EQUIPO" "$RT")
-            xcrun simctl boot "$UDID"
-            xcrun simctl bootstatus "$UDID" -b
-            xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
-            xcrun simctl install "$UDID" "$APP"
-            pre=""; [ "$EQUIPO" = "iPhone-SE-3rd-generation" ] && pre="se-"
-            tomar() {
-              nombre=$1; shift
-              xcrun simctl terminate "$UDID" mx.experiencebt.boletos 2>/dev/null || true
-              xcrun simctl launch "$UDID" mx.experiencebt.boletos -demo "$@"
-              sleep "${ESPERA:-9}"
-              xcrun simctl io "$UDID" screenshot "capturas/$pre$nombre.png"
-            }
-            tomar inicio
-            tomar inicio-abajo -bajar YES
-            tomar comprar -pestana comprar
-            tomar cartera -pestana cartera
-            tomar boleto -boleto YES
-            tomar info -pestana info
-            tomar inicio-oscuro -apariencia oscuro
-            tomar comprar-oscuro -pestana comprar -apariencia oscuro
-            tomar cartera-oscuro -pestana cartera -apariencia oscuro
-            tomar info-oscuro -pestana info -apariencia oscuro
-            # Ronda 8 (funciones): fila virtual, recibo, recuperar, aviso de apertura, órdenes sin pagar y desglose.
-            # `-pantalla` arma cada una en memoria, sin escribir la cartera (las capturas de arriba no cambian).
-            for P in fila-espera fila-turno detalle-compra recuperar aviso-activo orden-fallida orden-reembolsada comprar-desglose asistente cuenta; do
-              tomar "$P" -pantalla "$P"
-            done
-            tomar fila-espera-oscuro -pantalla fila-espera -apariencia oscuro
-            tomar detalle-compra-oscuro -pantalla detalle-compra -apariencia oscuro
-            # Ronda 9 (multicliente): cartelera de varios eventos, cliente de muestra con marca propia y ficha IA
-            # (datos falsos, sin red, sin escribir la cartera), detalle genérico y compra con varias ofertas.
-            tomar cartelera -inicio cartelera
-            tomar cartelera-oscuro -inicio cartelera -apariencia oscuro
-            tomar cliente-demo -cliente demo
-            tomar transferir -boleto YES -transferir YES -pantalla transferir-sesion
-            tomar cuenta-sesion -pantalla cuenta-sesion
-            tomar cuenta-sesion-oscuro -pantalla cuenta-sesion -apariencia oscuro
-            tomar cuenta-correo -pantalla cuenta-correo
-            tomar buscar -cliente demo -inicio cartelera -busca foro
-            tomar cliente-demo-cartelera -cliente demo -inicio cartelera
-            tomar evento-demo -cliente demo -inicio cartelera -evento noche-de-jazz-2027
-            tomar comprar-evento -cliente demo -inicio cartelera -evento noche-de-jazz-2027 -pantalla comprar-evento
-            tomar cliente-demo-cartera -cliente demo -pestana cartera
-            tomar cliente-demo-info -cliente demo -pestana info
-            tomar cliente-demo-info-oscuro -cliente demo -pestana info -apariencia oscuro
-            tomar dia-llevar -cliente demo -pestana info -pantalla dia-llevar
-            tomar cliente-demo-amarilla -cliente demo -marca amarilla
-            tomar cliente-demo-negra-oscuro -cliente demo -marca negra -apariencia oscuro
-            # Recinto 3D, zona elegida y lugares numerados.
-            # El simulador dibuja el 3D sin tarjeta de video: necesita más tiempo que las pantallas nativas.
-            ESPERA=40
-            for P in comprar-mapa comprar-zona comprar-lugares comprar-pagar; do
-              tomar "$P" -cliente demo -inicio cartelera -evento gala-de-primavera -pantalla "$P"
-            done
-            tomar comprar-zona-oscuro -cliente demo -inicio cartelera -evento gala-de-primavera -pantalla comprar-zona -apariencia oscuro
-            ESPERA=9
-            xcrun simctl spawn "$UDID" log show --last 6m --style compact --predicate 'eventMessage CONTAINS "recinto3d"' > "capturas/${pre}recinto3d.txt" || true
-            tomar evento-demo-oscuro -cliente demo -inicio cartelera -evento noche-de-jazz-2027 -apariencia oscuro
-            if [ "$EQUIPO" = "iPhone-16-Pro" ]; then
-              # Letra grande (≈1.3 y ≈2.0), sin señal y vacío (matriz del capataz, §2g-bis).
-              for T in extra-extra-large:letra13 accessibility-extra-large:letra20; do
-                xcrun simctl ui "$UDID" content_size "${T%%:*}"
-                pre="${T##*:}-"
-                tomar inicio; tomar comprar -pestana comprar; tomar cartera -pestana cartera; tomar boleto -boleto YES; tomar info -pestana info
-                tomar fila-espera -pantalla fila-espera; tomar detalle-compra -pantalla detalle-compra; tomar recuperar -pantalla recuperar
-                tomar cuenta -pantalla cuenta; tomar cuenta-sesion -pantalla cuenta-sesion; tomar cliente-demo-info -cliente demo -pestana info
-              done
-              xcrun simctl ui "$UDID" content_size large
-              pre="sinred-"
-              tomar inicio -sinRed YES; tomar comprar -pestana comprar -sinRed YES; tomar boleto -boleto YES -sinRed YES
-              xcrun simctl uninstall "$UDID" mx.experiencebt.boletos; xcrun simctl install "$UDID" "$APP"
-              pre="vacio-"; tomar cartera -pestana cartera -vacio YES
-              pre=""
-            fi
-            xcrun simctl shutdown "$UDID"
-          done
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: boletos-ios-capturas-${{ github.run_number }}
-          path: ${{ env.IOS_DIR }}/capturas/*
-          if-no-files-found: error
-          retention-days: 14

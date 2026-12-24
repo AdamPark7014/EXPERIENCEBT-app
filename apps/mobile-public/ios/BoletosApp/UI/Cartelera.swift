@@ -167,7 +167,7 @@ struct Cartelera: View {
     }
 }
 
-private struct CampoBuscar: View {
+struct CampoBuscar: View {
     @Environment(\.paleta) private var p
     @Binding var texto: String
     @FocusState private var enfocado: Bool
@@ -409,7 +409,7 @@ private struct TarjetaEvento: View {
 }
 
 /// Chips de categoría desde `/discovery/facets` (solo las que tienen eventos, «Todo» primero).
-private struct ChipsCategoria: View {
+struct ChipsCategoria: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
 

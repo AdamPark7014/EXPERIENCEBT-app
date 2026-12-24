@@ -26,7 +26,7 @@ struct BoletoPantalla: View {
     private let gris = Color(hex: 0xA3AAB4)
 
     /// Papel del boleto: claro u oscuro según la app, con el acento del cliente.
-    private var papel: Paleta { modelo.paleta(oscuro: esquemaApp == .dark) }
+    private var papel: Paleta { modelo.paleta(de: modelo.ordenes.first { $0.publicId == publicId }?.host, oscuro: esquemaApp == .dark) }
 
     var body: some View {
         let orden = modelo.ordenes.first { $0.publicId == publicId }
@@ -45,7 +45,7 @@ struct BoletoPantalla: View {
         // Solo este boleto va en oscuro: `.preferredColorScheme` aquí volteaba toda la ventana (la app de abajo
         // incluida). La paleta se fija en oscura aquí mismo: la que llega de `Raiz` depende del esquema de la app.
         .environment(\.colorScheme, .dark)
-        .environment(\.paleta, modelo.paletaOscura)
+        .environment(\.paleta, modelo.paletaBoleto(orden))
         // Sin barra de estado: con la app en claro sus letras negras quedaban sobre el boleto oscuro.
         .statusBarHidden(true)
         .onAppear {
@@ -81,13 +81,13 @@ struct BoletoPantalla: View {
         }
         .sheet(isPresented: $transferir) {
             HojaTransferir(publicId: publicId)
-                .environment(\.paleta, modelo.paletaOscura)
+                .environment(\.paleta, modelo.paletaBoleto(orden))
                 .environment(\.colorScheme, .dark)
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $verDetalle) {
             DetalleCompra(publicId: publicId)
-                .environment(\.paleta, modelo.paletaOscura)
+                .environment(\.paleta, modelo.paletaBoleto(orden))
                 .environment(\.colorScheme, .dark)
                 .presentationDragIndicator(.visible)
         }
@@ -112,7 +112,7 @@ struct BoletoPantalla: View {
                         .blur(radius: 18)
                         .scaleEffect(1.15)
                 } else {
-                    (orden.marca.map { Color(hexTexto: $0.profundo) } ?? modelo.profundo).opacity(0.5)
+                    (orden.marca.map { Color(hexTexto: $0.profundo) } ?? modelo.profundo(de: modelo.clienteDe(orden.host))).opacity(0.5)
                 }
             }
             LinearGradient(colors: [.black.opacity(0.4), .black.opacity(0.8)], startPoint: .top, endPoint: .bottom)
@@ -170,8 +170,8 @@ struct BoletoPantalla: View {
         case .noCompletada:
             CarteraAvisoBoleto(icono: "xmark.circle", titulo: "Pago no completado", texto: "No se completó el pago. No se hizo ningún cargo.") {
                 BotonPrimario(texto: "Comprar de nuevo", icono: "ticket") {
-                    modelo.pestana = .comprar
                     cerrar()
+                    modelo.comprarDeNuevo(orden)
                 }
                 BotonTonal(texto: "Quitar de este teléfono", icono: "trash") { confirmarQuitar = true }
             }

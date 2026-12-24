@@ -80,9 +80,8 @@ extension Modelo {
         var vistos = Set<String>()
         return ordenes.compactMap { o -> AvisosEvento.Comprado? in
             guard o.pagada, let inicia = o.iniciaEvento, inicia > .now, vistos.insert(o.claveEvento).inserted else { return nil }
-            let deCasa = o.host.caseInsensitiveCompare(cliente.host) == .orderedSame
             return AvisosEvento.Comprado(clave: o.claveEvento, titulo: o.titulo, inicia: inicia,
-                                         puertas: deCasa ? eventoConocido(o.eventoSlug)?.doorsAt : nil)
+                                         puertas: eventoConocido(o.eventoSlug, host: o.host)?.doorsAt)
         }
     }
 

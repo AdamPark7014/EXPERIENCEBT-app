@@ -17,14 +17,14 @@ struct FilasContacto: View {
             .buttonStyle(PresionFila())
             DivisorFila()
         }
-        if let url = Contacto.urlCorreo(folio: folio, delCliente: modelo.cliente.soporteCorreo) {
+        if let url = Contacto.urlCorreo(folio: folio, delCliente: modelo.plataforma ? nil : modelo.cliente.soporteCorreo) {
             Link(destination: url) {
                 FilaGrupo(icono: "envelope", titulo: "Correo de soporte", accesorio: .externo)
             }
             .buttonStyle(PresionFila())
             DivisorFila()
         }
-        Link(destination: Contacto.centroAyuda(host: modelo.cliente.host)) {
+        Link(destination: modelo.webCasa.appendingPathComponent("ayuda")) {
             FilaGrupo(icono: "questionmark.circle", titulo: "Centro de ayuda", accesorio: .externo)
         }
         .buttonStyle(PresionFila())
