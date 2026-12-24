@@ -19,6 +19,8 @@ Pedido de Adam (19:43 UTC): «Deja todos los recintos que tenemos súper nítido
 - Cielo con estrellas y cerros de geometría, pastos y arena de 2048, follaje con hojas, pantallas laterales fuera de las bocinas, muro del teatro sin parpadeo, candil junto a la cámara oculto, nombre completo en teatros y foros chicos.
 - Los 79 se volvieron a dibujar y se vieron uno por uno. Sin medir en teléfono real ni con tarjeta gráfica (la nube no tiene).
 - Es solo dibujo: no cambia datos, API ni costo de IA. La tienda y las apps lo toman en su siguiente versión.
+- **En producción (~20:55 UTC, con el «Si» de Adam):** panel = `experiencebt-admin:0d5067a` más solo `recinto3d.html` de cb6496e2 (imagen 122a87b1fed2; regreso: la etiqueta `0d5067a`). API sin cambios (0d5067a ya traía el chat 3D). Sin respaldos.
+- Guardadas las 79 «Vista 3D» del catálogo (apagadas, sobre el plano vigente, sin gastar IA); los 79 planos activos quedaron igual. Guion en project-files `mapas-3d/produccion/guardar-79.cjs`; correrlo otra vez no duplica.
 
 ## 24-12-2026 19:15–19:50 UTC (claude-code, PC de Adam): tercera ronda de las páginas con IA, fotos del banco que no contradicen; sin desplegar
 

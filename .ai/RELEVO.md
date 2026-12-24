@@ -6,6 +6,11 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 24-12-2026 19:45–21:05 UTC (claude-code, nube y PC): 79 recintos 3D nítidos, en producción
+
+- Panel en vivo = `experiencebt-admin:0d5067a` + `recinto3d.html` de cb6496e2. Quien suba el panel desde main ya lo lleva. 79 «Vista 3D» guardadas.
+- Falta: tienda y apps con el motor nuevo en su siguiente versión, y probar en teléfono real. Detalle en la bitácora.
+
 ## 24-12-2026 19:15–19:50 UTC (claude-code, PC de Adam): tercera ronda de las páginas con IA, fotos del banco que no contradicen; sin desplegar
 
 - Notas medidas: Payasos 6.9 / 6.9 (letrero encimado, ya corregido y sin volver a calificar), Noche 9.6 / 9.6, teatro 6.5 / 6.5, voleibol 5.8 / 6.3.
