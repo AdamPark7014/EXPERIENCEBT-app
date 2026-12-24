@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import {
   eventDays,
   galleryAssets,
+  perksForOffer,
   type ArriveSection,
   type FeatureSection,
   type HighlightsSection,
@@ -629,6 +630,8 @@ function Tickets({
 }) {
   const offers = sf.facts.offers.filter((o) => o.available);
   const [main, ...others] = offers;
+  // La lista es de toda la sección: en el boleto grande solo va lo que sí es suyo.
+  const perks = main ? perksForOffer(s.perks, main.name, offers.map((o) => o.name)) : s.perks;
   return (
     <section id={s.id} className={styles.tickets} aria-labelledby={`${s.id}-h`}>
       <div className={styles.shell}>
@@ -656,9 +659,9 @@ function Tickets({
                 <p className={styles.stubSoon}>Muy pronto a la venta</p>
               )}
               {main?.description ? <p className={styles.stubBlurb}>{main.description}</p> : null}
-              {s.perks.length ? (
+              {perks.length ? (
                 <ul className={styles.stubPerks}>
-                  {s.perks.map((perk) => (
+                  {perks.map((perk) => (
                     <li key={perk}>
                       <Check />
                       {perk}

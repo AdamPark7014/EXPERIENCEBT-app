@@ -351,3 +351,98 @@ describe('esquemas de la IA en dos llamadas (14-12-2026)', () => {
     assert.ok(JSON.stringify(STOREFRONT_INFO_JSON_SCHEMA).length < 2000);
   });
 });
+
+const { limpiarFicha, momentoCorto, perksForOffer, sinDato, sinRelleno } = require('../dist/ficha-limpia.js');
+
+describe('textos que no se enseñan (24-12-2026)', () => {
+  const infoMala = () => ({
+    about: ['Un show de payasos para toda la familia. La duración aún se confirma.', 'Hay dos funciones el mismo día.'],
+    audience: 'Familias con niños.',
+    program: [
+      { time: 'Antes de tu', title: 'Llegada', detail: 'Llega unos minutos antes para ubicar la entrada.' },
+      { time: '15:00', title: 'Primera función', detail: 'Show de payasos al estilo circo.' },
+      { time: 'Al terminar tu', title: 'Salida', detail: 'Consulta antes de tu visita la duración del show y la hora de apertura de puertas.' },
+    ],
+    transport: [
+      { title: 'En auto', detail: 'Ubica el Auditorio en el mapa antes de salir. El estacionamiento cercano aún se confirma.' },
+      { title: 'Transporte público', detail: 'Por confirmar.' },
+    ],
+    rules: ['Cada QR entra una sola vez.'],
+    faq: [
+      { q: '¿Cuánto dura el show?', a: 'La duración aún se confirma. La publicaremos en esta página.' },
+      { q: '¿Hay asientos numerados?', a: 'Aún no confirmamos el tipo de asiento.' },
+      { q: '¿Puedo cambiar de función?', a: 'Cada boleto es de una función. Confirma las condiciones de cambio antes de comprar.' },
+      { q: '¿Los niños pagan?', a: 'Sí, desde los 2 años con el boleto de niños.' },
+    ],
+    stats: [],
+    host: '',
+    services: [],
+  });
+  const revisa = (info) => {
+    assert.deepEqual(info.program.map((p) => [p.time, p.title]), [['Antes', 'Llegada'], ['15:00', 'Primera función']]);
+    assert.deepEqual(info.faq.map((f) => f.q), ['¿Los niños pagan?']);
+    assert.deepEqual(info.transport, [{ title: 'En auto', detail: 'Ubica el Auditorio en el mapa antes de salir.' }]);
+    assert.equal(info.about[0], 'Un show de payasos para toda la familia.');
+    assert.ok(!/confirma|consulta/i.test(JSON.stringify(info)));
+  };
+
+  it('la hora del programa sale completa o vacía, nunca a media frase', () => {
+    assert.equal(momentoCorto('Antes de tu función'), 'Antes de tu función');
+    assert.equal(momentoCorto('Al terminar tu'), 'Al terminar');
+    assert.equal(momentoCorto('Al terminar tu función de la tarde'), 'Al terminar tu función');
+    assert.equal(momentoCorto('3:00 p. m.'), '3:00 p. m.');
+    assert.equal(momentoCorto('Durante todo el'), '');
+    assert.ok(!/\b(?:tu|de|la|el)$/.test(fitWords('Llega temprano para ocupar tu lugar en la fila de tu función', 10)));
+  });
+
+  it('distingue el relleno de un consejo que sí sirve', () => {
+    for (const t of ['Puertas por confirmar', 'Esa regla todavía no está confirmada.', 'Consulta esta página antes de tu visita.']) assert.ok(sinDato(t), t);
+    for (const t of [
+      'Ubica el Auditorio en el mapa antes de salir.',
+      'Consulta la ruta en el mapa antes de ir.',
+      'Revisa la edad de cada persona antes de comprar.',
+      'Tu lugar queda confirmado al pagar.',
+      'Aún puedes entrar durante los primeros minutos.',
+    ]) assert.ok(!sinDato(t), t);
+    assert.equal(sinRelleno('Abre a las 3:00 p. m. en punto.'), 'Abre a las 3:00 p. m. en punto.');
+  });
+
+  it('el validador limpia lo que escribe la IA', () => {
+    const r = validateStorefrontPage({ ...feria(), info: infoMala() }, ctx);
+    revisa(r.page.info);
+    assert.ok(r.fixed.some((f) => f.startsWith('info.faq')));
+  });
+
+  it('una ficha ya guardada sale limpia, y limpiarla otra vez no la cambia', () => {
+    const { page } = validateStorefrontPage(feria(), ctx);
+    const sections = page.sections.map((s) => (s.type === 'arrive' ? { ...s, hours: 'Puertas por confirmar' } : s));
+    const una = limpiarFicha({ ...page, sections, info: infoMala() });
+    revisa(una.info);
+    assert.equal(una.sections.find((s) => s.type === 'arrive').hours, '');
+    assert.deepEqual(limpiarFicha(una), una);
+    const { info, ...sinInfo } = page;
+    assert.equal(limpiarFicha(sinInfo).info, undefined);
+  });
+
+  const boletos = ['General', 'Niños (2 a 12 años)'];
+  const lista = ['Acceso a la función de 15:00 o 16:00', 'Boleto para niños de 2 a 12 años', 'Zona de niños con juegos'];
+
+  it('un boleto no presume el beneficio de otro', () => {
+    assert.deepEqual(perksForOffer(lista, 'General', boletos), [lista[0], lista[2]]);
+    assert.deepEqual(perksForOffer(lista, boletos[1], boletos), lista);
+    assert.deepEqual(perksForOffer(['VIP: barra propia', 'Entrada con QR', 'Horario: 20:00'], 'General', ['General', 'VIP']), ['Entrada con QR', 'Horario: 20:00']);
+    assert.deepEqual(perksForOffer(['VIP: barra propia'], 'VIP', ['General', 'VIP']), ['Barra propia']);
+    assert.deepEqual(perksForOffer(['Acceso general'], 'General', ['General']), ['Acceso general']);
+  });
+
+  it('el validador etiqueta el beneficio con su boleto', () => {
+    const raw = feria();
+    raw.sections[3].perks = lista;
+    const offers = boletos.map((name) => ({ zone: name, name, price: 1, description: null, available: true }));
+    const { page } = validateStorefrontPage(raw, { ...ctx, facts: { ...ctx.facts, offers } });
+    const perks = page.sections.find((s) => s.type === 'tickets').perks;
+    assert.equal(perks[1], 'Niños: Boleto para niños de 2 a 12 años');
+    assert.deepEqual(perksForOffer(perks, 'General', boletos), [lista[0], lista[2]]);
+    assert.deepEqual(perksForOffer(perks, boletos[1], boletos), lista);
+  });
+});

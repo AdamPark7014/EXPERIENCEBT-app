@@ -22,9 +22,9 @@ const ASSET_ORIGIN = (() => {
 /** srcset de una foto subida (`/api/v1/tenant/assets/…`); `undefined` si no aplica. */
 export function photoSrcSet(url0: string): string | undefined {
   const src = url0.split('#')[0];
-  // Banco propio de ambientes (`public/auto-banco`, 1600 px): lo sirve la misma tienda.
+  // Banco propio de ambientes (`public/auto-banco`, 3200 px): lo sirve la misma tienda.
   if (src.startsWith('/auto-banco/')) {
-    return [384, 640, 828, 1200].map((w) => `/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=75 ${w}w`).join(', ') + `, ${src} 1600w`;
+    return [...WIDTHS].map((w) => `/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=75 ${w}w`).join(', ') + `, ${src} 3200w`;
   }
   if (!ASSET_ORIGIN || !src.startsWith('/api/v1/tenant/assets/')) return undefined;
   const url = encodeURIComponent(`${ASSET_ORIGIN}${src}`);
@@ -81,11 +81,14 @@ const BANK_LABEL: Record<string, string> = {
   fiesta: 'una fiesta',
 };
 
+/** Fotos por escena: cuatro; el circo tiene ocho (24-12-2026). */
+export const bankCount = (scene: string): number => (scene === 'circo' ? 8 : 4);
+
 /**
- * Foto de ambiente del banco propio (`public/auto-banco/ESCENA-1..4.webp`, 14-12-2026): para clientes sin
+ * Foto de ambiente del banco propio (`public/auto-banco/ESCENA-N.webp`, 14-12-2026): para clientes sin
  * fotos. Se marca como ilustrativa en el texto alternativo: no es del evento.
  */
 export function bankShot(scene: string, n: number): { src: string; alt: string } {
-  const k = ((Math.max(1, Math.floor(n)) - 1) % 4) + 1;
+  const k = ((Math.max(1, Math.floor(n)) - 1) % bankCount(scene)) + 1;
   return { src: `/auto-banco/${scene}-${k}.webp`, alt: `Ambiente de ${BANK_LABEL[scene] ?? 'un evento'} (imagen ilustrativa)` };
 }

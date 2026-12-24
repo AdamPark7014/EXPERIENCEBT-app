@@ -498,7 +498,7 @@ export class PageStudioService {
     facts: StorefrontEventFacts,
     usage: LlmUsage[],
   ): Promise<{ page: StorefrontPage; warnings: PageIssue[] }> {
-    const ctx = { assets, facts: { startsAt: facts.startsAt, endsAt: facts.endsAt } };
+    const ctx = { assets, facts: { startsAt: facts.startsAt, endsAt: facts.endsAt, offers: facts.offers } };
     const { version: _v, info: _i, ...page } = base.page;
     const ask = async (problems: string) => {
       const res = await this.llm.jsonWithUsage<{ info?: unknown }>({
@@ -548,7 +548,7 @@ export class PageStudioService {
     facts: StorefrontEventFacts,
     usage: LlmUsage[],
   ): Promise<{ page: StorefrontPage; warnings: PageIssue[] }> {
-    const ctx = { assets, facts: { startsAt: facts.startsAt, endsAt: facts.endsAt } };
+    const ctx = { assets, facts: { startsAt: facts.startsAt, endsAt: facts.endsAt, offers: facts.offers } };
     let result = validateStorefrontPage(raw, ctx);
     if (result.issues.length) {
       const { version: _v, info: _info, ...current } = result.page;

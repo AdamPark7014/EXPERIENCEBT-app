@@ -1,7 +1,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { conEncuadre, limpiarEncuadre, publicSaleSettings, type ArteLeido, type PageIssue, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
+import { conEncuadre, limpiarEncuadre, limpiarFicha, publicSaleSettings, type ArteLeido, type PageIssue, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -302,7 +302,8 @@ export class StorefrontPageService {
     const t = org.tenantTheme;
     const { facts, metadata } = await this.factsWithMeta(org.id);
     return {
-      page: version?.page ?? null,
+      // Limpia al servir: la tienda y las apps reciben lo mismo, también con fichas guardadas antes del 24-12-2026.
+      page: version?.page ? limpiarFicha(version.page) : null,
       preview,
       facts,
       tracking: publicSaleSettings(metadata).tracking,

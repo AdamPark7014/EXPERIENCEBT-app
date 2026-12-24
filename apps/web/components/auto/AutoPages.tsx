@@ -1,17 +1,19 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { EMPTY_PAGE_INFO, type AutoIcon as IconName, type PageImageRef, type PageInfo, type StorefrontPage } from '@boletera/shared';
+import { EMPTY_PAGE_INFO, eventDays, type AutoIcon as IconName, type PageImageRef, type PageInfo, type StorefrontPage } from '@boletera/shared';
 import { formatPrice } from '@/lib/event-config';
 import { isoDateAttr } from '@/lib/format';
 import { scheduleLabel, showtimesLabel, type PublicStorefront } from '@/lib/tenant-page';
 import { AutoIcon3D } from './AutoIcon';
-import { Gallery, Lineup, MotifLayer } from './AutoExtras';
-import { Highlights, Schedule, Stats } from './AutoHome';
+import { Gallery, HighlightsList, Lineup } from './AutoExtras';
+import { Schedule, Stats } from './AutoHome';
 import { AutoRoot, autoScene, type AutoRouteKey } from './AutoRoot';
 import { MapArt, SceneGlyph } from './AutoScenes';
 import base from './AutoHome.module.scss';
 import styles from './AutoPages.module.scss';
-import { bankShot, foto, SIZES } from './photo';
+import { fechaLarga } from './arte';
+import arte from './Arte.module.scss';
+import { bankCount, bankShot, esCartel, foto, SIZES } from './photo';
 
 /**
  * Rutas interiores del sitio de un evento: «El evento», «Cómo llegar» y «Preguntas».
@@ -36,70 +38,109 @@ function infoOf(page: StorefrontPage): PageInfo {
   return page.info ?? EMPTY_PAGE_INFO;
 }
 
-function freePhoto(sf: PublicStorefront, page: StorefrontPage, skip = 0): { src: string; alt: string } | null {
-  const used = new Set(
+type Shot = { src: string; alt: string };
+
+/**
+ * Fotos de una ruta, cada una una sola vez (24-12-2026). La cabecera lleva la misma foto que su tarjeta de «Conoce más» en
+ * la portada, salvo que el cliente tenga una foto que la portada no usó. Para las secciones: primero las del cliente,
+ * luego el banco. Los carteles no entran: traen letras y no se recortan.
+ */
+function fotosDeRuta(sf: PublicStorefront, page: StorefrontPage, tarjeta: number) {
+  const usadas = new Map(
     [page.hero.image, ...page.sections.map((x) => (x as { image?: PageImageRef | null }).image ?? null)]
       .filter((r): r is PageImageRef => Boolean(r))
-      .map((r) => r.asset),
+      .map((r) => [r.asset, r.alt]),
   );
-  const keys = Object.keys(sf.assets)
-    .filter((k) => k.startsWith('photo:'))
+  const propias = Object.keys(sf.assets)
+    .filter((k) => k.startsWith('photo:') && !esCartel(sf.assets[k]))
     .sort((a, b) => Number(a.slice(6)) - Number(b.slice(6)));
-  const pick = [...keys.filter((k) => !used.has(k)), ...keys.filter((k) => used.has(k))][skip];
-  return pick ? { src: sf.assets[pick], alt: `Ambiente de ${sf.facts.eventName}` } : null;
+  const shot = (k: string): Shot => ({ src: sf.assets[k], alt: usadas.get(k) || `Ambiente de ${sf.facts.eventName}` });
+  const libres = propias.filter((k) => !usadas.has(k)).map(shot);
+  const scene = autoScene(sf, page);
+  const banco = Array.from({ length: bankCount(scene) }, (_, i) => bankShot(scene, tarjeta + i));
+  // Una foto libre por ruta (1, 2 y 4 → primera, segunda y tercera): si no alcanza, la de su tarjeta; así no abren todas igual.
+  const [propiaCabeza] = libres.splice(Math.min(tarjeta, 3) - 1, 1);
+  const cabeza = propiaCabeza ?? banco.shift()!;
+  const fila = [...libres, ...propias.filter((k) => usadas.has(k)).map(shot), ...banco];
+  return {
+    cabeza,
+    /** La siguiente foto sin repetir; null si ya no hay. */
+    otra: (): Shot | null => fila.shift() ?? null,
+    /** Aparta una foto que la sección ya trae para que no salga otra vez. */
+    usar: (src: string) => {
+      const k = fila.findIndex((f) => f.src === src);
+      if (k !== -1) fila.splice(k, 1);
+    },
+  };
 }
 
-/** Cabecera de ruta: franja de la marca con el título, una línea y el dibujo chico del evento. */
-function PageHead({
-  sf,
-  page,
-  eyebrow,
-  title,
-  lead,
-}: {
-  sf: PublicStorefront;
-  page: StorefrontPage;
-  eyebrow: string;
-  title: string;
-  lead: string;
-}) {
-  const motif = page.theme.motif ?? 'ninguno';
+function Foto({ shot, className, sizes = SIZES.cover }: { shot: Shot; className: string; sizes?: string }) {
   return (
-    <header className={styles.head}>
-      <MotifLayer motif={motif === 'ninguno' ? 'rayos' : motif} seed={17} />
-      <div className={`${base.shell} ${styles.headInner}`}>
-        <div>
-          <p className={styles.eyebrow}>{eyebrow}</p>
-          <h1 className={styles.headTitle}>{title}</h1>
-          {lead ? <p className={styles.headLead}>{lead}</p> : null}
-        </div>
-        <span className={styles.headGlyph} aria-hidden="true">
-          <SceneGlyph scene={autoScene(sf, page)} />
-        </span>
-      </div>
-    </header>
+    <figure className={className}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img {...foto(shot.src)} sizes={sizes} alt={shot.alt} width={1440} height={960} loading="lazy" decoding="async" />
+    </figure>
   );
 }
 
-/** Cierre común: el botón de boletos y la liga a la ruta que sigue. */
-function PageCta({ sf, salesOpen, next }: { sf: PublicStorefront; salesOpen: boolean; next: { href: string; label: string } }) {
-  const main = sf.facts.offers.find((o) => o.available) ?? null;
+/** Cabecera de ruta: la foto a sangre de la portada (`Arte.module.scss`), más baja, con el título y sus datos. */
+function PageHead({ photo, title, strong = '', lead = '' }: { photo: Shot; title: string; strong?: string; lead?: string }) {
+  return (
+    <section aria-label="Encabezado" className={`${arte.arte} ${styles.cabeza}`} data-arte="">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className={arte.arteFoto} {...foto(photo.src)} sizes={SIZES.cover} alt={photo.alt} width={1920} height={1280} fetchPriority="high" decoding="async" />
+      <div className={arte.arteCopy}>
+        <h1 className={`${arte.arteTitulo} ${styles.cabezaTitulo}`}>{title}</h1>
+        <p className={`${arte.arteDatos} ${styles.cabezaDatos}`}>
+          {strong ? <strong>{strong}</strong> : null}
+          {lead ? <span>{lead}</span> : null}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** Tarjetas con foto a sangre, las de «Conoce más» de la portada: con enlace (atajos) o sin él (pasos). */
+function Tarjetas({ items, ordered = false }: { items: { title: string; detail: string; href?: string; shot: Shot }[]; ordered?: boolean }) {
+  const Lista = ordered ? 'ol' : 'ul';
+  return (
+    <Lista className={`${arte.tarjetas} ${arte.rutas} ${styles.cuatro}`} data-count={items.length}>
+      {items.map((it) => (
+        <li key={it.title}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img {...foto(it.shot.src)} sizes={SIZES.full} alt={it.shot.alt} width={1600} height={1067} loading="lazy" decoding="async" />
+          <div>
+            <h3>{it.href ? <Link href={it.href}>{it.title}</Link> : it.title}</h3>
+            <p>{it.detail}</p>
+          </div>
+        </li>
+      ))}
+    </Lista>
+  );
+}
+
+/** Cierre común, igual que el de la portada: una foto a sangre, el botón de boletos y la liga a la ruta que sigue. */
+function PageCta({ sf, salesOpen, next, photo }: { sf: PublicStorefront; salesOpen: boolean; next: { href: string; label: string }; photo: Shot }) {
+  const precios = sf.facts.offers.filter((o) => o.available).map((o) => o.price);
+  const desde = precios.length ? formatPrice(Math.min(...precios)) : '';
   const place = sf.facts.venue ? `${sf.facts.venue.name}, ${sf.facts.venue.city}` : '';
   return (
-    <section className={styles.cta} aria-label="Boletos">
-      <div className={`${base.shell} ${styles.ctaInner}`}>
-        <div>
-          <h2 className={`${base.h2} ${styles.ctaTitle}`}>{salesOpen ? 'Aparta tu lugar' : 'Conoce los boletos'}</h2>
-          <p className={styles.ctaMeta}>
-            {[scheduleLabel(sf.facts.startsAt, sf.facts.endsAt, sf.facts.showtimes), place].filter(Boolean).join(' · ')}
-          </p>
-        </div>
+    <section className={`${base.final} ${arte.cierre}`} aria-labelledby="cierre-h">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className={arte.cierreFoto} {...foto(photo.src)} sizes={SIZES.cover} alt={photo.alt} width={1920} height={1280} loading="lazy" decoding="async" />
+      <div className={`${base.shell} ${base.finalInner}`}>
+        <h2 id="cierre-h" className={base.finalTitle}>
+          {salesOpen ? 'Aparta tu lugar' : 'Conoce los boletos'}
+        </h2>
+        <p className={base.finalMeta}>
+          {[scheduleLabel(sf.facts.startsAt, sf.facts.endsAt, sf.facts.showtimes), place].filter(Boolean).join(' · ')}
+        </p>
         <div className={styles.ctaBtns}>
           <Link href="/boletos" className={base.ctaPrimary}>
-            {main ? `${salesOpen ? 'Comprar' : 'Ver boletos'} · ${formatPrice(main.price)}` : 'Ver boletos'}
+            {!desde ? 'Ver boletos' : precios.length > 1 ? `Boletos desde ${desde}` : `${salesOpen ? 'Comprar' : 'Ver boletos'} · ${desde}`}
           </Link>
-          <Link href={next.href} className={base.ctaGhost}>
-            {next.label} <span aria-hidden="true">→</span>
+          <Link href={next.href} className={arte.arteOtro}>
+            {next.label}
           </Link>
         </div>
       </div>
@@ -107,9 +148,10 @@ function PageCta({ sf, salesOpen, next }: { sf: PublicStorefront; salesOpen: boo
   );
 }
 
-function Frame({ sf, page, salesOpen, preview, active, children }: Props & { active: AutoRouteKey; children: ReactNode }) {
+function Frame({ sf, page, salesOpen, preview, active, head, children }: Props & { active: AutoRouteKey; head: ReactNode; children: ReactNode }) {
   return (
-    <AutoRoot sf={sf} page={page} salesOpen={salesOpen} active={active} preview={preview}>
+    <AutoRoot sf={sf} page={page} salesOpen={salesOpen} active={active} preview={preview} sobreArte>
+      {head}
       <main>{children}</main>
     </AutoRoot>
   );
@@ -151,10 +193,12 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
   const info = infoOf(page);
   const scene = autoScene(sf, page);
   const about = info.about.length ? info.about : [page.hero.intro].filter(Boolean);
-  // Fotos libres del cliente primero; si faltan, ambientes del banco propio (cada una una sola vez).
-  const own = freePhoto(sf, page);
-  const photo = own ?? bankShot(scene, 1);
-  const photo2 = (own ? freePhoto(sf, page, 1) : null) ?? bankShot(scene, 2);
+  const fotos = fotosDeRuta(sf, page, 1);
+  // La foto de las atracciones se aparta primero: es la suya, no una al azar.
+  const deAtracciones = page.sections.find((x) => x.type === 'highlights');
+  const propia = deAtracciones?.type === 'highlights' && deAtracciones.image ? sf.assets[deAtracciones.image.asset] : undefined;
+  if (propia) fotos.usar(propia);
+  const photo = fotos.otra() ?? fotos.cabeza;
   const times = facts.showtimes ?? [];
   // Programa: el de la IA o, si no hay, las funciones que la base sí sabe.
   const ordinal = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta'];
@@ -202,24 +246,35 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
   const offers = facts.offers.slice(0, 4);
   const host = info.host;
   const hostName = sf.brand.name || facts.orgName;
+  const fotoPrograma = program.length > 1 ? fotos.otra() : null;
+  const suelta = propia || !deAtracciones ? null : fotos.otra();
+  const cierre = fotos.otra() ?? fotos.cabeza;
+  // Mosaico de cuatro fotos que no salieron arriba; si no alcanzan o la página ya trae su galería, no se pone.
+  const galeria = page.sections.some((x) => x.type === 'gallery') ? [] : Array.from({ length: 4 }, () => fotos.otra()).filter((x): x is Shot => Boolean(x));
   // Alterna fondos sin dos iguales seguidos: si hay «Quién lo presenta» (suave), lo que sigue empieza en blanco.
   let tone = host ? 1 : 0;
   const nextTone = () => (tone++ % 2 === 0 ? base.toneSoft : base.toneBase);
   return (
-    <Frame sf={sf} page={page} salesOpen={salesOpen} preview={preview} active="evento">
-      <PageHead
-        sf={sf}
-        page={page}
-        eyebrow="El evento"
-        title={[page.hero.titleLight, page.hero.titleBold].filter(Boolean).join(' ')}
-        lead={facts.eventName}
-      />
+    <Frame
+      sf={sf}
+      page={page}
+      salesOpen={salesOpen}
+      preview={preview}
+      active="evento"
+      head={
+        <PageHead
+          photo={fotos.cabeza}
+          title={[page.hero.titleLight, page.hero.titleBold].filter(Boolean).join(' ')}
+          strong={fechaLarga(facts)}
+          lead={facts.venue ? `${facts.venue.name}, ${facts.venue.city}` : ''}
+        />
+      }
+    >
       <Stats s={{ type: 'stats', id: 'en-numeros', items: stats, note: '' }} />
 
       <section className={base.block} aria-labelledby="acerca-h">
         <div className={`${base.shell} ${styles.aboutGrid}`}>
           <div>
-            <Kicker>El show</Kicker>
             <h2 id="acerca-h" className={base.h2}>
               De qué se trata
             </h2>
@@ -279,12 +334,17 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
 
       {page.sections.map((s) => {
         switch (s.type) {
-          case 'highlights':
-            return <Highlights key={s.id} s={s} tone={nextTone()} />;
+          case 'highlights': {
+            // La portada ya enseñó las atracciones en tarjetas; aquí van en lista con su foto.
+            const im = propia && s.image ? { src: propia, ref: s.image } : null;
+            const mas = im ? null : suelta;
+            return <HighlightsList key={s.id} s={s} image={im ?? (mas ? { src: mas.src, ref: { asset: 'ruta', alt: mas.alt } } : null)} tone={nextTone()} />;
+          }
           case 'lineup':
             return <Lineup key={s.id} s={s} dayLabel={dayLabel} />;
           case 'schedule':
-            return <Schedule key={s.id} s={s} facts={sf} tone={nextTone()} />;
+            // Un solo día: el programa de abajo ya cuenta las funciones; el calendario las repetiría.
+            return program.length > 1 && eventDays(facts.startsAt, facts.endsAt).length === 1 ? null : <Schedule key={s.id} s={s} facts={sf} tone={nextTone()} />;
           case 'gallery':
             return photos.length >= 3 ? <Gallery key={s.id} s={s} photos={photos} eventName={facts.eventName} /> : null;
           default:
@@ -295,7 +355,6 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
       {program.length > 1 ? (
         <section className={`${base.block} ${nextTone()}`} aria-labelledby="programa-h">
           <div className={base.shell}>
-            <Kicker>Programa</Kicker>
             <h2 id="programa-h" className={base.h2}>
               Así va el día
             </h2>
@@ -311,10 +370,7 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
                   </li>
                 ))}
               </ol>
-              <figure className={styles.dayArt}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img {...foto(photo2.src)} sizes={SIZES.cover} alt={photo2.alt} width={1440} height={960} loading="lazy" decoding="async" />
-              </figure>
+              {fotoPrograma ? <Foto shot={fotoPrograma} className={styles.dayArt} /> : null}
             </div>
           </div>
         </section>
@@ -323,7 +379,6 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
       {offers.length ? (
         <section className={`${base.block} ${nextTone()}`} aria-labelledby="precios-h">
           <div className={base.shell}>
-            <Kicker>Boletos</Kicker>
             <h2 id="precios-h" className={base.h2}>
               Elige tu boleto
             </h2>
@@ -343,7 +398,15 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
         </section>
       ) : null}
 
-      <PageCta sf={sf} salesOpen={salesOpen} next={{ href: withPreview('/como-llegar', preview), label: 'Cómo llegar' }} />
+      {galeria.length === 4 ? (
+        <Gallery
+          s={{ type: 'gallery', id: 'asi-se-vive', navLabel: 'Fotos', title: 'Así se vive', lead: galeria.some((g) => /ilustrativa/.test(g.alt)) ? 'Algunas fotos son ilustrativas del ambiente.' : '' }}
+          photos={galeria}
+          eventName={facts.eventName}
+        />
+      ) : null}
+
+      <PageCta sf={sf} salesOpen={salesOpen} photo={cierre} next={{ href: withPreview('/como-llegar', preview), label: 'Cómo llegar' }} />
     </Frame>
   );
 }
@@ -411,23 +474,33 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
     ...BASE_RULES.filter((r) => !info.rules.some((x) => x.toLowerCase().includes('qr') && r.toLowerCase().includes('qr'))),
   ].slice(0, 8);
   const times = showtimesLabel(facts.showtimes ?? []);
-  const doorShot = freePhoto(sf, page, 1) ?? bankShot(autoScene(sf, page), 4);
-  const steps: { icon: IconName; title: string; detail: string }[] = [
-    { icon: 'ticket', title: 'Compra en línea', detail: 'Elige tu boleto y paga aquí mismo, en el sitio oficial del evento.' },
-    { icon: 'qr', title: 'Recibe tu QR', detail: 'Llega a tu correo al confirmarse el pago y queda guardado en tu cuenta.' },
-    { icon: 'clock', title: 'Llega con margen', detail: a?.hours || 'Calcula 30 minutos antes de la hora de inicio.' },
-    { icon: 'shield', title: 'Muestra tu QR', detail: 'Desde el celular, con el brillo arriba. Cada código entra una vez.' },
+  const fotos = fotosDeRuta(sf, page, 2);
+  if (photo) fotos.usar(photo.src);
+  const viaje = fotos.otra();
+  const doorShot = fotos.otra() ?? fotos.cabeza;
+  const cierre = fotos.otra() ?? fotos.cabeza;
+  const steps: { title: string; detail: string }[] = [
+    { title: '1. Compra en línea', detail: 'Elige tu boleto y paga aquí mismo, en el sitio oficial del evento.' },
+    { title: '2. Recibe tu QR', detail: 'Llega a tu correo al confirmarse el pago y queda guardado en tu cuenta.' },
+    { title: '3. Llega con margen', detail: a?.hours || 'Calcula 30 minutos antes de la hora de inicio.' },
+    { title: '4. Muestra tu QR', detail: 'Desde el celular, con el brillo arriba. Cada código entra una vez.' },
   ];
   return (
-    <Frame sf={sf} page={page} salesOpen={salesOpen} preview={preview} active="llegar">
-      <PageHead
-        sf={sf}
-        page={page}
-        eyebrow="Cómo llegar"
-        title={v?.name ?? 'Sede por anunciar'}
-        lead={v ? [v.address, v.city, v.state].filter(Boolean).join(', ') : 'En cuanto se confirme la sede la verás aquí.'}
-      />
-
+    <Frame
+      sf={sf}
+      page={page}
+      salesOpen={salesOpen}
+      preview={preview}
+      active="llegar"
+      head={
+        <PageHead
+          photo={fotos.cabeza}
+          title="Cómo llegar"
+          strong={v?.name ?? 'Sede por anunciar'}
+          lead={v ? [v.address, v.city].filter(Boolean).join(', ') : 'En cuanto se confirme la sede la verás aquí.'}
+        />
+      }
+    >
       <section className={base.block} aria-labelledby="sede-h">
         <div className={`${base.shell} ${styles.venueGrid}`}>
           <figure className={styles.venueMap}>
@@ -446,7 +519,6 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
             )}
           </figure>
           <div>
-            <Kicker>Dónde</Kicker>
             <h2 id="sede-h" className={base.h2}>
               La sede
             </h2>
@@ -491,49 +563,38 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
 
       <section className={`${base.block} ${base.toneSoft}`} aria-labelledby="pasos-h">
         <div className={base.shell}>
-          <Kicker>Tu llegada</Kicker>
           <h2 id="pasos-h" className={base.h2}>
             De la compra a la puerta
           </h2>
-          <ol className={styles.steps}>
-            {steps.map((st, i) => (
-              <li key={st.title}>
-                <span className={styles.stepNum}>{String(i + 1).padStart(2, '0')}</span>
-                <span className={base.factIcon}>
-                  <AutoIcon3D name={st.icon} />
-                </span>
-                <h3>{st.title}</h3>
-                <p>{st.detail}</p>
-              </li>
-            ))}
-          </ol>
+          <Tarjetas ordered items={steps.map((st, i) => ({ ...st, shot: fotos.otra() ?? bankShot(autoScene(sf, page), i + 1) }))} />
         </div>
       </section>
 
       <section className={base.block} aria-labelledby="rutas-h">
         <div className={base.shell}>
-          <Kicker>Transporte</Kicker>
           <h2 id="rutas-h" className={base.h2}>
             Formas de llegar
           </h2>
-          <ul className={styles.cards} data-count={transport.length}>
-            {transport.map((t) => (
-              <li key={t.title}>
-                <span className={base.factIcon}>
-                  <AutoIcon3D name={TRANSPORT_ICON.find(([re]) => re.test(t.title))?.[1] ?? 'pin'} />
-                </span>
-                <h3>{t.title}</h3>
-                <p>{t.detail}</p>
-              </li>
-            ))}
-          </ul>
+          <div className={viaje ? styles.viaje : undefined}>
+            {viaje ? <Foto shot={viaje} className={styles.viajeFoto} /> : null}
+            <ul className={styles.cards} data-count={viaje ? 1 : transport.length}>
+              {transport.map((t) => (
+                <li key={t.title}>
+                  <span className={base.factIcon}>
+                    <AutoIcon3D name={TRANSPORT_ICON.find(([re]) => re.test(t.title))?.[1] ?? 'pin'} />
+                  </span>
+                  <h3>{t.title}</h3>
+                  <p>{t.detail}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
 
       {info.services.length ? (
         <section className={`${base.block} ${base.toneSoft}`} aria-labelledby="servicios-h">
           <div className={base.shell}>
-            <Kicker>En la sede</Kicker>
             <h2 id="servicios-h" className={base.h2}>
               Servicios
             </h2>
@@ -555,15 +616,11 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
       <section className={`${base.block} ${info.services.length ? base.toneBase : base.toneSoft}`} aria-labelledby="reglas-h">
         <div className={`${base.shell} ${styles.rulesGrid}`}>
           <div>
-            <Kicker>Acceso</Kicker>
             <h2 id="reglas-h" className={base.h2}>
               Antes de entrar
             </h2>
             <p className={base.lead}>Lo que conviene saber para que la entrada sea rápida.</p>
-            <figure className={styles.rulesArt}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img {...foto(doorShot.src)} sizes={SIZES.cover} alt={doorShot.alt} width={1440} height={960} loading="lazy" decoding="async" />
-            </figure>
+            <Foto shot={doorShot} className={styles.rulesArt} />
           </div>
           <ul className={styles.rules}>
             {rules.map((r) => (
@@ -581,6 +638,7 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
       <PageCta
         sf={sf}
         salesOpen={salesOpen}
+        photo={cierre}
         next={{
           href: withPreview('/preguntas', preview),
           label: 'Preguntas frecuentes',
@@ -633,11 +691,11 @@ const BUY_FAQ: { q: string; a: ReactNode }[] = [
   },
 ];
 
-const HELP: { href: string; icon: IconName; title: string; detail: string }[] = [
-  { href: '/cuenta', icon: 'qr', title: 'Mis boletos', detail: 'Tus códigos QR, facturas y transferencias.' },
-  { href: '/boletos', icon: 'ticket', title: 'Comprar boletos', detail: 'Precios, zonas y funciones disponibles.' },
-  { href: '/como-llegar', icon: 'pin', title: 'Cómo llegar', detail: 'Sede, transporte y reglas de entrada.' },
-  { href: '/ayuda', icon: 'info', title: 'Centro de ayuda', detail: 'Pagos, cambios y problemas con tu compra.' },
+const HELP: { href: string; title: string; detail: string }[] = [
+  { href: '/cuenta', title: 'Mis boletos', detail: 'Tus códigos QR, facturas y transferencias.' },
+  { href: '/boletos', title: 'Comprar boletos', detail: 'Precios, zonas y funciones disponibles.' },
+  { href: '/como-llegar', title: 'Cómo llegar', detail: 'Sede, transporte y reglas de entrada.' },
+  { href: '/ayuda', title: 'Centro de ayuda', detail: 'Pagos, cambios y problemas con tu compra.' },
 ];
 
 export function AutoFaqPage({ sf, page, salesOpen, preview = null }: Props) {
@@ -645,18 +703,19 @@ export function AutoFaqPage({ sf, page, salesOpen, preview = null }: Props) {
   const arrive = page.sections.find((s) => s.type === 'arrive');
   const a = arrive && arrive.type === 'arrive' ? arrive : null;
   const eventFaq = [...(a?.faq ?? []), ...info.faq];
-  const group = (id: string, title: string, lead: string, items: { q: string; a: ReactNode }[], tone: string, icon: IconName) =>
+  const fotos = fotosDeRuta(sf, page, 4);
+  const cierre = fotos.otra() ?? fotos.cabeza;
+  const fotoEvento = eventFaq.length ? fotos.otra() : null;
+  const group = (id: string, title: string, lead: string, items: { q: string; a: ReactNode }[], tone: string, shot: Shot | null) =>
     items.length ? (
       <section className={`${base.block} ${tone}`} aria-labelledby={`${id}-h`}>
-        <div className={`${base.shell} ${styles.faqGrid}`}>
+        <div className={`${base.shell} ${shot ? styles.faqGrid : styles.faqAncha}`}>
           <div>
-            <span className={`${base.factIcon} ${styles.faqMark}`} aria-hidden="true">
-              <AutoIcon3D name={icon} />
-            </span>
             <h2 id={`${id}-h`} className={base.h2}>
               {title}
             </h2>
             <p className={base.lead}>{lead}</p>
+            {shot ? <Foto shot={shot} className={styles.rulesArt} /> : null}
           </div>
           <div className={base.faq}>
             {items.map((f) => (
@@ -670,42 +729,36 @@ export function AutoFaqPage({ sf, page, salesOpen, preview = null }: Props) {
       </section>
     ) : null;
   return (
-    <Frame sf={sf} page={page} salesOpen={salesOpen} preview={preview} active="preguntas">
-      <PageHead sf={sf} page={page} eyebrow="Preguntas frecuentes" title="Todo claro antes de comprar" lead={sf.facts.eventName} />
+    <Frame
+      sf={sf}
+      page={page}
+      salesOpen={salesOpen}
+      preview={preview}
+      active="preguntas"
+      head={<PageHead photo={fotos.cabeza} title="Preguntas frecuentes" strong={sf.facts.eventName} />}
+    >
       <section className={base.block} aria-labelledby="ayuda-h">
         <div className={base.shell}>
-          <Kicker>Atajos</Kicker>
           <h2 id="ayuda-h" className={base.h2}>
             ¿Qué necesitas?
           </h2>
-          <ul className={styles.help}>
-            {HELP.map((h) => (
-              <li key={h.href}>
-                <Link href={h.href === '/como-llegar' ? withPreview(h.href, preview) : h.href}>
-                  <span className={base.factIcon}>
-                    <AutoIcon3D name={h.icon} />
-                  </span>
-                  <span>
-                    <strong>{h.title}</strong>
-                    <small>{h.detail}</small>
-                  </span>
-                  <span aria-hidden="true" className={styles.helpGo}>
-                    →
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <Tarjetas
+            items={HELP.map((h, i) => ({
+              ...h,
+              href: h.href === '/como-llegar' ? withPreview(h.href, preview) : h.href,
+              shot: fotos.otra() ?? bankShot(autoScene(sf, page), i + 1),
+            }))}
+          />
         </div>
       </section>
-      {group('evento', 'Sobre el evento', 'Lo que más nos preguntan de este evento.', eventFaq, base.toneSoft, 'sparkle')}
+      {group('evento', 'Sobre el evento', 'Lo que más nos preguntan de este evento.', eventFaq, base.toneSoft, fotoEvento)}
       {group(
         'compra',
         'Sobre tu compra',
         'Boletos, código QR, cambios y factura.',
         BUY_FAQ,
         eventFaq.length ? base.toneBase : base.toneSoft,
-        'ticket',
+        null,
       )}
       <section className={`${base.block} ${eventFaq.length ? base.toneSoft : base.toneBase}`} aria-label="Compra segura">
         <div className={`${base.shell} ${styles.safe}`}>
@@ -724,7 +777,7 @@ export function AutoFaqPage({ sf, page, salesOpen, preview = null }: Props) {
           </p>
         </div>
       </section>
-      <PageCta sf={sf} salesOpen={salesOpen} next={{ href: withPreview('/evento', preview), label: 'Ver el evento' }} />
+      <PageCta sf={sf} salesOpen={salesOpen} photo={cierre} next={{ href: withPreview('/evento', preview), label: 'Ver el evento' }} />
     </Frame>
   );
 }

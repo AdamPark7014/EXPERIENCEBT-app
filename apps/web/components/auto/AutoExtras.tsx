@@ -180,8 +180,8 @@ export function Lineup({ s, dayLabel }: { s: LineupSection; dayLabel: (iso: stri
 }
 
 /** Mosaico de fotos: la primera en grande. */
-export function Gallery({ s, photos, eventName }: { s: GallerySection; photos: string[]; eventName: string }) {
-  const list = photos.slice(0, 6);
+export function Gallery({ s, photos, eventName }: { s: GallerySection; photos: (string | { src: string; alt: string })[]; eventName: string }) {
+  const list = photos.slice(0, 6).map((p, i) => (typeof p === 'string' ? { src: p, alt: `Ambiente de ${eventName}, foto ${i + 1}` } : p));
   return (
     <section id={s.id} className={styles.gallery} aria-labelledby={`${s.id}-h`}>
       <div className={base.shell}>
@@ -192,10 +192,10 @@ export function Gallery({ s, photos, eventName }: { s: GallerySection; photos: s
           {s.lead ? <p className={base.lead}>{s.lead}</p> : null}
         </div>
         <ul className={styles.mosaic} data-count={list.length}>
-          {list.map((src, i) => (
+          {list.map(({ src, alt }, i) => (
             <li key={src}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img {...foto(src)} sizes={SIZES.tile} alt={`Ambiente de ${eventName}, foto ${i + 1}`} width={1440} height={960} loading="lazy" decoding="async" />
+              <img {...foto(src)} sizes={i === 0 ? SIZES.cover : SIZES.tile} alt={alt} width={1440} height={960} loading="lazy" decoding="async" />
             </li>
           ))}
         </ul>

@@ -1,0 +1,155 @@
+/**
+ * Textos de la ficha que no se deben enseñar (24-12-2026): horas cortadas a media frase, relleno sin dato y beneficios
+ * de otro boleto. Lo usan el validador (fichas nuevas) y quien sirve o pinta la ficha (`limpiarFicha`), para que las
+ * páginas ya publicadas tampoco los enseñen. No inventa: quita lo que no dice nada o lo deja en su parte completa.
+ */
+import type { PageInfo, StorefrontPage } from './storefront-page';
+
+/** Palabras con las que una frase no puede terminar: si quedan al final, la frase se cortó. */
+const COLGANTE =
+  /[\s,;:\-–—]+(?:y|e|o|u|a|ante|antes de|al|ante|con|de|del|desde|durante|el|en|entre|hacia|hasta|la|las|lo|los|mi|mis|ni|para|por|que|se|sin|sobre|su|sus|tu|tus|un|una|unos|unas|cada|todo|toda|todos|todas)$/i;
+const SOLO_COLGANTE = /^(?:al|ante|con|de|del|desde|durante|el|en|entre|hasta|la|las|los|para|por|sin|sobre|tu|un|una)$/i;
+
+export function sinColgar(texto: string): string {
+  let out = texto.trim();
+  while (COLGANTE.test(out)) out = out.replace(COLGANTE, '');
+  return SOLO_COLGANTE.test(out) ? '' : out;
+}
+
+/** Letras que caben en la columna de la hora del programa. */
+const MOMENTO_MAX = 24;
+
+/** Hora o momento del programa: «15:00», «Al terminar». Completo o vacío; nunca «Antes de tu». */
+export function momentoCorto(texto: string): string {
+  const t = texto.trim();
+  return sinColgar(t.length > MOMENTO_MAX ? t.slice(0, MOMENTO_MAX + 1).replace(/\s+\S*$/, '') : t);
+}
+
+const SIN_DATO = [
+  // «La duración aún se confirma», «Todavía no está confirmada», «Aún no confirmamos el tipo de asiento».
+  /(?:^|[^\p{L}])(?:a[úu]n|todav[íi]a)(?!\p{L})[^.]{0,30}?(?<!\p{L})confirm(?:a|an|amos|ad[oa]s?)(?!\p{L})/iu,
+  /(?<!\p{L})(?:por|sin) (?:confirmar|definir)(?!\p{L})/iu,
+  // «Consulta antes de tu visita la duración del show»: manda a averiguar lo que la página debía decir.
+  /(?<!\p{L})(?:consulta|confirma|verifica|pregunta)(?:l[aeo]s?)?(?!\p{L})(?![^.]*(?<!\p{L})mapa)[^.]{0,60}?(?<!\p{L})antes de (?:tu visita|ir|asistir|comprar|llegar)(?!\p{L})/iu,
+  /(?<!\p{L})l[ao]s? publicaremos(?!\p{L})/iu,
+  /(?<!\p{L})consulta (?:esta|la) p[áa]gina(?!\p{L})/iu,
+];
+
+export function sinDato(texto: string): boolean {
+  return SIN_DATO.some((re) => re.test(texto));
+}
+
+/** Quita solo las frases sin dato y conserva las demás. */
+export function sinRelleno(texto: string): string {
+  if (!sinDato(texto)) return texto;
+  return texto
+    .split(/(?<=[.!?])\s+(?=[\p{Lu}¿¡\d])/u)
+    .filter((f) => !sinDato(f))
+    .join(' ');
+}
+
+const ES_HORA = /\d{1,2}:\d{2}|\d\s?[ap]\.?\s?m/i;
+
+/** Rutas interiores: programa, preguntas, transporte, servicios y reglas sin relleno. */
+export function limpiarInfo(info: PageInfo): PageInfo {
+  return {
+    ...info,
+    about: info.about.map(sinRelleno).filter(Boolean),
+    audience: sinRelleno(info.audience),
+    program: info.program
+      .map((p) => ({ paso: { ...p, time: momentoCorto(p.time), detail: sinRelleno(p.detail) }, tenia: Boolean(p.detail) }))
+      // Un paso que solo traía relleno («Salida»: «Consulta antes de tu visita…») sale completo, salvo que diga la hora.
+      .filter(({ paso, tenia }) => paso.detail || !tenia || ES_HORA.test(paso.time))
+      .map(({ paso }) => paso),
+    transport: info.transport.map((t) => ({ ...t, detail: sinRelleno(t.detail) })).filter((t) => t.detail),
+    rules: info.rules.map(sinRelleno).filter(Boolean),
+    // Una respuesta que en alguna parte dice «aún se confirma» no responde: se quita la pregunta entera.
+    faq: info.faq.filter((f) => !sinDato(f.a)),
+    host: sinRelleno(info.host),
+    services: info.services.map((s) => ({ ...s, detail: sinRelleno(s.detail) })).filter((s) => s.detail),
+  };
+}
+
+/** La ficha lista para enseñarse. Se puede aplicar varias veces: ya limpia, no cambia. */
+export function limpiarFicha(page: StorefrontPage): StorefrontPage {
+  return {
+    ...page,
+    sections: page.sections.map((s) =>
+      s.type === 'arrive'
+        ? { ...s, hours: sinRelleno(s.hours), transport: sinRelleno(s.transport), faq: s.faq.filter((f) => !sinDato(f.a)) }
+        : s,
+    ),
+    ...(page.info ? { info: limpiarInfo(page.info) } : {}),
+  };
+}
+
+// ---------------------------------------------------------------- beneficios de cada boleto
+
+const plano = (t: string): string =>
+  t
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+
+const GENERICAS = new Set(['boleto', 'entrada', 'acceso', 'pase', 'zona', 'prueba', 'anos', 'para', 'evento']);
+const raiz = (w: string): string => w.replace(/s$/, '');
+const claves = (nombre: string): Set<string> =>
+  new Set(
+    plano(nombre)
+      .replace(/[^a-z\s]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length > 2)
+      .map(raiz)
+      .filter((w) => !GENERICAS.has(w)),
+  );
+
+/**
+ * Qué boleto nombra un renglón sin etiqueta: «Boleto para niños de 2 a 12 años» → «Niños (2 a 12 años)». Solo cuenta si
+ * habla del boleto mismo; «Zona de niños con juegos» es un beneficio y vale para todos. Null si no nombra a uno solo.
+ */
+export function boletoQueNombra(perk: string, nombres: readonly string[]): string | null {
+  const m = /^(?:(?:boletos?|entradas?|pases?|tickets?)(?: (?:para|de|del|los|las|el|la|tipo))*|accesos?) ([a-z]+)/.exec(plano(perk));
+  if (!m) return null;
+  const palabra = raiz(m[1]);
+  const son = nombres.filter((n) => claves(n).has(palabra));
+  return son.length === 1 ? son[0] : null;
+}
+
+/** Le pone la etiqueta del boleto que nombra («Niños: …»), para que solo salga en ese boleto. */
+export function etiquetarBeneficio(perk: string, nombres: readonly string[]): string {
+  if (nombres.length < 2 || /^[^:]{2,28}:\s/.test(perk)) return perk;
+  const de = boletoQueNombra(perk, nombres);
+  if (!de) return perk;
+  const corta = de.replace(/\s*\(.*$/, '').trim() || de;
+  return corta.length <= 28 && !corta.includes(':') ? `${corta}: ${perk}` : perk;
+}
+
+const NIVELES = ['general', 'preferente', 'vip', 'platino', 'oro', 'plata', 'palco', 'premium', 'meet', 'nino', 'adulto'];
+
+/**
+ * Beneficios que SÍ son de este boleto. La ficha trae una sola lista para toda la sección: el renglón con etiqueta
+ * («VIP: …») o que nombra a otro boleto va solo al suyo; los demás valen para todos.
+ */
+export function perksForOffer(perks: readonly string[], offerName: string, allNames: readonly string[]): string[] {
+  const own = plano(offerName);
+  const out: string[] = [];
+  for (const perk of perks) {
+    const match = /^([^:]{2,28}):\s*(.+)$/.exec(perk.trim());
+    if (!match) {
+      const de = boletoQueNombra(perk, allNames);
+      if (!de || de === offerName) out.push(perk);
+      continue;
+    }
+    const label = plano(match[1]);
+    const namesSomeOffer = allNames.some((n) => plano(n).includes(label));
+    if (own.includes(label)) {
+      const rest = match[2].trim();
+      out.push(rest.charAt(0).toUpperCase() + rest.slice(1));
+    } else if (!namesSomeOffer && !NIVELES.some((w) => label.includes(w))) {
+      // «Horario: 20:00» no es etiqueta de boleto: se queda tal cual.
+      out.push(perk);
+    }
+  }
+  return out;
+}

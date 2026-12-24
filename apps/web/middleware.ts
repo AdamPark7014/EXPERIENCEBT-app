@@ -78,6 +78,8 @@ export async function middleware(req: NextRequest) {
   return NextResponse.next({ request: { headers: requestHeaders } });
 }
 
+// `auto-banco/` va fuera (24-12-2026): el optimizador de Next pide esas fotos por dentro, sin dominio, y aquí un dominio
+// desconocido es 404; en el servidor todas las fotos del banco salían rotas (en local no, porque el dominio es localhost).
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/((?!_next/static|_next/image|auto-banco/|favicon.ico).*)'],
 };

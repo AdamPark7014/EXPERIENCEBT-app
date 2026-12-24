@@ -16,6 +16,8 @@
  * Precios, fechas, sede y boletos NUNCA salen de la ficha: los pone la base.
  */
 
+import { etiquetarBeneficio, limpiarInfo, momentoCorto, sinColgar, sinDato, sinRelleno } from './ficha-limpia';
+
 export const STOREFRONT_PAGE_VERSION = 1 as const;
 
 /** Íconos de línea que la tienda sabe dibujar. La IA solo puede elegir de aquí. */
@@ -601,7 +603,8 @@ export type PageIssue = { path: string; rule: string; message: string };
 export type ValidatePageContext = {
   /** Imágenes que existen: "cover", "photo:0", … */
   assets: string[];
-  facts: Pick<StorefrontEventFacts, 'startsAt' | 'endsAt'>;
+  /** Con `offers`, un beneficio que nombra a un boleto queda etiquetado para salir solo en ese. */
+  facts: Pick<StorefrontEventFacts, 'startsAt' | 'endsAt'> & Partial<Pick<StorefrontEventFacts, 'offers'>>;
 };
 
 export type ValidatePageResult = {
@@ -703,10 +706,7 @@ export function fitWords(text: string, max: number): string {
   const head = w.slice(0, max).join(' ');
   const lastStop = Math.max(head.lastIndexOf('. '), head.lastIndexOf('! '), head.lastIndexOf('? '));
   if (lastStop >= head.length * 0.4) return head.slice(0, lastStop + 1);
-  return head
-    .replace(/[,;:\-–—]+$/, '')
-    .replace(/\s+(?:y|o|de|la|el|en|con|para|por|a|los|las|del|al|un|una|que|su|sus|se|sin|cada|antes|desde|hasta)$/i, '')
-    .replace(/\s+(?:y|o|de|la|el|en|con|para|por|a|los|las|del|al|un|una|que|su|sus|se|sin|cada|antes|desde|hasta)$/i, '');
+  return sinColgar(sinColgar(head.replace(/[,;:\-–—]+$/, '')).replace(/\s+antes$/i, ''));
 }
 
 /** Minúsculas de oración para botones y menú (regla de botones en sentence case). */
@@ -859,6 +859,7 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
   const fixed: string[] = [];
   const src = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const L = PAGE_LIMITS;
+  const offerNames = (ctx.facts.offers ?? []).map((o) => o.name);
 
   const text = (path: string, value: unknown, max: number, opts: { cta?: boolean } = {}): string => {
     let out = clean(value);
@@ -1069,7 +1070,7 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
       }
       case 'tickets': {
         let perks = (Array.isArray(s.perks) ? s.perks : [])
-          .map((x: unknown, j: number) => text(`${p}.perks[${j}]`, x, L.perkWords))
+          .map((x: unknown, j: number) => etiquetarBeneficio(text(`${p}.perks[${j}]`, x, L.perkWords), offerNames))
           .filter(Boolean);
         if (perks.length > L.perksMax) {
           perks = perks.slice(0, L.perksMax);
@@ -1099,7 +1100,7 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
             q: text(`${p}.faq[${j}].q`, f?.q, L.faqQuestionWords),
             a: text(`${p}.faq[${j}].a`, f?.a, L.faqAnswerWords),
           }))
-          .filter((f) => f.q && f.a);
+          .filter((f) => f.q && f.a && !sinDato(f.a));
         if (faq.length > L.faqMax) {
           faq = faq.slice(0, L.faqMax);
           fixed.push(`${p}: preguntas recortadas a ${L.faqMax}`);
@@ -1110,8 +1111,8 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
           navLabel: nav(),
           title: text(`${p}.title`, s.title, L.titleWords) || 'Cómo llegar',
           image: image(`${p}.image`, s.image),
-          hours: text(`${p}.hours`, s.hours, L.arriveLineWords),
-          transport: text(`${p}.transport`, s.transport, L.arriveLineWords),
+          hours: sinRelleno(text(`${p}.hours`, s.hours, L.arriveLineWords)),
+          transport: sinRelleno(text(`${p}.transport`, s.transport, L.arriveLineWords)),
           faq,
           notice: text(`${p}.notice`, s.notice, L.noticeWords),
         });
@@ -1363,7 +1364,7 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
   const infoRaw = (src.info ?? {}) as Record<string, unknown>;
   const arr = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
   const homeFaq = new Set(ordered.flatMap((s) => (s.type === 'arrive' ? s.faq.map((f) => f.q.toLocaleLowerCase('es-MX')) : [])));
-  const info: PageInfo = {
+  const crudo: PageInfo = {
     about: (Array.isArray(infoRaw.about) ? infoRaw.about : [])
       .map((x: unknown, j: number) => text(`info.about[${j}]`, x, L.aboutWords))
       .filter(Boolean)
@@ -1371,7 +1372,8 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
     audience: text('info.audience', infoRaw.audience, 25),
     program: arr(infoRaw.program)
       .map((x, j) => ({
-        time: fitChars(clean(x?.time), 18),
+        // Completo o vacío, nunca a media frase (antes quedaba «Antes de tu»).
+        time: momentoCorto(clean(x?.time)),
         title: text(`info.program[${j}].title`, x?.title, 6),
         detail: text(`info.program[${j}].detail`, x?.detail, 24),
       }))
@@ -1409,6 +1411,11 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
       .filter((x) => x.title && x.detail)
       .slice(0, 6),
   };
+  // Relleno sin dato («aún se confirma», «consulta antes de tu visita»): se quita y se dice, no se publica.
+  const info = limpiarInfo(crudo);
+  const quitadas = crudo.faq.length - info.faq.length;
+  if (quitadas) fixed.push(`info.faq: ${quitadas} pregunta(s) sin respuesta cierta, se quitaron`);
+  if (JSON.stringify({ ...crudo, faq: [] }) !== JSON.stringify({ ...info, faq: [] })) fixed.push('info: frases sin dato, se quitaron');
   // Solo se exige en fichas que ya traen el bloque (las de antes del 14-12-2026 no lo tienen).
   if (src.info !== undefined) {
     if (info.about.length < L.aboutMin) {

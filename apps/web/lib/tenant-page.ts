@@ -1,4 +1,4 @@
-import { eventDays, inferScene, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
+import { eventDays, inferScene, limpiarFicha, perksForOffer, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
 import { SERVER_API_BASE } from './api';
 import type { StorefrontSaleSettings } from './storefront-types';
 import { resolveEventConfig, type EventConfig } from './event-config';
@@ -55,7 +55,9 @@ export async function loadTenantStorefront(
       signal: AbortSignal.timeout(4000),
     });
     if (!res.ok) return null;
-    return (await res.json()) as PublicStorefront;
+    const sf = (await res.json()) as PublicStorefront;
+    // Las fichas ya guardadas también salen sin horas cortadas ni relleno.
+    return sf.page ? { ...sf, page: limpiarFicha(sf.page) } : sf;
   } catch {
     return null;
   }
@@ -177,44 +179,6 @@ export function basicPage(sf: PublicStorefront): StorefrontPage {
  * lo usan (/boletos, pie de página, metadatos). Precios y zonas salen del
  * inventario real; el copy, de la ficha.
  */
-const plain = (text: string): string =>
-  text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
-
-/**
- * Beneficios que SÍ son de este boleto. La ficha trae una sola lista para
- * toda la sección y a veces viene como «General: …», «VIP: …»: cada renglón
- * con etiqueta va solo al boleto que nombra (sin la etiqueta); un boleto
- * nunca presume lo de otro. Los renglones sin etiqueta valen para todos.
- */
-export function perksForOffer(perks: readonly string[], offerName: string, allNames: readonly string[]): string[] {
-  const own = plain(offerName);
-  const out: string[] = [];
-  for (const perk of perks) {
-    const match = /^([^:]{2,28}):\s*(.+)$/.exec(perk.trim());
-    if (!match) {
-      out.push(perk);
-      continue;
-    }
-    const label = plain(match[1]);
-    const namesSomeOffer = allNames.some((n) => plain(n).includes(label));
-    if (own.includes(label)) {
-      const rest = match[2].trim();
-      out.push(rest.charAt(0).toUpperCase() + rest.slice(1));
-    } else if (!namesSomeOffer && !looksLikeTier(label)) {
-      // «Horario: 20:00» no es etiqueta de boleto: se queda tal cual.
-      out.push(perk);
-    }
-  }
-  return out;
-}
-
-const TIER_WORDS = ['general', 'preferente', 'vip', 'platino', 'oro', 'plata', 'palco', 'premium', 'meet', 'nino', 'adulto'];
-const looksLikeTier = (label: string): boolean => TIER_WORDS.some((w) => label.includes(w));
-
 export function eventConfigFromStorefront(sf: PublicStorefront): EventConfig {
   const page = sf.page ?? basicPage(sf);
   const tickets = page.sections.find((s) => s.type === 'tickets');
