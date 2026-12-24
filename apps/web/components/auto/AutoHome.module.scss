@@ -13,6 +13,9 @@ $shell-wide: 1440px;
   @media (max-width: 759px), (max-height: 520px) and (orientation: landscape) {
     --sec-pad: 48px;
   }
+  @media (max-width: 389px) {
+    --sec-pad: 40px;
+  }
   // Tipografía por par (ninguna es Inter/Roboto/Arial: regla `fuente-generica`).
   --auto-display: var(--font-heading), 'Bebas Neue', Impact, sans-serif;
   --auto-body: var(--font-body), system-ui, sans-serif;

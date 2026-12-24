@@ -66,6 +66,9 @@ function fotosDeRuta(sf: PublicStorefront, page: StorefrontPage, tarjeta: number
     cabeza,
     /** La siguiente foto sin repetir; null si ya no hay. */
     otra: (): Shot | null => fila.shift() ?? null,
+    quedan: () => fila.length,
+    /** Para lo que va a todo lo ancho: el banco mide 3200 px y una foto subida, 1920. */
+    ancha: (): Shot => (fila.at(-1)?.src.startsWith('/auto-banco/') ? fila.pop()! : (fila.shift() ?? cabeza)),
     /** Aparta una foto que la sección ya trae para que no salga otra vez. */
     usar: (src: string) => {
       const k = fila.findIndex((f) => f.src === src);
@@ -92,7 +95,7 @@ function textoBoton(sf: PublicStorefront, salesOpen: boolean): string {
 }
 
 /** Cabecera de ruta: la foto a sangre de la portada (`Arte.module.scss`), más baja, con el título y sus datos. */
-function PageHead({ photo, title, strong = '', lead = '', boton }: { photo: Shot; title: string; strong?: string; lead?: string; boton: string }) {
+function PageHead({ photo, title, strong = '', lead = '', boton }: { photo: Shot; title: string | string[]; strong?: string; lead?: string; boton: string }) {
   return (
     <section aria-label="Encabezado" className={`${arte.arte} ${styles.cabeza}`} data-arte="">
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -100,7 +103,9 @@ function PageHead({ photo, title, strong = '', lead = '', boton }: { photo: Shot
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className={arte.arteFoto} {...foto(photo.src)} sizes={SIZES.cover} alt={photo.alt} width={1920} height={1280} fetchPriority="high" decoding="async" />
       <div className={arte.arteCopy}>
-        <h1 className={`${arte.arteTitulo} ${styles.cabezaTitulo}`}>{title}</h1>
+        <h1 className={`${arte.arteTitulo} ${styles.cabezaTitulo}`}>
+          {typeof title === 'string' ? title : title.map((t) => <span key={t}>{t} </span>)}
+        </h1>
         <p className={`${arte.arteDatos} ${styles.cabezaDatos}`}>
           {strong ? <strong>{strong}</strong> : null}
           {lead ? <span>{lead}</span> : null}
@@ -260,7 +265,8 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
   const hostName = sf.brand.name || facts.orgName;
   const fotoPrograma = program.length > 1 ? fotos.otra() : null;
   const suelta = propia || !deAtracciones ? null : fotos.otra();
-  const cierre = fotos.otra() ?? fotos.cabeza;
+  const cierre = fotos.ancha();
+  const fotoBoletos = offers.length ? fotos.otra() : null;
   // Mosaico de cuatro fotos que no salieron arriba; si no alcanzan o la página ya trae su galería, no se pone.
   const galeria = page.sections.some((x) => x.type === 'gallery') ? [] : Array.from({ length: 4 }, () => fotos.otra()).filter((x): x is Shot => Boolean(x));
   // Alterna fondos sin dos iguales seguidos: si hay «Quién lo presenta» (suave), lo que sigue empieza en blanco.
@@ -277,7 +283,7 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
         <PageHead
           photo={fotos.cabeza}
           boton={textoBoton(sf, salesOpen)}
-          title={[page.hero.titleLight, page.hero.titleBold].filter(Boolean).join(' ')}
+          title={[page.hero.titleLight, page.hero.titleBold].filter(Boolean)}
           strong={fechaLarga(facts)}
           lead={facts.venue ? `${facts.venue.name}, ${facts.venue.city}` : ''}
         />
@@ -336,7 +342,7 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
             </span>
             <div>
               <Kicker>Quién lo presenta</Kicker>
-              <h2 id="host-h" className={base.h2}>
+              <h2 id="host-h" className={`${base.h2} ${hostName.length > 24 ? styles.nombreLargo : ''}`}>
                 {hostName}
               </h2>
               <p className={styles.para}>{host}</p>
@@ -395,18 +401,21 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
             <h2 id="precios-h" className={base.h2}>
               Elige tu boleto
             </h2>
-            <ul className={styles.offers} data-count={offers.length}>
-              {offers.map((o) => (
-                <li key={`${o.zone}-${o.name}`} data-off={o.available ? undefined : ''}>
-                  <span className={base.factIcon}>
-                    <AutoIcon3D name={/ni[ñn]|infant/i.test(o.name) ? 'kids' : /vip|prefer|oro/i.test(o.name) ? 'star' : 'ticket'} />
-                  </span>
-                  <h3>{o.name}</h3>
-                  <p className={styles.offerPrice}>{formatPrice(o.price)}</p>
-                  <p>{o.description || (o.available ? 'Entrada con código QR a tu correo.' : 'Agotado por ahora.')}</p>
-                </li>
-              ))}
-            </ul>
+            <div className={fotoBoletos ? styles.precios : undefined}>
+              {fotoBoletos ? <Foto shot={fotoBoletos} className={styles.dayArt} sizes={SIZES.full} /> : null}
+              <ul className={styles.offers} data-count={offers.length}>
+                {offers.map((o) => (
+                  <li key={`${o.zone}-${o.name}`} data-off={o.available ? undefined : ''}>
+                    <span className={base.factIcon}>
+                      <AutoIcon3D name={/ni[ñn]|infant/i.test(o.name) ? 'kids' : /vip|prefer|oro/i.test(o.name) ? 'star' : 'ticket'} />
+                    </span>
+                    <h3>{o.name}</h3>
+                    <p className={styles.offerPrice}>{formatPrice(o.price)}</p>
+                    <p>{o.description || (o.available ? 'Entrada con código QR a tu correo.' : 'Agotado por ahora.')}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </section>
       ) : null}
@@ -490,8 +499,8 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
   const fotos = fotosDeRuta(sf, page, 2);
   if (photo) fotos.usar(photo.src);
   const viaje = fotos.otra();
+  const cierre = fotos.ancha();
   const doorShot = fotos.otra() ?? fotos.cabeza;
-  const cierre = fotos.otra() ?? fotos.cabeza;
   const steps: { title: string; detail: string }[] = [
     { title: '1. Compra en línea', detail: 'Elige tu boleto y paga aquí mismo, en el sitio oficial del evento.' },
     { title: '2. Recibe tu QR', detail: 'Llega a tu correo al confirmarse el pago y queda guardado en tu cuenta.' },
@@ -718,26 +727,32 @@ export function AutoFaqPage({ sf, page, salesOpen, preview = null }: Props) {
   const a = arrive && arrive.type === 'arrive' ? arrive : null;
   const eventFaq = [...(a?.faq ?? []), ...info.faq];
   const fotos = fotosDeRuta(sf, page, 4);
-  const cierre = fotos.otra() ?? fotos.cabeza;
-  const fotoEvento = eventFaq.length ? fotos.otra() : null;
+  const cierre = fotos.ancha();
+  // Primero las cuatro tarjetas de ayuda; lo que sobre va a las secciones.
+  const sobra = () => (fotos.quedan() > HELP.length ? fotos.otra() : null);
+  const fotoEvento = eventFaq.length ? sobra() : null;
+  const fotoCompra = sobra();
+  const fotoSegura = sobra();
   const group = (id: string, title: string, lead: string, items: { q: string; a: ReactNode }[], tone: string, shot: Shot | null) =>
     items.length ? (
       <section className={`${base.block} ${tone}`} aria-labelledby={`${id}-h`}>
-        <div className={`${base.shell} ${shot ? styles.faqGrid : styles.faqAncha}`}>
-          <div>
-            <h2 id={`${id}-h`} className={base.h2}>
-              {title}
-            </h2>
-            <p className={base.lead}>{lead}</p>
-            {shot ? <Foto shot={shot} className={styles.rulesArt} /> : null}
-          </div>
-          <div className={base.faq}>
-            {items.map((f) => (
-              <details key={f.q}>
-                <summary>{f.q}</summary>
-                <p>{f.a}</p>
-              </details>
-            ))}
+        <div className={base.shell}>
+          <h2 id={`${id}-h`} className={base.h2}>
+            {title}
+          </h2>
+          <p className={base.lead}>{lead}</p>
+          <div className={shot ? styles.faqFoto : styles.faqAncha} data-id={id}>
+            {shot ? <Foto shot={shot} className={styles.dayArt} sizes={SIZES.full} /> : null}
+            <ul className={`${base.faq} ${styles.lista}`}>
+              {items.map((f) => (
+                <li key={f.q}>
+                  <details>
+                    <summary>{f.q}</summary>
+                    <p>{f.a}</p>
+                  </details>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
@@ -772,16 +787,38 @@ export function AutoFaqPage({ sf, page, salesOpen, preview = null }: Props) {
         'Boletos, código QR, cambios y factura.',
         BUY_FAQ,
         eventFaq.length ? base.toneBase : base.toneSoft,
-        null,
+        fotoCompra,
       )}
-      <section className={`${base.block} ${eventFaq.length ? base.toneSoft : base.toneBase}`} aria-label="Compra segura">
-        <div className={`${base.shell} ${styles.safe}`}>
-          <p className={base.notice}>
-            <span className={base.factIcon}>
-              <AutoIcon3D name="shield" />
-            </span>
-            <span>{a?.notice || 'Compra solo en este sitio o en taquillas autorizadas. Cada código QR entra una sola vez.'}</span>
-          </p>
+      <section className={`${base.block} ${eventFaq.length ? base.toneSoft : base.toneBase}`} aria-labelledby="segura-h">
+        <div className={base.shell}>
+          <h2 id="segura-h" className={base.h2}>
+            Compra segura
+          </h2>
+          <div className={fotoSegura ? styles.faqFoto : styles.segura}>
+            {fotoSegura ? <Foto shot={fotoSegura} className={styles.dayArt} sizes={SIZES.full} /> : null}
+            <ul className={styles.rules}>
+              <li>
+                <span className={base.factIcon} aria-hidden="true">
+                  <AutoIcon3D name="shield" />
+                </span>
+                <span>{a?.notice || 'Compra solo en este sitio o en taquillas autorizadas. Cada código QR entra una sola vez.'}</span>
+              </li>
+              <li>
+                <span className={base.factIcon} aria-hidden="true">
+                  <AutoIcon3D name="ticket" />
+                </span>
+                <span>Tu boleto llega a tu correo en cuanto se confirma el pago y queda guardado en tu cuenta.</span>
+              </li>
+              <li>
+                <span className={base.factIcon} aria-hidden="true">
+                  <AutoIcon3D name="family" />
+                </span>
+                <span>
+                  ¿Algo salió mal con tu compra? Te ayudamos en el <Link href="/ayuda">Centro de ayuda</Link>.
+                </span>
+              </li>
+            </ul>
+          </div>
           <p className={styles.legal}>
             <Link href="/terminos">Términos</Link>
             <span aria-hidden="true">·</span>

@@ -243,6 +243,9 @@
   list-style: none;
   grid-template-columns: repeat(2, 1fr);
   grid-auto-rows: 160px;
+  @media (max-width: 389px) {
+    grid-auto-rows: 104px;
+  }
   @media (min-width: 760px) {
     grid-template-columns: repeat(4, 1fr);
     grid-auto-rows: 220px;
@@ -550,6 +553,9 @@
   li {
     display: grid;
     grid-template-columns: auto auto 1fr;
+    @media (max-width: 389px) {
+      grid-template-columns: auto 1fr;
+    }
     align-items: start;
     gap: 16px;
     padding: 14px 0;
@@ -587,6 +593,10 @@
 }
 
 .num {
+  // Teléfono chico: el ícono ya ordena la lista; sin el número, el texto cabe en tres renglones.
+  @media (max-width: 389px) {
+    display: none;
+  }
   min-width: 2ch;
   font-family: var(--auto-display);
   font-weight: var(--auto-display-weight);

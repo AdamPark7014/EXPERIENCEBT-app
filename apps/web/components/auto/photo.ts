@@ -71,9 +71,11 @@ export const SIZES = {
   /** Foto a todo lo ancho de la columna. */
   full: '(max-width: 759px) 200vw, 100vw',
   /** Foto recortada (object-fit: cover) en un hueco más alto que ella: pide la versión más grande. */
-  cover: '(max-width: 759px) 300vw, 160vw',
+  cover: '(max-width: 759px) 300vw, (orientation: portrait) 230vw, 160vw',
   /** Mosaico, pila del cierre y boleto: piezas de un tercio o la mitad. */
   tile: '(max-width: 759px) 100vw, 50vw',
+  /** Tarjeta con foto a sangre (`.tarjetas`): manda el alto (280, 360 y 440 px), así que el ancho que cubre es alto × 1.8. */
+  tarjeta: '(max-width: 759px) 520px, (max-width: 999px) max(100vw, 660px), 800px',
 } as const;
 
 const BANK_LABEL: Record<string, string> = {
@@ -87,6 +89,11 @@ const BANK_LABEL: Record<string, string> = {
   charla: 'una conferencia',
   fiesta: 'una fiesta',
 };
+
+/** Las del banco que la portada no usa en «Conoce más» (1, 2 y 4), en el orden en que se reparten sin repetir. */
+export function bancoLibre(scene: string): { src: string; alt: string }[] {
+  return [3, 8, 5, 7, 6].filter((n) => n <= bankCount(scene)).map((n) => bankShot(scene, n));
+}
 
 /** Fotos por escena: cuatro; el circo tiene ocho (24-12-2026). */
 export const bankCount = (scene: string): number => (scene === 'circo' ? 8 : 4);

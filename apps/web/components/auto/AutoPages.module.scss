@@ -55,6 +55,9 @@
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     gap: 64px;
     align-items: start;
+    > div {
+      align-self: center;
+    }
   }
 }
 
@@ -141,7 +144,6 @@
 .dayArt {
   @media (max-width: 959px) {
     order: -1;
-    aspect-ratio: 16 / 9;
   }
   /* La foto mide lo que el programa: con pocos pasos dejaba un hueco de medio monitor debajo. */
   @media (min-width: 960px) {
@@ -321,8 +323,7 @@
   }
 }
 
-.rulesGrid,
-.faqGrid {
+.rulesGrid {
   display: grid;
   gap: 24px;
   @media (min-width: 960px) {
@@ -351,18 +352,22 @@
     line-height: 1.45;
     color: var(--auto-ink);
   }
+  a {
+    color: var(--auto-accent-ink);
+  }
+  .faqFoto & {
+    align-content: center;
+  }
+  .faqFoto & li,
+  .segura & li {
+    background: var(--auto-bg);
+  }
 }
 
 // ---------------------------------------------------------------- preguntas
 
-.safe {
-  display: grid;
-  gap: 20px;
-  max-width: 820px;
-}
-
 .legal {
-  margin: 0;
+  margin: 20px 0 0;
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
@@ -406,7 +411,6 @@
   gap: 20px;
   align-items: start;
   @media (min-width: 820px) {
-    align-items: center;
     gap: 64px;
   }
 }
@@ -590,7 +594,7 @@
 // Va después de `.dayArt, .rulesArt` para ganarle: la foto del programa es 16:9 (como las fotos del banco,
 // 1600 px; no se amplía al recortarla) y va centrada junto a la lista, sin dejar aire de más abajo.
 .dayArt {
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 2 / 1;
   align-self: center;
   @media (min-width: 960px) {
     aspect-ratio: auto;
@@ -612,10 +616,73 @@
   }
 }
 
-// «Sobre tu compra»: título arriba y las preguntas en dos columnas.
+// Preguntas y boletos con su foto al lado: las dos columnas miden lo mismo, sin hueco debajo de la más corta.
+.faqFoto,
+.precios {
+  display: grid;
+  gap: 24px;
+  @media (min-width: 960px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px;
+    align-items: stretch;
+    > .dayArt {
+      min-height: 200px;
+    }
+  }
+}
+
+.faqFoto,
+.precios {
+  margin-top: 32px;
+}
+
+// «Sobre tu compra» lleva la foto del otro lado: dos secciones seguidas no salen iguales.
+.faqFoto[data-id='compra'] > .dayArt {
+  @media (min-width: 960px) {
+    order: 1;
+  }
+}
+
+.segura {
+  margin-top: 32px;
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.precios {
+  .offers {
+    margin-top: 0;
+    grid-template-columns: minmax(0, 1fr);
+    @media (min-width: 720px) {
+      &[data-count='2'],
+      &[data-count='4'] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    li:last-child {
+      grid-column: auto;
+    }
+  }
+}
+
+// Un nombre largo todo en mayúsculas se lee peor: va en frase, como los títulos largos de la portada.
+.nombreLargo.nombreLargo {
+  text-transform: none;
+  [data-fonts='festiva'] & {
+    font-family: var(--auto-hero-font);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+}
+
+// Sin foto: las preguntas en dos columnas.
 .faqAncha {
   display: grid;
-  gap: 32px;
+  margin-top: 32px;
   > :last-child {
     @media (min-width: 960px) {
       display: grid;
@@ -623,5 +690,25 @@
       gap: 12px 20px;
       align-items: start;
     }
+  }
+}
+
+// Teléfono chico (360): fotos más bajas y piezas más juntas, para que la ruta no pase de 8 pantallas.
+@media (max-width: 389px) {
+  .dayArt.dayArt {
+    aspect-ratio: 5 / 2;
+  }
+  .hostMark.hostMark {
+    width: 56px;
+    height: 56px;
+  }
+  .hostGrid {
+    gap: 16px;
+  }
+  .quick li {
+    padding: 12px 16px;
+  }
+  .timeline li {
+    padding-bottom: 24px;
   }
 }

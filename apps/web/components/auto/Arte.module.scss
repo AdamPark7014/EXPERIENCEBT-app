@@ -296,6 +296,9 @@ $shell-wide: 1440px;
   @media (max-width: 759px) {
     padding-block: 80px;
   }
+  @media (max-width: 389px) {
+    padding-block: 64px;
+  }
 }
 
 .cierreFoto {
@@ -450,6 +453,9 @@ $shell-wide: 1440px;
 // «Conoce más»: las mismas tarjetas con foto, más bajas; toda la tarjeta es el enlace.
 .rutas li {
   height: 200px;
+  @media (max-width: 389px) {
+    height: 168px;
+  }
   @media (min-width: 760px) {
     height: 240px;
   }

@@ -6,6 +6,12 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 24-12-2026 13:32–14:15 UTC (claude-code, PC de Adam): páginas con IA pulidas, en main sin desplegar
+
+- Fotos nítidas, foto por sección sin repetir y espacios parejos en portada, /evento y /preguntas. Capataz local 6.5 y 7.9 en una
+  pasada; lo que bajó (/preguntas y la galería) se corrigió después sin volver a calificar: falta esa pasada.
+- `rebuild-and-push.ps1` ya compila con `feriapuebla`. Detalle en la bitácora.
+
 ## 24-12-2026 13:05–13:35 UTC (claude-code, PC de Adam): solo la tienda, en producción
 
 - Tienda `d27f1d5-tienda` (`7ee6b380b724`) en vivo desde las 13:16 UTC; regreso `rollback-20261224-tienda`. Api, panel, taquilla y

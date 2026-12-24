@@ -23,7 +23,7 @@ import styles from './AutoHome.module.scss';
 import { AutoRoot, autoScene, autoWordmark } from './AutoRoot';
 import { MapArt, SceneArt } from './AutoScenes';
 import { SeatMapSection, type SeatMapSectionEvent } from './SeatMapSection';
-import { bankShot, esCartel, foto, fotoChica, SIZES } from './photo';
+import { bancoLibre, bankShot, esCartel, foto, fotoChica, SIZES } from './photo';
 import { detallesDeZona, esFoto, fechaLarga, fotoTarjetas, medidaTitulo, type GrupoTarjetas } from './arte';
 import arte from './Arte.module.scss';
 
@@ -119,11 +119,16 @@ export function AutoHome({
     free[1] ?? (plenty ? ([...shots].reverse().find((p) => p.asset !== heroImg?.ref.asset && p.asset !== ticketShot?.asset) ?? null) : null);
   const spare = free.slice(2);
   const finalShots = spare.length >= 2 ? spare.slice(-3) : plenty && !tarjetas ? shots.slice(-3) : [];
-  // Con tarjetas, la página cierra como abrió: con el evento a sangre. Primero una foto que aún no sale.
+  // Lo que el cliente no cubre lo ponen las fotos del banco que faltan por salir, una vez cada una.
+  const banco = bancoLibre(scene);
+  if (page.sections.some((x) => x.type === 'band' && !img(x.image))) banco.shift();
+  // Con tarjetas, la página cierra como abrió: con el evento a sangre y una foto que aún no sale.
   const cierre =
     tarjetas && finalShots.length < 2
-      ? ((hasMap ? free[0] : null) ?? spare[0] ?? (heroPhoto ? { src: heroPhoto.src, alt: '' } : bankShot(scene, 3)))
+      ? ((hasMap ? free[0] : null) ?? spare[0] ?? banco.shift() ?? null)
       : null;
+  const fotoBoleto = ticketShot ?? (hasMap ? null : (banco.shift() ?? null));
+  const fotoFunciones = hasMap ? bankShot('teatro', 1) : (banco.shift() ?? null);
   const secondaryOk =
     page.hero.secondaryLabel &&
     page.hero.secondaryTarget &&
@@ -285,10 +290,10 @@ export function AutoHome({
             case 'marquee':
               return <Marquee key={s.id} s={s} />;
             case 'schedule':
-              return <Schedule key={s.id} s={s} facts={sf} tone={tone} shot={hasMap ? bankShot('teatro', 1) : null} />;
+              return <Schedule key={s.id} s={s} facts={sf} tone={tone} shot={fotoFunciones} />;
             case 'tickets':
               // Con mapa, las zonas y sus precios ya están junto al recinto: repetirlos solo alarga la página.
-              return hasMap ? null : <Tickets key={s.id} s={s} sf={sf} salesOpen={salesOpen} shot={ticketShot} />;
+              return hasMap ? null : <Tickets key={s.id} s={s} sf={sf} salesOpen={salesOpen} shot={fotoBoleto} />;
             case 'arrive':
               return <Arrive key={s.id} s={s} sf={sf} image={img(s.image)} tone={tone} shot={arriveShot} />;
             case 'final':
@@ -353,7 +358,7 @@ function Tarjetas({ t }: { t: GrupoTarjetas }) {
           {t.tarjetas.map((c) => (
             <li key={c.id} id={c.id} data-cartel={esCartel(c.image.src) ? '' : undefined}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img {...foto(c.image.src)} sizes={SIZES.tile} alt={c.image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
+              <img {...foto(c.image.src)} sizes={SIZES.tarjeta} alt={c.image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
               <div>
                 <h3>{c.title}</h3>
                 {c.text ? <p>{c.text}</p> : null}
@@ -628,7 +633,7 @@ function Tickets({
   s: TicketsSection;
   sf: PublicStorefront;
   salesOpen: boolean;
-  shot: Shot | null;
+  shot: { src: string; alt: string } | null;
 }) {
   const offers = sf.facts.offers.filter((o) => o.available);
   const [main, ...others] = offers;

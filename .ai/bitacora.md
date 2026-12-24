@@ -10,6 +10,28 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 24-12-2026 13:32–14:15 UTC (claude-code, PC de Adam): páginas con IA pulidas, en main sin desplegar
+
+- **Pedido:** nota del asistente del proyecto (no de Adam): seguir puliendo sin tocar el servidor. No se desplegó nada.
+- **Script de imágenes** (9685c8a, aparte): el dominio por omisión ya es `feriapuebla`, no `terror`.
+- **Fotos nítidas:** `SIZES.tarjeta` (en las tarjetas manda el alto, no el ancho) y `cover` más grande en vertical. Medido en 8
+  pantallas y densidades 1, 2 y 3: ninguna foto se amplía (antes 1.16–1.35×).
+- **Fotos por sección, sin repetir en una página:** funciones, boletos, preguntas y «Compra segura» llevan foto; lo que el cliente no
+  cubre sale del banco (`bancoLibre`, texto alternativo «imagen ilustrativa»). El plano de la sede no lleva foto del banco: parecería
+  el lugar real.
+- **Espacios:** en /preguntas y en los boletos, foto y lista miden lo mismo. Teléfono de 360: todo en menos de 8 pantallas.
+- **Capataz local, una sola pasada** (`ebt-rutas-{payasos,noche}/2026-12-24_0741`): payasos **6.5** (portada 9.7, evento 9.0, cómo
+  llegar 9.7, preguntas 7.9), noche **7.9** (9.7, 9.7, 9.8, 7.9). Las portadas subieron de 8.7 y 8.8; /preguntas bajó de 9.7 porque
+  le quité una sección, y /evento de payasos perdió su cuarta foto de galería.
+- **Corregido después, SIN volver a calificar:** «Compra segura» regresó con tres puntos y foto, y la galería volvió a cuatro.
+- **Comprobado al final:** tipos, lint, web 2/2 y shared 94/94; 48 vistas de los dos eventos sin fotos rotas ni horas cortadas, y Feria
+  12/12 igual que producción en alto y texto.
+- **Qué impide el 10:** fotos subidas por el cliente de 1920 px y banco de 3200 para pantallas retina grandes; textos que repiten la
+  sede o los boletos (hay que reescribirlos con la IA); el plano sin foto en el teléfono; y espacios de 97 a 243 px en /evento (el
+  límite era 242; se ajustó después, sin medir otra vez).
+- **Láminas:** `.ai/maquetas/portadas-1224-telefono.jpg` y `portadas-1224-tableta.jpg` (antes = producción).
+- Web: en main, sin desplegar. API, Android e iOS: no aplica (solo cambia la página del evento). Referencias: ninguna aplica.
+
 ## 24-12-2026 13:05–13:35 UTC (claude-code, PC de Adam): solo la tienda, en producción
 
 - **Adam:** eligió «Subir solo la tienda» (13:05 UTC), sabiendo que el capataz no llega a 10. No cubre api, panel, taquilla ni apps:
