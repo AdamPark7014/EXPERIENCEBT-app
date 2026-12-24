@@ -10,6 +10,39 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 24-12-2026 20:26–22:05 UTC (claude-code, PC de Adam): cuarta ronda de las páginas con IA, 38 fotos nuevas y huecos parejos; sin desplegar
+
+- Encargo: cuarta ronda en la plantilla general y el banco, sin la IA de páginas, sin token y sin desplegar, sobre las mismas 8 fichas guardadas.
+- **Pasada de confirmación de `7a1afa38` (20:00–20:25 UTC):** Payasos 9.6 / 9.6, Noche 9.6 / 9.6, teatro 6.9 / 6.9, voleibol 6.9 / 6.9. Ningún letrero
+  encimado. Una corrida (voleibol 2) tuvo una falla suelta de carga del navegador de prueba.
+- **Banco:** 38 fotos nuevas hechas en local (ComfyUI + Z-Image, US$0; 3200×1792, menos de 450 KB cada una): voleibol 5, basquetbol 4, box y lucha 5,
+  gimnasio 5, teatro sin ballet 9, magia 4 y 6 para cualquier deporte. Revisadas a ojo; se descartaron las de manos, redes, naipes, aros o letras mal
+  hechas. A dos balones se les borró una letrita. Total: 82 fotos, 14,513,440 bytes (antes 44 y 6.2 MB). Declaradas en `banco-fotos.ts`.
+- **Real-ESRGAN: la NVIDIA hoy es `gpuid=0`** (antes 1). Con el índice malo no se detiene y entrega imágenes vacías de 10 KB; `sube.py` ya lo revisa.
+- **Eventos sin fotos:** 12 fotos distintas en la portada, 9 en /evento y 8 en las otras dos, galería «Ambiente» con «Imágenes ilustrativas: no son del
+  lugar ni de quienes participan», y aviso visible en cada foto del banco, también cuando el cliente trae algunas propias.
+- **Huecos:** con mi medidor, /evento pasó de 65 de 88 mediciones disparejas a 0, y portada + /evento quedaron en 0 de 176.
+
+| Evento | Ronda 3 | Confirmación | Ronda 4 (15:28 / 15:42 hora local) | Sin contar resolución |
+|---|---|---|---|---|
+| Payasos | 6.9 / 6.9 | 9.6 / 9.6 | 9.7 / 9.7 | 9.7 / 9.7 |
+| Noche de Rock | 9.6 / 9.6 | 9.6 / 9.6 | 9.7 / 9.7 | 10 / 10 |
+| Teatro, sin fotos | 6.5 / 6.5 | 6.9 / 6.9 | 8.4 / 8.1 | 8.8 / 8.5 |
+| Voleibol, sin fotos | 5.8 / 6.3 | 6.9 / 6.9 | 9.0 / 9.0 | 9.0 / 9.0 |
+
+- **Queda (nada se tocó después de la pasada):**
+  - El capataz todavía marca aire disparejo en /evento de teatro y voleibol, en 9 de 11 tamaños: antes de «Quién lo presenta». En teléfono ese tramo
+    lleva una foto; en computadora el texto queda abajo, junto a la foto, y sí se ve aire encima. Mi medidor cuenta la foto y por eso daba 0.
+  - Teatro: la foto del telón (`escena-4`) marcada dos veces por poco contraste, tres funciones en dos columnas en la portada de
+    computadora y una palabra sola en un título.
+  - Portada sin fotos algo larga en teléfono (8.3 a 9.1 pantallas; el máximo es 8) y programa sin foto.
+  - En 360 marca secciones «sin foto» de /preguntas; en su propia captura de teatro las fotos sí salen. No se investigó la causa.
+  - Fotos propias que faltan en el banco: lucha libre, beisbol, futbol americano, natación y otros deportes de campo.
+- Pruebas: shared 168, API (página e inquilino) 38, tipos, lint y build de la web bien. Feria local contra producción: mismo alto, mismo texto y 0 fotos
+  rotas en 1366 y 390 (solo portada).
+- Láminas: `.ai/maquetas/banco-fotos-nuevas-1224.jpg`, `ia-1224-ronda4-computadora.jpg`, `ia-1224-ronda4-telefono.jpg`.
+- Capataz: de 8.1 a 9.7 (una pasada, 4 rutas × 11 anchos); no llega a 10 y no se desplegó. Referencias: ninguna aplica (reglas propias). Web: en main, sin
+  desplegar. API: solo cambia el paquete compartido, sin desplegar. Android e iOS: no aplica (la tienda generada es web).
 ## 2026-12-24 · Recintos 3D nítidos (motor nuevo)
 
 Pedido de Adam (19:43 UTC): «Deja todos los recintos que tenemos súper nítidos y renderizados perfectamente».

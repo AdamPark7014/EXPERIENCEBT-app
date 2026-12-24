@@ -6,6 +6,11 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 24-12-2026 20:26–22:05 UTC (claude-code, PC de Adam): cuarta ronda de las páginas con IA, 38 fotos nuevas y huecos parejos; sin desplegar
+
+- Notas: Payasos 9.7 / 9.7, Noche 9.7 / 9.7, teatro 8.4 / 8.1, voleibol 9.0 / 9.0. **No desplegar** sin el sí de Adam.
+- Sigue: aire antes de «Quién lo presenta» en computadora, la foto del telón (`escena-4`) con poco contraste, las tres funciones en dos columnas y acortar la portada
+  sin fotos en teléfono. Una foto nueva se declara en `packages/shared/src/banco-fotos.ts` o no sale. Detalle en la bitácora.
 ## 24-12-2026 19:45–21:05 UTC (claude-code, nube y PC): 79 recintos 3D nítidos, en producción
 
 - Panel en vivo = `experiencebt-admin:0d5067a` + `recinto3d.html` de cb6496e2. Quien suba el panel desde main ya lo lleva. 79 «Vista 3D» guardadas.

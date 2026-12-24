@@ -103,7 +103,8 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     gap: 16px;
-    align-items: center;
+    // Arriba y no al centro: junto a un texto largo, el dato corto quedaba flotando a media tarjeta.
+    align-items: start;
     padding: 16px;
     border-radius: 16px;
     background: var(--auto-soft);
@@ -385,6 +386,20 @@
 
 // ---------------------------------------------------------------- cierre de ruta
 
+// La foto del cierre empieza en la orilla: la sección de antes lleva medio aire más, para que el hueco se lea parejo.
+section:has(+ .cierreRuta) {
+  padding-bottom: calc(var(--sec-pad) * 1.5);
+}
+@media (max-width: 759px) {
+  // Abajo del cierre va el lugar de la barra de compra: ese aire ya cuenta.
+  .cierreRuta.cierreRuta {
+    padding-block: 48px;
+  }
+  section:has(+ .cierreRuta) {
+    padding-bottom: calc(var(--sec-pad) * 2);
+  }
+}
+
 .ctaBtns {
   display: flex;
   flex-wrap: wrap;
@@ -412,7 +427,6 @@
   gap: 20px;
   align-items: start;
   @media (min-width: 820px) {
-    align-items: end;
     gap: 64px;
   }
 }
@@ -658,6 +672,20 @@
   }
 }
 .aboutArtWide {
+  // Mide lo que el texto de al lado: más corta dejaba un hueco grande antes de la sección que sigue.
+  @media (min-width: 960px) {
+    position: relative;
+    top: auto;
+    align-self: stretch;
+    aspect-ratio: auto;
+    min-height: 360px;
+    display: flex;
+    flex-direction: column;
+    img {
+      flex: 1 1 0;
+      min-height: 0;
+    }
+  }
   @media (max-width: 959px) {
     display: none;
   }

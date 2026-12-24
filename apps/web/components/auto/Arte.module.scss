@@ -282,6 +282,13 @@ $shell-wide: 1440px;
   }
 }
 
+// Con el banco, la foto del cierre empieza en la orilla: la sección de antes lleva más aire abajo para que el hueco se lea parejo.
+@media (max-width: 959px) {
+  section:has(+ .cierreBanco) {
+    padding-bottom: calc(var(--sec-pad) * 2);
+  }
+}
+
 // Cierre: la última foto, a sangre y bajo el velo de la marca.
 .cierre {
   position: relative;
@@ -346,6 +353,20 @@ figure:has(> .ilustrativa) {
     width: 100%;
     height: calc(100% - 36px);
   }
+}
+
+// Aviso debajo de un grupo de tarjetas con fotos del banco.
+.avisoGrupo {
+  margin: 16px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--auto-muted);
+}
+
+// En el cierre va centrado, como su texto.
+.enCierre.enCierre {
+  margin-inline: auto;
+  color: var(--auto-deep-ink);
 }
 
 // En la portada va en su renglón, arriba del título.

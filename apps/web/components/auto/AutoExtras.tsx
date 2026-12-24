@@ -15,7 +15,7 @@ import { SceneArt } from './AutoScenes';
 import arte from './Arte.module.scss';
 import base from './AutoHome.module.scss';
 import styles from './AutoExtras.module.scss';
-import { foto, SIZES } from './photo';
+import { esDelBanco, foto, SIZES } from './photo';
 
 /**
  * Piezas que hacen que cada página armada desde el panel se vea distinta y rica
@@ -180,6 +180,15 @@ export function Lineup({ s, dayLabel }: { s: LineupSection; dayLabel: (iso: stri
   );
 }
 
+/** Galería de un evento sin fotos del cliente: todas del banco, y lo dice. */
+export const AMBIENTE: GallerySection = {
+  type: 'gallery',
+  id: 'ambiente',
+  navLabel: 'Ambiente',
+  title: 'Ambiente',
+  lead: 'Imágenes ilustrativas: no son del lugar ni de quienes participan.',
+};
+
 /** Mosaico de fotos: la primera en grande. */
 export function Gallery({ s, photos, eventName }: { s: GallerySection; photos: (string | { src: string; alt: string })[]; eventName: string }) {
   const list = photos.slice(0, 6).map((p, i) => (typeof p === 'string' ? { src: p, alt: `Ambiente de ${eventName}, foto ${i + 1}` } : p));
@@ -218,7 +227,7 @@ export function Band({ s, image, art, soft = false }: { s: BandSection; image: I
       <div className={styles.bandCard}>
         <h2 id={`${s.id}-h`}>{s.title}</h2>
         {s.lead ? <p>{s.lead}</p> : null}
-        {image?.ref.asset === 'banco' ? <p>Foto ilustrativa</p> : null}
+        {image?.ref.asset === 'banco' ? <p>Imagen ilustrativa</p> : null}
       </div>
     </section>
   );
@@ -262,7 +271,7 @@ export function HighlightsList({ s, image, tone }: { s: HighlightsSection; image
             <figure className={styles.listPhoto}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img {...foto(image.src)} sizes={SIZES.full} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
-              {image.ref.asset === 'banco' ? <figcaption className={arte.ilustrativa}>Imagen ilustrativa</figcaption> : null}
+              {esDelBanco(image.src) ? <figcaption className={arte.ilustrativa}>Imagen ilustrativa</figcaption> : null}
             </figure>
           ) : null}
         </div>

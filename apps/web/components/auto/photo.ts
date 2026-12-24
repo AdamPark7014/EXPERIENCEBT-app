@@ -6,7 +6,7 @@
 // de la API (la ruta relativa no la sirve el servidor de la tienda); sin origen https queda la foto original.
 
 import type { CSSProperties } from 'react';
-import { anchoDelBanco, bancoPara, leerEncuadre, posicionDe, type AutoScene } from '@boletera/shared';
+import { BANCO_SIN_FOTOS, anchoDelBanco, bancoPara, leerEncuadre, posicionDe, type AutoScene } from '@boletera/shared';
 
 const WIDTHS = [384, 640, 828, 1200, 1920] as const;
 
@@ -88,8 +88,8 @@ export type Shot = { src: string; alt: string };
  * Fotos de ambiente del banco propio (`public/auto-banco`) que le quedan a este evento, sin repetir. Son ilustrativas y así
  * lo dice su texto alternativo: nunca son la sede, el artista ni el elenco.
  */
-export function bancoDe(scene: AutoScene, texto: string): Shot[] {
-  return bancoPara(scene, texto).map((x) => ({ src: `/auto-banco/${x.id}.webp`, alt: `${x.ve} (imagen ilustrativa)` }));
+export function bancoDe(scene: AutoScene, texto: string, sinFotos = false): Shot[] {
+  return bancoPara(scene, texto, sinFotos ? BANCO_SIN_FOTOS : undefined).map((x) => ({ src: `/auto-banco/${x.id}.webp`, alt: `${x.ve} (imagen ilustrativa)` }));
 }
 
 export const esDelBanco = (src: string): boolean => src.startsWith('/auto-banco/');

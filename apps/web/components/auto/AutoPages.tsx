@@ -5,7 +5,7 @@ import { formatPrice } from '@/lib/event-config';
 import { isoDateAttr } from '@/lib/format';
 import { scheduleLabel, showtimesLabel, type PublicStorefront } from '@/lib/tenant-page';
 import { AutoIcon3D } from './AutoIcon';
-import { Gallery, HighlightsList, Lineup } from './AutoExtras';
+import { AMBIENTE, Gallery, HighlightsList, Lineup } from './AutoExtras';
 import { Schedule, Stats } from './AutoHome';
 import { AutoRoot, autoScene, type AutoRouteKey } from './AutoRoot';
 import { MapArt, SceneArt, SceneGlyph } from './AutoScenes';
@@ -55,7 +55,7 @@ function fotosDeRuta(sf: PublicStorefront, page: StorefrontPage, tarjeta: number
   const shot = (k: string): Shot => ({ src: sf.assets[k], alt: usadas.get(k) || `Ambiente de ${sf.facts.eventName}` });
   const libres = propias.filter((k) => !usadas.has(k)).map(shot);
   const scene = autoScene(sf, page);
-  const todas = bancoDe(scene, textoDelEvento(sf, page));
+  const todas = bancoDe(scene, textoDelEvento(sf, page), !propias.length && !usadas.size);
   const banco = todas.map((_, i) => todas[(tarjeta - 1 + i) % todas.length]);
   // Una foto libre por ruta (1, 2 y 4 → primera, segunda y tercera): si no alcanza, la de su tarjeta; así no abren todas igual.
   // A todo lo ancho solo va una que lo aguante.
@@ -141,20 +141,23 @@ function Tarjetas({ items, ordered = false }: { items: { title: string; detail: 
   const Lista = ordered ? 'ol' : 'ul';
   const conFoto = items.every((it) => it.shot);
   return (
-    <Lista className={conFoto ? `${arte.tarjetas} ${arte.rutas} ${styles.cuatro}` : arte.ligas} data-count={items.length}>
-      {items.map((it) => (
-        <li key={it.title}>
-          {conFoto && it.shot ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img {...foto(it.shot.src)} sizes={SIZES.full} alt={it.shot.alt} width={1600} height={1067} loading="lazy" decoding="async" />
-          ) : null}
-          <div>
-            <h3>{it.href ? <Link href={it.href}>{it.title}</Link> : it.title}</h3>
-            <p>{it.detail}</p>
-          </div>
-        </li>
-      ))}
-    </Lista>
+    <>
+      <Lista className={conFoto ? `${arte.tarjetas} ${arte.rutas} ${styles.cuatro}` : arte.ligas} data-count={items.length}>
+        {items.map((it) => (
+          <li key={it.title}>
+            {conFoto && it.shot ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img {...foto(it.shot.src)} sizes={SIZES.full} alt={it.shot.alt} width={1600} height={1067} loading="lazy" decoding="async" />
+            ) : null}
+            <div>
+              <h3>{it.href ? <Link href={it.href}>{it.title}</Link> : it.title}</h3>
+              <p>{it.detail}</p>
+            </div>
+          </li>
+        ))}
+      </Lista>
+      {conFoto && items.some((it) => it.shot && esDelBanco(it.shot.src)) ? <p className={arte.avisoGrupo}>Imágenes ilustrativas</p> : null}
+    </>
   );
 }
 
@@ -191,10 +194,11 @@ function SiguePorAqui({ items, shot, tone }: { items: { href: string; title: str
 function PageCta({ sf, salesOpen, next, photo }: { sf: PublicStorefront; salesOpen: boolean; next: { href: string; label: string }; photo: Shot }) {
   const place = sf.facts.venue ? `${sf.facts.venue.name}, ${sf.facts.venue.city}` : '';
   return (
-    <section className={`${base.final} ${arte.cierre}`} aria-labelledby="cierre-h">
+    <section className={`${base.final} ${arte.cierre} ${styles.cierreRuta}`} aria-labelledby="cierre-h">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className={arte.cierreFoto} {...foto(photo.src)} sizes={SIZES.cover} alt={photo.alt} width={1920} height={1280} loading="lazy" decoding="async" />
       <div className={`${base.shell} ${base.finalInner}`}>
+        {esDelBanco(photo.src) ? <span className={`${arte.enPortada} ${arte.enCierre}`}>Imagen ilustrativa</span> : null}
         <h2 id="cierre-h" className={base.finalTitle}>
           {salesOpen ? 'Aparta tu lugar' : 'Conoce los boletos'}
         </h2>
@@ -419,6 +423,7 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
                 <img src={fotoChica(fotoHost.src)} alt="" aria-hidden="true" width={64} height={64} loading="lazy" decoding="async" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img {...foto(fotoHost.src)} sizes={SIZES.tile} alt={fotoHost.alt} width={1440} height={960} loading="lazy" decoding="async" />
+                {esDelBanco(fotoHost.src) ? <figcaption className={arte.ilustrativa}>Imagen ilustrativa</figcaption> : null}
               </figure>
             ) : null}
           </div>
@@ -498,7 +503,7 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
 
       {galeria.length === 4 ? (
         <Gallery
-          s={{ type: 'gallery', id: 'asi-se-vive', navLabel: 'Fotos', title: 'Así se vive', lead: galeria.some((g) => /ilustrativa/.test(g.alt)) ? 'Algunas fotos son ilustrativas del ambiente.' : '' }}
+          s={galeria.every((g) => esDelBanco(g.src)) && !photos.length ? AMBIENTE : { type: 'gallery', id: 'asi-se-vive', navLabel: 'Fotos', title: 'Así se vive', lead: galeria.some((g) => /ilustrativa/.test(g.alt)) ? 'Algunas fotos son ilustrativas del ambiente.' : '' }}
           photos={galeria}
           eventName={facts.eventName}
         />

@@ -22,12 +22,12 @@ import { EventCountdown } from '@/components/EventCountdown';
 import { formatPrice } from '@/lib/event-config';
 import { scheduleLabel, type PublicStorefront } from '@/lib/tenant-page';
 import { AutoIcon, AutoIcon3D } from './AutoIcon';
-import { Band, FeatureWide, Gallery, HighlightsList, Lineup, Marquee, MotifLayer, PapelPicado, Rays, Scatter, Wave } from './AutoExtras';
+import { AMBIENTE, Band, FeatureWide, Gallery, HighlightsList, Lineup, Marquee, MotifLayer, PapelPicado, Rays, Scatter, Wave } from './AutoExtras';
 import styles from './AutoHome.module.scss';
 import { AutoRoot, autoScene, autoWordmark } from './AutoRoot';
 import { MapArt, SceneArt } from './AutoScenes';
 import { SeatMapSection, type SeatMapSectionEvent } from './SeatMapSection';
-import { bancoAncho, bancoDe, esCartel, foto, fotoChica, SIZES, type Shot as FotoSuelta } from './photo';
+import { bancoAncho, bancoDe, esCartel, esDelBanco, foto, fotoChica, SIZES, type Shot as FotoSuelta } from './photo';
 import { aTodoLoAncho, atraccionDe, detallesDeZona, esFoto, fechaLarga, fotoTarjetas, medidaTitulo, renglones, textoDelEvento, type GrupoTarjetas } from './arte';
 import arte from './Arte.module.scss';
 
@@ -130,15 +130,19 @@ export function AutoHome({
   const heroCartel = heroImg && (heroImg.ref.asset === 'cover' ? !esFoto(heroImg.src) : esCartel(heroImg.src)) || (heroImg && !aTodoLoAncho(heroImg.src)) ? heroImg : null;
   // Lo que el cliente no cubre lo ponen las fotos del banco que quedan con el evento, una vez cada una. Sin foto del cliente
   // abre una de ellas, marcada como ilustrativa.
-  const banco = bancoDe(scene, textoDelEvento(sf, page));
+  const sinFotos = !heroImg && shots.length === 0;
+  const banco = bancoDe(scene, textoDelEvento(sf, page), sinFotos);
   const tomar = (ancha = false): FotoSuelta | null => {
     const k = ancha ? banco.findIndex((b) => bancoAncho(b.src)) : 0;
     return k === -1 ? null : (banco.splice(k, 1)[0] ?? null);
   };
   const heroBanco = heroImg ? null : tomar(true);
   const heroPhoto = heroBanco ? { src: heroBanco.src, ref: { asset: 'banco', alt: heroBanco.alt } } : heroImg && !heroCartel ? heroImg : null;
+  // Sin una sola foto del cliente la página arma su galería «Ambiente» con cuatro del banco, siempre como ilustrativas.
+  const ambiente = sinFotos && banco.length >= 5 ? (banco.length >= 8 ? [2, 3, 4, 5] : [1, 2, 3, 4]).map((k) => banco[k]) : null;
+  if (ambiente) for (const f of ambiente) banco.splice(banco.indexOf(f), 1);
   // «Conoce más» lleva tres del banco solo si con las demás alcanza para las secciones.
-  const fotosExplora = banco.length >= 4 ? [banco[0], banco[1], banco[3]] : null;
+  const fotosExplora = banco.length >= (sinFotos ? 8 : 4) ? [banco[0], banco[1], banco[3]] : null;
   if (fotosExplora) for (const f of fotosExplora) banco.splice(banco.indexOf(f), 1);
   const agrupadas = fotoTarjetas(page, img);
   const tarjetas = agrupadas && { ...agrupadas, resto: agrupadas.resto.filter((it) => !hablaDelBoleto(it.name, offers)) };
@@ -166,6 +170,8 @@ export function AutoHome({
   const franja = pide((x) => x.type === 'band' && !img(x.image)) && banco.length > 1 ? tomar() : null;
   const cierre = finalShots.length < 2 ? (cierreFrom ?? tomar(true)) : null;
   const fotoAtracciones = pide((x) => x.type === 'highlights' && !img(x.image)) ? tomar() : null;
+  const destacado = sinFotos ? page.sections.find((x) => x.type === 'feature' && !img(x.image)) : null;
+  const fotoDestacado = destacado ? tomar() : null;
   const fotoBoleto = ticketShot ?? (hasMap ? null : tomar());
   const fotoFunciones = pide((x) => x.type === 'schedule') ? tomar() : null;
   // Sin foto del lugar va el plano; la del banco acompaña a las preguntas con su aviso, nunca como si fuera la sede.
@@ -325,7 +331,7 @@ export function AutoHome({
                   title={<Title title={s.title} accent={s.accent} id={`${s.id}-h`} className={styles.wideTitle} />}
                 />
               ) : (
-                <Feature key={s.id} s={s} image={img(s.image)} art={artFor(s.id)} soft={softTone[i]} />
+                <Feature key={s.id} s={s} image={img(s.image) ?? (fotoDestacado && s.id === destacado?.id ? { src: fotoDestacado.src, ref: { asset: 'banco', alt: fotoDestacado.alt } } : null)} art={artFor(s.id)} soft={softTone[i]} />
               );
             case 'lineup':
               return <Lineup key={s.id} s={s} dayLabel={dayLabel} />;
@@ -340,14 +346,17 @@ export function AutoHome({
               return <Schedule key={s.id} s={s} facts={sf} tone={tone} shot={fotoFunciones} />;
             case 'tickets':
               // Con mapa, las zonas y sus precios ya están junto al recinto: repetirlos solo alarga la página.
-              return hasMap ? null : <Tickets key={s.id} s={s} sf={sf} salesOpen={salesOpen} shot={fotoBoleto} />;
+              return [
+                ambiente ? <Gallery key="ambiente" s={AMBIENTE} photos={ambiente} eventName={facts.eventName} /> : null,
+                hasMap ? null : <Tickets key={s.id} s={s} sf={sf} salesOpen={salesOpen} shot={fotoBoleto} />,
+              ];
             case 'arrive':
               return <Arrive key={s.id} s={s} sf={sf} image={img(s.image)} tone={tone} shot={arriveShot} ambiente={fotoAmbiente} />;
             case 'final':
               return [
                 <Explore key="explora" preview={preview} tone={tone} fotos={fotosExplora} />,
                 (
-                <section key={s.id} id={s.id} className={`${styles.final} ${cierre ? arte.cierre : ''}`} aria-labelledby={`${s.id}-h`}>
+                <section key={s.id} id={s.id} className={`${styles.final} ${cierre ? arte.cierre : ''} ${cierre && esDelBanco(cierre.src) ? arte.cierreBanco : ''}`} aria-labelledby={`${s.id}-h`}>
                   {cierre ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img className={arte.cierreFoto} {...foto(cierre.src)} sizes={SIZES.cover} alt={cierre.alt} width={1920} height={1280} loading="lazy" decoding="async" />
@@ -357,6 +366,7 @@ export function AutoHome({
                   ) : null}
                   {cierre ? null : <MotifLayer motif={motif} seed={29} />}
                   <div className={`${styles.shell} ${styles.finalInner}`}>
+                    {cierre && esDelBanco(cierre.src) ? <span className={`${arte.enPortada} ${arte.enCierre}`}>Imagen ilustrativa</span> : null}
                     <h2 id={`${s.id}-h`} className={styles.finalTitle}>
                       {s.title}
                     </h2>
@@ -487,6 +497,7 @@ function Explore({ preview, tone, fotos }: { preview: string | null; tone: strin
             </li>
           ))}
         </ul>
+        {fotos ? <p className={arte.avisoGrupo}>Imágenes ilustrativas</p> : null}
       </div>
     </section>
   );
@@ -552,6 +563,7 @@ export function Feature({
           <figure className={styles.stagePhoto}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img {...foto(image.src)} sizes={SIZES.full} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
+            {image.ref.asset === 'banco' ? <figcaption className={arte.ilustrativa}>Imagen ilustrativa</figcaption> : null}
           </figure>
         ) : (
           // Sin foto del cliente: el dibujo de la escena, nunca una franja de puro texto.
@@ -699,7 +711,7 @@ function Tickets({
               <figure className={styles.stubPhoto}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img {...foto(shot.src)} sizes={SIZES.full} alt={shot.alt} width={1920} height={1280} loading="lazy" decoding="async" />
-                <figcaption>{sf.facts.eventName}</figcaption>
+                <figcaption>{esDelBanco(shot.src) ? 'Imagen ilustrativa' : sf.facts.eventName}</figcaption>
               </figure>
             ) : null}
             <div className={styles.stubMain}>

@@ -2,18 +2,43 @@ const assert = require('node:assert/strict');
 const { existsSync } = require('node:fs');
 const { join } = require('node:path');
 const { describe, it } = require('node:test');
-const { AUTO_SCENES, anchoDelBanco, autoThemeTokens, bancoPara, contrastRatio } = require('../dist');
+const { AUTO_SCENES, BANCO_SIN_FOTOS, anchoDelBanco, autoThemeTokens, bancoPara, contrastRatio } = require('../dist');
 
 const ids = (scene, texto) => bancoPara(scene, texto).map((x) => x.id);
 
 describe('banco de fotos: ninguna contradice el evento', () => {
-  it('voleibol: gradas, luces y público; nunca futbol ni pista de atletismo', () => {
+  it('voleibol: su cancha, su balón y el gimnasio; nunca futbol, pista ni otro deporte', () => {
     const v = ids('deporte', 'Copa Barrios de Voleibol. Torneo de barrios en dos canchas');
-    assert.deepEqual(v, ['publico-2', 'publico-1', 'publico-3']);
+    assert.equal(v.filter((x) => x.startsWith('voleibol-')).length, 5);
+    assert.ok(v.every((x) => /^(voleibol|gimnasio|neutro)-/.test(x)), `${v}`);
   });
-  it('basquetbol, box, lucha y futbol americano tampoco llevan futbol', () => {
-    for (const t of ['Final de basquetbol', 'Noche de box', 'Lucha libre AAA', 'Tazón de futbol americano']) {
-      assert.ok(!ids('deporte', t).some((x) => x.startsWith('deporte-')), t);
+  it('cada deporte lleva lo suyo y ningún otro', () => {
+    const otros = { 'Final de basquetbol': 'basquetbol', 'Noche de box': 'box', 'Torneo de fútbol': 'deporte' };
+    for (const [t, propio] of Object.entries(otros)) {
+      const v = ids('deporte', t);
+      assert.ok(v.some((x) => x.startsWith(`${propio}-`)), t);
+      assert.ok(v.every((x) => /^(gimnasio|publico|neutro)-/.test(x) || x.startsWith(`${propio}-`)), `${t}: ${v}`);
+    }
+  });
+  it('la lucha libre lleva ring, no guantes ni costales', () => {
+    const v = ids('deporte', 'Lucha libre en Puebla');
+    assert.ok(v.includes('box-1') && !v.includes('box-2') && !v.includes('box-5'));
+  });
+  it('un deporte de campo, de playa o sin fotos propias va con gradas neutras, sin duela', () => {
+    for (const t of ['Tazón de futbol americano', 'Final de beisbol', 'Voleibol de playa', 'Torneo de natación']) {
+      assert.deepEqual(ids('deporte', t), ['publico-2', 'publico-1', 'publico-3'], t);
+    }
+  });
+  it('magia lleva lo suyo; un circo no', () => {
+    assert.equal(ids('circo', 'Gran show de magia')[0], 'magia-1');
+    assert.ok(!ids('circo', 'Circo Hermanos').some((x) => x.startsWith('magia-')));
+  });
+  it('teatro, voleibol, basquetbol, box y magia y cualquier otro deporte alcanzan para portada, secciones y galería sin repetir', () => {
+    for (const [e, t] of [['deporte', 'Lucha libre'], ['deporte', 'Final de beisbol'], ['deporte', 'Torneo de fútbol 7'], ['teatro', 'El Cascanueces, ballet'], ['concierto', 'Orquesta Sinfónica de Puebla'], ['teatro', 'Obra de teatro original'], ['deporte', 'Copa de voleibol'], ['deporte', 'Torneo de basquetbol'], ['deporte', 'Función de box'], ['circo', 'Show de magia']]) {
+      const v = bancoPara(e, t, BANCO_SIN_FOTOS).map((x) => x.id);
+      assert.ok(v.every((id) => existsSync(join(__dirname, '../../../apps/web/public/auto-banco', `${id}.webp`))), `${t}: falta un archivo`);
+      assert.ok(v.length >= 9, `${t}: ${v.length}`);
+      assert.equal(new Set(v).size, v.length);
     }
   });
   it('futbol lleva las de futbol y una carrera la de corredores', () => {
@@ -33,6 +58,11 @@ describe('banco de fotos: ninguna contradice el evento', () => {
     assert.ok(s.includes('gala-4') && !s.some((x) => x.startsWith('concierto-')));
   });
   for (const scene of AUTO_SCENES) {
+    it(`${scene}: sin una foto del cliente junta al menos seis`, () => {
+      const v = bancoPara(scene, 'Evento', BANCO_SIN_FOTOS).map((x) => x.id);
+      assert.ok(new Set(v).size === v.length && v.length >= 6, `${v}`);
+      for (const id of v) assert.ok(existsSync(join(__dirname, '../../../apps/web/public/auto-banco', `${id}.webp`)), id);
+    });
     it(`${scene}: siempre hay al menos dos, sin repetir y con su archivo`, () => {
       for (const t of ['', 'Evento']) {
         const v = ids(scene, t);
