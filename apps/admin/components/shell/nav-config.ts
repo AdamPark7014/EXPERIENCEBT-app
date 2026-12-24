@@ -4,7 +4,9 @@ import type { AdminSurfaceMode } from '@/lib/admin-surface';
 import {
   ACCESS_OPS_ROLES,
   isAccessOpsRole,
+  isGateOnlyRole,
   isPromoterRole,
+  isSalesRole,
 } from '@/lib/access-ops';
 
 export type NavItemId = string;
@@ -17,11 +19,14 @@ export type AdminNavSurface = 'platform_admin' | 'event_manager' | 'event_access
  * - all: every authenticated manager user
  * - access_ops: internal gate staff only (scan / zones / devices)
  * - access_reports: PROMOTER + ops (read-only informes)
+ * - access_admin: operación de puerta con zonas y dispositivos (sin quien solo escanea)
+ * - management: todos menos puerta y taquilla (que solo escanean)
+ * - sales: quien ve ventas y dinero (organizador y administración)
  */
-export type NavAudience = 'all' | 'access_ops' | 'access_reports';
+export type NavAudience = 'all' | 'access_ops' | 'access_reports' | 'sales' | 'management' | 'access_admin';
 
 /** Re-export single source — do not redefine the role list here. */
-export { ACCESS_OPS_ROLES, isAccessOpsRole, isPromoterRole };
+export { ACCESS_OPS_ROLES, isAccessOpsRole, isPromoterRole, isSalesRole };
 
 export type NavItemDef = {
   id: NavItemId;
@@ -76,6 +81,7 @@ export const MANAGER_NAV_GROUPS: readonly NavGroupDef[] = [
         blurb: 'Ventas de hoy y del evento.',
         keywords: ['dashboard', 'panel', 'resumen', 'inicio'],
         match: 'exact',
+        audience: 'sales',
       },
       {
         id: 'events',
@@ -85,6 +91,7 @@ export const MANAGER_NAV_GROUPS: readonly NavGroupDef[] = [
         blurb: 'Ventas, zonas y aforo de cada evento.',
         keywords: ['fechas', 'boletos', 'zonas', 'aforo', 'mapa'],
         match: 'events',
+        audience: 'management',
       },
       {
         id: 'orders',
@@ -92,6 +99,7 @@ export const MANAGER_NAV_GROUPS: readonly NavGroupDef[] = [
         label: 'Ventas',
         icon: 'orders',
         blurb: 'Cada compra, en web y taquilla.',
+        audience: 'sales',
         keywords: ['órdenes', 'compras', 'boletos', 'reembolso'],
         match: 'prefix',
       },
@@ -103,6 +111,7 @@ export const MANAGER_NAV_GROUPS: readonly NavGroupDef[] = [
         blurb: 'Cortes por día, canal y taquilla.',
         keywords: ['ventas', 'cortes', 'caja', 'taquilla', 'canal', 'liquidación'],
         match: 'reports',
+        audience: 'sales',
       },
       {
         id: 'access-reports',
@@ -141,7 +150,7 @@ export const MANAGER_NAV_GROUPS: readonly NavGroupDef[] = [
         blurb: 'Áreas, puertas y aforo del recinto.',
         keywords: ['acceso', 'zona', 'puerta', 'gate', 'aforo', 'venue'],
         match: 'prefix',
-        audience: 'access_ops',
+        audience: 'access_admin',
       },
     ],
   },
@@ -168,7 +177,7 @@ export const ACCESS_NAV_GROUPS: readonly NavGroupDef[] = [
         blurb: 'Resumen de puerta y atajos.',
         keywords: ['hub', 'acceso', 'inicio'],
         match: 'exact',
-        audience: 'access_ops',
+        audience: 'access_admin',
       },
       {
         id: 'scanner',
@@ -198,7 +207,7 @@ export const ACCESS_NAV_GROUPS: readonly NavGroupDef[] = [
         blurb: 'Áreas, puertas y aforo del recinto.',
         keywords: ['acceso', 'zona', 'puerta', 'gate', 'aforo', 'venue'],
         match: 'prefix',
-        audience: 'access_ops',
+        audience: 'access_admin',
       },
       {
         id: 'access-reports',
@@ -218,7 +227,7 @@ export const ACCESS_NAV_GROUPS: readonly NavGroupDef[] = [
         blurb: 'Terminales POS y estaciones de puerta.',
         keywords: ['terminal', 'pda', 'latencia', 'dispositivo'],
         match: 'prefix',
-        audience: 'access_ops',
+        audience: 'access_admin',
       },
     ],
   },
@@ -307,9 +316,12 @@ export function canSeeNavItem(
 ): boolean {
   const audience = item.audience ?? 'all';
   if (audience === 'all') return true;
+  if (audience === 'sales') return isSalesRole(role);
+  if (audience === 'management') return !isGateOnlyRole(role);
+  if (audience === 'access_admin') return isAccessOpsRole(role) && !isGateOnlyRole(role);
   if (audience === 'access_ops') return isAccessOpsRole(role);
   if (audience === 'access_reports') {
-    return isAccessOpsRole(role) || isPromoterRole(role);
+    return !isGateOnlyRole(role) && (isAccessOpsRole(role) || isPromoterRole(role));
   }
   return true;
 }
@@ -332,6 +344,18 @@ export function isAccessOpsPath(pathname: string): boolean {
 
 function adaptGroupForRole(group: NavGroupDef, role: string | null | undefined): NavGroupDef {
   const items = group.items.filter((item) => canSeeNavItem(item, role));
+  // Sin permiso de ventas, el inicio del grupo es lo primero que sí puede abrir.
+  if (group.id === 'operation' && !isSalesRole(role) && items[0]) {
+    return {
+      ...group,
+      items,
+      hubHref: items[0].href,
+      hubDescription: 'Tus eventos y cuánta gente entra.',
+    };
+  }
+  if (group.id === 'access' && isGateOnlyRole(role)) {
+    return { ...group, items, hubHref: '/scanner', hubDescription: 'Escanear boletos en la puerta.' };
+  }
   if (group.id !== 'access' || isAccessOpsRole(role) || items.length === 0) {
     return { ...group, items };
   }

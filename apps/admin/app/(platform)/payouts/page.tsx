@@ -53,13 +53,11 @@ import {
   payoutTotals,
 } from './_lib/payouts';
 import { PERIOD_OPTIONS, periodRange } from './_lib/period';
+import { isPlatformRole } from '@boletera/shared';
 import { alignSeries, toChartSeries } from './_lib/series';
 import type { ChannelRow, PayoutRow, PayoutStatus, SettlementPeriod } from './_lib/types';
 import { usePayoutsUrlState } from './_lib/use-payouts-url-state';
 import styles from './payouts.module.scss';
-
-/** Espejo de `@Roles('ADMIN', 'SUPER_ADMIN')` en `POST /admin/payouts/:id/complete`. */
-const MANAGE_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
 
 const STATUS_FILTERS: FilterDefinition[] = [
   {
@@ -80,7 +78,7 @@ function timelineTone(status: PayoutStatus): TimelineTone {
 function PayoutsCockpit() {
   const session = useSession();
   const organizationId = session.organizationId;
-  const canManage = MANAGE_ROLES.has(session.role?.toUpperCase() ?? '');
+  const canManage = isPlatformRole(session.role);
   const toast = useToast();
   const {
     period,

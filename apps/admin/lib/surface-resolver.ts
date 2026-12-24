@@ -91,11 +91,8 @@ export function resolveLanding(input: {
 
   if (role === 'SCANNER') {
     const candidates = events.filter((e) => can(e, 'ticket:scan'));
-    if (candidates.length === 1) {
-      return { kind: 'access', eventId: candidates[0]!.id };
-    }
-    if (candidates.length > 1) return { kind: 'events_hub' };
-    return { kind: 'access' };
+    // En el panel la puerta solo escanea; el evento se elige en la misma pantalla.
+    return { kind: 'access', eventId: candidates.length === 1 ? candidates[0]!.id : undefined };
   }
 
   if (role === 'TAQUILLA') {
@@ -103,8 +100,7 @@ export function resolveLanding(input: {
     if (candidates.length === 1) {
       return { kind: 'pos', eventId: candidates[0]!.id };
     }
-    if (candidates.length > 1) return { kind: 'events_hub' };
-    return { kind: 'nothing' };
+    return candidates.length ? { kind: 'pos' } : { kind: 'nothing' };
   }
 
   if (events.length === 1) {
@@ -127,12 +123,9 @@ export function landingPath(
     case 'event':
       return `/events/${landing.eventId}`;
     case 'access':
-      if (landing.eventId) return `/events/${landing.eventId}/accesos`;
-      if (hostSurface === 'event_access') return '/access';
-      return '/scanner';
+      return hostSurface === 'event_access' && !landing.eventId ? '/access' : '/scanner';
     case 'pos':
-      if (landing.eventId) return `/events/${landing.eventId}/taquillas`;
-      return '/events';
+      return '/scanner';
     default:
       return '/events';
   }
@@ -148,7 +141,7 @@ export function roleFallbackLandingPath(
   if (hostSurface === 'event_access') return '/access';
   if (r === 'SUPER_ADMIN') return '/dashboard';
   if (r === 'SCANNER') return '/scanner';
-  if (r === 'TAQUILLA') return '/events';
+  if (r === 'TAQUILLA') return '/scanner';
   if (r === 'PROMOTER' || r === 'VENUE_MANAGER' || r === 'ADMIN') {
     return '/events';
   }

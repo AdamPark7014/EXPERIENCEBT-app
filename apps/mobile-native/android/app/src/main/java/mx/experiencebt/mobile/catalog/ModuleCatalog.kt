@@ -38,10 +38,10 @@ object ModuleCatalog {
         ModuleGroup(
             "sales", "Ventas",
             listOf(
-                ModuleDef("channels", "Canales", R.drawable.mod_compartir, "Reparto de inventario por canal", listOf("event:read")),
+                ModuleDef("channels", "Canales", R.drawable.mod_compartir, "Reparto de inventario por canal", listOf("order:read")),
                 ModuleDef("boxoffices", "Taquillas", R.drawable.mod_taquilla, "Terminales, cajeros y cortes", listOf("order:read")),
                 ModuleDef("pos", "Vender", R.drawable.mod_comprar, "Abrir la taquilla en este dispositivo", listOf("order:write")),
-                ModuleDef("reports", "Reportes", R.drawable.mod_reportes, "Ritmo de venta, canales y exportación", listOf("analytics:read")),
+                ModuleDef("reports", "Reportes", R.drawable.mod_reportes, "Ritmo de venta, canales y exportación", listOf("order:read")),
             ),
         ),
         ModuleGroup(

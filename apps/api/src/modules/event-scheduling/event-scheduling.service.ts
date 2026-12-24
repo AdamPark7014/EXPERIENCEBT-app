@@ -1487,9 +1487,11 @@ export class EventSchedulingService {
     }
     const limit = Math.min(Math.max(query.limit ?? 500, 1), 1_000);
 
+    const allowed = this.tenant.allowedEventIds();
     const events = await this.prisma.event.findMany({
       where: {
         organizationId: orgId,
+        ...(allowed ? { id: { in: allowed } } : {}),
         startsAt: { gte: from, lte: to },
         ...(query.venueId ? { venueId: query.venueId } : {}),
         ...(query.status ? { status: query.status } : {}),
@@ -1631,28 +1633,29 @@ export class EventSchedulingService {
   /** Everything scheduled to change in the next `hours`, for the ops dashboard. */
   async getUpcomingTransitions(orgId: string | undefined, hours = 72) {
     orgId = this.scopedOrganizationId(orgId);
+    const allowed = this.tenant.allowedEventIds();
     const now = new Date();
     const horizon = new Date(now.getTime() + hours * HOUR_MS);
 
     const [publishing, onSale, closing, phases] = await Promise.all([
       this.prisma.event.findMany({
-        where: { organizationId: orgId, status: EventStatus.DRAFT, publishAt: { gte: now, lte: horizon } },
+        where: { organizationId: orgId, ...(allowed ? { id: { in: allowed } } : {}), status: EventStatus.DRAFT, publishAt: { gte: now, lte: horizon } },
         select: { id: true, title: true, publishAt: true },
         orderBy: { publishAt: 'asc' },
       }),
       this.prisma.event.findMany({
-        where: { organizationId: orgId, salesStartAt: { gte: now, lte: horizon } },
+        where: { organizationId: orgId, ...(allowed ? { id: { in: allowed } } : {}), salesStartAt: { gte: now, lte: horizon } },
         select: { id: true, title: true, salesStartAt: true },
         orderBy: { salesStartAt: 'asc' },
       }),
       this.prisma.event.findMany({
-        where: { organizationId: orgId, salesEndAt: { gte: now, lte: horizon } },
+        where: { organizationId: orgId, ...(allowed ? { id: { in: allowed } } : {}), salesEndAt: { gte: now, lte: horizon } },
         select: { id: true, title: true, salesEndAt: true },
         orderBy: { salesEndAt: 'asc' },
       }),
       this.prisma.salePhase.findMany({
         where: {
-          event: { organizationId: orgId },
+          event: { organizationId: orgId, ...(allowed ? { id: { in: allowed } } : {}) },
           status: { in: [SalePhaseStatus.SCHEDULED, SalePhaseStatus.ACTIVE] },
           OR: [
             { startsAt: { gte: now, lte: horizon } },

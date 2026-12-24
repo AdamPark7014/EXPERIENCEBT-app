@@ -24,6 +24,7 @@ import {
 } from './event-mode-nav';
 import { Icono3D } from './Icono3D';
 import { ShellIcon } from './icons';
+import { isSalesRole } from '@/lib/access-ops';
 import { flattenNavItems } from './nav-config';
 import { useTheme } from './use-theme';
 
@@ -194,18 +195,22 @@ function ShellCommandPaletteComponent({
           }));
 
     const actionItems: CommandAction[] = [
-      {
-        id: 'action-orders',
-        label: 'Revisar órdenes',
-        group: 'Acciones',
-        keywords: ['pedidos', 'sales', 'ventas', 'orders'],
-        icon: <Icono3D name="orders" size={22} />,
-        onSelect: go(
-          eventWorkspace
-            ? eventModeHref(eventWorkspace.eventId, 'sales')
-            : '/orders',
-        ),
-      },
+      ...(isSalesRole(role)
+        ? [
+            {
+              id: 'action-orders',
+              label: 'Revisar órdenes',
+              group: 'Acciones',
+              keywords: ['pedidos', 'sales', 'ventas', 'orders'],
+              icon: <Icono3D name="orders" size={22} />,
+              onSelect: go(
+                eventWorkspace
+                  ? eventModeHref(eventWorkspace.eventId, 'sales')
+                  : '/orders',
+              ),
+            } satisfies CommandAction,
+          ]
+        : []),
       ...(canOpenScanner
         ? [
             {
@@ -237,18 +242,22 @@ function ShellCommandPaletteComponent({
               onSelect: go('/access/reports'),
             } satisfies CommandAction,
           ]),
-      {
-        id: 'action-reports',
-        label: 'Ver reportes',
-        group: 'Acciones',
-        keywords: ['analytics', 'analítica', 'métricas', 'reportes'],
-        icon: <Icono3D name="analytics" size={22} />,
-        onSelect: go(
-          eventWorkspace
-            ? eventModeHref(eventWorkspace.eventId, 'analytics')
-            : '/reports',
-        ),
-      },
+      ...(isSalesRole(role)
+        ? [
+            {
+              id: 'action-reports',
+              label: 'Ver reportes',
+              group: 'Acciones',
+              keywords: ['analytics', 'analítica', 'métricas', 'reportes'],
+              icon: <Icono3D name="analytics" size={22} />,
+              onSelect: go(
+                eventWorkspace
+                  ? eventModeHref(eventWorkspace.eventId, 'analytics')
+                  : '/reports',
+              ),
+            } satisfies CommandAction,
+          ]
+        : []),
       {
         id: 'action-toggle-compact',
         label: 'Alternar barra compacta',

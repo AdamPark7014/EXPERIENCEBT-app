@@ -5,6 +5,8 @@ export interface TenantContext {
   organizationId?: string;
   userId?: string;
   privileged: boolean;
+  /** Solo en cuentas limitadas a ciertos eventos (`eventScoped`): los únicos que puede tocar. */
+  eventIds?: readonly string[];
 }
 
 @Injectable()
@@ -65,6 +67,23 @@ export class TenantContextService {
     if (!context.privileged && context.organizationId !== organizationId) {
       throw new ForbiddenException('Organization access denied');
     }
+  }
+
+  /**
+   * El evento sale de un recurso (boleto, compra, venta en taquilla), no de la URL: ahí `EventScopeGuard`
+   * no lo alcanza a ver. Quien está limitado a ciertos eventos solo opera los suyos.
+   */
+  assertEvent(eventId: string): void {
+    const { eventIds } = this.current();
+    if (eventIds && !eventIds.includes(eventId)) {
+      throw new ForbiddenException('Tu cuenta no tiene asignado este evento');
+    }
+  }
+
+  /** Eventos permitidos, o `undefined` si no hay límite. */
+  allowedEventIds(): string[] | undefined {
+    const { eventIds } = this.current();
+    return eventIds ? [...eventIds] : undefined;
   }
 
   /**

@@ -5,6 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { isPlatformRole } from '@boletera/shared';
 import { Prisma } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
 import type {
@@ -33,7 +34,7 @@ export class AnalyticsService {
     requestedOrgId: string,
     role?: string,
   ): void {
-    if (role === 'SUPER_ADMIN' || role === 'ADMIN') return;
+    if (isPlatformRole(role)) return;
     if (!userOrgId || userOrgId !== requestedOrgId) {
       throw new ForbiddenException('Organization access denied');
     }

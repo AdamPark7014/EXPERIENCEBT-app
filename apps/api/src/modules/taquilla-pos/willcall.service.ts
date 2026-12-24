@@ -60,11 +60,13 @@ export class WillcallService {
             { items: { some: { tickets: { some: { code: needle } } } } },
           ];
 
+    const allowed = this.tenant.allowedEventIds();
     const orders = await this.prisma.order.findMany(
       {
         where: {
           organizationId: orgId,
           status: OrderStatus.COMPLETED,
+          ...(allowed ? { eventId: { in: allowed } } : {}),
           OR: or,
         },
         // Over-fetch a little so rank can prefer exact/prefix matches.
@@ -419,6 +421,7 @@ export class WillcallService {
     });
 
     if (ticket) {
+      this.tenant.assertEvent(ticket.eventId);
       if (ticket.orderItem?.order) {
         this.tenant.assertOrganization(ticket.orderItem.order.organizationId);
       }
@@ -470,6 +473,7 @@ export class WillcallService {
     });
     if (!order) throw new BadRequestException('Ticket or order not found');
     this.tenant.assertOrganization(order.organizationId);
+    this.tenant.assertEvent(order.eventId);
 
     const first = order.items.flatMap((item) => item.tickets)[0];
     return {

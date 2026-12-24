@@ -6,6 +6,7 @@ import { memo, useCallback, useState } from 'react';
 import { Avatar, Popover } from '@boletera/ui';
 import { useSession } from '@/lib/use-session';
 import { ShellIcon } from './icons';
+import { redirectForRole } from '@/lib/access-ops';
 import { accountRoleLabel } from '@boletera/shared';
 import { useTheme } from './use-theme';
 import styles from '@/app/(platform)/shell.module.scss';
@@ -91,16 +92,18 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts }: ShellUserMenuPro
         </div>
 
         <div className={styles.userMenuSection}>
-          <Link
-            href="/settings/organization"
-            role="menuitem"
-            className={styles.userMenuItem}
-            onClick={() => setOpen(false)}
-            {...linkProps('/settings/organization')}
-          >
-            <ShellIcon name="user" size={16} />
-            Perfil y equipo
-          </Link>
+          {redirectForRole(role, '/settings/organization') ? null : (
+            <Link
+              href="/settings/organization"
+              role="menuitem"
+              className={styles.userMenuItem}
+              onClick={() => setOpen(false)}
+              {...linkProps('/settings/organization')}
+            >
+              <ShellIcon name="user" size={16} />
+              Perfil y equipo
+            </Link>
+          )}
           <button
             type="button"
             role="menuitem"

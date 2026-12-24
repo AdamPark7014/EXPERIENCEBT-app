@@ -62,9 +62,9 @@ function mapState(online: boolean, sse: RealtimeStatus): ConnectionState {
     case 'idle':
     default:
       return {
-        tone: 'connecting',
-        label: 'En espera',
-        detail: 'Tiempo real inactivo',
+        tone: 'online',
+        label: 'En línea',
+        detail: 'Conectado',
         sseStatus: sse,
         online,
       };

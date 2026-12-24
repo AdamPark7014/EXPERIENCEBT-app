@@ -88,7 +88,7 @@ export function CameraScanner({
     if (inputMode === 'keyboard') {
       return disabled
         ? 'Validando… espera el resultado'
-        : 'Lector USB/Bluetooth listo — escanea (Enter) o pega el código';
+        : 'Lector listo';
     }
     switch (camera.status) {
       case 'requesting':
@@ -123,8 +123,8 @@ export function CameraScanner({
 
       <p className={styles.cameraModeHint} role="status" aria-live="polite">
         {inputMode === 'keyboard'
-          ? 'Modo wedge: el campo abajo queda enfocado. El lector escribe el código y Enter valida al instante.'
-          : 'Modo cámara: los fotogramas se procesan en el dispositivo y no se guardan. Si falla el permiso, vuelve a teclado.'}
+          ? 'Pasa el boleto por el lector: se valida solo, sin tocar la pantalla.'
+          : 'Apunta la cámara al código. Si no abre, usa el lector o escribe el código.'}
       </p>
 
       {inputMode === 'camera' ? (
@@ -213,7 +213,7 @@ export function CameraScanner({
       )}
 
       <label className={styles.manualLabel} htmlFor={fieldId}>
-        {inputMode === 'keyboard' ? 'Código (wedge USB / Bluetooth)' : 'Reserva: código manual'}
+        {inputMode === 'keyboard' ? 'Código del boleto' : 'O escribe el código'}
       </label>
       <input
         id={fieldId}
@@ -237,7 +237,7 @@ export function CameraScanner({
             }, 0);
           }
         }}
-        placeholder="BLT-… · Enter valida"
+        placeholder="BLT-…"
         disabled={disabled}
         autoComplete="off"
         autoCorrect="off"

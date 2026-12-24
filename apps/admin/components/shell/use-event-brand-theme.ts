@@ -23,6 +23,7 @@ export function useEventBrandTheme(brand: SurfaceBrand): void {
       '--bl-accent-hover': shade(accent, 0.12),
       '--bl-accent-active': shade(accent, -0.12),
       '--bl-accent-text': readableAccentText(accent),
+      '--ev-accent-text-dark': readableAccentText(accent, '#0b0c0f'),
       '--bl-on-accent': readableOn(accent),
       '--bl-focus-ring': accent,
       '--shell-accent': accent,

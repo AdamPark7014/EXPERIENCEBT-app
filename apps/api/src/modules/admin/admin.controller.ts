@@ -16,6 +16,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { OrgAccessGuard } from '../auth/org-access.guard';
 import { Permissions } from '../auth/permissions.decorator';
+import { OrganizationWide } from '../auth/organization-wide.decorator';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { AdminService } from './admin.service';
@@ -57,16 +58,18 @@ export class AdminController {
   constructor(private readonly admin: AdminService) {}
 
   @Get('dashboard')
-  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER', 'VENUE_MANAGER')
-  @Permissions('analytics:read')
+  @OrganizationWide('always')
+  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER')
+  @Permissions('analytics:read', 'order:read')
   @ApiOperation({ summary: 'Tenant operations dashboard KPIs' })
   dashboard(@Query() query: AdminScopeQueryDto) {
     return this.admin.dashboard(query.organizationId);
   }
 
   @Get('platform/overview')
-  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER', 'VENUE_MANAGER')
-  @Permissions('analytics:read')
+  @OrganizationWide('always')
+  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER')
+  @Permissions('analytics:read', 'order:read')
   @ApiOperation({ summary: 'Platform overview for the tenant admin home' })
   platformOverview(@Query() query: AdminScopeQueryDto) {
     return this.admin.platformOverview(query.organizationId);
@@ -111,8 +114,8 @@ export class AdminController {
   }
 
   @Post('orders/:id/resend-email')
-  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER', 'VENUE_MANAGER')
-  // PROMOTER / VENUE_MANAGER lack `order:write` in the auth permission map.
+  @Roles('ADMIN', 'SUPER_ADMIN')
+  @Permissions('order:write')
   @ApiOperation({
     summary:
       'Re-queue order confirmation and ticket PDF emails (blocked after ENTRY unless force)',
@@ -132,7 +135,8 @@ export class AdminController {
   }
 
   @Patch('orders/:id/buyer-email')
-  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER', 'VENUE_MANAGER')
+  @Roles('ADMIN', 'SUPER_ADMIN')
+  @Permissions('order:write')
   @ApiOperation({
     summary:
       'Update buyer email (optional resend blocked after ENTRY unless force: ADMIN/SUPER_ADMIN)',
@@ -164,6 +168,7 @@ export class AdminController {
   }
 
   @Get('payouts')
+  @OrganizationWide('always')
   @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER')
   @Permissions('payment:read')
   @ApiOperation({ summary: 'Channel totals and promoter payouts for the tenant' })
@@ -172,7 +177,8 @@ export class AdminController {
   }
 
   @Post('payouts/:payoutId/process')
-  @Roles('ADMIN', 'SUPER_ADMIN')
+  // Pagarle al cliente es de ExperienceBT: el administrador del cliente no marca su propio pago.
+  @Roles('SUPER_ADMIN')
   @Permissions('payment:refund')
   @ApiOperation({ summary: 'Mark a promoter payout as PROCESSING' })
   processPayout(
@@ -188,7 +194,8 @@ export class AdminController {
   }
 
   @Post('payouts/:payoutId/complete')
-  @Roles('ADMIN', 'SUPER_ADMIN')
+  // Pagarle al cliente es de ExperienceBT: el administrador del cliente no marca su propio pago.
+  @Roles('SUPER_ADMIN')
   @Permissions('payment:refund')
   @ApiOperation({ summary: 'Mark a promoter payout COMPLETED after SPEI' })
   completePayout(
@@ -218,7 +225,10 @@ export class AdminController {
     summary: 'Event report: sales by channel/zone/day, capacity, entries and exits per day, money',
   })
   eventReport(@Param() params: EventIdParamDto, @Request() req: AuthedRequest) {
-    return this.admin.eventReport(params.eventId, { role: req.user?.role });
+    return this.admin.eventReport(params.eventId, {
+      role: req.user?.role,
+      permissions: req.user?.permissions,
+    });
   }
 
   @Post('events/:eventId/archive')
@@ -290,8 +300,9 @@ export class AdminController {
   }
 
   @Get('reports/sales')
+  @OrganizationWide('always')
   @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER')
-  @Permissions('analytics:read')
+  @Permissions('analytics:read', 'order:read')
   @ApiOperation({ summary: 'Sales totals grouped by channel' })
   sales(@Query() query: AdminSalesReportQueryDto, @Request() req: AuthedRequest) {
     return this.admin.salesReport(query.organizationId, query, { role: req.user?.role });

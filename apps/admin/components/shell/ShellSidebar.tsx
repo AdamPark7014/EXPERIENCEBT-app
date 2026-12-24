@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { accountRoleLabel } from '@boletera/shared';
+import { isPromoterRole, roleHomeHref } from '@/lib/access-ops';
 import { memo, useMemo } from 'react';
 import { Tooltip } from '@boletera/ui';
 import { EventSwitcher } from '@/components/event-workspace/EventSwitcher';
@@ -160,7 +162,10 @@ function ShellSidebarComponent({
   const brand = useSurfaceBrand();
   const { role, can } = useSession();
   const { mode: surfaceMode } = useAdminSurface();
-  const homeHref = homeHrefForMode(surfaceMode);
+  const homeHref = surfaceMode === 'manager' ? roleHomeHref(role) : homeHrefForMode(surfaceMode);
+  // «Panel del organizador» solo es cierto para el organizador; los demás leen su propio tipo de cuenta.
+  const subtitle =
+    surfaceMode === 'platform' || !role || isPromoterRole(role) ? brand.adminSubtitle : accountRoleLabel(role);
   const shellNavMode = resolveShellNavMode(pathname, surfaceMode);
   const eventWorkspace =
     shellNavMode === 'event' ? parseEventWorkspacePath(pathname) : null;
@@ -236,9 +241,9 @@ function ShellSidebarComponent({
               )}
               <p
                 className={styles.logoSub}
-                title={shellNavMode === 'event' ? 'Modo evento' : brand.adminSubtitle}
+                title={shellNavMode === 'event' ? 'Modo evento' : subtitle}
               >
-                {shellNavMode === 'event' ? 'Modo evento' : brand.adminSubtitle}
+                {shellNavMode === 'event' ? 'Modo evento' : subtitle}
               </p>
             </div>
           ) : null}

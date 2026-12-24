@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { http } from '../http';
 import { queryKeys } from '../query-keys';
+import { useSession } from '../use-session';
 
 export type AuditEntry = {
   id: string;
@@ -16,12 +17,14 @@ export type AuditEntry = {
 };
 
 export function useAuditLog(organizationId: string | null, limit = 80) {
+  const { can } = useSession();
+  const allowed = can('audit:read');
   return useQuery({
     queryKey: queryKeys.audit.log(organizationId ?? '', limit),
     queryFn: ({ signal }) =>
       http<AuditEntry[]>(`/organization/${organizationId}/audit?limit=${limit}`, {
         signal,
       }),
-    enabled: Boolean(organizationId),
+    enabled: Boolean(organizationId) && allowed,
   });
 }

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { TenantContextService } from '../../common/tenant-context.service';
 import { DiscoveryService } from '../discovery/discovery.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -19,6 +20,7 @@ export class TaquillaEventsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly discovery: DiscoveryService,
+    private readonly tenant: TenantContextService,
   ) {}
 
   async orgScope(user: TaquillaUser): Promise<string[]> {
@@ -34,7 +36,10 @@ export class TaquillaEventsService {
   async list(user: TaquillaUser, q?: string) {
     const orgIds = await this.orgScope(user);
     if (!orgIds.length) return [];
-    const events = await this.discovery.listEvents({ orgId: orgIds, q, limit: 100 });
+    const listed = await this.discovery.listEvents({ orgId: orgIds, q, limit: 100 });
+    // Cajero limitado a ciertos eventos: solo ve (y vende) los suyos.
+    const allowed = this.tenant.allowedEventIds();
+    const events = allowed ? listed.filter((e) => allowed.includes(e.id)) : listed;
     // La taquilla decide desde la lista si la función se vende por asiento o por zona; antes
     // esperaba a pedir el mapa y la pantalla se rearmaba al llegar (capataz r38).
     const ids = events.map((e) => e.id);

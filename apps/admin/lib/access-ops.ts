@@ -24,6 +24,44 @@ export function isAccessOpsRole(role: string | null | undefined): boolean {
   return ACCESS_OPS_ROLE_SET.has((role ?? '').toUpperCase());
 }
 
+/** Ven ventas y dinero. El encargado del recinto, la taquilla y la puerta operan sin ver dinero. */
+const SALES_ROLE_SET = new Set<string>(['PROMOTER', 'ADMIN', 'SUPER_ADMIN']);
+
+export function isSalesRole(role: string | null | undefined): boolean {
+  return SALES_ROLE_SET.has((role ?? '').toUpperCase());
+}
+
+/** Puerta y taquilla: en el panel solo escanean (la venta vive en la taquilla). */
+export function isGateOnlyRole(role: string | null | undefined): boolean {
+  const r = (role ?? '').toUpperCase();
+  return r === 'SCANNER' || r === 'TAQUILLA';
+}
+
+/** Primera pantalla de cada tipo de cuenta dentro del panel del cliente. */
+export function roleHomeHref(role: string | null | undefined): string {
+  if (isGateOnlyRole(role)) return '/scanner';
+  return isSalesRole(role) ? '/dashboard' : '/access';
+}
+
+/** Ventas y dinero. */
+const SALES_PATHS = ['/dashboard', '/orders', '/sales', '/reports', '/payouts', '/billing', '/accounting'] as const;
+/** Configurar la organización, sus cuentas y su marca: administración. */
+const ADMIN_PATHS = ['/settings', '/staff', '/audit', '/clients', '/themes', '/domains', '/tenants'] as const;
+
+const under = (pathname: string, paths: readonly string[]) =>
+  paths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+
+/**
+ * A dónde mandar a quien abre una pantalla que no es suya, o `null` si sí puede verla.
+ * Es comodidad, no seguridad: la API ya niega los datos; esto evita una página llena de errores.
+ */
+export function redirectForRole(role: string | null | undefined, pathname: string): string | null {
+  if (!role || role.toUpperCase() === 'SUPER_ADMIN' || role.toUpperCase() === 'ADMIN') return null;
+  if (isGateOnlyRole(role)) return under(pathname, ['/scanner']) ? null : '/scanner';
+  if (!isSalesRole(role) && under(pathname, SALES_PATHS)) return roleHomeHref(role);
+  return under(pathname, ADMIN_PATHS) ? roleHomeHref(role) : null;
+}
+
 export function isPromoterRole(role: string | null | undefined): boolean {
   return (role ?? '').toUpperCase() === 'PROMOTER';
 }

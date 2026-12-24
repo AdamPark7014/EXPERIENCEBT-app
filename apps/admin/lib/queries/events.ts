@@ -1,7 +1,9 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { isGateOnlyRole } from '../access-ops';
 import { http } from '../http';
+import { useSession } from '../use-session';
 import { queryKeys } from '../query-keys';
 import type { EventHub, EventRow } from '../platform-api';
 
@@ -16,10 +18,21 @@ export type CreateEventInput = {
   eventTemplate?: 'haunt_slots' | 'concert';
 };
 
+/**
+ * Eventos de esta cuenta. Puerta y taquilla no abren el catálogo del cliente: reciben solo los eventos
+ * que tienen asignados, por la misma vía que la app del equipo.
+ */
+async function fetchEvents(role: string | null, signal: AbortSignal): Promise<EventRow[]> {
+  if (!isGateOnlyRole(role)) return http<EventRow[]>('/admin/events', { signal });
+  const boot = await http<{ events?: EventRow[] }>('/mobile/bootstrap', { signal });
+  return boot.events ?? [];
+}
+
 export function useEvents(filters: Record<string, unknown> = {}) {
+  const { role } = useSession();
   return useQuery({
     queryKey: queryKeys.events.list(filters),
-    queryFn: ({ signal }) => http<EventRow[]>('/admin/events', { signal }),
+    queryFn: ({ signal }) => fetchEvents(role, signal),
   });
 }
 
@@ -34,9 +47,10 @@ export function withoutArchived<T extends Pick<EventRow, 'metadata'>>(events: re
 
 /** Eventos para selectores y listas: sin los archivados (misma caché que useEvents). */
 export function useActiveEvents() {
+  const { role } = useSession();
   return useQuery({
     queryKey: queryKeys.events.list({}),
-    queryFn: ({ signal }) => http<EventRow[]>('/admin/events', { signal }),
+    queryFn: ({ signal }) => fetchEvents(role, signal),
     select: withoutArchived,
   });
 }

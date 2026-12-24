@@ -4,7 +4,9 @@ import { useAdminSurface } from '@/lib/admin-surface';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SeatMapData, SeatMapSection } from '@boletera/shared';
+import { isGateOnlyRole } from '../access-ops';
 import { http } from '../http';
+import { useSession } from '../use-session';
 import { queryKeys } from '../query-keys';
 import type { EgressOverviewResponse, EgressReportApiJson } from '../platform-api';
 
@@ -31,10 +33,11 @@ export type CreateVenueInput = {
 export function useVenues() {
   // La consola de plataforma no tiene un cliente activo: la lista de recintos es por cliente (la API pide organizationId).
   const { mode } = useAdminSurface();
+  const { role } = useSession();
   return useQuery({
     queryKey: queryKeys.venues.list(),
     queryFn: ({ signal }) => http<VenueRow[]>('/admin/venues', { signal }),
-    enabled: mode !== 'platform',
+    enabled: mode !== 'platform' && !isGateOnlyRole(role),
   });
 }
 

@@ -20,6 +20,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { OrgAccessGuard } from '../auth/org-access.guard';
 import { Permissions } from '../auth/permissions.decorator';
+import { OrganizationWide } from '../auth/organization-wide.decorator';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import type { AuthenticatedUser } from '../auth/auth.types';
@@ -135,6 +136,7 @@ export class AccessController {
   // El panel (Accesos del evento) lee la bitácora de escaneos y las terminales; el servicio ya existía pero no
   // tenía ruta y la pantalla recibía 404 (capataz de enlaces, 13-12-2026).
   @Get('scans')
+  @OrganizationWide('unless-event')
   @UseGuards(JwtAuthGuard, RolesGuard, OrgAccessGuard)
   @Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN', 'VENUE_MANAGER')
   @Permissions('analytics:read')
@@ -149,6 +151,7 @@ export class AccessController {
   }
 
   @Get('devices')
+  @OrganizationWide('unless-event')
   @UseGuards(JwtAuthGuard, RolesGuard, OrgAccessGuard)
   @Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN', 'VENUE_MANAGER')
   @Permissions('analytics:read')
@@ -159,6 +162,7 @@ export class AccessController {
   }
 
   @Get('reports/filters')
+  @OrganizationWide('unless-event')
   @UseGuards(JwtAuthGuard, RolesGuard, OrgAccessGuard)
   @Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN', 'VENUE_MANAGER', 'SCANNER')
   @Permissions('analytics:read')
@@ -169,6 +173,7 @@ export class AccessController {
   }
 
   @Get('reports/scans')
+  @OrganizationWide('unless-event')
   @UseGuards(JwtAuthGuard, RolesGuard, OrgAccessGuard)
   @Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN', 'VENUE_MANAGER')
   @Permissions('analytics:read')

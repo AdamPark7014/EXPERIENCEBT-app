@@ -11,6 +11,7 @@ import { useEventReport } from '@/lib/queries/event-report';
 import { useEvents, withoutArchived } from '@/lib/queries/events';
 import { useAccessMetrics } from '@/lib/queries/metrics';
 import type { EventRow } from '@/lib/platform-api';
+import { isSalesRole } from '@/lib/access-ops';
 import { useSession } from '@/lib/use-session';
 import { downloadBlob } from '../../reports/_lib/download';
 import styles from './access-reports.module.scss';
@@ -42,7 +43,8 @@ function pickDefault(events: EventRow[]): EventRow | null {
  * gente entró contra la esperada, cuántos siguen dentro, entradas y salidas por día y por zona.
  */
 export default function AccessReportsPage() {
-  const { organizationId } = useSession();
+  const { organizationId, role } = useSession();
+  const seesSales = isSalesRole(role);
   const eventsQuery = useEvents();
   const events = withoutArchived(eventsQuery.data ?? []);
   const [picked, setPicked] = useState<string | null>(null);
@@ -198,7 +200,7 @@ export default function AccessReportsPage() {
                   <div data-tone="green">
                     <dt>{r.registration ? 'Registrados' : 'Boletos vendidos'}</dt>
                     <dd>
-                      <Link className={styles.ddLink} href="/orders">
+                      <Link className={styles.ddLink} href={seesSales ? '/orders' : `/events/${event.id}/access`}>
                         {count(expected)}
                       </Link>
                     </dd>
@@ -231,7 +233,7 @@ export default function AccessReportsPage() {
                 <div data-tone="blue">
                   <dt>{live ? 'Dentro ahora' : r.registration ? 'Registrados' : 'Boletos'}</dt>
                   <dd>
-                      <Link className={styles.ddLink} href="/orders">
+                      <Link className={styles.ddLink} href={seesSales ? '/orders' : `/events/${event.id}/access`}>
                         {count(live ? inside : expected)}
                       </Link>
                     </dd>

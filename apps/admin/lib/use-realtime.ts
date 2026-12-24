@@ -1,5 +1,6 @@
 'use client';
 
+import { isSalesRole } from '@/lib/access-ops';
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import type { RealtimeDashboard } from './platform-api';
@@ -104,7 +105,7 @@ export function useRealtime<T>({
 }
 
 export function useRealtimeDashboardUpdates(eventId?: string) {
-  const { organizationId } = useSession();
+  const { organizationId, role } = useSession();
   const base =
     process.env.NEXT_PUBLIC_ADMIN_API_URL || 'http://127.0.0.1:4000/api/v1';
   const query = eventId ? `?eventId=${encodeURIComponent(eventId)}` : '';
@@ -114,6 +115,7 @@ export function useRealtimeDashboardUpdates(eventId?: string) {
   return useRealtime<RealtimeDashboard>({
     url,
     queryKey: queryKeys.analytics.realtime(organizationId ?? '', eventId),
-    enabled: Boolean(organizationId),
+    // El tiempo real es de ventas: quien no las ve no abre una conexión que la API va a negar.
+    enabled: Boolean(organizationId) && isSalesRole(role),
   });
 }

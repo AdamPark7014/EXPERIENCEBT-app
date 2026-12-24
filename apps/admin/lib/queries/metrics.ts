@@ -3,6 +3,8 @@
 import { useAdminSurface } from '@/lib/admin-surface';
 
 import { useQuery } from '@tanstack/react-query';
+import { isSalesRole } from '../access-ops';
+import { useSession } from '../use-session';
 import type {
   AccessAttendanceMetrics,
   AccessLiveOpsMetrics,
@@ -196,11 +198,12 @@ export function useMetricsTimeseries(params: TimeseriesParams, options: { enable
 export function useMetricsAlerts(params: MetricsRangeParams = {}) {
   // Las alertas son de un cliente; en la consola de plataforma no hay uno activo (la API respondería 400).
   const { mode } = useAdminSurface();
+  const { role } = useSession();
   return useQuery({
     queryKey: queryKeys.metrics.alerts(params),
     queryFn: ({ signal }) =>
       http<MetricsAlertsResponse>(metricsUrl('alerts', params), { signal }),
     staleTime: METRICS_STALE_TIME,
-    enabled: mode !== 'platform',
+    enabled: mode !== 'platform' && isSalesRole(role),
   });
 }

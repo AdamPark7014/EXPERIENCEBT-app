@@ -15,7 +15,7 @@ import styles from '../scanner.module.scss';
 const IDLE_FEEDBACK: FeedbackState = {
   verdict: 'idle',
   title: 'Listo',
-  detail: 'Apuntá el lector · Enter valida',
+  detail: 'Apunta el lector al código',
 };
 
 /**

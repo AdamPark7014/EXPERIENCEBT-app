@@ -66,9 +66,10 @@ fun eventStatusLabel(status: String?): String = when (status?.uppercase()) {
 }
 
 fun roleName(role: String?): String = when (role?.uppercase()) {
-    "SUPER_ADMIN" -> "Operación de plataforma"; "ADMIN" -> "Administración"; "VENUE_MANAGER" -> "Gerencia"
-    "PROMOTER" -> "Organizador"; "TAQUILLA" -> "Taquilla"; "SCANNER" -> "Control de acceso"
-    "CUSTOMER" -> "Cliente"; "ARTIST" -> "Artista"
+    "SUPER_ADMIN" -> "Administración de ExperienceBT"; "ADMIN" -> "Administrador del cliente"
+    "VENUE_MANAGER" -> "Encargado del recinto"
+    "PROMOTER" -> "Organizador"; "TAQUILLA" -> "Taquilla"; "SCANNER" -> "Acceso"
+    "CUSTOMER" -> "Comprador"; "ARTIST" -> "Artista"
     null, "" -> "—"
     else -> role.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
 }

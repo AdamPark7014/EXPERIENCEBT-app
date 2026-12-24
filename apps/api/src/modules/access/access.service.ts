@@ -358,6 +358,7 @@ export class AccessService {
       throw new NotFoundException('Boleto no encontrado');
     }
     this.tenant.assertOrganization(ticket.event.organizationId);
+    await this.assertGateEvent(ticket, command, direction);
 
     if (envelope) {
       await this.verifyQrEnvelope(envelope, ticket, command, direction);
@@ -381,6 +382,19 @@ export class AccessService {
       return this.checkoutTicket(ticket, command, zoneId, startedAt);
     }
     return this.admitTicket(ticket, command, zoneId, startedAt);
+  }
+
+  /** Puerta limitada a ciertos eventos: un boleto de otro evento no entra, y el intento queda registrado. */
+  private async assertGateEvent(
+    ticket: { id: string; eventId: string; event: { organizationId: string } },
+    command: ScanTicketCommand,
+    direction: GateDirection,
+  ): Promise<void> {
+    const allowed = this.tenant.allowedEventIds();
+    if (!allowed || allowed.includes(ticket.eventId)) return;
+    const reason = 'Boleto de otro evento';
+    await this.auditDenial(command, ticket.id, ticket.event.organizationId, reason, direction);
+    throw new ForbiddenException('Este boleto es de otro evento, no del que tienes asignado.');
   }
 
   /**

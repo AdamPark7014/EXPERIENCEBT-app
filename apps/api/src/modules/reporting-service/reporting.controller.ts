@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { OrganizationWide } from '../auth/organization-wide.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { Permissions } from '../auth/permissions.decorator';
@@ -25,11 +26,14 @@ import {
 @Controller('reports')
 @UseGuards(JwtAuthGuard, RolesGuard, OrgAccessGuard)
 @Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN', 'VENUE_MANAGER')
-@Permissions('analytics:read')
+// Dinero y clientes: `order:read`. Solo ocupación se abre a quien opera el recinto.
+@Permissions('analytics:read', 'order:read')
+@OrganizationWide('always')
 export class ReportingController {
   constructor(private readonly reportingService: ReportingService) {}
 
   @Get('dashboard/realtime/:organizationId')
+  @OrganizationWide('unless-event')
   @ApiOperation({ summary: 'Get real-time dashboard' })
   getRealtimeDashboard(
     @Param('organizationId') orgId: string,
@@ -39,6 +43,7 @@ export class ReportingController {
   }
 
   @Sse('dashboard/realtime/:organizationId/stream')
+  @OrganizationWide('unless-event')
   @ApiOperation({ summary: 'SSE stream for realtime dashboard (10s)' })
   streamRealtime(
     @Param('organizationId') orgId: string,
@@ -57,18 +62,23 @@ export class ReportingController {
   }
 
   @Get('heatmap/:eventId')
+  @OrganizationWide('unless-event')
+  @Permissions('analytics:read')
   @ApiOperation({ summary: 'Get occupancy heatmap' })
   getHeatmap(@Param('eventId') eventId: string) {
     return this.reportingService.getOccupancyHeatmap(eventId);
   }
 
   @Get('predict/:eventId')
+  @OrganizationWide('unless-event')
+  @Permissions('analytics:read')
   @ApiOperation({ summary: 'Get occupancy prediction' })
   predictOccupancy(@Param('eventId') eventId: string) {
     return this.reportingService.predictOccupancy(eventId);
   }
 
   @Get('channels/:organizationId')
+  @OrganizationWide('unless-event')
   @ApiOperation({ summary: 'Get channel performance' })
   getChannelPerformance(
     @Param('organizationId') orgId: string,
@@ -84,7 +94,7 @@ export class ReportingController {
   }
 
   @Get('export/sales/:organizationId')
-  @Permissions('data:export')
+  @Permissions('data:export', 'order:read')
   @Header('Content-Type', 'text/csv')
   @ApiOperation({ summary: 'Export completed sales as CSV' })
   async exportSales(

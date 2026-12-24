@@ -15,6 +15,7 @@ import { ProjectionStrip } from './_components/ProjectionStrip';
 import { SeriesPanel } from './_components/SeriesPanel';
 import { PlatformHome } from './PlatformHome';
 import { PromoterHome } from './PromoterHome';
+import { isSalesRole } from '@/lib/access-ops';
 import { useSession } from '@/lib/use-session';
 import { useDashboardData } from './_lib/use-dashboard-data';
 import type { DashboardMetric } from './_lib/derive';
@@ -109,5 +110,7 @@ export default function DashboardPage() {
   if (mode === 'platform') return <PlatformHome />;
   // Clientes (promotor y administrador del cliente): inicio centrado en su evento, no tablero genérico en ceros.
   if (['PROMOTER', 'ADMIN'].includes((role ?? '').toUpperCase())) return <PromoterHome />;
+  // Quien no ve ventas sale de aquí hacia su operación (PlatformShell); no se pinta un tablero de errores.
+  if (role && !isSalesRole(role)) return null;
   return <ManagerDashboard />;
 }

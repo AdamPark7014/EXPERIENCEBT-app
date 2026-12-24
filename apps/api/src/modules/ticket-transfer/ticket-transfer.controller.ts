@@ -3,8 +3,6 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { Roles } from '../auth/roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { TicketTransferService } from './ticket-transfer.service';
 import {
@@ -16,8 +14,8 @@ import {
 
 @ApiTags('Ticket Transfer')
 @Controller('tickets/transfer')
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('CUSTOMER')
+// Son boletos personales: vale para cualquier cuenta (el servicio comprueba que el boleto sea suyo).
+@UseGuards(JwtAuthGuard)
 @ApiBearerAuth()
 export class TicketTransferController {
   constructor(private readonly transferService: TicketTransferService) {}

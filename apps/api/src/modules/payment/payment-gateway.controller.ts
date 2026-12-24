@@ -114,7 +114,8 @@ export class PaymentGatewayController {
   }
 
   @Put()
-  @Roles('ADMIN', 'SUPER_ADMIN')
+  // A qué cuenta entra el dinero lo decide ExperienceBT (una sola cuenta para todo), no el cliente.
+  @Roles('SUPER_ADMIN')
   @Permissions('tenant:manage')
   @ApiOperation({ summary: 'Guarda la pasarela de la organización o de un evento (llaves cifradas)' })
   async save(@Body() dto: SaveGatewayDto, @CurrentUser() user: AuthenticatedUser) {
@@ -127,7 +128,8 @@ export class PaymentGatewayController {
   }
 
   @Delete()
-  @Roles('ADMIN', 'SUPER_ADMIN')
+  // A qué cuenta entra el dinero lo decide ExperienceBT (una sola cuenta para todo), no el cliente.
+  @Roles('SUPER_ADMIN')
   @Permissions('tenant:manage')
   @ApiOperation({ summary: 'Quita la pasarela de la organización o del evento' })
   async remove(@Query() query: GatewayScopeQueryDto, @CurrentUser() user: AuthenticatedUser) {

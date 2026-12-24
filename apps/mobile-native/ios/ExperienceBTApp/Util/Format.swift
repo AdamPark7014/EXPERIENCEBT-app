@@ -185,13 +185,13 @@ enum EbtFormat {
         let raw = normalized(role)
         switch raw {
         case "": return "—"
-        case "SUPER_ADMIN": return "Operación de plataforma"
-        case "ADMIN": return "Administración"
-        case "VENUE_MANAGER": return "Gerencia"
+        case "SUPER_ADMIN": return "Administración de ExperienceBT"
+        case "ADMIN": return "Administrador del cliente"
+        case "VENUE_MANAGER": return "Encargado del recinto"
         case "PROMOTER": return "Organizador"
         case "TAQUILLA": return "Taquilla"
-        case "SCANNER": return "Control de acceso"
-        case "CUSTOMER": return "Cliente"
+        case "SCANNER": return "Acceso"
+        case "CUSTOMER": return "Comprador"
         case "ARTIST": return "Artista"
         default: return capitalizedFirst(raw.lowercased().replacingOccurrences(of: "_", with: " "))
         }

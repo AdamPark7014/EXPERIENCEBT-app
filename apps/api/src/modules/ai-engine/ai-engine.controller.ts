@@ -1,6 +1,7 @@
 import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { OrganizationWide } from '../auth/organization-wide.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { Permissions } from '../auth/permissions.decorator';
@@ -27,7 +28,8 @@ import type { AiAnomalyMetric } from '@boletera/shared';
 @Controller('ai')
 @UseGuards(JwtAuthGuard, RolesGuard, OrgAccessGuard)
 @Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN', 'VENUE_MANAGER')
-@Permissions('analytics:read')
+@Permissions('analytics:read', 'order:read')
+@OrganizationWide('always')
 export class AiEngineController {
   constructor(
     private readonly tenantScope: TenantScopeService,
@@ -40,6 +42,7 @@ export class AiEngineController {
   ) {}
 
   @Get('forecast/events/:eventId')
+  @OrganizationWide('unless-event')
   @ApiOperation({
     summary:
       'Predicción de ventas y ocupación final por evento (intervalos de confianza)',

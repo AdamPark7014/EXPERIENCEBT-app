@@ -23,6 +23,7 @@ import {
   isAccessOpsPath,
   isPromoterRole,
 } from './nav-config';
+import { redirectForRole } from '@/lib/access-ops';
 import {
   ShellCommandPalette,
   type CommandPaletteMode,
@@ -132,6 +133,12 @@ function PlatformShellInner({ children }: PlatformShellProps) {
     router.replace('/access/reports');
   }, [pathname, role, router, showAccessOpsNotice, status]);
 
+  // Cada tipo de cuenta se queda en sus pantallas; las que no son suyas la llevan a su inicio.
+  const redirectTo = status === 'authenticated' ? redirectForRole(role, pathname) : null;
+  useEffect(() => {
+    if (redirectTo) router.replace(redirectTo);
+  }, [redirectTo, router]);
+
   // Middleware may land with ?notice=access-ops-internal when cookie role is known.
   useEffect(() => {
     if (searchParams.get('notice') !== 'access-ops-internal') return;
@@ -188,7 +195,7 @@ function PlatformShellInner({ children }: PlatformShellProps) {
     return (
       <div className={styles.shell} data-embed="1">
         <main id="contenido-principal" className={styles.main} tabIndex={-1}>
-          {children}
+          {redirectTo ? null : children}
         </main>
       </div>
     );
@@ -224,7 +231,7 @@ function PlatformShellInner({ children }: PlatformShellProps) {
           />
         ) : null}
         <main id="contenido-principal" className={styles.main} tabIndex={-1}>
-          {children}
+          {redirectTo ? null : children}
         </main>
       </div>
 

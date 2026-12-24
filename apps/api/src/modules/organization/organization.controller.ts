@@ -11,6 +11,8 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { OrgAccessGuard } from '../auth/org-access.guard';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { Permissions } from '../auth/permissions.decorator';
+import { OrganizationWide } from '../auth/organization-wide.decorator';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import {
@@ -87,7 +89,10 @@ export class OrganizationController {
   }
 
   @Get(':orgId/audit')
-  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER')
+  @OrganizationWide('always')
+  // Quién entró, desde qué IP y qué cambió: `audit:read` (administración), no el organizador.
+  @Roles('ADMIN', 'SUPER_ADMIN')
+  @Permissions('audit:read')
   @ApiOperation({ summary: 'Cursor-paginated audit feed for the organization' })
   audit(@Param() params: OrgIdParamDto, @Query() query: AuditQueryDto) {
     return this.orgService.getAuditLog(params.orgId, query);

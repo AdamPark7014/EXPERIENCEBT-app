@@ -21,9 +21,6 @@ import { SalesChannel } from '@prisma/client';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
-import { Permissions } from '../auth/permissions.decorator';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import {
   ClaimOrdersDto,
@@ -106,9 +103,8 @@ export class OrdersController {
 
   @Post('claim')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('CUSTOMER', 'TAQUILLA', 'PROMOTER', 'ADMIN', 'SUPER_ADMIN')
-  @Permissions('order:read')
+  // Boletos personales: cualquier cuenta compra para sí misma, también el personal de puerta o el organizador.
+  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @ApiOperation({ summary: 'Liga a la cuenta las compras que el teléfono ya tiene (publicId + llave del enlace)' })
@@ -117,9 +113,8 @@ export class OrdersController {
   }
 
   @Get('mine')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('CUSTOMER', 'TAQUILLA', 'PROMOTER', 'ADMIN', 'SUPER_ADMIN')
-  @Permissions('order:read')
+  // Boletos personales: cualquier cuenta compra para sí misma, también el personal de puerta o el organizador.
+  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'List orders for the authenticated buyer (includes capabilityToken)' })
   myOrders(
@@ -191,9 +186,8 @@ export class OrdersController {
   }
 
   @Post(':publicId/cfdi')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('CUSTOMER', 'ADMIN', 'SUPER_ADMIN')
-  @Permissions('order:write')
+  // La factura es de quien compró, sea cual sea su tipo de cuenta (el servicio lo comprueba).
+  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Request CFDI for own completed order' })
   requestCfdi(

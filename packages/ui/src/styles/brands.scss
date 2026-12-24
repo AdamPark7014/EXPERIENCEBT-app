@@ -223,6 +223,15 @@ html[data-brand='feria'] {
   @include brand-feria-pz;
 }
 
+// Panel en tema oscuro: sin esto los títulos salían negros sobre negro.
+html[data-brand='feria'][data-theme='dark'] {
+  @include brand-silver-bl-dark;
+  @include brand-feria-bl;
+  --bl-accent-subtle: rgba(230, 0, 126, 0.16);
+  --bl-accent-border: rgba(255, 63, 164, 0.4);
+  --bl-accent-text: #ff8cc8;
+}
+
 html[data-brand='feria'] :focus-visible {
   outline-color: #e6007e;
 }

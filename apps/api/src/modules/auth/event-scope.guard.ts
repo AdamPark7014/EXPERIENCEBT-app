@@ -1,6 +1,8 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthenticatedUser } from './auth.types';
+import { ORGANIZATION_WIDE_KEY, type OrganizationWideMode } from './organization-wide.decorator';
 import { resolveRequestEventId } from './request-event-id';
 
 /**
@@ -21,7 +23,10 @@ import { resolveRequestEventId } from './request-event-id';
  */
 @Injectable()
 export class EventScopeGuard implements CanActivate {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private reflector: Reflector = new Reflector(),
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<{
@@ -35,6 +40,7 @@ export class EventScopeGuard implements CanActivate {
     if (!user || user.role === 'SUPER_ADMIN') return true;
 
     const eventId = resolveRequestEventId(request);
+    if (user.eventScoped) this.assertNotOrganizationWide(context, eventId);
     if (!eventId) return true;
 
     // Evento de otro cliente: 403 aquí, para todas las rutas con sesión a la vez, en lugar de
@@ -57,5 +63,18 @@ export class EventScopeGuard implements CanActivate {
     });
     if (!assigned) throw new ForbiddenException('Sin acceso a este evento');
     return true;
+  }
+
+  /** Los totales de todo el cliente incluyen eventos que esta persona no tiene asignados. */
+  private assertNotOrganizationWide(context: ExecutionContext, eventId: string | null): void {
+    const targets = [context.getHandler?.(), context.getClass?.()].filter((t) => typeof t === 'function');
+    if (!targets.length) return;
+    const mode = this.reflector.getAllAndOverride<OrganizationWideMode | undefined>(
+      ORGANIZATION_WIDE_KEY,
+      targets as Parameters<Reflector['getAllAndOverride']>[1],
+    );
+    if (mode === 'always' || (mode === 'unless-event' && !eventId)) {
+      throw new ForbiddenException('Tu cuenta está limitada a ciertos eventos: abre uno de los tuyos.');
+    }
   }
 }

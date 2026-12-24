@@ -5,6 +5,7 @@ import { Badge, Button, Input, Section, SegmentedControl, Skeleton } from '@bole
 import { QueryError } from '@/components/QueryStates';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { http } from '@/lib/http';
+import { isPlatformRole } from '@boletera/shared';
 import { useSession } from '@/lib/use-session';
 import styles from './GatewayPanel.module.scss';
 
@@ -68,8 +69,8 @@ export type GatewayPanelProps = {
  */
 export function GatewayPanel({ eventId, organizationId }: GatewayPanelProps) {
   const toast = useToast();
-  const { can } = useSession();
-  const canWrite = can('tenant:manage');
+  const { role } = useSession();
+  const canWrite = isPlatformRole(role);
 
   const [view, setView] = useState<GatewayView | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);

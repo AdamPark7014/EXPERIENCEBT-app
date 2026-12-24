@@ -65,7 +65,8 @@ export function useShellAlerts(): AlertsState {
     alerts,
     unread,
     unreadCount: unread.length,
-    isPending: query.isPending,
+    // isLoading: con la consulta apagada (quien no ve ventas) no se queda cargando.
+    isPending: query.isLoading,
     isError: query.isError,
     refetch: () => {
       void query.refetch();

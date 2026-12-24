@@ -22,6 +22,15 @@ function formatLatencyMs(ms: number | null | undefined): string {
   return `${(ms / 1000).toFixed(1)} s`;
 }
 
+/** El motivo se guarda como código interno; en pantalla va en español. */
+const DENY_REASONS: Record<string, string> = {
+  'Already inside': 'Ya estaba dentro',
+  'Not inside': 'No estaba dentro',
+  'Ticket not found': 'Boleto no encontrado',
+  'Invalid rotating signature': 'QR vencido o alterado',
+};
+const denyReason = (reason: string) => DENY_REASONS[reason] ?? reason;
+
 function directionBadge(scan: AccessLiveScanRow): {
   label: string;
   className: string;
@@ -320,7 +329,7 @@ export default function AccessLivePage() {
                               {' · '}
                               {scan.eventTitle}
                               {!scan.success && scan.reason
-                                ? ` · ${scan.reason}`
+                                ? ` · ${denyReason(scan.reason)}`
                                 : null}
                             </span>
                           </div>

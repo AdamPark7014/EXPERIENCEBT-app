@@ -367,3 +367,8 @@ main h1 {
     transition: none;
   }
 }
+
+/* El acento del evento se pone en línea para fondo claro; en oscuro se usa su versión legible. */
+html[data-event-brand][data-theme='dark'] {
+  --bl-accent-text: var(--ev-accent-text-dark) !important;
+}

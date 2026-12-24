@@ -133,6 +133,7 @@ export class PosAccessService {
     });
     if (!event) throw new NotFoundException('Event not found');
     this.tenant.assertOrganization(event.organizationId);
+    this.tenant.assertEvent(event.id);
     return event;
   }
 
@@ -169,6 +170,7 @@ export class PosAccessService {
     });
     if (!order) throw new NotFoundException('Order not found');
     this.tenant.assertOrganization(order.organizationId);
+    this.tenant.assertEvent(order.eventId);
     return order;
   }
 

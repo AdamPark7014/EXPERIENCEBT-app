@@ -4,6 +4,7 @@ import {
   Injectable,
   Logger,
 } from '@nestjs/common';
+import { isPlatformRole } from '@boletera/shared';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { TenantContextService } from '../../common/tenant-context.service';
@@ -71,7 +72,7 @@ export class MetricsService {
   // ---------------------------------------------------------------------------
 
   resolveOrganizationId(user: AuthUser, queryOrgId?: string): string {
-    if (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN') {
+    if (isPlatformRole(user.role)) {
       // Sin cliente nombrado: el del evento consultado (lo fija TenantContextInterceptor).
       const orgId = queryOrgId ?? user.organizationId ?? this.tenant.current().organizationId ?? undefined;
       if (!orgId) {
@@ -443,7 +444,7 @@ export class MetricsService {
       range.to.toISOString(),
     ]);
 
-    return this.cached(cacheKey, 60, async () => {
+    const pace = await this.cached(cacheKey, 60, async () => {
       const events = await this.prisma.event.findMany({
         where: {
           organizationId,
@@ -565,6 +566,16 @@ export class MetricsService {
         generatedAt: new Date().toISOString(),
       };
     });
+    // La copia en caché es de todo el cliente; quien está limitado a ciertos eventos recibe solo los suyos.
+    const allowed = this.tenant.allowedEventIds();
+    if (!allowed) return pace;
+    const mine = (row: EventSalesPaceRow) => allowed.includes(row.eventId);
+    return {
+      ...pace,
+      events: pace.events.filter(mine),
+      atRisk: pace.atRisk.filter(mine),
+      topPerformers: pace.topPerformers.filter(mine),
+    };
   }
 
   // ---------------------------------------------------------------------------

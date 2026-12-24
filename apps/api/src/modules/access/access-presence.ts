@@ -3,7 +3,7 @@ import { TicketStatus } from '@prisma/client';
 export type ScanDirection = 'ENTRY' | 'EXIT';
 
 export const ENTRY_DOUBLE_DENIED_ES =
-  'Entrada denegada: el boleto ya está dentro. Registra salida (EXIT) antes de volver a entrar.';
+  'Entrada denegada: el boleto ya está dentro. Registra su salida antes de dejarlo entrar otra vez.';
 
 export const EXIT_NOT_INSIDE_ES =
   'Salida denegada: el boleto no está dentro. No hay salida que registrar.';

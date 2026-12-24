@@ -1,9 +1,12 @@
-import { Controller, Get, Query, UseGuards, Request } from '@nestjs/common';
+import { Controller, ForbiddenException, Get, Query, UseGuards, Request } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { OrganizationWide } from '../auth/organization-wide.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
+import { Permissions } from '../auth/permissions.decorator';
 import { OrgAccessGuard } from '../auth/org-access.guard';
+import { permissionsForRole } from '../auth/role-permissions';
 import { MetricsService } from './metrics.service';
 import {
   MetricsPagedQueryDto,
@@ -16,6 +19,7 @@ type AuthedRequest = {
     organizationId?: string | null;
     role?: string;
     sub?: string;
+    permissions?: readonly string[];
   };
 };
 
@@ -23,7 +27,11 @@ type AuthedRequest = {
 @ApiBearerAuth()
 @Controller('metrics')
 @UseGuards(JwtAuthGuard, RolesGuard, OrgAccessGuard)
+// Ventas y dinero piden `order:read`; aforo, inventario y accesos se abren método por método
+// a quien opera el recinto (tiene `analytics:read` pero no ve dinero).
 @Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN', 'VENUE_MANAGER')
+@Permissions('analytics:read', 'order:read')
+@OrganizationWide('always')
 export class MetricsController {
   constructor(private readonly metrics: MetricsService) {}
 
@@ -44,6 +52,7 @@ export class MetricsController {
   }
 
   @Get('events/sales-pace')
+  @OrganizationWide('never')
   @ApiOperation({
     summary: 'Ritmo de venta por evento vs curva esperada, ocupacion y eventos en riesgo',
   })
@@ -56,6 +65,8 @@ export class MetricsController {
   }
 
   @Get('inventory')
+  @OrganizationWide('unless-event')
+  @Permissions('analytics:read')
   @ApiOperation({
     summary: 'Disponibilidad por zona/tier, holds, bloqueados y velocidad de agotamiento',
   })
@@ -81,6 +92,8 @@ export class MetricsController {
   }
 
   @Get('access')
+  @OrganizationWide('unless-event')
+  @Permissions('analytics:read')
   @ApiOperation({
     summary:
       'Asistencia: entradas/salidas, dentro ahora, no-show y tráfico por zona',
@@ -95,6 +108,8 @@ export class MetricsController {
   }
 
   @Get('access/live')
+  @OrganizationWide('unless-event')
+  @Permissions('analytics:read')
   @ApiOperation({
     summary:
       'Ops en vivo: dentro ahora, entradas/salidas/reingresos hoy, tasa de rechazo, por zona, feed y latencia media',
@@ -165,10 +180,17 @@ export class MetricsController {
   }
 
   @Get('timeseries')
+  // Entradas por hora también es de quien opera el recinto; ventas, no (se revisa abajo).
+  @Permissions('analytics:read')
+  @OrganizationWide('unless-event')
   @ApiOperation({
     summary: 'Series temporales parametrizables (hora/dia/semana/mes)',
   })
   getTimeSeries(@Request() req: AuthedRequest, @Query() query: MetricsTimeSeriesQueryDto) {
+    const permissions = req.user.permissions ?? permissionsForRole(req.user.role);
+    if ((query.metric ?? 'revenue') !== 'checkins' && !permissions.includes('order:read')) {
+      throw new ForbiddenException('Tu cuenta no ve ventas');
+    }
     return this.metrics.getTimeSeries(
       this.org(req, query.organizationId),
       query.metric ?? 'revenue',

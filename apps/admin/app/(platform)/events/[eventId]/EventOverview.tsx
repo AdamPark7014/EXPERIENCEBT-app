@@ -7,6 +7,7 @@ import { ShellIcon } from '@/components/shell/icons';
 import { ICON_COLORS } from '@/components/shell/icon-tones';
 import { channelLabel, count, isFreeEvent, money, moneyShort, statusLabel } from '@/lib/event-art';
 import { useEventReport, type EventReport } from '@/lib/queries/event-report';
+import { useSession } from '@/lib/use-session';
 import { useSaleState } from '@/lib/use-sale-state';
 import page from '@/components/gallery/page.module.scss';
 import styles from './overview.module.scss';
@@ -152,6 +153,7 @@ function salesPace(
  */
 export function EventOverview({ eventId }: { eventId: string }) {
   const query = useEventReport(eventId);
+  const { can } = useSession();
   const r = query.data;
   // La tarjeta «Venta» dice la verdad de las fechas: publicado no es lo mismo que vendiendo en línea.
   const sale = useSaleState(eventId);
@@ -175,7 +177,12 @@ export function EventOverview({ eventId }: { eventId: string }) {
   if (r.registration) return <RegistrationOverview r={r} g={r.registration} />;
 
   const internal = r.view === 'internal';
-  const free = isFreeEvent(r);
+  const ops = r.view === 'operations';
+  // Gratis o sin permiso de ventas: todo se cuenta en boletos, no en pesos.
+  const free = ops || isFreeEvent(r);
+  const salesHref = `/events/${eventId}/${ops ? 'access' : 'sales'}`;
+  // La página de venta solo la abre quien la administra; a los demás la tarjeta los lleva a algo suyo.
+  const publicHref = can('tenant:manage') ? `/events/${eventId}/public-page` : salesHref;
   const cap = r.capacity;
   const channelValue = (c: { gross: number; tickets: number }) => (free ? c.tickets : c.gross);
   const channelMax = Math.max(1, ...r.byChannel.map(channelValue));
@@ -201,7 +208,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
       {presale ? (
         <div className={styles.kpis}>
           <KpiCard
-            href={`/events/${eventId}/public-page`}
+            href={publicHref}
             label="Faltan"
             value={`${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}`}
             hint={new Date(r.event.startsAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}
@@ -217,15 +224,15 @@ export function EventOverview({ eventId }: { eventId: string }) {
             iconColor={ICON_COLORS.blue}
           />
           <KpiCard
-            href={`/events/${eventId}/sales`}
-            label={free ? 'Entrada' : 'Boleto desde'}
-            value={free || minPrice === 0 ? 'Gratis' : minPrice !== null ? money(minPrice) : '—'}
-            hint="Sin cargo por servicio"
+            href={salesHref}
+            label={ops ? 'Boletos vendidos' : free ? 'Entrada' : 'Boleto desde'}
+            value={ops ? count(cap.sold) : free || minPrice === 0 ? 'Gratis' : minPrice !== null ? money(minPrice) : '—'}
+            hint={ops ? `de ${count(cap.total)} de aforo` : 'Sin cargo por servicio'}
             icon={<ShellIcon name="payments" size={16} />}
             iconColor={ICON_COLORS.green}
           />
           <KpiCard
-            href={`/events/${eventId}/public-page`}
+            href={publicHref}
             label="Venta en línea"
             value={saleCard.value}
             hint={saleCard.hint}
@@ -247,7 +254,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
         ) : (
           <KpiCard
             emphasis
-            href={`/events/${eventId}/sales`}
+            href={salesHref}
             label={internal ? 'Cobrado' : 'Vendido'}
             value={moneyShort(internal ? (r.totals.total ?? 0) : r.totals.gross)}
             hint={`${count(r.totals.orders)} ${r.totals.orders === 1 ? 'compra' : 'compras'}`}
@@ -256,8 +263,8 @@ export function EventOverview({ eventId }: { eventId: string }) {
           />
         )}
         <KpiCard
-            href={`/events/${eventId}/sales`}
-          label={free ? 'Boletos gratis' : 'Boletos'}
+            href={salesHref}
+          label={free && !ops ? 'Boletos gratis' : 'Boletos'}
           value={count(cap.sold)}
           hint={`de ${count(cap.total)} de aforo`}
           icon={<ShellIcon name="orders" size={16} />}
@@ -273,7 +280,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
         />
         {!started ? (
           <KpiCard
-            href={`/events/${eventId}/public-page`}
+            href={publicHref}
             label="Faltan"
             value={`${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}`}
             hint={new Date(r.event.startsAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}
@@ -349,8 +356,8 @@ export function EventOverview({ eventId }: { eventId: string }) {
                     <span style={{ width: `${pct(z.sold, z.capacity)}%` }} />
                   </div>
                   <div className={styles.zoneFoot}>
-                    <span>{money(z.price)} c/u</span>
-                    <span>{presale ? `${count(z.capacity)} lugares` : money(z.gross)}</span>
+                    <span>{ops ? `${count(Math.max(0, z.capacity - z.sold - z.held))} libres` : `${money(z.price)} c/u`}</span>
+                    <span>{presale || ops ? `${count(z.capacity)} lugares` : money(z.gross)}</span>
                   </div>
                 </li>
               ))}
@@ -392,7 +399,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
                     <div className={styles.zoneFoot}>
                       <span>
                         {free
-                          ? `${count(c.orders)} ${c.orders === 1 ? 'registro' : 'registros'}`
+                          ? `${count(c.orders)} ${ops ? (c.orders === 1 ? 'compra' : 'compras') : c.orders === 1 ? 'registro' : 'registros'}`
                           : `${count(c.tickets)} ${c.tickets === 1 ? 'boleto' : 'boletos'} · ${count(c.orders)} ${c.orders === 1 ? 'compra' : 'compras'}`}
                       </span>
                       {internal ? <span>Margen {money(c.margin ?? 0)}</span> : null}

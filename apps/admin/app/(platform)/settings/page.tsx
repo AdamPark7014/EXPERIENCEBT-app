@@ -23,7 +23,7 @@ const CARDS = [
   {
     href: '/settings/payments',
     title: 'Pagos',
-    description: 'Cobros en línea con Mercado Pago.',
+    description: 'Cómo se cobran tus boletos en línea.',
   },
 ] as const;
 

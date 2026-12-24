@@ -8,6 +8,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { isPlatformRole } from '@boletera/shared';
 import {
   Currency,
   EventCategory,
@@ -417,8 +418,9 @@ export class AdminService {
     const organizationId = this.tenant.resolveOrganizationOrAll(requestedOrgId);
     // Default 200 matches the previous "return the catalog" contract for typical tenants.
     const limit = this.pageSize(query.limit, 200);
+    const allowed = this.tenant.allowedEventIds();
     return this.prisma.event.findMany({
-      where: organizationId ? { organizationId } : {},
+      where: { ...(organizationId ? { organizationId } : {}), ...(allowed ? { id: { in: allowed } } : {}) },
       orderBy: [{ startsAt: 'desc' }, { id: 'desc' }],
       take: limit,
       ...(query.cursor ? { skip: 1, cursor: { id: query.cursor } } : {}),
@@ -429,11 +431,12 @@ export class AdminService {
   /**
    * Todo lo de un evento en una sola lectura: ventas por canal, zona y día,
    * aforo por zona, entradas y salidas por día y el dinero.
-   * Vista interna (ADMIN/SUPER_ADMIN): cargo por servicio, comisión al cliente
-   * y nuestro margen. Vista del promotor: solo sus ventas y lo que le toca.
+   * Vista interna (solo SUPER_ADMIN): cargo por servicio, comisión al cliente y nuestro margen.
+   * Vista del cliente (promotor y administrador): solo sus ventas y lo que le toca.
+   * Vista de operación (sin `order:read`, p. ej. encargado del recinto): boletos y aforo, sin dinero.
    * El superadmin no necesita elegir cliente: el evento dice de quién es.
    */
-  async eventReport(eventId: string, viewer?: { role?: string }) {
+  async eventReport(eventId: string, viewer?: { role?: string; permissions?: readonly string[] }) {
     const event = await this.prisma.event.findUnique({
       where: { id: eventId },
       select: {
@@ -469,7 +472,9 @@ export class AdminService {
     });
     if (!event) throw new NotFoundException('Event not found');
     this.tenant.assertOrganization(event.organization.id);
-    const internal = viewer?.role === 'ADMIN' || viewer?.role === 'SUPER_ADMIN';
+    // ADMIN es el administrador del cliente: nunca ve nuestro margen.
+    const internal = isPlatformRole(viewer?.role);
+    const seesMoney = internal || !viewer?.permissions || viewer.permissions.includes('order:read');
     const tz = event.timezone || 'America/Mexico_City';
 
     const [orders, scanDays, ticketsSold, inside, refunds] = await Promise.all([
@@ -572,7 +577,7 @@ export class AdminService {
     const totalEntries = scanDays.reduce((n, d) => n + Number(d.entries), 0);
 
     return {
-      view: internal ? ('internal' as const) : ('promoter' as const),
+      view: internal ? ('internal' as const) : seesMoney ? ('promoter' as const) : ('operations' as const),
       event: {
         id: event.id,
         title: event.title,
@@ -596,10 +601,13 @@ export class AdminService {
         ...(internal ? { commissionRate: event.organization.commissionRate } : {}),
       },
       totals: money(totals),
-      refunds: { orders: refunds._count, amount: round(Number(refunds._sum.totalAmount ?? 0)) },
+      refunds: {
+        orders: refunds._count,
+        ...(seesMoney ? { amount: round(Number(refunds._sum.totalAmount ?? 0)) } : {}),
+      },
       byChannel: [...byChannel.entries()]
         .map(([channel, m]) => ({ channel, ...money(m) }))
-        .sort((a, b) => b.gross - a.gross),
+        .sort((a, b) => ('gross' in a && 'gross' in b ? b.gross - a.gross : b.tickets - a.tickets)),
       byDay: [...byDay.entries()]
         .map(([date, m]) => ({ date, ...money(m) }))
         .sort((a, b) => a.date.localeCompare(b.date)),
@@ -609,11 +617,10 @@ export class AdminService {
           id: offer.id,
           name: offer.name,
           zone: offer.zone,
-          price: Number(offer.basePrice),
+          ...(seesMoney ? { price: Number(offer.basePrice), gross: round(sold?.gross ?? 0) } : {}),
           capacity: offer.totalQuantity,
           sold: Math.max(offer.soldQuantity, sold?.tickets ?? 0),
           held: offer.holdQuantity,
-          gross: round(sold?.gross ?? 0),
         };
       }),
       capacity: {
@@ -1130,10 +1137,11 @@ export class AdminService {
     // Solo lectura: el superadmin sin cliente elegido ve las órdenes de todos.
     const organizationId = this.tenant.resolveOrganizationOrAll(requestedOrgId);
     const limit = this.pageSize(query.limit);
+    const allowed = this.tenant.allowedEventIds();
     return this.prisma.order.findMany({
       where: {
         ...(organizationId ? { organizationId } : {}),
-        ...(query.eventId ? { eventId: query.eventId } : {}),
+        ...(query.eventId ? { eventId: query.eventId } : allowed ? { eventId: { in: allowed } } : {}),
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit,
@@ -1148,10 +1156,11 @@ export class AdminService {
     // without loading buyer/payment payload before the ownership check.
     const probe = await this.prisma.order.findFirst({
       where: { OR: [{ id: orderId }, { publicId: orderId }] },
-      select: { id: true, organizationId: true },
+      select: { id: true, organizationId: true, eventId: true },
     });
     if (!probe) throw new NotFoundException('Order not found');
     this.tenant.assertResourceOrganization(probe.organizationId, organizationId);
+    this.tenant.assertEvent(probe.eventId);
 
     return this.prisma.order.findFirstOrThrow({
       where: { id: probe.id, organizationId },
@@ -1534,7 +1543,8 @@ export class AdminService {
     }
     if (start > end) throw new BadRequestException('"from" must be before "to"');
 
-    const internal = viewer?.role === 'ADMIN' || viewer?.role === 'SUPER_ADMIN';
+    // ADMIN es el administrador del cliente: nunca ve nuestro margen.
+    const internal = isPlatformRole(viewer?.role);
 
     const orders = await this.prisma.order.findMany({
       where: {

@@ -54,13 +54,15 @@ export function isHexColor(value: unknown): value is string {
 export function readableAccentText(hex: string, background = '#ffffff'): string {
   if (!parseHex(hex)) return hex;
   const bg = luminance(background);
+  // Sobre fondo oscuro se aclara; sobre claro se oscurece.
+  const toward = bg < 0.2 ? 1 : -1;
   for (let t = 0; t <= 1; t += 0.04) {
-    const c = shade(hex, -t);
+    const c = shade(hex, toward * t);
     const l = luminance(c);
     const ratio = (Math.max(l, bg) + 0.05) / (Math.min(l, bg) + 0.05);
     if (ratio >= 4.5) return c;
   }
-  return '#111111';
+  return toward > 0 ? '#ffffff' : '#111111';
 }
 
 const STOP = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'y', 'e', 'en', 'a']);

@@ -753,6 +753,7 @@ export class EventManagementService {
     const events = await this.prisma.event.findMany({
       where: {
         organizationId,
+        ...(this.tenant.allowedEventIds() ? { id: { in: this.tenant.allowedEventIds() } } : {}),
         startsAt: { gte: startDate, lte: endDate },
       },
       orderBy: { startsAt: 'asc' },
@@ -875,6 +876,7 @@ export class EventManagementService {
 
     const where: Prisma.EventWhereInput = {
       organizationId,
+      ...(this.tenant.allowedEventIds() ? { id: { in: this.tenant.allowedEventIds() } } : {}),
       ...(filters.start || filters.end
         ? {
             startsAt: {

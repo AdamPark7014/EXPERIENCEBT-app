@@ -19,7 +19,8 @@ export type ReportMoney = {
 };
 
 export type EventReport = {
-  view: 'internal' | 'promoter';
+  /** `operations`: sin dinero (encargado del recinto); la API no manda `gross`, `net`, `price` ni montos. */
+  view: 'internal' | 'promoter' | 'operations';
   event: {
     id: string;
     title: string;

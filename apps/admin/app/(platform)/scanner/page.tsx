@@ -21,6 +21,7 @@ import {
 } from '@/lib/queries';
 import { useActiveEvents } from '@/lib/queries/events';
 import { consoleEventLabel, defaultConsoleEventId } from '@/lib/console-event';
+import { isGateOnlyRole } from '@/lib/access-ops';
 import { useSession } from '@/lib/use-session';
 import { AccessPointsPanel } from './AccessPointsPanel';
 import { ArrivalCurve } from './ArrivalCurve';
@@ -40,7 +41,7 @@ import styles from './scanner.module.scss';
 const IDLE_FEEDBACK: FeedbackState = {
   verdict: 'idle',
   title: 'Listo para validar',
-  detail: 'Teclado/USB o cámara · el resultado aparece aquí al instante',
+  detail: 'El resultado aparece aquí al instante',
 };
 
 const METRICS_POLL_MS = 30_000;
@@ -57,7 +58,9 @@ function alertToIncident(alert: MetricsAlert): Incident {
 }
 
 export default function ScannerPage() {
-  const { organizationId, status, can } = useSession();
+  const { organizationId, status, can, role } = useSession();
+  // Aforo, llegadas e incidentes son de quien coordina; en la puerta solo se escanea.
+  const seesOps = !isGateOnlyRole(role);
   const router = useRouter();
   const [rangeKey, setRangeKey] = useState<RangeKey>('today');
   const [eventId, setEventId] = useState('');
@@ -89,7 +92,7 @@ export default function ScannerPage() {
   );
 
   // Sin cliente en la sesión, las métricas esperan a saber de qué evento son.
-  const scoped = Boolean(organizationId || metricsParams.eventId);
+  const scoped = seesOps && Boolean(organizationId || metricsParams.eventId);
   const access = useAccessMetrics(metricsParams, { enabled: scoped });
   const timeseries = useMetricsTimeseries(
     {
@@ -135,17 +138,18 @@ export default function ScannerPage() {
   const lastVerdict = station.lastResult?.verdict;
 
   useEffect(() => {
+    if (!seesOps) return;
     const id = window.setInterval(() => {
       void refetchAccess();
       void refetchTimeseries();
       void refetchAlerts();
     }, METRICS_POLL_MS);
     return () => window.clearInterval(id);
-  }, [refetchAccess, refetchAlerts, refetchTimeseries]);
+  }, [refetchAccess, refetchAlerts, refetchTimeseries, seesOps]);
 
   useEffect(() => {
     if (!lastResultId) return;
-    if (lastVerdict === 'approved') {
+    if (lastVerdict === 'approved' && seesOps) {
       void refetchAccess();
       void refetchTimeseries();
     }
@@ -160,6 +164,7 @@ export default function ScannerPage() {
     refetchAccess,
     refetchTimeseries,
     station.lastResult?.denyKind,
+    seesOps,
   ]);
 
   const scanFn = station.scan;
@@ -237,9 +242,9 @@ export default function ScannerPage() {
 
   const connectivityLabel =
     station.connectivity === 'offline'
-      ? 'Sin red — cola local'
+      ? 'Sin red, se guarda aquí'
       : station.connectivity === 'degraded'
-        ? 'API inestable — cola + reintentos'
+        ? 'Conexión inestable, se reintenta'
         : 'En línea';
 
   if (status === 'authenticated' && !canScan) {
@@ -253,7 +258,7 @@ export default function ScannerPage() {
       <KeepAwake />
       <PageHeader
         title="Escáner de accesos"
-        description="Admitir / denegar en puerta. Solo personal interno — no es panel del promotor."
+        description="Lee el boleto y deja pasar o detén a la persona."
         actions={
           <div className={styles.headerActions}>
             <Button
@@ -379,18 +384,20 @@ export default function ScannerPage() {
                 )}
               </select>
             </label>
-            <SegmentedControl
-              label="Rango de métricas"
-              size="sm"
-              value={rangeKey}
-              onValueChange={setRangeKey}
-              options={RANGE_OPTIONS}
-            />
+            {seesOps ? (
+              <SegmentedControl
+                label="Rango de métricas"
+                size="sm"
+                value={rangeKey}
+                onValueChange={setRangeKey}
+                options={RANGE_OPTIONS}
+              />
+            ) : null}
           </div>
           {selectedEventId && !eventZones.isPending && zones.length === 0 ? (
             <p className={styles.degradeBanner} role="status">
-              Este venue no tiene zonas.{' '}
-              <Link href="/access-zones">Configúralas aquí</Link>.
+              Este recinto no tiene zonas: se valida en una sola puerta.{' '}
+              {seesOps ? <Link href="/access-zones">Configurar zonas</Link> : null}
             </p>
           ) : null}
         </div>
@@ -407,8 +414,8 @@ export default function ScannerPage() {
       ) : null}
       {station.connectivity === 'degraded' && !offline ? (
         <p className={styles.degradeBanner} role="status">
-          API inestable: este escaneo puede quedar en cola. No digas «pasá» hasta ver Permitido.
-          Reintentos automáticos activos{queued > 0 ? ` · ${queued} pendiente(s)` : ''}.
+          La conexión falla: este escaneo puede quedar pendiente. No dejes pasar hasta ver «Permitido».
+          Se reintenta solo{queued > 0 ? ` · ${queued} pendiente(s)` : ''}.
         </p>
       ) : null}
       {platformError && !metricsDegraded && !offline ? (
@@ -450,7 +457,7 @@ export default function ScannerPage() {
               >
                 <span className={styles.modeBtnEyebrow}>Modo</span>
                 <span className={styles.modeBtnLabel}>ENTRADA</span>
-                <span className={styles.modeBtnHint}>Admitir · boleto vendido entra</span>
+                <span className={styles.modeBtnHint}>Deja pasar a quien llega</span>
               </button>
               <button
                 type="button"
@@ -462,15 +469,15 @@ export default function ScannerPage() {
               >
                 <span className={styles.modeBtnEyebrow}>Modo</span>
                 <span className={styles.modeBtnLabel}>SALIDA</span>
-                <span className={styles.modeBtnHint}>Checkout · permite reingreso</span>
+                <span className={styles.modeBtnHint}>Permite volver a entrar</span>
               </button>
             </div>
             <CardHeader
               title={station.direction === 'EXIT' ? 'Validando SALIDA' : 'Validando ENTRADA'}
               description={
                 station.direction === 'EXIT'
-                  ? 'Registra salida para reingreso · teclado/USB o cámara'
-                  : 'Teclado/USB (lector wedge) o cámara · fotogramas no se guardan'
+                  ? 'Registra su salida para que pueda volver a entrar'
+                  : 'Con lector o con la cámara. No se guarda ninguna imagen.'
               }
             />
             <ScanFeedback feedback={feedback} />
@@ -483,17 +490,19 @@ export default function ScannerPage() {
 
           <RecentValidations records={station.log} onClear={station.clearLog} />
 
-          <div className={styles.filterRow}>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setShowOps((v) => !v)}
-              aria-expanded={showOps}
-            >
-              {showOps ? 'Ocultar operación' : 'Ver operación y métricas'}
-            </Button>
-          </div>
+          {seesOps ? (
+            <div className={styles.filterRow}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowOps((v) => !v)}
+                aria-expanded={showOps}
+              >
+                {showOps ? 'Ocultar operación' : 'Ver operación y métricas'}
+              </Button>
+            </div>
+          ) : null}
 
           {queued > 0 ? (
             <Card className={styles.panel} padding="md">

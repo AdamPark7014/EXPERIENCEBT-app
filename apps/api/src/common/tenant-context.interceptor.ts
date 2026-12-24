@@ -56,14 +56,18 @@ export class TenantContextInterceptor implements NestInterceptor {
         ),
       );
     }
-    return this.tenantContext.run(
-      {
-        organizationId: user?.organizationId,
-        userId: user?.sub,
-        privileged,
-      },
-      () => next.handle(),
-    );
+    const base = { organizationId: user?.organizationId, userId: user?.sub, privileged };
+    if (user?.eventScoped && !privileged) {
+      // Cuenta limitada a ciertos eventos: la lista viaja en el contexto para que cada servicio filtre.
+      return from(
+        this.prisma.eventAssignment.findMany({ where: { userId: user.sub }, select: { eventId: true } }),
+      ).pipe(
+        mergeMap((rows) =>
+          this.tenantContext.run({ ...base, eventIds: rows.map((r) => r.eventId) }, () => next.handle()),
+        ),
+      );
+    }
+    return this.tenantContext.run(base, () => next.handle());
   }
 
   private async organizationOfResource(request: TenantRequest): Promise<string | null> {

@@ -1281,6 +1281,8 @@ export class OrdersService {
             slug: true,
             startsAt: true,
             endsAt: true,
+            transferAllowed: true,
+            nonTransferable: true,
             venue: { select: { name: true, city: true } },
             // La app abre cada compra en la tienda de su cliente (la API resuelve el cliente por Host).
             organization: { select: { slug: true, tenantTheme: { select: { subdomain: true } } } },
@@ -1305,7 +1307,9 @@ export class OrdersService {
       },
     });
     const root = (process.env.EVENT_ROOT_DOMAIN || 'experiencebt.com.mx').trim();
-    return rows.map(({ event: { organization, ...event }, ...row }) => {
+    return rows.map(({ event: { organization, transferAllowed, nonTransferable, ...rest }, ...row }) => {
+      // Sin esto la app ofrecía «Transferir» y el servidor lo negaba al final.
+      const event = { ...rest, transferable: transferAllowed && !nonTransferable };
       const sub = organization?.tenantTheme?.subdomain || organization?.slug;
       return { ...this.withCapabilityToken({ ...row, event }), host: sub ? `${sub}.${root}` : null };
     });

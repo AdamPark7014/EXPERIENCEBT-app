@@ -5,7 +5,10 @@ import { AdminService } from './admin.service';
 function setup(resolved: string | undefined) {
   const findMany = jest.fn().mockResolvedValue([]);
   const prisma = { event: { findMany } };
-  const tenant = { resolveOrganizationOrAll: jest.fn().mockReturnValue(resolved) };
+  const tenant = {
+    resolveOrganizationOrAll: jest.fn().mockReturnValue(resolved),
+    allowedEventIds: () => undefined,
+  };
   const service = new AdminService(prisma as never, {} as never, {} as never, {} as never, tenant as never);
   return { service, findMany, tenant };
 }

@@ -53,10 +53,10 @@ enum ModuleCatalog {
             id: "sales",
             label: "Ventas",
             modules: [
-                ModuleDef("channels", "Canales", "mod-compartir", "Reparto de inventario por canal", ["event:read"]),
+                ModuleDef("channels", "Canales", "mod-compartir", "Reparto de inventario por canal", ["order:read"]),
                 ModuleDef("boxoffices", "Taquillas", "mod-taquilla", "Terminales, cajeros y cortes", ["order:read"]),
                 ModuleDef("pos", "Vender", "mod-comprar", "Abrir la taquilla en este dispositivo", ["order:write"]),
-                ModuleDef("reports", "Reportes", "mod-reportes", "Ritmo de venta, canales y exportación", ["analytics:read"])
+                ModuleDef("reports", "Reportes", "mod-reportes", "Ritmo de venta, canales y exportación", ["order:read"])
             ]
         ),
         ModuleGroup(

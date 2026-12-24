@@ -12,10 +12,13 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { IsInt, IsOptional, IsIn, Max, Min } from 'class-validator';
 import { Type } from 'class-transformer';
+import { isPlatformRole } from '@boletera/shared';
 import { AnalyticsService } from './analytics.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { OrganizationWide } from '../auth/organization-wide.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, PromoterMayPost } from '../auth/roles.decorator';
+import { Permissions } from '../auth/permissions.decorator';
 import { OrgAccessGuard } from '../auth/org-access.guard';
 
 class SettlementBodyDto {
@@ -49,11 +52,14 @@ type AuthedRequest = {
 @ApiBearerAuth()
 @Controller('analytics')
 @UseGuards(JwtAuthGuard, RolesGuard, OrgAccessGuard)
-@Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN', 'VENUE_MANAGER')
+@Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN')
+@Permissions('analytics:read', 'order:read')
+@OrganizationWide('always')
 export class AnalyticsController {
   constructor(private readonly analyticsService: AnalyticsService) {}
 
   @Get('events/:eventId/dashboard')
+  @OrganizationWide('unless-event')
   @ApiOperation({ summary: 'Dashboard analitico de un evento (scoped por org del JWT)' })
   async getEventDashboard(
     @Request() req: AuthedRequest,
@@ -61,7 +67,7 @@ export class AnalyticsController {
     @Query('organizationId') organizationId?: string,
   ) {
     const orgId =
-      req.user.role === 'SUPER_ADMIN' || req.user.role === 'ADMIN'
+      isPlatformRole(req.user.role)
         ? organizationId ?? req.user.organizationId
         : req.user.organizationId;
     if (!orgId) {
