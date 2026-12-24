@@ -6,6 +6,11 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 24-12-2026 16:24–16:38 UTC (claude-code, PC de Adam): cola sin señal en el panel y en las apps del equipo, en main sin publicar
+
+- cc48210d (panel) y fb7142d2 (app del equipo): la cola sin señal no pierde lecturas y manda la hora de lectura. **No publicar la app del
+  equipo ni el panel hasta que la API con 628722b4 esté en vivo.** Falta probar en equipo físico. Detalle en la bitácora.
+
 ## 24-12-2026 13:15–16:35 UTC (claude-code, PC de Adam): api, panel, taquilla y sitio en producción (45b98cd)
 
 - Respaldo `ebt-db-20261224-1315-predeploy.dump`, regreso `:rollback-20261224`. App: Feria y prueba-noche encendidas en

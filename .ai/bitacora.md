@@ -10,6 +10,22 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 24-12-2026 16:24–16:38 UTC (claude-code, PC de Adam): cola sin señal en el panel y en las apps del equipo, en main sin publicar
+
+- **Pedido:** nota del asistente del proyecto (no de Adam): arreglar `flushQueue` y llevar la hora de lectura a Android e iPhone.
+- **NO PUBLICAR la app del equipo (TestFlight ni Play) hasta que la API con 628722b4 esté en vivo.** Una API anterior rechaza el campo
+  `offlineScannedAt` con 400 y la app descarta la lectura. Lo mismo vale para el panel: primero la API.
+- **Panel** (cc48210d): `queue-drain.ts` relee la cola en cada paso, quita solo lo resuelto por id y une dos envíos simultáneos en uno.
+  Con 401 o 429 se detiene y conserva lo pendiente; se reanuda al volver la red, al recargar o con el botón de enviar, no solo.
+- **App del equipo** (fb7142d2), Android e iPhone: la hora se toma al leer, se guarda en la cola y viaja solo en los reenvíos. El envío en
+  vivo no lleva el campo. 401 espera la sesión y 429 espera 15 s y reintenta; ninguno descarta. Las lecturas guardadas por la versión
+  anterior se siguen leyendo y usan su hora de alta en la cola.
+- **Comprobado:** cola del panel 4/4 (`pnpm --filter @boletera/admin test`) y tipos; Android 8/8 en la PC (5 nuevas) y en GitHub; armado de
+  GitHub en verde para Android (con capturas en emulador) y para iPhone (simulador). Los pushes solo dispararon esos dos flujos.
+- **Sin probar:** nada en equipo físico ni contra la API real. iPhone solo compila: su proyecto no tiene pruebas.
+- API: ya estaba en main. Panel, Android e iOS: en main, sin desplegar ni publicar. Tienda y apps del público: no aplica.
+  Capataz: no aplica (sin cambio visible). Referencias: ninguna aplica.
+
 ## 24-12-2026 13:15–16:35 UTC (claude-code, PC de Adam): api, panel, taquilla y sitio en producción; Feria y prueba en la app
 
 - **Adam:** «Si publícala en ambos cuando acabes» (13:13 UTC) y, en la tarjeta de las 16:23 UTC, «Feria y evento de prueba» para
