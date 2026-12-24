@@ -82,6 +82,15 @@ export class ScanTicketDto {
   @Min(0)
   @Max(120_000)
   clientLatencyMs?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Solo para envíos de la cola sin conexión: hora ISO 8601 en que el escáner leyó el boleto. La firma del QR se comprueba contra esa hora (máximo 6 h atrás, nunca futura).',
+  })
+  @IsOptional()
+  @IsDateString()
+  @MaxLength(40)
+  offlineScannedAt?: string;
 }
 
 export class ReportScanLatencyDto {

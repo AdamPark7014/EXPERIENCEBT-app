@@ -470,6 +470,8 @@ export function useScanStation(): UseScanStationResult {
             ),
             scannedBy: item.station || stationRef.current || 'admin-scanner',
             channel: 'ADMIN',
+            // El QR rota cada 15 s: la API lo comprueba contra la hora en que se leyó, no la del envío.
+            offlineScannedAt: item.at,
           },
         });
         const latencyMs = Math.round(performance.now() - started);
@@ -490,7 +492,10 @@ export function useScanStation(): UseScanStationResult {
         });
       } catch (cause) {
         hadFailure = true;
-        if (cause instanceof HttpError && cause.status !== null && cause.status < 500) {
+        // Sesión vencida o demasiados envíos seguidos no dicen nada del boleto: se queda en la cola.
+        const retryable =
+          cause instanceof HttpError && (cause.status === 401 || cause.status === 429);
+        if (cause instanceof HttpError && cause.status !== null && cause.status < 500 && !retryable) {
           resolveQueuedRecord({
             id: item.id,
             raw: item.raw,
@@ -542,6 +547,7 @@ export function useScanStation(): UseScanStationResult {
       const stationName = stationRef.current.trim() || 'admin-scanner';
       const activeZoneId = zoneIdRef.current.trim() || undefined;
       const started = performance.now();
+      const readAt = new Date().toISOString();
       // Stable across offline enqueue → flush retries (server Idempotency-Key).
       const attemptId = createId();
 
@@ -550,7 +556,7 @@ export function useScanStation(): UseScanStationResult {
           const item: QueuedScan = {
             id: attemptId,
             raw: value,
-            at: new Date().toISOString(),
+            at: readAt,
             station: stationName,
             source,
             direction: directionRef.current,
@@ -606,7 +612,7 @@ export function useScanStation(): UseScanStationResult {
             const item: QueuedScan = {
               id: attemptId,
               raw: value,
-              at: new Date().toISOString(),
+              at: readAt,
               station: stationName,
               source,
               direction: directionRef.current,

@@ -22,6 +22,7 @@ import {
   type ScanDirection as GateDirection,
 } from './access-presence';
 import { markEmailDeliveryBlockedAfterEntry } from './email-delivery-block';
+import { LATER_MOVEMENT_ES, offlineReadAt, offlineScanNote } from './offline-scan';
 
 const SCAN_ACTION = 'ticket.scan';
 const SCAN_DENIED_ACTION = 'ticket.scan.denied';
@@ -49,6 +50,10 @@ export interface ScanTicketCommand {
   /** Optional client RTT if already known (rare); normally PATCHed after the response. */
   clientLatencyMs?: number;
   idempotencyKey?: string;
+  /** Solo en envíos de la cola: hora (ISO) en que el escáner leyó el boleto sin conexión. */
+  offlineScannedAt?: string;
+  /** La fija `scanTicket` cuando la firma del QR comprueba esa hora; el cliente nunca la manda. */
+  provenReadAt?: Date;
   ipAddress?: string;
   userAgent?: string;
 }
@@ -344,7 +349,8 @@ export class AccessService {
     };
   }
 
-  async scanTicket(command: ScanTicketCommand): Promise<ScanTicketResult> {
+  async scanTicket(input: ScanTicketCommand): Promise<ScanTicketResult> {
+    let command: ScanTicketCommand = { ...input, provenReadAt: undefined };
     const startedAt = Date.now();
     const direction: GateDirection = command.direction === 'EXIT' ? 'EXIT' : 'ENTRY';
     const envelope = command.qrPayload ? this.parseQrPayload(command.qrPayload) : undefined;
@@ -361,7 +367,7 @@ export class AccessService {
     await this.assertGateEvent(ticket, command, direction);
 
     if (envelope) {
-      await this.verifyQrEnvelope(envelope, ticket, command, direction);
+      command = { ...command, provenReadAt: await this.verifyQrEnvelope(envelope, ticket, command, direction) };
     } else if (direction === 'ENTRY' && !staticCodeAllowed(ticket)) {
       const reason = 'Compra en línea: solo QR dinámico';
       await this.recordScan(ticket.id, command, undefined, false, direction, reason);
@@ -376,6 +382,11 @@ export class AccessService {
     if (command.idempotencyKey) {
       const alreadyHandled = await this.hasAdmissionWithKey(ticket.id, command.idempotencyKey);
       if (alreadyHandled) return { ...this.buildResult(ticket, direction), replayed: true };
+    }
+
+    // Una lectura vieja no puede deshacer lo que la puerta registró después de ella.
+    if (command.provenReadAt && (await this.hasLaterMovement(ticket.id, command.provenReadAt))) {
+      await this.rejectScan(ticket, command, zoneId, direction, 'Later movement recorded', LATER_MOVEMENT_ES, startedAt);
     }
 
     if (direction === 'EXIT') {
@@ -492,7 +503,7 @@ export class AccessService {
         }
       }
 
-      const admittedAt = new Date();
+      const admittedAt = command.provenReadAt ?? new Date();
       const admission = await tx.ticket.updateMany({
         where: { id: ticket.id, currentlyInside: false, status: TicketStatus.SOLD },
         data: {
@@ -518,8 +529,9 @@ export class AccessService {
           channel: command.channel,
           direction: ScanDirection.ENTRY,
           success: true,
-          reason: null,
+          reason: this.offlineNote(command),
           serverMs,
+          ...(command.provenReadAt ? { scannedAt: command.provenReadAt } : {}),
           ...(clientLatencyMs !== undefined ? { clientLatencyMs } : {}),
           ...(command.idempotencyKey ? { idempotencyKey: command.idempotencyKey } : {}),
         },
@@ -574,6 +586,7 @@ export class AccessService {
         eventId: ticket.eventId,
         emailDeliveryBlocked: true,
         ...(command.idempotencyKey ? { idempotencyKey: command.idempotencyKey } : {}),
+        ...this.offlineMetadata(command),
         serverMs,
       },
     });
@@ -641,6 +654,7 @@ export class AccessService {
         station: command.station,
         eventId: ticket.eventId,
         ...(command.idempotencyKey ? { idempotencyKey: command.idempotencyKey } : {}),
+        ...this.offlineMetadata(command),
         serverMs,
       },
     });
@@ -746,12 +760,29 @@ export class AccessService {
     ticket: ScannableTicket,
     command: ScanTicketCommand,
     direction: GateDirection,
-  ): Promise<void> {
+  ): Promise<Date | undefined> {
+    // Leído sin conexión: la firma se comprueba contra la hora de lectura. Solo v2, cuya llave muere al
+    // transferir; la v1 no caduca así y sigue exigiendo la hora actual.
+    const readAt = offlineReadAt(command.offlineScannedAt);
+    if (
+      readAt &&
+      envelope.eventId === ticket.eventId &&
+      verifyTicketQr(
+        envelope.ticketId,
+        envelope.eventId,
+        envelope.signature,
+        ticketQrKey(ticket),
+        readAt.getTime(),
+      )
+    ) {
+      return readAt;
+    }
+
     // v2: llave por boleto (atada a su código vigente); v1: firma con la maestra.
     const signed =
       verifyTicketQr(envelope.ticketId, envelope.eventId, envelope.signature, ticketQrKey(ticket)) ||
       verifyTicketSignature(envelope.ticketId, envelope.eventId, envelope.signature, this.qrSecret());
-    if (signed && envelope.eventId === ticket.eventId) return;
+    if (signed && envelope.eventId === ticket.eventId) return undefined;
 
     this.logger.warn(`Rejected QR for ticket ${ticket.id} at ${command.station ?? 'unknown station'}`);
     await this.recordScan(ticket.id, command, undefined, false, direction, 'Invalid rotating signature');
@@ -819,6 +850,28 @@ export class AccessService {
     return previous !== null && previous.ticketId === ticketId && previous.success;
   }
 
+  private async hasLaterMovement(ticketId: string, readAt: Date): Promise<boolean> {
+    const later = await this.prisma.ticketScan.findFirst({
+      where: { ticketId, success: true, scannedAt: { gt: readAt } },
+      select: { id: true },
+    });
+    return later !== null;
+  }
+
+  private offlineNote(command: ScanTicketCommand): string | null {
+    const readAt = command.provenReadAt ?? offlineReadAt(command.offlineScannedAt);
+    return readAt ? offlineScanNote(readAt) : null;
+  }
+
+  private offlineMetadata(command: ScanTicketCommand): Prisma.InputJsonObject {
+    if (!command.offlineScannedAt) return {};
+    return {
+      offline: true,
+      offlineScannedAt: command.offlineScannedAt,
+      offlineTimeVerified: Boolean(command.provenReadAt),
+    };
+  }
+
   private async rejectScan(
     ticket: ScannableTicket,
     command: ScanTicketCommand,
@@ -874,8 +927,9 @@ export class AccessService {
         channel: command.channel,
         direction: direction as ScanDirection,
         success,
-        reason: reason ?? null,
+        reason: reason ?? (success ? this.offlineNote(command) : null),
         serverMs,
+        ...(command.provenReadAt ? { scannedAt: command.provenReadAt } : {}),
         ...(clientLatencyMs !== undefined ? { clientLatencyMs } : {}),
         // Only successful scans claim the key so a failed attempt does not block retry.
         ...(success && command.idempotencyKey ? { idempotencyKey: command.idempotencyKey } : {}),
@@ -906,6 +960,7 @@ export class AccessService {
         channel: command.channel,
         station: command.station,
         zoneId: command.zoneId,
+        ...this.offlineMetadata(command),
       },
     });
   }

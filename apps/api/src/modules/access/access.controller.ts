@@ -85,6 +85,7 @@ export class AccessController {
       scannedByUserId: user.sub,
       clientLatencyMs: body.clientLatencyMs,
       idempotencyKey: idempotencyKey?.slice(0, 128),
+      offlineScannedAt: body.offlineScannedAt,
       ipAddress,
       userAgent,
     });
