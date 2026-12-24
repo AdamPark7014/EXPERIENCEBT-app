@@ -66,3 +66,9 @@ Detalle de la API: `packages/payments/src/centumpay/contract.ts`. Guía general 
   los cobros pendientes de las últimas 6 h (timer dentro del api, `CENTUMPAY_RECONCILE=0` lo apaga).
 - CentumPay responde 503 a ratos: las llamadas se reintentan con pausa (0.5 s, 1.5 s, 3 s).
 - `web_site` aceptado: `https://boletos.blackticketapp.com` sin configurar `CENTUMPAY_WEBSITE`.
+- En `get_token`, cada concepto lleva `price` (importe de la línea) **e** `item_price` (precio por unidad). Sin
+  `item_price`, la ventana mostraba «$0.00 c/u» y el pago fallaba.
+- `checkout_options: { client_name: false, client_phone: false, client_address: false }` quita el paso de datos
+  personales de la ventana. No está en el manual. El correo siempre lo pide CentumPay.
+- `token_status` **no devuelve el monto**, solo el estado. Al aprobar, la ventana mostró «Total $0.00» en el primer pago
+  real de $1 (19-12-2026 UTC). El monto cobrado se confirma en el portal (Transacciones) o en el banco, no por la API.
