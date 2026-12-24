@@ -50,6 +50,13 @@ export function foto(url: string): { src: string; srcSet?: string; style?: CSSPr
   return { ...base, style: { objectPosition: posicionDe(e) } };
 }
 
+/** La misma foto muy chica, para el fondo desenfocado de los monitores anchos (`.arteOrillas`). */
+export function fotoChica(url: string): string {
+  const { src } = leerEncuadre(url);
+  // Mismo camino que `srcset`: si la foto no pasa por el optimizador, va la original.
+  return photoSrcSet(src)?.split(' ')[0] ?? src;
+}
+
 /** ¿La imagen trae letras (cartel)? Entonces no se recorta ni lleva texto encima. */
 export function esCartel(url: string): boolean {
   const e = leerEncuadre(url);

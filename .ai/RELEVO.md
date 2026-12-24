@@ -12,6 +12,13 @@
   panel. Corrida real de los 79: US$0.0207, sin errores. Espera el «súbelo» de Adam (api y panel) y versión nueva de las apps.
   Detalle en la bitácora.
 
+## 24-12-2026 09:05–09:27 UTC (claude-code, PC de Adam): rutas con IA, subida solo de tienda lista para armar
+
+- Barra de compra ya no tapa texto, orillas en monitores anchos y láminas en `.ai/maquetas/rutas-ia-1224-*.jpg`. Capataz 7.9
+  (payasos) y 6.9 (noche; su bloqueo se corrigió después, sin otra ronda).
+- Copia `C:\dev\temporal\ebt-tienda-1224` (fd93fde + solo tienda) compila y pasa; falta la imagen de Docker. Compilar con
+  `-ApiPublicBase https://feriapuebla.experiencebt.com.mx`, no con el valor por omisión. Espera el «súbelo» de Adam.
+
 ## 24-12-2026 07:00–09:15 UTC (claude-code, PC de Adam): rutas interiores y textos de páginas con IA
 
 - En main sin desplegar (ee512de8): `/evento`, `/como-llegar` y `/preguntas` con el estilo de la portada, textos limpios y arreglo

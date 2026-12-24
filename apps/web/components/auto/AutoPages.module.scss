@@ -17,7 +17,7 @@
   .cabeza.cabeza > img[src^='/auto-banco/'] {
     inset-inline: 0;
     width: 100%;
-    mask-image: none;
+    border: 0;
   }
 }
 
@@ -37,6 +37,13 @@
 
 .cabezaDatos {
   margin-top: 16px;
+}
+
+.cabezaBoton {
+  margin-top: 20px;
+  @media (min-width: 760px) {
+    display: none;
+  }
 }
 
 // ---------------------------------------------------------------- el evento

@@ -163,6 +163,7 @@ export function AutoRoot({
         desde={precios.length ? formatPrice(Math.min(...precios)) : null}
         etiqueta={abreMapa ? 'Elegir lugar' : salesOpen ? 'Comprar' : 'Ver boletos'}
         abreMapa={abreMapa}
+        trasCabecera={active !== 'inicio'}
       />
     </div>
   );

@@ -30,6 +30,39 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
   conocen `ruedo`, `foro` ni los paisajes: necesitan versión nueva antes de publicar eventos con ellos. Aforo dudoso:
   Universidad Interamericana (51,000).
 
+## 24-12-2026 09:05–09:27 UTC (claude-code, PC de Adam): últimos detalles de las rutas y subida solo de tienda, sin desplegar
+
+- **Adam:** sin mensaje nuevo; encargo del asistente del proyecto. **Nada se subió a producción:** falta su «súbelo».
+- **Arreglos:** en el teléfono las tres rutas llevan el botón de boletos en la cabecera y la barra fija de compra aparece cuando
+  ese botón sale de la vista (ya no tapa texto al abrir). En monitores de 2100 px o más la foto lleva orilla marcada y a los
+  lados va ella misma desenfocada (`arteOrillas`).
+- **Fotos rotas, matiz de la entrada de las 07:00:** medido en la portada de producción de pruebapayasos y prueba-noche. Salen
+  rotas con densidad 1 entre 768 y 1200 px de ancho (también 768 a 1.25 y 1.5, y 390 a densidad 1). Se ven bien de 1201 px en
+  adelante y en las densidades reales de teléfono y tableta probadas (360–430 a 2x y 3x, 820 y 1180 a 2x): ahí el navegador
+  elige el archivo original. O sea: ventanas medianas en computadora, no el teléfono ni el Chrome de Adam (1536 a 1.25).
+- **Capataz, una ronda más** (11 pantallas, informes `ebt-rutas-*-local/2026-12-24_0308`): pruebapayasos **7.9** (0 bloqueos, 1
+  grave, 29 menores) y prueba-noche **6.9** (1 bloqueo, 10 menores). Por página, recalculado con la misma fórmula: payasos
+  portada 9.2, evento 8.9, cómo llegar 9.5, preguntas 9.5; noche portada 6.9, evento 6.9, cómo llegar 9.8, preguntas 9.7.
+  - El bloqueo de noche lo metió esta ronda: el fondo desenfocado pedía la foto del cliente por una dirección que da 404. **Ya
+    corregido (`fotoChica`) y comprobado sin fotos rotas, pero no se volvió a pasar el capataz**; sin ese hallazgo la fórmula da 9.4.
+  - El grave de payasos a 360 px no son bloques pegados: compara la barra fija con la tarjeta que sigue bajo la pantalla. El hueco
+    real sobre la tarjeta es de 32 px. No se movió nada para esquivarlo ni se tocó el calificador.
+  - Las «imágenes pesadas» son de la prueba local: el optimizador de fotos del cliente solo se activa con dirección `https`.
+  - Quedan: fotos del cliente de 1920 px (no se inflan), secciones sin foto, ritmo desparejo, `/evento` de 8 pantallas a 360.
+- **Láminas para Adam:** `.ai/maquetas/rutas-ia-1224-evento.jpg` y `.ai/maquetas/rutas-ia-1224-como-llegar-preguntas.jpg`.
+- **Subida solo de tienda, preparada:** copia desechable `C:\dev\temporal\ebt-tienda-1224` = `fd93fde` + `apps/web` y
+  `packages/shared` de 19e88bb, ee512de8 y este commit; aplicó sin conflictos y no trae lo de otras sesiones. tsc limpio, compila,
+  shared 92/92, tienda 2/2. Con los datos de la API de producción (solo lectura): 48 vistas de los dos eventos sin fotos rotas ni
+  horas cortadas, así que **la API no hace falta** para verse bien. Feria igual a producción (alto y texto) en 12 vistas.
+  Falta armar la imagen de Docker: Docker Desktop está apagado y no se probó.
+- **Ojo al compilar:** `rebuild-and-push.ps1` trae por omisión `terror.experiencebt.com.mx`, que ya no existe en el DNS; con eso las
+  fotos de clientes salen rotas. Usar `-ApiPublicBase https://feriapuebla.experiencebt.com.mx`, como la imagen actual.
+- **Trampa local:** con `NODE_USE_SYSTEM_CA=1` (así está esta PC) Node rechaza el certificado de producción; arrancar `next start` con
+  `env -u NODE_USE_SYSTEM_CA`.
+- **Servidor (solo lectura, 09:05 UTC):** 89 % usado, 8.3 GB libres. La imagen de tienda ocupa hasta 1.6 GB; cabe, y el respaldo es
+  otra etiqueta de la imagen actual (`fd93fde`), que no ocupa más. No se borró nada.
+- Web: hecho, sin desplegar. API, Android e iOS: no aplica en esta ronda (solo dibujo de la tienda). Referencias: ninguna aplica.
+
 ## 24-12-2026 07:00–09:15 UTC (claude-code, PC de Adam): rutas interiores y textos de las páginas con IA, en main sin desplegar
 
 - **Adam:** «continua donde te quedaste» (sobre el trabajo del 17-12). El encargo pidió no desplegar ni regenerar páginas:

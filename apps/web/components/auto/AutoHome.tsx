@@ -23,7 +23,7 @@ import styles from './AutoHome.module.scss';
 import { AutoRoot, autoScene, autoWordmark } from './AutoRoot';
 import { MapArt, SceneArt } from './AutoScenes';
 import { SeatMapSection, type SeatMapSectionEvent } from './SeatMapSection';
-import { bankShot, esCartel, foto, SIZES } from './photo';
+import { bankShot, esCartel, foto, fotoChica, SIZES } from './photo';
 import { detallesDeZona, esFoto, fechaLarga, fotoTarjetas, medidaTitulo, type GrupoTarjetas } from './arte';
 import arte from './Arte.module.scss';
 
@@ -198,6 +198,8 @@ export function AutoHome({
     <AutoRoot sf={sf} page={page} salesOpen={salesOpen} active="inicio" preview={preview} extraNav={hasMap ? [{ href: '#mapa', label: 'Lugares' }] : []} sobreArte={Boolean(heroImg)} abreMapa={hasMap} desde={desde}>
       {heroPhoto ? (
         <section aria-label="Portada" className={arte.arte} data-arte="">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className={arte.arteOrillas} src={fotoChica(heroPhoto.src)} alt="" aria-hidden="true" width={64} height={64} loading="lazy" decoding="async" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className={arte.arteFoto} {...foto(heroPhoto.src)} sizes={SIZES.cover} alt={heroPhoto.ref.alt} width={1920} height={1280} fetchPriority="high" decoding="async" />
           {arteCopy}

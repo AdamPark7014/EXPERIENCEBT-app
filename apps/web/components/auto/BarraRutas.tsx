@@ -72,11 +72,33 @@ export function MenuRutas({
 }
 
 /** Barra de compra fija del teléfono: desde cuánto y el botón. Con algo en el carrito cede su lugar al carrito. */
-export function BarraCompra({ desde, etiqueta, abreMapa }: { desde: string | null; etiqueta: string; abreMapa: boolean }) {
+export function BarraCompra({
+  desde,
+  etiqueta,
+  abreMapa,
+  trasCabecera = false,
+}: {
+  desde: string | null;
+  etiqueta: string;
+  abreMapa: boolean;
+  /** La cabecera ya trae su botón (`data-cta-cabecera`): la barra espera a que salga de la vista y no tapa la primera pantalla. */
+  trasCabecera?: boolean;
+}) {
   const hayCarrito = useCartStore((s) => s.items.length > 0);
+  const [oculta, setOculta] = useState(trasCabecera);
+  useEffect(() => {
+    const cta = trasCabecera ? document.querySelector('[data-cta-cabecera]') : null;
+    if (!cta) {
+      setOculta(false);
+      return;
+    }
+    const ojo = new IntersectionObserver(([e]) => setOculta(e.isIntersecting));
+    ojo.observe(cta);
+    return () => ojo.disconnect();
+  }, [trasCabecera]);
   if (hayCarrito) return null;
   return (
-    <div className={styles.compra} role="region" aria-label="Comprar boletos">
+    <div className={styles.compra} role="region" aria-label="Comprar boletos" data-oculta={oculta ? '' : undefined}>
       {desde ? (
         <p>
           <span>Desde</span>

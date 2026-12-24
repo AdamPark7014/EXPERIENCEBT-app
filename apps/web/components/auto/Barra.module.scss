@@ -115,6 +115,16 @@
   background: color-mix(in srgb, var(--auto-deep) 88%, #fff);
   color: var(--auto-deep-ink);
   box-shadow: 0 -12px 32px -16px rgb(0 0 0 / 55%);
+  transition:
+    transform 0.25s ease,
+    visibility 0.25s;
+  &[data-oculta] {
+    visibility: hidden;
+    transform: translateY(100%);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
   @media (min-width: 760px) {
     display: none;
   }

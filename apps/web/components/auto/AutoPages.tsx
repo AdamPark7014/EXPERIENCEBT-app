@@ -13,7 +13,7 @@ import base from './AutoHome.module.scss';
 import styles from './AutoPages.module.scss';
 import { fechaLarga } from './arte';
 import arte from './Arte.module.scss';
-import { bankCount, bankShot, esCartel, foto, SIZES } from './photo';
+import { bankCount, bankShot, esCartel, foto, fotoChica, SIZES } from './photo';
 
 /**
  * Rutas interiores del sitio de un evento: «El evento», «Cómo llegar» y «Preguntas».
@@ -83,10 +83,20 @@ function Foto({ shot, className, sizes = SIZES.cover }: { shot: Shot; className:
   );
 }
 
+/** «Boletos desde $X» o, con un solo precio, «Comprar · $X». */
+function textoBoton(sf: PublicStorefront, salesOpen: boolean): string {
+  const precios = sf.facts.offers.filter((o) => o.available).map((o) => o.price);
+  if (!precios.length) return 'Ver boletos';
+  const desde = formatPrice(Math.min(...precios));
+  return precios.length > 1 ? `Boletos desde ${desde}` : `${salesOpen ? 'Comprar' : 'Ver boletos'} · ${desde}`;
+}
+
 /** Cabecera de ruta: la foto a sangre de la portada (`Arte.module.scss`), más baja, con el título y sus datos. */
-function PageHead({ photo, title, strong = '', lead = '' }: { photo: Shot; title: string; strong?: string; lead?: string }) {
+function PageHead({ photo, title, strong = '', lead = '', boton }: { photo: Shot; title: string; strong?: string; lead?: string; boton: string }) {
   return (
     <section aria-label="Encabezado" className={`${arte.arte} ${styles.cabeza}`} data-arte="">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className={arte.arteOrillas} src={fotoChica(photo.src)} alt="" aria-hidden="true" width={64} height={64} loading="lazy" decoding="async" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className={arte.arteFoto} {...foto(photo.src)} sizes={SIZES.cover} alt={photo.alt} width={1920} height={1280} fetchPriority="high" decoding="async" />
       <div className={arte.arteCopy}>
@@ -95,6 +105,10 @@ function PageHead({ photo, title, strong = '', lead = '' }: { photo: Shot; title
           {strong ? <strong>{strong}</strong> : null}
           {lead ? <span>{lead}</span> : null}
         </p>
+        {/* Solo teléfono: la barra de compra sale cuando este botón deja de verse. */}
+        <Link href="/boletos" className={`${base.ctaPrimary} ${styles.cabezaBoton}`} data-cta-cabecera="">
+          {boton}
+        </Link>
       </div>
     </section>
   );
@@ -121,8 +135,6 @@ function Tarjetas({ items, ordered = false }: { items: { title: string; detail: 
 
 /** Cierre común, igual que el de la portada: una foto a sangre, el botón de boletos y la liga a la ruta que sigue. */
 function PageCta({ sf, salesOpen, next, photo }: { sf: PublicStorefront; salesOpen: boolean; next: { href: string; label: string }; photo: Shot }) {
-  const precios = sf.facts.offers.filter((o) => o.available).map((o) => o.price);
-  const desde = precios.length ? formatPrice(Math.min(...precios)) : '';
   const place = sf.facts.venue ? `${sf.facts.venue.name}, ${sf.facts.venue.city}` : '';
   return (
     <section className={`${base.final} ${arte.cierre}`} aria-labelledby="cierre-h">
@@ -137,7 +149,7 @@ function PageCta({ sf, salesOpen, next, photo }: { sf: PublicStorefront; salesOp
         </p>
         <div className={styles.ctaBtns}>
           <Link href="/boletos" className={base.ctaPrimary}>
-            {!desde ? 'Ver boletos' : precios.length > 1 ? `Boletos desde ${desde}` : `${salesOpen ? 'Comprar' : 'Ver boletos'} · ${desde}`}
+            {textoBoton(sf, salesOpen)}
           </Link>
           <Link href={next.href} className={arte.arteOtro}>
             {next.label}
@@ -264,6 +276,7 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
       head={
         <PageHead
           photo={fotos.cabeza}
+          boton={textoBoton(sf, salesOpen)}
           title={[page.hero.titleLight, page.hero.titleBold].filter(Boolean).join(' ')}
           strong={fechaLarga(facts)}
           lead={facts.venue ? `${facts.venue.name}, ${facts.venue.city}` : ''}
@@ -495,6 +508,7 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
       head={
         <PageHead
           photo={fotos.cabeza}
+          boton={textoBoton(sf, salesOpen)}
           title="Cómo llegar"
           strong={v?.name ?? 'Sede por anunciar'}
           lead={v ? [v.address, v.city].filter(Boolean).join(', ') : 'En cuanto se confirme la sede la verás aquí.'}
@@ -735,7 +749,7 @@ export function AutoFaqPage({ sf, page, salesOpen, preview = null }: Props) {
       salesOpen={salesOpen}
       preview={preview}
       active="preguntas"
-      head={<PageHead photo={fotos.cabeza} title="Preguntas frecuentes" strong={sf.facts.eventName} />}
+      head={<PageHead photo={fotos.cabeza} boton={textoBoton(sf, salesOpen)} title="Preguntas frecuentes" strong={sf.facts.eventName} />}
     >
       <section className={base.block} aria-labelledby="ayuda-h">
         <div className={base.shell}>
