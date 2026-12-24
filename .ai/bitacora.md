@@ -10,6 +10,29 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 24-12-2026 16:55–17:50 UTC (claude-code, PC de Adam): escáner sin señal en producción (API y panel 0d5067a)
+
+- Adam: tarjeta «Subir servidor y panel» (16:48 UTC) y «deja de hacer respaldos por el momento» (16:58 UTC): sin respaldo de base ni
+  etiquetas nuevas. No se borró ninguna imagen ni respaldo. Sin migraciones: contra 45b98cd solo cambia el escáner.
+- Prueba local con las imágenes que se subieron (Postgres y Redis desechables): QR leído y enviado 75 s después con `offlineScannedAt`
+  entra una vez, el reenvío no suma y otra clave se rechaza; sin el campo todo igual que en 45b98cd. Panel en navegador, con sesión y
+  sin red: 2 lecturas en cola, 2 entradas al volver la red. Guion: `C:\dev\temporal\ebt-1224-logs\escaner-prueba.cjs`.
+- API en vivo 17:14:55–17:15:08 UTC, imagen `16c9133185d1`; panel 17:16:57–17:17:09 UTC, imagen `028fdd71cbcf`. Las dos sanas, sin
+  reinicios. Mínimo libre 3.68 GB; 3.98 GB a las 17:45.
+- Regreso: `docker tag experiencebt-{admin,api}:45b98cd …:latest` y `bash scripts/remote-recreate.sh manager`, luego `api`
+  (`692117f19574` y `873598cf8402`). Ojo: `rollback-20261224` de la API es fd93fde, más vieja.
+- Revisado en vivo: salud 200, `/marketplace/events` con 2 eventos, Feria y sitios de prueba 200, login del panel sin errores. La compra
+  de la Feria llega hasta elegir boletos: «Venta en línea muy pronto» ya estaba apagado antes.
+- Los 404 de `/discovery/events/<slug>` en el registro son la respuesta prevista para eventos en borrador (la tienda pregunta si ya venden); ya había
+  antes. El aviso React #418 de `/scanner` sin sesión también sale en 45b98cd.
+- Capataz en producción, 4 páginas × 11 anchos: payasos 9.4 y noche 9.6, sin bloqueos ni graves (menores: fotos sin versión 2× en
+  monitores, secciones que se repiten, 3 secciones sin foto en teléfono). No llegan a 10; no se cambió nada. Falta la revisión a ojo.
+- Sin probar: la pantalla del escáner en producción con sesión, y un teléfono físico. Riesgo: el personal de acceso puede falsear la hora
+  de lectura hasta 6 h.
+- La subida por SSH se cortó una vez a los 3 min: usar `ServerAliveInterval=10`. Quedaron 2 guiones chicos en `/tmp/ebt-escaner-*.sh`.
+- Capataz: 9.4 y 9.6 (sitios de prueba, no cambiaron). Referencias: ninguna aplica (subida de algo ya hecho). Web/panel: hecho. API: hecho.
+  Android e iOS: app del equipo en main (fb7142d2), ya se puede publicar; falta el sí de Adam.
+
 ## 24-12-2026 16:49–16:58 UTC (claude-code, PC de Adam): tienda 45c0fb8 en producción
 
 - **Adam** (tarjeta, 16:48 UTC): «Borrar esa versión y subir».

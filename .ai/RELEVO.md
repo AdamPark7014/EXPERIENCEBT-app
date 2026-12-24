@@ -6,6 +6,12 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 24-12-2026 16:55–17:50 UTC (claude-code, PC de Adam): escáner sin señal en producción (API y panel 0d5067a)
+
+- API `16c9133185d1` y panel `028fdd71cbcf` (0d5067a) en vivo; regreso 45b98cd (no `rollback-20261224`). Sin respaldos nuevos, por Adam.
+- Capataz en producción: payasos 9.4, noche 9.6. Falta entrar al escáner en producción con cuenta, probar con teléfono, y publicar la app
+  del equipo (fb7142d2) con el sí de Adam. Detalle en la bitácora.
+
 ## 24-12-2026 16:49–16:58 UTC (claude-code, PC de Adam): tienda 45c0fb8 en producción
 
 - En vivo 16:50 UTC, regreso `experiencebt-feria-web:rollback-20261224` (d27f1d5-tienda). 0 fotos rotas; disco 5.8 GB libres.
