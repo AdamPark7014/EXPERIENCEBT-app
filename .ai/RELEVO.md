@@ -6,6 +6,12 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 24-12-2026 21:58–22:40 UTC (claude-code, PC de Adam): detalles finales de las páginas con IA; de 9.0 a 9.7, sin desplegar
+
+- Notas: Payasos 9.7 / 9.7, Noche 9.7 / 9.7, teatro 9.3 / 9.0, voleibol 9.7 / 9.5. **No desplegar** sin el sí de Adam.
+- En vivo: API `0d5067a`, tienda `45c0fb8`. Sin migraciones pendientes; 6.7 GB libres en el servidor. Regreso de la tienda: `45c0fb8` (ya no existe
+  `rollback-20261224` de la tienda). Subir la tienda lleva también los recintos 3D de otra sesión. Detalle en la bitácora.
+
 ## 24-12-2026 20:26–22:05 UTC (claude-code, PC de Adam): cuarta ronda de las páginas con IA, 38 fotos nuevas y huecos parejos; sin desplegar
 
 - Notas: Payasos 9.7 / 9.7, Noche 9.7 / 9.7, teatro 8.4 / 8.1, voleibol 9.0 / 9.0. **No desplegar** sin el sí de Adam.

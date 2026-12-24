@@ -10,6 +10,37 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 24-12-2026 21:58–22:40 UTC (claude-code, PC de Adam): detalles finales de las páginas con IA; de 9.0 a 9.7, sin desplegar
+
+- Encargo: nota del asistente del proyecto (no de Adam). Solo plantilla y una foto; sin la IA de páginas, sin token y sin desplegar.
+- **«Quién lo presenta»:** el texto va centrado con la foto. La foto del banco ya no lleva detrás su copia difuminada, que sobresalía del marco: por eso
+  el calificador no contaba la foto y medía 311 px de aire.
+- **Telón (`escena-4`):** aclarado desde el original, contraste de luz de 0.094 a 0.140. Copia anterior en `C:\dev\temporal\ebt-1224-logs\fotos\descartadas`.
+- **Tres funciones junto a la foto:** la última ocupa el renglón completo.
+- **Portada sin fotos del cliente, en teléfono (hasta 639 px):** no salen la frase con foto ni la foto de las funciones, y «Conoce más» queda en tres
+  renglones. De 8.3–9.1 pantallas a 7.98 como máximo a 360 (780 de alto) y 7.80 a 390. Con fotos del cliente nada cambia.
+- **/preguntas a 360 px:** no era carga diferida. La foto con su aviso quedaba de 88 px de alto y el calificador pide 90; era una rendija de verdad.
+  Ahora mide 120. También corrige «Así va el día» y «Elige tu boleto» de /evento.
+
+| Evento | 07aab1ae | Ahora (16:06 / 16:19 hora local) | Sin contar resolución |
+|---|---|---|---|
+| Payasos | 9.7 / 9.7 | 9.7 / 9.7 | 10 / 10 |
+| Noche de Rock | 9.7 / 9.7 | 9.7 / 9.7 | 9.7 / 10 |
+| Teatro, sin fotos | 8.4 / 8.1 | 9.3 / 9.0 | 9.6 / 9.3 |
+| Voleibol, sin fotos | 9.0 / 9.0 | 9.7 / 9.5 | 9.7 / 9.7 |
+
+- Sin avisos graves ni de aire disparejo. **Quedan menores:** telón más pesado (415 KB en monitores de 2560 y 3440, efecto de aclararlo), programa y
+  «Conoce más» sin foto, títulos con una palabra sola, una pantalla de puro texto en /evento de teatro 2, y fotos sin versión 2× en monitores. En
+  Noche 1, «Sobre tu compra» salió sin foto a 360 en una de las dos corridas. Nada se tocó después de la pasada.
+- Pruebas: shared 168, tipos, lint y build de la web bien. Feria local contra producción: mismo alto, mismo texto y 0 fotos rotas en 1366 y 390 (solo
+  portada). La API no cambió en este bloque y no se volvió a probar.
+- **En vivo (solo lectura, 21:59 UTC):** API `0d5067a` (`16c9133185d1`), tienda `45c0fb8` (`b923968f0dac`), panel `122a87b1fed2` (0d5067a + recintos 3D).
+  Disco 6.7 GB libres (91 %). Migraciones: main no trae nuevas y la última del repo (`20261220190000_push_devices`) ya está aplicada.
+- **Si se sube main:** la API solo suma el generador de páginas; la tienda suma además los recintos 3D (cb6496e2, otra sesión) y `/healthz` (27f373b5, va
+  en la imagen). La etiqueta `experiencebt-feria-web:rollback-20261224` ya no está en el servidor: el regreso de la tienda sería `45c0fb8`; el de la API, `0d5067a`.
+- Capataz: de 9.0 a 9.7 (una pasada, 4 rutas × 11 anchos); no llega a 10 y no se desplegó. Referencias: ninguna aplica (reglas propias). Web: en main, sin
+  desplegar. API: sin cambio. Android e iOS: no aplica (la tienda generada es web).
+
 ## 24-12-2026 20:26–22:05 UTC (claude-code, PC de Adam): cuarta ronda de las páginas con IA, 38 fotos nuevas y huecos parejos; sin desplegar
 
 - Encargo: cuarta ronda en la plantilla general y el banco, sin la IA de páginas, sin token y sin desplegar, sobre las mismas 8 fichas guardadas.

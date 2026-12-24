@@ -215,9 +215,9 @@ export function Gallery({ s, photos, eventName }: { s: GallerySection; photos: (
 }
 
 /** Foto a todo lo ancho con una frase grande en una tarjeta sólida (el texto nunca va sobre la foto). */
-export function Band({ s, image, art, soft = false }: { s: BandSection; image: Img; art: { scene: AutoScene; crowd: boolean }; soft?: boolean }) {
+export function Band({ s, image, art, soft = false, className = '' }: { s: BandSection; image: Img; art: { scene: AutoScene; crowd: boolean }; soft?: boolean; className?: string }) {
   return (
-    <section id={s.id} className={`${styles.band} ${soft ? styles.bandSoft : ''}`} aria-labelledby={`${s.id}-h`}>
+    <section id={s.id} className={`${styles.band} ${soft ? styles.bandSoft : ''} ${className}`} aria-labelledby={`${s.id}-h`}>
       {image ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img {...foto(image.src)} sizes={SIZES.full} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />

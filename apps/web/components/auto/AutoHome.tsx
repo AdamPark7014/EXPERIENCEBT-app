@@ -339,11 +339,11 @@ export function AutoHome({
               return <Gallery key={s.id} s={s} photos={photos} eventName={facts.eventName} />;
             case 'band':
               // Sin foto del cliente, la franja de emoción lleva un ambiente del banco propio (no otra ilustración).
-              return <Band key={s.id} s={s} image={img(s.image) ?? (franja ? { src: franja.src, ref: { asset: 'banco', alt: franja.alt } } : null)} art={artFor(s.id)} soft={softTone[i]} />;
+              return <Band key={s.id} s={s} image={img(s.image) ?? (franja ? { src: franja.src, ref: { asset: 'banco', alt: franja.alt } } : null)} art={artFor(s.id)} soft={softTone[i]} className={sinFotos ? arte.sobraTelefono : ''} />;
             case 'marquee':
               return <Marquee key={s.id} s={s} />;
             case 'schedule':
-              return <Schedule key={s.id} s={s} facts={sf} tone={tone} shot={fotoFunciones} />;
+              return <Schedule key={s.id} s={s} facts={sf} tone={tone} shot={fotoFunciones} apoyo={sinFotos} />;
             case 'tickets':
               // Con mapa, las zonas y sus precios ya están junto al recinto: repetirlos solo alarga la página.
               return [
@@ -354,7 +354,7 @@ export function AutoHome({
               return <Arrive key={s.id} s={s} sf={sf} image={img(s.image)} tone={tone} shot={arriveShot} ambiente={fotoAmbiente} />;
             case 'final':
               return [
-                <Explore key="explora" preview={preview} tone={tone} fotos={fotosExplora} />,
+                <Explore key="explora" preview={preview} tone={tone} fotos={fotosExplora} corta={sinFotos} />,
                 (
                 <section key={s.id} id={s.id} className={`${styles.final} ${cierre ? arte.cierre : ''} ${cierre && esDelBanco(cierre.src) ? arte.cierreBanco : ''}`} aria-labelledby={`${s.id}-h`}>
                   {cierre ? (
@@ -468,7 +468,7 @@ function waveColor(prev: StorefrontPage['sections'][number] | undefined, i: numb
 }
 
 /** «Explora el sitio»: la portada lleva a cada ruta con una tarjeta (el sitio no es una sola página). */
-function Explore({ preview, tone, fotos }: { preview: string | null; tone: string; fotos: FotoSuelta[] | null }) {
+function Explore({ preview, tone, fotos, corta }: { preview: string | null; tone: string; fotos: FotoSuelta[] | null; corta: boolean }) {
   const q = preview ? `?preview=${encodeURIComponent(preview)}` : '';
   const items = [
     { href: `/evento${q}`, title: 'El evento', text: 'Qué se vive, programa y para quién es.' },
@@ -481,7 +481,7 @@ function Explore({ preview, tone, fotos }: { preview: string | null; tone: strin
         <h2 id="explora-h" className={styles.h2}>
           Conoce más
         </h2>
-        <ul className={fotos ? `${arte.tarjetas} ${arte.rutas}` : arte.ligas} data-count={items.length}>
+        <ul className={fotos ? `${arte.tarjetas} ${arte.rutas}` : `${arte.ligas} ${corta ? arte.ligasCortas : ''}`} data-count={items.length}>
           {items.map((it, i) => (
             <li key={it.href}>
               {fotos ? (
@@ -628,7 +628,7 @@ function AutoPoster({ sf, scene }: { sf: PublicStorefront; scene: AutoScene }) {
 const WEEKDAY = new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', weekday: 'short' });
 const MONTH = new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', month: 'long' });
 
-export function Schedule({ s, facts: sf, tone, shot }: { s: ScheduleSection; facts: PublicStorefront; tone: string; shot?: { src: string; alt: string } | null }) {
+export function Schedule({ s, facts: sf, tone, shot, apoyo = false }: { s: ScheduleSection; facts: PublicStorefront; tone: string; shot?: { src: string; alt: string } | null; apoyo?: boolean }) {
   const days = eventDays(sf.facts.startsAt, sf.facts.endsAt);
   const labels = new Map(s.entries.map((e) => [e.date, e.label]));
   // Un solo día con varias funciones: una pieza por función (antes solo se veía la última).
@@ -644,7 +644,7 @@ export function Schedule({ s, facts: sf, tone, shot }: { s: ScheduleSection; fac
     <section id={s.id} className={`${styles.block} ${tone}`} aria-labelledby={`${s.id}-h`}>
       <div className={`${styles.shell} ${pocas && shot ? styles.funciones : ''}`}>
         {pocas && shot ? (
-          <figure className={styles.stagePhoto}>
+          <figure className={`${styles.stagePhoto} ${apoyo ? arte.sobraTelefono : ''}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img {...foto(shot.src)} sizes={SIZES.full} alt={shot.alt} width={1600} height={900} loading="lazy" decoding="async" />
             {/ilustrativa/.test(shot.alt) ? <figcaption className={arte.ilustrativa}>Imagen ilustrativa</figcaption> : null}

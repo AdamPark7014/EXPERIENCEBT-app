@@ -975,6 +975,15 @@ $shell-wide: 1440px;
       margin-bottom: 24px;
     }
   }
+  // Junto a la foto caben dos por renglón: la última, si queda sola, lo ocupa completo.
+  .stripDays[data-pocas] {
+    @media (min-width: 760px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      > :last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+      }
+    }
+  }
 }
 
 .stripNote {

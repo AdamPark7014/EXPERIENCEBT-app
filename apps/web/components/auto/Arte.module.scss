@@ -616,3 +616,31 @@ figure:has(> .ilustrativa) {
     }
   }
 }
+
+// Sin una sola foto del cliente la portada lleva mucho de ambiente: en el teléfono se quita lo de apoyo para no pasar de 8 pantallas.
+.sobraTelefono.sobraTelefono {
+  @media (max-width: 639px) {
+    display: none;
+  }
+}
+
+.ligasCortas {
+  @media (max-width: 639px) {
+    gap: 8px;
+    margin-top: 20px;
+    li {
+      padding: 10px 20px;
+      border-radius: 16px;
+    }
+    // El título ya dice a dónde lleva.
+    p {
+      display: none;
+    }
+  }
+}
+
+@media (max-width: 389px) {
+  section:has(+ section .ligasCortas) figure > img {
+    aspect-ratio: 5 / 2;
+  }
+}

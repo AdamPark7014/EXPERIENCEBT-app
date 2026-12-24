@@ -419,8 +419,11 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
             </div>
             {fotoHost ? (
               <figure className={styles.hostFoto} data-cartel={cartel && !esFoto(cartel) ? '' : undefined}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={fotoChica(fotoHost.src)} alt="" aria-hidden="true" width={64} height={64} loading="lazy" decoding="async" />
+                {/* La del banco llena el marco: no lleva fondo difuminado. */}
+                {esDelBanco(fotoHost.src) ? null : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={fotoChica(fotoHost.src)} alt="" aria-hidden="true" width={64} height={64} loading="lazy" decoding="async" />
+                )}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img {...foto(fotoHost.src)} sizes={SIZES.tile} alt={fotoHost.alt} width={1440} height={960} loading="lazy" decoding="async" />
                 {esDelBanco(fotoHost.src) ? <figcaption className={arte.ilustrativa}>Imagen ilustrativa</figcaption> : null}

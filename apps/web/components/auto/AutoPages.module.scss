@@ -435,8 +435,7 @@ section:has(+ .cierreRuta) {
   grid-template-columns: minmax(0, 1fr);
   @media (min-width: 820px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    // El texto baja con la foto: centrado dejaba un hueco grande antes de la sección que sigue.
-    align-items: end;
+    align-items: center;
   }
   // En el teléfono, primero la foto: así el texto queda junto a lo que sigue.
   .hostFoto {
@@ -466,7 +465,7 @@ section:has(+ .cierreRuta) {
     height: 100%;
     object-fit: cover;
   }
-  img:first-child {
+  img[aria-hidden] {
     transform: scale(1.2);
     filter: blur(24px);
   }
@@ -797,6 +796,10 @@ section:has(+ .cierreRuta) {
 @media (max-width: 389px) {
   .dayArt.dayArt {
     aspect-ratio: 5 / 2;
+    // Con el aviso debajo, la foto quedaba de 88 px: una rendija.
+    &:has(> figcaption) {
+      aspect-ratio: 2 / 1;
+    }
   }
   .hostMark.hostMark {
     width: 56px;
