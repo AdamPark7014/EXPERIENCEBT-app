@@ -685,7 +685,7 @@ const BUY_FAQ: { q: string; a: ReactNode }[] = [
   },
   {
     q: '¿Puedo usar el mismo QR dos veces?',
-    a: 'No. Cada código QR entra una sola vez. Si compartes una captura, entra quien llegue primero.',
+    a: 'No. Cada código QR entra una sola vez y cambia cada 15 segundos, así que una captura de pantalla no sirve.',
   },
   {
     q: '¿Puedo pasarle un boleto a otra persona?',
