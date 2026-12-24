@@ -10,6 +10,23 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 24-12-2026 16:18–16:23 UTC (claude-code, PC de Adam): el escáner sin señal ya no rechaza un QR leído a tiempo, en main sin desplegar
+
+- **Pedido:** nota del asistente del proyecto (no de Adam): preparar en main, sin desplegar, el arreglo del escáner sin señal.
+- **Falla reproducida primero:** prueba con un QR leído a tiempo y enviado 20 min después → «QR inválido o expirado» (7 casos en rojo).
+- **Cambio** (628722b4): la cola del panel manda `offlineScannedAt` (hora de lectura) y la API comprueba la firma v2 contra esa hora. Tope de 6 h
+  (`OFFLINE_SCAN_MAX_AGE_MS` en `offline-scan.ts`), nunca futura salvo 15 s de reloj. Si la hora no sirve, se valida como antes.
+  La firma v1 no recibe la ventana larga porque no caduca al transferir. Una lectura anterior a un movimiento ya registrado se rechaza.
+- **Registro, sin migración:** `TicketScan.scannedAt` y `checkedInAt` quedan con la hora de lectura, `reason` dice «Sin conexión: leído …» y la
+  auditoría guarda `offline`, `offlineScannedAt` y `offlineTimeVerified`.
+- **De paso, en la misma cola:** un 401 (sesión vencida) o un 429 (más de 60 envíos por minuto) ya no marcan el boleto como rechazado.
+- **Comprobado:** jest de `modules/access` 26/26, pruebas de `packages/crypto`, tipos del panel. Tipos de la API: solo fallan
+  `map-studio.spec.ts` y `page-studio.spec.ts`, que este cambio no toca. Sin probar: navegador, base real y lector físico.
+- **Orden al desplegar:** primero la API y luego el panel; la API anterior rechaza campos desconocidos y perdería la cola.
+- **Notado, no tocado:** `flushQueue` guarda al final solo lo pendiente que leyó al empezar: una lectura encolada durante el envío se pierde.
+- Web (tienda): no aplica. API y panel: en main, sin desplegar. Android e iOS: pendiente, tienen la misma falla (`ScanQueueSync.kt:144`,
+  `ScanQueueSync.swift:181`). Capataz: no aplica (sin cambio visible). Referencias: ninguna aplica.
+
 ## 24-12-2026 14:30–14:31 UTC (claude-code, PC de Adam): la respuesta del QR dice cómo funciona, sin desplegar
 
 - **Pedido:** nota del asistente del proyecto (no de Adam): corregir la respuesta que decía que con una captura «entra quien llegue
