@@ -17,7 +17,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Confirmado en el código:** `scanTicket` llama a `verifyQrEnvelope` y un código vencido da «QR inválido o expirado». La firma vale en su
   ventana de 15 s, una adelante y dos atrás (de 30 a 45 s desde que aparece). Una compra en línea tampoco entra con el código fijo;
   el boleto impreso de taquilla sí.
-- **Cambio** (e03d2d87): la respuesta queda «No. Cada código QR entra una sola vez y cambia cada 15 segundos, así que una captura de pantalla no
+- **Cambio** (5cc30642): la respuesta queda «No. Cada código QR entra una sola vez y cambia cada 15 segundos, así que una captura de pantalla no
   sirve.».
 - **Comprobado:** compilación, tipos, lint, web 2/2, pruebas de `packages/crypto`; la respuesta abierta en los dos eventos a 390 y 1366.
 - **Notado, no tocado (leído, sin probar):** el escáner web sin conexión pone en cola el QR y lo valida al volver la señal; si pasaron más de

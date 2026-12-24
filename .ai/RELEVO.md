@@ -8,7 +8,7 @@
 
 ## 24-12-2026 14:30–14:31 UTC (claude-code, PC de Adam): la respuesta del QR dice cómo funciona, sin desplegar
 
-- e03d2d87: /preguntas ya dice que el QR cambia cada 15 s y que una captura no sirve (confirmado en `access.service.ts`). Sin desplegar:
+- 5cc30642: /preguntas ya dice que el QR cambia cada 15 s y que una captura no sirve (confirmado en `access.service.ts`). Sin desplegar:
   espera a Adam.
 
 ## 24-12-2026 14:28–14:29 UTC (claude-code, PC de Adam): tienda sin promesa de factura, en main sin desplegar
