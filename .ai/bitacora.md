@@ -10,6 +10,28 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 24-12-2026 13:05–13:35 UTC (claude-code, PC de Adam): solo la tienda, en producción
+
+- **Adam:** eligió «Subir solo la tienda» (13:05 UTC), sabiendo que el capataz no llega a 10. No cubre api, panel, taquilla ni apps:
+  no se tocaron, y los demás contenedores conservan su id.
+- **En vivo desde las 13:16 UTC:** `experiencebt-feria-web:d27f1d5-tienda` (`7ee6b380b724`, también `latest`), sana en 20 s. Sale de
+  la copia `C:\dev\temporal\ebt-tienda-1224`: `fd93fde` + `apps/web` y `packages/shared` de 19e88bb, ee512de8 y d27f1d5. Todo lo que
+  lleva está en main; no trae lo de otras sesiones. Compilada con `NEXT_PUBLIC_{API,WEB}_URL` de `feriapuebla`.
+- **Volver atrás:** `docker tag experiencebt-feria-web:rollback-20261224-tienda experiencebt-feria-web:latest` y
+  `bash scripts/remote-recreate.sh web`. Es la misma imagen que `fd93fde`: un solo respaldo, ninguno sobra.
+- **Comprobado en vivo:** 40 vistas de 40 bien. Feria (portada, boletos, recuperar) igual en alto y texto a 390 y 1366; su `/evento`
+  da 404 antes y después. pruebapayasos y prueba-noche en portada y 3 rutas a 390, 768, 1024 y 1366 sin fotos rotas ni horas
+  cortadas. Banco en `/_next/image`: 40 de 40 en 200 (antes 404). Registros del contenedor sin errores.
+- **Cambia también (19e88bb):** los eventos en borrador ya no dicen «Comprar»; dicen «Boletos» o «Ver boletos».
+- **Capataz en producción** (11 pantallas, `ebt-rutas-{payasos,noche}/2026-12-24_0717`): pruebapayasos **7.8** (portada 8.7, evento
+  9.1, cómo llegar 9.7, preguntas 9.7) y prueba-noche **8.5** (8.8, 9.7, 9.8, 9.7). Antes 0 y 0. Sin bloqueos ni fallas de compra:
+  todo lo que queda es diseño. Graves, solo en portadas: fotos de tarjetas que se piden más chicas que su hueco vertical (se
+  estiran 1.16–1.35×; ya pasaba antes) y el falso «7 px» de la barra fija. Arreglo sugerido: subir `sizes` de `SIZES.tile` en teléfono.
+- **Servidor:** 5.9 GB libres antes, 6.7 GB al final (91 %). No se borró ninguna imagen.
+- **Pendiente:** `rebuild-and-push.ps1` sigue con `terror` por omisión: compilar la tienda con `feriapuebla`. Otra sesión subirá la
+  tienda desde main completo. Las reglas nuevas para la IA que escribe páginas esperan a la api.
+- Web: en producción. API: pendiente. Android e iOS: sin cambio; textos limpios al subir la api. Referencias: ninguna aplica.
+
 ## 24-12-2026 08:12–10:40 UTC (claude, nube): la app del público es ExperienceBT y cada cuenta ve lo suyo, en main sin publicar
 
 - **Adam:** la app «no es Experience», se ve rosa como si fuera de la Feria, y al entrar con cuenta administrativa salió un perfil de

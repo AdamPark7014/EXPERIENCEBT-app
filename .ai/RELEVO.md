@@ -6,6 +6,12 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 24-12-2026 13:05–13:35 UTC (claude-code, PC de Adam): solo la tienda, en producción
+
+- Tienda `d27f1d5-tienda` (`7ee6b380b724`) en vivo desde las 13:16 UTC; regreso `rollback-20261224-tienda`. Api, panel, taquilla y
+  worker sin tocar. Capataz en producción 7.8 (payasos) y 8.5 (noche). Disco 91 %, 6.7 GB libres.
+- Compilar la tienda con `feriapuebla`, no con el `terror` del script. Detalle en la bitácora.
+
 ## 24-12-2026 08:12–10:40 UTC (claude, nube): app del público ExperienceBT y cuentas por puesto
 
 - En main sin desplegar ni publicar. Falta terminar de compilar y revisar la de iPhone, y el «súbelo» de Adam (primero API y
