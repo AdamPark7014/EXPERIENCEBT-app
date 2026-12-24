@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { http, HttpError } from '@/lib/http';
+import { createQueueDrain, type SendOutcome } from './queue-drain';
 import {
   createId,
   LOG_LIMIT,
@@ -448,15 +449,8 @@ export function useScanStation(): UseScanStationResult {
     [persistLog],
   );
 
-  const flushQueue = useCallback(async () => {
-    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
-    const items = readQueue();
-    if (!items.length) return;
-
-    const remaining: QueuedScan[] = [];
-    let hadFailure = false;
-
-    for (const item of items) {
+  const sendQueued = useCallback(
+    async (item: QueuedScan): Promise<SendOutcome> => {
       const started = performance.now();
       try {
         const res = await http<ScanApiResponse>('/access/scan', {
@@ -491,11 +485,11 @@ export function useScanStation(): UseScanStationResult {
           reason: res.success ? undefined : 'Sin éxito',
         });
       } catch (cause) {
-        hadFailure = true;
         // Sesión vencida o demasiados envíos seguidos no dicen nada del boleto: se queda en la cola.
-        const retryable =
-          cause instanceof HttpError && (cause.status === 401 || cause.status === 429);
-        if (cause instanceof HttpError && cause.status !== null && cause.status < 500 && !retryable) {
+        if (cause instanceof HttpError && (cause.status === 401 || cause.status === 429)) {
+          return 'pause';
+        }
+        if (cause instanceof HttpError && cause.status !== null && cause.status < 500) {
           resolveQueuedRecord({
             id: item.id,
             raw: item.raw,
@@ -509,15 +503,25 @@ export function useScanStation(): UseScanStationResult {
             latencyMs: Math.round(performance.now() - started),
           });
         } else {
-          remaining.push(item);
+          return 'retry';
         }
       }
-    }
+      return 'done';
+    },
+    [resolveQueuedRecord],
+  );
 
-    persistQueue(remaining);
-    setDegraded(hadFailure && remaining.length > 0);
-    if (!remaining.length) setDegraded(false);
-  }, [persistQueue, resolveQueuedRecord]);
+  // Uno por estación: así dos avisos de «volvió la red» no envían la cola dos veces.
+  const drainQueue = useMemo(
+    () => createQueueDrain<QueuedScan>({ read: readQueue, write: persistQueue, send: sendQueued }),
+    [persistQueue, sendQueued],
+  );
+
+  const flushQueue = useCallback(async () => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+    if (!readQueue().length) return;
+    setDegraded((await drainQueue()) > 0);
+  }, [drainQueue]);
 
   useEffect(() => {
     const onOnline = () => {
