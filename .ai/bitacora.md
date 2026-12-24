@@ -10,6 +10,16 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 24-12-2026 08:15 UTC (claude-code, nube + PC de Adam): revisión de la pasarela, solo lectura
+
+- ExperienceBT: cobro real encendido, api sana, 0 errores de CentumPay en 24 h. Un pago completado (a7b5fd31, $1); ningún
+  cobro confirmado quedó sin orden o sin boletos. Su boleto no salió por correo: se pagó antes de encender Brevo.
+- Black Ticket: `CENTUMPAY_LIVE=0` desde el 21-12 02:06 UTC (respaldo `.env.antes-apagar-cobro`); no hay motivo anotado. No
+  se tocó. Ningún pago con tarjeta completado ahí.
+- Guía `docs/CENTUMPAY-SERVIDOR.md` al día (bfedce1): `item_price`, `checkout_options` y que `token_status` no da monto.
+- Pendiente de Adam: confirmar que el cargo fue de $1 (portal de CentumPay o banco) y decir si se borran
+  `ebt-api-copia`, `ebt-copia-db` y `ebt-copia-redis`, que guardan una copia de los datos.
+
 ## 21-12-2026 16:43–18:05 UTC (claude-code, PC de Adam): todo desplegado, TestFlight y Play interno
 
 - **Adam:** «Si todo si» (16:43: el revisor no cuenta fotos tapadas por la barra de compra, ubicación exacta del Centro
