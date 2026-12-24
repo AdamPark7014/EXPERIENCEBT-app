@@ -21,7 +21,7 @@ param(
   [ValidateSet("frontends", "web", "manager", "taquilla", "api", "api-worker", "all")]
   [string] $Preset = "frontends",
 
-  [string] $ApiPublicBase = "https://terror.experiencebt.com.mx",
+  [string] $ApiPublicBase = "https://feriapuebla.experiencebt.com.mx",
 
   # When set, run push-images-to-hetzner.ps1 after successful builds.
   [switch] $Push,

@@ -9,7 +9,7 @@
 #
 # Usage (from repo root or docker/):
 #   ./docker/build.ps1 -Dockerfile docker/api.Dockerfile -Tag experiencebt-api:latest
-#   ./docker/build.ps1 -Dockerfile docker/web.Dockerfile -Tag experiencebt-feria-web:latest -BuildArgs @{ NEXT_PUBLIC_API_URL = "https://terror.experiencebt.com.mx/api/v1" }
+#   ./docker/build.ps1 -Dockerfile docker/web.Dockerfile -Tag experiencebt-feria-web:latest -BuildArgs @{ NEXT_PUBLIC_API_URL = "https://feriapuebla.experiencebt.com.mx/api/v1" }
 
 [CmdletBinding()]
 param(
