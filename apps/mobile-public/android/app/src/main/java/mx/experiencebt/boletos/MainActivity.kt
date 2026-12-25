@@ -44,6 +44,8 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEMO) mx.experiencebt.boletos.ui.Demo.cliente = intent?.getStringExtra("cliente")
         mx.experiencebt.boletos.data.Api.version = BuildConfig.VERSION_NAME
         super.onCreate(savedInstanceState)
+        // El teléfono va en vertical (manifiesto); una tableta gira como la tenga cada quien.
+        if (resources.configuration.smallestScreenWidthDp >= 600) requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER
         manejar(intent)
         setContent {
             val apariencia by modelo.apariencia.collectAsStateWithLifecycle()
@@ -57,7 +59,7 @@ class MainActivity : ComponentActivity() {
                 }
                 enableEdgeToEdge(statusBarStyle = barra, navigationBarStyle = barra)
             }
-            TemaBoletos(apariencia, modelo.acento) {
+            TemaBoletos(apariencia, modelo.acento) { mx.experiencebt.boletos.ui.components.ConAncho {
                 val pantalla = if (BuildConfig.DEMO) mx.experiencebt.boletos.ui.Demo.pantalla else null
                 val listo = { ordenPorAbrir = null; pestanaPorAbrir = null; eventoPorAbrir = null; cuentaPorAbrir = false }
                 if (modelo.marketplace) {
@@ -68,7 +70,7 @@ class MainActivity : ComponentActivity() {
                         abrirCuenta = cuentaPorAbrir, alAbrirOrden = listo,
                     )
                 }
-            }
+            } }
         }
     }
 

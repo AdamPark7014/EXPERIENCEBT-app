@@ -100,6 +100,8 @@ import mx.experiencebt.boletos.ui.theme.Dato
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
 import mx.experiencebt.boletos.ui.util.Acciones
+import mx.experiencebt.boletos.ui.components.LocalAncho
+import mx.experiencebt.boletos.ui.components.superficie
 
 /** Pestañas internas del detalle del evento principal (ronda 9 §1.5); las tres últimas solo si `info` trae algo. */
 private enum class PestanaEvento(val titulo: String) { Resumen("Resumen"), ElEvento("El evento"), ComoLlegar("Cómo llegar"), Preguntas("Preguntas") }
@@ -120,8 +122,13 @@ fun PantallaEvento(modelo: AppModelo, cerrar: () -> Unit, comprar: () -> Unit, i
     val favoritos by modelo.favoritos.collectAsStateWithLifecycle()
     val guardado = mx.experiencebt.boletos.ui.AppModelo.llaveFavorito(modelo.eventoHost, modelo.eventoSlug) in favoritos
 
+    val doble = LocalAncho.current.doble
     Box(Modifier.fillMaxSize().background(p.fondo)) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 112.dp)) {
+        // En horizontal la compra va en su propia columna, siempre a la vista, como en la web.
+        LazyColumn(
+            Modifier.fillMaxSize().padding(end = if (doble && listo != null) AnchoCompra else 0.dp),
+            contentPadding = PaddingValues(bottom = if (doble) Medidas.xxl else 112.dp),
+        ) {
             item {
                 Row(
                     Modifier.statusBarsPadding().fillMaxWidth()
@@ -201,7 +208,9 @@ fun PantallaEvento(modelo: AppModelo, cerrar: () -> Unit, comprar: () -> Unit, i
             }
         }
 
-        if (listo != null) BarraCompra(modelo, listo, comprar, Modifier.align(Alignment.BottomCenter))
+        if (listo != null) {
+            if (doble) PanelCompra(modelo, listo, comprar, Modifier.align(Alignment.TopEnd)) else BarraCompra(modelo, listo, comprar, Modifier.align(Alignment.BottomCenter))
+        }
     }
 }
 
@@ -280,9 +289,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.contenidoEvento(
 private fun Cartel(e: Evento) {
     val p = LocalPaleta.current
     val url = e.extra.banner ?: e.extra.imagen
+    val ancho = LocalAncho.current
     Box(Modifier.fillMaxWidth().padding(horizontal = Medidas.margen), contentAlignment = Alignment.Center) {
         val forma = RoundedCornerShape(Medidas.radioPase)
-        Box(Modifier.fillMaxWidth().aspectRatio(if (url != null) 1.4f else 1.6f).clip(forma).background(p.profundo)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(if (ancho.grande) 1.9f else if (url != null) 1.4f else 1.6f).clip(forma).background(p.profundo)) {
             if (url != null) {
                 ImagenCliente(url, e.titulo, Modifier.matchParentSize())
             } else {
@@ -490,10 +500,6 @@ private fun BarraCompra(modelo: AppModelo, listo: Carga.Listo, comprar: () -> Un
     val p = LocalPaleta.current
     val e = listo.evento
     val desde = e.precioMin ?: e.ofertas.filter { it.disponible }.minOfOrNull { it.precio }
-    val agotado = e.ofertas.isNotEmpty() && e.ofertas.none { it.disponible && it.restantes != 0 }
-    val estado = e.venta.estado.uppercase()
-    var espera by rememberSaveable { mutableStateOf(false) }
-    if (espera) HojaEspera(modelo) { espera = false }
     Column(modifier.fillMaxWidth().background(p.superficie)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(p.linea))
         Row(
@@ -507,25 +513,61 @@ private fun BarraCompra(modelo: AppModelo, listo: Carga.Listo, comprar: () -> Un
                 }
             }
             Spacer(Modifier.width(Medidas.m))
-            when {
-                estado == "CANCELLED" || estado == "PAST" -> Unit
-                // Agotado (§2.5): la lista de espera es la única acción; la pastilla dice por qué.
-                agotado -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Pastilla("Agotado", tono = Tono.Neutro)
-                    Spacer(Modifier.width(Medidas.s))
-                    BotonPrimario("Lista de espera", onClick = { espera = true }, modifier = Modifier.widthIn(min = 160.dp))
-                }
-                listo.ventaAbierta -> BotonPrimario("Comprar boletos", onClick = comprar, modifier = Modifier.widthIn(min = 180.dp))
-                e.extra.requiereCodigo -> Text("Venta con código", style = MaterialTheme.typography.bodyMedium, color = p.apagado)
-                (estado == "ANNOUNCED" || estado == "PRESALE") && modelo.puedeAvisar ->
-                    ControlAviso(modelo, primario = true, compacto = true, modifier = Modifier.widthIn(min = 160.dp))
-                else -> Text(
-                    e.extra.mensajeVenta ?: Cartelera.pastilla(ventaDe(e), null)?.texto ?: "Venta no disponible",
-                    style = MaterialTheme.typography.bodyMedium, color = p.apagado, maxLines = 2,
-                    modifier = Modifier.widthIn(max = 200.dp),
-                )
-            }
+            AccionCompra(modelo, listo, comprar)
         }
+    }
+}
+
+/** La única acción de compra según la venta; la comparten la barra de abajo y la columna de tableta. */
+@Composable
+private fun AccionCompra(modelo: AppModelo, listo: Carga.Listo, comprar: () -> Unit, completo: Boolean = false) {
+    val p = LocalPaleta.current
+    val e = listo.evento
+    val agotado = e.ofertas.isNotEmpty() && e.ofertas.none { it.disponible && it.restantes != 0 }
+    val estado = e.venta.estado.uppercase()
+    var espera by rememberSaveable { mutableStateOf(false) }
+    if (espera) HojaEspera(modelo) { espera = false }
+    fun ancho(minimo: androidx.compose.ui.unit.Dp): Modifier = if (completo) Modifier.fillMaxWidth() else Modifier.widthIn(min = minimo)
+    when {
+        estado == "CANCELLED" || estado == "PAST" -> Unit
+        // Agotado (§2.5): la lista de espera es la única acción; la pastilla dice por qué.
+        agotado && completo -> BotonPrimario("Lista de espera", onClick = { espera = true }, modifier = Modifier.fillMaxWidth())
+        agotado -> Row(verticalAlignment = Alignment.CenterVertically) {
+            Pastilla("Agotado", tono = Tono.Neutro)
+            Spacer(Modifier.width(Medidas.s))
+            BotonPrimario("Lista de espera", onClick = { espera = true }, modifier = ancho(160.dp))
+        }
+        listo.ventaAbierta -> BotonPrimario("Comprar boletos", onClick = comprar, modifier = ancho(180.dp))
+        e.extra.requiereCodigo -> Text("Venta con código", style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+        (estado == "ANNOUNCED" || estado == "PRESALE") && modelo.puedeAvisar ->
+            ControlAviso(modelo, primario = true, compacto = !completo, modifier = ancho(160.dp))
+        else -> Text(
+            e.extra.mensajeVenta ?: Cartelera.pastilla(ventaDe(e), null)?.texto ?: "Venta no disponible",
+            style = MaterialTheme.typography.bodyMedium, color = p.apagado, maxLines = if (completo) 4 else 2,
+            modifier = if (completo) Modifier else Modifier.widthIn(max = 200.dp),
+        )
+    }
+}
+
+private val AnchoCompra = 372.dp
+
+/** Tableta en horizontal: la compra en una tarjeta a la derecha, fija mientras el evento se desplaza. */
+@Composable
+private fun PanelCompra(modelo: AppModelo, listo: Carga.Listo, comprar: () -> Unit, modifier: Modifier) {
+    val p = LocalPaleta.current
+    val e = listo.evento
+    Column(
+        modifier.width(AnchoCompra).statusBarsPadding().padding(start = Medidas.xs, end = Medidas.margen, top = 68.dp)
+            .superficie(Medidas.radioPase).padding(Medidas.margen),
+    ) {
+        val desde = e.precioMin ?: e.ofertas.filter { it.disponible }.minOfOrNull { it.precio }
+        if (desde != null) {
+            Etiqueta("Desde")
+            Text(pesos(desde), style = MaterialTheme.typography.displaySmall, color = p.texto, maxLines = 1)
+            Text("Por boleto. El total con cargos lo ves antes de pagar.", style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+            Spacer(Modifier.height(Medidas.l))
+        }
+        AccionCompra(modelo, listo, comprar, completo = true)
     }
 }
 

@@ -150,6 +150,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.foundation.layout.wrapContentWidth
 
 /** La fecha de apertura se dice en la hora de Puebla, sin importar la zona del teléfono: «15 de enero, 10:00». */
 private val ZonaEvento: ZoneId = ZoneId.of("America/Mexico_City")
@@ -313,7 +314,7 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit, cerrar: (() 
                 Nota(Icons.Outlined.Lock, "Pago seguro con tarjeta en la página de cobro del evento. Nunca guardamos los datos de tu tarjeta.")
             },
         )
-    } else Box(Modifier.fillMaxSize().navigationBarsPadding()) {
+    } else Box(Modifier.fillMaxSize().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 760.dp).fillMaxWidth().navigationBarsPadding()) {
         Column(
             Modifier
                 .fillMaxSize()

@@ -120,9 +120,12 @@ import mx.experiencebt.boletos.ui.theme.Inter
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
 import org.json.JSONObject
+import mx.experiencebt.boletos.ui.components.LocalAncho
+import androidx.compose.foundation.layout.fillMaxHeight
 
 private val FondoEscena = Color(0xFF0B0B0C)
 private val SolapeHoja = 28.dp
+private val AnchoZonas = 420.dp
 
 /**
  * Comprar, paso Zona: el recinto en 3D (el mismo de la tienda) o en plano ocupa la parte alta a sangre, con el
@@ -202,13 +205,18 @@ fun ElegirZona(
     // Con Lugares encima, lo de abajo no se lee ni se toca con el lector de pantalla.
     BoxWithConstraints(Modifier.fillMaxSize().then(if (eligiendo) Modifier.clearAndSetSemantics { } else Modifier)) {
         val alto = maxHeight
+        // Tableta en horizontal: el recinto ocupa toda la altura y las zonas van en una columna a la derecha.
+        val lado = LocalAncho.current.doble
         val escena by animateDpAsState(
             if (ampliada) (alto * 0.22f).coerceAtLeast(150.dp) else (alto * 0.46f).coerceIn(230.dp, 440.dp),
             tween(220), label = "escena",
         )
 
         // Escena a sangre: 3D (o plano) con el encabezado encima.
-        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(escena + SolapeHoja).background(FondoEscena)) {
+        Box(
+            (if (lado) Modifier.align(Alignment.CenterStart).width(maxWidth - AnchoZonas + SolapeHoja).fillMaxHeight()
+            else Modifier.align(Alignment.TopCenter).fillMaxWidth().height(escena + SolapeHoja)).background(FondoEscena),
+        ) {
             if (enPlano) {
                 PlanoZonas(mapa, elegida, elegir, Modifier.fillMaxSize().padding(top = 64.dp + barraEstado, bottom = SolapeHoja + 4.dp))
             } else if (!eligiendo && crudo != null) {
@@ -293,11 +301,12 @@ fun ElegirZona(
         }
 
         // Hoja «Elige tu zona».
-        val formaHoja = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        val formaHoja = if (lado) RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp) else RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(alto - escena).clip(formaHoja).background(p.fondo),
+            (if (lado) Modifier.align(Alignment.CenterEnd).width(AnchoZonas).fillMaxHeight()
+            else Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(alto - escena)).clip(formaHoja).background(p.fondo),
         ) {
-            Box(
+            if (lado) Spacer(Modifier.height(barraEstado + Medidas.l)) else Box(
                 Modifier.fillMaxWidth().heightIn(min = 40.dp)
                     .clickable(role = Role.Button, onClickLabel = if (ampliada) "Mostrar más del recinto" else "Ampliar la lista") { ampliada = !ampliada },
                 contentAlignment = Alignment.Center,
@@ -341,7 +350,7 @@ fun ElegirZona(
             etiqueta = if (zona == null || cantidad == 0) "Sin zona elegida" else "${boletosTexto(cantidad)} · ${zona.nombre}",
             valor = total?.takeIf { cantidad > 0 }?.let { pesos(it) } ?: "—",
             descripcion = if (zona == null || cantidad == 0) "Aún no eliges una zona" else "${boletosTexto(cantidad)} de ${zona.nombre}, ${pesos(total ?: 0.0)}",
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = if (lado) Modifier.align(Alignment.BottomEnd).width(AnchoZonas) else Modifier.align(Alignment.BottomCenter),
         ) {
             when {
                 sinVenta != null -> sinVenta()

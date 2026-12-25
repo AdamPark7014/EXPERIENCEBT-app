@@ -85,6 +85,7 @@ import mx.experiencebt.boletos.ui.theme.Medidas
 import mx.experiencebt.boletos.ui.util.Acciones
 import mx.experiencebt.boletos.ui.wallet.AvisoRecibido
 import java.time.Instant
+import mx.experiencebt.boletos.ui.components.LocalAncho
 
 /**
  * Cuenta. Cada tipo de cuenta ve lo suyo: sin sesión, por qué entrar; el comprador, sus boletos; una cuenta de trabajo,
@@ -106,6 +107,9 @@ internal fun PantallaCuentaEbt(modelo: AppModelo, entrar: () -> Unit, irABoletos
     ) {
         TituloGrande("Cuenta")
         val s = sesion
+        val doble = LocalAncho.current.doble
+        // Quién es y su trabajo a la izquierda; lo personal y los ajustes a la derecha.
+        EnColumnas(doble, principal = {
         when {
             s == null -> SinSesion(entrar, recuperar, irAGuardados)
             s.puesto.trabaja -> CuentaTrabajo(modelo, s, irABoletos)
@@ -114,8 +118,12 @@ internal fun PantallaCuentaEbt(modelo: AppModelo, entrar: () -> Unit, irABoletos
         if (s != null) (estado as? EstadoCuenta.Error)?.takeIf { !borrar }?.let {
             Franja(Icons.Outlined.ErrorOutline, "No se pudo", texto = it.mensaje, modifier = Modifier.padding(top = Medidas.l))
         }
-
-        Titulo("Apariencia")
+        }) {
+        if (doble && s != null) {
+            TituloSeccion("Lo personal", Modifier.padding(bottom = Medidas.m))
+            Personales(modelo, s, irABoletos.takeIf { s.puesto.trabaja }, arriba = false)
+        }
+        if (doble && s == null) TituloSeccion("Apariencia", Modifier.padding(bottom = Medidas.m)) else Titulo("Apariencia")
         Segmentado(apariencia) { modelo.cambiarApariencia(it) }
 
         Titulo("Ayuda y datos")
@@ -135,6 +143,7 @@ internal fun PantallaCuentaEbt(modelo: AppModelo, entrar: () -> Unit, irABoletos
             "Versión ${BuildConfig.VERSION_NAME}", style = Dato.etiqueta, color = p.apagado, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = Medidas.m),
         )
+        }
     }
 
     if (codigo) HojaCodigo(modelo) { codigo = false }
@@ -166,6 +175,20 @@ internal fun PantallaCuentaEbt(modelo: AppModelo, entrar: () -> Unit, irABoletos
         }
     }
     sesion?.let { s -> if (borrar) DialogoBorrar(modelo, s, cerrar = { borrar = false }, borrada = { borrar = false }) }
+}
+
+/** Dos columnas en tableta horizontal; una debajo de la otra en lo demás. */
+@Composable
+private fun EnColumnas(doble: Boolean, principal: @Composable () -> Unit, lateral: @Composable () -> Unit) {
+    if (doble) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Medidas.xl)) {
+            Column(Modifier.weight(1.15f)) { principal() }
+            Column(Modifier.weight(1f)) { lateral() }
+        }
+    } else {
+        principal()
+        lateral()
+    }
 }
 
 @Composable
@@ -249,12 +272,12 @@ private fun CuentaComprador(
         ),
         Modifier.padding(top = Medidas.l),
     )
-    Personales(modelo, s, null)
+    if (!LocalAncho.current.doble) Personales(modelo, s, null)
 }
 
 /** Lo de comprador: juntar compras, confirmar el correo y los avisos del día. */
 @Composable
-private fun Personales(modelo: AppModelo, s: Sesion, irABoletos: (() -> Unit)?) {
+private fun Personales(modelo: AppModelo, s: Sesion, irABoletos: (() -> Unit)?, arriba: Boolean = irABoletos == null) {
     val ctx = LocalContext.current
     val sincronizando by modelo.sincronizando.collectAsStateWithLifecycle()
     val estado by modelo.estadoCuenta.collectAsStateWithLifecycle()
@@ -262,7 +285,7 @@ private fun Personales(modelo: AppModelo, s: Sesion, irABoletos: (() -> Unit)?) 
     val permiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         if (AvisosApertura.permitidas(ctx)) modelo.cambiarAvisosEventos(true) else modelo.avisar(SIN_PERMISO)
     }
-    GrupoModulos(Modifier.padding(top = if (irABoletos == null) Medidas.l else 0.dp)) {
+    GrupoModulos(Modifier.padding(top = if (arriba) Medidas.l else 0.dp)) {
         if (irABoletos != null) FilaModulo(Modulo.Boletos, "Mis boletos", "Los que compraste para ti", onClick = irABoletos)
         if (!s.verificada) {
             val enviado = estado is EstadoCuenta.CorreoEnviado
@@ -355,8 +378,10 @@ private fun CuentaTrabajo(modelo: AppModelo, s: Sesion, irABoletos: () -> Unit) 
         else -> Text("Tu puesto no tiene secciones abiertas. Pídelas a quien administra tu equipo.", style = MaterialTheme.typography.bodyLarge, color = p.apagado)
     }
 
-    Titulo("Lo personal")
-    Personales(modelo, s, irABoletos)
+    if (!LocalAncho.current.doble) {
+        Titulo("Lo personal")
+        Personales(modelo, s, irABoletos)
+    }
 }
 
 private fun renglonDe(e: EventoTrabajo, puesto: Puesto): String =

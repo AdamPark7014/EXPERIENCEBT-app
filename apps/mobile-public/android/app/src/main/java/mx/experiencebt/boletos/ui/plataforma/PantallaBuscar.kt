@@ -43,6 +43,8 @@ import mx.experiencebt.boletos.ui.home.EsqueletoEvento
 import mx.experiencebt.boletos.ui.home.MenuEvento
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
+import mx.experiencebt.boletos.ui.components.LocalAncho
+import androidx.compose.foundation.layout.widthIn
 
 /** Toda la cartelera: por nombre, lugar o ciudad, y con filtros de categoría y de lo guardado. */
 @Composable
@@ -87,7 +89,7 @@ internal fun PantallaBuscar(modelo: AppModelo, filtro: String?, filtrar: (String
         item("titulo") {
             Column(Modifier.statusBarsPadding().padding(horizontal = Medidas.margen)) {
                 TituloGrande("Buscar")
-                CampoBuscar(busca, { busca = it })
+                Box(Modifier.widthIn(max = 640.dp)) { CampoBuscar(busca, { busca = it }) }
             }
         }
         if (categorias.size >= 2 || hayGuardados || filtro != null) item("filtros") {
@@ -118,7 +120,9 @@ internal fun PantallaBuscar(modelo: AppModelo, filtro: String?, filtrar: (String
                 }
             }
             else -> {
-                item("lista") {
+                if (LocalAncho.current.grande) item("rejilla") {
+                    RejillaEventos(lista, ::guardado, menu = { menu = it }, abrir = verEvento)
+                } else item("lista") {
                     Column(Modifier.padding(horizontal = Medidas.margen).fillMaxWidth().superficie(RadioMaqueta)) {
                         lista.forEachIndexed { i, e ->
                             if (i > 0) Divisor(sangria = 98.dp)

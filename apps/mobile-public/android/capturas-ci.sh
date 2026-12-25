@@ -81,6 +81,19 @@ mapas() {
   for p in comprar-mapa comprar-zona comprar-lugares comprar-pagar; do tomar "$p$suf" -e apariencia "$ap" -e pantalla "$p"; done
   ESPERA=8
 }
+# Las pantallas que cambian de forma en tableta: menú lateral, cuadrícula y dos columnas.
+tableta() {
+  ap=$1; suf=""; [ "$ap" = oscuro ] && suf="-oscuro"
+  tomar "inicio$suf" -e apariencia "$ap"
+  adb shell input swipe 700 1000 700 250 600; sleep 2; adb exec-out screencap -p > "$DIR/capturas/${pre}inicio-abajo$suf.png"
+  tomar "cartera$suf" -e apariencia "$ap" -e pestana cartera
+  tomar "boleto$suf" -e apariencia "$ap" --ez boleto true
+  for p in buscar cuenta evento evento-feria cuenta-comprador cuenta-administrador cuenta-plataforma \
+    tu-dia asistente comprar-varias detalle-compra entrar; do
+    tomar "$p$suf" -e apariencia "$ap" -e pantalla "$p"
+  done
+  mapas "$ap"
+}
 pre=""
 case "$PARTE" in
   claro)
@@ -102,12 +115,18 @@ case "$PARTE" in
     tomar cartera-oscuro -e apariencia oscuro -e pestana cartera
     for p in buscar cuenta evento; do tomar "$p-oscuro" -e apariencia oscuro -e pantalla "$p"; done
     puestos oscuro; nuevas oscuro; mapas oscuro; ronda9 oscuro
-    # Tableta: 1200×1920 a 240 dpi = 800×1280 dp (con 1600×2560 el emulador de CI se caía).
-    adb shell wm size 1200x1920; adb shell wm density 240
-    pre="tableta-"; principales
+    ;;
+  tableta)
+    # 1920×1200 a 240 dpi = 1280×800 dp (con 1600×2560 el emulador de CI se caía). Horizontal primero: es como se usa.
+    adb shell wm size 1920x1200; adb shell wm density 240
+    pre="tableta-h-"; tableta claro; tableta oscuro
+    adb shell wm size 1200x1920
+    pre="tableta-v-"; tableta claro
     ;;
   letra)
     adb shell settings put system font_scale 1.3; pre="letra13-"; principales; mapas
+    ;;
+  letra-grande)
     adb shell settings put system font_scale 2.0; pre="letra20-"; principales; puestos; nuevas; mapas
     ;;
   chico)

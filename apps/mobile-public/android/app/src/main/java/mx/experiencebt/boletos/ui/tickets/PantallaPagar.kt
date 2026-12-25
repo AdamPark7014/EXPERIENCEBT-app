@@ -114,6 +114,8 @@ import mx.experiencebt.boletos.ui.theme.Dato
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
 import java.time.Instant
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.widthIn
 
 /**
  * Comprar, paso Pagar: una pantalla completa (no una hoja) con el resumen del evento y de los lugares apartados, tus
@@ -160,7 +162,7 @@ internal fun PantallaPagar(
     val ap = (apartado as? EstadoApartado.Listo)?.a
 
     PantallaCompleta(cerrar) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
+        Column(Modifier.fillMaxSize().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 760.dp).fillMaxWidth().statusBarsPadding().imePadding()) {
             CabeceraPagar(ap?.expira, cerrar)
             if (ap == null) {
                 Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = Medidas.margen), contentAlignment = Alignment.Center) {

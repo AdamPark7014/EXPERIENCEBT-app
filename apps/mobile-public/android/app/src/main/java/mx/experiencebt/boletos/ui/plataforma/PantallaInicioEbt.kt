@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -85,6 +84,8 @@ import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
 import mx.experiencebt.boletos.ui.wallet.ConClienteApp
 import mx.experiencebt.boletos.ui.wallet.FilaCompacta
+import mx.experiencebt.boletos.ui.components.Ancho
+import mx.experiencebt.boletos.ui.components.LocalAncho
 
 /** Cuántos eventos lista Inicio antes de mandar a Buscar. */
 private const val EN_INICIO = 6
@@ -103,6 +104,7 @@ internal fun PantallaInicioEbt(
     val estado by modelo.cartelera.collectAsStateWithLifecycle()
     val ordenes by modelo.cartera.ordenes.collectAsStateWithLifecycle()
     val favoritos by modelo.favoritos.collectAsStateWithLifecycle()
+    val ancho = LocalAncho.current
     val sesion by modelo.cuenta.collectAsStateWithLifecycle()
     var menu by remember { mutableStateOf<EventoResumen?>(null) }
 
@@ -116,7 +118,8 @@ internal fun PantallaInicioEbt(
 
     PullToRefreshBox(isRefreshing = estado.cargando && eventos.isNotEmpty(), onRefresh = { modelo.cargarCartelera() }, modifier = Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Medidas.xl)) {
-            item("marca") {
+            // En tableta la marca y la cuenta ya están en el menú lateral.
+            if (!ancho.grande) item("marca") {
                 Row(
                     Modifier.statusBarsPadding().fillMaxWidth().padding(start = Medidas.margen, end = Medidas.l, top = Medidas.s),
                     verticalAlignment = Alignment.CenterVertically,
@@ -133,7 +136,8 @@ internal fun PantallaInicioEbt(
                 TopeLetra(1.4f) {
                     Text(
                         "¿Qué quieres vivir?", style = MaterialTheme.typography.displaySmall, color = p.texto,
-                        modifier = Modifier.padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.m, bottom = Medidas.l).semantics { heading() },
+                        modifier = Modifier.then(if (ancho.grande) Modifier.statusBarsPadding().padding(top = Medidas.m) else Modifier)
+                            .padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.m, bottom = Medidas.l).semantics { heading() },
                     )
                 }
             }
@@ -143,14 +147,28 @@ internal fun PantallaInicioEbt(
                     texto = (if (estado.actualizadaEn > 0) "Cartelera de ${hace(ahora - estado.actualizadaEn)}. " else "") + "Tus boletos siguen disponibles.",
                 )
             }
-            sesion?.puesto?.takeIf { it.trabaja }?.let { puesto ->
+            val trabajo = sesion?.puesto?.takeIf { it.trabaja }
+            if (ancho.grande && (trabajo != null || siguiente != null)) item("propio") {
+                // Lo propio va en un renglón: el trabajo y el boleto que sigue, uno junto al otro.
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = Medidas.margen).padding(bottom = Medidas.l),
+                    horizontalArrangement = Arrangement.spacedBy(Medidas.l), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (trabajo != null) GrupoModulos(Modifier.weight(1f)) { FilaModulo(Modulo.Equipo, "Tu trabajo", trabajo.nombre, onClick = irACuenta) }
+                    if (siguiente != null) Box(Modifier.weight(1f)) {
+                        ConClienteApp(modelo) { FilaCompacta(siguiente, abrir = { verBoleto(siguiente.publicId) }) }
+                    }
+                    if (trabajo == null || siguiente == null) Spacer(Modifier.weight(if (ancho.doble) 1f else 0.35f))
+                }
+            }
+            if (!ancho.grande) trabajo?.let { puesto ->
                 item("trabajo") {
                     GrupoModulos(Modifier.padding(horizontal = Medidas.margen).padding(bottom = Medidas.l)) {
                         FilaModulo(Modulo.Equipo, "Tu trabajo", puesto.nombre, onClick = irACuenta)
                     }
                 }
             }
-            if (siguiente != null) item("boleto") {
+            if (!ancho.grande && siguiente != null) item("boleto") {
                 Box(Modifier.padding(horizontal = Medidas.margen).padding(bottom = Medidas.l)) {
                     ConClienteApp(modelo) { FilaCompacta(siguiente, abrir = { verBoleto(siguiente.publicId) }) }
                 }
@@ -176,7 +194,11 @@ internal fun PantallaInicioEbt(
             when {
                 eventos.isNotEmpty() -> {
                     item("proximos-titulo") { Encabezado("Próximos eventos", if (eventos.size > EN_INICIO) ({ buscar(null) }) else null) }
-                    item("proximos") {
+                    if (ancho.grande) item("proximos-rejilla") {
+                        RejillaEventos(
+                            eventos.take(EN_INICIO), guardado = { AppModelo.llaveFavorito(it.host, it.slug) in favoritos }, menu = { menu = it }, abrir = verEvento,
+                        )
+                    } else item("proximos") {
                         Column(Modifier.padding(horizontal = Medidas.margen).fillMaxWidth().superficie(RadioMaqueta)) {
                             eventos.take(EN_INICIO).forEachIndexed { i, e ->
                                 if (i > 0) Divisor(sangria = 98.dp)
@@ -231,10 +253,11 @@ private fun Encabezado(texto: String, verTodos: (() -> Unit)? = null) {
 @Composable
 private fun Destacados(lista: List<EventoResumen>, abrir: (EventoResumen) -> Unit) {
     val p = LocalPaleta.current
+    val ancho = LocalAncho.current
     val paginas = rememberPagerState { lista.size }
     Column {
         HorizontalPager(
-            paginas, contentPadding = PaddingValues(start = Medidas.margen, end = if (lista.size > 1) 36.dp else Medidas.margen), pageSpacing = Medidas.m,
+            paginas, contentPadding = PaddingValues(start = Medidas.margen, end = if (lista.size > 1) (if (ancho.grande) 84.dp else 36.dp) else Medidas.margen), pageSpacing = Medidas.m,
         ) { i -> Destacado(lista[i]) { abrir(lista[i]) } }
         if (lista.size > 1) {
             Row(Modifier.fillMaxWidth().padding(top = Medidas.m).clearAndSetSemantics { }, horizontalArrangement = Arrangement.Center) {
@@ -250,11 +273,13 @@ private fun Destacados(lista: List<EventoResumen>, abrir: (EventoResumen) -> Uni
 @Composable
 private fun Destacado(e: EventoResumen, abrir: () -> Unit) {
     val forma = RoundedCornerShape(28.dp)
+    val ancho = LocalAncho.current
     Box(
-        Modifier.fillMaxWidth().widthIn(max = 560.dp).aspectRatio(0.92f).clip(forma).background(TintaCromo)
+        Modifier.fillMaxWidth().aspectRatio(when (ancho) { Ancho.Telefono -> 0.92f; Ancho.Tableta -> 1.75f; Ancho.Escritorio -> 2.3f }).clip(forma).background(TintaCromo)
             .clickable(role = Role.Button, onClick = abrir).clearAndSetSemantics { contentDescription = descripcionEvento(e) },
     ) {
-        ImagenCliente(e.cartel ?: e.imagen, null, Modifier.matchParentSize(), respaldo = {})
+        // A lo ancho va la foto; el cartel vertical saldría cortado.
+        ImagenCliente(if (ancho.grande) e.imagen ?: e.cartel else e.cartel ?: e.imagen, null, Modifier.matchParentSize(), respaldo = {})
         Box(
             Modifier.matchParentSize().background(
                 Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.1f), 0.45f to Color.Transparent, 0.72f to Color.Black.copy(alpha = 0.72f), 1f to Color.Black.copy(alpha = 0.92f)),

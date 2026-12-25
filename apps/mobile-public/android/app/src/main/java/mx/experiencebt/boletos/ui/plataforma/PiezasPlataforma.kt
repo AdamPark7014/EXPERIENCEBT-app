@@ -52,6 +52,10 @@ import mx.experiencebt.boletos.ui.home.Globo
 import mx.experiencebt.boletos.ui.theme.Cromo
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.statusBarsPadding
+import mx.experiencebt.boletos.ui.components.Ancho
 
 /** Los cuatro lugares de la app ExperienceBT. */
 enum class Lugar(val titulo: String, val icono: ImageVector, val iconoActivo: ImageVector) {
@@ -103,6 +107,67 @@ internal fun BarraPlataforma(activo: Lugar, elegir: (Lugar) -> Unit, globo: (Lug
                 }
             }
         }
+    }
+}
+
+/**
+ * Menú lateral de tableta: el mismo orden y los mismos nombres que la barra del teléfono. En ancho de escritorio lleva la
+ * marca y el nombre junto al ícono, como el panel web; en tableta vertical, ícono con el nombre debajo.
+ */
+@Composable
+internal fun RielPlataforma(activo: Lugar, ancho: Ancho, elegir: (Lugar) -> Unit, globo: (Lugar) -> Int) {
+    val p = LocalPaleta.current
+    val amplio = ancho == Ancho.Escritorio
+    Row(Modifier.width(ancho.riel).fillMaxHeight()) {
+        Column(
+            Modifier.weight(1f).fillMaxHeight().background(p.superficie).statusBarsPadding().navigationBarsPadding()
+                .padding(horizontal = if (amplio) 14.dp else 8.dp, vertical = 18.dp).selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = if (amplio) 8.dp else 0.dp, bottom = 18.dp),
+                horizontalArrangement = if (amplio) Arrangement.Start else Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MarcaEbt(lado = 34.dp)
+                if (amplio) TopeLetra(1.15f) {
+                    Text(
+                        ConfigCliente.NOMBRE_PLATAFORMA, style = MaterialTheme.typography.titleLarge, color = p.texto, maxLines = 1,
+                        modifier = Modifier.padding(start = 10.dp),
+                    )
+                }
+            }
+            Lugar.entries.forEach { l ->
+                val si = l == activo
+                val n = globo(l)
+                val tinta = if (si) TintaCromo else p.apagado
+                val forma = RoundedCornerShape(18.dp)
+                val placa = Modifier.fillMaxWidth().clip(forma)
+                    .then(if (si) Modifier.background(Cromo.suave).border(1.dp, Color.White.copy(alpha = 0.7f), forma) else Modifier)
+                    .selectable(selected = si, role = Role.Tab, onClick = { elegir(l) })
+                    .semantics { if (n > 0) contentDescription = "$n por ver" }
+                val icono = @Composable {
+                    Box {
+                        Icon(if (si) l.iconoActivo else l.icono, null, Modifier.padding(horizontal = 10.dp).size(24.dp), tint = tinta)
+                        if (n > 0) Globo(n, Modifier.align(Alignment.TopEnd))
+                    }
+                }
+                if (amplio) {
+                    Row(placa.heightIn(min = 52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        icono()
+                        TopeLetra(1.2f) { Text(l.titulo, style = MaterialTheme.typography.titleMedium, color = if (si) TintaCromo else p.texto, maxLines = 1) }
+                    }
+                } else {
+                    Column(
+                        placa.heightIn(min = 64.dp).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        icono()
+                        TopeLetra(1f) { Text(l.titulo, style = MaterialTheme.typography.bodySmall, color = tinta, maxLines = 1, softWrap = false) }
+                    }
+                }
+            }
+        }
+        Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
     }
 }
 

@@ -173,6 +173,8 @@ import mx.experiencebt.boletos.ui.util.Acciones
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import mx.experiencebt.boletos.ui.components.LocalAncho
+import androidx.compose.foundation.layout.fillMaxHeight
 
 /** Lo del cliente de una orden que pinta su pase sin red: su host, la foto del evento y sus fechas. */
 data class ClienteApp(val host: String = "", val portada: String? = null, val fechas: String = "", val portadaEsFoto: Boolean = false)
@@ -260,43 +262,9 @@ private fun PantallaCarteraContenido(
         modelo.avisar("Folio copiado")
     }
 
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = Medidas.margen, end = Medidas.margen, bottom = Medidas.xl),
-        verticalArrangement = Arrangement.spacedBy(Medidas.m),
-    ) {
-        item {
-            TituloGrande(
-                "Mis boletos",
-                Modifier.statusBarsPadding(),
-                accion = {
-                    if (ordenes.isNotEmpty()) BotonRedondo(Icons.Outlined.Add, "Agregar boleto", { agregar = true })
-                },
-            )
-        }
-
-        if (ordenes.isEmpty()) {
-            item { Vacio(irABoletos, agregar = { agregar = true }, recuperar = abrirRecuperar, cuenta = abrirCuenta.takeIf { sesion == null }) }
-        } else {
-            item { SegmentosBoletos(proximas.size, pasadas.size, lista, { lista = it }) }
-            if (lista == 0) {
-                items(recibidas, key = { "recibida-" + it.id }) { t -> AvisoRecibido(modelo, t) }
-                items(proximasOrdenadas, key = { it.publicId }) { o ->
-                    if (o == destacada) {
-                        TarjetaGrande(o, abrir = { abrir(o.publicId) }, detalles = { abrirDetalle(o.publicId) }, copiarFolio = { abrirFolio(o) })
-                    } else {
-                        FilaCompacta(o, abrir = { abrir(o.publicId) })
-                    }
-                }
-                if (proximasOrdenadas.isEmpty() && recibidas.isEmpty()) {
-                    item {
-                        Text(
-                            "No tienes boletos de eventos próximos.", style = MaterialTheme.typography.bodyLarge, color = p.apagado,
-                            modifier = Modifier.padding(vertical = Medidas.l, horizontal = Medidas.xs),
-                        )
-                    }
-                }
-                item {
+    // En tableta horizontal lo del día del evento va a un lado, sin bajar para encontrarlo.
+    val doble = LocalAncho.current.doble && ordenes.isNotEmpty()
+    val paraElDia = @Composable {
                     Grupo(
                         Modifier.padding(top = Medidas.m),
                         encabezado = "Para el día del evento",
@@ -336,7 +304,45 @@ private fun PantallaCarteraContenido(
                             subtitulo = "Abre tu boleto: el brillo sube solo para el lector", divisor = true,
                         )
                     }
+    }
+    Row(Modifier.fillMaxSize()) {
+    LazyColumn(
+        Modifier.weight(1f).fillMaxHeight(),
+        contentPadding = PaddingValues(start = Medidas.margen, end = Medidas.margen, bottom = Medidas.xl),
+        verticalArrangement = Arrangement.spacedBy(Medidas.m),
+    ) {
+        item {
+            TituloGrande(
+                "Mis boletos",
+                Modifier.statusBarsPadding(),
+                accion = {
+                    if (ordenes.isNotEmpty()) BotonRedondo(Icons.Outlined.Add, "Agregar boleto", { agregar = true })
+                },
+            )
+        }
+
+        if (ordenes.isEmpty()) {
+            item { Vacio(irABoletos, agregar = { agregar = true }, recuperar = abrirRecuperar, cuenta = abrirCuenta.takeIf { sesion == null }) }
+        } else {
+            item { SegmentosBoletos(proximas.size, pasadas.size, lista, { lista = it }) }
+            if (lista == 0) {
+                items(recibidas, key = { "recibida-" + it.id }) { t -> AvisoRecibido(modelo, t) }
+                items(proximasOrdenadas, key = { it.publicId }) { o ->
+                    if (o == destacada) {
+                        TarjetaGrande(o, abrir = { abrir(o.publicId) }, detalles = { abrirDetalle(o.publicId) }, copiarFolio = { abrirFolio(o) })
+                    } else {
+                        FilaCompacta(o, abrir = { abrir(o.publicId) })
+                    }
                 }
+                if (proximasOrdenadas.isEmpty() && recibidas.isEmpty()) {
+                    item {
+                        Text(
+                            "No tienes boletos de eventos próximos.", style = MaterialTheme.typography.bodyLarge, color = p.apagado,
+                            modifier = Modifier.padding(vertical = Medidas.l, horizontal = Medidas.xs),
+                        )
+                    }
+                }
+                if (!doble) item { paraElDia() }
             } else {
                 if (pasadasOrdenadas.isEmpty()) {
                     item {
@@ -349,6 +355,11 @@ private fun PantallaCarteraContenido(
                 items(pasadasOrdenadas, key = { it.publicId }) { o -> FilaCompacta(o, abrir = { abrir(o.publicId) }) }
             }
         }
+    }
+    if (doble) Column(
+        Modifier.width(400.dp).fillMaxHeight().verticalScroll(rememberScrollState()).statusBarsPadding()
+            .padding(start = Medidas.xs, end = Medidas.margen, top = 72.dp, bottom = Medidas.xl),
+    ) { paraElDia() }
     }
 
     if (agregar) {

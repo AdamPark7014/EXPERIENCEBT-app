@@ -55,6 +55,8 @@ import mx.experiencebt.boletos.ui.wallet.PantallaBoleto
 import mx.experiencebt.boletos.ui.wallet.PantallaCartera
 import mx.experiencebt.boletos.ui.wallet.PantallaDetalle
 import mx.experiencebt.boletos.ui.wallet.PantallaRecuperar
+import androidx.compose.ui.unit.Dp
+import mx.experiencebt.boletos.ui.components.LocalAncho
 
 /**
  * La app ExperienceBT: los eventos de todos los clientes. El casco (Inicio, Buscar, Mis boletos y Cuenta) lleva la marca
@@ -186,18 +188,25 @@ fun AppPlataforma(
     BackHandler(enabled = entrar) { entrar = false }
     BackHandler(enabled = fila !is PasoFila.Fuera) { modelo.salirFila() }
 
+    val ancho = LocalAncho.current
+    // En tableta el menú sigue a la vista con un evento abierto: elegir un lugar cierra lo que haya encima.
+    val irA: (Lugar) -> Unit = { limpiar(); if (it == Lugar.Buscar) filtro = null; lugar = it }
+    val globo: (Lugar) -> Int = { l -> if (l == Lugar.Boletos && l != lugar) pendientes else 0 }
     val estados = rememberSaveableStateHolder()
     Box(Modifier.fillMaxSize().background(p.fondo)) {
+        if (ancho.grande) RielPlataforma(lugar, ancho, irA, globo)
         Scaffold(
+            modifier = Modifier.padding(start = ancho.riel),
             containerColor = p.fondo,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
-                BarraPlataforma(lugar, elegir = { if (it == Lugar.Buscar) filtro = null; lugar = it }) { l -> if (l == Lugar.Boletos && l != lugar) pendientes else 0 }
+                if (!ancho.grande) BarraPlataforma(lugar, irA, globo)
             },
         ) { relleno ->
             Box(Modifier.fillMaxSize().padding(relleno).consumeWindowInsets(relleno)) {
                 AnimatedContent(
-                    targetState = lugar, modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp).fillMaxSize(),
+                    targetState = lugar, modifier = Modifier.align(Alignment.TopCenter).widthIn(max = if (ancho.grande) 1200.dp else 640.dp)
+                        .then(if (ancho.grande) Modifier.navigationBarsPadding().padding(horizontal = 12.dp) else Modifier).fillMaxSize(),
                     transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) }, label = "lugares",
                 ) { actual ->
                     // Volver a una pestaña la deja donde estaba.
@@ -226,17 +235,17 @@ fun AppPlataforma(
             }
         }
         // El contenido que sube no choca con la hora y la batería.
-        Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(p.fondo))
+        Box(Modifier.padding(start = ancho.riel).fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(p.fondo))
 
         // Dentro del evento manda el color de su cliente.
         TemaAcento(modelo.acentoEvento) {
-            Encima(evento) {
+            Encima(evento, maximo = if (ancho.doble) 1200.dp else 760.dp) {
                 PantallaEvento(
                     modelo, cerrar = { evento = false }, comprar = { comprar = true }, irAInfo = { dia = true }, abrirAsistente = { asistente = true },
                 )
             }
-            Encima(dia) { PantallaInfo(modelo, abrirAsistente = { asistente = true }, cerrar = { dia = false }) }
-            Encima(comprar) { PantallaBoletos(modelo, verBoleto = verBoleto, cerrar = { comprar = false }) }
+            Encima(dia, maximo = 760.dp) { PantallaInfo(modelo, abrirAsistente = { asistente = true }, cerrar = { dia = false }) }
+            Encima(comprar, maximo = Dp.Unspecified, conMenu = false) { PantallaBoletos(modelo, verBoleto = verBoleto, cerrar = { comprar = false }) }
         }
 
         AnimatedContent(
@@ -278,15 +287,17 @@ fun AppPlataforma(
         ) { id ->
             val orden = id?.let { abierto -> ordenes.firstOrNull { it.publicId == abierto } }
             if (orden != null) {
-                PantallaDetalle(
-                    modelo, orden, cerrar = { detalle = null }, recuperar = { recuperar = true },
-                    abrirQr = { detalle = null; boleto = orden.publicId },
-                )
+                Box(Modifier.padding(start = ancho.riel)) {
+                    PantallaDetalle(
+                        modelo, orden, cerrar = { detalle = null }, recuperar = { recuperar = true },
+                        abrirQr = { detalle = null; boleto = orden.publicId },
+                    )
+                }
             }
         }
 
         TemaAcento(modelo.acentoEvento) {
-            Encima(asistente) {
+            Encima(asistente, maximo = 760.dp) {
                 PantallaAsistente(
                     modelo, cerrar = { asistente = false }, abrirBoleto = verBoleto,
                     comprar = { asistente = false; comprar = true }, recuperar = { recuperar = true },
@@ -294,7 +305,7 @@ fun AppPlataforma(
             }
         }
         Encima(recuperar) { PantallaRecuperar(modelo, cerrar = { recuperar = false }) }
-        Encima(entrar && sesion == null) { PantallaCuenta(modelo, cerrar = { entrar = false }) }
+        Encima(entrar && sesion == null, conMenu = false) { PantallaCuenta(modelo, cerrar = { entrar = false }) }
 
         TemaAcento(modelo.acentoEvento) {
             AnimatedVisibility(visible = fila !is PasoFila.Fuera, enter = fadeIn(tween(180)), exit = fadeOut(tween(140))) {
@@ -305,14 +316,16 @@ fun AppPlataforma(
     }
 }
 
-/** Una pantalla completa sobre las pestañas, con ancho de lectura en tableta. */
+/** Una pantalla completa sobre las pestañas, con ancho de lectura en tableta. [conMenu]: el menú lateral queda a la vista. */
 @Composable
-private fun Encima(visible: Boolean, contenido: @Composable () -> Unit) {
+private fun Encima(visible: Boolean, maximo: Dp = 640.dp, conMenu: Boolean = true, contenido: @Composable () -> Unit) {
+    val riel = if (conMenu) LocalAncho.current.riel else 0.dp
     AnimatedVisibility(
-        visible = visible, enter = slideInHorizontally(tween(220)) { it / 4 } + fadeIn(tween(180)), exit = fadeOut(tween(140)),
+        visible = visible, modifier = Modifier.padding(start = riel),
+        enter = slideInHorizontally(tween(220)) { it / 4 } + fadeIn(tween(180)), exit = fadeOut(tween(140)),
     ) {
         Box(Modifier.fillMaxSize().background(LocalPaleta.current.fondo), contentAlignment = Alignment.TopCenter) {
-            Box(Modifier.widthIn(max = 640.dp).fillMaxSize()) { contenido() }
+            Box(Modifier.widthIn(max = maximo).fillMaxSize()) { contenido() }
         }
     }
 }
