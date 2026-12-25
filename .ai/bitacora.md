@@ -10,6 +10,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 11:35–12:40 UTC (claude, nube): lo que bajó de 10 en el capataz, corregido; sin desplegar
+
+- Nota del capataz sobre f95bd7b (PC de Adam, 390 y 1440 px): taquilla 10 en Eventos, Buscar y Ajustes, Corte 6.1; compra Boletos 5.0, resto 8.2 a 9.4; panel de 1.6 (Configuración del evento en teléfono) a 9.9. Lo que más bajaba: botones de menos de 44 px, campos con borde muy tenue, controles pegados y demasiados tamaños de letra. Reporte: `C:\dev\datos\capataz\ebt-medir-1225-REPORTE.md`.
+- Corregido en e47abd2 a 65f54ac: `--bl-field-border` para todo campo del panel, 44 px y 8 px de separación en teléfono, escalas de letra cortas, errores de la API en español (`common/mensajes-es.ts`), aviso de carrito dentro de `/boletos`.
+- **Fallas encontradas:** desde ExperienceBT, «Zonas y mapa» de un evento ajeno decía «Todavía no hay zonas» (pedía las del cliente de quien mira); el mapa 3D quedaba en negro si fallaba un CDN de fuentes (ahora usa la fuente propia en `/fonts/escena`).
+- Pendiente: segunda medición del capataz en la PC de Adam y luego su «súbelo» (junto con los precios).
+
 ## 25-12-2026 10:20–11:35 UTC (claude, nube): panel, taquilla y compra rehechos por rondas; sin desplegar, midiendo con el capataz
 
 - Adam: «Continúa mejorando todo el sistema hasta que llegue a diez ahorita está como en 4/10». Este hilo lleva panel, taquilla y recorrido de compra; páginas con IA, apps y precios van en sus hilos.
