@@ -93,3 +93,14 @@
   padding-top: $space-4;
   border-top: 1px solid $c-border-subtle;
 }
+
+/* Teléfono: si la acción no cabe junto al título, baja; la descripción nunca queda en una columna angosta. */
+@media (max-width: 640px) {
+  .header {
+    flex-wrap: wrap;
+  }
+
+  .headerText {
+    flex: 1 1 12rem;
+  }
+}

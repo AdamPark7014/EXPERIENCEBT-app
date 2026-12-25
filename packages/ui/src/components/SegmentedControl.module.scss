@@ -26,7 +26,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: $space-1-5;
+  gap: $space-2;
   flex: none;
   border: none;
   border-radius: $radius-full;
@@ -107,7 +107,7 @@
   .sm .segment,
   .md .segment {
     height: 44px;
-    padding-inline: 14px;
+    padding-inline: 12px;
     font-size: 0.875rem; /* capataz ronda 5: un tamaño menos en el teléfono; el blanco sigue de 44 px */
   }
 }

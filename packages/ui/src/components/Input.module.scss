@@ -3,7 +3,7 @@
 .wrapper {
   display: inline-flex;
   flex-direction: column;
-  gap: $space-1-5;
+  gap: $space-2;
   min-width: 0;
   font-family: $font-sans;
 }
@@ -75,6 +75,7 @@
   align-self: stretch;
   min-width: 0;
   width: 100%;
+  padding: 0;
   background: transparent;
   border: none;
   outline: none;
@@ -113,7 +114,7 @@
 
 .sm {
   height: 28px;
-  padding-inline: $space-2-5;
+  padding-inline: $space-3;
   font-size: $text-sm;
   border-radius: $radius-sm;
 }

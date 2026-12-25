@@ -3,7 +3,7 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: $space-1-5;
+  gap: $space-1;
   flex: none;
   font-family: $font-sans;
   font-weight: $weight-medium;
@@ -21,7 +21,7 @@
 
 .md {
   height: 24px;
-  padding-inline: $space-2-5;
+  padding-inline: $space-3;
   font-size: $text-sm;
 }
 

@@ -143,12 +143,18 @@
 
 // ------------------------------------------------------------------- densidades
 
+.sm,
+.md,
+.lg {
+  padding-block: 0;
+}
+
 .sm {
   height: 28px;
-  padding-inline: $space-2-5;
+  padding-inline: $space-3;
   font-size: $text-sm;
   border-radius: $radius-full;
-  gap: $space-1-5;
+  gap: $space-2;
 }
 
 .md {
