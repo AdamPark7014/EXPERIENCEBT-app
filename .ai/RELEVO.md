@@ -6,6 +6,10 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 25-12-2026 10:20–11:35 UTC (claude, nube): panel, taquilla y compra rehechos por rondas; sin desplegar, midiendo con el capataz
+
+- En main, **sin desplegar**; sube junto con los precios (API primero, con migración) cuando Adam diga «súbelo». Capataz corriendo en su PC. Detalle en la bitácora.
+
 ## 25-12-2026 10:26–11:10 UTC (claude, nube): precio único y precio en efectivo; sin desplegar
 
 - En main, **sin desplegar**. Lleva migración `20261225110000_offer_cash_price`; subir la API antes que panel, taquilla, tienda y apps. Detalle en la bitácora.

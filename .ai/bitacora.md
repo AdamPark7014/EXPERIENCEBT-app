@@ -10,6 +10,19 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 10:20–11:35 UTC (claude, nube): panel, taquilla y compra rehechos por rondas; sin desplegar, midiendo con el capataz
+
+- Adam: «Continúa mejorando todo el sistema hasta que llegue a diez ahorita está como en 4/10». Este hilo lleva panel, taquilla y recorrido de compra; páginas con IA, apps y precios van en sus hilos.
+- **Panel:** fechas, zonas y precios en un solo lugar del evento (`/hub`, tres pestañas); Configuración con un solo menú (Organización, Equipo, Marca, Cobros, Auditoría); `/staff` y `/audit` ya solo redirigen.
+  Auditoría en palabras claras por día, con avisos y descarga. Menús «Ventas» y «Mensajes»; en pantalla se dice «compras», no «órdenes». Logo en el teléfono.
+- **Panel, fallas corregidas:** la cuenta de administración no podía abrir eventos de otros clientes; un evento que ya vendía decía «Programado» (ahora `listEvents` manda `sale`); el inicio en teléfono escondía el nombre
+  de los eventos; las cajas salían como «POS-Mozilla» (`taquilla-pos/terminal-name.ts`); el cliente veía el total cobrado con nuestro cargo en Ventas.
+- **Taquilla:** se elige evento, luego zona o asientos y al final el cobro; corte por billete y moneda; inicio sin cifras repetidas. **Compra:** carrito, pago y orden terminada sin pasos ni textos repetidos.
+- Commits: 6f793d3, d44067b, f43e79d, 9aa36e9, c11171e, b4d6279, 8733d72, f95bd7b. Pruebas de la API 598 de 598 (2 omitidas), panel 4 de 4; pantallas vistas en local a 390 y 1440 px con cada tipo de cuenta.
+- **Adam eligió (11:30):** los precios suben junto con este rediseño, en una sola subida. ORDEN: API con `prisma migrate deploy`, luego panel, taquilla y tienda; al final las apps. Eso no aprueba todavía el rediseño: falta su «súbelo».
+- Pendiente: nota del capataz (pedida en su PC). Pendiente de decidir: logo y menú arriba en `/boletos`. Abierto: la API confía en el `cashierId` que manda la caja, y el porcentaje por canal no se aplica al vender.
+- Capturas de antes y después en archivos del proyecto `sistema-a-10/`. Referencias: panel y taquilla actuales. Apps: no aplica.
+
 ## 25-12-2026 10:26–11:10 UTC (claude, nube): el precio que se ve es el que se cobra, y precio en efectivo; sin desplegar
 
 - Adam: «asegúrate que cambias precios en el admin, se vean reflejados y que de verdad se cobre con el nuevo precio en todos lados… y que puedas tener precio dependiendo si es tarjeta o efectivo».
