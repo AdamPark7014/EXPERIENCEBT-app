@@ -10,6 +10,19 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 05:14–06:00 UTC (claude-code, nube): instaladores de Windows de Taquilla y Administración; sin publicar
+
+- **Adam:** quiere instaladores «como cuando son sistemas empresariales muy profesionales» para taquilla y admin. Tiendas de Mac y Microsoft, fuera por ahora.
+- **Qué hay:** `escritorio/` (Electron, un código y dos aplicaciones; detalles en su README). Abren producción en ventana propia. Traen adentro el
+  programa de impresión, aviso sin internet con regreso solo, arranque con Windows, pantalla completa y actualizaciones que esperan a la persona.
+- **`tools/print-bridge/server.mjs` 0.4.0:** `POST /print` ya imprime en térmicas instaladas en Windows (`raw-print.ps1`), acepta taquilla y panel (antes solo
+  panel. y demo.) y rechaza cualquier otra página. `agent.ps1`: misma lista de páginas; el agente ya instalado en una PC no cambia hasta reinstalarlo.
+- **Probado en Windows limpio de GitHub** (`escritorio.yml`): asistente completo, entrada de las dos, boleto que llega intacto a una impresora simulada, corte de
+  internet y desinstalación. **Sin probar:** impresora real, sesión iniciada, cámara y actualización de una versión a otra.
+- Capturas e instaladores: borrador de release «escritorio-borrador». Íconos: fondo negro y logo grande, con línea de color por aplicación.
+- **Pendiente de Adam:** publicar (enciende descarga y actualizaciones) y certificado de firma, para que Windows no avise al instalar.
+- Capataz: no aplica (las páginas son las mismas de producción). Web, API, Android e iOS: sin cambio.
+
 ## 25-12-2026 04:21–05:05 UTC (claude-code, PC de Adam): foto con su atracción, rueda sobre el recinto 3D y tarjetas parejas; sin desplegar
 
 - Encargo: tres notas del asistente del proyecto (no de Adam). Sin IA de páginas, sin token, sin editar fichas y sin desplegar. Código en `9c4579e6`.

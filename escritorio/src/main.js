@@ -393,7 +393,7 @@ function abrirVentanaAjustes() {
     width: 620,
     useContentSize: true,
     // En laptops de 768 de alto no debe salirse de la pantalla: lo que no quepa se recorre.
-    height: Math.min(producto.clave === 'administracion' ? 690 : 580, screen.getDisplayMatching(ventana.getBounds()).workArea.height - 60),
+    height: Math.min(producto.clave === 'administracion' ? 750 : 640, screen.getDisplayMatching(ventana.getBounds()).workArea.height - 60),
     resizable: false,
     minimizable: false,
     maximizable: false,

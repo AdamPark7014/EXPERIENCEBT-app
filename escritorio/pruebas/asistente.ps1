@@ -50,7 +50,7 @@ while ((Get-Date) -lt $limite) {
   $final = $boton -match 'Terminar|Finalizar|Finish'
   if ($final) {
     # Se cierra sin abrir la aplicacion: la abre la prueba que sigue.
-    $c = [Ven]::Dentro($w) | Where-Object { [Ven]::Clase($_) -eq 'Button' -and [Ven]::Texto($_) -match "Ejecutar|Run" } | Select-Object -First 1
+    $c = [Ven]::Dentro($w) | Where-Object { [Ven]::Clase($_) -eq 'Button' -and [Ven]::Texto($_) -match "^&?(Ejecutar|Abrir|Run)" } | Select-Object -First 1
     if ($c) { [void][Ven]::PostMessageW($c, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 300 }
   }
   [void][Ven]::PostMessageW($b, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
