@@ -284,8 +284,7 @@ struct EventZonesScreen: View {
 
         return EbtCard {
             EbtSectionHeader(
-                name.isEmpty ? "Zona sin nombre" : name,
-                subtitle: JsonMaps.optionalStr(zone, "slug")
+                name.isEmpty ? "Zona sin nombre" : name
             ) {
                 EbtChip(
                     capacity.map { "\(EbtFormat.int($0)) lugares" } ?? "Sin cupo fijo",
@@ -299,7 +298,8 @@ struct EventZonesScreen: View {
                 DataRow("Escaneos registrados", EbtFormat.int(scans))
             }
             if canManage {
-                EbtSecondaryButton("Editar capacidad", isEnabled: !state.working) {
+                EbtTextButton("Editar capacidad") {
+                    guard !state.working else { return }
                     editing = ZoneEditTarget(
                         id: JsonMaps.str(zone, "id"),
                         name: name,

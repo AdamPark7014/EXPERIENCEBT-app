@@ -275,7 +275,7 @@ struct TeamListView: View {
                 }
 
                 ForEach(state.grouped) { group in
-                    EbtEyebrow("\(group.label) · \(group.members.count)")
+                    EbtEyebrow(group.members.count == 1 ? group.label : "\(group.label) (\(group.members.count))")
                         .padding(.horizontal, EbtDimens.gutter)
                         .padding(.vertical, 8)
                     ForEach(group.members) { member in

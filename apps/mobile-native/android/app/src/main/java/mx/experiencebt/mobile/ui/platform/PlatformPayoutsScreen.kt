@@ -162,7 +162,7 @@ fun PlatformPayoutsScreen(onBack: () -> Unit) {
                     }
                     item(ancho = true) {
                         EbtEyebrow(
-                            "Liquidaciones (${data.payouts.size})",
+                            if (data.payouts.size == 1) "1 liquidación" else "${data.payouts.size} liquidaciones",
                             Modifier.padding(horizontal = EbtDimens.Gutter),
                         )
                     }

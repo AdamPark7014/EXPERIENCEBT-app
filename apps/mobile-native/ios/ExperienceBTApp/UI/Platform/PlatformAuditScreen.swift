@@ -73,11 +73,11 @@ struct PlatformAuditScreen: View {
     }
 
     private func row(_ entry: AuditEntry) -> some View {
-        let who: String? = entry.userId.map { "por \($0)" }
-        return EbtRow(
+        EbtRow(
             title: platformAuditActionLabel(entry.action),
-            subtitle: [EbtFormat.auditEntityLabel(entry.entityType), entry.entityId].joinedNonEmpty(),
-            meta: [EbtFormat.eventDate(entry.createdAt), who, entry.ipAddress].joinedNonEmpty()
+            subtitle: entry.userName,
+            meta: EbtFormat.eventDate(entry.createdAt),
+            icon: EbtFormat.auditIcon(entry.entityType)
         )
     }
 

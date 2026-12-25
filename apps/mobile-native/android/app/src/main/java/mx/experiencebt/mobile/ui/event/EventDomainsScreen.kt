@@ -1,26 +1,23 @@
 package mx.experiencebt.mobile.ui.event
 
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import mx.experiencebt.mobile.R
+import mx.experiencebt.mobile.ui.components.EbtRow
+import mx.experiencebt.mobile.ui.components.EbtDivider
 import android.widget.Toast
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import mx.experiencebt.mobile.core.model.EventCard
 import mx.experiencebt.mobile.ui.components.EbtCard
-import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
@@ -34,7 +31,7 @@ import mx.experiencebt.mobile.ui.components.EbtTablero
  * solo se consultan y se copian.
  */
 
-private data class HostRow(val label: String, val value: String, val hint: String)
+private data class HostRow(val label: String, val value: String, val hint: String, val art: Int)
 
 @Composable
 fun EventDomainsScreen(
@@ -47,12 +44,12 @@ fun EventDomainsScreen(
     val hosts = event.hosts
 
     val rows = listOf(
-        HostRow("Página pública del evento", hosts.publicUrl, "Lo que ve quien compra"),
-        HostRow("Tienda", hosts.storefront, "Catálogo y compra en línea"),
-        HostRow("Taquilla", hosts.boxoffice, "Punto de venta presencial"),
-        HostRow("Gestión", hosts.manager, "Consola del organizador"),
-        HostRow("Administración", hosts.admin, "Consola interna"),
-        HostRow("Control de acceso", hosts.access, "Escaneo en puerta"),
+        HostRow("Página pública del evento", hosts.publicUrl, "Lo que ve quien compra", R.drawable.mod_pagina),
+        HostRow("Tienda", hosts.storefront, "Catálogo y compra en línea", R.drawable.mod_comprar),
+        HostRow("Taquilla", hosts.boxoffice, "Punto de venta presencial", R.drawable.mod_taquilla),
+        HostRow("Gestión", hosts.manager, "Panel del organizador", R.drawable.mod_reportes),
+        HostRow("Administración", hosts.admin, "Panel de administración", R.drawable.mod_ajustes),
+        HostRow("Control de acceso", hosts.access, "Escaneo en puerta", R.drawable.mod_accesos),
     ).filter { it.value.isNotBlank() }
 
     fun copy(label: String, value: String) {
@@ -68,7 +65,7 @@ fun EventDomainsScreen(
         item(key = "header", ancho = true) {
             EbtSectionHeader(
                 "Dominios de ${event.organization.name}",
-                "Los hosts que ya resuelven para este cliente",
+                "Las direcciones web de este cliente",
                 Modifier.padding(horizontal = EbtDimens.Gutter),
             )
         }
@@ -76,46 +73,28 @@ fun EventDomainsScreen(
         if (rows.isEmpty()) {
             item(key = "vacio", ancho = true) {
                 ConsoleNote(
-                    "El perfil no trae hosts para esta organización. Vuelve a entrar para refrescarlo.",
+                    "Este cliente todavía no tiene direcciones web.",
                     Modifier.padding(horizontal = EbtDimens.Gutter),
                 )
             }
         }
 
-        rows.forEach { row ->
-            item(key = row.label) {
-                EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                    Column(Modifier.fillMaxWidth()) {
-                        Text(
-                            row.label,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = EbtColors.Paper,
-                        )
-                        Text(
-                            row.hint,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = EbtColors.Faint,
-                        )
-                        Spacer(Modifier.height(EbtDimens.GapSmall))
-                        Text(
-                            row.value,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = EbtColors.Silver,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(Modifier.height(EbtDimens.GapSmall))
-                        Row(horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-                            EbtSecondaryButton(
-                                "Copiar",
-                                { copy(row.label, row.value) },
-                                Modifier.weight(1f),
-                            )
-                            if (onOpenPublicPage != null && row.value == hosts.publicUrl) {
-                                EbtSecondaryButton("Ver página", onOpenPublicPage, Modifier.weight(1f))
+        item(key = "direcciones", ancho = true) {
+            EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter), padding = 0.dp) {
+                rows.forEachIndexed { i, row ->
+                    if (i > 0) EbtDivider(Modifier.padding(start = 72.dp))
+                    EbtRow(
+                        title = row.label,
+                        subtitle = row.value.removePrefix("https://"),
+                        meta = row.hint,
+                        art = row.art,
+                        trailing = {
+                            IconButton(onClick = { copy(row.label, row.value) }) {
+                                Icon(Icons.Outlined.ContentCopy, contentDescription = "Copiar ${row.label}", tint = EbtColors.Muted)
                             }
-                        }
-                    }
+                        },
+                        onClick = onOpenPublicPage?.takeIf { row.value == hosts.publicUrl },
+                    )
                 }
             }
         }

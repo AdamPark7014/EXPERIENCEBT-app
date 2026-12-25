@@ -137,7 +137,7 @@ const ROLES = [
 ];
 
 const AUDITORIA = [['order.refund', 'Order', 'or-5'], ['event.update', 'Event', 'ev-feria'], ['user.login', 'User', 'us-2'], ['event.publish', 'Event', 'ev-feria'], ['role.create', 'Role', 'ro-1'], ['event.update', 'Event', 'ev-noche']]
-  .map(([action, entityType, entityId], i) => ({ id: `au-${i}`, action, entityType, entityId, userId: EQUIPO[i % 3].id, ipAddress: `192.0.2.${10 + i}`, createdAt: hace(12 + i * 95), metadata: {} }));
+  .map(([action, entityType, entityId], i) => ({ id: `au-${i}`, action, entityType, entityId, userId: EQUIPO[i % 3].id, userName: `${EQUIPO[i % 3].firstName} ${EQUIPO[i % 3].lastName}`, ipAddress: `192.0.2.${10 + i}`, createdAt: hace(12 + i * 95), metadata: {} }));
 
 const turno = () => ({
   sessionId: 'tu-1', startTime: hace(190), totalTransactions: 38, totalRevenue: 18640, cashSales: 11240, cardSales: 7400, compCount: 2, openingCash: 2000, dropsTotal: 5000, expectedCash: 8240, byMethod: { CASH: 11240, CARD: 7400 },

@@ -259,7 +259,6 @@ struct EbtModuleIcon: View {
 
 /// Fila de lista con titulo, subtitulo, meta y galon. Toca toda la fila.
 struct EbtRow<Trailing: View>: View {
-    @Environment(\.ancho) private var ancho
     @Environment(\.enTarjeta) private var enTarjeta
 
     private let title: String
@@ -353,8 +352,8 @@ struct EbtRow<Trailing: View>: View {
     }
 
     var body: some View {
-        if ancho.grande && !enTarjeta {
-            // En iPad una fila suelta de orilla a orilla se pierde: cada una lleva su tarjeta.
+        if !enTarjeta {
+            // Una fila suelta sobre el fondo se pierde: fuera de una tarjeta, cada una lleva la suya.
             contenido
                 .superficie()
                 .padding(.horizontal, EbtDimens.gutter)
@@ -398,13 +397,12 @@ extension EbtRow where Trailing == EmptyView {
     }
 }
 
-/// Línea entre dos `EbtRow`. En iPad no hace falta: cada fila ya es una tarjeta.
+/// Línea entre dos `EbtRow` de la misma tarjeta. Sueltas no la llevan: cada una ya es una tarjeta.
 struct EbtRowDivider: View {
-    @Environment(\.ancho) private var ancho
     @Environment(\.enTarjeta) private var enTarjeta
 
     var body: some View {
-        if !ancho.grande || enTarjeta { EbtDivider() }
+        if enTarjeta { EbtDivider() }
     }
 }
 
@@ -811,18 +809,21 @@ struct EbtSyncBar: View {
         self.action = action
     }
 
+    /// Todo bien es lo normal: basta el punto verde. El color de fondo es para lo que hay que atender.
+    private var bien: Bool { tone == .success }
+
     private var bar: some View {
         HStack(spacing: EbtDimens.gapSmall) {
             EbtStatusDot(tone)
             Text(text)
                 .font(.caption.weight(.medium))
-                .foregroundStyle(tone.fg)
+                .foregroundStyle(bien ? EbtColors.muted : tone.fg)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, EbtDimens.gutter)
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity)
-        .background(tone.bg)
+        .background(bien ? Color.clear : tone.bg)
         .contentShape(Rectangle())
     }
 

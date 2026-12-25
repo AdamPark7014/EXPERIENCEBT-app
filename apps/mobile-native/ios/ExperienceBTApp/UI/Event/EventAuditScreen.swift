@@ -99,7 +99,7 @@ struct EventAuditScreen: View {
 
                 EbtSectionHeader(
                     onlyThisEvent ? "Acciones sobre este evento" : "Acciones de \(event.organization.name)",
-                    subtitle: "\(EbtFormat.int(visible.count)) de \(EbtFormat.int(state.rows.count)) cargadas"
+                    subtitle: visible.count == 1 ? "1 acción" : "\(EbtFormat.int(visible.count)) acciones"
                 )
                 .padding(.horizontal, EbtDimens.gutter)
                 .padding(.vertical, 8)
@@ -108,8 +108,8 @@ struct EventAuditScreen: View {
                     EbtEmpty(
                         onlyThisEvent ? "Sin acciones de este evento" : "Sin acciones registradas",
                         body: onlyThisEvent
-                            ? "En las \(EbtFormat.int(state.rows.count)) entradas cargadas no hay ninguna que apunte a este evento. Carga más páginas o quita el filtro."
-                            : "La auditoría de esta organización está vacía.",
+                            ? "En las \(EbtFormat.int(state.rows.count)) acciones más recientes no hay ninguna de este evento."
+                            : "Aquí verás quién hizo cada cambio y cuándo.",
                         actionLabel: state.endReached ? nil : "Cargar más",
                         onAction: state.endReached ? nil : {
                             Task { await viewModel.loadMore(organizationId: organizationId) }
@@ -119,8 +119,9 @@ struct EventAuditScreen: View {
                     ForEach(Array(visible.enumerated()), id: \.offset) { _, row in
                         EbtRow(
                             title: EbtFormat.auditActionLabel(JsonMaps.str(row, "action")),
-                            subtitle: entityLine(row),
-                            meta: metaLine(row)
+                            subtitle: JsonMaps.optionalStr(row, "userName"),
+                            meta: EbtFormat.eventDate(JsonMaps.optionalStr(row, "createdAt")),
+                            icon: EbtFormat.auditIcon(JsonMaps.optionalStr(row, "entityType"))
                         )
                         EbtRowDivider()
                     }
@@ -149,30 +150,13 @@ struct EventAuditScreen: View {
     private var filterBar: some View {
         HStack(spacing: EbtDimens.gapSmall) {
             if onlyThisEvent {
-                EbtSecondaryButton("Toda la organización") { onlyThisEvent = false }
+                EbtSecondaryButton("Todas") { onlyThisEvent = false }
                 EbtSelectedButton("Solo este evento") { onlyThisEvent = true }
             } else {
-                EbtSelectedButton("Toda la organización") { onlyThisEvent = false }
+                EbtSelectedButton("Todas") { onlyThisEvent = false }
                 EbtSecondaryButton("Solo este evento") { onlyThisEvent = true }
             }
         }
         .padding(EbtDimens.gutter)
-    }
-
-    private func entityLine(_ row: JsonObject) -> String {
-        let parts = [EbtFormat.auditEntityLabel(JsonMaps.optionalStr(row, "entityType")), JsonMaps.optionalStr(row, "entityId")]
-            .compactMap { $0 }
-        return parts.isEmpty ? "Sin entidad" : parts.joined(separator: " · ")
-    }
-
-    private func metaLine(_ row: JsonObject) -> String? {
-        let metadata = JsonMaps.object(row, "metadata")
-        let keys = metadata.keys.sorted().prefix(3).joined(separator: ", ")
-        return [
-            EbtFormat.eventDate(JsonMaps.optionalStr(row, "createdAt")),
-            JsonMaps.optionalStr(row, "userId").map { "Usuario \($0)" },
-            JsonMaps.optionalStr(row, "ipAddress"),
-            keys.isEmpty ? nil : keys
-        ].joinedNonEmpty()
     }
 }

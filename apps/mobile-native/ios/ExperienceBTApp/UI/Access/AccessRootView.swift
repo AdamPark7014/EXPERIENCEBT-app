@@ -65,7 +65,7 @@ struct AccessRootView: View {
 
     var body: some View {
         EbtModuleScaffold(
-            title: Surface.access.title,
+            title: Self.tabs.first { $0.route == route }?.label ?? Surface.access.title,
             context: event?.title ?? "Evento",
             onBack: {
                 // Atrás dentro del módulo devuelve a Escanear; solo desde ahí

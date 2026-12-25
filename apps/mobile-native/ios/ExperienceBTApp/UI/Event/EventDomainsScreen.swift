@@ -17,18 +17,19 @@ struct EventDomainsScreen: View {
         let label: String
         let value: String
         let hint: String
+        let icon: String
         var id: String { label }
     }
 
     private var rows: [HostRow] {
         let hosts = event.hosts
         return [
-            HostRow(label: "Página pública del evento", value: hosts.publicUrl, hint: "Lo que ve quien compra"),
-            HostRow(label: "Tienda", value: hosts.storefront, hint: "Catálogo y compra en línea"),
-            HostRow(label: "Taquilla", value: hosts.boxoffice, hint: "Punto de venta presencial"),
-            HostRow(label: "Gestión", value: hosts.manager, hint: "Consola del organizador"),
-            HostRow(label: "Administración", value: hosts.admin, hint: "Consola interna"),
-            HostRow(label: "Control de acceso", value: hosts.access, hint: "Escaneo en puerta")
+            HostRow(label: "Página pública del evento", value: hosts.publicUrl, hint: "Lo que ve quien compra", icon: "mod-pagina"),
+            HostRow(label: "Tienda", value: hosts.storefront, hint: "Catálogo y compra en línea", icon: "mod-comprar"),
+            HostRow(label: "Taquilla", value: hosts.boxoffice, hint: "Punto de venta presencial", icon: "mod-taquilla"),
+            HostRow(label: "Gestión", value: hosts.manager, hint: "Panel del organizador", icon: "mod-reportes"),
+            HostRow(label: "Administración", value: hosts.admin, hint: "Panel de administración", icon: "mod-ajustes"),
+            HostRow(label: "Control de acceso", value: hosts.access, hint: "Escaneo en puerta", icon: "mod-accesos")
         ].filter { !$0.value.isEmpty }
     }
 
@@ -37,17 +38,25 @@ struct EventDomainsScreen: View {
             EbtTablero(espacio: EbtDimens.gap) {
                 EbtSectionHeader(
                     "Dominios de \(event.organization.name)",
-                    subtitle: "Los hosts que ya resuelven para este cliente"
+                    subtitle: "Las direcciones web de este cliente"
                 )
                 .padding(.horizontal, EbtDimens.gutter)
 
                 if rows.isEmpty {
-                    ConsoleNote("El perfil no trae hosts para esta organización. Vuelve a entrar para refrescarlo.")
+                    ConsoleNote("Este cliente todavía no tiene direcciones web.")
                         .padding(.horizontal, EbtDimens.gutter)
                 }
 
-                ForEach(rows) { row in
-                    hostCard(row)
+                if !rows.isEmpty {
+                    EbtCard(padding: 0) {
+                        VStack(spacing: 0) {
+                            ForEach(rows) { row in
+                                if row.id != rows.first?.id { EbtDivider().padding(.leading, 72) }
+                                fila(row)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, EbtDimens.gutter)
                 }
 
                 ConsoleNote("Para conectar un dominio propio o cambiar estas direcciones, entra al panel web.")
@@ -57,31 +66,26 @@ struct EventDomainsScreen: View {
         }
     }
 
-    private func hostCard(_ row: HostRow) -> some View {
-        EbtCard {
-            Text(row.label)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(EbtColors.paper)
-            Text(row.hint)
-                .font(.caption)
-                .foregroundStyle(EbtColors.faint)
-            Text(row.value)
-                .font(.subheadline)
-                .foregroundStyle(EbtColors.silver)
-                .lineLimit(2)
-                .padding(.top, EbtDimens.gapSmall)
-            HStack(spacing: EbtDimens.gapSmall) {
-                EbtSecondaryButton(copied == row.label ? "Copiado" : "Copiar") {
-                    UIPasteboard.general.string = row.value
-                    copied = row.label
-                }
-                if let onOpenPublicPage, row.value == event.hosts.publicUrl {
-                    EbtSecondaryButton("Ver página", action: onOpenPublicPage)
-                }
+    private func fila(_ row: HostRow) -> some View {
+        let abrir = row.value == event.hosts.publicUrl ? onOpenPublicPage : nil
+        return EbtRow(
+            title: row.label,
+            subtitle: row.value.replacingOccurrences(of: "https://", with: ""),
+            meta: row.hint,
+            icon: row.icon,
+            action: abrir
+        ) {
+            Button {
+                UIPasteboard.general.string = row.value
+                copied = row.label
+            } label: {
+                Image(systemName: copied == row.label ? "checkmark" : "doc.on.doc")
+                    .foregroundStyle(copied == row.label ? EbtColors.success : EbtColors.muted)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
-            .padding(.top, EbtDimens.gapSmall)
+            .buttonStyle(.plain)
+            .accessibilityLabel(copied == row.label ? "\(row.label) copiado" : "Copiar \(row.label)")
         }
-        .padding(.horizontal, EbtDimens.gutter)
-        .celda()
     }
 }

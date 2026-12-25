@@ -1,5 +1,7 @@
 package mx.experiencebt.mobile.ui.access
 
+import mx.experiencebt.mobile.R
+import mx.experiencebt.mobile.ui.util.formatInt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -84,7 +86,8 @@ fun AccessSettingsScreen(vm: AccessViewModel, modifier: Modifier = Modifier) {
                 items(state.zones, key = { it.id }) { zone ->
                     EbtRow(
                         title = zone.name,
-                        subtitle = zone.capacity?.let { "Aforo $it" } ?: "Sin límite de aforo",
+                        art = R.drawable.mod_llegar,
+                        subtitle = zone.capacity?.let { "${formatInt(it)} lugares" } ?: "Sin límite de aforo",
                         onClick = { vm.setZone(zone.id) },
                         trailing = { if (zone.id == state.zoneId) EbtChip("Elegida", EbtTone.Success) },
                     )
@@ -136,20 +139,21 @@ fun AccessSettingsScreen(vm: AccessViewModel, modifier: Modifier = Modifier) {
 
             item { EbtEyebrow("Dispositivo", Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 8.dp)) }
             item {
-                ToggleRow(
-                    title = "Linterna",
-                    subtitle = "Para boletos impresos y pantallas apagadas",
-                    checked = state.torch,
-                    onCheckedChange = { vm.toggleTorch() },
-                )
-                EbtDivider()
-                ToggleRow(
-                    title = "Sonido",
-                    subtitle = "Un tono distinto para admitido, denegado y en cola",
-                    checked = state.sound,
-                    onCheckedChange = vm::setSound,
-                )
-                EbtDivider()
+                EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter), padding = 0.dp) {
+                    ToggleRow(
+                        title = "Linterna",
+                        subtitle = "Para boletos impresos y pantallas apagadas",
+                        checked = state.torch,
+                        onCheckedChange = { vm.toggleTorch() },
+                    )
+                    EbtDivider()
+                    ToggleRow(
+                        title = "Sonido",
+                        subtitle = "Un tono distinto para admitido, denegado y en cola",
+                        checked = state.sound,
+                        onCheckedChange = vm::setSound,
+                    )
+                }
             }
 
             item { EbtEyebrow("Sincronización", Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 8.dp)) }

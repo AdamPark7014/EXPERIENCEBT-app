@@ -73,7 +73,8 @@ struct AccessSettingsScreen: View {
             ForEach(state.zones) { zone in
                 EbtRow(
                     title: zone.name,
-                    subtitle: zone.capacity.map { "Aforo \(EbtFormat.int($0))" } ?? "Sin límite de aforo",
+                    subtitle: zone.capacity.map { "\(EbtFormat.int($0)) lugares" } ?? "Sin límite de aforo",
+                    icon: "mod-llegar",
                     action: { viewModel.setZone(zone.id) }
                 ) {
                     if zone.id == state.zoneId {
@@ -144,18 +145,22 @@ struct AccessSettingsScreen: View {
             .padding(.horizontal, EbtDimens.gutter)
             .padding(.vertical, 8)
 
-        toggleRow(
-            title: "Linterna",
-            subtitle: "Para boletos impresos y pantallas apagadas",
-            isOn: Binding(get: { viewModel.state.torch }, set: { _ in viewModel.toggleTorch() })
-        )
-        EbtDivider()
-        toggleRow(
-            title: "Sonido",
-            subtitle: "Un tono distinto para admitido, denegado y en cola",
-            isOn: Binding(get: { viewModel.state.sound }, set: { viewModel.setSound($0) })
-        )
-        EbtDivider()
+        VStack(spacing: 0) {
+            toggleRow(
+                title: "Linterna",
+                subtitle: "Para boletos impresos y pantallas apagadas",
+                isOn: Binding(get: { viewModel.state.torch }, set: { _ in viewModel.toggleTorch() })
+            )
+            EbtDivider()
+            toggleRow(
+                title: "Sonido",
+                subtitle: "Un tono distinto para admitido, denegado y en cola",
+                isOn: Binding(get: { viewModel.state.sound }, set: { viewModel.setSound($0) })
+            )
+        }
+        .superficie()
+        .padding(.horizontal, EbtDimens.gutter)
+        .padding(.bottom, EbtDimens.gap)
     }
 
     private func toggleRow(title: String, subtitle: String, isOn: Binding<Bool>) -> some View {

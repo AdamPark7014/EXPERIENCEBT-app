@@ -1,5 +1,9 @@
 package mx.experiencebt.mobile.ui.pos
 
+import mx.experiencebt.mobile.ui.util.formatInt
+import mx.experiencebt.mobile.ui.util.formatMoneyCorto
+import mx.experiencebt.mobile.ui.components.EbtTextButton
+import mx.experiencebt.mobile.ui.components.EbtCifraPrincipal
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -165,7 +169,7 @@ fun PosCashScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
                 "Turno en curso",
                 "Lo que debe haber en la caja ahora.",
                 trailing = {
-                    EbtSecondaryButton("Actualizar", onClick = { shift.refreshSummary() })
+                    EbtTextButton("Actualizar", { shift.refreshSummary() })
                 },
             )
 
@@ -194,26 +198,25 @@ fun PosCashScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
                     if (shiftState.summaryError != null) {
                         EbtChip(shiftState.summaryError!!, EbtTone.Warning)
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-                        EbtKpi("Ventas", summary.transactions.toString(), Modifier.weight(1f))
-                        EbtKpi("Total", formatMoney(summary.revenue), Modifier.weight(1f))
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-                        EbtKpi("Efectivo", formatMoney(summary.cashSales), Modifier.weight(1f))
-                        EbtKpi("Tarjeta", formatMoney(summary.cardSales), Modifier.weight(1f))
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-                        EbtKpi("Fondo de caja", formatMoney(summary.openingCash), Modifier.weight(1f))
-                        EbtKpi("Retiros", formatMoney(summary.dropsTotal), Modifier.weight(1f))
-                    }
-                    EbtKpi(
+                    EbtCifraPrincipal(
                         label = "Efectivo esperado en caja",
-                        value = formatMoney(summary.expectedCash),
-                        hint = "Fondo + efectivo cobrado − retiros",
-                        tone = EbtTone.Neutral,
+                        value = formatMoneyCorto(summary.expectedCash),
+                        datos = listOf(
+                            "Fondo" to formatMoneyCorto(summary.openingCash),
+                            "Cobrado" to formatMoneyCorto(summary.cashSales),
+                            "Retiros" to formatMoneyCorto(summary.dropsTotal),
+                        ),
                     )
-                    if (summary.compCount > 0) {
-                        EbtChip("${summary.compCount} cortesías en el turno", EbtTone.Info)
+                    EbtCard {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
+                            EbtKpi("Total vendido", formatMoneyCorto(summary.revenue), Modifier.weight(1f))
+                            EbtKpi("Con tarjeta", formatMoneyCorto(summary.cardSales), Modifier.weight(1f))
+                        }
+                        Spacer(Modifier.height(EbtDimens.GapSmall))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
+                            EbtKpi("Ventas", formatInt(summary.transactions), Modifier.weight(1f))
+                            EbtKpi("Cortesías", formatInt(summary.compCount), Modifier.weight(1f))
+                        }
                     }
                 }
             }

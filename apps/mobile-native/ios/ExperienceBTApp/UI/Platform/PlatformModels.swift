@@ -133,7 +133,7 @@ struct PlatformClient: Identifiable, Equatable, Sendable {
         if let storefront { rows.append(("Tienda", storefront)) }
         if let boxoffice { rows.append(("Taquilla", boxoffice)) }
         if let manager { rows.append(("Panel", manager)) }
-        if let admin { rows.append(("Admin", admin)) }
+        if let admin { rows.append(("Administración", admin)) }
         if let access { rows.append(("Acceso", access)) }
         return rows
     }
@@ -364,8 +364,7 @@ struct AuditEntry: Identifiable, Equatable, Sendable {
     let action: String
     let entityType: String?
     let entityId: String?
-    let userId: String?
-    let ipAddress: String?
+    let userName: String?
     let createdAt: String?
 
     init?(_ row: JsonObject) {
@@ -374,8 +373,7 @@ struct AuditEntry: Identifiable, Equatable, Sendable {
         action = JsonMaps.optionalStr(row, "action") ?? "—"
         entityType = JsonMaps.optionalStr(row, "entityType")
         entityId = JsonMaps.optionalStr(row, "entityId")
-        userId = JsonMaps.optionalStr(row, "userId")
-        ipAddress = JsonMaps.optionalStr(row, "ipAddress")
+        userName = JsonMaps.optionalStr(row, "userName")
         createdAt = JsonMaps.optionalStr(row, "createdAt")
     }
 }

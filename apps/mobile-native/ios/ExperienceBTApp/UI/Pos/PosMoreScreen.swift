@@ -127,7 +127,7 @@ struct PosMoreScreen: View {
                         .foregroundStyle(EbtColors.faint)
                 }
                 HStack(spacing: EbtDimens.gapSmall) {
-                    EbtPrimaryButton("Buscar impresoras", isLoading: state.searching) {
+                    EbtPrimaryButton("Buscar", isLoading: state.searching) {
                         Task { await viewModel.discover() }
                     }
                     EbtSecondaryButton("Imprimir prueba", isEnabled: !state.printing) {
@@ -190,13 +190,15 @@ struct PosMoreScreen: View {
             EbtEyebrow("Ancho del papel")
             HStack(spacing: EbtDimens.gapSmall) {
                 ForEach(PaperWidth.allCases) { paper in
-                    EbtSecondaryButton(shiftState.paper == paper ? "\(paper.label) ✓" : paper.label) {
-                        shift.setPaper(paper)
+                    if shiftState.paper == paper {
+                        EbtSelectedButton(paper.label) { shift.setPaper(paper) }
+                    } else {
+                        EbtSecondaryButton(paper.label) { shift.setPaper(paper) }
                     }
                 }
             }
             .padding(.top, EbtDimens.gapSmall)
-            Text("El recibo se compone a \(shiftState.paper.columns) columnas.")
+            Text("Elige el ancho del rollo que tiene puesto tu impresora.")
                 .font(.caption)
                 .foregroundStyle(EbtColors.faint)
                 .padding(.top, EbtDimens.gapSmall)

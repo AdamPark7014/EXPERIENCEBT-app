@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.platform
 
+import mx.experiencebt.mobile.ui.components.EbtCifraPrincipal
 import mx.experiencebt.mobile.ui.util.formatMoneyCorto
 import mx.experiencebt.mobile.ui.components.EbtBarra
 import android.app.Application
@@ -161,12 +162,26 @@ fun PlatformReportsScreen(onOpenEvent: (String) -> Unit, onBack: () -> Unit) {
                             }
                         }
                     }
+                    val ingresos = executive?.revenue
+                    if (executive != null && ingresos != null) item {
+                        EbtCifraPrincipal(
+                            label = "Ingresos",
+                            value = formatMoneyCorto(ingresos),
+                            modifier = Modifier.padding(horizontal = EbtDimens.Gutter),
+                            detalle = rangeLabel,
+                            datos = listOfNotNull(
+                                executive.ordersCount?.let { "Órdenes" to formatInt(it) },
+                                executive.ticketsSold?.let { "Boletos" to formatInt(it) },
+                                executive.occupancyRate?.let { "Ocupación" to formatPercent(it) },
+                            ),
+                        )
+                    }
                     item {
                         EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                            EbtSectionHeader("Resumen", rangeLabel)
+                            EbtSectionHeader(if (ingresos != null) "Detalle" else "Resumen", rangeLabel)
                             Spacer(Modifier.height(EbtDimens.Gap))
                             when {
-                                executive != null && executive.hasNumbers() -> KpiGrid(executiveKpis(executive))
+                                executive != null && executive.hasNumbers() -> KpiGrid(executiveKpis(executive).filter { ingresos == null || it.label !in EN_LA_CIFRA })
                                 executiveError != null -> {
                                     PlatformCardFailure(executiveError, "el resumen ejecutivo", { vm.refresh() })
                                     if (needsClient(executiveError)) {
@@ -214,6 +229,9 @@ fun PlatformReportsScreen(onOpenEvent: (String) -> Unit, onBack: () -> Unit) {
         }
     }
 }
+
+/** Ya van en la cifra principal: el detalle no los repite. */
+private val EN_LA_CIFRA = setOf("Ingresos", "Órdenes", "Boletos vendidos", "Ocupación")
 
 @Composable
 private fun PaceTotalsCard(pace: List<SalesPaceRow>) {

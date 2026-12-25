@@ -102,7 +102,7 @@ fun AccessNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
     val canReadReports = isPlatformOperator || event?.can("analytics:read") == true
 
     EbtModuleScaffold(
-        title = "Control de acceso",
+        title = tabs.firstOrNull { it.route == currentRoute }?.label ?: "Control de acceso",
         context = event?.title ?: "Evento",
         onBack = { if (currentRoute != AccessRoutes.Scan) goToTab(nav, AccessRoutes.Scan) else onExit() },
         actions = {

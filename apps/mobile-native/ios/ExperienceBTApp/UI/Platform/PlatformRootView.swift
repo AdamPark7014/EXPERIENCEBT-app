@@ -237,15 +237,23 @@ struct PlatformMoreScreen: View {
                     EbtEyebrow(group.label)
                         .padding(.horizontal, EbtDimens.gutter)
                         .padding(.vertical, EbtDimens.gapSmall)
-                    ForEach(group.modules) { module in
-                        EbtRow(
-                            title: module.label,
-                            subtitle: module.blurb,
-                            icon: module.icon,
-                            action: { onOpen(module.key) }
-                        )
-                        EbtDivider()
+                    EbtCard(padding: 0) {
+                        VStack(spacing: 0) {
+                            ForEach(group.modules) { module in
+                                if module.key != group.modules.first?.key {
+                                    EbtDivider().padding(.leading, 72)
+                                }
+                                EbtRow(
+                                    title: module.label,
+                                    subtitle: module.blurb,
+                                    icon: module.icon,
+                                    action: { onOpen(module.key) }
+                                )
+                            }
+                        }
                     }
+                    .padding(.horizontal, EbtDimens.gutter)
+                    .padding(.bottom, EbtDimens.gap)
                 }
                 session
                     .padding(EbtDimens.gutter)

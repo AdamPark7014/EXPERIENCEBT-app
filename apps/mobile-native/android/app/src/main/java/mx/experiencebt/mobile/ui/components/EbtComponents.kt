@@ -107,9 +107,9 @@ fun EbtScreen(
 /** Dentro de una tarjeta las filas van juntas, separadas por una linea. */
 private val LocalEnTarjeta = compositionLocalOf { false }
 
-/** En tableta una fila suelta de orilla a orilla se pierde: cada una lleva su propia tarjeta. */
+/** Una fila suelta sobre el fondo se pierde: fuera de una tarjeta, cada una lleva la suya. */
 private val filaSuelta: Boolean
-    @Composable get() = LocalAncho.current.grande && !LocalEnTarjeta.current
+    @Composable get() = !LocalEnTarjeta.current
 
 /** Tarjeta: sombra suave en claro, filo fino en oscuro. */
 fun Modifier.superficie(shape: Shape): Modifier = (
@@ -281,7 +281,7 @@ fun EbtRow(
     }
 }
 
-/** Linea entre dos `EbtRow`. En tableta no hace falta: cada fila ya es una tarjeta. */
+/** Linea entre dos `EbtRow` de la misma tarjeta. Sueltas no la llevan: cada una ya es una tarjeta. */
 @Composable
 fun EbtRowDivider() {
     if (!filaSuelta) EbtDivider()
@@ -477,13 +477,15 @@ fun EbtTextField(
 @Composable
 fun EbtSyncBar(text: String, tone: EbtTone, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val m = if (onClick != null) modifier.clickable(onClick = onClick) else modifier
+    // Todo bien es lo normal: basta el punto verde. El color de fondo es para lo que hay que atender.
+    val bien = tone == EbtTone.Success
     Row(
-        m.fillMaxWidth().background(tone.bg()).padding(horizontal = EbtDimens.Gutter, vertical = 6.dp),
+        m.fillMaxWidth().background(if (bien) EbtColors.Ink else tone.bg()).padding(horizontal = EbtDimens.Gutter, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         EbtStatusDot(tone)
-        Text(text, style = MaterialTheme.typography.labelMedium, color = tone.fg())
+        Text(text, style = MaterialTheme.typography.labelMedium, color = if (bien) EbtColors.Muted else tone.fg())
     }
 }
 

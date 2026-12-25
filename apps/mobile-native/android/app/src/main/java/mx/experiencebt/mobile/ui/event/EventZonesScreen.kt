@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.event
 
+import mx.experiencebt.mobile.ui.components.EbtTextButton
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -231,7 +232,6 @@ fun EventZonesScreen(event: EventCard, padding: PaddingValues) {
                         EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
                             EbtSectionHeader(
                                 JsonMaps.str(zone, "name").ifBlank { "Zona sin nombre" },
-                                JsonMaps.str(zone, "slug").ifBlank { null },
                                 trailing = {
                                     EbtChip(
                                         if (capacity != null) "${formatInt(capacity)} lugares" else "Sin cupo fijo",
@@ -242,13 +242,7 @@ fun EventZonesScreen(event: EventCard, padding: PaddingValues) {
                             if (gates.isNotEmpty()) DataRow("Puertas", gates.joinToString(", "))
                             if (scans != null) DataRow("Escaneos registrados", formatInt(scans))
                             if (canManage) {
-                                Spacer(Modifier.height(EbtDimens.GapSmall))
-                                EbtSecondaryButton(
-                                    "Editar capacidad",
-                                    { editing = zone },
-                                    Modifier.fillMaxWidth(),
-                                    enabled = !ui.working,
-                                )
+                                EbtTextButton("Editar capacidad", { if (!ui.working) editing = zone })
                             }
                         }
                     }

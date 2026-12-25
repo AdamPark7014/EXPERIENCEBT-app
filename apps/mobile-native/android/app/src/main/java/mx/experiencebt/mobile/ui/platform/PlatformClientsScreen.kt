@@ -1,5 +1,7 @@
 package mx.experiencebt.mobile.ui.platform
 
+import mx.experiencebt.mobile.ui.util.paisLabel
+import mx.experiencebt.mobile.R
 import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,7 +33,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import mx.experiencebt.mobile.ui.components.EbtRowDivider
 import mx.experiencebt.mobile.core.session.AuthRepository
 import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtChip
@@ -116,7 +117,7 @@ fun PlatformClientsScreen(
 
     EbtModuleScaffold(
         title = "Clientes",
-        context = if (state.clients.isEmpty()) null else "${state.clients.size} organizaciones",
+        context = if (state.clients.isEmpty()) null else "Quienes venden con ExperienceBT",
         showBack = true,
         onBack = onBack,
         bottomBar = bottomBar,
@@ -148,7 +149,7 @@ fun PlatformClientsScreen(
                     }
                     item {
                         EbtEyebrow(
-                            "Resultados · ${filtered.size}",
+                            if (filtered.size == 1) "1 cliente" else "${filtered.size} clientes",
                             Modifier.padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.GapSmall),
                         )
                     }
@@ -161,6 +162,7 @@ fun PlatformClientsScreen(
                                 title = client.name,
                                 subtitle = client.storefront ?: client.email,
                                 meta = if (count == 1) "1 evento" else "$count eventos",
+                                art = R.drawable.mod_clientes,
                                 trailing = if (client.verified == true) ({ EbtChip("Verificado", EbtTone.Success) }) else null,
                                 onClick = { onOpenClient(client.id) },
                             )
@@ -215,12 +217,11 @@ fun PlatformClientDetailScreen(
                         EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
                             EbtSectionHeader(
                                 client.name,
-                                client.slug.ifBlank { null },
                                 trailing = { if (client.verified == true) EbtChip("Verificado", EbtTone.Success) },
                             )
                             Spacer(Modifier.height(EbtDimens.Gap))
                             PlatformField("Correo", client.email)
-                            PlatformField("País", client.country)
+                            PlatformField("País", paisLabel(client.country))
                             PlatformField("Alta", formatDay(client.createdAt))
                             PlatformField("Eventos visibles", if (events.size == 1) "1 evento" else "${events.size} eventos")
                             Spacer(Modifier.height(EbtDimens.Gap))
@@ -256,7 +257,7 @@ fun PlatformClientDetailScreen(
                             } else {
                                 hosts.forEach { (label, host) ->
                                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                                        Text(label, style = MaterialTheme.typography.bodySmall, color = EbtColors.Faint, modifier = Modifier.width(88.dp))
+                                        Text(label, style = MaterialTheme.typography.bodySmall, color = EbtColors.Faint, modifier = Modifier.width(112.dp))
                                         Text(host, style = MaterialTheme.typography.bodyMedium, color = EbtColors.Paper, modifier = Modifier.weight(1f))
                                     }
                                 }
@@ -269,8 +270,6 @@ fun PlatformClientDetailScreen(
                             if (events.isEmpty()) "Sin eventos visibles" else "${events.size} en tu vista",
                             Modifier.padding(horizontal = EbtDimens.Gutter),
                         )
-                        Spacer(Modifier.height(EbtDimens.GapSmall))
-                        EbtRowDivider()
                     }
                     if (events.isEmpty()) {
                         item(ancho = true) { EbtEmpty("Sin eventos", "Este cliente todavía no tiene eventos.") }
@@ -278,6 +277,7 @@ fun PlatformClientDetailScreen(
                         items(events, key = { it.id }, ancho = true) { ev ->
                             EbtRow(
                                 title = ev.title,
+                                foto = ev.image.orEmpty(),
                                 subtitle = listOfNotNull(formatEventDate(ev.startsAt), ev.venue?.name).joinToString(" · "),
                                 trailing = { EbtChip(eventStatusLabel(ev.status), statusTone(ev.status)) },
                                 onClick = { onOpenEvent(ev.id) },

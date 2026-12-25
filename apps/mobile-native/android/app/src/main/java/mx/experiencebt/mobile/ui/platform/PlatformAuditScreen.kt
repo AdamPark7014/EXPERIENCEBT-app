@@ -1,5 +1,7 @@
 package mx.experiencebt.mobile.ui.platform
 
+import mx.experiencebt.mobile.R
+import mx.experiencebt.mobile.ui.util.auditArt
 import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,8 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Business
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -146,16 +146,16 @@ fun PlatformAuditScreen(onBack: () -> Unit) {
                         PlatformScopeBar(orgs, orgId, { PlatformScope.select(it) })
                         Spacer(Modifier.height(EbtDimens.GapSmall))
                         EbtEyebrow(
-                            "${state.entries.size} registros cargados",
+                            if (state.entries.size == 1) "1 acción" else "${state.entries.size} acciones",
                             Modifier.padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.GapSmall),
                         )
                     }
                     items(state.entries, key = { it.id }) { entry ->
                         EbtRow(
                             title = auditActionLabel(entry.action),
-                            subtitle = listOfNotNull(mx.experiencebt.mobile.ui.util.auditEntityLabel(entry.entityType), entry.entityId).joinToString(" · "),
-                            meta = listOfNotNull(formatEventDate(entry.createdAt), entry.userId?.let { "por $it" }, entry.ipAddress)
-                                .joinToString(" · "),
+                            subtitle = entry.userName,
+                            meta = formatEventDate(entry.createdAt),
+                            art = auditArt(entry.entityType),
                         )
                     }
                     val more = state.moreError
@@ -216,7 +216,7 @@ private fun ClientPicker(orgs: List<ScopeOrg>, modifier: Modifier = Modifier) {
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "El historial se guarda por organización, no hay una vista global.",
+                    "Cada cliente lleva su propio historial.",
                     style = MaterialTheme.typography.bodySmall,
                     color = EbtColors.Muted,
                 )
@@ -225,7 +225,7 @@ private fun ClientPicker(orgs: List<ScopeOrg>, modifier: Modifier = Modifier) {
         items(orgs, key = { it.id }) { org ->
             EbtRow(
                 title = org.name,
-                icon = Icons.Outlined.Business,
+                art = R.drawable.mod_clientes,
                 onClick = { PlatformScope.select(org.id) },
             )
         }

@@ -44,6 +44,7 @@ struct PlatformReportsScreen: View {
                     PlatformScopeBar(orgs: scope.orgs, selected: scope.selected) { scope.select($0) }
                 }
                 periodBar
+                heroe
                 executiveCard
                     .padding(.horizontal, EbtDimens.gutter)
                 EbtSectionHeader("Ritmo de venta por evento", subtitle: "Mes en curso")
@@ -68,10 +69,36 @@ struct PlatformReportsScreen: View {
         }
     }
 
+    @ViewBuilder
+    private var heroe: some View {
+        if let metrics = executive.value, let ingresos = metrics.revenue {
+            EbtCifraPrincipal(
+                label: "Ingresos",
+                value: EbtFormat.moneyCorto(ingresos),
+                detalle: Self.periods.first { $0.days == days }?.label,
+                datos: [
+                    metrics.ordersCount.map { EbtDato("Órdenes", EbtFormat.int($0)) },
+                    metrics.ticketsSold.map { EbtDato("Boletos", EbtFormat.int($0)) },
+                    metrics.occupancyRate.map { EbtDato("Ocupación", EbtFormat.percent($0)) }
+                ]
+            )
+            .padding(.horizontal, EbtDimens.gutter)
+            .celda()
+        }
+    }
+
+    /// Ya van en la cifra principal: el detalle no los repite.
+    private func detalle(_ metrics: ExecutiveMetrics) -> [Kpi] {
+        let todos = platformExecutiveKpis(metrics)
+        guard metrics.revenue != nil else { return todos }
+        let arriba: Set<String> = ["Ingresos", "Órdenes", "Boletos vendidos", "Ocupación"]
+        return todos.filter { !arriba.contains($0.label) }
+    }
+
     private var executiveCard: some View {
         let label = Self.periods.first { $0.days == days }?.label
         return EbtCard {
-            EbtSectionHeader("Resumen", subtitle: label)
+            EbtSectionHeader(executive.value?.revenue == nil ? "Resumen" : "Detalle", subtitle: label)
                 .padding(.bottom, EbtDimens.gapSmall)
             if let error = executive.error {
                 PlatformCardFailure(error: error, what: "el resumen ejecutivo", onRetry: { Task { await reload() } })
@@ -80,7 +107,7 @@ struct PlatformReportsScreen: View {
                 }
             } else if let metrics = executive.value {
                 if metrics.hasNumbers {
-                    KpiGrid(items: platformExecutiveKpis(metrics))
+                    KpiGrid(items: detalle(metrics))
                 } else {
                     PlatformCardEmpty("Sin cifras en este periodo.")
                 }

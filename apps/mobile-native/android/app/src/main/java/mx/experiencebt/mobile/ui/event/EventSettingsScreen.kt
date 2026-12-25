@@ -111,7 +111,7 @@ fun EventSettingsScreen(
                     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
                         EbtSectionHeader(
                             JsonMaps.str(e, "title").ifBlank { event.title },
-                            JsonMaps.str(e, "slug").ifBlank { event.slug },
+                            event.organization.name,
                             trailing = { EbtChip(eventStatusLabel(status), statusTone(status)) },
                         )
                         val description = JsonMaps.str(e, "description")
@@ -153,10 +153,9 @@ fun EventSettingsScreen(
                             formatInt(JsonMaps.int(e, "totalCapacity") ?: JsonMaps.int(inventory, "total")),
                         )
                         val holdable = JsonMaps.int(e, "holdableCapacity")
-                        if (holdable != null) DataRow("Capacidad apartable", formatInt(holdable))
+                        if (holdable != null) DataRow("Lugares que se pueden apartar", formatInt(holdable))
                         DataRow("Precio mínimo", formatMoney(JsonMaps.num(e, "minPrice"), currency))
                         DataRow("Precio máximo", formatMoney(JsonMaps.num(e, "maxPrice"), currency))
-                        DataRow("Moneda", currency)
                     }
                 }
 
@@ -185,7 +184,7 @@ fun EventSettingsScreen(
                             Modifier.padding(horizontal = EbtDimens.Gutter),
                             verticalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall),
                         ) {
-                            EbtSectionHeader("Lo que sí se puede cambiar desde la app")
+                            EbtSectionHeader("Se cambia desde la app")
                             links.forEach { (key, label) ->
                                 EbtSecondaryButton(label, { onOpenModule(key) }, Modifier.fillMaxWidth())
                             }

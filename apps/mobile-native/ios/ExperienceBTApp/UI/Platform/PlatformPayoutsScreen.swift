@@ -16,7 +16,7 @@ struct PlatformPayoutsScreen: View {
             ScrollView {
                 EbtTablero(espacio: EbtDimens.gap, separacion: EbtDimens.gap) {
                     channels(data.byChannel)
-                    EbtEyebrow("Liquidaciones · \(data.payouts.count)")
+                    EbtEyebrow(data.payouts.count == 1 ? "1 liquidación" : "\(data.payouts.count) liquidaciones")
                     if data.payouts.isEmpty {
                         EbtEmpty("Sin liquidaciones", body: "Este cliente no tiene liquidaciones registradas.")
                     }

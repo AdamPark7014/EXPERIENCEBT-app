@@ -189,8 +189,8 @@ if tocar('Ubicación', segundos=6):
         esperar('Caja', segundos=12)
 if any(n[0] == 'Caja' for n in pantalla()):
     tocar('Venta'); foto('taquilla-venta')
-    if TABLETA and tocar_que_empiece('Cobrar $'):
-        foto('taquilla-cobro')
+    if tocar_que_empiece('Cobrar $'):
+        foto('taquilla-cobro'); tocar('Cancelar y volver', bajar=1)
     for t, n in (('Boletos', 'boletos'), ('Caja', 'caja'), ('Más', 'mas')):
         tocar(t); foto(f'taquilla-{n}')
 else:

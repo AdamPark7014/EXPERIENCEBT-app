@@ -123,7 +123,7 @@ struct PlatformClientsScreen: View {
                     .padding(.bottom, EbtDimens.gapSmall)
                 }
 
-                EbtEyebrow("Resultados · \(filtered.count)")
+                EbtEyebrow(filtered.count == 1 ? "1 cliente" : "\(filtered.count) clientes")
                     .padding(.horizontal, EbtDimens.gutter)
                     .padding(.vertical, EbtDimens.gapSmall)
 
@@ -141,6 +141,7 @@ struct PlatformClientsScreen: View {
                             title: client.name,
                             subtitle: client.storefront ?? client.email,
                             meta: count == 1 ? "1 evento" : "\(count) eventos",
+                            icon: "mod-clientes",
                             action: { onOpenClient(client.id) },
                             showsChevron: true
                         ) {
@@ -207,14 +208,14 @@ struct PlatformClientDetailScreen: View {
         ScrollView {
             EbtTablero(espacio: EbtDimens.gap) {
                 EbtCard {
-                    EbtSectionHeader(client.name, subtitle: client.slug.isEmpty ? nil : client.slug) {
+                    EbtSectionHeader(client.name) {
                         if client.verified == true {
                             EbtChip("Verificado", tone: .success)
                         }
                     }
                     .padding(.bottom, EbtDimens.gap)
                     PlatformField("Correo", client.email)
-                    PlatformField("País", client.country)
+                    PlatformField("País", EbtFormat.pais(client.country))
                     PlatformField("Alta", EbtFormat.day(client.createdAt))
                     PlatformField("Eventos visibles", events.count == 1 ? "1 evento" : "\(events.count) eventos")
                     if scope.selected == client.id {
@@ -246,7 +247,7 @@ struct PlatformClientDetailScreen: View {
                                 Text(row.label)
                                     .font(.caption)
                                     .foregroundStyle(EbtColors.faint)
-                                    .frame(width: 88, alignment: .leading)
+                                    .frame(width: 112, alignment: .leading)
                                 Text(row.host)
                                     .font(.subheadline)
                                     .foregroundStyle(EbtColors.paper)
@@ -274,6 +275,7 @@ struct PlatformClientDetailScreen: View {
                             EbtRow(
                                 title: event.title,
                                 subtitle: [EbtFormat.eventDate(event.startsAt), event.venue?.name].joinedNonEmpty(),
+                                foto: event.image ?? "",
                                 action: { onOpenEvent(event.id) }
                             ) {
                                 EbtChip(EbtFormat.eventStatusLabel(event.status), tone: EbtFormat.statusTone(event.status))

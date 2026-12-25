@@ -289,7 +289,7 @@ export class OrganizationService {
     const organizationId = this.scope.resolve(requestedOrgId);
     const limit = Math.min(Math.max(query.limit ?? 50, 1), 200);
 
-    return this.prisma.auditEvent.findMany({
+    const rows = await this.prisma.auditEvent.findMany({
       where: {
         organizationId,
         ...(query.action ? { action: query.action } : {}),
@@ -299,6 +299,23 @@ export class OrganizationService {
       ...(query.cursor ? { skip: 1, cursor: { id: query.cursor } } : {}),
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
+
+    // Una auditoría sin «quién» no sirve: el id solo no le dice nada a nadie.
+    const ids = [...new Set(rows.flatMap((r) => (r.userId ? [r.userId] : [])))];
+    const users = ids.length
+      ? await this.prisma.user.findMany({
+          where: { id: { in: ids } },
+          select: { id: true, firstName: true, lastName: true },
+        })
+      : [];
+    const names = new Map(
+      users.map((u) => [u.id, `${u.firstName} ${u.lastName}`.trim()]),
+    );
+
+    return rows.map((r) => ({
+      ...r,
+      userName: (r.userId && names.get(r.userId)) || null,
+    }));
   }
 
   async getSaasCapabilities(requestedOrgId?: string) {

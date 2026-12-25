@@ -177,7 +177,7 @@ fun RolesScreen(onBack: () -> Unit, onEdit: (String?) -> Unit) {
                     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
                         item {
                             EbtEyebrow(
-                                "Roles · ${st.roles.size}",
+                                if (st.roles.size == 1) "1 rol" else "${st.roles.size} roles",
                                 Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 8.dp),
                             )
                         }

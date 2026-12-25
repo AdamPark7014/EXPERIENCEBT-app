@@ -105,13 +105,19 @@ struct PlatformField: View {
         self.value = value
     }
 
+    /// Un dato que no existe se omite: una lista de guiones no dice nada.
+    @ViewBuilder
     var body: some View {
+        if let value, !value.isEmpty, value != "—" { fila(value) }
+    }
+
+    private func fila(_ value: String) -> some View {
         HStack(alignment: .top, spacing: EbtDimens.gapSmall) {
             Text(label)
                 .font(.caption)
                 .foregroundStyle(EbtColors.faint)
                 .frame(width: 132, alignment: .leading)
-            Text(value?.isEmpty == false ? (value ?? "—") : "—")
+            Text(value)
                 .font(.subheadline)
                 .foregroundStyle(EbtColors.paper)
                 .frame(maxWidth: .infinity, alignment: .leading)

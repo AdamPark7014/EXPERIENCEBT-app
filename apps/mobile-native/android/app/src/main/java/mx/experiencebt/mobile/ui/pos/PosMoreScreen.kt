@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.pos
 
+import mx.experiencebt.mobile.ui.components.EbtSelectedButton
 import android.app.Application
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -199,7 +200,7 @@ fun PosMoreScreen(
             Spacer(Modifier.height(EbtDimens.Gap))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
                 EbtPrimaryButton(
-                    text = "Buscar impresoras",
+                    text = "Buscar",
                     onClick = {
                         val permissions = BluetoothPrinter.runtimePermissions()
                         if (permissions.isEmpty()) vm.discover() else permissionLauncher.launch(permissions)
@@ -263,16 +264,13 @@ fun PosMoreScreen(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
                 PaperWidth.entries.forEach { paper ->
                     val selected = shiftState.paper == paper
-                    EbtSecondaryButton(
-                        text = if (selected) "${paper.label} ✓" else paper.label,
-                        onClick = { shift.setPaper(paper) },
-                        modifier = Modifier.weight(1f),
-                    )
+                    if (selected) EbtSelectedButton(paper.label, { shift.setPaper(paper) }, Modifier.weight(1f))
+                    else EbtSecondaryButton(paper.label, { shift.setPaper(paper) }, Modifier.weight(1f))
                 }
             }
             Spacer(Modifier.height(EbtDimens.GapSmall))
             Text(
-                "El recibo se compone a ${shiftState.paper.columns} columnas.",
+                "Elige el ancho del rollo que tiene puesto tu impresora.",
                 style = MaterialTheme.typography.bodySmall,
                 color = EbtColors.Faint,
             )

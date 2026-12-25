@@ -74,7 +74,7 @@ data class PlatformClient(
             storefront?.let { "Tienda" to it },
             boxoffice?.let { "Taquilla" to it },
             manager?.let { "Panel" to it },
-            admin?.let { "Admin" to it },
+            admin?.let { "Administración" to it },
             access?.let { "Acceso" to it },
         )
 }
@@ -187,8 +187,7 @@ data class AuditEntry(
     val action: String,
     val entityType: String?,
     val entityId: String?,
-    val userId: String?,
-    val ipAddress: String?,
+    val userName: String?,
     val createdAt: String?,
 )
 
@@ -384,8 +383,7 @@ internal fun parseAudit(rows: List<Map<String, Any?>>): List<AuditEntry> =
             action = text(row, "action") ?: "—",
             entityType = text(row, "entityType"),
             entityId = text(row, "entityId"),
-            userId = text(row, "userId"),
-            ipAddress = text(row, "ipAddress"),
+            userName = text(row, "userName"),
             createdAt = text(row, "createdAt"),
         )
     }

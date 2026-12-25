@@ -234,6 +234,12 @@ enum EbtFormat {
         }
     }
 
+    /// «MX» → «México».
+    static func pais(_ codigo: String?) -> String? {
+        guard let codigo, codigo.count == 2 else { return codigo }
+        return Locale(identifier: "es_MX").localizedString(forRegionCode: codigo) ?? codigo
+    }
+
     static func timeZoneLabel(_ id: String?) -> String {
         guard let id, !id.isEmpty else { return "Sin definir" }
         switch id {
@@ -282,6 +288,24 @@ enum EbtFormat {
     static func auditEntityLabel(_ type: String?) -> String? {
         guard let type, !type.isEmpty else { return nil }
         return auditNouns[type.lowercased().replacingOccurrences(of: "_", with: "")] ?? type
+    }
+
+    /// Icono de la entidad auditada, el mismo de su módulo.
+    static func auditIcon(_ type: String?) -> String {
+        switch (type ?? "").lowercased().replacingOccurrences(of: "_", with: "") {
+        case "order", "payment", "refund": return "mod-ventas"
+        case "event", "offer": return "mod-eventos"
+        case "user": return "mod-equipo"
+        case "role": return "mod-escudo"
+        case "ticket", "hold", "inventory": return "mod-boletos"
+        case "payout", "gateway": return "mod-pago"
+        case "pos", "session", "possession", "terminal", "posterminal": return "mod-taquilla"
+        case "access": return "mod-accesos"
+        case "zone", "accesszone", "venue", "layout", "venuelayout", "eventlayout": return "mod-llegar"
+        case "client", "organization", "organizer", "platform": return "mod-clientes"
+        case "domain", "domains": return "mod-pagina"
+        default: return "mod-reloj"
+        }
     }
 
     private static func normalized(_ status: String?) -> String {

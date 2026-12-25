@@ -164,7 +164,7 @@ struct RolesView: View {
     private var list: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                EbtEyebrow("Roles · \(state.roles.count)")
+                EbtEyebrow(state.roles.count == 1 ? "1 rol" : "\(state.roles.count) roles")
                     .padding(.horizontal, EbtDimens.gutter)
                     .padding(.vertical, 8)
                 ForEach(state.roles) { role in

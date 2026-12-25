@@ -83,13 +83,12 @@ struct EventSettingsScreen: View {
 
     private var identityCard: some View {
         let title = JsonMaps.str(eventMap, "title")
-        let slug = JsonMaps.str(eventMap, "slug")
         let statusRaw = JsonMaps.str(eventMap, "status")
         let status = statusRaw.isEmpty ? event.status : statusRaw
         return EbtCard {
             EbtSectionHeader(
                 title.isEmpty ? event.title : title,
-                subtitle: slug.isEmpty ? event.slug : slug
+                subtitle: event.organization.name
             ) {
                 EbtChip(EbtFormat.eventStatusLabel(status), tone: EbtFormat.statusTone(status))
             }
@@ -134,11 +133,10 @@ struct EventSettingsScreen: View {
                 EbtFormat.int(JsonMaps.int(eventMap, "totalCapacity") ?? JsonMaps.int(inventory, "total"))
             )
             if let holdable = JsonMaps.int(eventMap, "holdableCapacity") {
-                DataRow("Capacidad apartable", EbtFormat.int(holdable))
+                DataRow("Lugares que se pueden apartar", EbtFormat.int(holdable))
             }
             DataRow("Precio mínimo", EbtFormat.money(JsonMaps.num(eventMap, "minPrice"), currency: currency))
             DataRow("Precio máximo", EbtFormat.money(JsonMaps.num(eventMap, "maxPrice"), currency: currency))
-            DataRow("Moneda", currency)
         }
         .padding(.horizontal, EbtDimens.gutter)
         .celda()
@@ -171,7 +169,7 @@ struct EventSettingsScreen: View {
 
         if !links.isEmpty {
             VStack(alignment: .leading, spacing: EbtDimens.gapSmall) {
-                EbtSectionHeader("Lo que sí se puede cambiar desde la app")
+                EbtSectionHeader("Se cambia desde la app")
                 ForEach(links, id: \.0) { key, label in
                     EbtSecondaryButton(label) { onOpenModule(key) }
                 }

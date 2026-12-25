@@ -1,12 +1,12 @@
 package mx.experiencebt.mobile.ui.platform
 
+import mx.experiencebt.mobile.ui.components.EbtDivider
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -78,20 +78,25 @@ fun PlatformMoreScreen(
                     item {
                         EbtEyebrow(group.label, Modifier.padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.GapSmall))
                     }
-                    items(modules, key = { it.key }) { module ->
-                        EbtRow(
-                            title = module.label,
-                            subtitle = module.blurb,
-                            art = module.icon,
-                            onClick = {
-                                when (module.key) {
-                                    "payouts" -> onOpenPayouts()
-                                    "reports" -> onOpenReports()
-                                    "audit" -> onOpenAudit()
-                                    "team" -> onOpenTeam()
-                                }
-                            },
-                        )
+                    item {
+                        EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter), padding = 0.dp) {
+                            modules.forEachIndexed { i, module ->
+                                if (i > 0) EbtDivider(Modifier.padding(start = 72.dp))
+                                EbtRow(
+                                    title = module.label,
+                                    subtitle = module.blurb,
+                                    art = module.icon,
+                                    onClick = {
+                                        when (module.key) {
+                                            "payouts" -> onOpenPayouts()
+                                            "reports" -> onOpenReports()
+                                            "audit" -> onOpenAudit()
+                                            "team" -> onOpenTeam()
+                                        }
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
                 item {

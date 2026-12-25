@@ -111,25 +111,24 @@ struct PosCashScreen: View {
             if let error = shiftState.summaryError {
                 EbtChip(error, tone: .warning)
             }
-            HStack(spacing: EbtDimens.gapSmall) {
-                EbtKpi(label: "Ventas", value: EbtFormat.int(summary.transactions))
-                EbtKpi(label: "Total", value: EbtFormat.money(summary.revenue))
-            }
-            HStack(spacing: EbtDimens.gapSmall) {
-                EbtKpi(label: "Efectivo", value: EbtFormat.money(summary.cashSales))
-                EbtKpi(label: "Tarjeta", value: EbtFormat.money(summary.cardSales))
-            }
-            HStack(spacing: EbtDimens.gapSmall) {
-                EbtKpi(label: "Fondo de caja", value: EbtFormat.money(summary.openingCash))
-                EbtKpi(label: "Retiros", value: EbtFormat.money(summary.dropsTotal))
-            }
-            EbtKpi(
+            EbtCifraPrincipal(
                 label: "Efectivo esperado en caja",
-                value: EbtFormat.money(summary.expectedCash),
-                hint: "Fondo + efectivo cobrado − retiros"
+                value: EbtFormat.moneyCorto(summary.expectedCash),
+                datos: [
+                    EbtDato("Fondo", EbtFormat.moneyCorto(summary.openingCash)),
+                    EbtDato("Cobrado", EbtFormat.moneyCorto(summary.cashSales)),
+                    EbtDato("Retiros", EbtFormat.moneyCorto(summary.dropsTotal))
+                ]
             )
-            if summary.compCount > 0 {
-                EbtChip("\(summary.compCount) cortesías en el turno", tone: .info)
+            EbtCard {
+                HStack(spacing: EbtDimens.gap) {
+                    EbtKpi(label: "Total vendido", value: EbtFormat.moneyCorto(summary.revenue))
+                    EbtKpi(label: "Con tarjeta", value: EbtFormat.moneyCorto(summary.cardSales))
+                }
+                HStack(spacing: EbtDimens.gap) {
+                    EbtKpi(label: "Ventas", value: EbtFormat.int(summary.transactions))
+                    EbtKpi(label: "Cortesías", value: EbtFormat.int(summary.compCount))
+                }
             }
         } else {
             EbtCard {

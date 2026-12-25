@@ -273,7 +273,7 @@ fun TeamScreen(
                             st.grouped.forEach { (roleLabel, list) ->
                                 item(key = "group-$roleLabel", ancho = true) {
                                     EbtEyebrow(
-                                        "$roleLabel · ${list.size}",
+                                        if (list.size == 1) roleLabel else "$roleLabel (${list.size})",
                                         Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 8.dp),
                                     )
                                 }

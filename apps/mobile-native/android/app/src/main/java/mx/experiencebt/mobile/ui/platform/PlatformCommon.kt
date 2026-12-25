@@ -136,11 +136,13 @@ private fun ScopeChip(text: String, selected: Boolean, onClick: () -> Unit) {
 /** Fila etiqueta / valor de las pantallas de detalle. */
 @Composable
 internal fun PlatformField(label: String, value: String?, modifier: Modifier = Modifier) {
+    // Un dato que no existe se omite: una lista de guiones no dice nada.
+    if (value.isNullOrBlank() || value == "—") return
     Row(modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.Top) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = EbtColors.Faint, modifier = Modifier.width(132.dp))
         Spacer(Modifier.width(EbtDimens.GapSmall))
         Text(
-            value?.takeIf { it.isNotBlank() } ?: "—",
+            value,
             style = MaterialTheme.typography.bodyMedium,
             color = EbtColors.Paper,
             modifier = Modifier.weight(1f),

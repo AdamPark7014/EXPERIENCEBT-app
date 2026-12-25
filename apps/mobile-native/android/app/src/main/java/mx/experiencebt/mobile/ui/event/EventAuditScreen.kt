@@ -29,7 +29,7 @@ import mx.experiencebt.mobile.core.model.EventCard
 import mx.experiencebt.mobile.core.net.JsonMaps
 import mx.experiencebt.mobile.core.net.toUserMessage
 import mx.experiencebt.mobile.ui.util.auditActionLabel
-import mx.experiencebt.mobile.ui.util.auditEntityLabel
+import mx.experiencebt.mobile.ui.util.auditArt
 import mx.experiencebt.mobile.ui.components.EbtEmpty
 import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtScreen
@@ -150,10 +150,10 @@ fun EventAuditScreen(event: EventCard, padding: PaddingValues) {
                         horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall),
                     ) {
                         if (onlyThisEvent) {
-                            EbtSecondaryButton("Toda la organización", { onlyThisEvent = false }, Modifier.weight(1f))
+                            EbtSecondaryButton("Todas", { onlyThisEvent = false }, Modifier.weight(1f))
                             EbtSelectedButton("Solo este evento", { onlyThisEvent = true }, Modifier.weight(1f))
                         } else {
-                            EbtSelectedButton("Toda la organización", { onlyThisEvent = false }, Modifier.weight(1f))
+                            EbtSelectedButton("Todas", { onlyThisEvent = false }, Modifier.weight(1f))
                             EbtSecondaryButton("Solo este evento", { onlyThisEvent = true }, Modifier.weight(1f))
                         }
                     }
@@ -162,7 +162,7 @@ fun EventAuditScreen(event: EventCard, padding: PaddingValues) {
                 item(key = "header") {
                     EbtSectionHeader(
                         if (onlyThisEvent) "Acciones sobre este evento" else "Acciones de ${event.organization.name}",
-                        "${formatInt(visible.size)} de ${formatInt(ui.rows.size)} cargadas",
+                        if (visible.size == 1) "1 acción" else "${formatInt(visible.size)} acciones",
                         Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 8.dp),
                     )
                 }
@@ -172,9 +172,9 @@ fun EventAuditScreen(event: EventCard, padding: PaddingValues) {
                         EbtEmpty(
                             if (onlyThisEvent) "Sin acciones de este evento" else "Sin acciones registradas",
                             if (onlyThisEvent) {
-                                "En las ${formatInt(ui.rows.size)} entradas cargadas no hay ninguna que apunte a este evento. Carga más páginas o quita el filtro."
+                                "En las ${formatInt(ui.rows.size)} acciones más recientes no hay ninguna de este evento."
                             } else {
-                                "La auditoría de esta organización está vacía."
+                                "Aquí verás quién hizo cada cambio y cuándo."
                             },
                             if (!ui.endReached) "Cargar más" else null,
                             onAction = if (!ui.endReached) ({ vm.loadMore(orgId) }) else null,
@@ -182,19 +182,11 @@ fun EventAuditScreen(event: EventCard, padding: PaddingValues) {
                     }
                 } else {
                     items(visible) { row ->
-                        val metadata = JsonMaps.map(row, "metadata")
                         EbtRow(
                             title = auditActionLabel(JsonMaps.str(row, "action")),
-                            subtitle = listOf(
-                                auditEntityLabel(JsonMaps.str(row, "entityType")).orEmpty(),
-                                JsonMaps.str(row, "entityId"),
-                            ).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Sin entidad" },
-                            meta = listOfNotNull(
-                                formatEventDate(JsonMaps.str(row, "createdAt")),
-                                JsonMaps.str(row, "userId").takeIf { it.isNotBlank() }?.let { "Usuario $it" },
-                                JsonMaps.str(row, "ipAddress").takeIf { it.isNotBlank() },
-                                metadata.keys.take(3).joinToString(", ").takeIf { it.isNotBlank() },
-                            ).joinToString(" · "),
+                            subtitle = JsonMaps.str(row, "userName"),
+                            meta = formatEventDate(JsonMaps.str(row, "createdAt")),
+                            art = auditArt(JsonMaps.str(row, "entityType")),
                         )
                     }
                 }
