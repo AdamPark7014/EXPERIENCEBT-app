@@ -109,6 +109,10 @@
   .selected::after {
     opacity: 1;
   }
+
+  .selected:hover:not(:disabled) {
+    background: $c-surface-hover;
+  }
 }
 
 // --------------------------------------------------------------------- pill

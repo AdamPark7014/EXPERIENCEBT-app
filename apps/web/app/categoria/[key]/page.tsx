@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
+import { resolveSiteNameForTenant } from '@/lib/tenant-page';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -7,7 +9,7 @@ import { EventCard } from '@/components/storefront/EventCard';
 import { JsonLd } from '@/components/storefront/JsonLd';
 import { apiCachedSafe, REVALIDATE } from '@/lib/api';
 import { CATEGORY_LABEL, categoryLabel, plural } from '@/lib/format';
-import { canonical, eventListJsonLd, SITE_NAME } from '@/lib/seo';
+import { canonical, eventListJsonLd } from '@/lib/seo';
 import type { DiscoveryFacets, EventListItem } from '@/lib/storefront-types';
 import styles from '../../hub.module.scss';
 
@@ -31,6 +33,7 @@ export async function generateMetadata({
   const label = categoryLabel(key);
   const title = `${label} — boletos oficiales`;
   const description = `Cartelera de ${label.toLowerCase()} en México. Compra boletos oficiales con inventario real y pago seguro en línea.`;
+  const siteName = await resolveSiteNameForTenant((await headers()).get('x-ebt-tenant'));
   const path = `/categoria/${key.toLowerCase()}`;
   const url = canonical(path);
 
@@ -43,7 +46,7 @@ export async function generateMetadata({
       url,
       type: 'website',
       locale: 'es_MX',
-      siteName: SITE_NAME,
+      siteName,
     },
     twitter: {
       card: 'summary_large_image',
@@ -62,6 +65,7 @@ export default async function CategoriaPage({
   const { key: raw } = await params;
   const key = normalizeKey(raw);
   if (!ALLOWED.has(key)) notFound();
+  const siteName = await resolveSiteNameForTenant((await headers()).get('x-ebt-tenant'));
 
   const label = categoryLabel(key);
 
@@ -94,7 +98,7 @@ export default async function CategoriaPage({
       <main className={styles.page}>
         <Breadcrumbs trail={trail} />
         {events.length > 0 && (
-          <JsonLd data={eventListJsonLd(events, `${label} en ${SITE_NAME}`)} />
+          <JsonLd data={eventListJsonLd(events, `${label} en ${siteName}`)} />
         )}
 
         <header className={styles.hero}>

@@ -34,6 +34,13 @@ type SaleWindowFields = {
   }[];
 };
 
+/** Zonas siempre de la más barata a la más cara: sin orden, Postgres las movía de lugar tras cada venta. */
+const OFFER_ORDER = [
+  { basePrice: 'asc' },
+  { name: 'asc' },
+  { id: 'asc' },
+] satisfies Prisma.OfferOrderByWithRelationInput[];
+
 /**
  * Lo que una fila pública de cartelera puede leer del evento. Lo comparten `/discovery/events` y las
  * rutas de `/search` (tendencias, recomendaciones): nunca el registro completo (ajustes del promotor, cupos internos).
@@ -64,6 +71,7 @@ export const PUBLIC_EVENT_SELECT = {
   organization: { select: { name: true, slug: true } },
   offers: {
     where: { isAvailable: true },
+    orderBy: OFFER_ORDER,
     select: {
       id: true,
       name: true,
@@ -375,7 +383,7 @@ export class DiscoveryService {
         organization: {
           select: { id: true, name: true, slug: true, logoUrl: true, bannerUrl: true, verified: true },
         },
-        offers: { where: { isAvailable: true } },
+        offers: { where: { isAvailable: true }, orderBy: OFFER_ORDER },
         seatMap: true,
         salePhases: PRICE_PHASE_SELECT,
         series: { select: { id: true, name: true, kind: true } },

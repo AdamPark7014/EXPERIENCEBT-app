@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import {
@@ -7,7 +8,7 @@ import {
   orderStatusLabel,
   paymentMethodLabel,
 } from '@/lib/format';
-import { SITE_NAME } from '@/lib/seo';
+import { resolveSiteNameForTenant } from '@/lib/tenant-page';
 import type { OrderDetail } from '@/lib/storefront-types';
 import { SiteHeader } from '@/components/SiteHeader';
 import { OrderQrCards } from '@/components/OrderQrCards';
@@ -27,7 +28,7 @@ import {
 } from '@/components/storefront/TrustRow';
 import styles from './order.module.scss';
 
-function googleCalendarUrl(order: OrderDetail): string | null {
+function googleCalendarUrl(order: OrderDetail, siteName: string): string | null {
   const ev = order.event;
   if (!ev?.startsAt) return null;
   const start = new Date(ev.startsAt);
@@ -41,7 +42,7 @@ function googleCalendarUrl(order: OrderDetail): string | null {
     action: 'TEMPLATE',
     text: ev.title,
     dates: `${fmt(start)}/${fmt(end)}`,
-    details: `Orden ${order.publicId} · Boletos ${SITE_NAME}`,
+    details: `Orden ${order.publicId} · Boletos ${siteName}`,
     location: [ev.venue?.name, ev.venue?.address, ev.venue?.city].filter(Boolean).join(', '),
   });
   return `https://calendar.google.com/calendar/render?${params}`;
@@ -88,9 +89,10 @@ export async function generateMetadata({
   params: Promise<{ publicId: string }>;
 }): Promise<Metadata> {
   const { publicId } = await params;
+  const siteName = await resolveSiteNameForTenant((await headers()).get('x-ebt-tenant'));
   return {
     title: `Orden ${publicId.slice(0, 8).toUpperCase()}`,
-    description: `Tu orden en ${SITE_NAME}.`,
+    description: `Tu orden en ${siteName}.`,
     robots: { index: false, follow: false },
   };
 }
@@ -145,7 +147,8 @@ export default async function OrderPage({
   }
 
   const tickets = order.items.flatMap((item) => item.tickets);
-  const cal = googleCalendarUrl(order);
+  // El nombre sale del cliente que vende, no del que se usó al compilar.
+  const cal = googleCalendarUrl(order, await resolveSiteNameForTenant((await headers()).get('x-ebt-tenant')));
   const pendingMeta = order.pendingPayment?.metadata;
   const completed = order.status === 'COMPLETED';
   const pending = order.status === 'PENDING';
@@ -432,7 +435,7 @@ export default async function OrderPage({
             <Link href="/cuenta" className={styles.ghost}>
               Ver todos mis boletos
             </Link>
-            <Link href="/boletos" className={styles.ghost}>
+            <Link href={recoverEventHref} className={styles.ghost}>
               Comprar más boletos
             </Link>
           </div>

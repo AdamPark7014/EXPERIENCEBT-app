@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
+import { resolveSiteNameForTenant } from '@/lib/tenant-page';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -12,7 +14,6 @@ import {
   canonical,
   eventListJsonLd,
   mapsUrl,
-  SITE_NAME,
   venueJsonLd,
 } from '@/lib/seo';
 import type { VenueDetail } from '@/lib/storefront-types';
@@ -36,9 +37,10 @@ export async function generateMetadata({
 
   const place = [venue.city, venue.state].filter(Boolean).join(', ');
   const title = `${venue.name} — boletos y eventos`;
+  const siteName = await resolveSiteNameForTenant((await headers()).get('x-ebt-tenant'));
   const description =
     venue.description?.slice(0, 155) ||
-    `Próximos eventos en ${venue.name}${place ? `, ${place}` : ''}. Compra boletos oficiales en ${SITE_NAME}.`;
+    `Próximos eventos en ${venue.name}${place ? `, ${place}` : ''}. Compra boletos oficiales en ${siteName}.`;
   const path = `/venues/${venue.slug}`;
   const url = canonical(path);
   const image = absoluteUrl(venue.image);
@@ -52,7 +54,7 @@ export async function generateMetadata({
       url,
       type: 'website',
       locale: 'es_MX',
-      siteName: SITE_NAME,
+      siteName,
       images: image ? [{ url: image }] : undefined,
     },
     twitter: {

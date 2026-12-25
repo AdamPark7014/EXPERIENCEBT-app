@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
+import { resolveSiteNameForTenant } from '@/lib/tenant-page';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/SiteHeader';
 import { Breadcrumbs } from '@/components/storefront/Breadcrumbs';
@@ -6,7 +8,7 @@ import { EventCard } from '@/components/storefront/EventCard';
 import { JsonLd } from '@/components/storefront/JsonLd';
 import { apiCachedSafe, REVALIDATE } from '@/lib/api';
 import { CATEGORY_LABEL, categoryLabel, plural } from '@/lib/format';
-import { canonical, eventListJsonLd, SITE_NAME } from '@/lib/seo';
+import { canonical, eventListJsonLd } from '@/lib/seo';
 import type { DiscoveryFacets, EventListItem } from '@/lib/storefront-types';
 import styles from '../../hub.module.scss';
 
@@ -19,6 +21,7 @@ export async function generateMetadata({
   const city = decodeURIComponent(raw);
   const title = `Eventos en ${city}`;
   const description = `Cartelera oficial en ${city}. Compra boletos con inventario real y pago seguro en línea.`;
+  const siteName = await resolveSiteNameForTenant((await headers()).get('x-ebt-tenant'));
   const path = `/ciudades/${encodeURIComponent(city)}`;
   const url = canonical(path);
 
@@ -31,7 +34,7 @@ export async function generateMetadata({
       url,
       type: 'website',
       locale: 'es_MX',
-      siteName: SITE_NAME,
+      siteName,
     },
     twitter: {
       card: 'summary_large_image',

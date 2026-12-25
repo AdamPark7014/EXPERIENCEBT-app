@@ -10,6 +10,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 15:55 UTC (claude-code, nube): detalles del repaso de compra; sin desplegar
+- Medición 390/1440 sobre 19452aa: compra de dos eventos del mismo cliente y de asientos numerados terminan bien.
+- Orden terminada: el calendario y los metadatos usan el nombre del cliente que vende (antes el de la compilación);
+  igual en categoría, ciudades y recintos. «Comprar más boletos» abre el evento de esa orden.
+- API discovery: zonas siempre de la más barata a la más cara (antes cambiaban de lugar tras cada venta).
+- Pase con QR en teléfono: 401 px con título de dos renglones y 421 con tres (QR de 200 px). Pestaña elegida responde al cursor.
+- Pendiente: la portada de un cliente con varios eventos solo presenta uno (components/auto, hilo de páginas de evento).
+
 ## 25-12-2026 13:10–15:31 UTC (claude-code, PC de Adam): páginas de evento, segunda vuelta; sin desplegar
 
 - **Encargo** (nota del hilo del proyecto, no aprobación de Adam): segunda vuelta de páginas, sin IA, sin token y sin publicar. Código en 19452aa2. La subida la lleva otro hilo, junto con precios.

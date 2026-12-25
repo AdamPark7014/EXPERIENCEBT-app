@@ -372,6 +372,14 @@
   color: var(--bl-accent-text);
 }
 
+// Lleva el nombre del evento, que puede ser largo: en mayúsculas espaciadas no se lee.
+:global(html[data-brand='auto']) .kicker {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 // Fecha elegida en eventos que no son de terror: una tira clara con la marca, sin sombra pesada ni mayúsculas.
 :global(html:not([data-brand='terror'])) .selectedSlot {
   display: flex;
