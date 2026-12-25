@@ -42,6 +42,11 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
       font-size: 20px;
     }
   }
+  @media #{$tel} {
+    p strong {
+      font-size: 18px;
+    }
+  }
 }
 
 [data-forma='cartel'] .cabeza {
@@ -187,6 +192,9 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
       padding-right: var(--m);
       p[data-entrada] {
         font-size: 20px;
+        @media #{$tel} {
+          font-size: 18px;
+        }
       }
     }
   }
@@ -420,6 +428,9 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     grid-template-columns: minmax(0, 1fr);
     li {
       font-size: 20px;
+      @media #{$tel} {
+        font-size: 18px;
+      }
     }
   }
 }
@@ -430,16 +441,38 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   color: #fff;
 }
 
-.ayuda {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 32px;
-  padding: 36px var(--m) !important;
-  font-size: 24px;
-  font-weight: 700;
+.rotulo {
+  display: grid;
+  align-content: start;
+  gap: 40px;
+  figure {
+    aspect-ratio: 4 / 3;
+    border-radius: var(--r);
+  }
   @media #{$chico} {
-    font-size: 20px;
+    gap: 24px;
+    figure {
+      aspect-ratio: 16 / 9;
+    }
+  }
+}
+
+.ayuda {
+  display: grid;
+  grid-template-columns: 1fr 1.45fr;
+  gap: 24px clamp(32px, 6 * var(--u), 110px);
+  align-items: center;
+  padding: var(--aire) var(--m);
+  li + li {
+    margin-top: 20px;
+  }
+  li a {
+    display: block;
+    width: fit-content;
+    font-size: 24px;
+  }
+  @media #{$chico} {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -470,6 +503,15 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
       text-decoration: underline;
       text-decoration-thickness: 4px;
       text-underline-offset: 10px;
+    }
+  }
+  // El segundo arranca a la mitad de la pantalla: no lleva el margen del borde.
+  @media (min-width: 2100px) {
+    li:nth-child(2) a {
+      padding-left: 88px;
+    }
+    li:nth-child(1) a {
+      padding-right: 40px;
     }
   }
   strong {

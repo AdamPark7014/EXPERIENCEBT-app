@@ -68,7 +68,7 @@ export function esCartel(url: string): boolean {
  */
 export const SIZES = {
   /** Foto a todo lo ancho de la columna. */
-  full: '(max-width: 759px) 200vw, 100vw',
+  full: '(max-width: 759px) 200vw, (max-width: 1599px) 130vw, 100vw',
   /** Foto recortada (object-fit: cover) en un hueco más alto que ella: pide la versión más grande. */
   cover: '(max-width: 759px) 300vw, (orientation: portrait) 230vw, 160vw',
   /** Foto junto a una lista: nunca pasa de 720 px. */

@@ -32,7 +32,9 @@
 
 .nombre {
   display: grid;
-  font-size: 18px;
+  // Tan grande como quepa junto al menú: `--n` letras del renglón más largo, `--em` lo que mide cada una.
+  --em: 0.6;
+  font-size: clamp(14px, (100vw - 176px) / (var(--n) * var(--em)), 20px);
   font-weight: 400;
   line-height: 1.15;
   white-space: nowrap;
@@ -43,7 +45,14 @@
     font-weight: 700;
   }
 
+  &[data-letra='festiva'] {
+    --em: 0.76;
+  }
+  &[data-letra='urbana'] {
+    --em: 0.46;
+  }
+
   @media (min-width: 1100px) {
-    font-size: 22px;
+    font-size: 24px;
   }
 }

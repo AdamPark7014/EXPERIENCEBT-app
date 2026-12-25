@@ -79,15 +79,29 @@ export function sinRelleno(texto: string): string {
     .join(' ');
 }
 
+/** «No es un evento infantil ni de feria»: lo que el evento no es suena a instrucción interna. Una restricción real (edad) se queda. */
+const LO_QUE_NO_ES = /^(?:[^\s.!?]+\s+){0,5}?no (?:es|son|se trata de) (?:una?|unos|unas)(?!\p{L})/iu;
+const RESTRICCION = /menor|mayor|edad|a[ñn]os|reembols|transferi|numerad|necesari|obligatori/iu;
+const COLA_NEGADA = /,?\s+(?:sin ser|y no|no) una? (?:evento|show|espect[áa]culo|concierto|fiesta|feria|obra)(?!\p{L})[^.!?;]*/iu;
+
+export function sinNegar(texto: string): string {
+  if (!/(?<!\p{L})(?:no|sin ser)(?!\p{L})/iu.test(texto)) return texto;
+  return texto
+    .split(/(?<=[.!?])\s+(?=[\p{Lu}¿¡\d])/u)
+    .filter((f) => !LO_QUE_NO_ES.test(f) || RESTRICCION.test(f))
+    .map((f) => (RESTRICCION.test(f) ? f : f.replace(COLA_NEGADA, '')))
+    .join(' ');
+}
+
 const ES_HORA = /\d{1,2}:\d{2}|\d\s?[ap]\.?\s?m/i;
 
 /** Rutas interiores: programa, preguntas, transporte, servicios y reglas sin relleno. */
 export function limpiarInfo(info: PageInfo): PageInfo {
   return {
     ...info,
-    ...(info.story ? { story: info.story.map(sinRelleno).filter(Boolean) } : {}),
-    about: info.about.map(sinRelleno).filter(Boolean),
-    audience: sinRelleno(info.audience),
+    ...(info.story ? { story: info.story.map((t) => sinNegar(sinRelleno(t))).filter(Boolean) } : {}),
+    about: info.about.map((t) => sinNegar(sinRelleno(t))).filter(Boolean),
+    audience: sinNegar(sinRelleno(info.audience)),
     program: info.program
       .map((p) => ({ paso: { ...p, time: momentoCorto(p.time), detail: sinRelleno(p.detail) }, tenia: Boolean(p.detail) }))
       // Un paso que solo traía relleno («Salida»: «Consulta antes de tu visita…») sale completo, salvo que diga la hora.
@@ -106,8 +120,9 @@ export function limpiarInfo(info: PageInfo): PageInfo {
 export function limpiarFicha(page: StorefrontPage): StorefrontPage {
   return {
     ...page,
+    hero: { ...page.hero, intro: sinNegar(page.hero.intro) || page.hero.intro },
     sections: page.sections.map((s) =>
-      s.type === 'arrive'
+      s.type === 'highlights' || s.type === 'band' ? { ...s, lead: sinNegar(s.lead) } : s.type === 'arrive'
         ? { ...s, hours: sinRelleno(s.hours), transport: sinRelleno(s.transport), faq: s.faq.filter((f) => !sinDato(f.a)) }
         : s,
     ),

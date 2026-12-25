@@ -71,3 +71,17 @@ describe('banco para completar la portada', () => {
     }
   });
 });
+
+describe('textos y color de la segunda vuelta (25-12-2026)', () => {
+  it('quita lo que el evento no es y conserva las restricciones reales', () => {
+    const { sinNegar } = require('../dist');
+    assert.equal(sinNegar('Para adultos jóvenes que buscan rock nocturno. No es un evento infantil ni de feria.'), 'Para adultos jóvenes que buscan rock nocturno.');
+    assert.equal(sinNegar('Rock en vivo, no un evento infantil.'), 'Rock en vivo.');
+    for (const t of ['No es un evento para menores de 18 años.', 'No se permite reingreso.', 'El asiento no es numerado.', 'No es necesario imprimir tu boleto.', 'Un show para quien no conoce el circo.']) assert.equal(sinNegar(t), t);
+  });
+
+  it('en un circo rojo y amarillo el segundo bloque no es azul de tinta', () => {
+    const [r, g, b] = canales(papelesDeColor({ primary: '#980106', secondary: '#064798', accent: '#b8c200' }, [['#bc202a', '#f0b515']], 'circo', 'claro').bloque);
+    assert.ok(g > 90 && b < 170 && r < 60, `${r} ${g} ${b}`);
+  });
+});

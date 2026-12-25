@@ -75,14 +75,14 @@ function Marco({ sf, page, salesOpen, preview, active, shot, titulo, dato, nota,
             <Ilustrativa shot={shot} />
           </figure>
           <div>
-            <h1 style={medida(titulo, par, forma === 'cartel' ? { ancho: 42, max: 8.4, alto: 22 } : { ancho: 35, max: 10.5, alto: 24 }, { ancho: 88, max: 18, alto: 54 })}>{titulo}</h1>
+            <h1 style={medida(titulo, par, forma === 'cartel' ? { ancho: 42, max: 7, alto: 22 } : { ancho: 35, max: 7.4, alto: 24 }, { ancho: 88, max: 14.4, alto: 54 })}>{titulo}</h1>
             <p>
               <strong>{dato}</strong> {nota ? <span>{nota}</span> : null}
             </p>
             <Link href="/boletos" className={p.boton} data-cta-cabecera="">{boton}</Link>
           </div>
         </section>
-        <main id="contenido">
+        <main>
           {children}
           <nav className={s.sigue} aria-label="Más del evento">
             <ul>
@@ -141,6 +141,8 @@ export function RutaEvento({ sf, page, salesOpen, preview = null }: Props) {
   const fechas = seccion(page, 'schedule');
   const elenco = seccion(page, 'lineup');
   const galeria = seccion(page, 'gallery');
+  const llegada = seccion(page, 'arrive');
+  const deDonde = fotos.otra();
   const collage = fotos.tres();
   return (
     <Marco sf={sf} page={page} salesOpen={salesOpen} preview={preview} active="evento" shot={fotos.cabeza} titulo={facts.eventName} dato={fechaLarga(facts)} nota={facts.venue ? [facts.venue.name, facts.venue.city].filter(Boolean).join(', ') : ''}>
@@ -166,10 +168,10 @@ export function RutaEvento({ sf, page, salesOpen, preview = null }: Props) {
       ) : null}
       {elenco ? <Elenco e={elenco} /> : null}
       {programa.length ? (
-        <section className={s.programa} data-foto={dePrograma ? '' : undefined} aria-labelledby="programa-h">
+        <section className={s.programa} data-foto={dePrograma ? '' : undefined} aria-labelledby="asi-va-h">
           {dePrograma ? <Foto shot={dePrograma} /> : null}
           <div>
-            <Titulo id="programa-h">{esDeNoche(facts) ? 'Así va la noche' : 'Así va el día'}</Titulo>
+            <Titulo id="asi-va-h">{esDeNoche(facts) ? 'Así va la noche' : 'Así va el día'}</Titulo>
             <ol>
               {programa.map((x) => (
                 <li key={`${x.time}-${x.title}`}>
@@ -198,6 +200,22 @@ export function RutaEvento({ sf, page, salesOpen, preview = null }: Props) {
       ) : null}
       <Boletos t={seccion(page, 'tickets')} sf={sf} salesOpen={salesOpen} forma={forma} />
       {collage.length ? <Collage title={galeria?.title ?? 'Así se vive'} lead={galeria?.lead ?? ''} fotos={collage} /> : null}
+      {facts.venue ? (
+        <Bloque
+          m={{
+            id: 'donde',
+            tipo: 'dato',
+            title: facts.venue.name,
+            lead: '',
+            items: [[facts.venue.address, facts.venue.city].filter(Boolean).join(', '), llegada && !soloRepiteHoras(llegada.hours, horas) ? llegada.hours : ''].filter(Boolean).map((text) => ({ name: '', text })),
+            foto: deDonde,
+            ancho: true,
+          }}
+          molde={deDonde ? 'banda' : 'renglones'}
+          lado={false}
+          collage={[]}
+        />
+      ) : null}
     </Marco>
   );
 }
@@ -223,11 +241,27 @@ export function RutaLlegar({ sf, page, salesOpen, preview = null }: Props) {
   if (suya) fotos.usar(suya.src);
   const deSede = suya ?? fotos.otra();
   const deCamino = fotos.otra();
+  const deHora = fotos.otra();
   const horas = facts.showtimes ?? [];
   const inicio = horaDeInicio(facts);
   // La frase del horario sale una vez: si aconseja cuándo llegar, en el paso 3; si solo repite las horas, no sale.
   const horario = a?.hours && !soloRepiteHoras(a.hours, horas) ? a.hours : '';
-  const consejo = /(?<!\p{L})(?:llega|llegar|antes)(?!\p{L})/iu.test(horario) ? horario : '';
+  // A qué hora estar ahí. La hora de llegada se calcula solo si el evento no dio su propio consejo.
+  const antes = (h: string) => {
+    const [hh, mm] = h.split(':').map(Number);
+    const t = (hh * 60 + mm + 1410) % 1440;
+    return aLas(showtimesLabel([`${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`]));
+  };
+  // «Llega con 30 minutos de margen» repite «Formas de llegar»: ahí sirve más la hora exacta de cada función.
+  const cuando = horario && !(horas.length && /(?<!\d)30 min/i.test(horario))
+    ? [{ name: '', text: horario }]
+    : horas.length > 1
+      ? horas.map((h) => ({ name: `Función de ${aLas(showtimesLabel([h])).replace(/^a /, '')}`, text: `Llega ${antes(h)} para entrar sin prisa.` }))
+      : inicio
+        ? diaLargo(facts)
+          ? [{ name: `Empieza ${aLas(inicio)}`, text: 'Llega 30 minutos antes para entrar sin prisa.' }]
+          : [{ name: 'Media hora antes', text: 'Revisa la hora del día que elegiste y llega 30 minutos antes para entrar sin prisa.' }]
+        : [];
   const formas = info.transport.length
     ? info.transport
     : [
@@ -240,7 +274,7 @@ export function RutaLlegar({ sf, page, salesOpen, preview = null }: Props) {
   const pasos = [
     { title: 'Compra en línea', detail: 'Elige tu boleto y paga en este sitio, el oficial del evento.' },
     { title: 'Recibe tu QR', detail: 'Llega a tu correo al confirmarse el pago y queda en tu cuenta.' },
-    { title: 'Llega con margen', detail: consejo || 'Calcula 30 minutos antes de la hora de inicio.' },
+    { title: 'Llega con margen', detail: cuando.length ? 'Así te estacionas, encuentras la entrada y alcanzas buen lugar.' : 'Calcula 30 minutos antes de la hora de inicio.' },
     { title: 'Muestra tu QR', detail: 'Desde el celular, con el brillo arriba. Cada código entra una vez.' },
   ];
   return (
@@ -252,7 +286,6 @@ export function RutaLlegar({ sf, page, salesOpen, preview = null }: Props) {
           <p>
             <strong>{scheduleLabel(facts.startsAt, facts.endsAt)}</strong> {horas.length > 1 ? `Funciones: ${showtimesLabel(horas)}` : inicio && diaLargo(facts) ? `Empieza ${aLas(inicio)}` : ''}
           </p>
-          {horario && !consejo ? <p>{horario}</p> : null}
           {mapa ? <a className={p.boton} data-mapa="" href={mapa} target="_blank" rel="noreferrer noopener">Abrir en el mapa</a> : null}
         </div>
         {deSede ? <Foto shot={deSede} /> : null}
@@ -270,6 +303,7 @@ export function RutaLlegar({ sf, page, salesOpen, preview = null }: Props) {
         </ol>
       </section>
       <Bloque m={{ id: 'formas', tipo: 'lista', title: 'Formas de llegar', lead: '', items: formas.map((t) => ({ name: t.title, text: t.detail })), foto: deCamino, ancho: false }} molde={deCamino ? 'bloque' : 'renglones'} lado collage={[]} />
+      {cuando.length ? <Bloque m={{ id: 'hora', tipo: 'lista', title: 'A qué hora llegar', lead: '', items: cuando, foto: deHora, ancho: true }} molde={deHora ? 'banda' : 'renglones'} lado={false} collage={[]} /> : null}
       {info.services.length ? (
         <section className={s.servicios} aria-labelledby="servicios-h">
           <Titulo id="servicios-h">En la sede</Titulo>
@@ -296,11 +330,13 @@ export function RutaLlegar({ sf, page, salesOpen, preview = null }: Props) {
 /** Preguntas de la compra: valen para cualquier evento de la boletera (no las escribe la IA). */
 const DE_COMPRA: { q: string; a: ReactNode }[] = [
   { q: '¿Cómo recibo mis boletos?', a: 'Llegan a tu correo en cuanto se confirma el pago, con un código QR por boleto. También los ves en tu cuenta.' },
-  { q: '¿Tengo que imprimirlos?', a: 'No. Muestra el código QR desde tu celular en la entrada; súbele el brillo a la pantalla.' },
-  { q: '¿Puedo usar el mismo QR dos veces?', a: 'No. Cada código QR entra una sola vez y cambia cada 15 segundos, así que una captura de pantalla no sirve.' },
+  { q: '¿Puedo comprar para varias personas a la vez?', a: 'Sí. Cada boleto trae su propio código QR: pueden entrar juntos con los tuyos o le pasas el suyo a cada quien.' },
   { q: '¿Puedo pasarle un boleto a otra persona?', a: <>Sí. Entra a <Link href="/cuenta">tu cuenta</Link>, abre la orden y transfiere el boleto a quien lo va a usar.</> },
   { q: '¿No me llegó el correo?', a: <>Revisa la carpeta de correo no deseado. Si no está, entra a <Link href="/cuenta">tu cuenta</Link> con el mismo correo de la compra: ahí están tus boletos.</> },
-  { q: '¿Puedo comprar para varias personas a la vez?', a: 'Sí. Cada boleto trae su propio código QR: pueden entrar juntos con los tuyos o le pasas el suyo a cada quien.' },
+];
+const DEL_DIA: { q: string; a: ReactNode }[] = [
+  { q: '¿Tengo que imprimir mis boletos?', a: 'No. Muestra el código QR desde tu celular en la entrada; súbele el brillo a la pantalla.' },
+  { q: '¿Puedo usar el mismo QR dos veces?', a: 'No. Cada código QR entra una sola vez y cambia cada 15 segundos, así que una captura de pantalla no sirve.' },
   { q: '¿Y si ese día no traigo mi celular?', a: 'Abre tu cuenta desde otro teléfono con el correo de la compra. Tus boletos siguen ahí, con su código QR.' },
 ];
 
@@ -312,11 +348,14 @@ export function RutaPreguntas({ sf, page, salesOpen, preview = null }: Props) {
   const deDatos = preguntasDeDatos(sf, [...reparto.portada, ...info.faq]).slice(Math.max(0, 6 - reparto.portada.length));
   const delEvento = [...reparto.ruta, ...deDatos];
   const fotos = fotosDeRuta(sf, page, 3);
-  const segura = fotos.otra();
-  const grupo = (id: string, titulo: string, items: { q: string; a: ReactNode }[], tono?: 'color') =>
+  const [segura, deEvento, deDia] = [fotos.otra(), fotos.otra(), fotos.otra()];
+  const grupo = (id: string, titulo: string, items: { q: string; a: ReactNode }[], shot: Shot | null, tono?: 'color') =>
     items.length ? (
-      <section className={p.dudas} data-tono={tono} aria-labelledby={`${id}-h`}>
-        <Titulo id={`${id}-h`}>{titulo}</Titulo>
+      <section className={p.dudas} data-tono={tono} data-foto={shot ? '' : undefined} aria-labelledby={`${id}-h`}>
+        <div className={s.rotulo}>
+          <Titulo id={`${id}-h`}>{titulo}</Titulo>
+          {shot ? <Foto shot={shot} /> : null}
+        </div>
         <div>
           {items.map((f, i) => (
             <details key={f.q} open={i === 0}>
@@ -329,8 +368,8 @@ export function RutaPreguntas({ sf, page, salesOpen, preview = null }: Props) {
     ) : null;
   return (
     <Marco sf={sf} page={page} salesOpen={salesOpen} preview={preview} active="preguntas" shot={fotos.cabeza} titulo="Preguntas frecuentes" dato={sf.facts.eventName} nota={fechaLarga(sf.facts)}>
-      {grupo('evento', 'Sobre el evento', delEvento)}
-      {grupo('compra', 'Sobre tu compra', DE_COMPRA, 'color')}
+      {grupo('evento', 'Sobre el evento', delEvento, deEvento)}
+      {grupo('compra', 'Sobre tu compra', DE_COMPRA, null, 'color')}
       <Bloque
         m={{
           id: 'segura',
@@ -339,18 +378,24 @@ export function RutaPreguntas({ sf, page, salesOpen, preview = null }: Props) {
           lead: '',
           items: [
             { name: '', text: a?.notice || 'Compra solo en este sitio o en taquillas autorizadas. Cada código QR entra una sola vez.' },
-            { name: '', text: 'Tu boleto llega a tu correo en cuanto se confirma el pago y queda guardado en tu cuenta.' },
+            { name: '', text: 'Tu boleto queda guardado en tu cuenta aunque borres el correo.' },
           ],
           foto: segura,
-          ancho: false,
+          ancho: true,
         }}
-        molde={segura ? 'bloque' : 'renglones'}
+        molde={segura ? 'banda' : 'renglones'}
         lado={false}
         collage={[]}
       />
-      <p className={s.ayuda}>
-        ¿Sigues con dudas? <Link href="/ayuda" className={p.liga}>Centro de ayuda</Link> <Link href="/recuperar" className={p.liga}>Recuperar mis boletos</Link>
-      </p>
+      {grupo('dia', 'El día del evento', DEL_DIA, deDia)}
+      <Boletos t={seccion(page, 'tickets')} sf={sf} salesOpen={salesOpen} forma={FORMA[autoScene(sf, page)]} />
+      <section className={s.ayuda} aria-labelledby="ayuda-h">
+        <Titulo id="ayuda-h">¿Sigues con dudas?</Titulo>
+        <ul>
+          <li><Link href="/ayuda" className={p.liga}>Centro de ayuda</Link> Cómo comprar, entrar al evento y pasarle un boleto a alguien más.</li>
+          <li><Link href="/recuperar" className={p.liga}>Recuperar mis boletos</Link> Escribe el correo de tu compra y te reenviamos el enlace.</li>
+        </ul>
+      </section>
     </Marco>
   );
 }

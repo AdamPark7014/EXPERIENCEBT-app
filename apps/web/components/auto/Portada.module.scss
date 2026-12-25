@@ -7,7 +7,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
 
 .portada {
   --u: min(1vw, 20px);
-  --m: max(clamp(20px, 5vw, 88px), (100% - 2000px) / 2);
+  --m: max(clamp(20px, 5vw, 88px), (100vw - 2000px) / 2);
   --aire: clamp(56px, 8 * var(--u), 136px);
   --r: 10px;
   --h2: 5.7;
@@ -1607,4 +1607,48 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
       transform: none;
     }
   }
+}
+
+// ---------------------------------------------------------------- monitores de más de 2100 px
+// Las fotos del cliente traen 1920 px: ahí ya no crecen, se quedan al centro sobre el color de su sección.
+@media (min-width: 2100px) {
+  .plena figure {
+    width: 2100px;
+    margin-inline: auto;
+  }
+  .escenario > img,
+  .banda figure,
+  [data-forma='escenario'] .llegar[data-foto] figure {
+    inset: 0 auto 0 50%;
+    width: 2100px;
+    translate: -50% 0;
+    mask: linear-gradient(90deg, #0000, #000 14%, #000 86%, #0000);
+  }
+  [data-forma='escenario'] .llegar[data-foto] {
+    background: var(--c-noche);
+  }
+}
+@media (min-width: 3000px) {
+  .cartel:has(> figure) > figure {
+    margin-left: var(--m);
+  }
+  .bloque,
+  .bloque[data-lado] {
+    grid-template-columns: 1fr 1fr;
+  }
+  .bloque > div {
+    padding-right: var(--m);
+  }
+  .bloque[data-lado] > div {
+    padding-right: 88px;
+    padding-left: var(--m);
+  }
+  .collage > div,
+  [data-forma='cartel'] .llegar[data-foto] > div {
+    padding-right: 40px;
+  }
+}
+
+.boletos > header p {
+  text-wrap: balance;
 }

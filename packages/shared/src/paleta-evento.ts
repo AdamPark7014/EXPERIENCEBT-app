@@ -98,7 +98,7 @@ const DE_ESCENA: Record<AutoScene, [luz: string, fuerte: string, bloque: string]
   fiesta: ['#ffd23f', '#f0308a', '#3b2fd6'],
   teatro: ['#f3c76a', '#b3172b', '#5a1430'],
   gala: ['#ecd3a0', '#a8324a', '#1f4a45'],
-  deporte: ['#c8f04b', '#0a5bd7', '#0b2a5c'],
+  deporte: ['#ffcf33', '#0a5bd7', '#0b2a5c'],
   sabor: ['#ffc65c', '#c7381d', '#2f6b3c'],
   charla: ['#b9e4ff', '#1d4ed8', '#4b2fb8'],
 };
@@ -140,7 +140,10 @@ export function papelesDeColor(
   // El segundo bloque: otro tono de su marca y, si no tiene, el de sus fotos que más se aparta de los otros dos.
   const otro = (lista: typeof todos) => lista.filter((t) => lejos(t.h, luzH) >= 40 && lejos(t.h, fuerteH) >= 40).sort((a, b) => b.peso * b.c - a.peso * a.c)[0];
   const otros = otro(suyos) ?? otro(deFotos);
-  const bloqueLch = otros ?? aLch(...rgbDe(dBloque)!);
+  const suyoDeEscena = aLch(...rgbDe(dBloque)!);
+  // Un azul de tinta pegado al rojo y al amarillo vibra: en carpas, puestos y cocina se va al azul verdoso o verde de su tipo de evento.
+  const vibra = Boolean(otros) && otros!.h > 235 && otros!.h < 290 && fuerteH < 45 && ['circo', 'feria', 'sabor'].includes(scene);
+  const bloqueLch = !otros || vibra ? suyoDeEscena : otros;
   const bloque = ensureContrast(pinta({ l: calido(bloqueLch.h) ? 0.46 : 0.5, c: Math.min(0.24, Math.max(bloqueLch.c * 1.35, 0.12)), h: bloqueLch.h }), '#ffffff', 4.6);
 
   const base = suyos[0] ?? (surface === 'oscuro' ? bloqueLch : aLch(...rgbDe(fuerte)!));

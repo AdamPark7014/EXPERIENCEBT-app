@@ -54,6 +54,8 @@ const DEPORTE_NEUTRO = [
 const SALA_AMPLIA = [f('escena-9', 'Público en silueta frente al telón'), f('escena-5', 'Butacas rojas vacías'), f('escena-4', 'Telón rojo iluminado'), f('escena-7', 'Reflectores de un escenario'), f('escena-3', 'Vestíbulo de un teatro antiguo')];
 const SALA = [f('teatro-1', 'Butacas y palcos de un teatro'), f('teatro-2', 'Escenario con telón rojo'), f('publico-4', 'Público a oscuras frente a un escenario', { ancho: 2560 })];
 
+const EN_LA_CALLE = palabra('atletismo|marat[oó]n|carrera|running|corredor|triatl[oó]n');
+
 /** Por escena y en orden: la 1, la 2 y la 4 abren las rutas interiores; la primera sirve de portada. */
 const BANCO: Record<AutoScene, FotoBanco[]> = {
   circo: [
@@ -128,7 +130,7 @@ const BANCO: Record<AutoScene, FotoBanco[]> = {
     f('neutro-3', 'Silbato sobre una mesa de madera', { solo: TECHADO, no: PLAYA }),
     f('neutro-2', 'Medallas con listón azul', { solo: TECHADO, no: PLAYA }),
     f('deporte-1', 'Estadio de futbol lleno', { solo: FUTBOL }),
-    f('deporte-2', 'Corredores en una pista', { solo: palabra('atletismo|marat[oó]n|carrera|running|corredor|triatl[oó]n') }),
+    f('deporte-2', 'Corredores en una pista', { solo: EN_LA_CALLE }),
     f('deporte-3', 'Balón de futbol en el pasto', { solo: FUTBOL }),
     f('deporte-4', 'Afición en un estadio de futbol', { solo: FUTBOL }),
   ],
@@ -176,7 +178,8 @@ export function bancoPara(scene: AutoScene, texto: string, minimo = 3): FotoBanc
   const suyas = (BANCO[scene] ?? []).filter(van);
   if (suyas.length >= minimo) return suyas;
   const ids = new Set(suyas.map((x) => x.id));
-  const todas = NEUTRAS[scene] ?? GENERALES;
+  // Una carrera es en la calle: nada de gradas, silbatos ni reflectores de recinto. Mejor una sección sin foto.
+  const todas = scene === 'deporte' && EN_LA_CALLE.test(texto) ? DEPORTE_NEUTRO.filter((x) => x.id === 'neutro-2') : (NEUTRAS[scene] ?? GENERALES);
   // Con fotos del cliente bastan las primeras; la lista completa es para la página que no tiene ninguna.
   const neutras = minimo > 3 ? todas : todas.slice(0, NEUTRAS[scene] ? 3 : 2);
   return [...suyas, ...neutras.filter((x) => !ids.has(x.id))];

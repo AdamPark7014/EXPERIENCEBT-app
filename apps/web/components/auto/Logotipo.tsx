@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { iconoSvg, type PapelesDeColor, type RecetaLogo } from '@boletera/shared';
 import { FONT_PAIR_VARS } from '@/lib/auto-brand-css';
 import styles from './Logotipo.module.scss';
@@ -13,7 +14,7 @@ export function Logotipo({ receta, papeles, nombre, solo = false }: { receta: Re
   return (
     <span className={styles.logotipo} role="img" aria-label={nombre}>
       {icono}
-      <span className={styles.nombre} data-letra={receta.letra} style={{ fontFamily: `var(${letra})` }} aria-hidden="true">
+      <span className={styles.nombre} data-letra={receta.letra} style={{ fontFamily: `var(${letra})`, '--n': Math.max(...receta.lineas.map((l) => l.length)) } as CSSProperties} aria-hidden="true">
         {receta.lineas.map((l) => (
           <span key={l}>{l}</span>
         ))}

@@ -222,7 +222,7 @@ export function Portada({
           <h2 id="final-h" style={medida(final?.title ?? facts.eventName, par, forma === 'cartel' ? { ancho: 52, max: 5.8, alto: 15 } : { ancho: 62, max: 11, alto: 26 }, { ancho: forma === 'cartel' ? 68 : 84, max: 15, alto: 62 })}>
             {final?.title ?? facts.eventName}
           </h2>
-          <p>{conPunto([dia || [diaCorto, anio].filter(Boolean).join(' de '), horas.length ? showtimesLabel(horas) : inicio].filter(Boolean).join(', '))} {place}</p>
+          <p>{conPunto([dia || [diaCorto, anio].filter(Boolean).join(' de '), horas.length ? showtimesLabel(horas) : dia ? inicio : ''].filter(Boolean).join(', '))} {place}</p>
         </div>
         <Link href="/boletos" className={s.boton}>{comprar}</Link>
       </div>
@@ -237,6 +237,7 @@ export function Portada({
       detalle={[anio, place].filter(Boolean).join(', ')}
       horas={horas}
       inicio={inicio}
+      variosDias={!diaLargo(facts)}
       desde={desde}
       varios={varios}
       comprar={comprar}
@@ -395,7 +396,7 @@ export function Titulo({ id, children }: { id: string; children: string }) {
   );
 }
 
-function Pase({ diaCorto, detalle, horas, inicio, desde, varios, comprar, conMapa }: { diaCorto: string; detalle: string; horas: string[]; inicio: string; desde: number | null; varios: boolean; comprar: string; conMapa: boolean }) {
+function Pase({ diaCorto, detalle, horas, inicio, variosDias, desde, varios, comprar, conMapa }: { diaCorto: string; detalle: string; horas: string[]; inicio: string; variosDias: boolean; desde: number | null; varios: boolean; comprar: string; conMapa: boolean }) {
   return (
     <div className={s.pase}>
       <p className={s.cuando}>
@@ -410,7 +411,7 @@ function Pase({ diaCorto, detalle, horas, inicio, desde, varios, comprar, conMap
           ))}
         </ul>
       ) : inicio ? (
-        <p className={s.hora}>Empieza {aLas(inicio)}</p>
+        <p className={s.hora}>{variosDias ? 'Primer día' : 'Empieza'} {aLas(inicio)}</p>
       ) : null}
       {desde != null ? (
         <p className={s.precio}>
@@ -572,7 +573,17 @@ export function Boletos({ t, sf, salesOpen, forma }: { t?: Extract<StorefrontPag
   const horas = sf.facts.showtimes ?? [];
   const id = t?.id ?? 'boletos';
   // Lo que traen todos los boletos se dice una vez arriba, no en cada uno.
-  const enComun = deTodos.filter((p) => horas.length < 2 || !/funci[oó]n/i.test(p)).map((p) => conPunto(mayus(p))).join(' ');
+  const lineasDe = (o: (typeof offers)[number], i: number, nota: string) => sinEco([nota, o.description ?? '', ...listas[i].filter((p) => !(o.description && yaDicho(p, [o.description])) && !deTodos.includes(p))].filter(Boolean));
+  const notaDe = (o: (typeof offers)[number]) => {
+    const m = o.name.match(/\(([^)]+)\)$/);
+    return m && /\d/.test(m[1]) ? mayus(m[1]) : '';
+  };
+  // Una tarjeta casi vacía no dice qué se compra: si alguna trae poco, lo que incluyen todas se escribe en cada una.
+  const enTarjeta = forma === 'cartel' && offers.some((o, i) => lineasDe(o, i, notaDe(o)).length < 2);
+  const incluye = enTarjeta
+    ? [horas.length > 1 ? 'Eliges la función al comprar' : '', ...deTodos.filter((p) => horas.length < 2 || !/funci[oó]n/i.test(p)).map(mayus), ...(deTodos.some((p) => /qr/i.test(p)) ? [] : ['Un código QR por persona'])].filter(Boolean)
+    : [];
+  const enComun = enTarjeta ? '' : deTodos.filter((p) => horas.length < 2 || !/funci[oó]n/i.test(p)).map((p) => conPunto(mayus(p))).join(' ');
   return (
     <section id={id} className={s.boletos} data-clase={forma === 'cartel' ? 'talon' : 'zona'} aria-labelledby={`${id}-h`}>
       <header>
@@ -587,8 +598,7 @@ export function Boletos({ t, sf, salesOpen, forma }: { t?: Extract<StorefrontPag
             const m = o.name.match(/^(.*?)\s*\(([^)]+)\)$/);
             // Lo que va entre paréntesis («2 a 12 años») es un dato del boleto, no parte de su nombre.
             const nombre = m ? m[1] : o.name;
-            const nota = m && /\d/.test(m[2]) ? mayus(m[2]) : '';
-            const suyos = listas[i].filter((p) => !(o.description && yaDicho(p, [o.description])) && !deTodos.includes(p));
+            const nota = notaDe(o);
             return (
               <li key={`${o.zone}-${o.name}`}>
                 <div>
@@ -596,7 +606,7 @@ export function Boletos({ t, sf, salesOpen, forma }: { t?: Extract<StorefrontPag
                     {nombre}
                     {m && !nota ? <small> ({m[2]})</small> : null}
                   </h3>
-                  {sinEco([nota, o.description ?? '', ...suyos].filter(Boolean)).map((p) => <p key={p}>{sinPunto(p)}</p>)}
+                  {sinEco([...lineasDe(o, i, nota), ...incluye]).map((p) => <p key={p}>{sinPunto(p)}</p>)}
                 </div>
                 <div className={s.tal}>
                   <strong style={{ '--n': formatPrice(o.price).length } as CSSProperties}>{formatPrice(o.price)}</strong>
