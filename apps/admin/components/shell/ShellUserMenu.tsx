@@ -7,6 +7,7 @@ import { Avatar, Popover } from '@boletera/ui';
 import { useSession } from '@/lib/use-session';
 import { ShellIcon } from './icons';
 import { redirectForRole } from '@/lib/access-ops';
+import { useAdminSurface } from '@/lib/admin-surface';
 import { accountRoleLabel } from '@boletera/shared';
 import { useTheme } from './use-theme';
 import styles from '@/app/(platform)/shell.module.scss';
@@ -25,6 +26,12 @@ type ShellUserMenuProps = {
 function ShellUserMenuComponent({ linkProps, onOpenShortcuts }: ShellUserMenuProps) {
   const router = useRouter();
   const { user, role, signOut, revokeAll } = useSession();
+  const { mode } = useAdminSurface();
+  // En la consola de ExperienceBT la configuración es de cada cliente; lo propio es el equipo.
+  const settings =
+    mode === 'platform'
+      ? { href: '/team', label: 'Equipo y auditoría' }
+      : { href: '/settings/organization', label: 'Configuración' };
   const { preference, setPreference } = useTheme();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<'out' | 'all' | null>(null);
@@ -92,16 +99,16 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts }: ShellUserMenuPro
         </div>
 
         <div className={styles.userMenuSection}>
-          {redirectForRole(role, '/settings/organization') ? null : (
+          {redirectForRole(role, settings.href) ? null : (
             <Link
-              href="/settings/organization"
+              href={settings.href}
               role="menuitem"
               className={styles.userMenuItem}
               onClick={() => setOpen(false)}
-              {...linkProps('/settings/organization')}
+              {...linkProps(settings.href)}
             >
               <ShellIcon name="user" size={16} />
-              Perfil y equipo
+              {settings.label}
             </Link>
           )}
           <button

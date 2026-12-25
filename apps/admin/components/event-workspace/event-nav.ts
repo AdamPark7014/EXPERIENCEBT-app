@@ -57,7 +57,7 @@ export const EVENT_WORKSPACE_NAV: readonly EventNavItem[] = [
   {
     id: 'sales',
     segment: 'sales',
-    label: 'Órdenes',
+    label: 'Ventas',
     icon: 'orders',
     blurb: 'Cada compra de este evento.',
     permission: 'order:read',

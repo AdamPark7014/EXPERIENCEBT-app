@@ -11,6 +11,7 @@ import { channelLabel, count, money, moneyShort } from '@/lib/event-art';
 import { usePlatformLedger } from '@/lib/queries/event-report';
 import { useSession } from '@/lib/use-session';
 import page from '@/components/gallery/page.module.scss';
+import { paymentLabel } from '@/lib/payment-labels';
 import styles from './accounting.module.scss';
 import { readableLabel } from '@/lib/readable-label';
 
@@ -19,16 +20,6 @@ const RANGES = [
   { days: 30, label: '30 días' },
   { days: 90, label: '90 días' },
 ] as const;
-
-const METHOD_LABEL: Record<string, string> = {
-  CARD: 'Tarjeta',
-  CASH: 'Efectivo',
-  BANK_TRANSFER: 'Transferencia',
-  SPEI: 'SPEI',
-  OXXO: 'OXXO',
-  PAYPAL: 'PayPal',
-  COMP: 'Cortesía',
-};
 
 function Logo({ src, name }: { src: string | null; name: string }) {
   return (
@@ -267,7 +258,7 @@ export default function AccountingPage() {
                       </span>
                       <span className={styles.moveTags}>
                         <span className={styles.tag}>{channelLabel(m.channel)}</span>
-                        <span className={styles.tag}>{METHOD_LABEL[m.paymentMethod] ?? m.paymentMethod}</span>
+                        <span className={styles.tag}>{paymentLabel(m.paymentMethod)}</span>
                       </span>
                       <span className={styles.moveMoney}>
                         <b className={m.status === 'REFUNDED' ? styles.refunded : undefined}>

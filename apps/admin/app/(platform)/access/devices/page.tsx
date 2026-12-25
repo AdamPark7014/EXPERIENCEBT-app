@@ -219,7 +219,7 @@ export default function AccessDevicesPage() {
                 </Link>
               }
               secondaryAction={
-                <Link href="/staff" className={styles.note}>
+                <Link href="/settings/team" className={styles.note}>
                   Invitar personal de acceso
                 </Link>
               }

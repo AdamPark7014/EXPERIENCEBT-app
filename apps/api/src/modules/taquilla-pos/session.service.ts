@@ -1,3 +1,4 @@
+import { terminalDisplayName } from './terminal-name';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Decimal } from '@prisma/client/runtime/library';
 import { PosSessionStatus, Prisma, RefundStatus, SalesChannel } from '@prisma/client';
@@ -415,12 +416,12 @@ export class SessionService {
 
     const terminals = await this.prisma.posTerminal.findMany({
       where: { organizationId: orgId },
-      select: { id: true, name: true },
+      select: { id: true, name: true, locationName: true },
     });
     const terminalIds = terminals.map((terminal) => terminal.id);
     if (!terminalIds.length) return [];
 
-    const nameById = new Map(terminals.map((terminal) => [terminal.id, terminal.name]));
+    const nameById = new Map(terminals.map((terminal) => [terminal.id, terminalDisplayName(terminal)]));
     const sessions = await this.prisma.posCashierSession.findMany({
       where: { terminalId: { in: terminalIds }, status: PosSessionStatus.CLOSED },
       orderBy: { endedAt: 'desc' },

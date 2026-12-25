@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { EventRow } from '@/lib/platform-api';
 import { initialsOf } from '@/lib/brand-color';
-import { eventArt, eventPhase, formatEventDate, statusLabel } from '@/lib/event-art';
+import { eventArt, eventPhase, eventStatusText, formatEventDate, isOnSale } from '@/lib/event-art';
 import styles from './gallery.module.scss';
 
 type Props = {
@@ -51,8 +51,8 @@ export function EventArtCard({ event, showClient = false, priority = false }: Pr
           </div>
         )}
         <span className={styles.shade} aria-hidden="true" />
-        <span className={styles.status} data-status={event.status.toUpperCase()}>
-          {statusLabel(event.status)}
+        <span className={styles.status} data-status={isOnSale(event) ? 'LIVE' : event.status.toUpperCase() === 'LIVE' ? 'SCHEDULED' : event.status.toUpperCase()}>
+          {eventStatusText(event)}
         </span>
       </div>
       <div className={styles.body}>

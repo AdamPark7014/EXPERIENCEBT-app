@@ -1,6 +1,14 @@
-import { redirect } from 'next/navigation';
+'use client';
 
-/** Sub-ruta dedicada de equipo → cockpit de organización en tab equipo. */
+import { PageHeader } from '@boletera/ui';
+import { TeamPanel } from '@/components/platform/TeamPanel';
+import styles from '../settings.module.scss';
+
 export default function SettingsTeamPage() {
-  redirect('/settings/organization?tab=team');
+  return (
+    <div className={styles.page}>
+      <PageHeader title="Equipo" description="Quién entra a tu panel y qué puede hacer cada persona." />
+      <TeamPanel />
+    </div>
+  );
 }

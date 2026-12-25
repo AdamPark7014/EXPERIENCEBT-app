@@ -7,7 +7,7 @@ import { QueryError, QueryLoading } from '@/components/QueryStates';
 import { usePlatformOverview } from '@/lib/queries/analytics';
 import { useEvents } from '@/lib/queries/events';
 import { EventArtCard } from '@/components/gallery/EventArtCard';
-import { eventArt, eventPhase } from '@/lib/event-art';
+import { eventArt, isOnSale } from '@/lib/event-art';
 import { EventHero } from '@/components/event-workspace/EventHero';
 import page from '@/components/gallery/page.module.scss';
 import { usePlatformClients, type PlatformClientRow } from '@/lib/queries/platform-clients';
@@ -49,7 +49,7 @@ export function PlatformHome() {
   const recent = (data?.recentOrders ?? []).slice(0, 6);
   const eventsQuery = useEvents();
   // Una sola definición de «a la venta» en toda la portada (la misma de la sección y de la pastilla del evento).
-  const onSaleAll = (eventsQuery.data ?? []).filter((e) => eventPhase(e) === 'current');
+  const onSaleAll = (eventsQuery.data ?? []).filter((e) => isOnSale(e));
   const onSaleCount = eventsQuery.data ? onSaleAll.length : data?.activeEvents;
   const onSale = onSaleAll
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
@@ -120,12 +120,19 @@ export function PlatformHome() {
             <span className={styles.statHint}>{heroStat.hint}</span>
             {!quietDay && channelTotal > 0 ? (
               <span className={styles.split} aria-label="Ventas de hoy por canal">
+                <span className={styles.splitBars} aria-hidden="true">
+                  {channels.map((c) => (
+                    <span
+                      key={c.channel}
+                      className={styles.splitBar}
+                      data-channel={c.channel}
+                      style={{ flexGrow: Math.max(c.revenue, 1) }}
+                    />
+                  ))}
+                </span>
                 {channels.map((c) => (
-                  <span key={c.channel} className={styles.splitItem} style={{ flexGrow: Math.max(c.revenue, 1) }}>
-                    <span className={styles.splitBar} data-channel={c.channel} />
-                    <span className={styles.splitText}>
-                      {channelLabel(c.channel)} · {formatMxn(c.revenue)}
-                    </span>
+                  <span key={c.channel} className={styles.splitText}>
+                    {channelLabel(c.channel)} · {formatMxn(c.revenue)}
                   </span>
                 ))}
               </span>

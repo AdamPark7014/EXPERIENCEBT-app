@@ -2,8 +2,6 @@
 
 import {
   DEFAULT_CLIENT_BRAND,
-  getEventTemplate,
-  type EventTemplateId,
   type HeroModeId,
 } from '@boletera/shared';
 import { Badge } from '@boletera/ui';
@@ -30,7 +28,6 @@ type BrandPreviewsProps = {
   boxofficeSubtitle: string;
   supportEmail: string;
   heroMode: HeroModeId;
-  eventTemplate: EventTemplateId;
 };
 
 function BrandMark({
@@ -92,13 +89,11 @@ export function BrandPreviews({
   boxofficeSubtitle,
   supportEmail,
   heroMode,
-  eventTemplate,
 }: BrandPreviewsProps) {
   const host =
     customDomain?.trim() || `${(subdomain || 'demo').toLowerCase()}.experiencebt.com.mx`;
   const brandName = displayName || wordmark || subdomain || 'tu-marca';
   const mark = wordmark || brandName.toUpperCase();
-  const pack = getEventTemplate(eventTemplate);
   const onDark = heroMode === 'light' ? palette.primary : '#f5f5f5';
 
   if (surface === 'manager') {
@@ -111,7 +106,7 @@ export function BrandPreviews({
           ['--chrome-fg' as string]: palette.onPrimary,
           ['--chrome-accent' as string]: palette.accent,
         }}
-        aria-label="Vista previa manager"
+        aria-label="Vista previa del panel"
       >
         <div className={styles.chromeSidebar}>
           <BrandMark
@@ -125,20 +120,20 @@ export function BrandPreviews({
           <p className={styles.chromeWordmark}>{mark}</p>
           <p className={styles.chromeSub}>{adminSubtitle}</p>
           <ul className={styles.chromeNav}>
-            <li className={styles.chromeNavActive}>Dashboard</li>
+            <li className={styles.chromeNavActive}>Resumen</li>
             <li>Eventos</li>
-            <li>Marca</li>
+            <li>Ventas</li>
           </ul>
         </div>
         <div className={styles.chromeMain}>
           <header className={styles.chromeTop}>
             <span>{brandName}</span>
             <Badge tone="neutral" variant="soft" size="sm">
-              manager
+              Panel
             </Badge>
           </header>
           <p className={styles.chromeBody}>
-            Chrome del panel · accent {palette.accent}. Soporte:{' '}
+            Dudas:{' '}
             {supportEmail || 'hola@experiencebt.com.mx'}
           </p>
         </div>
@@ -156,7 +151,7 @@ export function BrandPreviews({
           color: palette.onPrimary,
           borderColor: palette.accent,
         }}
-        aria-label="Vista previa taquilla"
+        aria-label="Vista previa de la taquilla"
       >
         <div className={styles.taquillaHead}>
           <BrandMark
@@ -179,7 +174,7 @@ export function BrandPreviews({
           >
             Nueva venta
           </span>
-          <span className={styles.taquillaMuted}>POS · {host}</span>
+          <span className={styles.taquillaMuted}>{host}</span>
         </div>
       </div>
     );
@@ -189,7 +184,7 @@ export function BrandPreviews({
     <div
       className={styles.previewShell}
       style={{ fontFamily: STOREFRONT_FONT }}
-      aria-label="Vista previa del storefront"
+      aria-label="Vista previa de la página de venta"
     >
       <div
         className={styles.heroPreview}
@@ -212,44 +207,44 @@ export function BrandPreviews({
             <p className={styles.previewHost}>{host}</p>
           </div>
         </div>
-        <p className={styles.heroTagline}>{pack.tagline}</p>
+        <p className={styles.heroTagline}>Compra tus boletos en línea</p>
         <span
           className={styles.previewCta}
           style={{ background: palette.accent, color: '#0a0a0a' }}
         >
-          {pack.storefrontHints.ctaLabel}
+          Comprar boletos
         </span>
       </div>
       <div className={styles.previewBody}>
         <div className={styles.previewCard}>
           <div className={styles.previewCardHead}>
-            <h3>{pack.eventTitle}</h3>
+            <h3>Nombre de tu evento</h3>
             <Badge tone="info" variant="soft" size="sm">
-              {pack.storefrontHints.scheduleLabel}
+              A la venta
             </Badge>
           </div>
-          <p>{pack.storefrontHints.accessNote}</p>
+          <p>Fecha, lugar y precio de cada zona.</p>
           <div className={styles.previewActions}>
             <span
               className={styles.previewPrimaryBtn}
               style={{ background: palette.primary, color: palette.onPrimary }}
             >
-              {pack.storefrontHints.ctaLabel}
+              Comprar boletos
             </span>
             <span
               className={styles.previewGhostBtn}
               style={{ color: palette.accent, borderColor: palette.accent }}
             >
-              {pack.storefrontHints.hoursLabel}
+              Ver detalles
             </span>
           </div>
         </div>
-        <div className={styles.tokenGrid} aria-label="Tokens aplicados">
+        <div className={styles.tokenGrid} aria-label="Colores">
           {(
             [
-              ['Primary', palette.primary],
+              ['Principal', palette.primary],
               ['Secundario', palette.secondary],
-              ['Accent', palette.accent || DEFAULT_CLIENT_BRAND.accentColor],
+              ['Acento', palette.accent || DEFAULT_CLIENT_BRAND.accentColor],
             ] as const
           ).map(([label, hex]) => (
             <div key={label} className={styles.token}>

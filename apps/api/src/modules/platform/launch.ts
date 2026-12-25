@@ -370,10 +370,10 @@ export function buildLaunchReport(facts: LaunchFacts): LaunchReport {
     headline = blockers.length === 1 ? 'Falta un paso para poder vender' : `Faltan ${blockers.length} pasos para poder vender`;
   } else if (autoActions.length) {
     state = 'ready';
-    headline = saleStep.state === 'done' ? 'En venta, con cambios por aplicar' : 'Listo para salir a la venta';
+    headline = saleStep.state === 'done' ? 'A la venta, con cambios por aplicar' : 'Listo para salir a la venta';
   } else {
     state = 'live';
-    headline = warnings.length ? 'En venta, con pendientes' : 'En venta, todo en orden';
+    headline = warnings.length ? 'A la venta, con pendientes' : 'A la venta, todo en orden';
   }
 
   return {

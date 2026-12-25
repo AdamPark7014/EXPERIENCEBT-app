@@ -13,6 +13,7 @@ import {
   type NewAccountResult,
 } from '@/lib/queries/platform-ops';
 import { useSession } from '@/lib/use-session';
+import { ConfirmActionModal } from '@/app/(platform)/orders/_lib/ConfirmActionModal';
 import styles from './platform.module.scss';
 
 /** Tipos de cuenta que el equipo de ExperienceBT da dentro de un cliente. */
@@ -25,9 +26,9 @@ const CLIENT_ROLES = (
   ] as const
 ).map((r) => ({ ...r, label: accountRoleLabel(r.value) }));
 
-const PANEL_ORIGIN = 'https://admin.experiencebt.com.mx';
+export const PANEL_ORIGIN = 'https://admin.experiencebt.com.mx';
 
-function lastSeen(iso: string | null): string {
+export function lastSeen(iso: string | null): string {
   if (!iso) return 'Aún no entra';
   return `Último acceso ${new Date(iso).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`;
 }
@@ -53,14 +54,13 @@ export function AccountsPanel({ orgId, clientName }: Props) {
     ? 'Quién administra la plataforma completa desde este panel.'
     : `Las cuentas de ${clientName ?? 'este cliente'}. Entran a ${PANEL_ORIGIN.replace('https://', '')} y ven solo lo suyo.`;
 
-  async function toggle(userId: string, active: boolean, email: string) {
-    const question = active
-      ? `¿Reactivar a ${email}?`
-      : `¿Desactivar a ${email}? Sale de inmediato y ya no puede entrar.`;
-    if (!window.confirm(question)) return;
+  const [leaving, setLeaving] = useState<{ id: string; name: string } | null>(null);
+
+  async function toggle(userId: string, active: boolean) {
     try {
       await setActive.mutateAsync({ userId, active });
-      toast.success(active ? 'Cuenta reactivada.' : 'Cuenta desactivada.');
+      setLeaving(null);
+      toast.success(active ? 'Cuenta reactivada.' : 'Cuenta desactivada. Puedes reactivarla cuando quieras.');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudo cambiar la cuenta.');
     }
@@ -108,7 +108,11 @@ export function AccountsPanel({ orgId, clientName }: Props) {
                     type="button"
                     variant="ghost"
                     disabled={setActive.isPending}
-                    onClick={() => void toggle(account.id, !account.active, account.email)}
+                    onClick={() =>
+                      account.active
+                        ? setLeaving({ id: account.id, name: `${account.firstName} ${account.lastName}`.trim() })
+                        : void toggle(account.id, true)
+                    }
                   >
                     {account.active ? 'Desactivar' : 'Reactivar'}
                   </Button>
@@ -129,6 +133,16 @@ export function AccountsPanel({ orgId, clientName }: Props) {
           setOpen(false);
           setCreated(result);
         }}
+      />
+      <ConfirmActionModal
+        open={leaving !== null}
+        title={`¿Desactivar a ${leaving?.name ?? ''}?`}
+        description="Sale de inmediato y ya no puede entrar. Lo que hizo se conserva y puedes reactivar la cuenta."
+        confirmLabel="Desactivar"
+        tone="danger"
+        busy={setActive.isPending}
+        onClose={() => setLeaving(null)}
+        onConfirm={() => leaving && void toggle(leaving.id, false)}
       />
       <CredentialsModal result={created} clientName={clientName} onClose={() => setCreated(null)} />
     </Section>

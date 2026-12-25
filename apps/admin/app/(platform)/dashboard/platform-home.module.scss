@@ -403,18 +403,19 @@
 /* Reparto del día por canal: una barra de plata por canal, ancho según lo vendido. */
 .split {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 0.375rem 0.875rem;
   margin-top: 0.75rem;
 }
 
-.splitItem {
+.splitBars {
   display: flex;
-  flex-direction: column;
+  flex: 1 0 100%;
   gap: 6px;
-  min-width: 0;
 }
 
 .splitBar {
+  min-width: 4px;
   height: 4px;
   border-radius: 4px;
   background: linear-gradient(90deg, #8f97a2, #f4f6f8);
@@ -511,6 +512,13 @@
 
 .stage .posters {
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+/* Cuatro carteles en tres columnas dejaban uno solo en su renglón: van de dos en dos. */
+@media (min-width: 900px) {
+  .stage .posters:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .columns {

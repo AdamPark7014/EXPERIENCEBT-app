@@ -28,7 +28,7 @@ function brandTint(row: PlatformClientRow): CSSProperties | undefined {
   };
 }
 
-const LAUNCH_LABEL: Record<LaunchRow['state'], string> = { live: 'En venta', ready: 'Listo para vender', blocked: 'Falta' };
+const LAUNCH_LABEL: Record<LaunchRow['state'], string> = { live: 'A la venta', ready: 'Listo para vender', blocked: 'Falta' };
 
 function ClientCard({
   row,

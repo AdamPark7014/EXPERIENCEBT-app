@@ -44,6 +44,27 @@ export function statusLabel(status: string): string {
   return STATUS_LABEL[status.toUpperCase()] ?? status;
 }
 
+/** ¿El público puede comprarlo ahora? Sin el dato (listas de puerta) vale la fase del evento. */
+export function isOnSale(event: EventRow, now = Date.now()): boolean {
+  return eventPhase(event, now) === 'current' && (event.sale?.canPurchase ?? true);
+}
+
+/** Estado del evento en una lista, con la venta real: nunca «Programado» si ya vende. */
+export function eventStatusText(event: Pick<EventRow, 'status' | 'sale'>): string {
+  const status = event.status.toUpperCase();
+  if (event.sale && (status === 'LIVE' || status === 'SCHEDULED')) {
+    if (event.sale.canPurchase) return 'A la venta';
+    if (event.sale.reason === 'SALES_CLOSED') return 'Venta cerrada';
+    if (event.sale.reason === 'NOT_YET_ON_SALE' && event.sale.nextChangeAt) {
+      const day = new Date(event.sale.nextChangeAt)
+        .toLocaleDateString('es-MX', { day: 'numeric', month: 'short', timeZone: 'America/Mexico_City' })
+        .replace('.', '');
+      return `Venta abre ${day}`;
+    }
+  }
+  return statusLabel(status);
+}
+
 export function formatEventDate(startsAt: string, endsAt?: string | null): string {
   const start = new Date(startsAt);
   if (Number.isNaN(start.getTime())) return 'Sin fecha';
@@ -83,7 +104,7 @@ export function count(value: number | null | undefined): string {
 }
 
 export const CHANNEL_LABEL: Record<string, string> = {
-  WEB: 'Web',
+  WEB: 'En línea',
   TAQUILLA: 'Taquilla',
   BOX_OFFICE: 'Taquilla',
   POS: 'Taquilla',

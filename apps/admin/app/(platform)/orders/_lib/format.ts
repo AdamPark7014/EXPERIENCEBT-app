@@ -18,9 +18,9 @@ export const STATUS_META: Record<OrderStatus, StatusMeta> = {
 };
 
 export const CHANNEL_LABELS: Record<SalesChannel, string> = {
-  WEB: 'Web',
+  WEB: 'En línea',
   TAQUILLA: 'Taquilla',
-  POS: 'Terminal',
+  POS: 'Taquilla',
   API: 'Socios',
   ADMIN: 'Panel',
   RESALE: 'Reventa',

@@ -86,17 +86,7 @@ export function formatDateTime(value: string | Date | null | undefined): string 
   });
 }
 
-export function channelLabel(channel: string): string {
-  const map: Record<string, string> = {
-    WEB: 'Web',
-    TAQUILLA: 'Taquilla',
-    POS: 'POS',
-    API: 'API',
-    ADMIN: 'Admin',
-    RESALE: 'Reventa',
-  };
-  return map[channel] ?? channel;
-}
+export { channelLabel } from '@/lib/event-art';
 
 export function paceRiskLabel(
   risk: 'on_track' | 'watch' | 'at_risk' | 'critical',

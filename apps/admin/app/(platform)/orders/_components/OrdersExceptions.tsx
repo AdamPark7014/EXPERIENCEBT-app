@@ -24,7 +24,7 @@ export function OrdersExceptions({ exceptions }: OrdersExceptionsProps) {
         <h2 id="orders-exceptions-title">Por resolver</h2>
         <Badge tone={exceptions.length ? 'warning' : 'success'} variant="soft" size="sm" dot>
           {exceptions.length
-            ? `${exceptions.length} requieren atención`
+            ? `${exceptions.length} por revisar`
             : 'Sin excepciones'}
         </Badge>
       </div>
@@ -45,7 +45,7 @@ export function OrdersExceptions({ exceptions }: OrdersExceptionsProps) {
                 <Badge tone={KIND_TONE[item.kind]} variant="soft" size="sm" dot>
                   {item.label}
                 </Badge>
-                <code className={styles.code}>{item.publicId}</code>
+                <code className={styles.code}>{item.publicId.length > 14 ? item.publicId.slice(0, 8).toUpperCase() : item.publicId}</code>
                 <time dateTime={item.createdAt}>{formatShortDate(item.createdAt)}</time>
               </Link>
             </li>

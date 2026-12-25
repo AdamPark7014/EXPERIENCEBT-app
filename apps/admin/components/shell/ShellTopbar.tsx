@@ -1,8 +1,15 @@
 'use client';
 
+import Link from 'next/link';
 import { memo } from 'react';
 import { Tooltip } from '@boletera/ui';
-import { ShellIcon } from './icons';
+import { roleHomeHref } from '@/lib/access-ops';
+import { useAdminSurface } from '@/lib/admin-surface';
+import { useSurfaceBrand } from '@/lib/surface-brand';
+import { useSession } from '@/lib/use-session';
+import { BrandMark } from './BrandMark';
+import { LogoMark, ShellIcon } from './icons';
+import { homeHrefForMode } from './nav-config';
 import { ShellBreadcrumbs } from './ShellBreadcrumbs';
 import { ShellConnectionPill } from './ShellConnectionPill';
 import { ShellNotifications } from './ShellNotifications';
@@ -29,6 +36,10 @@ function ShellTopbarComponent({
   linkProps,
 }: ShellTopbarProps) {
   const crumbs = useShellBreadcrumbs(pathname);
+  const brand = useSurfaceBrand();
+  const { role } = useSession();
+  const { mode } = useAdminSurface();
+  const homeHref = mode === 'manager' ? roleHomeHref(role) : homeHrefForMode(mode);
 
   return (
     <header className={styles.topbar}>
@@ -41,6 +52,12 @@ function ShellTopbarComponent({
         >
           <ShellIcon name="menu" size={20} />
         </button>
+        <Link href={homeHref} className={styles.topBrand} {...linkProps(homeHref)}>
+          <span className={styles.logoMark}>
+            {brand.palette && brand.logoUrl ? <BrandMark src={brand.logoUrl} name={brand.name} /> : <LogoMark />}
+          </span>
+          <span>{brand.name}</span>
+        </Link>
         <ShellBreadcrumbs crumbs={crumbs} linkProps={linkProps} />
       </div>
 

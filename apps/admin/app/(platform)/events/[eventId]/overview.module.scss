@@ -401,6 +401,17 @@
   font-size: 0.75rem;
 }
 
+/* En el teléfono no cabe el número de cada día sin encimarse. */
+@media (max-width: 640px) {
+  .column small {
+    white-space: nowrap;
+  }
+
+  .column small:not([data-tick='major']) {
+    visibility: hidden;
+  }
+}
+
 /* Ritmo de venta (19-12): una franja, no otra tarjeta; lleva a Reportes. */
 .pace {
   display: grid;

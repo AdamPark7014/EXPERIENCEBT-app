@@ -29,6 +29,7 @@ import {
   type OrderRow,
 } from '@/lib/queries/orders';
 import { useOrdersMetrics } from '@/lib/queries/metrics';
+import { isPlatformRole } from '@boletera/shared';
 import { useSession } from '@/lib/use-session';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { ChannelBadge, OrderStatusBadge } from './_components/OrderBadges';
@@ -308,7 +309,7 @@ function OrdersOperationsCenter() {
   // solo los datos esperan, con el esqueleto del mismo alto, así la página no salta (CLS).
   const header = (
     <PageHeader
-      title="Órdenes"
+      title="Ventas"
       description="Todas las compras, sus cobros y lo que falta resolver."
       actions={
         <div className={styles.headerActions}>
@@ -362,12 +363,12 @@ function OrdersOperationsCenter() {
       {header}
 
       {!scoped || (!ordersQuery.isPending && !hasOrders) ? null : (
-      <Section columns={allFree ? 2 : 4} gap="md" className={styles.kpiSection} aria-label="Indicadores">
+      <Section columns={allFree ? 2 : isPlatformRole(role) ? 4 : 3} gap="md" className={styles.kpiSection} aria-label="Indicadores">
         <KpiCard
           href="/reports"
           icon={<ShellIcon name="orders" size={15} />}
           iconColor={iconColor('orders')}
-          label={metrics?.kpis.completedOrders.label ?? 'Órdenes completadas'}
+          label={metrics?.kpis.completedOrders.label ?? 'Compras completadas'}
           value={
             metrics
               ? formatKpiValue(
@@ -380,7 +381,8 @@ function OrdersOperationsCenter() {
           loading={metricsQuery.isPending}
           tone="success"
         />
-        {allFree ? null : (
+        {/* Lo cobrado lleva nuestro cargo: solo lo ve ExperienceBT. El cliente tiene sus ventas en Resumen y Reportes. */}
+        {allFree || !isPlatformRole(role) ? null : (
         <KpiCard
           href="/reports"
           icon={<ShellIcon name="payouts" size={15} />}
@@ -443,7 +445,7 @@ function OrdersOperationsCenter() {
       <div className={styles.trendsRow} data-free={allFree ? 'true' : undefined}>
         <section className={styles.chartCard} aria-label="Órdenes por estado">
           <header className={styles.chartHead}>
-            <h2>Órdenes por estado</h2>
+            <h2>Compras por estado</h2>
           </header>
           {metricsQuery.isPending ? (
             <div className={styles.shellBlock} style={{ height: 180 }} role="status" aria-busy="true" />
@@ -476,7 +478,7 @@ function OrdersOperationsCenter() {
               label="Volumen de órdenes por estado"
               slices={volumeSlices}
               height={200}
-              centerLabel="Órdenes"
+              centerLabel="Compras"
             />
           )}
         </section>
@@ -519,7 +521,8 @@ function OrdersOperationsCenter() {
               height={200}
               /* Los valores son importes, no conteos: el centro decía «208 Pagos» con $208 cobrados. */
               formatValue={(value) => money(value, 'MXN').replace(/\.00$/, '').replace(/\s?MXN$/, '')}
-              centerLabel="Cobrado"
+              // El total cobrado lleva nuestro cargo: al cliente solo se le enseña el reparto.
+              {...(isPlatformRole(role) ? { centerLabel: 'Cobrado' } : { center: 'Reparto' })}
             />
           )}
         </section>
@@ -530,7 +533,7 @@ function OrdersOperationsCenter() {
       ) : null}
 
       <Section
-        title="Órdenes"
+        title="Compras"
         description={`Mostrando ${orders.length.toLocaleString('es-MX')} de ${total.toLocaleString('es-MX')}`}
         className={styles.tableSection}
         actions={
@@ -548,7 +551,7 @@ function OrdersOperationsCenter() {
           search={{
             value: url.q,
             onChange: url.setSearch,
-            placeholder: 'Buscar por orden, comprador o evento…',
+            placeholder: 'Orden, comprador o evento',
           }}
         />
 

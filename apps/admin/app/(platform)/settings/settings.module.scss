@@ -46,96 +46,41 @@
   min-width: 0;
 }
 
-.hub {
+.page {
   display: flex;
   flex-direction: column;
   gap: 1.15rem;
-  max-width: 72rem;
+  min-width: 0;
 }
 
-.hubIntro {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.85rem 1rem;
-  border-radius: 12px;
-  border: 1px solid var(--bl-border, #e4e4e7);
-  background: var(--bl-accent-subtle, #f4f4f5);
-  font-size: 0.875rem;
-  line-height: 1.45;
-  color: var(--bl-text-secondary, #52525b);
-
-  p {
-    margin: 0;
-  }
-}
-
-.hubGrid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.85rem;
-
-  @media (max-width: 800px) {
-    grid-template-columns: 1fr;
-  }
-}
-
-.hubCard {
+.card {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
-  min-height: 9.5rem;
-  padding: 1.1rem 1.15rem;
-  border-radius: 16px;
+  gap: 1rem;
+  max-width: 44rem;
+  padding: 1.25rem;
   border: 1px solid var(--bl-border, #e4e4e7);
+  border-radius: 16px;
   background: var(--bl-elevated, #fff);
-  text-decoration: none;
-  color: inherit;
-  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
 
-  &:hover {
-    border-color: var(--bl-accent-border, #a1a1aa);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 6%);
-    transform: translateY(-1px);
-  }
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
 
-  h2 {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 650;
-    color: var(--bl-text-primary, #18181b);
-  }
-
-  p {
-    margin: 0;
-    flex: 1;
-    font-size: 0.875rem;
-    line-height: 1.45;
-    color: var(--bl-text-secondary, #71717a);
+  @media (max-width: 720px) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.hubCardTop {
+.actions {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
+  justify-content: flex-end;
 }
 
-.hubCardCta {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--bl-accent-text, #3f3f46);
-}
-
-/* Capataz ronda 4: blancos de 44 px en pantallas táctiles y angostas. */
 @media (pointer: coarse), (max-width: 1024px) {
   .subnavLink {
-    display: inline-flex;
-    align-items: center;
     min-height: 44px;
   }
 }

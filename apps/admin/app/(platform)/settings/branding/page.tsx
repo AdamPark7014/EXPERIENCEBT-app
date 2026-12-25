@@ -3,10 +3,7 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
 import {
   BRAND_PALETTE_PRESETS,
-  EVENT_TEMPLATES,
   findBrandPalettePreset,
-  getEventTemplate,
-  type EventTemplateId,
   type HeroModeId,
 } from '@boletera/shared';
 import {
@@ -136,25 +133,6 @@ export default function BrandingSettingsPage() {
     });
   }
 
-  function applyEventTemplate(id: EventTemplateId) {
-    const pack = getEventTemplate(id);
-    const palettePreset = findBrandPalettePreset(pack.palettePreset);
-    patch({
-      eventTemplate: id,
-      adminSubtitle: pack.adminSubtitle,
-      boxofficeSubtitle: pack.boxofficeSubtitle,
-      heroMode: pack.heroMode,
-      dataBrand: pack.dataBrand,
-      ...(palettePreset
-        ? {
-            primaryColor: palettePreset.primaryColor,
-            secondaryColor: palettePreset.secondaryColor,
-            accentColor: palettePreset.accentColor,
-          }
-        : {}),
-    });
-  }
-
   function resetDraft() {
     setDraft(baseline);
     setErrors({});
@@ -217,8 +195,8 @@ export default function BrandingSettingsPage() {
     return (
       <div className={styles.page} aria-busy="true">
         <PageHeader
-          title="Estudio de marca"
-          description="Nombre, colores y textos del evento."
+          title="Marca"
+          description="Nombre, colores, logo y portada."
         />
         <div className={styles.skeletonLayout} aria-hidden="true">
           <Skeleton height={220} radius={12} />
@@ -231,7 +209,7 @@ export default function BrandingSettingsPage() {
   if (brandingQuery.error) {
     return (
       <div className={styles.page}>
-        <PageHeader title="Estudio de marca" />
+        <PageHeader title="Marca" />
         <QueryError error={brandingQuery.error} onRetry={() => void brandingQuery.refetch()} />
       </div>
     );
@@ -240,10 +218,10 @@ export default function BrandingSettingsPage() {
   if (!brandingQuery.data && !dirty) {
     return (
       <div className={styles.page}>
-        <PageHeader title="Estudio de marca" />
+        <PageHeader title="Marca" />
         <EmptyState
           title="Sin marca configurada"
-          description="Empieza con negro / plata o una plantilla de evento."
+          description="Empieza en negro y plata y cámbiala cuando quieras."
           illustration="inbox"
           action={
             <Button
@@ -254,7 +232,7 @@ export default function BrandingSettingsPage() {
                 setStatus('dirty');
               }}
             >
-              Empezar con B/N/plata
+              Empezar en negro y plata
             </Button>
           }
         />
@@ -270,7 +248,7 @@ export default function BrandingSettingsPage() {
         : dirty
           ? 'Hay cambios sin guardar'
           : status === 'error'
-            ? 'Revisa errores o reintenta'
+            ? 'Revisa los campos marcados'
             : 'Sin cambios pendientes';
 
   const liveWordmark =
@@ -279,8 +257,8 @@ export default function BrandingSettingsPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        title="Estudio de marca"
-        description="Nombre, colores, textos y portada. Ves el resultado en la página de venta, el panel y la taquilla."
+        title="Marca"
+        description="Nombre, colores, logo y portada."
         actions={
           <>
             <Button
@@ -370,30 +348,8 @@ export default function BrandingSettingsPage() {
             }}
           />
           <Section
-            title="Plantilla de evento"
-            description="Define el copy base: haunt por turnos vs concierto genérico."
-          >
-            <div className={styles.templateGrid}>
-              {EVENT_TEMPLATES.map((pack) => (
-                <button
-                  key={pack.id}
-                  type="button"
-                  disabled={!canManage}
-                  className={`${styles.templateCard} ${
-                    draft.eventTemplate === pack.id ? styles.templateCardActive : ''
-                  }`}
-                  onClick={() => applyEventTemplate(pack.id)}
-                >
-                  <strong>{pack.label}</strong>
-                  <span>{pack.blurb}</span>
-                </button>
-              ))}
-            </div>
-          </Section>
-
-          <Section
             title="Identidad"
-            description="Nombre y subtítulos que aparecen en el panel, la taquilla y la página de venta."
+            description="Aparece en la página de venta, el panel, la taquilla y los boletos."
           >
             <div className={styles.fields}>
               <Input
@@ -412,8 +368,8 @@ export default function BrandingSettingsPage() {
               />
               <Input
                 id={`${formId}-wordmark`}
-                label="Wordmark"
-                hint="Aparece en el panel y en los boletos"
+                label="Nombre corto"
+                hint="Como va impreso en los boletos, en mayúsculas"
                 value={draft.wordmark}
                 error={errors.wordmark}
                 requiredMark
@@ -421,24 +377,10 @@ export default function BrandingSettingsPage() {
                 onChange={(e) => patch({ wordmark: e.target.value })}
               />
               <Input
-                id={`${formId}-admin-sub`}
-                label="Subtítulo del panel"
-                value={draft.adminSubtitle}
-                disabled={!canManage}
-                onChange={(e) => patch({ adminSubtitle: e.target.value })}
-              />
-              <Input
-                id={`${formId}-box-sub`}
-                label="Subtítulo taquilla"
-                value={draft.boxofficeSubtitle}
-                disabled={!canManage}
-                onChange={(e) => patch({ boxofficeSubtitle: e.target.value })}
-              />
-              <Input
                 id={`${formId}-support`}
-                label="Email de soporte"
+                label="Correo para dudas"
                 type="email"
-                hint="Se muestra en el panel (puede ser distinto del correo de facturación)"
+                hint="A donde te escriben tus compradores"
                 value={draft.supportEmail}
                 error={errors.supportEmail}
                 disabled={!canManage}
@@ -449,11 +391,11 @@ export default function BrandingSettingsPage() {
 
           <Section
             title="Colores"
-            description="Defaults negro / blanco / plata. Presets rápidos o custom."
+            description="Empieza con una combinación lista o elige los tuyos."
           >
             <div className={styles.fields}>
               <div className={styles.presetRow}>
-                {BRAND_PALETTE_PRESETS.map((preset) => (
+                {BRAND_PALETTE_PRESETS.filter((preset) => preset.id !== 'terror' && preset.id !== 'feria').map((preset) => (
                   <Button
                     key={preset.id}
                     type="button"
@@ -469,14 +411,14 @@ export default function BrandingSettingsPage() {
               <div className={styles.colorTriple}>
                 {(
                   [
-                    ['primaryColor', 'Primario', draft.primaryColor, errors.primaryColor],
+                    ['primaryColor', 'Principal', draft.primaryColor, errors.primaryColor],
                     [
                       'secondaryColor',
                       'Secundario',
                       draft.secondaryColor,
                       errors.secondaryColor,
                     ],
-                    ['accentColor', 'Accent (plata)', draft.accentColor, errors.accentColor],
+                    ['accentColor', 'Acento', draft.accentColor, errors.accentColor],
                   ] as const
                 ).map(([key, label, value, error]) => (
                   <div key={key} className={styles.colorRow}>
@@ -495,7 +437,7 @@ export default function BrandingSettingsPage() {
                     </div>
                     <Input
                       id={`${formId}-${key}`}
-                      label="Hex"
+                      label="Código"
                       value={value}
                       error={error}
                       disabled={!canManage}
@@ -522,7 +464,7 @@ export default function BrandingSettingsPage() {
                     {formatRatio(contrastOnWhite)} · {gradeLabel(whiteGrade)}
                   </Badge>
                   <div>
-                    <span className={styles.checkTitle}>Primario sobre fondo claro</span>
+                    <span className={styles.checkTitle}>El color principal se lee sobre blanco</span>
                   </div>
                 </div>
               </div>
@@ -541,8 +483,8 @@ export default function BrandingSettingsPage() {
           </Section>
 
           <Section
-            title="Logo y dominio"
-            description="PNG/SVG y subdominio del portal público."
+            title="Logo y dirección"
+            description="El logo de tu marca y la dirección de tu página de venta."
           >
             <div className={styles.fields}>
               <div className={styles.logoRow}>
@@ -557,7 +499,7 @@ export default function BrandingSettingsPage() {
                 <div className={styles.logoFields}>
                   <Input
                     id={`${formId}-logo`}
-                    label="URL del logo"
+                    label="Liga del logo"
                     value={draft.logoUrl.startsWith('data:') ? '' : draft.logoUrl}
                     error={errors.logoUrl}
                     type="url"
@@ -565,7 +507,7 @@ export default function BrandingSettingsPage() {
                     placeholder={
                       draft.logoUrl.startsWith('data:')
                         ? 'Logo cargado desde archivo'
-                        : 'https://cdn.ejemplo.com/logo.svg'
+                        : 'https://'
                     }
                     onChange={(e) => patch({ logoUrl: e.target.value })}
                   />
@@ -601,8 +543,7 @@ export default function BrandingSettingsPage() {
               </div>
               <Input
                 id={`${formId}-subdomain`}
-                label="Subdominio"
-                hint="Portal: {subdominio}.experiencebt.com.mx"
+                label="Dirección de tu página"
                 leading={<span aria-hidden="true">https://</span>}
                 trailing={<span aria-hidden="true">.experiencebt.com.mx</span>}
                 value={draft.subdomain}
@@ -613,7 +554,7 @@ export default function BrandingSettingsPage() {
               />
               {themeMeta?.customDomain ? (
                 <div className={styles.domainReadonly}>
-                  <StatusDot tone="success" label="Dominio personalizado activo" />
+                  <StatusDot tone="success" label="Dirección propia activa" />
                   <code>{themeMeta.customDomain}</code>
                 </div>
               ) : null}
@@ -633,7 +574,7 @@ export default function BrandingSettingsPage() {
               </Badge>
             </div>
             <SegmentedControl
-              label="Superficie"
+              label="Dónde se ve"
               size="sm"
               fullWidth
               value={previewSurface}
@@ -659,16 +600,8 @@ export default function BrandingSettingsPage() {
                 boxofficeSubtitle={draft.boxofficeSubtitle}
                 supportEmail={draft.supportEmail}
                 heroMode={draft.heroMode}
-                eventTemplate={draft.eventTemplate}
               />
             </div>
-            <p className={styles.previewCaption}>
-              {previewSurface === 'manager'
-                ? 'Sidebar y topbar del panel del organizador.'
-                : previewSurface === 'taquilla'
-                  ? 'Chrome POS / taquilla con accent plata.'
-                  : `Hero ${draft.heroMode} · plantilla ${draft.eventTemplate}.`}
-            </p>
           </div>
         </aside>
       </div>
@@ -693,20 +626,7 @@ export default function BrandingSettingsPage() {
           </>
         }
       >
-        <ul className={styles.confirmList}>
-          <li>
-            Wordmark <code>{liveWordmark || '—'}</code>
-          </li>
-          <li>
-            Colores <code>{palette.primary}</code> / <code>{palette.accent}</code>
-          </li>
-          <li>
-            Plantilla <code>{draft.eventTemplate}</code> · hero <code>{draft.heroMode}</code>
-          </li>
-          <li>
-            Host <code>{draft.subdomain || 'demo'}.experiencebt.com.mx</code>
-          </li>
-        </ul>
+        <p className={styles.confirmCopy}>Tu público verá los cambios en cuanto publiques.</p>
       </Modal>
 
       <Modal
@@ -725,7 +645,7 @@ export default function BrandingSettingsPage() {
           </>
         }
       >
-        <p className={styles.confirmCopy}>Hay cambios sin guardar en la personalización.</p>
+        <p className={styles.confirmCopy}>Tienes cambios sin guardar.</p>
       </Modal>
     </div>
   );

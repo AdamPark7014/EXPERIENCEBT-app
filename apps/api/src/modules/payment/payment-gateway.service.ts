@@ -113,7 +113,7 @@ function serverCentumPayRow(): PaymentGatewayAccount | null {
 }
 
 const NO_GATEWAY =
-  'Este evento todavía no tiene pasarela de pagos. La venta en línea está cerrada hasta que se configure en el panel.';
+  'Todavía no tiene pasarela de pagos. La venta en línea está cerrada hasta que ExperienceBT la configure.';
 
 /** Proveedor de la pasarela → valor del enum con el que se guarda el cobro. */
 export function gatewayEnumFor(providerId: string): PaymentGateway {

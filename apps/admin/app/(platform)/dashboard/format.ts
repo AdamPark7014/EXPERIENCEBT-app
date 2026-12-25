@@ -200,16 +200,7 @@ export function riskTone(level: string): 'success' | 'warning' | 'danger' | 'neu
   }
 }
 
-export function channelLabel(key: string): string {
-  const map: Record<string, string> = {
-    WEB: 'En línea',
-    TAQUILLA: 'Taquilla',
-    API: 'Integraciones',
-    ADMIN: 'Panel',
-    RESALE: 'Reventa',
-  };
-  return map[key] ?? key;
-}
+export { channelLabel } from '@/lib/event-art';
 
 export function orderStatusLabel(status: string): string {
   const map: Record<string, string> = {

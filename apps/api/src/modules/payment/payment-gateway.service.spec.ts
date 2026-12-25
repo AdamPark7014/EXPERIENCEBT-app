@@ -70,7 +70,7 @@ describe('PaymentGatewayService: cada quien cobra con su pasarela', () => {
     await service.save({ organizationId: 'feria', eventId: null }, { provider: 'mercadopago', credentials: MP });
     const other = await service.resolveForSale('payasos', 'payasos-e1');
     expect(other.account).toBeUndefined();
-    expect(other.reason).toMatch(/todavía no tiene pasarela/);
+    expect(other.reason).toMatch(/todavía no tiene pasarela/i);
   });
 
   it('cobra con las llaves propias y regresa al dominio propio', async () => {

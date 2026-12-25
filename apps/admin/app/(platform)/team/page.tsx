@@ -46,7 +46,7 @@ export default function PlatformTeamPage() {
           </div>
           <div className={styles.linkRow}>
             <Link href="/clients">Clientes</Link>
-            <Link href="/audit">Auditoría</Link>
+            <Link href="/settings/audit">Auditoría</Link>
           </div>
         </aside>
       </div>

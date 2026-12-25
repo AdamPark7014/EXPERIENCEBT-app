@@ -5,6 +5,11 @@ export const PAYMENT_LABEL: Record<string, string> = {
   SPEI: 'Transferencia',
   OXXO: 'OXXO',
   COMP: 'Cortesía',
+  CLIP: 'Clip',
+  PAYPAL: 'PayPal',
+  MERCADOPAGO: 'Mercado Pago',
+  BANK_TRANSFER: 'Transferencia',
+  TRANSFER: 'Transferencia',
 };
 
 export function paymentLabel(key: string, fallback?: string): string {
@@ -17,6 +22,9 @@ const GATEWAY_LABEL: Record<string, string> = {
   BANORTE: 'Banorte',
   STRIPE: 'Stripe',
   CASH: 'Efectivo',
+  CLIP: 'Clip',
+  SPEI: 'Transferencia',
+  OXXO: 'OXXO',
   DEMO: 'Prueba',
 };
 

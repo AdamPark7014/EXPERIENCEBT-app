@@ -59,7 +59,7 @@ export async function ensurePosSession(
       body: JSON.stringify({
         organizationId,
         locationName: 'Mostrador principal',
-        terminalName: `POS-${typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 12) : 'term'}`,
+        terminalName: 'Mostrador principal',
       }),
     });
     if (!res.ok) throw new Error(res.status === 403 ? 'Forbidden' : 'No se pudo inicializar terminal');

@@ -269,13 +269,6 @@ function ShellSidebarComponent({
         </div>
       </div>
 
-      {!prefs.compact && brand.palette ? (
-        <div className={styles.eventCard} data-cover={brand.coverUrl ? 'true' : 'false'}>
-          <span>Tu evento</span>
-          <strong>{brand.name}</strong>
-        </div>
-      ) : null}
-
       {!prefs.compact && shellNavMode === 'event' ? (
         <div
           className={styles.modeChip}

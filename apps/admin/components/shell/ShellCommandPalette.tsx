@@ -408,7 +408,7 @@ function ShellCommandPaletteComponent({
         orderListStatus.push({
           id: 'orders-loading',
           label: 'Cargando órdenes…',
-          group: 'Órdenes',
+          group: 'Ventas',
           icon: <Icono3D name="orders" size={22} />,
           onSelect: () => undefined,
         });
@@ -417,7 +417,7 @@ function ShellCommandPaletteComponent({
           id: 'orders-error',
           label: 'No se pudieron cargar las órdenes',
           description: 'Elige para reintentar',
-          group: 'Órdenes',
+          group: 'Ventas',
           keywords: ['error', 'reintentar', 'retry'],
           icon: <Icono3D name="orders" size={22} />,
           onSelect: () => {
@@ -428,7 +428,7 @@ function ShellCommandPaletteComponent({
         orderListStatus.push({
           id: 'orders-empty',
           label: 'No hay órdenes recientes',
-          group: 'Órdenes',
+          group: 'Ventas',
           icon: <Icono3D name="orders" size={22} />,
           onSelect: () => undefined,
         });
@@ -442,7 +442,7 @@ function ShellCommandPaletteComponent({
             id: `order-${order.id}`,
             label: order.publicId || `Orden · ${order.buyerName}`,
             description: `${order.buyerName} · ${order.event.title}`,
-            group: 'Órdenes',
+            group: 'Ventas',
             keywords: [
               order.buyerEmail,
               order.buyerName,
@@ -521,7 +521,7 @@ function ShellCommandPaletteComponent({
         'Acciones',
         'Navegación',
         'Eventos',
-        'Órdenes',
+        'Ventas',
         'Venues',
         'Atajos',
         'Cuenta',

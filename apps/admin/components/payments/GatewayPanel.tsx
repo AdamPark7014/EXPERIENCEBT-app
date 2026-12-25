@@ -199,6 +199,10 @@ export function GatewayPanel({ eventId, organizationId }: GatewayPanelProps) {
             : effective.reason}
         </p>
 
+        {!canWrite ? (
+          <p className={styles.lead}>La cuenta de cobro la administra ExperienceBT. Escríbenos si necesitas cambiarla.</p>
+        ) : (
+          <>
         <SegmentedControl
           label="Proveedor de pagos"
           options={options}
@@ -255,7 +259,7 @@ export function GatewayPanel({ eventId, organizationId }: GatewayPanelProps) {
                     placeholder={savedHint ? `Guardada ${savedHint}` : ''}
                     hint={savedHint ? 'Déjala vacía para conservar la guardada.' : field.hint}
                     requiredMark={field.required && !savedHint}
-                    disabled={!canWrite || busy}
+                    disabled={busy}
                     onChange={(e) => setValues((v) => ({ ...v, [field.key]: e.target.value }))}
                   />
                 );
@@ -265,7 +269,7 @@ export function GatewayPanel({ eventId, organizationId }: GatewayPanelProps) {
                 value={statement}
                 maxLength={22}
                 hint="Lo que el comprador ve en su banco. Hasta 22 caracteres."
-                disabled={!canWrite || busy}
+                disabled={busy}
                 onChange={(e) => setStatement(e.target.value)}
               />
             </div>
@@ -304,14 +308,12 @@ export function GatewayPanel({ eventId, organizationId }: GatewayPanelProps) {
           </>
         ) : null}
 
-        {canWrite ? (
           <div className={styles.actions}>
             <Button type="button" variant="primary" disabled={busy} onClick={() => void save()}>
               {busy ? 'Guardando…' : 'Guardar pasarela'}
             </Button>
           </div>
-        ) : (
-          <p className={styles.lead}>Tu usuario puede ver la pasarela, no cambiarla.</p>
+          </>
         )}
       </div>
     </Section>

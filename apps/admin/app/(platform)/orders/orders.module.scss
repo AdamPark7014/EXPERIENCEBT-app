@@ -10,6 +10,13 @@
 
 .kpiSection {
   min-width: 0;
+
+  /* En dos columnas, un último indicador solo ocupa su renglón completo. */
+  @media (max-width: 720px) {
+    :global([class*='grid']) > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
 }
 
 .trendsRow {

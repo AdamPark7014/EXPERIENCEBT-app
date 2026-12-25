@@ -292,7 +292,7 @@ function EventBlock({
           <small>{when.format(new Date(event.startsAt))}</small>
         </span>
         <span className={styles.eventChip} data-on={event.onSale}>
-          {event.onSale ? 'En venta' : 'Sin abrir'}
+          {event.onSale ? 'A la venta' : 'Sin abrir'}
         </span>
       </div>
       <ul className={styles.offers}>

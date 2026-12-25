@@ -115,7 +115,7 @@ export class OrganizationService {
       where: { id: organizationId },
       select: ORG_SELECT,
     });
-    if (!organization) throw new NotFoundException('Organization not found');
+    if (!organization) throw new NotFoundException('No encontramos esa organización.');
     return organization;
   }
 
@@ -143,7 +143,7 @@ export class OrganizationService {
     if (data.feesInclusive !== undefined) patch.feesInclusive = data.feesInclusive;
 
     if (Object.keys(patch).length === 0) {
-      throw new BadRequestException('No updatable fields provided');
+      throw new BadRequestException('No hay nada que cambiar.');
     }
 
     const organization = await this.prisma.organization.update({
@@ -185,7 +185,7 @@ export class OrganizationService {
     const actor = await this.requireActor();
 
     if (!isTeamRole(data.role)) {
-      throw new BadRequestException('Invalid team role');
+      throw new BadRequestException('Ese tipo de cuenta no existe.');
     }
     this.assertAssignableRole(actor.role, data.role);
 
@@ -194,7 +194,7 @@ export class OrganizationService {
       where: { email },
       select: { id: true },
     });
-    if (exists) throw new ConflictException('Email already registered');
+    if (exists) throw new ConflictException('Ese correo ya tiene una cuenta.');
 
     const hash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
     const user = await this.prisma.user.create({
@@ -231,10 +231,10 @@ export class OrganizationService {
     const organizationId = this.scope.resolve(requestedOrgId);
     const actor = await this.requireActor();
     if (data.role === undefined && data.active === undefined) {
-      throw new BadRequestException('No updatable fields provided');
+      throw new BadRequestException('No hay nada que cambiar.');
     }
     if (data.role !== undefined) {
-      if (!isTeamRole(data.role)) throw new BadRequestException('Invalid team role');
+      if (!isTeamRole(data.role)) throw new BadRequestException('Ese tipo de cuenta no existe.');
       this.assertAssignableRole(actor.role, data.role);
     }
 
@@ -242,22 +242,22 @@ export class OrganizationService {
       where: { id: userId, organizationId },
       select: { id: true, role: true, active: true },
     });
-    if (!user) throw new NotFoundException('Team member not found');
+    if (!user) throw new NotFoundException('Esa persona ya no está en el equipo.');
 
     if (user.role === UserRole.SUPER_ADMIN) {
-      throw new ForbiddenException('Cannot modify a platform operator via tenant team APIs');
+      throw new ForbiddenException('Esa cuenta es de ExperienceBT y solo ExperienceBT la cambia.');
     }
     if (!isTeamRole(user.role)) {
-      throw new ForbiddenException('Target user is outside the managed team role set');
+      throw new ForbiddenException('Esa cuenta no se administra desde aquí.');
     }
 
     this.assertCanManage(actor.role, user.role);
     if (userId === actor.id) {
       if (data.role !== undefined && data.role !== user.role) {
-        throw new ForbiddenException('Cannot change your own role');
+        throw new ForbiddenException('No puedes cambiar tu propio tipo de cuenta.');
       }
       if (data.active === false) {
-        throw new ForbiddenException('Cannot deactivate your own account');
+        throw new ForbiddenException('No puedes desactivar tu propia cuenta.');
       }
     }
 
@@ -430,7 +430,7 @@ export class OrganizationService {
       where: { id: organizationId },
       select: ORG_SELECT,
     });
-    if (!organization) throw new NotFoundException('Organization not found');
+    if (!organization) throw new NotFoundException('No encontramos esa organización.');
     return organization;
   }
 
@@ -438,14 +438,14 @@ export class OrganizationService {
   private assertAssignableRole(actorRole: UserRole, role: UserRole): void {
     if (actorRole === UserRole.SUPER_ADMIN) return;
     if (rankOf(role) > rankOf(actorRole)) {
-      throw new ForbiddenException('Cannot assign a role above your own');
+      throw new ForbiddenException('No puedes dar más permisos de los que tienes.');
     }
   }
 
   private assertCanManage(actorRole: UserRole, targetRole: UserRole): void {
     if (actorRole === UserRole.SUPER_ADMIN) return;
     if (rankOf(targetRole) > rankOf(actorRole)) {
-      throw new ForbiddenException('Cannot manage a superior team member');
+      throw new ForbiddenException('No puedes cambiar a alguien con más permisos que tú.');
     }
   }
 

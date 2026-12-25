@@ -10,6 +10,7 @@ import { useEventReport, type EventReport } from '@/lib/queries/event-report';
 import { useSession } from '@/lib/use-session';
 import { useSaleState } from '@/lib/use-sale-state';
 import page from '@/components/gallery/page.module.scss';
+import { majorTicks } from '@/lib/day-ticks';
 import styles from './overview.module.scss';
 import { RegistrationOverview } from './RegistrationOverview';
 import { PreviousEventCompare } from './PreviousEventCompare';
@@ -189,6 +190,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
   const dayMax = Math.max(1, ...r.byDay.map(channelValue));
   const accessMax = Math.max(1, ...r.accessByDay.map((d) => Math.max(d.entries, d.exits)));
   const days = r.byDay.slice(-21);
+  const majorDays = majorTicks(days.map((d) => d.date));
   // Fase real por fechas: antes de abrir puertas no hay «dentro ahora» ni escaneos; al terminar, «asistieron».
   const now = Date.now();
   const startMs = new Date(r.event.startsAt).getTime();
@@ -417,10 +419,10 @@ export function EventOverview({ eventId }: { eventId: string }) {
             <p>{days.length === 1 ? 'Un día con venta' : `Últimos ${days.length} días con venta`}</p>
           </div>
             <div className={styles.columns} role="img" aria-label="Ventas por día">
-              {days.map((d) => (
+              {days.map((d, i) => (
                 <div key={d.date} className={styles.column} data-max={channelValue(d) === dayMax ? 'true' : undefined} title={`${shortDay(d.date)}: ${free ? `${count(d.tickets)} boletos` : money(d.gross)}`}>
                   <span style={{ height: `${Math.max(4, Math.round((channelValue(d) / dayMax) * 100))}%` }} />
-                  <small>{new Date(`${d.date}T12:00:00`).getDate()}</small>
+                  <small data-tick={majorDays.has(i) ? 'major' : undefined}>{new Date(`${d.date}T12:00:00`).getDate()}</small>
                 </div>
               ))}
             </div>

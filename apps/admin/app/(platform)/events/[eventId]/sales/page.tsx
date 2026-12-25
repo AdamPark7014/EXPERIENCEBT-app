@@ -131,7 +131,7 @@ export default function EventSalesPage() {
   return (
     <div>
       <PageHeader headingLevel={2}
-        title="Órdenes"
+        title="Ventas"
         description="Cada compra de este evento, en web y taquilla."
         actions={
           <div className={styles.actionsRow}>

@@ -1,6 +1,7 @@
 'use client';
 
-import { PAYMENT_LABEL } from '@/lib/payment-labels';
+import { majorTicks } from '@/lib/day-ticks';
+import { paymentLabel } from '@/lib/payment-labels';
 import { useState, useTransition } from 'react';
 import { Button, EmptyState } from '@boletera/ui';
 import { DataTable, type DataTableColumn } from '@boletera/ui/src/components/DataTable';
@@ -40,10 +41,6 @@ import styles from './reports.module.scss';
  * La API decide la vista por rol; aquí sólo se pintan los campos que llegan.
  */
 
-
-function paymentLabel(method: string): string {
-  return PAYMENT_LABEL[method] ?? method;
-}
 
 function dayLabel(iso: string): string {
   const d = new Date(`${iso}T12:00:00`);
@@ -112,7 +109,7 @@ export default function ReportsPage() {
       },
       {
         key: 'orders',
-        header: 'Órdenes',
+        header: 'Compras',
         width: 110,
         sortValue: (r) => r.orders,
         render: (r) => formatCount(r.orders),
@@ -191,12 +188,6 @@ export default function ReportsPage() {
       sortValue: (r) => zReportTotal(r.report),
       render: (r) => money(zReportTotal(r.report)),
     },
-    {
-      key: 'sessionId',
-      header: 'Turno',
-      width: 220,
-      render: (r) => <code className={styles.code}>{r.sessionId}</code>,
-    },
   ];
 
   async function exportCsv() {
@@ -252,6 +243,7 @@ export default function ReportsPage() {
   const dayMax = Math.max(1, ...(report?.byDay ?? []).map((d) => (free ? d.tickets : Number(d.gross))));
   const channelMax = Math.max(1, ...(report?.byChannel ?? []).map((c) => (free ? c.tickets : Number(c.gross))));
   const days = (report?.byDay ?? []).slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-31);
+  const majorDays = majorTicks(days.map((d) => d.date));
   const peakDay = days.reduce<(typeof days)[number] | null>((best, d) => (!best || d.tickets > best.tickets ? d : best), null);
   const hasZ = Boolean(zReports.data && zReports.data.length > 0);
   const empty = report ? totals.orders === 0 && !hasZ : false;
@@ -353,7 +345,7 @@ export default function ReportsPage() {
                     return (
                       <div key={d.date} className={styles.column} title={`${dayLabel(d.date)}: ${free ? `${formatCount(d.tickets)} boletos` : money(d.gross)}`}>
                         <span style={{ height: `${Math.max(3, Math.round((v / dayMax) * 100))}%` }} />
-                        <small data-tick={newMonth || i % 5 === 0 || i === days.length - 1 ? 'major' : undefined}>
+                        <small data-tick={majorDays.has(i) ? 'major' : undefined}>
                           {date.getDate()}
                           <i aria-hidden={!newMonth}>{newMonth ? date.toLocaleDateString('es-MX', { month: 'short' }).replace('.', '') : '\u00a0'}</i>
                         </small>

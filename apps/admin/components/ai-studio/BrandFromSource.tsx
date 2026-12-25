@@ -62,8 +62,8 @@ export function BrandFromSource({
 
   return (
     <Section
-      title="Copiar la marca del cliente"
-      description="Pega el link de la página del evento o sube su logo o cartel: la compra de boletos, el panel y la taquilla toman sus colores y estilo."
+      title="Copiar una marca que ya existe"
+      description="Pega la liga de tu página o sube tu logo o cartel, y tomamos sus colores y estilo."
       actions={
         <Badge tone={status.data?.ai.configured ? 'success' : 'neutral'} variant="soft" dot>
           {status.data?.ai.configured ? 'Con IA' : 'Lectura automática'}
@@ -72,8 +72,8 @@ export function BrandFromSource({
     >
       <div className={styles.grid2}>
         <Input
-          label="Link de la página del evento"
-          placeholder="https://feria.puebla.gob.mx"
+          label="Liga de tu página"
+          placeholder="https://"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           disabled={disabled}

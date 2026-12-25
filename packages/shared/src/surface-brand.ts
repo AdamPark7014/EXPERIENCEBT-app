@@ -42,7 +42,7 @@ const EXPERIENCEBT: SurfaceBrand = {
   id: 'experiencebt',
   name: 'EXPERIENCEBT',
   wordmark: 'EXPERIENCEBT',
-  adminSubtitle: 'Consola de plataforma',
+  adminSubtitle: 'Administración',
   boxofficeSubtitle: 'Taquilla',
   panelTitle: 'EXPERIENCEBT · Admin',
   boxofficeTitle: 'EXPERIENCEBT · Taquilla',

@@ -133,20 +133,7 @@ export function severityLabel(severity: MetricsAlertSeverity): string {
   }
 }
 
-export function channelLabel(key: string): string {
-  const map: Record<string, string> = {
-    WEB: 'Web',
-    web: 'Web',
-    TAQUILLA: 'Taquilla',
-    taquilla: 'Taquilla',
-    API: 'API',
-    api: 'API',
-    ADMIN: 'Admin',
-    RESALE: 'Reventa',
-    PHONE: 'Teléfono',
-  };
-  return map[key] ?? key;
-}
+export { channelLabel } from '@/lib/event-art';
 
 export function healthTone(status: string | undefined): BadgeTone {
   const normalized = (status ?? '').toLowerCase();

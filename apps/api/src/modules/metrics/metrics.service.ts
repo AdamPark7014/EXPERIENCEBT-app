@@ -342,7 +342,7 @@ export class MetricsService {
           ),
           ordersCompleted: this.kpi(
             'ordersCompleted',
-            'Órdenes completadas',
+            'Compras completadas',
             currentAgg._count,
             previousAgg._count,
           ),
@@ -885,7 +885,7 @@ export class MetricsService {
           ),
           completedOrders: this.kpi(
             'completedOrders',
-            'Órdenes completadas',
+            'Compras completadas',
             revenueAgg._count,
             prevRevenueAgg._count,
           ),

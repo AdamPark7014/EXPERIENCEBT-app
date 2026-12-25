@@ -66,7 +66,7 @@ export function domainLabel(domain: MetricsAlertDomain | string): string {
     case 'inventory':
       return 'Inventario';
     case 'orders':
-      return 'Órdenes';
+      return 'Ventas';
     case 'access':
       return 'Acceso';
     case 'resale':

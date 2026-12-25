@@ -6,7 +6,7 @@ import { QueryError } from '@/components/QueryStates';
 import { EventHero } from '@/components/event-workspace/EventHero';
 import heroStyles from '@/components/event-workspace/event-header.module.scss';
 import page from '@/components/gallery/page.module.scss';
-import { eventArt, eventPhase, formatEventDate, isFreeEvent, statusLabel } from '@/lib/event-art';
+import { eventArt, eventPhase, formatEventDate, isFreeEvent, eventStatusText } from '@/lib/event-art';
 import { useEventReport } from '@/lib/queries/event-report';
 import { useEvents, withoutArchived } from '@/lib/queries/events';
 import { useSurfaceBrand } from '@/lib/surface-brand';
@@ -102,7 +102,7 @@ export function PromoterHome() {
                     <span className={styles.otherText}>
                       <b>{e.title}</b>
                       <span>
-                        {statusLabel(e.status)} · {formatEventDate(e.startsAt, e.endsAt)}
+                        {eventStatusText(e)} · {formatEventDate(e.startsAt, e.endsAt)}
                       </span>
                     </span>
                   </Link>

@@ -26,6 +26,7 @@ import {
 import * as bcrypt from 'bcrypt';
 import { createHash, randomBytes } from 'crypto';
 import {
+  resolveSaleStatus,
   DEFAULT_CLIENT_BRAND,
   DEFAULT_PLATFORM_EVENT_ROOT,
   buildClientOpsKit,
@@ -34,6 +35,7 @@ import {
   surfaceBrandFromTheme,
 } from '@boletera/shared';
 import { AuditService } from '../../common/audit.service';
+import { terminalDisplayName } from '../taquilla-pos/terminal-name';
 import { TenantContextService } from '../../common/tenant-context.service';
 import { NotificationService } from '../notification/notification.service';
 import { PaymentService } from '../payment/payment.service';
@@ -103,10 +105,38 @@ const EVENT_LIST_SELECT = {
   metadata: true,
   image: true,
   bannerImage: true,
+  announceAt: true,
+  publishAt: true,
+  salesStartAt: true,
+  salesEndAt: true,
+  salePhases: { select: { id: true, name: true, kind: true, startsAt: true, endsAt: true, code: true } },
   venue: { select: { id: true, name: true, city: true } },
   organization: { select: { id: true, name: true, slug: true, logoUrl: true } },
   _count: { select: { orders: { where: { status: 'COMPLETED' } }, tickets: true } },
 } satisfies Prisma.EventSelect;
+
+type EventListRow = Prisma.EventGetPayload<{ select: typeof EVENT_LIST_SELECT }>;
+
+/**
+ * Un evento de la lista con su venta real en línea: «Programado» puede estar vendiendo y «A la venta» no haber
+ * abierto. Las etapas solo sirven para calcularlo y no salen de aquí: traen los códigos de preventa.
+ */
+export function withSaleState({ salePhases, announceAt, publishAt, salesStartAt, salesEndAt, ...event }: EventListRow) {
+  const sale = resolveSaleStatus({
+    status: event.status,
+    startsAt: event.startsAt,
+    endsAt: event.endsAt,
+    announceAt,
+    publishAt,
+    salesStartAt,
+    salesEndAt,
+    phases: salePhases,
+  });
+  return {
+    ...event,
+    sale: { canPurchase: sale.canPurchase, reason: sale.reason ?? null, nextChangeAt: sale.nextChangeAt ?? null },
+  };
+}
 
 const VENUE_LIST_SELECT = {
   id: true,
@@ -422,13 +452,14 @@ export class AdminService {
     // Default 200 matches the previous "return the catalog" contract for typical tenants.
     const limit = this.pageSize(query.limit, 200);
     const allowed = this.tenant.allowedEventIds();
-    return this.prisma.event.findMany({
+    const events = await this.prisma.event.findMany({
       where: { ...(organizationId ? { organizationId } : {}), ...(allowed ? { id: { in: allowed } } : {}) },
       orderBy: [{ startsAt: 'desc' }, { id: 'desc' }],
       take: limit,
       ...(query.cursor ? { skip: 1, cursor: { id: query.cursor } } : {}),
       select: EVENT_LIST_SELECT,
     });
+    return events.map(withSaleState);
   }
 
   /**
@@ -1649,7 +1680,7 @@ export class AdminService {
           select: { id: true, name: true, locationName: true },
         })
       : [];
-    const terminalName = new Map(terminals.map((t) => [t.id, t.name]));
+    const terminalName = new Map(terminals.map((t) => [t.id, terminalDisplayName(t)]));
 
     // El promotor no ve el cargo por servicio ni el total cobrado.
     const strip = <T extends Bucket>(b: T) => {
