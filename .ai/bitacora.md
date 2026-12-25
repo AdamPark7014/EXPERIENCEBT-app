@@ -10,6 +10,12 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 15:49 UTC (claude-code, nube): otros eventos en la portada; sin desplegar
+- La portada de un cliente con varios eventos lleva, antes del cierre, la sección «Otros eventos» (hasta cuatro, con su próxima
+  fecha y sede) ligada a `/boletos?evento=<slug>`. Con un solo evento no cambia nada. Cierra el pendiente del repaso de compra.
+- Probado con la tienda compilada y datos de muestra (sin otro evento, con uno y con cinco) a 1440, 820, 390 y 320 px.
+  Sin medir en el capataz ni con la API real.
+
 ## 25-12-2026 15:55 UTC (claude-code, nube): detalles del repaso de compra; sin desplegar
 - Medición 390/1440 sobre 19452aa: compra de dos eventos del mismo cliente y de asientos numerados terminan bien.
 - Orden terminada: el calendario y los metadatos usan el nombre del cliente que vende (antes el de la compilación);

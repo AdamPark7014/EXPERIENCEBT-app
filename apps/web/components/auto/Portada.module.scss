@@ -1525,6 +1525,62 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   }
 }
 
+// ---------------------------------------------------------------- otros eventos del mismo cliente
+.otros {
+  padding: var(--aire) var(--m);
+  background: var(--c-papel);
+  ul {
+    margin-top: clamp(28px, 3 * var(--u), 56px);
+    border-bottom: 3px solid currentColor;
+  }
+  li {
+    border-top: 3px solid currentColor;
+  }
+  li a {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px 48px;
+    padding: clamp(24px, 2.4 * var(--u), 44px) 0;
+    color: inherit;
+    text-decoration: none;
+    &:hover h3 {
+      text-decoration: underline;
+      text-decoration-thickness: 3px;
+      text-underline-offset: 6px;
+    }
+    &:active {
+      opacity: 0.7;
+    }
+  }
+  h3 {
+    font-size: clamp(28px, 2.8 * var(--u), 56px);
+  }
+  p {
+    font-weight: 800;
+    span {
+      display: block;
+      font-weight: 500;
+    }
+  }
+  > .liga {
+    margin-top: 24px;
+  }
+  @media #{$chico} {
+    li a {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    h3 {
+      grid-column: 1 / -1;
+    }
+  }
+  @media #{$tel} {
+    li a {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
 // ---------------------------------------------------------------- cierre
 .final {
   padding: clamp(56px, 7 * var(--u), 130px) var(--m);

@@ -9,7 +9,9 @@ import { SinFicha } from '@/components/auto/SinFicha';
 import type { SeatMapSectionEvent } from '@/components/auto/SeatMapSection';
 import { ApiError, api, apiCachedSafe, REVALIDATE } from '@/lib/api';
 import { FeriaHome } from '@/components/feria/FeriaHome';
+import { separarEventos } from '@/lib/boletos-eventos';
 import { fetchPaymentConfig, onlineSalesOpen } from '@/lib/sales';
+import type { EventListItem } from '@/lib/storefront-types';
 import {
   formatPrice,
   resolveEventConfig,
@@ -106,6 +108,13 @@ export default async function Home({
       // Evento en borrador: sus boletos aún no existen para el público, así que la portada no ofrece «Comprar».
       const salesOpen = pagos && !sinPublicar && seatEvent?.sale?.canPurchase !== false;
       const priced = await withFinalPrices(sf, seatEvent);
+      // El cliente vende más de un evento: la portada presenta el principal y liga a los demás.
+      const otros = sf.severalEvents
+        ? separarEventos(
+            { id: '', title: sf.facts.eventName },
+            await api<EventListItem[]>('/discovery/events?limit=100').catch(() => []),
+          ).otros
+        : [];
       return (
         <Portada
           sf={priced.sf}
@@ -113,6 +122,7 @@ export default async function Home({
           salesOpen={salesOpen}
           seatEvent={priced.seatEvent}
           preview={preview}
+          otros={otros}
         />
       );
     }

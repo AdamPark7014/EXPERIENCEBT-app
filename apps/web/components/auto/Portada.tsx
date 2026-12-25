@@ -18,6 +18,7 @@ import {
   type StorefrontPage,
 } from '@boletera/shared';
 import { formatPrice } from '@/lib/event-config';
+import type { EventListItem } from '@/lib/storefront-types';
 import { scheduleLabel, showtimesLabel, type PublicStorefront } from '@/lib/tenant-page';
 import { aLas, aTodoLoAncho, ajusta, detallesDeZona, diaLargo, esDeNoche, esFoto, horaDeInicio, renglones, preguntasDeDatos, textoDelEvento } from './arte';
 import { AutoRoot, autoScene, autoWordmark } from './AutoRoot';
@@ -72,6 +73,7 @@ export function Portada({
   salesOpen,
   seatEvent = null,
   preview = null,
+  otros = [],
 }: {
   sf: PublicStorefront;
   page: StorefrontPage;
@@ -80,6 +82,8 @@ export function Portada({
   seatEvent?: SeatMapSectionEvent | null;
   /** Liga de vista previa del borrador: el menú la conserva al cambiar de ruta. */
   preview?: string | null;
+  /** Los demás eventos que vende el mismo cliente, cada uno con su próxima fecha. */
+  otros?: readonly EventListItem[];
 }) {
   const { facts } = sf;
   const offers = facts.offers.filter((o) => o.available);
@@ -214,6 +218,7 @@ export function Portada({
       </div>
     </section>,
   );
+  if (otros.length) bloques.push(<Otros key="otros" eventos={otros} />);
   const final = seccion(page, 'final');
   bloques.push(
     <section key="final" id={final?.id ?? 'final'} className={s.final} aria-labelledby="final-h">
@@ -689,6 +694,30 @@ function Recorrido({ sf, page }: { sf: PublicStorefront; page: StorefrontPage })
           ))}
         </ol>
       ) : null}
+    </section>
+  );
+}
+
+/** Un renglón por evento; con más de cuatro, la lista completa sigue en /boletos. */
+function Otros({ eventos }: { eventos: readonly EventListItem[] }) {
+  return (
+    <section id="otros" className={s.otros} aria-labelledby="otros-h">
+      <Titulo id="otros-h">{eventos.length > 1 ? 'Otros eventos' : 'Otro evento'}</Titulo>
+      <ul>
+        {eventos.slice(0, 4).map((e) => (
+          <li key={e.id}>
+            <Link href={`/boletos?evento=${encodeURIComponent(e.slug)}`}>
+              <h3>{e.title}</h3>
+              <p>
+                {diaLargo(e) ? [diaLargo(e), horaDeInicio(e)].filter(Boolean).join(', ') : scheduleLabel(e.startsAt, e.endsAt ?? null)}
+                {e.venue?.name ? <span>{[e.venue.name, e.venue.city].filter(Boolean).join(', ')}</span> : null}
+              </p>
+              <span className={s.boton}>Ver boletos</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {eventos.length > 4 ? <Link href="/boletos" className={s.liga}>Ver todos los eventos</Link> : null}
     </section>
   );
 }

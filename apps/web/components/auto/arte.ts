@@ -21,8 +21,11 @@ const DIA_LARGO = new Intl.DateTimeFormat('es-MX', {
   year: 'numeric',
 });
 
+/** Fecha y horas de un evento: el de la página u otro del mismo cliente. */
+type Cuando = Pick<PublicStorefront['facts'], 'startsAt'> & Partial<Pick<PublicStorefront['facts'], 'endsAt' | 'showtimes'>>;
+
 /** Hora de inicio de la base cuando no hay funciones cargadas: «8 p. m.». A medianoche no se sabe: vacío. */
-export function horaDeInicio(facts: PublicStorefront['facts']): string {
+export function horaDeInicio(facts: Cuando): string {
   if ((facts.showtimes ?? []).length) return showtimesLabel(facts.showtimes!.slice(0, 1));
   if (!facts.startsAt) return '';
   const h = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Mexico_City', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(facts.startsAt));
@@ -30,8 +33,8 @@ export function horaDeInicio(facts: PublicStorefront['facts']): string {
 }
 
 /** «Viernes 17 de septiembre de 2027»; vacío si no hay fecha o dura varios días. */
-export function diaLargo(facts: PublicStorefront['facts']): string {
-  if (!facts.startsAt || eventDays(facts.startsAt, facts.endsAt).length > 1) return '';
+export function diaLargo(facts: Cuando): string {
+  if (!facts.startsAt || eventDays(facts.startsAt, facts.endsAt ?? null).length > 1) return '';
   const dia = DIA_LARGO.format(new Date(facts.startsAt)).replace(',', '');
   return `${dia.charAt(0).toLocaleUpperCase('es-MX')}${dia.slice(1)}`;
 }
