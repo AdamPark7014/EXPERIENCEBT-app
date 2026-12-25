@@ -1,10 +1,15 @@
 # RELEVO
 
 - **Último turno:** claude-code
-- **Fecha:** 2026-12-24
+- **Fecha:** 2026-12-25
 - **Rama:** main
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
+
+## 25-12-2026 03:39–04:20 UTC (claude-code, PC de Adam): API y tienda 35a9b972 en producción
+
+- En vivo: API `35a9b972` (`0ea7deb07787`), tienda `35a9b972` (`123c63347b15`). Regreso: `0d5067a` y `45c0fb8`; **no borrarlas**. Sin migraciones.
+- Servidor con 3.6 GB libres (96 %): liberar antes de otra subida. Sigue: páginas nuevas desde el panel y capataz a los dos sitios. Detalle en la bitácora.
 
 ## 24-12-2026 21:58–22:40 UTC (claude-code, PC de Adam): detalles finales de las páginas con IA; de 9.0 a 9.7, sin desplegar
 

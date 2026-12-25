@@ -10,6 +10,29 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 03:39–04:20 UTC (claude-code, PC de Adam): API y tienda 35a9b972 en producción
+
+- **Adam:** eligió «Subir y publicar» en la tarjeta de las 03:38 UTC, sabiendo que las páginas quedan debajo de 10. Cubre API y tienda, sin respaldo nuevo.
+  No se tocó panel, taquilla, worker, apps, migraciones ni se borró nada. No se generaron ni publicaron páginas.
+- **En vivo:** API `experiencebt-api:35a9b972` (`0ea7deb07787`), sana desde 04:01:18. Tienda `experiencebt-feria-web:35a9b972` (`123c63347b15`), sana
+  desde 04:12:35. Ambas salen de una copia limpia de main 35a9b972.
+- **Tienda en capa delgada:** el servidor traía 4.8 GB libres (otro proyecto subió su imagen a las 03:43) y la imagen completa rompía el piso de 3 GB. Se
+  armó sobre `45c0fb8` solo con lo que cambia (245 MB en vez de 947): 25,165 archivos idénticos uno por uno a la completa, misma configuración.
+  Receta en `C:\dev\temporal\ebt-1224-logs\sube\delgada`.
+- **Volver atrás:** `docker tag experiencebt-feria-web:45c0fb8 experiencebt-feria-web:latest` y `bash scripts/remote-recreate.sh web`;
+  `docker tag experiencebt-api:0d5067a experiencebt-api:latest` y `bash scripts/remote-recreate.sh api`. No borrar esas dos imágenes: la tienda nueva
+  además usa las capas de `45c0fb8`.
+- **Comprobado antes, en local:** API nueva contra la vieja con base desechable: 7 rutas iguales. Tienda: 44 vistas; Feria (portada, boletos, recuperar)
+  igual en alto, texto y fotos a 390, 768, 1024 y 1366. Visor 3D dentro de la tienda con un evento inventado (auditorio): abre a 1366, 768 y 390,
+  gira y sienta en la zona, sin errores. Ningún evento en vivo tiene mapa publicado: en producción el visor aún no se ve.
+- **Comprobado en vivo:** mismas 44 vistas, Feria 12 de 12 igual; Payasos y Noche con la plantilla nueva, sin fotos rotas ni errores. La primera visita a una
+  foto nueva tarda mientras se convierte; después, menos de 0.5 s. `/marketplace/events` trae los mismos 2 eventos; en Noche y Payasos la liga
+  de cada foto suma su tamaño y el de la cara (`px`, `cara`), que las apps ignoran (visto en código, no probado en teléfono).
+- **`/healthz`:** «Tenant not found» salía cada 30 s; cero desde el cambio. Los 404 que quedan son los eventos de prueba en borrador, igual que antes.
+- **Espacio:** 3.6 GB libres (96 %). No alcanza para otra imagen completa sin bajar de 3 GB: hay que liberar antes de la próxima subida.
+- Capataz: 9.0 a 9.7 en local (ronda 5), menor a 10 y aceptado por Adam; falta pasarlo en vivo cuando se publiquen las páginas. Referencias: ninguna
+  aplica (despliegue). Web y API: en producción. Android e iOS: sin cambio.
+
 ## 24-12-2026 21:58–22:40 UTC (claude-code, PC de Adam): detalles finales de las páginas con IA; de 9.0 a 9.7, sin desplegar
 
 - Encargo: nota del asistente del proyecto (no de Adam). Solo plantilla y una foto; sin la IA de páginas, sin token y sin desplegar.
