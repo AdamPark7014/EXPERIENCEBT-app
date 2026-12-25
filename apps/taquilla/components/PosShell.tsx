@@ -50,7 +50,7 @@ export function PosShell({
         </div>
         <span className={isOnline ? styles.netOn : styles.netOff} role="status">
           <span className={styles.dot} />
-          {isOnline ? 'En línea' : 'Sin conexión'}
+          <span className={styles.netText}>{isOnline ? 'En línea' : 'Sin conexión'}</span>
         </span>
       </header>
       {sessionExpired ? (
