@@ -7,7 +7,7 @@ import { HeroVideo } from '@/components/HeroVideo';
 import { AutoHome } from '@/components/auto/AutoHome';
 import { SinFicha } from '@/components/auto/SinFicha';
 import type { SeatMapSectionEvent } from '@/components/auto/SeatMapSection';
-import { ApiError, api, apiCachedSafe } from '@/lib/api';
+import { ApiError, api, apiCachedSafe, REVALIDATE } from '@/lib/api';
 import { FeriaHome } from '@/components/feria/FeriaHome';
 import { fetchPaymentConfig, onlineSalesOpen } from '@/lib/sales';
 import {
@@ -125,7 +125,7 @@ export default async function Home({
     const live = await apiCachedSafe<{
       id?: string;
       offers?: { id?: string; zone?: string; name?: string; basePrice?: string | number }[];
-    }>(`/discovery/events/${event.slug}`, 60);
+    }>(`/discovery/events/${event.slug}`, REVALIDATE.event);
     // Precio final (con cargo por servicio) también en la portada: el mismo número que en /boletos y en el pago.
     const offers = live?.offers ?? [];
     const finals = await finalUnitPrices(

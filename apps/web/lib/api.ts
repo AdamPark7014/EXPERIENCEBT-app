@@ -170,6 +170,11 @@ export async function apiCachedSafe<T>(
   }
 }
 
+/** El precio cambió desde que se mostró el total: la orden no se creó. */
+export function isPriceChanged(error: unknown): boolean {
+  return error instanceof ApiError && (error.body as { code?: string } | null)?.code === 'PRICE_CHANGED';
+}
+
 /** Mensaje presentable para el comprador a partir de cualquier excepción. */
 export function errorMessage(error: unknown, fallback = 'Algo salió mal. Inténtalo de nuevo.'): string {
   if (error instanceof ApiError) return error.message;
@@ -179,10 +184,13 @@ export function errorMessage(error: unknown, fallback = 'Algo salió mal. Intén
 
 /** Ventanas de revalidación estándar del catálogo, en segundos. */
 export const REVALIDATE = {
-  /** Detalle de evento: precios base y metadatos. */
-  event: 60,
-  /** Listados de cartelera, categoría y ciudad. */
-  listing: 120,
-  /** Facetas y recintos: casi estáticos. */
+  /**
+   * Todo lo que lleva precio se lee al momento (0 = sin caché). Con caché, Next sirve primero la copia vieja y
+   * la renueva después: el primer visitante tras un cambio en el panel veía el precio anterior.
+   */
+  event: 0,
+  /** Listados de cartelera, categoría y ciudad («Desde $…»). */
+  listing: 0,
+  /** Facetas y recintos sin precio: casi estáticos. */
   facets: 600,
 } as const;

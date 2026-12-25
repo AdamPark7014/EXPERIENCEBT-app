@@ -42,7 +42,7 @@ export function hasBuiltInHome(tenantSlug: string | null | undefined): boolean {
   );
 }
 
-/** Lee la ficha pública (30 s de caché) o el borrador con `preview` (sin caché). */
+/** Lee la ficha pública o el borrador con `preview`. Sin caché: trae los precios de las zonas. */
 export async function loadTenantStorefront(
   tenantSlug: string,
   preview?: string | null,
@@ -51,7 +51,7 @@ export async function loadTenantStorefront(
   if (preview) qs.set('preview', preview);
   try {
     const res = await fetch(`${SERVER_API_BASE}/tenant/storefront-page?${qs.toString()}`, {
-      ...(preview ? { cache: 'no-store' as const } : { next: { revalidate: 30 } }),
+      cache: 'no-store',
       signal: AbortSignal.timeout(4000),
     });
     if (!res.ok) return null;

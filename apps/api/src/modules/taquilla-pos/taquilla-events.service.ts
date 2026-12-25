@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { TenantContextService } from '../../common/tenant-context.service';
 import { DiscoveryService } from '../discovery/discovery.service';
+import { PRICED_EVENT_SELECT, PRICED_OFFER_SELECT, posPrices } from '../pricing/unit-price';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** Org de la plataforma (ExperienceBT): su personal vende en la taquilla general. */
@@ -47,13 +48,25 @@ export class TaquillaEventsService {
       ? await this.prisma.eventSeatMap.findMany({ where: { eventId: { in: ids } }, select: { eventId: true } })
       : [];
     const withMap = new Set(maps.map((m) => m.eventId));
+    // Precio por forma de pago, tal como lo cobra el checkout de taquilla (con cargos y fase vigente).
+    const priced = ids.length
+      ? await this.prisma.event.findMany({
+          where: { id: { in: ids } },
+          select: { ...PRICED_EVENT_SELECT, offers: { select: { id: true, ...PRICED_OFFER_SELECT } } },
+        })
+      : [];
+    const now = new Date();
+    const prices = new Map(priced.flatMap((e) => e.offers.map((o) => [o.id, posPrices(e, o, now)] as const)));
     // Zonas siempre de la más barata a la más cara: antes el orden cambiaba solo entre cargas y el
     // inicio decía «Desde $950» con boletos de $450 (capataz r64).
     return events.map((e) => ({
       ...e,
-      offers: Array.isArray(e.offers)
-        ? [...e.offers].sort((a, b) => Number(a.basePrice) - Number(b.basePrice))
-        : e.offers,
+      offers: e.offers
+        .map((o) => {
+          const byMethod = prices.get(o.id) ?? { CASH: o.basePrice, CARD: o.basePrice };
+          return { ...o, basePrice: byMethod.CARD, prices: byMethod };
+        })
+        .sort((a, b) => a.basePrice - b.basePrice),
       hasSeatMap: withMap.has(e.id),
     }));
   }

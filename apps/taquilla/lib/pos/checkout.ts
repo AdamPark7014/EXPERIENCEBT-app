@@ -74,6 +74,8 @@ export async function posCheckout(params: {
   compReason?: string;
   managerPin?: string;
   discountCode?: string;
+  /** Total que vio el cajero: si el precio ya cambió, el API responde PRICE_CHANGED y no vende. */
+  expectedTotal?: number;
   clientSaleId?: string;
   /** Voucher de la terminal bancaria física (obligatorios con CARD). */
   cardLast4?: string;
@@ -108,6 +110,7 @@ export async function posCheckout(params: {
           compReason: params.compReason,
           managerPin: params.managerPin,
           discountCode: params.discountCode,
+          expectedTotal: params.expectedTotal,
           cardLast4: params.cardLast4,
           cardAuthCode: params.cardAuthCode,
           clientSaleId,
@@ -117,7 +120,7 @@ export async function posCheckout(params: {
     if (!res.ok) {
       // Rechazo claro del servidor (PIN, cupo, datos): no se vendió nada, así que no queda alerta de venta a medias.
       // Con tarjeta sí queda: el cobro ya pudo pasar en la terminal del banco.
-      rejected = params.paymentMethod !== 'CARD' && [400, 403, 404, 422].includes(res.status);
+      rejected = params.paymentMethod !== 'CARD' && [400, 403, 404, 409, 422].includes(res.status);
       throw new Error(await res.text());
     }
     const result = (await res.json()) as PosCheckoutResult;

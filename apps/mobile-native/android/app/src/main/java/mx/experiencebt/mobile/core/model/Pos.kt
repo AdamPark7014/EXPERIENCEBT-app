@@ -67,14 +67,21 @@ data class CheckoutRequest(
 @JsonClass(generateAdapter = false)
 data class CheckoutData(
     val eventId: String,
+    val offerId: String,
+    val quantity: Int,
     val holdIds: List<String>? = null,
     val paymentMethod: String,
-    val amountTendered: Double? = null,
+    /** Total que vio el cajero: si el precio cambio, el servidor no vende y lo dice. */
+    val expectedTotal: Double? = null,
+    val clientSaleId: String,
     val buyerName: String? = null,
     val buyerEmail: String? = null,
     val buyerPhone: String? = null,
     val cardLast4: String? = null,
-    val cardAuth: String? = null,
+    val cardAuthCode: String? = null,
+    val isComp: Boolean? = null,
+    val compReason: String? = null,
+    val managerPin: String? = null,
 )
 
 @JsonClass(generateAdapter = false)

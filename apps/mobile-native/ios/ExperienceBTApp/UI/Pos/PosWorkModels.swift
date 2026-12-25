@@ -14,15 +14,26 @@ struct PosOffer: Identifiable, Equatable, Hashable, Sendable {
     let name: String
     let zone: String?
     let description: String?
-    let price: Double
-    let fees: Double
+    var price: Double
+    var fees: Double
     let currency: String
     let remaining: Int?
     let minPerOrder: Int
     let maxPerOrder: Int
     let available: Bool
+    /// Total por boleto pagando en efectivo; nil = el mismo que con tarjeta.
+    var cashPrice: Double?
 
     var unitTotal: Double { price + fees }
+
+    /// El mismo boleto con el precio que se cobra con esa forma de pago.
+    func forMethod(_ method: String) -> PosOffer {
+        guard method == PosPayment.cash, let cashPrice else { return self }
+        var copy = self
+        copy.price = cashPrice
+        copy.fees = 0
+        return copy
+    }
 
     var label: String {
         guard let zone, !zone.isEmpty, zone.caseInsensitiveCompare(name) != .orderedSame else { return name }

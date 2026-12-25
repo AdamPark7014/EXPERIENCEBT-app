@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { EventCategory, EventStatus, Prisma, SalePhaseStatus } from '@prisma/client';
+import { EventCategory, EventStatus, Prisma } from '@prisma/client';
 import {
   eventSaleMode,
   publicSaleSettings,
@@ -10,17 +10,11 @@ import {
 } from '@boletera/shared';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { isStaffRole } from '../auth/staff-roles';
+import { PRICE_PHASE_SELECT, unitPrice } from '../pricing/unit-price';
 import { PrismaService } from '../prisma/prisma.service';
 import { parseQueueConfig } from '../virtual-queue/queue-config';
 import { heredarArte } from './event-art';
 import { matchesPreviewToken } from '../tenant/storefront-page.service';
-
-/** Sale-phase columns needed to derive the storefront sale state. */
-const SALE_PHASE_SELECT = {
-  where: { status: { not: SalePhaseStatus.CANCELLED } },
-  select: { id: true, name: true, kind: true, startsAt: true, endsAt: true, code: true },
-  orderBy: { startsAt: 'asc' as const },
-};
 
 type SaleWindowFields = {
   status: EventStatus;
@@ -64,6 +58,7 @@ export const PUBLIC_EVENT_SELECT = {
   category: true,
   genre: true,
   currency: true,
+  enableDynamic: true,
   maxPrice: true,
   venue: { select: { name: true, city: true, slug: true } },
   organization: { select: { name: true, slug: true } },
@@ -74,11 +69,13 @@ export const PUBLIC_EVENT_SELECT = {
       name: true,
       zone: true,
       basePrice: true,
+      totalQuantity: true,
+      soldQuantity: true,
       remainingQuantity: true,
       isAvailable: true,
     },
   },
-  salePhases: SALE_PHASE_SELECT,
+  salePhases: PRICE_PHASE_SELECT,
 } satisfies Prisma.EventSelect;
 
 type PublicEventRecord = Prisma.EventGetPayload<{ select: typeof PUBLIC_EVENT_SELECT }>;
@@ -272,7 +269,9 @@ export class DiscoveryService {
 
   /** Fila pública de cartelera (mismo contrato que `GET /discovery/events`). */
   toPublicRow(e: PublicEventRecord, now = new Date()) {
-    const prices = e.offers.map((o) => Number(o.basePrice)).filter((n) => !Number.isNaN(n));
+    // Lo que se cobra hoy en línea, no el precio guardado: fase con descuento y precio dinámico incluidos.
+    const offers = e.offers.map((o) => ({ ...o, basePrice: unitPrice(e, o, { now }).unit }));
+    const prices = offers.map((o) => o.basePrice).filter((n) => !Number.isNaN(n));
     const minPrice = prices.length ? Math.min(...prices) : 0;
     return {
       id: e.id,
@@ -293,11 +292,11 @@ export class DiscoveryService {
       genre: e.genre,
       currency: e.currency ?? 'MXN',
       minPrice,
-      maxPrice: e.maxPrice != null ? Number(e.maxPrice) : null,
+      maxPrice: prices.length ? Math.max(...prices) : e.maxPrice != null ? Number(e.maxPrice) : null,
       venue: e.venue,
       organization: e.organization,
       offerCount: e.offers.length,
-      offers: e.offers.map((o) => ({
+      offers: offers.map((o) => ({
         id: o.id,
         name: o.name,
         zone: o.zone,
@@ -378,7 +377,7 @@ export class DiscoveryService {
         },
         offers: { where: { isAvailable: true } },
         seatMap: true,
-        salePhases: SALE_PHASE_SELECT,
+        salePhases: PRICE_PHASE_SELECT,
         series: { select: { id: true, name: true, kind: true } },
       },
     });
@@ -392,9 +391,13 @@ export class DiscoveryService {
     }
     const saleMode = eventSaleMode(event);
     const hasSeatMap = Boolean(readSeatMap(event.seatMap?.snapshotData));
-    const { seatMap, ...rest } = (await heredarArte(this.prisma, [event]))[0]!;
+    const { seatMap, salePhases, ...rest } = (await heredarArte(this.prisma, [event]))[0]!;
     return {
       ...rest,
+      // Sin el código: es el secreto que abre la preventa.
+      salePhases: salePhases.map(({ code, ...phase }) => ({ ...phase, requiresCode: Boolean(code) })),
+      // `basePrice` es lo que se cobra hoy en línea. El precio en efectivo es de taquilla.
+      offers: rest.offers.map(({ cashPrice: _cash, ...o }) => ({ ...o, basePrice: unitPrice(event, o, { now }).unit })),
       ...(options.includeSeatMap === false ? {} : { seatMap }),
       posterAspect: this.posterAspectOf(event.metadata),
       sale: this.saleStateOf(event, now),

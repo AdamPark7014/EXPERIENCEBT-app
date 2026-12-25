@@ -19,7 +19,7 @@ import { HoldCountdown } from '@/components/HoldCountdown';
 import { PriceBreakdown } from '@/components/storefront/PriceBreakdown';
 import { PurchaseSteps } from '@/components/storefront/PurchaseSteps';
 import { TICKETS_HREF } from '@/lib/purchase-routes';
-import { API_BASE, ApiError, api } from '@/lib/api';
+import { API_BASE, ApiError, api, isPriceChanged } from '@/lib/api';
 import { authHeaders, getStoredUser } from '@/lib/auth';
 import { normalizeCartItem, useCartStore } from '@/lib/cart-store';
 import {
@@ -103,6 +103,8 @@ function CheckoutForm() {
   const [loading, setLoading] = useState(false);
   const [pricing, setPricing] = useState<CartPricing | null>(null);
   const [pricingState, setPricingState] = useState<RequestState>('idle');
+  /** Sube cuando el API avisa que el precio cambió: vuelve a pedir el desglose. */
+  const [pricingRound, setPricingRound] = useState(0);
   const [error, setError] = useState('');
   const [gatewayInfo, setGatewayInfo] = useState<GatewayConfig | null>(null);
   const [buyerFields, setBuyerFields] = useState<CheckoutBuyerFields | null>(null);
@@ -227,7 +229,7 @@ function CheckoutForm() {
         setPricingState('error');
       });
     return () => controller.abort();
-  }, [eventId, linesKey, orderLines, promo, promoValid]);
+  }, [eventId, linesKey, orderLines, promo, promoValid, pricingRound]);
 
   async function validatePromo() {
     const normalizedPromo = promo.trim();
@@ -337,6 +339,8 @@ function CheckoutForm() {
           ...(attendeeCheck.value.length ? { attendees: attendeeCheck.value } : {}),
           paymentMethod: CHECKOUT_PAYMENT_METHOD,
           promotionCode: promoValid ? promo.trim() : undefined,
+          // El total que ve el comprador: si cambió, el API avisa en vez de cobrar otra cosa.
+          expectedTotal: pricingState === 'ready' && pricing ? Number(pricing.total) : undefined,
         }),
       });
 
@@ -357,6 +361,12 @@ function CheckoutForm() {
 
       router.push(withOrderToken(`/orders/${order.publicId}`, order.capabilityToken));
     } catch (e) {
+      if (isPriceChanged(e)) {
+        idempotencyRef.current = null;
+        setPricingRound((n) => n + 1);
+        setError('El precio cambió mientras comprabas. Revisa el total nuevo y vuelve a confirmar tu pago.');
+        return;
+      }
       const detail = paymentErrorMessage(e);
       setError(detail);
       if (

@@ -10,6 +10,21 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 10:26–11:10 UTC (claude, nube): el precio que se ve es el que se cobra, y precio en efectivo; sin desplegar
+
+- Adam: «asegúrate que cambias precios en el admin, se vean reflejados y que de verdad se cobre con el nuevo precio en todos lados… y que puedas tener precio dependiendo si es tarjeta o efectivo».
+- **Una sola cuenta del precio:** `apps/api/src/modules/pricing/unit-price.ts`. La usan el cobro, la cartelera, el detalle, la página del cliente, el asistente, la taquilla y el hub (`offers[].posPrices` para la app del equipo).
+  No volver a mostrar `offer.basePrice` crudo en una pantalla de venta.
+- **Precio en efectivo:** `Offer.cashPrice` (vacío = el normal). Solo aplica en TAQUILLA con CASH; en línea siempre se cobra `basePrice`. Se edita en Configuración → Ventas y en el centro de mando (mismo editor).
+  Es un descuento por pagar en efectivo, no un cargo por tarjeta: el cargo extra por tarjeta está señalado por Profeco.
+- **Fallas corregidas:** (1) el superadmin no podía guardar precios de un cliente («Evento no encontrado»); (2) el descuento de una fase se capturaba y nunca se cobraba; (3) con precio dinámico, el piso salía del
+  evento y una General de $50 se cobraba a $260; (4) volver a publicar el mapa borraba el precio de las zonas; (5) la tienda servía el precio viejo al primer visitante; (6) la taquilla abierta no se enteraba del
+  cambio; (7) la app del equipo no mandaba el tipo de boleto y la API rechazaba (400) toda venta con conexión; (8) el detalle público devolvía el código de las preventas.
+- **Precio que cambia a media compra:** tienda, taquilla y app mandan `expectedTotal`; si ya no coincide, 409 `PRICE_CHANGED`, no se vende y se muestra el total nuevo. Las ventas sin señal se registran como se cobraron.
+- **Para subirlo:** migración aditiva `20261225110000_offer_cash_price` y ORDEN: API, luego panel, taquilla y tienda, y al final las apps (la API anterior rechaza `expectedTotal`).
+- Probado en local con base real: cambios de precio de punta a punta, cobro en taquilla y en línea, y las pantallas en navegador. Sin probar: apps en un teléfono real ni cobro con la pasarela.
+- Referencias: ninguna aplica. Web, taquilla, panel y API: hecho. Android e iOS del equipo: hecho, sin publicar. Apps del público: no necesitan cambio (leen el precio de la API).
+
 ## 25-12-2026 05:14–10:20 UTC (claude, nube): las dos apps hechas para tableta; sin publicar
 
 - Adam: «armarla también para tabletas… que la UX esté súper homologada y estandarizada… como se ve en escritorio» y capturas. Ícono negro que llena la burbuja: aprobado, sale con la siguiente versión.

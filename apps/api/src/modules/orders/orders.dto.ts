@@ -6,6 +6,7 @@ import {
   IsEmail,
   IsIn,
   IsInt,
+  IsNumber,
   IsOptional,
   IsString,
   Max,
@@ -120,6 +121,13 @@ export class CreateOrderDto {
   @IsString()
   @MaxLength(200)
   compReason?: string;
+
+  /** Total que vio el comprador; si el precio cambió mientras tanto, 409 PRICE_CHANGED. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  expectedTotal?: number;
 }
 
 export class PublicIdParamDto {

@@ -2,6 +2,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { conEncuadre, limpiarEncuadre, limpiarFicha, publicSaleSettings, type ArteLeido, type PageIssue, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
+import { PRICED_EVENT_SELECT, PRICED_OFFER_SELECT, unitPrice } from '../pricing/unit-price';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -214,14 +215,12 @@ export class StorefrontPageService {
     const select = {
       title: true,
       slug: true,
-      startsAt: true,
-      endsAt: true,
       timezone: true,
-      metadata: true,
+      ...PRICED_EVENT_SELECT,
       venue: { select: { name: true, city: true, state: true, address: true, latitude: true, longitude: true, website: true } },
       offers: {
         orderBy: { basePrice: 'asc' as const },
-        select: { zone: true, name: true, basePrice: true, description: true, isAvailable: true },
+        select: { zone: true, name: true, description: true, isAvailable: true, ...PRICED_OFFER_SELECT },
       },
     } satisfies Prisma.EventSelect;
     const now = new Date();
@@ -268,7 +267,7 @@ export class StorefrontPageService {
       offers: (event?.offers ?? []).map((o) => ({
         zone: o.zone,
         name: o.name,
-        price: Number(o.basePrice),
+        price: unitPrice(event!, o, { now }).unit,
         description: o.description ?? null,
         available: o.isAvailable,
       })),

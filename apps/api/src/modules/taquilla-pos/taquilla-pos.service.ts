@@ -48,6 +48,7 @@ export class TaquillaPosService {
       paymentMethod: PosPaymentMethod;
       discountCode?: string;
       discountPercent?: number;
+      expectedTotal?: number;
       cashierId?: string;
       buyerName?: string;
       buyerEmail?: string;

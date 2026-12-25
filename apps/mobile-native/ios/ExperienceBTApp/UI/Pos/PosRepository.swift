@@ -203,18 +203,23 @@ struct PosRepository: Sendable {
             guard !id.isEmpty else { return nil }
             let name = JsonMaps.str(raw, "name")
             let currency = JsonMaps.str(raw, "currency")
+            // `posPrices` es lo que cobra la taquilla con cada forma de pago, ya con cargos.
+            let pos = JsonMaps.object(raw, "posPrices")
+            let card = JsonMaps.num(pos, "CARD")
+            let cash = JsonMaps.num(pos, "CASH")
             return PosOffer(
                 id: id,
                 name: name.isEmpty ? "Boleto" : name,
                 zone: JsonMaps.optionalStr(raw, "zone"),
                 description: JsonMaps.optionalStr(raw, "description"),
-                price: JsonMaps.num(raw, "basePrice", "price") ?? 0,
-                fees: JsonMaps.num(raw, "fees") ?? 0,
+                price: card ?? JsonMaps.num(raw, "basePrice", "price") ?? 0,
+                fees: card != nil ? 0 : (JsonMaps.num(raw, "fees") ?? 0),
                 currency: currency.isEmpty ? "MXN" : currency,
                 remaining: JsonMaps.int(raw, "remainingQuantity", "remaining"),
                 minPerOrder: JsonMaps.int(raw, "minPerOrder") ?? 1,
                 maxPerOrder: max(JsonMaps.int(raw, "maxPerOrder") ?? 10, 1),
-                available: JsonMaps.bool(raw, "isAvailable") ?? true
+                available: JsonMaps.bool(raw, "isAvailable") ?? true,
+                cashPrice: cash == card ? nil : cash
             )
         }
     }
@@ -256,12 +261,20 @@ struct PosRepository: Sendable {
                 sessionId: request.sessionId,
                 checkoutData: CheckoutData(
                     eventId: request.eventId,
+                    offerId: request.offer.id,
+                    quantity: request.quantity,
                     holdIds: request.holdIds.isEmpty ? nil : request.holdIds,
                     paymentMethod: request.paymentMethod,
+                    expectedTotal: request.paymentMethod == PosPayment.comp ? nil : (request.total * 100).rounded() / 100,
+                    clientSaleId: clientSaleId,
                     buyerName: nonBlank(request.buyerName),
                     buyerEmail: nonBlank(request.buyerEmail),
                     buyerPhone: nonBlank(request.buyerPhone),
-                    cardLast4: nonBlank(request.cardLast4)
+                    cardLast4: nonBlank(request.cardLast4),
+                    cardAuthCode: nonBlank(request.cardAuthCode),
+                    isComp: request.paymentMethod == PosPayment.comp ? true : nil,
+                    compReason: nonBlank(request.compReason),
+                    managerPin: nonBlank(request.managerPin)
                 )
             ),
             idempotencyKey: clientSaleId

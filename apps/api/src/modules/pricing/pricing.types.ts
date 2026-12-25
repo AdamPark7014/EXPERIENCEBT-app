@@ -24,6 +24,8 @@ export interface PricingContext {
   promotionCode?: string;
   /** Canal de venta (WEB, TAQUILLA, API, ADMIN): decide si aplica el cargo por servicio del evento. */
   channel?: string;
+  /** Forma de pago: CASH en taquilla usa el precio en efectivo de la zona, si tiene. */
+  paymentMethod?: string;
 }
 
 export interface PricingResult {

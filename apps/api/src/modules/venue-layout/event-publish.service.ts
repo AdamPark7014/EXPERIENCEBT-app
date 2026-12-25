@@ -191,9 +191,9 @@ export class EventPublishService {
             endDate: event.startsAt,
             isAvailable: true,
           },
+          // La zona ya existe: su precio es el que puso el promotor. Volver a publicar el mapa no lo cambia.
           update: {
             name: section.name,
-            basePrice: new Decimal(price),
             totalQuantity: qty,
             remainingQuantity: qty,
             soldQuantity: 0,

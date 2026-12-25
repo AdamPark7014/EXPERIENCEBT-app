@@ -26,7 +26,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const venue = await apiCachedSafe<VenueDetail>(
     `/discovery/venues/${encodeURIComponent(slug)}`,
-    REVALIDATE.facets,
+    REVALIDATE.listing,
     [`discovery-venue-${slug}`],
   );
 
@@ -73,7 +73,7 @@ export default async function VenuePage({
   const { slug } = await params;
   const venue = await apiCachedSafe<VenueDetail>(
     `/discovery/venues/${encodeURIComponent(slug)}`,
-    REVALIDATE.facets,
+    REVALIDATE.listing,
     [`discovery-venue-${slug}`],
   );
 

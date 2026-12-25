@@ -6,6 +6,10 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 25-12-2026 10:26–11:10 UTC (claude, nube): precio único y precio en efectivo; sin desplegar
+
+- En main, **sin desplegar**. Lleva migración `20261225110000_offer_cash_price`; subir la API antes que panel, taquilla, tienda y apps. Detalle en la bitácora.
+
 ## 25-12-2026 07:55–09:06 UTC (claude-code, PC de Adam): tercera ronda de las páginas, 9.2 a 9.7; sin desplegar
 
 - En main, **sin desplegar**. Ronda 3 del capataz: Payasos 9.7, Noche 9.5, teatro 9.2, torneo 9.7 y 9.5; sin graves. Lo que resta está en la bitácora.

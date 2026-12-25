@@ -328,6 +328,16 @@ export class OrdersService {
       totalAmount = 0;
     }
 
+    // Cambiaron el precio mientras compraba: se avisa antes de cobrar, nunca se cobra otra cosa sin decirlo.
+    // Un centavo por boleto de margen: la pantalla redondea los cargos por boleto y aquí se redondean por línea.
+    const centsOff = dto.expectedTotal == null ? 0 : Math.round(Math.abs(totalAmount - dto.expectedTotal) * 100);
+    if (!isComp && centsOff > holds.length) {
+      throw new ConflictException({
+        code: 'PRICE_CHANGED',
+        message: `El precio cambió: el total ahora es $${totalAmount.toFixed(2)}. Revísalo y vuelve a confirmar.`,
+      });
+    }
+
     const publicId = this.newPublicId();
     const fraudResult = await this.fraud.analyzeFraud({
       userId,
@@ -908,6 +918,7 @@ export class OrdersService {
         quantity: group.holds.length,
         promotionCode: dto.promotionCode,
         channel: dto.channel,
+        paymentMethod: dto.paymentMethod,
       });
       const lineSubtotal = Number(pricingResult.subtotal);
       const lineFees = Number(pricingResult.fees);

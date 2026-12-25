@@ -10,6 +10,7 @@ import { getEventTemplate, normalizeSaleSettings, saleSettingsFromMetadata } fro
 import { AuditService } from '../../common/audit.service';
 import { planDuplicate } from './event-duplicate';
 import { TenantContextService } from '../../common/tenant-context.service';
+import { PRICE_PHASE_SELECT, posPrices } from '../pricing/unit-price';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
   AllocateChannelsDto,
@@ -77,6 +78,32 @@ export class EventManagementService {
       return organizationId;
     }
     return this.tenant.requireOrganization();
+  }
+
+  /**
+   * El superadmin entra a cualquier evento: la organización la dice el evento, no su cuenta. Con la de su cuenta,
+   * guardar un precio de un cliente daba «Evento no encontrado».
+   */
+  private async organizationOfEvent(eventId: string): Promise<string> {
+    if (!this.tenant.current().privileged) return this.scopedOrganizationId();
+    const owner = await this.prisma.event.findUnique({
+      where: { id: eventId },
+      select: { organizationId: true },
+    });
+    if (!owner) throw new NotFoundException('Evento no encontrado');
+    return owner.organizationId;
+  }
+
+  /** «Desde» y el tope del evento siguen a los precios de las zonas a la venta. */
+  private async priceBandOf(tx: Prisma.TransactionClient, eventId: string) {
+    const band = await tx.offer.aggregate({
+      where: { eventId, isAvailable: true },
+      _min: { basePrice: true },
+      _max: { basePrice: true },
+    });
+    return band._min.basePrice && band._max.basePrice
+      ? { minPrice: band._min.basePrice, maxPrice: band._max.basePrice }
+      : null;
   }
 
   private actorUserId(): string | undefined {
@@ -393,7 +420,7 @@ export class EventManagementService {
   }
 
   async setPricingRules(eventId: string, data: SetPricingRulesDto) {
-    const organizationId = this.scopedOrganizationId();
+    const organizationId = await this.organizationOfEvent(eventId);
     await this.requireEvent(eventId, organizationId);
 
     const event = await this.prisma.$transaction(async (tx) => {
@@ -414,8 +441,10 @@ export class EventManagementService {
             basePrice: data.basePrice,
           } as unknown as Prisma.InputJsonValue,
           enableDynamic: data.dynamicPricingEnabled,
-          minPrice: new Decimal(data.basePrice),
-          maxPrice: new Decimal(data.basePrice * 3),
+          ...((await this.priceBandOf(tx, eventId)) ?? {
+            minPrice: new Decimal(data.basePrice),
+            maxPrice: new Decimal(data.basePrice),
+          }),
         },
         include: { venue: true, organization: true },
       });
@@ -437,11 +466,12 @@ export class EventManagementService {
   }
 
   async updateOffer(eventId: string, offerId: string, data: UpdateOfferDto) {
-    const organizationId = this.scopedOrganizationId();
+    const organizationId = await this.organizationOfEvent(eventId);
     await this.requireEvent(eventId, organizationId);
 
     if (
       data.basePrice === undefined &&
+      data.cashPrice === undefined &&
       data.name === undefined &&
       data.isAvailable === undefined
     ) {
@@ -465,26 +495,16 @@ export class EventManagementService {
         data: {
           ...(data.name != null ? { name: data.name.trim() } : {}),
           ...(data.basePrice != null ? { basePrice: new Decimal(data.basePrice) } : {}),
+          ...(data.cashPrice !== undefined
+            ? { cashPrice: data.cashPrice === null ? null : new Decimal(data.cashPrice) }
+            : {}),
           ...(data.isAvailable != null ? { isAvailable: data.isAvailable } : {}),
         },
       });
 
-      if (data.basePrice != null) {
-        // «Desde» y el tope del evento siguen a los precios de las zonas (antes solo el mínimo).
-        const band = await tx.offer.aggregate({
-          where: { eventId, isAvailable: true, event: { organizationId } },
-          _min: { basePrice: true },
-          _max: { basePrice: true },
-        });
-        if (band._min.basePrice) {
-          await tx.event.updateMany({
-            where: { id: eventId, organizationId },
-            data: {
-              minPrice: band._min.basePrice,
-              ...(band._max.basePrice ? { maxPrice: band._max.basePrice } : {}),
-            },
-          });
-        }
+      if (data.basePrice != null || data.isAvailable != null) {
+        const band = await this.priceBandOf(tx, eventId);
+        if (band) await tx.event.updateMany({ where: { id: eventId, organizationId }, data: band });
       }
 
       return next;
@@ -551,6 +571,7 @@ export class EventManagementService {
               zone: o.zone,
               description: o.description,
               basePrice: o.basePrice,
+              cashPrice: o.cashPrice,
               fees: o.fees,
               currency: o.currency,
               totalQuantity: o.totalQuantity,
@@ -954,6 +975,7 @@ export class EventManagementService {
       include: {
         venue: { select: { id: true, name: true, slug: true } },
         offers: true,
+        salePhases: PRICE_PHASE_SELECT,
         seatMap: true,
         _count: { select: { tickets: true, orders: { where: { status: 'COMPLETED' } } } },
       },
@@ -987,8 +1009,18 @@ export class EventManagementService {
       }),
     ]);
 
+    // La app del equipo vende desde aquí: cada zona trae lo que se cobra en taquilla por forma de pago.
+    const { salePhases, ...hubEvent } = event;
+    const now = new Date();
+
     return {
-      event,
+      event: {
+        ...hubEvent,
+        offers: hubEvent.offers.map((offer) => ({
+          ...offer,
+          posPrices: posPrices({ ...hubEvent, salePhases }, offer, now),
+        })),
+      },
       inventory: {
         total: event.totalCapacity,
         sold,

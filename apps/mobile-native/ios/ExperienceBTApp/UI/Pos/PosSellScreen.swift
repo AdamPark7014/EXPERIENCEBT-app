@@ -29,7 +29,7 @@ struct PosSellUiState: Equatable, Sendable {
     var sale: PosSale?
 
     var offer: PosOffer? { offers.first { $0.id == selectedId } }
-    var total: Double { (offer?.unitTotal ?? 0) * Double(quantity) }
+    var total: Double { (offer?.forMethod(method).unitTotal ?? 0) * Double(quantity) }
     var tenderedValue: Double? { Double(tendered) }
     var change: Double? { tenderedValue.map { $0 - total } }
 
@@ -143,7 +143,7 @@ final class PosSellViewModel: ObservableObject {
                     eventId: eventId,
                     terminalId: terminalId,
                     sessionId: sessionId,
-                    offer: offer,
+                    offer: offer.forMethod(state.method),
                     quantity: state.quantity,
                     paymentMethod: state.method,
                     holdIds: state.holdIds,
@@ -163,10 +163,19 @@ final class PosSellViewModel: ObservableObject {
         } catch {
             state.submitting = false
             state.payError = error.toUserMessage()
+            // Si el rechazo fue porque cambió el precio, el total nuevo ya queda en pantalla.
+            await refreshOffers(eventId: eventId)
         }
     }
 
-    /// Deja la pantalla lista para el siguiente cliente sin recargar el catálogo.
+    /// Vuelve a leer precios y existencias sin mover lo que el cajero ya eligió.
+    @MainActor
+    private func refreshOffers(eventId: String) async {
+        guard let fresh = try? await repository.offers(eventId: eventId).filter(\.available), !fresh.isEmpty else { return }
+        state.offers = fresh
+    }
+
+    /// Deja la pantalla lista para el siguiente cliente; los precios se releen sin tapar la pantalla.
     func newSale() {
         var next = PosSellUiState()
         next.loading = false
@@ -175,6 +184,7 @@ final class PosSellViewModel: ObservableObject {
         next.quantity = 1
         next.method = state.method
         state = next
+        if let eventId = loadedEventId { Task { await refreshOffers(eventId: eventId) } }
     }
 }
 
@@ -305,6 +315,11 @@ private struct PosOfferCard: View {
                 HStack {
                     availability
                     Spacer(minLength: 0)
+                    if let cash = offer.cashPrice {
+                        Text("En efectivo \(EbtFormat.moneyCorto(cash, currency: offer.currency))")
+                            .font(.footnote)
+                            .foregroundStyle(EbtColors.paper)
+                    }
                     if offer.fees > 0 {
                         Text("Incluye \(EbtFormat.moneyCorto(offer.fees, currency: offer.currency)) de cargos")
                             .font(.footnote)

@@ -93,6 +93,13 @@ export class CheckoutDataDto {
   @Max(100)
   discountPercent?: number;
 
+  /** Total que el cajero le dijo al cliente; si el precio cambió, 409 PRICE_CHANGED y no se vende. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  expectedTotal?: number;
+
   @IsOptional()
   @IsString()
   @MaxLength(64)

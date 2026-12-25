@@ -211,6 +211,8 @@ export function useUpdateOffer(eventId: string) {
     }: {
       offerId: string;
       basePrice?: number;
+      /** Precio en efectivo en taquilla; null = el mismo que con tarjeta. */
+      cashPrice?: number | null;
       name?: string;
       isAvailable?: boolean;
     }) =>

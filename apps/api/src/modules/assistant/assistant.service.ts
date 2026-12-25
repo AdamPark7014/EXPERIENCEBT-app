@@ -1,5 +1,6 @@
 import { HttpException, HttpStatus, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { publicSaleSettings } from '@boletera/shared';
+import { PRICED_EVENT_SELECT, PRICED_OFFER_SELECT, unitPrice } from '../pricing/unit-price';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../../common/redis.service';
 import { LlmClientService, usageCostUsd } from '../ai-studio/llm/llm-client.service';
@@ -190,18 +191,15 @@ export class AssistantService {
     const select = {
       title: true,
       description: true,
-      startsAt: true,
-      endsAt: true,
+      ...PRICED_EVENT_SELECT,
       doorsAt: true,
       timezone: true,
-      status: true,
       refundable: true,
       transferAllowed: true,
-      metadata: true,
       venue: { select: { name: true, address: true, city: true, state: true } },
       offers: {
         orderBy: { basePrice: 'asc' as const },
-        select: { name: true, zone: true, basePrice: true, isAvailable: true, description: true },
+        select: { name: true, zone: true, isAvailable: true, description: true, ...PRICED_OFFER_SELECT },
       },
     };
     const event = slug
@@ -234,7 +232,7 @@ export class AssistantService {
         offers: event.offers.map((o) => ({
           name: o.name,
           zone: o.zone,
-          price: Number(o.basePrice),
+          price: unitPrice(event, o, { now }).unit,
           available: o.isAvailable,
           description: o.description,
         })),

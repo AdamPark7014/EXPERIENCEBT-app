@@ -32,7 +32,7 @@ import {
   type PosReceipt,
 } from '@/lib/pos';
 import styles from './venta.module.scss';
-import { apiErrorMessage } from '@/lib/api-error';
+import { apiErrorMessage, isPriceChanged } from '@/lib/api-error';
 import { isSessionExpired, serverSessionExpired, subscribeSessionExpired } from '@/lib/session-expired';
 
 type Offer = {
@@ -40,6 +40,8 @@ type Offer = {
   name?: string;
   zone?: string;
   basePrice: string | number;
+  /** Lo que paga cada boleto según la forma de pago, ya con cargos. */
+  prices?: { CASH: number; CARD: number };
   remainingQuantity?: number;
   isAvailable?: boolean;
 };
@@ -65,6 +67,12 @@ type MapData = {
 type PaymentMethod = 'CASH' | 'CARD' | 'COMP';
 type ToastKind = 'info' | 'ok' | 'warn' | 'err';
 
+/** Precio del boleto con esa forma de pago (la cortesía muestra el normal). */
+function priceFor(offer: Offer, method: PaymentMethod): number {
+  const price = Number(offer.prices?.[method === 'CASH' ? 'CASH' : 'CARD'] ?? offer.basePrice);
+  return Number.isFinite(price) && price >= 0 ? price : 0;
+}
+
 function money(n: number) {
   return `$${n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MXN`;
 }
@@ -89,7 +97,7 @@ function VentaForm() {
   const params = useSearchParams();
   const eventIdParam = params.get('eventId') ?? '';
   const offerFromUrl = params.get('offerId') ?? '';
-  const priceFromUrl = params.get('unitPrice');
+  const priceFromUrl = Number(params.get('unitPrice')) || 0;
   const compMode = params.get('comp') === '1';
 
   const [eventId, setEventId] = useState(eventIdParam);
@@ -111,10 +119,6 @@ function VentaForm() {
   const [holdIds, setHoldIds] = useState<string[]>([]);
   const [holdExpiresAt, setHoldExpiresAt] = useState<Date | null>(null);
   const [ttlLeft, setTtlLeft] = useState(0);
-  const [unitPrice, setUnitPrice] = useState(() => {
-    const p = priceFromUrl ? Number(priceFromUrl) : 0;
-    return Number.isFinite(p) && p > 0 ? p : 0;
-  });
   const [buyerName, setBuyerName] = useState('');
   const [buyerEmail, setBuyerEmail] = useState('');
   const [buyerPhone] = useState('');
@@ -130,6 +134,8 @@ function VentaForm() {
   const [cardAuthCode, setCardAuthCode] = useState('');
   const [online, setOnline] = useState(true);
   const [toast, setToast] = useState<{ msg: string; kind: ToastKind } | null>(null);
+  /** Aviso fijo: el precio cambió a media venta. Se queda hasta que se vende o se cambia de evento. */
+  const [priceNotice, setPriceNotice] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [, startTransition] = useTransition();
@@ -241,8 +247,6 @@ function VentaForm() {
         const selected = fromUrl || offerList[0];
         if (selected) {
           setOfferId(selected.id);
-          const nextPrice = Number(selected.basePrice);
-          setUnitPrice(Number.isFinite(nextPrice) && nextPrice >= 0 ? nextPrice : 0);
         }
         setCatalogLoading(false);
       })
@@ -353,17 +357,29 @@ function VentaForm() {
       : null;
   const inventoryShortage =
     !seatMode && remainingForOffer != null && ticketCount > remainingForOffer;
-  const seatPrices = useMemo(() => {
-    if (!seatMode || mapPending) return [] as number[];
-    return selectedSeats.map((id) => {
-      const offer = offers.find((o) => o.id === seatOffer.get(id));
-      const price = offer ? Number(offer.basePrice) : NaN;
-      return Number.isFinite(price) ? price : unitPrice;
-    });
-  }, [seatMode, mapPending, selectedSeats, seatOffer, offers, unitPrice]);
+  // Precio de cada boleto elegido con una forma de pago: lo usan el total, los botones de pago y el cobro.
+  const pricesFor = useCallback(
+    (m: PaymentMethod): number[] => {
+      const zonePrice = selectedOffer ? priceFor(selectedOffer, m) : priceFromUrl;
+      if (mapPending) return [];
+      if (!seatMode) return Array.from({ length: qty }, () => zonePrice);
+      return selectedSeats.map((id) => {
+        const offer = offers.find((o) => o.id === seatOffer.get(id));
+        return offer ? priceFor(offer, m) : zonePrice;
+      });
+    },
+    [selectedOffer, priceFromUrl, mapPending, seatMode, qty, selectedSeats, offers, seatOffer],
+  );
+  const totalFor = useCallback(
+    (m: PaymentMethod) => Math.round(pricesFor(m).reduce((a, b) => a + b, 0) * 100) / 100,
+    [pricesFor],
+  );
+  const seatPrices = useMemo(() => pricesFor(method), [pricesFor, method]);
+  const unitPrice = selectedOffer ? priceFor(selectedOffer, method) : priceFromUrl;
+  const paysDifferent = totalFor('CASH') !== totalFor('CARD');
   const mixedPrices = seatPrices.length > 1 && seatPrices.some((p) => p !== seatPrices[0]);
   const shownUnitPrice = seatPrices.length && !mixedPrices ? seatPrices[0] : unitPrice;
-  const subtotal = seatPrices.length ? seatPrices.reduce((a, b) => a + b, 0) : ticketCount * unitPrice;
+  const subtotal = totalFor(method);
   const receivedNum = Number(cashReceived);
   const change =
     method === 'CASH' && Number.isFinite(receivedNum) && receivedNum >= subtotal
@@ -382,9 +398,9 @@ function VentaForm() {
         id: o.id,
         zone: o.zone || '',
         name: o.name,
-        basePrice: o.basePrice,
+        basePrice: priceFor(o, method),
       })),
-    [offers],
+    [offers, method],
   );
 
   const quickCash = useMemo(() => {
@@ -392,6 +408,45 @@ function VentaForm() {
     const uniq = [...new Set(base.filter((n) => n > 0 && Number.isFinite(n)))].sort((a, b) => a - b);
     return uniq.slice(0, 5);
   }, [subtotal]);
+
+  // El precio se cambia en el panel mientras la caja sigue abierta: se vuelve a leer cada minuto, al regresar
+  // a la ventana, al pasar a tarjeta y después de cada venta. No toca lo que el cajero ya eligió.
+  const refreshPrices = useCallback(async () => {
+    try {
+      const res = await apiFetch('/taquilla/events');
+      if (!res.ok) return;
+      const list = (await res.json()) as Array<{ id: string; offers?: Offer[] }>;
+      const fresh = new Map((Array.isArray(list) ? list : []).flatMap((e) => e.offers ?? []).map((o) => [o.id, o]));
+      const update = (o: Offer): Offer => ({ ...o, ...fresh.get(o.id) });
+      setOffers((prev) => prev.map(update));
+      setEvents((prev) => prev.map((e) => ({ ...e, offers: e.offers?.map(update) })));
+    } catch {
+      /* sin conexión: se queda el último precio; el API confirma el total al cobrar */
+    }
+  }, []);
+
+  useEffect(() => {
+    // Con tarjeta el cliente puede estar pagando en la terminal: el total no se mueve en ese momento.
+    const refresh = () => {
+      if (document.visibilityState === 'visible' && method !== 'CARD' && !submittingRef.current) void refreshPrices();
+    };
+    const id = setInterval(refresh, 60_000);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [method, refreshPrices]);
+
+  const pickMethod = useCallback(
+    (next: PaymentMethod) => {
+      setMethod(next);
+      if (next === 'CARD') void refreshPrices();
+    },
+    [refreshPrices],
+  );
 
   const clearHolds = useCallback(async () => {
     const ids = holdRef.current;
@@ -454,11 +509,14 @@ function VentaForm() {
     setManagerPin('');
     setCardLast4('');
     setCardAuthCode('');
-  }, []);
+    setPriceNotice(null);
+    void refreshPrices();
+  }, [refreshPrices]);
 
   const sell = useCallback(async (requestedMethod?: PaymentMethod) => {
     if (submittingRef.current || loading) return;
     const activeMethod = requestedMethod ?? method;
+    const due = totalFor(activeMethod);
 
     if (!eventId) {
       showToast('Selecciona un evento / función', 'warn');
@@ -485,7 +543,7 @@ function VentaForm() {
     }
     if (
       activeMethod === 'CASH' &&
-      !(Number.isFinite(receivedNum) && receivedNum >= subtotal && subtotal >= 0)
+      !(Number.isFinite(receivedNum) && receivedNum >= due)
     ) {
       showToast('Monto recibido insuficiente', 'warn');
       cashInputRef.current?.focus();
@@ -549,6 +607,8 @@ function VentaForm() {
         compReason,
         managerPin: activeMethod === 'COMP' ? managerPin : undefined,
         discountCode: promoCode || undefined,
+        // Con código promocional el total lo calcula el API; la pantalla no lo conoce.
+        expectedTotal: activeMethod === 'COMP' || promoCode ? undefined : due,
         cardLast4: activeMethod === 'CARD' ? cardLast4 : undefined,
         cardAuthCode: activeMethod === 'CARD' ? cardAuthCode.trim() : undefined,
         clientSaleId,
@@ -568,7 +628,7 @@ function VentaForm() {
       const print = await printReceipt(rec);
       resetAfterSale();
       // El total lo pone el API: si no coincide con lo que se cobró en pantalla, el cajero debe saberlo ya.
-      const expected = activeMethod === 'COMP' ? 0 : subtotal;
+      const expected = activeMethod === 'COMP' ? 0 : due;
       const charged = Number(rec.total);
       if (Number.isFinite(charged) && Math.abs(charged - expected) >= 0.01) {
         showToast(
@@ -585,7 +645,17 @@ function VentaForm() {
         );
       }
     } catch (e: unknown) {
-      if (!navigator.onLine && activeMethod !== 'CARD') {
+      if (isPriceChanged(e)) {
+        // No se vendió nada. Con tarjeta el cargo ya pudo pasar en la terminal por el total anterior.
+        setPriceNotice(
+          activeMethod === 'CARD'
+            ? `El precio cambió y la venta no se registró. Si ya cobraste ${money(due)} en la terminal, cancela ese cargo y cobra el total nuevo.`
+            : 'El precio cambió y la venta no se registró. Dile al cliente el total nuevo y vuelve a cobrar.',
+        );
+        setCardLast4('');
+        setCardAuthCode('');
+        await refreshPrices();
+      } else if (!navigator.onLine && activeMethod !== 'CARD') {
         const qtyNeeded = seatMode ? selectedSeats.length : qty;
         if (!reserveLocalQuota(eventId, qtyNeeded || 1)) {
           showToast('Sin cupo offline local — sincroniza inventario', 'err');
@@ -646,7 +716,8 @@ function VentaForm() {
     remainingForOffer,
     method,
     receivedNum,
-    subtotal,
+    totalFor,
+    refreshPrices,
     managerPin,
     cardOk,
     cardLast4,
@@ -701,7 +772,7 @@ function VentaForm() {
         void sell('CASH');
       } else if (e.key === 'F9') {
         e.preventDefault();
-        setMethod('CARD');
+        pickMethod('CARD');
         // Con terminal manual no se vende a ciegas: primero el voucher.
         setTimeout(() => cardLast4Ref.current?.focus(), 0);
       } else if (e.key === 'F5') {
@@ -740,6 +811,7 @@ function VentaForm() {
     selectedSeats.length,
     remainingForOffer,
     reserveSelection,
+    pickMethod,
   ]);
 
   const toggleSeat = useCallback(
@@ -760,6 +832,7 @@ function VentaForm() {
       setSelectedSeats([]);
       setOfferId('');
       setReceipt(null);
+      setPriceNotice(null);
       void clearHolds();
       const url = new URLSearchParams({ eventId: id });
       router.replace(`/venta?${url.toString()}`);
@@ -771,8 +844,6 @@ function VentaForm() {
     (o: Offer) => {
       selectionVersionRef.current += 1;
       setOfferId(o.id);
-      const nextPrice = Number(o.basePrice);
-      setUnitPrice(Number.isFinite(nextPrice) && nextPrice >= 0 ? nextPrice : 0);
       void clearHolds();
     },
     [clearHolds],
@@ -967,7 +1038,9 @@ function VentaForm() {
               >
                 <strong>{o.name || o.zone || 'General'}</strong>
                 <span>
-                  {moneyShort(Number(o.basePrice))} MXN
+                  {priceFor(o, 'CASH') === priceFor(o, 'CARD')
+                    ? `${moneyShort(priceFor(o, 'CARD'))} MXN`
+                    : `Tarjeta ${moneyShort(priceFor(o, 'CARD'))} · Efectivo ${moneyShort(priceFor(o, 'CASH'))}`}
                   {o.remainingQuantity != null
                     ? ` · ${o.remainingQuantity} disp.`
                     : ''}
@@ -1121,12 +1194,22 @@ function VentaForm() {
                 type="button"
                 disabled={loading || (!online && m.id === 'CARD')}
                 className={method === m.id ? styles.methodActive : styles.method}
-                onClick={() => setMethod(m.id)}
+                onClick={() => pickMethod(m.id)}
               >
-                {m.label} <kbd>{m.hot}</kbd>
+                {m.label}
+                {paysDifferent && m.id !== 'COMP' ? (
+                  <span className={styles.methodPrice}>{moneyShort(totalFor(m.id))}</span>
+                ) : null}{' '}
+                <kbd>{m.hot}</kbd>
               </button>
             ))}
           </div>
+
+          {priceNotice ? (
+            <p className={styles.priceNotice} role="alert">
+              {priceNotice}
+            </p>
+          ) : null}
 
           {method === 'CASH' && (
             <div className={styles.tender}>

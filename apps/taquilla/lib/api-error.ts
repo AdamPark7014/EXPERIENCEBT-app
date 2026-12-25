@@ -93,3 +93,13 @@ export function apiErrorMessage(err: unknown, fallback: string): string {
   const looksEnglish = /\b(the|not|is|are|required|invalid|must|failed|error|cannot|already)\b/i.test(out) && !/[áéíóúñ]/i.test(out);
   return (looksEnglish ? fallback : out).slice(0, 240) || fallback;
 }
+
+/** El precio cambió desde que se mostró el total: la venta no se hizo. */
+export function isPriceChanged(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  try {
+    return (JSON.parse(err.message) as { code?: string }).code === 'PRICE_CHANGED';
+  } catch {
+    return false;
+  }
+}

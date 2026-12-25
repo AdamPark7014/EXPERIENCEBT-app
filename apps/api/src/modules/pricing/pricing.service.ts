@@ -22,12 +22,9 @@ import {
   parsePendingReason,
 } from './pending-reason';
 import {
-  SEGMENT_MULTIPLIERS,
-  calculateSurgePricingLegacy,
-  calculateTimeMultiplierLegacy,
   recommendForEvent,
 } from './recommendation.engine';
-import { applyGuardrails, roundMoneyPublic } from './guardrails';
+import { PRICED_EVENT_SELECT, PRICED_OFFER_SELECT, unitPrice } from './unit-price';
 import {
   PENDING_REASON_PREFIX,
   parseEventServiceFee,
@@ -100,29 +97,11 @@ export class PricingService {
     const [event, offer] = await Promise.all([
       this.prisma.event.findUnique({
         where: { id: ctx.eventId },
-        select: {
-          id: true,
-          organizationId: true,
-          startsAt: true,
-          enableDynamic: true,
-          minPrice: true,
-          maxPrice: true,
-          surgeThreshold: true,
-          surgePriceMultiplier: true,
-          metadata: true,
-        },
+        select: { id: true, organizationId: true, ...PRICED_EVENT_SELECT },
       }),
       this.prisma.offer.findUnique({
         where: { id: ctx.offerId },
-        select: {
-          id: true,
-          eventId: true,
-          zone: true,
-          basePrice: true,
-          totalQuantity: true,
-          soldQuantity: true,
-          remainingQuantity: true,
-        },
+        select: { id: true, eventId: true, ...PRICED_OFFER_SELECT },
       }),
     ]);
 
@@ -130,46 +109,15 @@ export class PricingService {
       throw new BadRequestException('Event or offer not found');
     }
 
-    const appliedRules: string[] = [];
-    let dynamicMultiplier = 1;
-    const basePrice = Number(offer.basePrice);
-    const occupancyRate =
-      offer.soldQuantity / Math.max(offer.totalQuantity, 1);
-    appliedRules.push(`Occupancy: ${(occupancyRate * 100).toFixed(1)}%`);
-
-    if (event.enableDynamic) {
-      const surge = calculateSurgePricingLegacy(occupancyRate);
-      if (surge.multiplier !== 1) {
-        dynamicMultiplier *= surge.multiplier;
-        appliedRules.push(`Surge pricing: ${surge.reason}`);
-      }
-    }
-
-    // Fecha y segmento solo mueven el precio con el precio dinámico encendido. Antes aplicaban
-    // siempre: un evento con dinámico apagado cobraba 10 % menos a más de 90 días y hasta 40 % más
-    // el último día, distinto de lo que mostraban la taquilla y la página (capataz r64).
-    if (event.enableDynamic) {
-      const daysUntilEvent =
-        (event.startsAt.getTime() - (ctx.timestamp?.getTime() ?? Date.now())) /
-        (1000 * 60 * 60 * 24);
-      const timeMultiplier = calculateTimeMultiplierLegacy(daysUntilEvent);
-      if (timeMultiplier !== 1) {
-        dynamicMultiplier *= timeMultiplier;
-        appliedRules.push(
-          `Time-based pricing: ${daysUntilEvent.toFixed(0)} days until event`,
-        );
-      }
-
-      const segmentKey =
-        ctx.customerSegment === 'EARLY_BUYER'
-          ? 'EARLY_BIRD'
-          : ctx.customerSegment || 'REGULAR';
-      const segmentMultiplier = SEGMENT_MULTIPLIERS[segmentKey] ?? 1;
-      if (segmentMultiplier !== 1) {
-        dynamicMultiplier *= segmentMultiplier;
-        appliedRules.push(`Customer segment: ${ctx.customerSegment || 'REGULAR'}`);
-      }
-    }
+    const occupancyRate = offer.soldQuantity / Math.max(offer.totalQuantity, 1);
+    const { base: basePrice, unit, rules } = unitPrice(event, offer, {
+      channel: ctx.channel,
+      paymentMethod: ctx.paymentMethod,
+      customerSegment: ctx.customerSegment,
+      now: ctx.timestamp,
+    });
+    const appliedRules: string[] = [`Occupancy: ${(occupancyRate * 100).toFixed(1)}%`, ...rules];
+    const dynamicMultiplier = basePrice > 0 ? unit / basePrice : 1;
 
     let discountAmount = 0;
     if (ctx.promotionCode) {
@@ -184,7 +132,7 @@ export class PricingService {
       ) {
         discountAmount = this.calculateDiscount(
           promotion,
-          basePrice * dynamicMultiplier * ctx.quantity,
+          unit * ctx.quantity,
         );
         appliedRules.push(
           `Promotion ${ctx.promotionCode}: -${discountAmount.toFixed(2)}`,
@@ -193,7 +141,7 @@ export class PricingService {
         const fromCampaign = campaignCodeDiscount(
           event.metadata,
           ctx.promotionCode,
-          basePrice * dynamicMultiplier * ctx.quantity,
+          unit * ctx.quantity,
           ctx.timestamp ?? new Date(),
         );
         if (fromCampaign) {
@@ -203,27 +151,6 @@ export class PricingService {
           );
         }
       }
-    }
-
-    const rules = this.parsePricingRules(event.metadata);
-    const candidate = roundMoneyPublic(basePrice * dynamicMultiplier);
-    const guard = applyGuardrails(
-      {
-        minPrice: Number(event.minPrice),
-        maxPrice: Number(event.maxPrice),
-        pricingRules: rules,
-      },
-      { basePrice, zone: offer.zone },
-      candidate,
-    );
-    // La banda (piso y techo) es del precio dinámico. Sin dinámico se cobra el precio que el promotor puso
-    // a la zona: antes un cambio de precio arriba del maxPrice del evento se cobraba al techo viejo.
-    const unit = guard.clamped && event.enableDynamic ? roundMoneyPublic(
-      Math.min(guard.ceiling, Math.max(guard.floor, candidate)),
-    ) : candidate;
-    if (guard.clamped && event.enableDynamic) {
-      dynamicMultiplier = unit / Math.max(basePrice, 0.01);
-      appliedRules.push(`Guardrail band: ${guard.bandLabel}`);
     }
 
     const adjustedPrice = new Decimal(unit);

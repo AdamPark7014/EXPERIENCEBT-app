@@ -210,18 +210,23 @@ class PosRepository(@Suppress("unused") context: Context) {
         JsonMaps.list(event, "offers").mapNotNull { raw ->
             val id = JsonMaps.str(raw, "id")
             if (id.isBlank()) return@mapNotNull null
+            // `posPrices` es lo que cobra la taquilla con cada forma de pago, ya con cargos.
+            val pos = raw["posPrices"] as? Map<*, *>
+            val card = (pos?.get("CARD") as? Number)?.toDouble()
+            val cash = (pos?.get("CASH") as? Number)?.toDouble()
             PosOffer(
                 id = id,
                 name = JsonMaps.str(raw, "name").ifBlank { "Boleto" },
                 zone = JsonMaps.str(raw, "zone").takeIf { it.isNotBlank() },
                 description = JsonMaps.str(raw, "description").takeIf { it.isNotBlank() },
-                price = JsonMaps.num(raw, "basePrice", "price") ?: 0.0,
-                fees = JsonMaps.num(raw, "fees") ?: 0.0,
+                price = card ?: JsonMaps.num(raw, "basePrice", "price") ?: 0.0,
+                fees = if (card != null) 0.0 else JsonMaps.num(raw, "fees") ?: 0.0,
                 currency = JsonMaps.str(raw, "currency").ifBlank { "MXN" },
                 remaining = JsonMaps.int(raw, "remainingQuantity", "remaining"),
                 minPerOrder = JsonMaps.int(raw, "minPerOrder") ?: 1,
                 maxPerOrder = (JsonMaps.int(raw, "maxPerOrder") ?: 10).coerceAtLeast(1),
                 available = JsonMaps.bool(raw, "isAvailable") ?: true,
+                cashPrice = cash?.takeIf { it != card },
             )
         }
     }
@@ -259,12 +264,21 @@ class PosRepository(@Suppress("unused") context: Context) {
                 sessionId = request.sessionId,
                 checkoutData = CheckoutData(
                     eventId = request.eventId,
+                    offerId = request.offer.id,
+                    quantity = request.quantity,
                     holdIds = request.holdIds.takeIf { it.isNotEmpty() },
                     paymentMethod = request.paymentMethod,
+                    expectedTotal = request.total.takeIf { request.paymentMethod != PosPayment.COMP }
+                        ?.let { Math.round(it * 100) / 100.0 },
+                    clientSaleId = clientSaleId,
                     buyerName = request.buyerName?.takeIf { it.isNotBlank() },
                     buyerEmail = request.buyerEmail?.takeIf { it.isNotBlank() },
                     buyerPhone = request.buyerPhone?.takeIf { it.isNotBlank() },
                     cardLast4 = request.cardLast4?.takeIf { it.isNotBlank() },
+                    cardAuthCode = request.cardAuthCode?.takeIf { it.isNotBlank() },
+                    isComp = true.takeIf { request.paymentMethod == PosPayment.COMP },
+                    compReason = request.compReason?.takeIf { it.isNotBlank() },
+                    managerPin = request.managerPin?.takeIf { it.isNotBlank() },
                 ),
             ),
             idempotencyKey = clientSaleId,

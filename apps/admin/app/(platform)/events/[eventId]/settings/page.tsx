@@ -161,6 +161,7 @@ export default function EventSettingsPage() {
                 name: String(o.name),
                 zone: String(o.zone ?? ''),
                 basePrice: o.basePrice,
+                cashPrice: o.cashPrice,
               }))}
               onSaved={() => void refetchHub?.()}
             />

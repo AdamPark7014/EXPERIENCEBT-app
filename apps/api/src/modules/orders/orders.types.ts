@@ -22,6 +22,8 @@ export type CreateOrderInput = {
   deviceFingerprint?: string;
   isComp?: boolean;
   compReason?: string;
+  /** Total que vio quien compra. Si ya no coincide, la orden no se crea (409 PRICE_CHANGED). */
+  expectedTotal?: number;
   posOps?: Record<string, unknown>;
 };
 

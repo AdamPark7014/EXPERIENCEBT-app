@@ -91,14 +91,21 @@ struct CheckoutRequest: Encodable, Sendable {
 
 struct CheckoutData: Encodable, Sendable {
     let eventId: String
+    let offerId: String
+    let quantity: Int
     var holdIds: [String]?
     let paymentMethod: String
-    var amountTendered: Double?
+    /// Total que vio el cajero: si el precio cambió, el servidor no vende y lo dice.
+    var expectedTotal: Double?
+    let clientSaleId: String
     var buyerName: String?
     var buyerEmail: String?
     var buyerPhone: String?
     var cardLast4: String?
-    var cardAuth: String?
+    var cardAuthCode: String?
+    var isComp: Bool?
+    var compReason: String?
+    var managerPin: String?
 }
 
 struct CheckoutResponse: Codable, Equatable, Sendable {

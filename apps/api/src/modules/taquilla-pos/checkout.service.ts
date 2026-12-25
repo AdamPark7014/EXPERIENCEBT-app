@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
 } from '@nestjs/common';
@@ -28,6 +29,7 @@ type CheckoutInput = {
   paymentMethod: PosPaymentMethod;
   discountCode?: string;
   discountPercent?: number;
+  expectedTotal?: number;
   cashierId?: string;
   buyerName?: string;
   buyerEmail?: string;
@@ -164,8 +166,10 @@ export class CheckoutService {
       return this.toCheckoutResult(claim.alreadyExists, data, isComp, startTime, new Date());
     }
 
+    let ownHolds: string[] = [];
     try {
       const holds = await this.resolveHolds(sessionId, cashierId, data, event.id);
+      if (!data.holdIds?.length) ownHolds = holds.holdIds;
       const buyerName =
         data.buyerName?.trim() || (isComp ? `Comp · ${data.compReason || 'house'}` : 'Taquilla');
       const buyerEmail =
@@ -186,6 +190,7 @@ export class CheckoutService {
         idempotencyKey: claim.key,
         isComp,
         compReason: data.compReason,
+        expectedTotal: data.expectedTotal,
         posOps: {
           clientSaleId,
           terminalId: terminal.id,
@@ -247,6 +252,10 @@ export class CheckoutService {
         isComp,
       };
     } catch (error) {
+      // El precio cambió: el cajero vuelve a confirmar, así que los lugares apartados aquí se sueltan ya.
+      if (error instanceof ConflictException && (error.getResponse() as { code?: string }).code === 'PRICE_CHANGED') {
+        await this.releaseHolds(ownHolds);
+      }
       await this.idempotency.releaseClaim(claim.key);
       throw error;
     }
@@ -269,6 +278,8 @@ export class CheckoutService {
         const clientSaleId = txn.clientSaleId || txn.checkoutData.clientSaleId;
         await this.quickCheckout(terminal.id, txn.sessionId, {
           ...txn.checkoutData,
+          // Venta hecha sin señal: ya se cobró, se registra aunque el precio haya cambiado después.
+          expectedTotal: undefined,
           clientSaleId,
         });
         synced += 1;

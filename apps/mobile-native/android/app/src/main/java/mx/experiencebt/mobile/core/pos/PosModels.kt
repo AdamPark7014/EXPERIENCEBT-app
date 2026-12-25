@@ -21,8 +21,14 @@ data class PosOffer(
     val minPerOrder: Int,
     val maxPerOrder: Int,
     val available: Boolean,
+    /** Total por boleto pagando en efectivo; null = el mismo que con tarjeta. */
+    val cashPrice: Double? = null,
 ) {
     val unitTotal: Double get() = price + fees
+
+    /** El mismo boleto con el precio que se cobra con esa forma de pago. */
+    fun forMethod(method: String): PosOffer =
+        if (method == PosPayment.CASH && cashPrice != null) copy(price = cashPrice, fees = 0.0) else this
     val label: String get() = if (!zone.isNullOrBlank() && !zone.equals(name, true)) "$name · $zone" else name
 }
 

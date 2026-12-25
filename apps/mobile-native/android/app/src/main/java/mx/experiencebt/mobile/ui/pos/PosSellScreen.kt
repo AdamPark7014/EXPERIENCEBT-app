@@ -98,7 +98,7 @@ data class PosSellUiState(
     val sale: PosSale? = null,
 ) {
     val offer: PosOffer? get() = offers.firstOrNull { it.id == selectedId }
-    val total: Double get() = (offer?.unitTotal ?: 0.0) * quantity
+    val total: Double get() = (offer?.forMethod(method)?.unitTotal ?: 0.0) * quantity
     val tenderedValue: Double? get() = tendered.toDoubleOrNull()
     val change: Double? get() = tenderedValue?.let { it - total }
     val maxQuantity: Int
@@ -214,7 +214,7 @@ class PosSellViewModel(app: Application) : AndroidViewModel(app) {
                         eventId = eventId,
                         terminalId = terminalId,
                         sessionId = sessionId,
-                        offer = offer,
+                        offer = offer.forMethod(current.method),
                         quantity = current.quantity,
                         paymentMethod = current.method,
                         holdIds = current.holdIds,
@@ -232,11 +232,21 @@ class PosSellViewModel(app: Application) : AndroidViewModel(app) {
                 .onSuccess { sale ->
                     _state.value = _state.value.copy(submitting = false, sale = sale, step = PosSellStep.Done)
                 }
-                .onFailure { _state.value = _state.value.copy(submitting = false, payError = it.toUserMessage()) }
+                .onFailure {
+                    _state.value = _state.value.copy(submitting = false, payError = it.toUserMessage())
+                    // Si el rechazo fue porque cambio el precio, el total nuevo ya queda en pantalla.
+                    refreshOffers(eventId)
+                }
         }
     }
 
-    /** Deja la pantalla lista para el siguiente cliente sin recargar el catalogo. */
+    /** Vuelve a leer precios y existencias sin mover lo que el cajero ya eligio. */
+    private suspend fun refreshOffers(eventId: String) {
+        val fresh = runCatching { repo.offers(eventId) }.getOrNull()?.filter { it.available } ?: return
+        if (fresh.isNotEmpty()) _state.value = _state.value.copy(offers = fresh)
+    }
+
+    /** Deja la pantalla lista para el siguiente cliente; los precios se releen sin tapar la pantalla. */
     fun newSale() {
         val current = _state.value
         _state.value = PosSellUiState(
@@ -246,6 +256,7 @@ class PosSellViewModel(app: Application) : AndroidViewModel(app) {
             quantity = 1,
             method = current.method,
         )
+        loadedEventId?.let { eventId -> viewModelScope.launch { refreshOffers(eventId) } }
     }
 }
 
@@ -371,6 +382,9 @@ private fun OfferCard(offer: PosOffer, selected: Boolean, soldOut: Boolean, modi
                 else -> EbtChip("Disponible", EbtTone.Success)
             }
             Spacer(Modifier.weight(1f))
+            offer.cashPrice?.let { cash ->
+                Text("En efectivo ${formatMoneyCorto(cash, offer.currency)}", style = MaterialTheme.typography.bodyMedium, color = EbtColors.Paper)
+            }
             if (offer.fees > 0.0) {
                 Text("Incluye ${formatMoneyCorto(offer.fees, offer.currency)} de cargos", style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
             }

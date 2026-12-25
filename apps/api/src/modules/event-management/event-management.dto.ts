@@ -16,6 +16,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { EventStatus } from '@prisma/client';
@@ -183,6 +184,12 @@ export class UpdateOfferDto {
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   basePrice?: number;
+
+  /** Precio en efectivo en taquilla; null = el mismo que con tarjeta. */
+  @ValidateIf((o: UpdateOfferDto) => o.cashPrice != null)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  cashPrice?: number | null;
 
   @IsOptional()
   @IsString()

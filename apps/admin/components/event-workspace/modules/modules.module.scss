@@ -464,3 +464,89 @@
     }
   }
 }
+
+/* Precio por zona: tabla en computadora; en teléfono cada zona es un bloque con sus dos precios y Guardar a la vista. */
+.priceTable {
+  input {
+    width: 100%;
+    min-width: 5.5rem;
+    max-width: 9rem;
+    min-height: 40px;
+    padding: 0.4rem 0.65rem;
+    font: inherit;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--bl-text-primary, #18181b);
+    background: transparent;
+    border: 1px solid var(--bl-border, #e4e4e7);
+    border-radius: 10px;
+  }
+
+  .priceLabel {
+    display: none;
+  }
+}
+
+.priceNote {
+  margin: 0;
+  padding: 0.65rem 0.7rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--bl-text-secondary, #52525b);
+  white-space: normal;
+}
+
+@media (max-width: 640px) {
+  .priceTable {
+    thead {
+      display: none;
+    }
+
+    tbody,
+    td {
+      display: block;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+      padding: 0.8rem 0.7rem;
+      border-bottom: 1px solid var(--bl-border, #e4e4e7);
+    }
+
+    td {
+      padding: 0;
+      border-bottom: 0;
+      white-space: normal;
+    }
+
+    .priceZone,
+    .priceSave {
+      grid-column: 1 / -1;
+    }
+
+    .priceZone {
+      font-size: 0.9375rem;
+      font-weight: 600;
+    }
+
+    .priceSave button {
+      width: 100%;
+      min-height: 44px;
+    }
+
+    .priceLabel {
+      display: block;
+      margin-bottom: 0.25rem;
+      font-size: 0.75rem;
+      color: var(--bl-text-secondary, #52525b);
+    }
+
+    input {
+      max-width: none;
+      min-height: 44px;
+      font-size: 1rem;
+    }
+  }
+}

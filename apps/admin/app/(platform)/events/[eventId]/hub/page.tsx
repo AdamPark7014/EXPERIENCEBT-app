@@ -1,7 +1,7 @@
 'use client';
 
 import { statusLabel } from '@/lib/event-art';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
@@ -32,7 +32,6 @@ import {
   useMetricsTimeseries,
   usePublishEvent,
   useSetEventPricing,
-  useUpdateOffer,
 } from '@/lib/queries';
 import { useSession } from '@/lib/use-session';
 import { AccessPanel } from '../AccessPanel';
@@ -118,11 +117,9 @@ export default function EventHubPage() {
   const auditQuery = useAuditLog(canReadAudit ? session.organizationId : null, 120);
 
   const publishMutation = usePublishEvent(eventId);
-  const updateOfferMutation = useUpdateOffer(eventId);
   const setPricingMutation = useSetEventPricing(eventId);
   const configureChannelsMutation = useConfigureChannels(eventId);
 
-  const [pricingSaving, setPricingSaving] = useState<string | null>(null);
 
   const hub = hubQuery.data;
   const initialChannels = useMemo(
@@ -174,19 +171,6 @@ export default function EventHubPage() {
       void hubQuery.refetch();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Error al publicar');
-    }
-  }
-
-  async function handleSaveOffer(offerId: string, price: number) {
-    setPricingSaving(offerId);
-    try {
-      await updateOfferMutation.mutateAsync({ offerId, basePrice: price });
-      toast.success('Precio actualizado');
-      void hubQuery.refetch();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Error al guardar el precio');
-    } finally {
-      setPricingSaving(null);
     }
   }
 
@@ -383,9 +367,8 @@ export default function EventHubPage() {
         <PricingPanel
           hub={hub}
           canWritePrice={canWritePrice}
-          pricingSaving={pricingSaving}
           dynamicSaving={setPricingMutation.isPending}
-          onSaveOffer={handleSaveOffer}
+          onSaved={() => void hubQuery.refetch()}
           onSaveDynamic={handleSaveDynamic}
         />
       ) : null}

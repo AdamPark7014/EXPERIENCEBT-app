@@ -21,7 +21,7 @@ export type EventRow = {
 };
 
 export type EventHub = {
-  event: EventRow & { offers: { id: string; name: string; zone: string; basePrice: string }[] };
+  event: EventRow & { offers: { id: string; name: string; zone: string; basePrice: string; cashPrice?: string | null }[] };
   inventory: {
     total: number;
     sold: number;
