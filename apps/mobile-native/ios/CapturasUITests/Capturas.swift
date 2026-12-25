@@ -125,16 +125,24 @@ final class Capturas: XCTestCase {
             let fotos = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo' OR label BEGINSWITH 'Foto'"))
             _ = fotos.firstMatch.waitForExistence(timeout: 15)
             foto("selector-de-fotos", espera: 2)
-            // La más reciente es el cartel; un ícono de la app también cuenta como imagen, así que solo sirve la que se puede tocar.
-            if let imagen = fotos.allElementsBoundByIndex.first(where: { $0.isHittable && $0.frame.width > 60 }) {
-                imagen.tap()
+            // El selector corre en otro proceso y dice que nada se puede tocar: se toca por posición. La primera es el cartel.
+            func tocarEnCentro(_ e: XCUIElement) { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+            if let imagen = fotos.allElementsBoundByIndex.first(where: { $0.frame.width > 60 }) {
+                tocarEnCentro(imagen)
+                Thread.sleep(forTimeInterval: 1.5)
+                foto("selector-elegida", espera: 0.5)
             } else {
-                pendientes.append("no salió el selector de fotos: \(app.images.allElementsBoundByIndex.prefix(12).map { "\($0.label) \($0.frame)" })")
+                pendientes.append("no salió el selector de fotos")
             }
-            for texto in ["Add", "Añadir", "Agregar"] where app.buttons[texto].waitForExistence(timeout: 2) {
-                app.buttons[texto].tap()
-                break
+            let listo = app.buttons.matching(NSPredicate(format: "label IN {'Add', 'Done', 'Añadir', 'Agregar', 'checkmark'}")).firstMatch
+            if listo.waitForExistence(timeout: 4) {
+                tocarEnCentro(listo)
+            } else {
+                pendientes.append("botones del selector: \(app.buttons.allElementsBoundByIndex.suffix(14).map(\.label))")
             }
+            // Si se quedó abierto, se cierra para que el recorrido siga.
+            Thread.sleep(forTimeInterval: 2)
+            if fotos.firstMatch.exists, app.buttons["Cancel"].exists { tocarEnCentro(app.buttons["Cancel"].firstMatch) }
         }
         if !app.buttons["Deshacer"].waitForExistence(timeout: 20) { pendientes.append("la IA no llenó el formulario") }
         foto("plataforma-cliente-nuevo-ia")
