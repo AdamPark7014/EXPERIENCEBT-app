@@ -280,13 +280,14 @@ struct AbreEvento<Contenido: View>: View {
     private func abrir() { modelo.abrirEvento(host: modelo.hostDe(evento), slug: evento.slug) }
 }
 
-/// Lista de eventos en una sola superficie; en iPad, cuadrícula.
+/// Lista de eventos en una sola superficie; en iPad, o si se pide `conFotos`, cuadrícula.
 struct ListaCartelera: View {
     @Environment(\.ancho) private var ancho
     let eventos: [Evento]
+    var conFotos = false
 
     var body: some View {
-        if ancho.grande { RejillaEventos(eventos: eventos) } else { lista }
+        if ancho.grande || conFotos { RejillaEventos(eventos: eventos) } else { lista }
     }
 
     private var lista: some View {

@@ -279,11 +279,18 @@ fun Grupo(
     modifier: Modifier = Modifier,
     encabezado: String? = null,
     pie: String? = null,
+    /** El encabezado como título de sección: para páginas largas, donde se busca bajando. */
+    seccion: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val p = LocalPaleta.current
     Column(modifier.fillMaxWidth()) {
-        if (encabezado != null) {
+        if (encabezado != null && seccion) {
+            Text(
+                encabezado, style = MaterialTheme.typography.headlineSmall, color = p.texto,
+                modifier = Modifier.padding(bottom = Medidas.m).semantics { heading() },
+            )
+        } else if (encabezado != null) {
             Etiqueta(encabezado, Modifier.padding(start = Medidas.l, end = Medidas.l, bottom = Medidas.s).semantics { heading() })
         }
         Column(Modifier.fillMaxWidth().superficie(), content = content)

@@ -361,7 +361,7 @@ private fun Resumen(modelo: AppModelo, e: Evento) {
         }
 
         val sede = x.sede
-        Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Detalles") {
+        Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Detalles", seccion = true) {
             var primera = true
             if (sede != null) {
                 Fila(
@@ -385,7 +385,7 @@ private fun Resumen(modelo: AppModelo, e: Evento) {
 
         if (e.ofertas.isNotEmpty()) {
             val ordenadas = e.ofertas.sortedBy { if (it.disponible && it.restantes != 0) 0 else 1 }
-            Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Boletos") {
+            Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Boletos", seccion = true) {
                 ordenadas.forEachIndexed { i, o ->
                     val agotada = !o.disponible || o.restantes == 0
                     Row(
@@ -406,7 +406,7 @@ private fun Resumen(modelo: AppModelo, e: Evento) {
 
         val politicas = x.reembolsable != null || x.transferible != null || !x.legal.isNullOrBlank()
         if (politicas) {
-            Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Políticas") {
+            Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Políticas", seccion = true) {
                 var primera = true
                 x.reembolsable?.let {
                     Fila("Reembolsos", icono = Icons.AutoMirrored.Outlined.Undo, dato = if (it) "Sí" else "No")

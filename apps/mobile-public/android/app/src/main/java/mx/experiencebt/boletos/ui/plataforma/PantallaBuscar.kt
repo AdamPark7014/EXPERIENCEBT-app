@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mx.experiencebt.boletos.data.cliente.Cartelera
@@ -86,6 +87,7 @@ internal fun PantallaBuscar(modelo: AppModelo, filtro: String?, filtrar: (String
     }
 
     val grande = LocalAncho.current.grande
+    val letraNormal = LocalDensity.current.fontScale < 1.3f
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Medidas.xl)) {
         item("titulo") {
             Column(Modifier.statusBarsPadding().padding(horizontal = Medidas.margen)) {
@@ -121,7 +123,8 @@ internal fun PantallaBuscar(modelo: AppModelo, filtro: String?, filtrar: (String
                 }
             }
             else -> {
-                if (grande) item("rejilla") {
+                // Sin texto se hojea con fotos; con texto, una lista que se compara de corrido.
+                if (grande || texto.isEmpty() && lista.size > 1 && letraNormal) item("rejilla") {
                     RejillaEventos(lista, ::guardado, menu = { menu = it }, abrir = verEvento)
                 } else item("lista") {
                     Column(Modifier.padding(horizontal = Medidas.margen).fillMaxWidth().superficie(RadioMaqueta)) {

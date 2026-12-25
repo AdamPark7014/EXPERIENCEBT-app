@@ -293,7 +293,7 @@ private fun Leyenda(color: Color) {
             Modifier.fillMaxWidth().padding(vertical = Medidas.s, horizontal = Medidas.l),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
         ) {
-            listOf("Libre" to color, "Tuyo" to p.acento, "Ocupado" to ocupado(p)).forEachIndexed { i, (t, c) ->
+            listOf("Libre" to color, "Tuyo" to p.texto, "Ocupado" to ocupado(p)).forEachIndexed { i, (t, c) ->
                 if (i > 0) Spacer(Modifier.width(Medidas.l))
                 Box(Modifier.size(12.dp).clip(RoundedCornerShape(4.dp)).background(c))
                 Spacer(Modifier.width(6.dp))
@@ -418,7 +418,7 @@ private fun LienzoButacas(
             val o = Offset(c.x.toFloat(), c.y.toFloat())
             if (o.x < -r || o.y < -r || o.x > size.width + r || o.y > size.height + r) return@forEach
             val suya = b.id in elegidas
-            val relleno = if (suya) p.acento else if (b.libre) color else ocupado(p)
+            val relleno = if (suya) p.texto else if (b.libre) color else ocupado(p)
             drawRoundRect(relleno, Offset(o.x - r, o.y - r), Size(r * 2, r * 2), CornerRadius(r * 0.6f))
             if (suya && r >= 6.dp.toPx()) {
                 val check = Path().apply {
@@ -426,7 +426,7 @@ private fun LienzoButacas(
                     lineTo(o.x - r * 0.1f, o.y + r * 0.38f)
                     lineTo(o.x + r * 0.5f, o.y - r * 0.34f)
                 }
-                drawPath(check, p.sobreAcento, style = Stroke(width = (r * 0.2f).coerceAtLeast(1.5.dp.toPx()), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(check, p.fondo, style = Stroke(width = (r * 0.2f).coerceAtLeast(1.5.dp.toPx()), cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
         }
     }

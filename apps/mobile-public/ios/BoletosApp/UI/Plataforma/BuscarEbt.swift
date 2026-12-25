@@ -4,6 +4,7 @@ import SwiftUI
 struct Buscar: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
+    @Environment(\.dynamicTypeSize) private var letra
     @State private var busca = ""
     /// `nil` mientras busca.
     @State private var hallados: [Evento]?
@@ -96,7 +97,8 @@ struct Buscar: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
             } else {
-                ListaCartelera(eventos: lista)
+                // Sin texto se hojea con fotos; con texto, una lista que se compara de corrido.
+                ListaCartelera(eventos: lista, conFotos: texto.isEmpty && lista.count > 1 && letra < .xxxLarge)
                 // La página siguiente se pide al llegar al final.
                 if texto.isEmpty, modelo.hayMasEventos {
                     ProgressView().frame(maxWidth: .infinity).padding(Medida.l)
