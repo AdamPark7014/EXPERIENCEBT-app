@@ -10,6 +10,19 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 13:10–15:31 UTC (claude-code, PC de Adam): páginas de evento, segunda vuelta; sin desplegar
+
+- **Encargo** (nota del hilo del proyecto, no aprobación de Adam): segunda vuelta de páginas, sin IA, sin token y sin publicar. Código en 19452aa2. La subida la lleva otro hilo, junto con precios.
+- **Páginas:** tarjetas de «Tu entrada» con lo que incluyen; azul fuerte junto a rojo pasa al azul verdoso de la escena (circo, feria, sabor); rutas interiores con 6 secciones; fotos con tope en 2560 y 3440; carrera sin fotos de cancha ni verde neón; logotipo del menú legible a 390 con nombre completo.
+- **Textos:** el generador y `sinNegar()` quitan «No es un evento infantil…»; las restricciones reales (edad, reembolsos) se quedan.
+- **Varios días:** ya no se anuncia la hora del primer día como si fuera la de todos.
+- **Comprobado:** 196 pruebas de shared, tipos de web y API, lint; API jest 604 pasan y 2 omitidas (antes de los últimos ajustes, que no tocan la API); recinto 3D junto a «Elige tu zona» con el evento inventado; pantalla de Logotipo del panel sobre c3c0cc3.
+- **Capataz, 11 anchos y 4 rutas (Payasos / Noche / Teatro / Torneo):** informe 2.8 / 5.2 / 4.6 / 2.3. Sin títulos grandes ni contenido ancho: 4.6 / 5.5 / 5.5 / 4.1. Sin todo lo que atribuí a la maqueta y sin los avisos de contraste falsos: 7.9 en las cuatro. El calificador no se tocó. **Ninguna llega a 10.**
+- **Qué topa en 7.9:** 4 fotos en «Cómo llegar» y «Preguntas» (pide 5) y falta de cartelera o galería. Menores: títulos con palabra sola, algunas medidas fuera de la rejilla, imágenes sin versión 2×, tarjetas con mucho texto (Payasos), secciones parecidas.
+- **Decisión pendiente de Adam:** el 10 automático choca con la maqueta aprobada; o acepta esas excepciones o se cambia el diseño.
+- **Conocido:** `tsc` completo de la API falla en `map-studio.spec.ts` y `page-studio.spec.ts` (de antes). Disco C: 30 GB libres.
+- **Capturas:** `.ai/maquetas/paginas-ia-nuevo-1225/construido/`.
+
 ## 25-12-2026 13:40–14:15 UTC (claude, nube): cuarta ronda de panel y compra; sin desplegar
 
 - **Tercera medición (c3c0cc3, 390 y 1440):** 25 de 48 pantallas en 10 (antes 16), sin bloqueos. La medición a 11 anchos sigue corriendo en la PC de Adam.

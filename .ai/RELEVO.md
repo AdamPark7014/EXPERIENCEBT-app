@@ -6,6 +6,10 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 25-12-2026 13:10–15:31 UTC (claude-code, PC de Adam): páginas de evento, segunda vuelta; sin desplegar
+
+Código en main (19452aa2), sin desplegar. Detalle, notas del capataz y pendientes en `.ai/bitacora.md`. Archivos: `apps/web/components/auto/*`, `packages/shared/src/{ficha-limpia,paleta-evento,banco-fotos}.ts`, `page-prompt.ts`.
+
 ## 25-12-2026 10:26 UTC en adelante (claude-code, PC de Adam): páginas y logotipos nuevos según la maqueta; sin desplegar
 
 - En main, **sin desplegar**; sin migraciones. API, panel y tienda van juntos cuando Adam diga «súbelo». Capturas en `.ai/maquetas/paginas-ia-nuevo-1225/construido/`. Detalle en la bitácora.
