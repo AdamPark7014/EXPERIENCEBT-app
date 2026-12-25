@@ -35,7 +35,7 @@ namespace Ebt
                         foreach (var p in new[] { "bienvenida", "opciones", "opciones-error", "avance", "listo", "actualizar", "abierta", "error", "quitar" })
                         {
                             v.Muestra(p);
-                            await Task.Delay(450);
+                            await Task.Delay(p == "listo" ? 1900 : 450);
                             Foto($"{p}-{(claro ? "claro" : "oscuro")}");
                         }
                     }
@@ -50,7 +50,7 @@ namespace Ebt
                 while (DateTime.Now < limite)
                 {
                     await Task.Delay(700);
-                    if (v.TituloActual.EndsWith("ando")) { if (fotos++ < 6) Foto("vivo-2-" + fotos); continue; }
+                    if (v.TituloActual.EndsWith("ando")) { Anotar(v.Porcentaje.Text); if (fotos++ % 5 == 1) Foto("vivo-2-" + fotos); continue; }
                     break;
                 }
                 await Task.Delay(1500);

@@ -38,6 +38,7 @@ let tema = 'dark';
 let modo = 'cargando'; // cargando | sin-conexion | sin-servicio | listo
 let destino = '';
 let reintento = null;
+let cerrando = false;
 let salirSinPreguntar = false;
 
 const impresion = crearImpresion({
@@ -275,11 +276,16 @@ function prepararPagina() {
   wc.on('did-finish-load', () => {
     if (!fallo) ponerModo('listo');
   });
+  let caidas = 0;
+  let ultima = 0;
   wc.on('render-process-gone', (_e, d) => {
-    if (d.reason === 'clean-exit') return;
-    registro(`página: proceso cerrado (${d.reason})`);
+    if (d.reason === 'clean-exit' || cerrando) return;
+    // La primera vez vuelve en el acto; si se sigue cayendo, espera cada vez más para no trabar la computadora.
+    caidas = Date.now() - ultima < 60_000 ? caidas + 1 : 0;
+    ultima = Date.now();
+    registro(`página: proceso cerrado (${d.reason}, ${d.exitCode})`);
     ponerModo('cargando');
-    reintentar();
+    reintento = setTimeout(reintentar, caidas ? Math.min(30_000, 1000 * 2 ** caidas) : 0);
   });
 
   const s = wc.session;
@@ -522,7 +528,7 @@ if (!app.requestSingleInstanceLock()) {
   nativeTheme.themeSource = 'dark';
 
   void app.whenReady().then(async () => {
-    registro(`inicio ${producto.nombre} ${app.getVersion()} · Windows ${process.getSystemVersion()}`);
+    registro(`inicio ${producto.nombre} ${app.getVersion()} (${process.pid}) · Windows ${process.getSystemVersion()}`);
     // La página necesita saber el puerto; si la impresión tarda, no se detiene la venta por eso.
     const puerto = await Promise.race([
       impresion.iniciar(ajustes.leer()),
@@ -532,5 +538,9 @@ if (!app.requestSingleInstanceLock()) {
     actualizador.preparar();
   });
   app.on('window-all-closed', () => app.quit());
-  app.on('will-quit', () => impresion.cerrar());
+  app.on('before-quit', () => { cerrando = true; });
+  app.on('will-quit', () => {
+    registro(`cierre (${process.pid})`);
+    impresion.cerrar();
+  });
 }

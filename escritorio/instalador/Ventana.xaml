@@ -38,7 +38,7 @@
         </Canvas>
         <!-- El piso brillante lo refleja, también mientras se imprime. -->
         <Rectangle Width="400" Height="124" VerticalAlignment="Bottom">
-          <Rectangle.Fill><VisualBrush Visual="{Binding ElementName=Escena}" ViewboxUnits="Absolute" Viewbox="0,198,400,124" ViewportUnits="RelativeToBoundingBox" Viewport="0,0,1,1" Stretch="Fill">
+          <Rectangle.Fill><VisualBrush Visual="{Binding ElementName=Escena}" ViewboxUnits="Absolute" Viewbox="0,328,400,124" ViewportUnits="RelativeToBoundingBox" Viewport="0,0,1,1" Stretch="Fill">
             <VisualBrush.RelativeTransform><ScaleTransform ScaleY="-1" CenterY="0.5"/></VisualBrush.RelativeTransform></VisualBrush></Rectangle.Fill>
           <Rectangle.OpacityMask><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#66000000"/><GradientStop Offset="0.85" Color="#00000000"/></LinearGradientBrush></Rectangle.OpacityMask>
           <Rectangle.Effect><BlurEffect Radius="5"/></Rectangle.Effect>

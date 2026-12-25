@@ -11,7 +11,7 @@ import path from 'node:path';
 const [clave, exe, nueva, version, carpeta] = process.argv.slice(2);
 const DEPURA = 9334;
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
-const ps = (c) => execFileSync('powershell', ['-NoProfile', '-Command', c], { encoding: 'utf8' }).trim();
+const ps = (c) => execFileSync('powershell', ['-NoProfile', '-Command', c], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 const versionDe = () => ps(`(Get-Item '${exe}').VersionInfo.ProductVersion`);
 const abiertos = () => Number(ps(`@(Get-Process -Name '${path.basename(exe, '.exe')}' -ErrorAction SilentlyContinue).Count`));
 
@@ -29,6 +29,9 @@ await new Promise((r) => servidor.listen(8099, '127.0.0.1', r));
 
 const config = path.join(path.dirname(exe), 'resources', 'app-update.yml');
 writeFileSync(config, readFileSync(config, 'utf8').replace(/^url: .*$/m, 'url: http://127.0.0.1:8099'));
+const registro = path.join(process.env.APPDATA, 'ExperienceBT', clave === 'taquilla' ? 'Taquilla' : 'Administracion', 'registro.log');
+const desde = readFileSync(registro, 'utf8').length;
+const anotado = () => readFileSync(registro, 'utf8').slice(desde);
 const antes = versionDe();
 const app = spawn(exe, [`--remote-debugging-port=${DEPURA}`], { stdio: 'ignore', detached: true });
 app.unref();
@@ -58,15 +61,18 @@ try {
   console.log(`✓ la ${antes} bajó sola la ${version} y ofrece actualizar`);
   let quedo = false;
   for (const fin = Date.now() + 120_000; Date.now() < fin && !quedo; await espera(2000)) {
-    try { quedo = versionDe().startsWith(version) && abiertos() > 0; } catch { /* a media copia */ }
+    try { quedo = anotado().includes(` ${version} (`) && versionDe().startsWith(version) && abiertos() > 0; } catch { /* a media copia */ }
   }
   if (!quedo) throw new Error('No quedó la versión nueva');
+  // Unos segundos de uso: la versión nueva tiene que quedarse abierta y sin caídas.
+  await espera(8000);
+  if (!abiertos() || /proceso cerrado|falla:/.test(anotado())) throw new Error('La versión nueva se cae');
   console.log(`✓ quedó la ${versionDe()} y volvió a abrirse sola`);
 } catch (e) {
   codigo = 1;
   console.error(`✗ ${e.stack}`);
 } finally {
-  try { ps(`Get-Content (Join-Path $env:APPDATA 'ExperienceBT\\${clave === 'taquilla' ? 'Taquilla' : 'Administracion'}\\registro.log') -Tail 25`).split('\n').forEach((l) => console.log(`  ${l}`)); } catch { /* sin registro */ }
+  console.log(anotado());
   try { ps(`Stop-Process -Name '${path.basename(exe, '.exe')}' -Force -ErrorAction SilentlyContinue`); } catch { /* cerrada */ }
 }
 process.exit(codigo);

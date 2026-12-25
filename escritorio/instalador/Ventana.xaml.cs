@@ -120,7 +120,7 @@ namespace Ebt
         {
             var actualiza = previa != null && previa.Version < Motor.Version;
             var igual = previa != null && previa.Version == Motor.Version;
-            BienvenidaTitulo.Text = actualiza ? $"Actualiza tu {Motor.Corto}" : Motor.Corto;
+            BienvenidaTitulo.Text = actualiza ? $"Actualiza {Motor.Corto}" : Motor.Corto;
             BienvenidaTexto.Text = actualiza ? $"Tienes la versión {previa.Version} y esta es la {Motor.Version}. Tu sesión y tu impresora se quedan como están."
                 : igual ? "Ya está en esta computadora. Vuelve a instalarla si algo no funciona bien; tu sesión y tu impresora se quedan como están."
                 : Taquilla ? "Vende en mostrador, imprime el boleto y cierra tu turno, todo en una ventana."
