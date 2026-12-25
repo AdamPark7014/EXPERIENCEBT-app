@@ -10,7 +10,7 @@
 
     <style name="Theme.ExperienceBt.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/ebt_ink</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_mark</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_splash</item>
         <item name="postSplashScreenTheme">@style/Theme.ExperienceBt</item>
     </style>
 </resources>
