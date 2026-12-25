@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es" data-tema="dark">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>ExperienceBT</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  .barra { height: 44px; display: flex; align-items: center; gap: 2px; padding-left: 12px;
+    padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 140px)) + 6px);
+    border-bottom: 1px solid var(--linea); -webkit-app-region: drag; }
+  .marca { display: flex; align-items: center; gap: 9px; margin-right: 12px; font-weight: 600; }
+  .marca img { width: 24px; height: 24px; }
+  .marca .tipo { font-weight: 400; color: var(--suave); }
+  .hueco { flex: 1; }
+  button { -webkit-app-region: no-drag; height: 32px; min-width: 34px; padding: 0 8px; border: 0; border-radius: 8px;
+    background: transparent; display: inline-flex; align-items: center; justify-content: center; gap: 7px; color: var(--suave); }
+  button:hover { background: var(--hover); color: var(--texto); }
+  button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .actualizar { background: var(--cta); color: #fff; font-weight: 600; padding: 0 14px; margin-right: 6px; }
+  .actualizar:hover { background: var(--cta); color: #fff; filter: brightness(1.1); }
+</style>
+</head>
+<body>
+<header class="barra">
+  <div class="marca"><img src="../../recursos/marca.svg" alt=""><span>ExperienceBT <span class="tipo" id="tipo"></span></span></div>
+  <button data-accion="atras" title="Regresar" aria-label="Regresar"><svg viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
+  <button data-accion="recargar" title="Volver a cargar (F5)" aria-label="Volver a cargar"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg></button>
+  <div class="hueco"></div>
+  <button class="actualizar" id="actualizar" data-accion="actualizar" hidden>Actualizar</button>
+  <button data-accion="ajustes" title="Impresoras y arranque de esta computadora"><svg viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-3M7 14h10v7H7z"/></svg>Esta computadora</button>
+  <button data-accion="menu" title="Más opciones" aria-label="Más opciones" aria-haspopup="menu"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg></button>
+</header>
+<script src="barra.js"></script>
+</body>
+</html>

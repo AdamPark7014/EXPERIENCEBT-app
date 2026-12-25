@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es" data-tema="dark">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Esta computadora</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  form { height: 100%; display: flex; flex-direction: column; }
+  .cuerpo { flex: 1; overflow: auto; padding: 24px 28px 8px; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 20px; }
+  fieldset { border: 0; margin: 0 0 24px; padding: 0; min-width: 0; }
+  legend { font-weight: 600; font-size: 15px; padding: 0; margin-bottom: 4px; }
+  .nota { margin: 0 0 10px; color: var(--suave); line-height: 1.45; }
+  .fila { display: flex; gap: 8px; }
+  select, input[type='text'] { flex: 1; min-width: 0; width: 100%; height: 38px; padding: 0 11px; border-radius: 9px; border: 1px solid var(--linea); background: var(--plano); }
+  .secundario { height: 38px; padding: 0 16px; border-radius: 9px; border: 1px solid var(--linea); background: var(--plano); white-space: nowrap; }
+  .secundario:hover:not(:disabled) { background: var(--hover); }
+  button:disabled { opacity: .55; }
+  .campo { display: block; margin-top: 10px; }
+  .campo > span { display: block; margin-bottom: 5px; color: var(--suave); }
+  .aviso { margin: 8px 0 0; min-height: 20px; line-height: 20px; color: var(--suave); }
+  .aviso.error { color: var(--error); } .aviso.bien { color: var(--bien); }
+  .opcion { display: flex; align-items: center; gap: 10px; min-height: 34px; }
+  .opcion input { width: 17px; height: 17px; accent-color: #1769d2; margin: 0; }
+  footer { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 28px; border-top: 1px solid var(--linea); }
+  .guardar { height: 38px; padding: 0 24px; border: 0; border-radius: 9px; background: var(--cta); color: #fff; font-weight: 600; }
+</style>
+</head>
+<body>
+<form id="forma" novalidate>
+  <div class="cuerpo">
+    <h1>Esta computadora</h1>
+    <fieldset id="bloque-direccion" hidden>
+      <legend>Panel que se abre</legend>
+      <p class="nota">Déjalo vacío para el panel general. Si tu evento tiene su propio panel, escribe su dirección.</p>
+      <input type="text" id="direccion" aria-label="Dirección del panel" aria-describedby="aviso-direccion" spellcheck="false" autocomplete="off">
+      <p class="aviso error" id="aviso-direccion" role="alert" hidden></p>
+    </fieldset>
+    <fieldset>
+      <legend>Impresora de boletos</legend>
+      <p class="nota">Térmica de 80 mm, por USB o por red.</p>
+      <div class="fila">
+        <select id="termica" aria-label="Impresora de boletos"><option value="auto">Buscando impresoras…</option></select>
+        <button type="button" class="secundario" data-probar="termica">Guardar y probar</button>
+      </div>
+      <label class="campo" id="campo-red" hidden><span>Dirección de la impresora en la red</span>
+        <input type="text" id="red" placeholder="192.168.1.50" spellcheck="false" autocomplete="off"></label>
+      <p class="aviso" id="aviso-termica" role="status"></p>
+    </fieldset>
+    <fieldset>
+      <legend>Impresora de gafetes y etiquetas</legend>
+      <p class="nota">Brother QL-800 con cinta continua de 62 mm.</p>
+      <div class="fila">
+        <select id="etiquetas" aria-label="Impresora de gafetes y etiquetas"><option value="">Buscando impresoras…</option></select>
+        <button type="button" class="secundario" data-probar="etiquetas">Guardar y probar</button>
+      </div>
+      <p class="aviso" id="aviso-etiquetas" role="status"></p>
+    </fieldset>
+    <fieldset>
+      <legend>Al encender</legend>
+      <label class="opcion"><input type="checkbox" id="iniciar">Abrir sola al iniciar Windows</label>
+      <label class="opcion"><input type="checkbox" id="completa">Abrir a pantalla completa (F11 para salir)</label>
+    </fieldset>
+  </div>
+  <footer>
+    <button type="button" class="secundario" id="cancelar">Cancelar</button>
+    <button type="submit" class="guardar" id="guardar">Guardar</button>
+  </footer>
+</form>
+<script src="ajustes.js"></script>
+</body>
+</html>

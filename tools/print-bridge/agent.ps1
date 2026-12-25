@@ -55,7 +55,7 @@ $script:StatePath = Join-Path $script:StateDir 'state.json'
 $script:PidPath = Join-Path $script:StateDir 'agent.pid'
 $script:StartedAt = Get-Date
 $script:Installed = ($script:Root.TrimEnd('\') -ieq $script:AppDir.TrimEnd('\'))
-$script:AllowedOriginRe = '^(https://(panel|demo)\.experiencebt\.com\.mx|http://(localhost|127\.0\.0\.1)(:\d+)?)$'
+$script:AllowedOriginRe = '^(https://((panel|demo|admin|taquilla)|(taquilla|admin|manager|acceso)\.[a-z0-9-]+)\.experiencebt\.com\.mx|http://(localhost|127\.0\.0\.1)(:\d+)?)$'
 $script:PrintTimeoutSec = 180
 
 # ---------------------------------------------------------------------------

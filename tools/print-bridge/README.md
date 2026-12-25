@@ -138,7 +138,7 @@ acceso directo de Inicio y borra `%LOCALAPPDATA%\ExperienceBT\print-bridge\app`.
 | `GET` | `/printers` | Impresoras Windows + `selected` |
 | `POST` | `/test` | Etiqueta de prueba |
 | `POST` | `/print-label` | Etiqueta: `title`, `body`, `footer`, `pngBase64` (o `imageBase64` / `png`, con o sin `data:`), `widthMm`, `heightMm`, `mediaName`, `printerName`, `colorMode` (`auto` / `mono` / `redblack`) |
-| `POST` | `/print` | ESC/POS crudo: solo en `server.mjs` (Node) con `PRINTER_HOST` |
+| `POST` | `/print` | ESC/POS crudo: solo en `server.mjs` (Node), a la térmica de red (`PRINTER_HOST`) o a la instalada en Windows (`THERMAL_PRINTER_NAME` o la que detecte) |
 
 Respuesta de impresión: `ok`, `via`, `printer`, `printerSource`, `documentName`, `paper`,
 `matchHow`, `mode` (`text` / `png`), `colorMode`, `colorModeSource`, `watched`, `jobStatus`,

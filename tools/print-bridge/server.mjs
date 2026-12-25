@@ -11,6 +11,7 @@
  *   PRINTER_NAME=                 # opcional; vacío = auto-detect
  *   PRINTER_HOST=                 # opcional: Epson térmica Ethernet
  *   PRINTER_PORT=9100
+ *   THERMAL_PRINTER_NAME=         # opcional: térmica de 80 mm instalada en Windows (USB); vacío = auto-detect
  *   LABEL_WIDTH_MM=62
  *   LABEL_HEIGHT_MM=100
  *   LABEL_MEDIA_NAME=62mm Cinta continua
@@ -19,7 +20,7 @@
  * Endpoints:
  *   GET  /health
  *   GET  /printers
- *   POST /print          raw ESC/POS → TCP 9100 (si PRINTER_HOST)
+ *   POST /print          raw ESC/POS → TCP 9100 (si PRINTER_HOST) o cola de Windows (térmica USB)
  *   POST /print-label    JSON → GDI Windows (QL-800)
  *   POST /test           etiqueta de prueba
  */
@@ -72,21 +73,28 @@ const BIND = process.env.BIND || '127.0.0.1';
 const PRINTER_NAME_ENV = (process.env.PRINTER_NAME || '').trim();
 const PRINTER_HOST = (process.env.PRINTER_HOST || '').trim();
 const PRINTER_PORT = Number(process.env.PRINTER_PORT || 9100);
+const THERMAL_PRINTER_NAME = (process.env.THERMAL_PRINTER_NAME || '').trim();
 const LABEL_WIDTH_MM = Number(process.env.LABEL_WIDTH_MM || 62);
 const LABEL_HEIGHT_MM = Number(process.env.LABEL_HEIGHT_MM || 100);
 const LABEL_MEDIA_NAME = (process.env.LABEL_MEDIA_NAME || '62mm Cinta continua').trim();
 const PRINT_BRIDGE_TOKEN = (process.env.PRINT_BRIDGE_TOKEN || '').trim();
 
 const JOB_NAME = 'ExperienceBT-QL-62x100';
-const BRIDGE_VERSION = '0.2.0';
+const BRIDGE_VERSION = '0.4.0';
 
+// Solo las pantallas de trabajo: taquilla, panel y accesos, generales o de un cliente. Nunca una tienda.
 const ALLOWED_ORIGIN_RE =
-  /^(https:\/\/(panel|demo)\.experiencebt\.com\.mx|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/i;
+  /^(https:\/\/((panel|demo|admin|taquilla)|(taquilla|admin|manager|acceso)\.[a-z0-9-]+)\.experiencebt\.com\.mx|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/i;
+
+export function originAllowed(origin) {
+  const value = String(origin || '').trim();
+  return !value || ALLOWED_ORIGIN_RE.test(value);
+}
 
 function corsHeaders(req) {
   const origin = String(req?.headers?.origin || '').trim();
   const allow =
-    !origin || ALLOWED_ORIGIN_RE.test(origin)
+    originAllowed(origin)
       ? origin || '*'
       : 'https://panel.experiencebt.com.mx';
   return {
@@ -129,6 +137,17 @@ export function pickQl800(printers) {
   if (brother) return brother;
   const ql = list.find((n) => /QL-?800/i.test(String(n)));
   return ql || null;
+}
+
+/** Térmica de 80 mm instalada en Windows: la elegida si existe; si no se eligió, la primera que lo parezca. */
+export function pickThermal(printers, wanted = THERMAL_PRINTER_NAME) {
+  const list = Array.isArray(printers) ? printers : [];
+  if (wanted) return list.includes(wanted) ? wanted : null;
+  return (
+    list.find((n) =>
+      /epson\s*tm|\btm-[tmul]\d|t[eé]rmic|thermal|receipt|pos-?(58|80)|xprinter|\bxp-\d|bixolon|star\s*(tsp|mc)/i.test(String(n)),
+    ) || null
+  );
 }
 
 /**
@@ -410,6 +429,34 @@ function printRawTcp(bytes) {
   });
 }
 
+/** ESC/POS crudo a una impresora de Windows (USB o compartida), sin pasar por el dibujo del driver. */
+async function printRawWindows(printerName, bytes) {
+  const file = join(tmpdir(), `ebt-raw-${randomBytes(8).toString('hex')}.bin`);
+  writeFileSync(file, bytes);
+  try {
+    await execFileAsync(
+      POWERSHELL,
+      [
+        '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+        '-File', join(__dirname, 'raw-print.ps1'),
+        '-PrinterName', printerName,
+        '-Path', file,
+      ],
+      { windowsHide: true, timeout: 11_000 },
+    );
+    return { ok: true, via: 'windows-raw', printer: printerName, bytes: bytes.length };
+  } catch (err) {
+    const detail = String(err?.stderr || '').trim();
+    throw new Error(detail || `No se pudo imprimir en ${printerName}`);
+  } finally {
+    try {
+      unlinkSync(file);
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
 /**
  * Windows acepta jobs con la impresora apagada (quedan en cola). Para la UI eso es
  * "no imprime": consultamos WorkOffline/PrinterStatus por WMI.
@@ -464,6 +511,12 @@ async function buildPrinterStatus(override) {
 }
 
 const server = createServer(async (req, res) => {
+  // CORS solo impide leer la respuesta: sin esto, cualquier página abierta podría mandar a imprimir.
+  if (!originAllowed(req.headers.origin)) {
+    json(res, 403, { ok: false, error: 'Origen no permitido' }, req);
+    return;
+  }
+
   if (req.method === 'OPTIONS') {
     res.writeHead(204, corsHeaders(req));
     res.end();
@@ -491,6 +544,8 @@ const server = createServer(async (req, res) => {
           printerSource: status.resolved.source,
           printerEnv: PRINTER_NAME_ENV || null,
           printerHost: PRINTER_HOST || null,
+          printerHostReachable: status.tcp.configured ? status.tcp.reachable : null,
+          thermalPrinter: pickThermal(status.printers),
           printerListed: status.namedOk,
           printerOnline: status.printerOnline,
           printerOnlineReason: status.printerOnlineReason,
@@ -541,13 +596,19 @@ const server = createServer(async (req, res) => {
         json(res, 200, result, req);
         return;
       }
+      const thermal = pickThermal(await listWindowsPrinters());
+      if (thermal) {
+        json(res, 200, await printRawWindows(thermal, body), req);
+        return;
+      }
       json(
         res,
         400,
         {
           ok: false,
-          error:
-            'POST /print es ESC/POS crudo (Ethernet 9100). Para Brother QL-800 usa POST /test o /print-label. Configura PRINTER_HOST solo para térmicas Epson.',
+          error: THERMAL_PRINTER_NAME
+            ? `Windows no encuentra la impresora térmica «${THERMAL_PRINTER_NAME}». Revisa que esté encendida y conectada.`
+            : 'No hay impresora térmica de 80 mm. Instálala en Windows o escribe su dirección de red.',
         },
         req,
       );
@@ -630,7 +691,15 @@ const server = createServer(async (req, res) => {
   }
 });
 
+server.on('error', (err) => {
+  console.error(`[print-bridge] ${err.code || err.message}`);
+  // 3 = puerto ocupado por otro agente: quien lo lanza puede probar con el siguiente.
+  process.exit(err.code === 'EADDRINUSE' ? 3 : 1);
+});
+
 server.listen(PORT, BIND, async () => {
+  // Dentro de la aplicación de escritorio, avisa que ya atiende.
+  process.parentPort?.postMessage({ listo: true, port: PORT });
   console.log(`[print-bridge] http://${BIND}:${PORT}`);
   console.log(
     `[print-bridge] PRINTER_NAME env=${PRINTER_NAME_ENV || '(vacío → auto-detect)'}`,

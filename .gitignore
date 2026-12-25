@@ -42,3 +42,6 @@ packages/venue-engine/.smoke-out/
 # Caché de npm que aparece en Linux cuando .npmrc apunta a una ruta de Windows.
 # Un archivo con "C:" en la ruta rompe el checkout en Windows.
 **/C:/
+
+# Instaladores de escritorio ya armados
+escritorio/salida/

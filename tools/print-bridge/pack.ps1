@@ -31,6 +31,7 @@ $files = @(
   'agent.ps1',
   'run-hidden.vbs',
   'print-label.ps1',
+  'raw-print.ps1',
   'set-ql-media.ps1',
   'start.cmd',
   'start-node.cmd',

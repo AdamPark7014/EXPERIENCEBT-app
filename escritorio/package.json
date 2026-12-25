@@ -1,0 +1,21 @@
+{
+  "name": "experiencebt-escritorio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplicaciones de escritorio de ExperienceBT: Taquilla y Administración",
+  "author": "ExperienceBT",
+  "main": "src/main.js",
+  "scripts": {
+    "taquilla": "electron . --producto=taquilla",
+    "administracion": "electron . --producto=administracion",
+    "test": "node --test pruebas/*.test.js",
+    "instalador": "electron-builder --config construir.js --win --x64 --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  }
+}
