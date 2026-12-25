@@ -85,6 +85,7 @@ internal fun PantallaBuscar(modelo: AppModelo, filtro: String?, filtrar: (String
         }
     }
 
+    val grande = LocalAncho.current.grande
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Medidas.xl)) {
         item("titulo") {
             Column(Modifier.statusBarsPadding().padding(horizontal = Medidas.margen)) {
@@ -120,7 +121,7 @@ internal fun PantallaBuscar(modelo: AppModelo, filtro: String?, filtrar: (String
                 }
             }
             else -> {
-                if (LocalAncho.current.grande) item("rejilla") {
+                if (grande) item("rejilla") {
                     RejillaEventos(lista, ::guardado, menu = { menu = it }, abrir = verEvento)
                 } else item("lista") {
                     Column(Modifier.padding(horizontal = Medidas.margen).fillMaxWidth().superficie(RadioMaqueta)) {

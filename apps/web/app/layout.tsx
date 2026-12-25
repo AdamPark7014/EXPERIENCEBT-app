@@ -126,14 +126,14 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: { canonical: siteUrl },
     // Sello de plataforma (12-12-2026, pedido de Adam): todas las tiendas de
     // clientes llevan el favicon oficial de ExperienceBT (boleto plateado con la E).
-    // ?v=boleto obliga a Chrome a soltar el ícono viejo que guarda por URL.
+    // ?v=negro obliga a Chrome a soltar el ícono viejo que guarda por URL.
     icons: {
       icon: [
-        { url: '/favicon.ico?v=boleto', sizes: '48x48', type: 'image/x-icon' },
-        { url: '/brand/ebt-192.png?v=boleto', sizes: '192x192', type: 'image/png' },
-        { url: '/brand/ebt-512.png?v=boleto', sizes: '512x512', type: 'image/png' },
+        { url: '/favicon.ico?v=negro', sizes: '48x48', type: 'image/x-icon' },
+        { url: '/brand/ebt-192.png?v=negro', sizes: '192x192', type: 'image/png' },
+        { url: '/brand/ebt-512.png?v=negro', sizes: '512x512', type: 'image/png' },
       ],
-      apple: [{ url: '/brand/ebt-180.png?v=boleto', sizes: '180x180', type: 'image/png' }],
+      apple: [{ url: '/brand/ebt-180.png?v=negro', sizes: '180x180', type: 'image/png' }],
     },
   };
 }

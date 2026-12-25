@@ -34,11 +34,11 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     icons: {
       icon: [
-        { url: '/favicon.ico?v=boleto', sizes: '48x48', type: 'image/x-icon' },
-        { url: '/icon-192.png?v=boleto', sizes: '192x192', type: 'image/png' },
-        { url: '/icon-512.png?v=boleto', sizes: '512x512', type: 'image/png' },
+        { url: '/favicon.ico?v=negro', sizes: '48x48', type: 'image/x-icon' },
+        { url: '/icon-192.png?v=negro', sizes: '192x192', type: 'image/png' },
+        { url: '/icon-512.png?v=negro', sizes: '512x512', type: 'image/png' },
       ],
-      apple: [{ url: '/icon-192.png?v=boleto', sizes: '192x192', type: 'image/png' }],
+      apple: [{ url: '/icon-192.png?v=negro', sizes: '192x192', type: 'image/png' }],
     },
   };
 }

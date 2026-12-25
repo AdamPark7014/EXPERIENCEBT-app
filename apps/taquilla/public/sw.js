@@ -1,7 +1,7 @@
 /* Boletera Taquilla — shell offline mínimo.
  * Páginas: red primero (offline: copia). /_next/static: caché primero. No intercepta API ni POST/PUT.
  */
-const CACHE = 'ebt-taquilla-shell-v8';
+const CACHE = 'ebt-taquilla-shell-v9';
 const PRECACHE = ['/', '/buscar', '/willcall', '/manifest.json', '/icon-192.png'];
 
 self.addEventListener('install', (event) => {
