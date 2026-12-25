@@ -38,7 +38,9 @@ jobs:
             puerto: 3000
             ruta: /healthz
     env:
+      # Las mismas direcciones que hoy están en vivo: el panel llama a su propio dominio y la taquilla al que la abra.
       BASE: https://feriapuebla.experiencebt.com.mx
+      PANEL: https://admin.experiencebt.com.mx
     steps:
       - uses: actions/checkout@v4
 
@@ -49,8 +51,8 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           case "${{ matrix.app }}" in
             api) set -- ;;
-            admin) set -- --build-arg "NEXT_PUBLIC_ADMIN_API_URL=$BASE/api/v1" ;;
-            taquilla) set -- --build-arg "NEXT_PUBLIC_API_URL=$BASE/api/v1" ;;
+            admin) set -- --build-arg "NEXT_PUBLIC_ADMIN_API_URL=$PANEL/api/v1" --build-arg "NEXT_PUBLIC_API_URL=$PANEL/api/v1" ;;
+            taquilla) set -- --build-arg "NEXT_PUBLIC_API_URL=/api/v1" ;;
             web) set -- --build-arg "NEXT_PUBLIC_API_URL=$BASE/api/v1" --build-arg "NEXT_PUBLIC_WEB_URL=$BASE" ;;
           esac
           sh docker/build.sh "docker/${{ matrix.app }}.Dockerfile" "$TAG" "$@"
