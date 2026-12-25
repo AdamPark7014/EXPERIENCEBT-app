@@ -23,15 +23,6 @@ $paper: var(--paper-50, #0b0709);
   max-width: 40rem;
 }
 
-.eyebrow {
-  margin: 0 0 0.4rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: $mute;
-}
-
 .hero h1 {
   margin: 0 0 0.45rem;
   font-family: var(--font-heading), 'Bebas Neue', sans-serif;
@@ -65,6 +56,7 @@ $paper: var(--paper-50, #0b0709);
 }
 
 .card {
+  border-radius: 16px;
   background: var(--paper-0, #1c1417);
   border: 1px solid $line;
   padding: 1.15rem 1.2rem 1.1rem;
@@ -88,7 +80,7 @@ $paper: var(--paper-50, #0b0709);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #16a34a;
+  color: var(--success-strong, #16a34a);
 }
 
 .kickerExpired {
@@ -179,6 +171,7 @@ $paper: var(--paper-50, #0b0709);
 
 .primary,
 .primaryWide {
+  border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -227,24 +220,16 @@ $paper: var(--paper-50, #0b0709);
   .ghost:hover {
     border-color: #c0c0c0;
   }
-
-  .eyebrow {
-    color: #a1a1aa;
-  }
-
-  .emptyArt span {
-    border-color: rgba(192, 192, 192, 0.4);
-    background: linear-gradient(160deg, rgba(192, 192, 192, 0.14), transparent);
-  }
 }
 
 .primaryWide {
   width: 100%;
-  margin-top: 0.35rem;
+  margin-top: 1rem;
   padding: 0.85rem 1rem;
 }
 
 .ghost {
+  border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -260,7 +245,7 @@ $paper: var(--paper-50, #0b0709);
   text-decoration: none;
 
   &:hover {
-    border-color: #8a7f74;
+    border-color: var(--ink-400, #8a7f74);
   }
 }
 
@@ -285,9 +270,10 @@ $paper: var(--paper-50, #0b0709);
 }
 
 .expiredBlock {
+  border-radius: 16px;
   padding: 1rem 1.1rem;
   border: 1px dashed color-mix(in srgb, var(--ink-950, #f5efe6) 22%, transparent);
-  background: rgba(255, 255, 255, 0.65);
+  background: var(--paper-0, #1c1417);
 
   h3 {
     margin: 0 0 0.25rem;
@@ -332,6 +318,7 @@ $paper: var(--paper-50, #0b0709);
 }
 
 .summary {
+  border-radius: 16px;
   position: sticky;
   top: 5rem;
   background: var(--paper-0, #1c1417);
@@ -405,10 +392,6 @@ $paper: var(--paper-50, #0b0709);
   line-height: 1.4;
 }
 
-.trustWrap {
-  margin-top: 1rem;
-}
-
 .summaryFooter {
   display: flex;
   justify-content: space-between;
@@ -432,6 +415,7 @@ $paper: var(--paper-50, #0b0709);
 }
 
 .empty {
+  border-radius: 16px;
   max-width: 28rem;
   margin: 1rem auto 0;
   text-align: center;
@@ -450,19 +434,6 @@ $paper: var(--paper-50, #0b0709);
     margin: 0 0 1.25rem;
     color: $mute;
     font-size: 1rem;
-  }
-}
-
-.emptyArt {
-  display: flex;
-  justify-content: center;
-  gap: 0.45rem;
-
-  span {
-    width: 2.4rem;
-    height: 3.2rem;
-    border: 2px solid color-mix(in srgb, var(--accent, #ff6a13) 35%, transparent);
-    background: linear-gradient(160deg, color-mix(in srgb, var(--accent, #ff6a13) 12%, transparent), transparent);
   }
 }
 

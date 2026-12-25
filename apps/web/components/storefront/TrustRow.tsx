@@ -8,23 +8,23 @@ export type TrustItem = {
 /** Garantías de compra reutilizadas en evento, carrito, checkout y orden. */
 export const TRUST_OFFICIAL: TrustItem = {
   title: 'Boletos oficiales',
-  detail: 'Inventario emitido directamente por el promotor',
+  detail: 'Venta directa del organizador',
 };
 
 export const TRUST_QR: TrustItem = {
   title: 'Acceso con QR',
-  detail: 'QR dinámico en tu celular, cambia cada 15 s',
+  detail: 'En tu celular y siempre a la mano',
 };
 
 export function trustPayment(demo: boolean): TrustItem {
   return demo
     ? {
-        title: 'Modo demo',
-        detail: 'Entorno de prueba: no se realiza ningún cargo real',
+        title: 'Compra de prueba',
+        detail: 'No se hace ningún cargo real',
       }
     : {
         title: 'Pago seguro',
-        detail: 'Cobro cifrado en la pasarela de pagos del evento',
+        detail: 'Con tarjeta y conexión cifrada',
       };
 }
 

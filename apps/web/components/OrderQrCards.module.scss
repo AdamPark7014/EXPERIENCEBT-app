@@ -98,8 +98,8 @@
   color: var(--ink-500);
   font-size: var(--text-xs);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  padding: var(--space-3);
+  text-align: center;
 }
 
 .skeleton {

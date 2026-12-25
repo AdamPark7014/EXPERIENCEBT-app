@@ -532,9 +532,9 @@
 
 /* Evento armado por IA: el encabezado de compra, orden y cuenta usa los
    colores del evento (los pone el layout), no el cristal negro heredado. */
-:global(html[data-brand='auto']) .header,
-:global(html[data-brand='auto']) .dark,
-:global(html[data-brand='auto']) .dark.scrolled {
+:global(html:is([data-brand='auto'], [data-brand='feria'])) .header,
+:global(html:is([data-brand='auto'], [data-brand='feria'])) .dark,
+:global(html:is([data-brand='auto'], [data-brand='feria'])) .dark.scrolled {
   background: color-mix(in srgb, var(--paper-50) 90%, transparent);
   border-bottom-color: var(--ink-200);
   color: var(--ink-950);

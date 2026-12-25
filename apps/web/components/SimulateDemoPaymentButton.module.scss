@@ -6,7 +6,8 @@
   gap: var(--space-2);
   margin-top: var(--space-3);
   padding: var(--space-3);
-  border: 1px solid #fcd34d;
+  border: 1px solid var(--warning);
+  border-radius: 12px;
   background: var(--warning-soft);
 }
 
@@ -14,12 +15,13 @@
   margin: 0;
   font-size: var(--text-sm);
   line-height: 1.45;
-  color: #92400e;
+  color: var(--ink-950);
 }
 
 .btn {
   appearance: none;
   border: none;
+  border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -30,7 +32,7 @@
   font-size: var(--text-sm);
   font-weight: 700;
   background: var(--accent);
-  color: var(--paper-0);
+  color: var(--pz-on-accent, var(--paper-0));
   cursor: pointer;
 
   &:hover:not(:disabled) {

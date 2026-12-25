@@ -8,7 +8,7 @@ import styles from './SimulateDemoPaymentButton.module.scss';
 
 /**
  * Demo-only control: completes a pending SPEI/OXXO order via POST /payments/confirm.
- * Caller must only render when Mercado Pago is in demo mode.
+ * Caller must only render when the gateway is in demo mode.
  */
 export function SimulateDemoPaymentButton({
   orderId,
@@ -49,11 +49,11 @@ export function SimulateDemoPaymentButton({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Idempotency-Key': `Mercado Pago-demo-${publicId}`,
+          'Idempotency-Key': `pago-prueba-${publicId}`,
         },
         body: JSON.stringify({
           orderId: resolvedId,
-          externalId: `Mercado Pago_demo_${publicId}`,
+          externalId: `pago_prueba_${publicId}`,
         }),
       });
       if (!res.ok) {
@@ -64,7 +64,7 @@ export function SimulateDemoPaymentButton({
           'message' in body &&
           typeof body.message === 'string'
             ? body.message
-            : 'No se pudo simular el acreditamiento';
+            : 'No se pudo simular el pago';
         throw new Error(message);
       }
       router.replace(orderPathWithToken(publicId, `/orders/${publicId}`));
@@ -81,7 +81,7 @@ export function SimulateDemoPaymentButton({
   return (
     <div className={[styles.wrap, className].filter(Boolean).join(' ')}>
       <p className={styles.note} role="status">
-        Modo demo — no transfieras dinero real. Este botón simula el acreditamiento Mercado Pago.
+        Compra de prueba: este botón simula que llegó tu pago.
       </p>
       <button
         type="button"
@@ -90,7 +90,7 @@ export function SimulateDemoPaymentButton({
         disabled={busy || !publicId}
         aria-busy={busy}
       >
-        {busy ? 'Simulando…' : 'Simular acreditamiento'}
+        {busy ? 'Simulando…' : 'Simular pago'}
       </button>
       {error ? (
         <p className={styles.error} role="alert" aria-live="assertive">

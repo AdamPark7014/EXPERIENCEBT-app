@@ -232,28 +232,37 @@ html[data-brand='pumpkin'] {
   --focus-ring: rgba(255, 106, 19, 0.35);
 }
 
-/* Feria de Puebla — noche índigo, crema y rosa mexicano. --pz-* en brands.scss. */
+/* Feria de Puebla: misma cara clara que la portada y /boletos (crema, azul marino, rosa mexicano). --pz-* en brands.scss. */
 html[data-brand='feria'] {
-  --ink-950: #fff6e5;
-  --ink-900: #f4ead8;
-  --ink-800: #e3d9f0;
-  --ink-700: #c9bfe0;
-  --ink-600: #b6abd1;
-  --ink-500: #a497c2;
-  --ink-400: #8576ab;
-  --ink-300: #5b4d7a;
-  --ink-200: rgba(255, 246, 229, 0.18);
-  --ink-100: rgba(255, 246, 229, 0.1);
+  --ink-950: #1f2a5c;
+  --ink-900: #28336a;
+  --ink-800: #333e72;
+  --ink-700: #414b70;
+  --ink-600: #4f5878;
+  --ink-500: #586082;
+  --ink-400: #6b7392;
+  --ink-300: #a9aec4;
+  --ink-200: rgba(31, 42, 92, 0.16);
+  --ink-100: rgba(31, 42, 92, 0.09);
 
-  --paper-50: #0e0624;
-  --paper-100: #160a33;
-  --paper-0: #1f1045;
+  --paper-50: #fff8e8;
+  --paper-100: #fdf2da;
+  --paper-0: #ffffff;
 
-  --accent: #ff3fa4;
-  --accent-muted: #e6007e;
-  --accent-soft: #ffb000;
-  --accent-tint: rgba(255, 63, 164, 0.14);
-  --focus-ring: rgba(255, 176, 0, 0.5);
+  --accent: #d10073;
+  --accent-muted: #a8005c;
+  --accent-soft: #ffb703;
+  --accent-tint: rgba(209, 0, 115, 0.08);
+  --focus-ring: rgba(91, 42, 134, 0.5);
+
+  --warning: #9a5200;
+  --warning-soft: #fff1d6;
+  --danger-soft: #fdeaea;
+  --success-soft: #e5f6ec;
+}
+
+html[data-brand='feria'] body {
+  background: var(--paper-50);
 }
 
 /* Tienda automática: con `hidden`, el body se vuelve caja de scroll y ni el menú ni la barra de compra se quedan fijos.

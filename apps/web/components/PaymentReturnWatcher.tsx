@@ -18,7 +18,7 @@ const POLL_MS = 2500;
 const MAX_WAIT_MS = 90_000;
 
 /**
- * Al volver de Mercado Pago la orden suele seguir PENDING unos segundos: el
+ * Al volver de la pasarela la orden suele seguir PENDING unos segundos: el
  * webhook llega un poco después del redirect. Este componente sondea la orden
  * y refresca la página en cuanto cambia de estado, en vez de dejar al
  * comprador mirando un "pendiente" que ya no es cierto.
@@ -71,8 +71,8 @@ export function PaymentReturnWatcher({ publicId, initialStatus, resumeUrl }: Pro
         <section className={styles.box} role="alert">
           <h2>El pago no se completó</h2>
           <p>
-            Mercado Pago no confirmó el cargo. No se hizo ningún cobro. Puedes intentarlo de nuevo
-            con otro método sin perder tu reserva mientras siga vigente.
+            No se hizo ningún cobro. Puedes intentarlo de nuevo, con la misma tarjeta u otra, mientras
+            tu apartado siga vigente.
           </p>
           {resumeUrl && (
             <a href={resumeUrl} className={styles.cta}>
@@ -107,8 +107,8 @@ export function PaymentReturnWatcher({ publicId, initialStatus, resumeUrl }: Pro
         <h2>Confirmando tu pago…</h2>
         <p>
           {returned === 'pendiente'
-            ? 'Mercado Pago nos indica que el pago está en proceso. En cuanto se acredite, tus boletos aparecerán aquí.'
-            : 'Estamos recibiendo la confirmación de Mercado Pago. Esto toma unos segundos.'}
+            ? 'Tu pago está en proceso. En cuanto se acredite, tus boletos aparecen aquí.'
+            : 'Tarda unos segundos. No cierres esta página.'}
           {elapsed > 20_000 && ' Un momento más…'}
         </p>
       </div>

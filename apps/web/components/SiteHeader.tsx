@@ -34,6 +34,15 @@ const terrorNav: { href: string; label: string }[] = [
   { href: '/ayuda', label: 'Ayuda' },
 ];
 
+/** Feria de Puebla: las mismas secciones que su portada; comprar es el botón. */
+const feriaNav: { href: string; label: string }[] = [
+  { href: '/#recintos', label: 'Atracciones' },
+  { href: '/#teatro', label: 'Teatro del Pueblo' },
+  { href: '/#cartelera', label: 'Palenque' },
+  { href: '/#llegar', label: 'Cómo llegar' },
+  { href: '/ayuda', label: 'Ayuda' },
+];
+
 /** Evento armado por IA: solo lo que existe en cualquier evento. */
 const autoNav: { href: string; label: string }[] = [
   { href: '/', label: 'Inicio' },
@@ -66,7 +75,7 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
   const eventName = useSiteBrandName();
   const brand = brandName ?? eventName ?? surface.name;
   const showPumpkinMark = surface.id === 'pumpkin';
-  const navItems = eventName ? autoNav : surface.id === 'terror' ? terrorNav : pumpkinNav;
+  const navItems = eventName ? autoNav : surface.id === 'feria' ? feriaNav : surface.id === 'terror' ? terrorNav : pumpkinNav;
 
   useEffect(() => {
     setSurface(resolveSurfaceBrandFromHost(window.location.host));

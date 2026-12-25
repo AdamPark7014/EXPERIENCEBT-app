@@ -2,11 +2,10 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { EmptyState } from '@boletera/ui';
 import { SiteHeader } from '@/components/SiteHeader';
 import { PurchaseSteps } from '@/components/storefront/PurchaseSteps';
-import { TrustRow, TRUST_OFFICIAL, TRUST_QR, trustPayment } from '@/components/storefront/TrustRow';
 import {
   normalizeCartItem,
   secondsUntil,
@@ -14,16 +13,16 @@ import {
   type CartItem,
 } from '@/lib/cart-store';
 import { holdMinutesFromSeconds } from '@/lib/hold';
-import { fetchPaymentConfig } from '@/lib/sales';
 import { countdown, countdownSpoken, dateTime, money } from '@/lib/format';
 import styles from './cart.module.scss';
 
 function seatSummary(item: CartItem) {
   const labels =
     item.lines?.flatMap((l) => l.seatLabels ?? []) ?? item.seatLabels ?? [];
-  if (!labels.length) return null;
+  // Entrada general: el «asiento» es la misma zona repetida; ya se dice en Zonas.
+  if (!labels.length || new Set(labels).size < labels.length) return null;
   const shown = labels.slice(0, 6).join(' · ');
-  return labels.length > 6 ? `${shown}…` : shown;
+  return labels.length > 6 ? `${shown} y ${labels.length - 6} más` : shown;
 }
 
 function lineBreakdown(item: CartItem) {
@@ -99,7 +98,8 @@ function CartCard({
   onRemove,
 }: {
   item: CartItem;
-  onCheckout: () => void;
+  /** Solo con varios eventos: cada uno se paga aparte. Con uno, el botón vive en el resumen. */
+  onCheckout?: () => void;
   onRemove: () => void;
 }) {
   const total = itemTotal(item);
@@ -115,7 +115,7 @@ function CartCard({
       <div className={styles.cardTop}>
         <div>
           <p className={expired ? styles.kickerExpired : styles.kicker}>
-            {expired ? 'Reserva liberada' : 'Reserva activa'}
+            {expired ? 'Apartado vencido' : 'Apartado para ti'}
           </p>
           <h2>
             {item.slug ? (
@@ -150,31 +150,26 @@ function CartCard({
             <dd>{seats}</dd>
           </div>
         )}
-        {total > 0 && (
+        {onCheckout && total > 0 && (
           <div>
-            <dt>Subtotal est.</dt>
+            <dt>Subtotal</dt>
             <dd>{money(total, currency)}</dd>
           </div>
         )}
       </dl>
 
       <div className={styles.actions}>
-        {!expired ? (
-          <button type="button" className={styles.primary} onClick={onCheckout}>
-            Ir a pagar
-          </button>
-        ) : item.slug ? (
-          <Link href={'/boletos'} className={styles.primary}>
+        {expired ? (
+          <Link href="/boletos" className={styles.primary}>
             Elegir de nuevo
           </Link>
+        ) : onCheckout ? (
+          <button type="button" className={styles.primary} onClick={onCheckout}>
+            Pagar este evento
+          </button>
         ) : (
-          <Link href="/boletos" className={styles.primary}>
-            Elegir boletos
-          </Link>
-        )}
-        {item.slug && !expired && (
-          <Link href={'/boletos'} className={styles.ghost}>
-            Ver evento
+          <Link href="/boletos" className={styles.ghost}>
+            Cambiar boletos
           </Link>
         )}
         <button type="button" className={styles.danger} onClick={onRemove}>
@@ -185,46 +180,12 @@ function CartCard({
   );
 }
 
-function SummarySoonest({ expiresAt }: { expiresAt: string }) {
-  const soonest = useHoldSeconds(expiresAt);
-  const urgent = soonest > 0 && soonest < 60;
-  return (
-    <li>
-      <span>Expira en</span>
-      <strong
-        className={urgent || soonest <= 0 ? styles.warn : undefined}
-        aria-live="polite"
-        aria-atomic="true"
-        aria-label={
-          soonest <= 0
-            ? 'Reserva expirada'
-            : `La reserva más cercana expira en ${countdownSpoken(soonest)}`
-        }
-      >
-        {countdown(soonest)}
-      </strong>
-    </li>
-  );
-}
-
 export default function CartPage() {
   const rawItems = useCartStore((s) => s.items);
   const removeAt = useCartStore((s) => s.removeAt);
   const clear = useCartStore((s) => s.clear);
   const router = useRouter();
   const [nowTick, setNowTick] = useState(0);
-  // Solo se dice «modo demo» si la API lo confirma: con cobro real nunca.
-  const [paymentDemo, setPaymentDemo] = useState(false);
-
-  useEffect(() => {
-    let vivo = true;
-    void fetchPaymentConfig().then((cfg) => {
-      if (vivo) setPaymentDemo(Boolean(cfg?.demo));
-    });
-    return () => {
-      vivo = false;
-    };
-  }, []);
 
   useEffect(() => {
     const id = window.setInterval(() => setNowTick((t) => t + 1), 5000);
@@ -244,25 +205,7 @@ export default function CartPage() {
     [items, nowTick],
   );
   const estimated = active.reduce((s, i) => s + itemTotal(i), 0);
-  const seatCount = active.reduce((s, i) => s + i.seatCount, 0);
   const currency = active[0]?.currency || 'MXN';
-  const soonestExpiresAt = active.reduce<string | null>((minIso, item) => {
-    if (!minIso) return item.expiresAt;
-    return new Date(item.expiresAt).getTime() < new Date(minIso).getTime()
-      ? item.expiresAt
-      : minIso;
-  }, null);
-
-  let emptyArt: ReactNode = null;
-  if (!items.length) {
-    emptyArt = (
-      <div className={styles.emptyArt} aria-hidden>
-        <span />
-        <span />
-        <span />
-      </div>
-    );
-  }
 
   return (
     <div className={styles.shell}>
@@ -271,20 +214,18 @@ export default function CartPage() {
         <PurchaseSteps current="choose" />
 
         <header className={styles.hero}>
-          <p className={styles.eyebrow}>Reserva temporal</p>
           <h1>Tu carrito</h1>
           <p className={styles.lead}>
             {items.length
-              ? 'Tus boletos están apartados. Completa el pago antes de que expire el tiempo.'
-              : 'Cuando elijas tus boletos, aparecerán aquí listos para pagar.'}
+              ? 'Tus boletos están apartados. Paga antes de que se acabe el tiempo.'
+              : 'Aquí aparecen los boletos que apartes.'}
           </p>
         </header>
 
         {!items.length ? (
           <section className={styles.empty} aria-label="Carrito vacío">
-            {emptyArt}
             <EmptyState
-              title="Carrito vacío"
+              title="Todavía no eliges boletos"
               headingLevel="h2"
               description={`Elige tus boletos y apártalos ${holdMinutesFromSeconds()} minutos mientras pagas.`}
               action={
@@ -308,35 +249,25 @@ export default function CartPage() {
                   <CartCard
                     key={item.eventId}
                     item={item}
-                    onCheckout={() => goCheckout(router, item)}
+                    onCheckout={active.length > 1 ? () => goCheckout(router, item) : undefined}
                     onRemove={() => idx >= 0 && removeAt(idx)}
                   />
                 );
               })}
 
               {expired.length > 0 && (
-                <div className={styles.expiredBlock} role="region" aria-label="Reservas expiradas">
-                  <h3>Reservas expiradas</h3>
-                  <p>
-                    La reserva se liberó. Vuelve a elegir boletos; no se generó ningún
-                    cargo.
-                  </p>
+                <div className={styles.expiredBlock} role="region" aria-label="Apartados vencidos">
+                  <h3>Se acabó el tiempo de apartado</h3>
+                  <p>No se te cobró nada. Si todavía los quieres, elígelos de nuevo.</p>
                   <ul>
                     {expired.map((item) => {
                       const idx = rawItems.findIndex((r) => r.eventId === item.eventId);
                       return (
                         <li key={`exp-${item.eventId}`}>
                           <span>{item.eventTitle}</span>
-                          <div>
-                            {item.slug ? (
-                              <Link href={'/boletos'}>Elegir de nuevo</Link>
-                            ) : (
-                              <Link href="/boletos">Elegir boletos</Link>
-                            )}
-                            <button type="button" onClick={() => idx >= 0 && removeAt(idx)}>
-                              Limpiar
-                            </button>
-                          </div>
+                          <button type="button" onClick={() => idx >= 0 && removeAt(idx)}>
+                            Quitar
+                          </button>
                         </li>
                       );
                     })}
@@ -346,62 +277,49 @@ export default function CartPage() {
             </section>
 
             <aside className={styles.summary} aria-label="Resumen">
-              <h2>Resumen</h2>
-              <ul className={styles.summaryRows}>
-                <li>
-                  <span>Eventos activos</span>
-                  <strong>{active.length}</strong>
-                </li>
-                <li>
-                  <span>Asientos</span>
-                  <strong>{seatCount}</strong>
-                </li>
-                {soonestExpiresAt && <SummarySoonest expiresAt={soonestExpiresAt} />}
-                {estimated > 0 && (
-                  <li className={styles.totalRow}>
-                    <span>Subtotal estimado</span>
-                    <strong>{money(estimated, currency)}</strong>
-                  </li>
-                )}
-              </ul>
-
-              <p className={styles.hint}>
-                Estimado sin cargos de servicio ni impuestos. El total final se confirma en el
-                checkout antes de pagar.
-              </p>
-
               {active.length === 1 ? (
-                <button
-                  type="button"
-                  className={styles.primaryWide}
-                  onClick={() => goCheckout(router, active[0])}
-                >
-                  Continuar al pago
-                </button>
+                <>
+                  <h2>Resumen</h2>
+                  {estimated > 0 && (
+                    <ul className={styles.summaryRows}>
+                      <li className={styles.totalRow}>
+                        <span>Subtotal</span>
+                        <strong>{money(estimated, currency)}</strong>
+                      </li>
+                    </ul>
+                  )}
+                  <p className={styles.hint}>Antes de pagar te mostramos el total final.</p>
+                  <button
+                    type="button"
+                    className={styles.primaryWide}
+                    onClick={() => goCheckout(router, active[0])}
+                  >
+                    Continuar al pago
+                  </button>
+                </>
               ) : active.length > 1 ? (
-                <p className={styles.multiNote}>
-                  Paga cada evento por separado para mantener el hold correcto y evitar cargos
-                  cruzados.
-                </p>
+                <>
+                  <h2>Un pago por evento</h2>
+                  <p className={styles.hint}>
+                    Tienes boletos de {active.length} eventos. Empieza por el que tenga menos tiempo.
+                  </p>
+                </>
               ) : (
-                <p className={styles.multiNote} role="status">
-                  Tu reserva expiró. Elige tus boletos de nuevo para continuar.
-                </p>
+                <>
+                  <h2>Empieza de nuevo</h2>
+                  <Link href="/boletos" className={styles.primaryWide}>
+                    Elegir boletos
+                  </Link>
+                </>
               )}
 
-              <div className={styles.trustWrap}>
-                <TrustRow
-                  items={[TRUST_OFFICIAL, TRUST_QR, trustPayment(paymentDemo)]}
-                  tone="light"
-                />
-              </div>
-
-              <div className={styles.summaryFooter}>
-                <Link href="/boletos">Ver el evento</Link>
-                <button type="button" onClick={() => clear()}>
-                  Vaciar carrito
-                </button>
-              </div>
+              {rawItems.length > 1 && (
+                <div className={styles.summaryFooter}>
+                  <button type="button" onClick={() => clear()}>
+                    Vaciar carrito
+                  </button>
+                </div>
+              )}
             </aside>
           </div>
         )}

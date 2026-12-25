@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { API_BASE, errorMessage } from '@/lib/api';
@@ -10,12 +10,6 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { SimulateDemoPaymentButton } from '@/components/SimulateDemoPaymentButton';
 import { PurchaseSteps } from '@/components/storefront/PurchaseSteps';
 import { TICKETS_HREF } from '@/lib/purchase-routes';
-import {
-  TrustRow,
-  TRUST_OFFICIAL,
-  TRUST_QR,
-  trustPayment,
-} from '@/components/storefront/TrustRow';
 import styles from '../order.module.scss';
 
 type OrderMeta = {
@@ -112,7 +106,7 @@ function PagoContent() {
           'message' in body &&
           typeof body.message === 'string'
             ? body.message
-            : 'No se pudo confirmar el pago demo';
+            : 'No se pudo confirmar el pago de prueba';
         throw new Error(message);
       }
 
@@ -120,7 +114,7 @@ function PagoContent() {
       router.replace(orderPathWithToken(publicId, `/orders/${publicId}`));
     } catch (e) {
       setPollState('error');
-      setError(errorMessage(e, 'Error al confirmar pago'));
+      setError(errorMessage(e, 'No pudimos confirmar el pago'));
     } finally {
       confirmInFlight.current = false;
       setConfirming(false);
@@ -219,45 +213,13 @@ function PagoContent() {
   const concept = conceptParam || meta?.concept || meta?.reference || ref;
   const reference = ref || meta?.reference || orderMeta?.pendingPayment?.reference || publicId;
   const isDemoFlow = demo || gatewayDemo || meta?.demo === true;
-  const eventHref = TICKETS_HREF;
   const completed = orderMeta?.status === 'COMPLETED';
   const amountLabel =
     orderMeta?.totalAmount != null
       ? moneyExact(orderMeta.totalAmount, orderMeta.currency || 'MXN')
       : null;
-
-  const trustItems = useMemo(
-    () => [TRUST_OFFICIAL, TRUST_QR, trustPayment(isDemoFlow)],
-    [isDemoFlow],
-  );
-
-  const timeline = useMemo(
-    () => [
-      { id: 'order', label: 'Orden creada', done: true, current: false },
-      {
-        id: 'pay',
-        label:
-          result === 'cancel'
-            ? 'Pago cancelado'
-            : completed || pollState === 'confirmed'
-              ? 'Pago confirmado'
-              : method === 'CARD'
-                ? result === 'ok'
-                  ? 'Confirmando con Mercado Pago'
-                  : 'Pago pendiente'
-                : `Pendiente ${paymentMethodLabel(method)}`,
-        done: completed || pollState === 'confirmed',
-        current: !completed && pollState !== 'confirmed' && result !== 'cancel',
-      },
-      {
-        id: 'tickets',
-        label: 'Entrega de boletos',
-        done: completed,
-        current: false,
-      },
-    ],
-    [completed, method, pollState, result],
-  );
+  const orderHref = orderPathWithToken(publicId, `/orders/${publicId}`);
+  const folio = (publicId ?? '').slice(0, 8).toUpperCase();
 
   function handleCopy(label: string, value: string) {
     copyText(value);
@@ -276,344 +238,185 @@ function PagoContent() {
     }
   }
 
+  const sub = [`Orden ${folio}`, orderMeta?.event?.title, amountLabel].filter(Boolean).join(' · ');
+  const help = (
+    <p className={styles.mutedBlock}>
+      ¿Algo no cuadra? <Link href="/ayuda">Escríbenos desde Ayuda</Link> con tu número de orden.
+    </p>
+  );
+
   if (result === 'cancel') {
     return (
-      <div className={styles.shell}>
-        <SiteHeader theme="dark" />
-        <main className={styles.page}>
-          <PurchaseSteps current="pay" />
-          <header className={styles.hero}>
-            <p className={styles.pending}>
-              Pago cancelado{isDemoFlow ? ' (demo)' : ' en Mercado Pago'}
-            </p>
-            <h1>No se completó el cargo</h1>
-            <p className={styles.sub}>
-              Orden <code>{publicId}</code>. No se generó un cargo confirmado.
-            </p>
-          </header>
-          <section className={styles.timeline} aria-label="Estado de la compra">
-            <ol>
-              {timeline.map((step) => (
-                <li
-                  key={step.id}
-                  className={
-                    step.done ? styles.tlDone : step.current ? styles.tlCurrent : styles.tlTodo
-                  }
-                >
-                  <span>{step.label}</span>
-                </li>
-              ))}
-            </ol>
-            <p className={styles.nextStep} role="status">
-              <strong>Siguiente paso:</strong> Reintenta el pago desde la orden o vuelve a elegir
-              boletos si tu reserva ya expiró. No se cobró nada.
-            </p>
-          </section>
-          <div className={styles.actions}>
-            <Link href={`/orders/${publicId}`} className={styles.link}>
-              Ver estado de la orden
-            </Link>
-            <Link href={eventHref} className={styles.ghost}>
-              Volver al evento
-            </Link>
-            <Link href="/ayuda" className={styles.ghost}>
-              Ayuda
-            </Link>
-          </div>
-          <div className={styles.trustWrap}>
-            <TrustRow items={trustItems} label="Garantías de pago" />
-          </div>
-        </main>
-      </div>
+      <PagoShell kicker="Pago cancelado" title="No se hizo ningún cobro" sub={sub}>
+        <p className={styles.nextStep} role="status">
+          Puedes volver a intentarlo mientras tu apartado siga vigente. Si ya venció, elige tus boletos de nuevo.
+        </p>
+        <div className={styles.actions}>
+          <Link href={orderHref} className={styles.link}>
+            Intentar el pago de nuevo
+          </Link>
+          <Link href={TICKETS_HREF} className={styles.ghost}>
+            Elegir otros boletos
+          </Link>
+        </div>
+        {help}
+      </PagoShell>
     );
   }
 
   if (method === 'SPEI' || method === 'OXXO') {
+    const oxxo = method === 'OXXO';
+    const code = oxxo ? reference : concept || reference;
     return (
-      <div className={styles.shell}>
-        <SiteHeader theme="dark" />
-        <main className={styles.page}>
-          <PurchaseSteps current="pay" />
-
-          <header className={styles.hero}>
-            <p className={styles.pending}>
-              Pago pendiente · {paymentMethodLabel(method)}
-            </p>
-            <h1>Instrucciones de pago</h1>
-            <p className={styles.sub}>
-              Orden <code>{publicId}</code>
-              {orderMeta?.event?.title ? ` · ${orderMeta.event.title}` : ''}
-            </p>
-          </header>
-
-          <section className={styles.timeline} aria-label="Estado de la compra">
-            <ol>
-              {timeline.map((step) => (
-                <li
-                  key={step.id}
-                  className={
-                    step.done ? styles.tlDone : step.current ? styles.tlCurrent : styles.tlTodo
-                  }
-                >
-                  <span>{step.label}</span>
-                </li>
-              ))}
-            </ol>
-            <p className={styles.nextStep} role="status">
-              <strong>Siguiente paso:</strong>{' '}
-              {isDemoFlow
-                ? 'Usa el botón de simulación Mercado Pago. No transfieras dinero real.'
-                : method === 'SPEI'
-                  ? 'Transfiere el monto exacto con la referencia indicada.'
-                  : 'Paga en OXXO con la referencia y monto exactos.'}
-            </p>
-          </section>
-
-          {isDemoFlow && (
-            <p className={styles.pendingBanner} role="status">
-              Modo demo: esta CLABE/referencia es de prueba. No transfieras dinero real.
-            </p>
-          )}
-
-          {amountLabel && (
-            <p className={styles.totalBanner}>
-              Monto exacto: <strong>{amountLabel}</strong>
-            </p>
-          )}
-
-          <p className={styles.statusLive} aria-live="polite">
-            {pollState === 'polling'
-              ? isDemoFlow
-                ? 'Esperando simulación de acreditamiento…'
-                : 'Actualizamos el estado automáticamente al acreditarse tu pago Mercado Pago.'
-              : pollState === 'confirmed'
-                ? 'Pago confirmado. Redirigiendo a tus boletos…'
-                : 'Cuando el pago se confirme, te llevamos a tus boletos.'}
+      <PagoShell
+        kicker={`Pago pendiente · ${paymentMethodLabel(method)}`}
+        title={oxxo ? 'Paga en cualquier OXXO' : 'Haz tu transferencia'}
+        sub={sub}
+      >
+        {isDemoFlow && (
+          <p className={styles.pendingBanner} role="status">
+            Compra de prueba: no transfieras dinero real.
           </p>
-
-          {method === 'SPEI' && (
-            <section className={styles.instructions} aria-label="Datos SPEI">
-              <p>
-                {isDemoFlow
-                  ? 'Datos SPEI de prueba (no uses en banca real):'
-                  : 'Realiza tu transferencia SPEI a la cuenta Mercado Pago del promotor:'}
-              </p>
-              {clabe && (
-                <p>
-                  <strong>CLABE:</strong> <code>{clabe}</code>{' '}
-                  <button
-                    type="button"
-                    className={styles.copyBtn}
-                    onClick={() => handleCopy('clabe', clabe)}
-                  >
-                    {copied === 'clabe' ? 'Copiado' : 'Copiar'}
-                  </button>
-                </p>
-              )}
-              <p>
-                <strong>Referencia / concepto:</strong> <code>{concept || reference}</code>{' '}
-                <button
-                  type="button"
-                  className={styles.copyBtn}
-                  onClick={() => handleCopy('concept', concept || reference)}
-                >
-                  {copied === 'concept' ? 'Copiado' : 'Copiar'}
-                </button>
-              </p>
-              {!isDemoFlow && (
-                <p>
-                  Usa exactamente esa referencia en el concepto. Recibirás tus boletos al
-                  acreditarse.
-                </p>
-              )}
-            </section>
-          )}
-
-          {method === 'OXXO' && (
-            <section className={styles.instructions} aria-label="Datos OXXO">
-              <p>{isDemoFlow ? 'Referencia OXXO de prueba:' : 'Paga en OXXO con esta referencia:'}</p>
-              <p>
-                <strong>Referencia:</strong> <code>{reference}</code>{' '}
-                <button
-                  type="button"
-                  className={styles.copyBtn}
-                  onClick={() => handleCopy('ref', reference)}
-                >
-                  {copied === 'ref' ? 'Copiado' : 'Copiar'}
-                </button>
-              </p>
-              {amountLabel && (
-                <p>
-                  Monto exacto: <strong>{amountLabel}</strong>
-                </p>
-              )}
-            </section>
-          )}
-
-          {isDemoFlow && publicId ? (
-            <SimulateDemoPaymentButton orderId={orderMeta?.id} publicId={publicId} />
-          ) : null}
-
-          {error && (
-            <div className={styles.errorBox} role="alert">
-              <p>{error}</p>
-              <div className={styles.actions}>
-                <button
-                  type="button"
-                  className={styles.ghost}
-                  onClick={() => {
-                    setError('');
-                    void loadOrder().catch(() =>
-                      setError('No pudimos recargar la orden. Intenta de nuevo.'),
-                    );
-                  }}
-                >
-                  Reintentar carga
-                </button>
-                <Link href={`/orders/${publicId}`} className={styles.textLink}>
-                  Ver orden
-                </Link>
+        )}
+        <section className={styles.instructions} aria-label="Datos para pagar">
+          <dl className={styles.payData}>
+            {amountLabel && (
+              <div>
+                <dt>Monto exacto</dt>
+                <dd>{amountLabel}</dd>
               </div>
+            )}
+            {!oxxo && clabe && (
+              <div>
+                <dt>CLABE</dt>
+                <dd>
+                  <code>{clabe}</code>
+                  <button type="button" className={styles.copyBtn} onClick={() => handleCopy('clabe', clabe)}>
+                    {copied === 'clabe' ? 'Copiada' : 'Copiar'}
+                  </button>
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt>{oxxo ? 'Referencia' : 'Concepto de la transferencia'}</dt>
+              <dd>
+                <code>{code}</code>
+                <button type="button" className={styles.copyBtn} onClick={() => handleCopy('ref', code)}>
+                  {copied === 'ref' ? 'Copiada' : 'Copiar'}
+                </button>
+              </dd>
             </div>
-          )}
-
-          <div className={styles.actions}>
-            <Link href={`/orders/${publicId}`} className={styles.link}>
-              Ver estado de la orden
-            </Link>
-            <Link href={eventHref} className={styles.ghost}>
-              Volver al evento
-            </Link>
-            <Link href="/ayuda" className={styles.ghost}>
-              Ayuda
-            </Link>
+          </dl>
+        </section>
+        <p className={styles.nextStep} aria-live="polite">
+          {pollState === 'confirmed'
+            ? 'Pago recibido. Te llevamos a tus boletos…'
+            : 'En cuanto llegue tu pago, tus boletos aparecen aquí y te los mandamos por correo. Puedes cerrar esta página.'}
+        </p>
+        {isDemoFlow && publicId ? (
+          <SimulateDemoPaymentButton orderId={orderMeta?.id} publicId={publicId} />
+        ) : null}
+        {error && (
+          <div className={styles.errorBox} role="alert">
+            <p>{error}</p>
+            <button
+              type="button"
+              className={styles.ghost}
+              onClick={() => {
+                setError('');
+                void loadOrder().catch(() => setError('No pudimos cargar la orden. Intenta de nuevo.'));
+              }}
+            >
+              Intentar de nuevo
+            </button>
           </div>
-
-          <div className={styles.trustWrap}>
-            <TrustRow items={trustItems} label="Garantías de pago" />
-          </div>
-        </main>
-      </div>
+        )}
+        {help}
+      </PagoShell>
     );
   }
 
-  const waitingBank = result === 'ok' && (confirming || pollState === 'polling');
-  const confirmFailed = pollState === 'error' || Boolean(error);
-  const needsRecovery = result !== 'ok' && !completed && pollState !== 'confirmed';
+  const failedToConfirm = pollState === 'error' || Boolean(error);
+  const waiting = result === 'ok' && !failedToConfirm && (confirming || pollState === 'polling');
+  const done = completed || pollState === 'confirmed';
 
+  if (failedToConfirm) {
+    return (
+      <PagoShell kicker="Pago sin confirmar" title="Todavía no vemos tu pago" sub={sub}>
+        <div className={styles.errorBox} role="alert">
+          <p>{error || 'El banco no respondió a tiempo.'}</p>
+          <p>Si ya te cobraron, no pagues otra vez: revisa de nuevo en un momento.</p>
+        </div>
+        <div className={styles.actions}>
+          <button type="button" className={styles.link} onClick={retryConfirm}>
+            Revisar de nuevo
+          </button>
+          <Link href={orderHref} className={styles.ghost}>
+            Ver mi orden
+          </Link>
+        </div>
+        {help}
+      </PagoShell>
+    );
+  }
+
+  if (waiting || done) {
+    return (
+      <PagoShell
+        kicker={isDemoFlow ? 'Compra de prueba' : 'Un momento'}
+        title={done ? 'Pago recibido' : 'Estamos confirmando tu pago'}
+        sub={sub}
+      >
+        <p className={styles.nextStep} role="status" aria-live="polite">
+          {done
+            ? 'Te llevamos a tus boletos…'
+            : 'Tarda unos segundos. No cierres esta página; en cuanto quede, te mostramos tus boletos.'}
+        </p>
+      </PagoShell>
+    );
+  }
+
+  return (
+    <PagoShell kicker="Pago pendiente" title="Te falta terminar el pago" sub={sub}>
+      <p className={styles.nextStep} role="status">
+        Tu orden sigue guardada. Continúa donde te quedaste: no se cobra dos veces por la misma compra.
+      </p>
+      <div className={styles.actions}>
+        <Link href={orderHref} className={styles.link}>
+          Continuar con el pago
+        </Link>
+        <Link href={TICKETS_HREF} className={styles.ghost}>
+          Elegir otros boletos
+        </Link>
+      </div>
+      {help}
+    </PagoShell>
+  );
+}
+
+/** Marco único de la pantalla de pago: pasos, título y una sola explicación de qué sigue. */
+function PagoShell({
+  kicker,
+  title,
+  sub,
+  children,
+}: {
+  kicker: string;
+  title: string;
+  sub?: string;
+  children?: ReactNode;
+}) {
   return (
     <div className={styles.shell}>
       <SiteHeader theme="dark" />
       <main className={styles.page}>
         <PurchaseSteps current="pay" />
-
         <header className={styles.hero}>
-          <p className={styles.pending}>
-            {isDemoFlow ? 'Confirmación demo' : 'Confirmación Mercado Pago'}
-          </p>
-          <h1>
-            {needsRecovery
-              ? 'Continúa tu pago'
-              : confirmFailed
-                ? 'No se confirmó el pago'
-                : isDemoFlow
-                  ? 'Confirmando pago demo'
-                  : 'Confirmando pago Mercado Pago'}
-          </h1>
-          <p className={styles.sub}>
-            Orden <code>{publicId}</code>
-          </p>
+          <p className={styles.pending}>{kicker}</p>
+          <h1>{title}</h1>
+          {sub ? <p className={styles.sub}>{sub}</p> : null}
         </header>
-
-        <section className={styles.timeline} aria-label="Estado de la compra">
-          <ol>
-            {timeline.map((step) => (
-              <li
-                key={step.id}
-                className={
-                  step.done ? styles.tlDone : step.current ? styles.tlCurrent : styles.tlTodo
-                }
-              >
-                <span>{step.label}</span>
-              </li>
-            ))}
-          </ol>
-          <p className={styles.nextStep} role="status">
-            <strong>Siguiente paso:</strong>{' '}
-            {confirmFailed
-              ? 'Revisa el error y reintenta. No pedimos datos de tarjeta aquí ni simulamos un éxito falso.'
-              : waitingBank
-                ? isDemoFlow
-                  ? 'Estamos simulando la confirmación Mercado Pago…'
-                  : 'Esperando IPN Mercado Pago. Mantén esta pantalla abierta.'
-                : needsRecovery
-                  ? 'Abre el estado de la orden para reintentar sin crear una compra nueva.'
-                  : 'Cuando el banco confirme, te llevamos a tus boletos.'}
-          </p>
-        </section>
-
-        {waitingBank && (
-          <p className={styles.statusLive} aria-live="polite">
-            {isDemoFlow
-              ? 'Simulando confirmación…'
-              : 'Esperando confirmación del banco (IPN Mercado Pago)…'}
-          </p>
-        )}
-
-        {needsRecovery && !confirmFailed && (
-          <section className={styles.section}>
-            <h2>Recuperar pago</h2>
-            <p className={styles.mutedBlock}>
-              {isDemoFlow
-                ? 'Si saliste antes de confirmar el demo, vuelve a la orden e inicia de nuevo. No se crea una orden duplicada.'
-                : 'Si cerraste Mercado Pago o la red falló, puedes reintentar desde la orden. El banco evita cargos duplicados para la misma compra.'}
-            </p>
-            <div className={styles.actions}>
-              <Link href={`/orders/${publicId}`} className={styles.link}>
-                Ver orden y reintentar
-              </Link>
-              <Link href={eventHref} className={styles.ghost}>
-                Volver al evento
-              </Link>
-            </div>
-          </section>
-        )}
-
-        {confirmFailed && (
-          <div className={styles.errorBox} role="alert">
-            <p>{error || 'No se pudo confirmar el pago.'}</p>
-            <div className={styles.actions}>
-              <button type="button" className={styles.link} onClick={retryConfirm}>
-                Reintentar confirmación
-              </button>
-              <Link href={`/orders/${publicId}`} className={styles.ghost}>
-                Ver orden
-              </Link>
-              <Link href="/ayuda" className={styles.ghost}>
-                Ayuda
-              </Link>
-            </div>
-          </div>
-        )}
-
-        {pollState === 'confirmed' && (
-          <p className={styles.statusLive} aria-live="polite">
-            Pago confirmado. Redirigiendo a tus boletos…
-          </p>
-        )}
-
-        <div className={styles.actions}>
-          <Link href={`/orders/${publicId}`} className={styles.ghost}>
-            Ver estado de la orden
-          </Link>
-          <Link href="/ayuda" className={styles.ghost}>
-            Ayuda
-          </Link>
-        </div>
-
-        <div className={styles.trustWrap}>
-          <TrustRow items={trustItems} label="Garantías de pago" />
-        </div>
+        {children}
       </main>
     </div>
   );
@@ -621,19 +424,7 @@ function PagoContent() {
 
 export default function PagoPage() {
   return (
-    <Suspense
-      fallback={
-        <div className={styles.shell}>
-          <SiteHeader theme="dark" />
-          <main className={styles.page}>
-            <PurchaseSteps current="pay" />
-            <p className={styles.statusLive} role="status">
-              Cargando pago…
-            </p>
-          </main>
-        </div>
-      }
-    >
+    <Suspense fallback={<PagoShell kicker="Un momento" title="Cargando tu pago" />}>
       <PagoContent />
     </Suspense>
   );

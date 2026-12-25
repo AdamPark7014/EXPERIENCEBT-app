@@ -55,6 +55,7 @@ export function OrderQrCards({
   const [state, setState] = useState<LoadState>('loading');
   const [offline, setOffline] = useState(false);
   const [qrs, setQrs] = useState<Record<string, string>>({});
+  const [qrFailed, setQrFailed] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const lastWindow = useRef<number | null>(null);
 
@@ -121,10 +122,13 @@ export function OrderQrCards({
       }),
     )
       .then((entries) => {
-        if (!cancelled) setQrs(Object.fromEntries(entries));
+        if (cancelled) return;
+        setQrs(Object.fromEntries(entries));
+        setQrFailed(false);
       })
       .catch(() => {
-        /* WebCrypto no disponible (navegador muy viejo): se queda el aviso «QR pendiente». */
+        // Sin WebCrypto (navegador muy viejo): se dice qué hacer en lugar de un cuadro vacío.
+        if (!cancelled) setQrFailed(true);
       });
     return () => {
       cancelled = true;
@@ -223,7 +227,7 @@ export function OrderQrCards({
                       <img src={qr} alt={alt} width={232} height={232} />
                     ) : (
                       <div className={styles.missingQr} role="img" aria-label={alt}>
-                        QR pendiente
+                        {qrFailed ? 'Tu navegador no puede mostrar el QR. Ábrelo en Chrome o Safari.' : 'Preparando tu QR…'}
                       </div>
                     )}
                     {/* Brillo que cruza el código: en vivo, no una foto. */}

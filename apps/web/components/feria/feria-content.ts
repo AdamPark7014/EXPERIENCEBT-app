@@ -75,7 +75,7 @@ export const FERIA_FAQ = [
   },
   {
     q: '¿Puedo pagar en efectivo?',
-    a: 'En línea se paga con tarjeta o Mercado Pago. En las taquillas de la sede se acepta efectivo y tarjeta.',
+    a: 'En línea se paga con tarjeta. En las taquillas de la sede se acepta efectivo y tarjeta.',
   },
 ] as const;
 
