@@ -5,6 +5,7 @@ import SwiftUI
 /// El boleto abierto vive en `CarteraBoleto.swift` y el detalle de la compra en `DetalleCompra.swift`.
 struct MisBoletos: View {
     @Environment(Modelo.self) private var modelo
+    @Environment(\.ancho) private var ancho
     @Environment(\.paleta) private var p
     /// 0 = Próximos, 1 = Pasados.
     @State private var vista = 0
@@ -20,10 +21,13 @@ struct MisBoletos: View {
                     }
                 }
                 if modelo.ordenes.isEmpty {
-                    Vacio()
+                    Vacio().columna(560)
                 } else {
-                    CarteraLista(vista: $vista)
-                    if vista == 0 { DiaDeLaFeria().padding(.top, Medida.s) }
+                    EnColumnas(lado: 380) {
+                        CarteraLista(vista: $vista)
+                    } lateral: {
+                        if vista == 0 { DiaDeLaFeria().padding(.top, ancho.doble ? 0 : Medida.l + Medida.s) }
+                    }
                 }
             }
             .padding(.horizontal, Medida.margen).padding(.bottom, Medida.xl)
@@ -187,7 +191,7 @@ private struct DiaDeLaFeria: View {
             DivisorFila()
             FilaGrupo(icono: "sun.max", titulo: "En la puerta", detalle: "Abre tu boleto: el brillo sube solo para el lector")
             DivisorFila()
-            FilaGrupo(icono: "wifi.slash", titulo: "Sin señal también entra", detalle: "El QR se firma en este teléfono cada pocos segundos")
+            FilaGrupo(icono: "wifi.slash", titulo: "Sin señal también entra", detalle: "El QR se firma en este equipo cada pocos segundos")
         }
     }
 
@@ -207,7 +211,7 @@ private struct Vacio: View {
                 .accessibilityHidden(true)
             Text("Aquí vivirán tus boletos").font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(p.texto)
                 .multilineTextAlignment(.center).padding(.top, Medida.xl)
-            Text("Al comprar, tu QR queda guardado en este teléfono y entra sin señal en la puerta.")
+            Text("Al comprar, tu QR queda guardado en este equipo y entra sin señal en la puerta.")
                 .font(Tipo.cuerpo()).foregroundStyle(p.apagado).multilineTextAlignment(.center).padding(.top, Medida.s)
             BotonPrimario(texto: modelo.modoInicio == .cartelera ? "Ver eventos" : "Comprar boletos", icono: "ticket") {
                 modelo.pestana = modelo.modoInicio == .cartelera ? .inicio : .comprar

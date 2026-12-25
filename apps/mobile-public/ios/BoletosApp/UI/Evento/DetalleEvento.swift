@@ -13,6 +13,7 @@ struct DetalleEvento: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
     @Environment(\.dismiss) private var cerrar
+    @Environment(\.ancho) private var ancho
     let host: String
     let slug: String
     @State private var estado: Estado = .cargando
@@ -81,7 +82,25 @@ struct DetalleEvento: View {
         }
     }
 
-    private func contenido(_ e: Evento) -> some View {
+    @ViewBuilder private func contenido(_ e: Evento) -> some View {
+        if ancho.doble {
+            // En horizontal la compra va en su propia columna, siempre a la vista, como en la web.
+            HStack(alignment: .top, spacing: 0) {
+                ficha(e)
+                barra(e, panel: true).frame(width: 340).padding(.top, Medida.s).padding(.trailing, Medida.margen)
+            }
+        } else {
+            ficha(e).safeAreaInset(edge: .bottom, spacing: 0) { barra(e) }
+        }
+    }
+
+    private func barra(_ e: Evento, panel: Bool = false) -> some View {
+        BarraEvento(evento: e, preparando: preparando, avisado: modelo.plataforma && modelo.esFavorito(host: host, slug: slug), panel: panel,
+                    quitarAviso: { modelo.alternarFavorito(e, host: host) }, comprar: comprador(e) ?? {}, avisar: { avisar(e) },
+                    esperar: { listaEspera = true })
+    }
+
+    private func ficha(_ e: Evento) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 CabeceraDetalle(evento: e, host: host)
@@ -117,11 +136,6 @@ struct DetalleEvento: View {
             }
             .padding(.bottom, Medida.l)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            BarraEvento(evento: e, preparando: preparando, avisado: modelo.plataforma && modelo.esFavorito(host: host, slug: slug),
-                        quitarAviso: { modelo.alternarFavorito(e, host: host) }, comprar: comprador(e) ?? {}, avisar: { avisar(e) },
-                        esperar: { listaEspera = true })
-        }
     }
 
     /// Acción de «Comprar boletos»: pone el evento en compra (su host, su pasarela) y abre Comprar en la pila.
@@ -155,12 +169,13 @@ struct DetalleEvento: View {
 /// Cartel o portada a lo ancho (sin imagen: la superficie fuerte del cliente) con el título debajo.
 private struct CabeceraDetalle: View {
     @Environment(\.paleta) private var p
+    @Environment(\.ancho) private var ancho
     let evento: Evento
     let host: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: Medida.m) {
-            PortadaCliente(ref: evento.imagenRef(host: host), alto: 240, velo: false)
+            PortadaCliente(ref: evento.imagenRef(host: host), alto: ancho.grande ? 380 : 240, velo: false)
                 .clipShape(RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous))
                 .padding(.bottom, Medida.xs)
             Text(evento.title).font(Tipo.heroe(32)).tracking(Tipo.apretado(32)).foregroundStyle(p.texto)
@@ -273,6 +288,8 @@ private struct BarraEvento: View {
     let preparando: Bool
     /// Ya está guardado: se le avisará cuando abra la venta.
     var avisado = false
+    /// iPad en horizontal: tarjeta en la columna de la derecha en vez de barra.
+    var panel = false
     var quitarAviso: () -> Void = {}
     let comprar: () -> Void
     let avisar: () -> Void
@@ -280,10 +297,33 @@ private struct BarraEvento: View {
     let esperar: () -> Void
 
     var body: some View {
+        if panel { tarjeta } else { barra }
+    }
+
+    private var tarjeta: some View {
+        VStack(alignment: .leading, spacing: Medida.l) {
+            if let m = evento.precioMin, !evento.cancelado {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Desde").font(Tipo.nota()).foregroundStyle(p.apagado)
+                    Text(Formato.pesos(m)).font(Tipo.heroe(36)).tracking(Tipo.apretado(36)).foregroundStyle(p.texto).lineLimit(1).minimumScaleFactor(0.7)
+                    Text("Por boleto. El total con cargos lo ves antes de pagar.").font(Tipo.secundario()).foregroundStyle(p.apagado)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            accion
+        }
+        .padding(Medida.margen)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .tarjeta(radio: Medida.radioPase)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    private var barra: some View {
         let pila = letra.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Medida.m))
             : AnyLayout(HStackLayout(alignment: .center, spacing: Medida.l))
-        pila {
+        return pila {
             if let m = evento.precioMin, !evento.cancelado {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Desde").font(Tipo.nota()).foregroundStyle(p.apagado)
@@ -304,7 +344,7 @@ private struct BarraEvento: View {
 
     @ViewBuilder private var accion: some View {
         let estado = evento.sale?.state ?? ""
-        let completo = letra.isAccessibilitySize
+        let completo = panel || letra.isAccessibilitySize
         if evento.cancelado {
             Text("Evento cancelado").font(Tipo.fila()).foregroundStyle(p.apagado)
         } else if evento.puedeComprar && !evento.agotado {

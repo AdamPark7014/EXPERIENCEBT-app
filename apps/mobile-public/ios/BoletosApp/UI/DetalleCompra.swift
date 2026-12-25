@@ -37,7 +37,7 @@ struct DetalleCompra: View {
                     pie(orden)
                 } else {
                     FranjaInfo(icono: "questionmark.folder", titulo: "No encontramos esta compra",
-                               detalle: "Ya no está en este teléfono.")
+                               detalle: "Ya no está en este equipo.")
                 }
             }
             .padding(.horizontal, Medida.margen).padding(.top, Medida.s).padding(.bottom, Medida.xxl)
@@ -339,7 +339,7 @@ struct DetalleCompra: View {
             .padding(.horizontal, Medida.l)
         } else {
             FranjaInfo(icono: "wifi.slash", titulo: "Sin detalle todavía",
-                       detalle: "Conéctate una vez para ver el recibo; después queda guardado en este teléfono.")
+                       detalle: "Conéctate una vez para ver el recibo; después queda guardado en este equipo.")
         }
     }
 

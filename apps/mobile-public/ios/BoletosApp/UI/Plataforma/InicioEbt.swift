@@ -4,6 +4,7 @@ import SwiftUI
 /// o el boleto que sigue), luego el cartel grande, las categorías que de verdad tienen eventos y la lista.
 struct InicioEbt: View {
     @Environment(Modelo.self) private var modelo
+    @Environment(\.ancho) private var ancho
     @Environment(\.paleta) private var p
     /// Cuántos eventos lista Inicio antes de mandar a Buscar.
     private let enInicio = 6
@@ -15,28 +16,32 @@ struct InicioEbt: View {
         let siguiente = modelo.pagadas.min { ($0.iniciaEvento ?? .distantFuture) < ($1.iniciaEvento ?? .distantFuture) }
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                marca
+                // En iPad el logo y la cuenta viven en el menú lateral.
+                if !ancho.grande { marca }
                 Text("¿Qué quieres vivir?").font(Tipo.titulo()).tracking(Tipo.apretado(34)).foregroundStyle(p.texto)
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     .accessibilityAddTraits(.isHeader)
-                    .padding(.horizontal, Medida.margen).padding(.top, Medida.s).padding(.bottom, Medida.l)
+                    .padding(.horizontal, Medida.margen).padding(.top, ancho.grande ? Medida.l : Medida.s).padding(.bottom, Medida.l)
 
                 if case let .lista(_, sinRed, actualizada) = modelo.cartelera, sinRed {
                     FranjaInfo(icono: "wifi.slash", titulo: "Sin conexión",
                                detalle: (actualizada.map { "Cartelera de \(Formato.hace($0)). " } ?? "") + "Tus boletos siguen disponibles.")
                         .padding(.horizontal, Medida.margen).padding(.bottom, Medida.l)
                 }
-                if let puesto = modelo.cuenta?.puesto, puesto.trabaja {
-                    Button { modelo.pestana = .cuenta } label: {
-                        CarteraFilaCompra(modulo: "equipo", titulo: "Tu trabajo", detalle: puesto.nombre) { FlechaFila() }
+                let trabajo = modelo.cuenta?.puesto.trabaja == true
+                if trabajo || siguiente != nil {
+                    let pila = ancho.grande ? AnyLayout(HStackLayout(alignment: .top, spacing: Medida.l)) : AnyLayout(VStackLayout(spacing: Medida.l))
+                    pila {
+                        if trabajo, let puesto = modelo.cuenta?.puesto {
+                            Button { modelo.pestana = .cuenta } label: {
+                                CarteraFilaCompra(modulo: "equipo", titulo: "Tu trabajo", detalle: puesto.nombre) { FlechaFila() }
+                            }
+                            .buttonStyle(PresionFila())
+                            .tarjeta(radio: Medida.radioPase)
+                        }
+                        if let siguiente { CarteraFilaCompacta(orden: siguiente) }
                     }
-                    .buttonStyle(PresionFila())
-                    .tarjeta(radio: Medida.radioPase)
                     .padding(.horizontal, Medida.margen).padding(.bottom, Medida.l)
-                }
-                if let siguiente {
-                    CarteraFilaCompacta(orden: siguiente)
-                        .padding(.horizontal, Medida.margen).padding(.bottom, Medida.l)
                 }
                 if !destacados.isEmpty { Destacados(eventos: destacados) }
                 if categorias.count >= 2 {
@@ -137,6 +142,7 @@ struct InicioEbt: View {
 /// Los carteles grandes: uno por página, con la orilla del siguiente a la vista.
 private struct Destacados: View {
     @Environment(\.paleta) private var p
+    @Environment(\.ancho) private var pantalla
     let eventos: [Evento]
     @State private var actual: String?
 
@@ -146,7 +152,9 @@ private struct Destacados: View {
                 HStack(spacing: Medida.m) {
                     ForEach(eventos) { e in
                         AbreEvento(evento: e) { Destacado(evento: e) }
-                            .containerRelativeFrame(.horizontal) { ancho, _ in min(520, ancho - (eventos.count > 1 ? 16 : 0)) }
+                            .containerRelativeFrame(.horizontal) { ancho, _ in
+                                pantalla.grande ? ancho - (eventos.count > 1 ? 40 : 0) : min(520, ancho - (eventos.count > 1 ? 16 : 0))
+                            }
                     }
                 }
                 .scrollTargetLayout()
@@ -168,6 +176,7 @@ private struct Destacados: View {
 }
 
 private struct Destacado: View {
+    @Environment(\.ancho) private var ancho
     let evento: Evento
 
     private var detalle: String {
@@ -178,7 +187,7 @@ private struct Destacado: View {
     var body: some View {
         let forma = RoundedRectangle(cornerRadius: 28, style: .continuous)
         Color(hex: 0x14171C)
-            .aspectRatio(0.94, contentMode: .fit)
+            .aspectRatio(ancho.doble ? 2.3 : ancho.grande ? 1.75 : 0.94, contentMode: .fit)
             .overlay { ImagenCliente(ref: evento.imagenRef(host: evento.tenant?.host ?? "")) }
             .overlay {
                 LinearGradient(stops: [
@@ -192,7 +201,7 @@ private struct Destacado: View {
             .overlay(alignment: .bottom) {
                 HStack(alignment: .bottom, spacing: Medida.m) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(evento.title).font(Tipo.heroe(27)).tracking(Tipo.apretado(27)).foregroundStyle(Color.white)
+                        Text(evento.title).font(Tipo.heroe(ancho.grande ? 36 : 27)).tracking(Tipo.apretado(ancho.grande ? 36 : 27)).foregroundStyle(Color.white)
                             .lineLimit(3).minimumScaleFactor(0.8)
                         Text(detalle).font(Tipo.secundario()).foregroundStyle(Color(hex: 0xDDE1E6))
                     }
@@ -204,7 +213,7 @@ private struct Destacado: View {
                         .padding(.horizontal, 18).padding(.vertical, 12)
                         .background(Capsule().fill(Paleta.degradadoCta))
                 }
-                .padding(18)
+                .padding(ancho.grande ? 28 : 18)
             }
             .clipShape(forma)
             .contentShape(forma)

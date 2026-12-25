@@ -111,7 +111,7 @@ fun PantallaRecuperar(modelo: AppModelo, cerrar: () -> Unit) {
             ) {
                 TituloGrande(
                     "Recuperar mis boletos",
-                    subtitulo = "Te mandamos de nuevo el enlace «Ver mis boletos» de cada compra. Ábrelo en este teléfono y tus boletos aparecerán aquí.",
+                    subtitulo = "Te mandamos de nuevo el enlace «Ver mis boletos» de cada compra. Ábrelo en este equipo y tus boletos aparecerán aquí.",
                 )
                 // `/orders/recover` es por host: con compras de varios clientes se pregunta de cuál (ronda 9 §1.8).
                 val clientes = remember { modelo.clientesConCompras() }
@@ -157,11 +157,11 @@ fun PantallaRecuperar(modelo: AppModelo, cerrar: () -> Unit) {
                             Spacer(Modifier.height(Medidas.l))
                             Franja(
                                 Icons.Outlined.MarkEmailRead, "Revisa tu correo",
-                                texto = "Si hay compras con ese correo, te enviamos los enlaces. Ábrelos en este teléfono y tus boletos aparecerán aquí.",
+                                texto = "Si hay compras con ese correo, te enviamos los enlaces. Ábrelos en este equipo y tus boletos aparecerán aquí.",
                             )
                             Spacer(Modifier.height(Medidas.s))
                             BotonTonal("Abrir mi correo", onClick = {
-                                if (!Acciones.abrirCorreo(ctx)) modelo.avisar("No encontramos una app de correo en este teléfono")
+                                if (!Acciones.abrirCorreo(ctx)) modelo.avisar("No encontramos una app de correo en este equipo")
                             }, icono = Icons.Outlined.Inbox, modifier = Modifier.fillMaxWidth())
                         }
                         Recuperacion.Limite -> {
@@ -185,7 +185,7 @@ fun PantallaRecuperar(modelo: AppModelo, cerrar: () -> Unit) {
 
                 TituloSeccion("¿Ya tienes el correo?", Modifier.padding(top = Medidas.xxl, bottom = Medidas.s))
                 Text(
-                    "Pega el enlace «Ver mis boletos». Si lo abres en este teléfono, el boleto se agrega solo.",
+                    "Pega el enlace «Ver mis boletos». Si lo abres en este equipo, el boleto se agrega solo.",
                     style = MaterialTheme.typography.bodyMedium, color = p.apagado,
                 )
                 Spacer(Modifier.height(Medidas.m))

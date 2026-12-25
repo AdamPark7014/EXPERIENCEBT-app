@@ -5,6 +5,7 @@ import UIKit
 /// puesto, sus eventos y las secciones del panel que su puesto abre. Igual que `PantallaCuentaEbt.kt`.
 struct Cuenta: View {
     @Environment(Modelo.self) private var modelo
+    @Environment(\.ancho) private var ancho
     @Environment(\.paleta) private var p
     @AppStorage("apariencia") private var apariencia: Apariencia = .claro
     @State private var privacidad = false
@@ -15,35 +16,46 @@ struct Cuenta: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 TituloPantalla("Cuenta").padding(.bottom, Medida.m)
-                if let s {
-                    if s.puesto.trabaja { CuentaTrabajo(sesion: s) } else { CuentaComprador(sesion: s) { codigo = true } }
-                } else {
-                    CuentaSinSesion()
-                }
-
-                TituloCuenta("Apariencia")
-                SelectorApariencia(seleccion: $apariencia)
-
-                TituloCuenta("Ayuda y datos")
-                VStack(spacing: 0) {
-                    FilasContacto(folio: nil)
-                    DivisorFila()
-                    Button { privacidad = true } label: {
-                        FilaGrupo(icono: "lock", titulo: s == nil ? "Privacidad y términos" : "Privacidad y datos", accesorio: .flecha)
+                // Quién es y su trabajo a la izquierda; lo personal y los ajustes a la derecha.
+                EnColumnas {
+                    if let s {
+                        if s.puesto.trabaja { CuentaTrabajo(sesion: s) } else { CuentaComprador(sesion: s) { codigo = true } }
+                    } else {
+                        CuentaSinSesion()
                     }
-                    .buttonStyle(PresionFila())
-                }
-                .tarjeta(radio: Medida.radioPase)
-
-                if s != nil {
-                    BotonTexto(texto: "Cerrar sesión") {
-                        modelo.salirCuenta()
-                        modelo.aviso = "Sesión cerrada. Tus boletos se quedan en este teléfono."
+                } lateral: {
+                    if ancho.doble, let s {
+                        TituloBloque(texto: "Lo personal").padding(.bottom, Medida.m)
+                        Personales(sesion: s, conBoletos: s.puesto.trabaja)
                     }
-                    .frame(maxWidth: .infinity).padding(.top, Medida.m)
+                    if ancho.doble, s == nil {
+                        TituloBloque(texto: "Apariencia").padding(.bottom, Medida.m)
+                    } else {
+                        TituloCuenta("Apariencia")
+                    }
+                    SelectorApariencia(seleccion: $apariencia)
+
+                    TituloCuenta("Ayuda y datos")
+                    VStack(spacing: 0) {
+                        FilasContacto(folio: nil)
+                        DivisorFila()
+                        Button { privacidad = true } label: {
+                            FilaGrupo(icono: "lock", titulo: s == nil ? "Privacidad y términos" : "Privacidad y datos", accesorio: .flecha)
+                        }
+                        .buttonStyle(PresionFila())
+                    }
+                    .tarjeta(radio: Medida.radioPase)
+
+                    if s != nil {
+                        BotonTexto(texto: "Cerrar sesión") {
+                            modelo.salirCuenta()
+                            modelo.aviso = "Sesión cerrada. Tus boletos se quedan en este equipo."
+                        }
+                        .frame(maxWidth: .infinity).padding(.top, Medida.m)
+                    }
+                    Text("Versión \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
+                        .font(Tipo.nota()).foregroundStyle(p.apagado).frame(maxWidth: .infinity).padding(.top, Medida.m)
                 }
-                Text("Versión \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
-                    .font(Tipo.nota()).foregroundStyle(p.apagado).frame(maxWidth: .infinity).padding(.top, Medida.m)
             }
             .padding(.horizontal, Medida.margen).padding(.bottom, Medida.xl)
         }
@@ -157,6 +169,7 @@ private struct Credencial: View {
 
 private struct CuentaComprador: View {
     @Environment(Modelo.self) private var modelo
+    @Environment(\.ancho) private var ancho
     let sesion: Sesion
     let conCodigo: () -> Void
 
@@ -173,7 +186,7 @@ private struct CuentaComprador: View {
                 AccesoRapido(titulo: "Tengo un código", modulo: "regalo", accion: conCodigo),
                 AccesoRapido(titulo: "Recuperar", modulo: "recuperar") { recuperarBoletos(modelo) },
             ])
-            Personales(sesion: sesion, conBoletos: false)
+            if !ancho.doble { Personales(sesion: sesion, conBoletos: false) }
         }
         .task { await modelo.cargarBuzon() }
     }
@@ -216,7 +229,7 @@ private struct Personales: View {
                     modelo.aviso = "Tus compras están al día"
                 }
             } label: {
-                CarteraFilaCompra(modulo: "recibo", titulo: modelo.sincronizandoCuenta ? "Actualizando…" : "Traer mis compras", detalle: "De la web u otro teléfono") {
+                CarteraFilaCompra(modulo: "recibo", titulo: modelo.sincronizandoCuenta ? "Actualizando…" : "Traer mis compras", detalle: "De la web u otro equipo") {
                     if modelo.sincronizandoCuenta { ProgressView() } else { FlechaFila() }
                 }
             }
@@ -265,6 +278,7 @@ private struct Personales: View {
 /// Una cuenta de trabajo: su puesto, sus eventos y las secciones del panel que su puesto abre.
 private struct CuentaTrabajo: View {
     @Environment(Modelo.self) private var modelo
+    @Environment(\.ancho) private var ancho
     @Environment(\.paleta) private var p
     @Environment(\.openURL) private var abrir
     let sesion: Sesion
@@ -307,8 +321,10 @@ private struct CuentaTrabajo: View {
                 }
                 principal
             }
-            TituloCuenta("Lo personal")
-            Personales(sesion: sesion, conBoletos: true)
+            if !ancho.doble {
+                TituloCuenta("Lo personal")
+                Personales(sesion: sesion, conBoletos: true)
+            }
         }
     }
 
@@ -348,7 +364,7 @@ private struct HojaPrivacidad: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Medida.l) {
                 TituloBloque(texto: "Privacidad y datos")
-                Text(s == nil ? "Puedes ver eventos y comprar sin cuenta. Tus boletos quedan guardados en este teléfono."
+                Text(s == nil ? "Puedes ver eventos y comprar sin cuenta. Tus boletos quedan guardados en este equipo."
                               : "Tu cuenta guarda tu nombre, tu correo y tus compras para mostrarte tus boletos en cualquier teléfono.")
                     .font(Tipo.cuerpo()).foregroundStyle(p.apagado)
                 VStack(spacing: 0) {
@@ -391,7 +407,7 @@ private struct HojaPrivacidad: View {
             Button("Eliminar", role: .destructive) { eliminar(pideClave: s?.conClave != false) }
             Button("Cancelar", role: .cancel) { clave = "" }
         } message: {
-            Text("Se borran tu cuenta y tus datos. Tus compras siguen siendo válidas y los boletos de este teléfono siguen abriendo.")
+            Text("Se borran tu cuenta y tus datos. Tus compras siguen siendo válidas y los boletos de este equipo siguen abriendo.")
         }
     }
 
@@ -405,7 +421,7 @@ private struct HojaPrivacidad: View {
             defer { borrando = false }
             do {
                 try await modelo.borrarCuenta(contrasena: pideClave ? c : nil)
-                modelo.aviso = "Cuenta eliminada. Tus boletos siguen en este teléfono."
+                modelo.aviso = "Cuenta eliminada. Tus boletos siguen en este equipo."
                 cerrar()
             } catch let e as ApiError where e.status == 401 || e.status == 403 {
                 error = "La contraseña no coincide."

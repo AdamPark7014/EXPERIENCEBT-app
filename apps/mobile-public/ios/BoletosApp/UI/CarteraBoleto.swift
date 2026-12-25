@@ -39,6 +39,7 @@ struct BoletoPantalla: View {
                 }
             }
             .padding(.bottom, Medida.xl)
+            .columna(560)
         }
         .scrollBounceBehavior(.basedOnSize)
         .background { fondo(orden) }
@@ -69,7 +70,7 @@ struct BoletoPantalla: View {
         .onChange(of: orden == nil) { _, sinOrden in
             if sinOrden { cerrar() }
         }
-        .confirmationDialog("¿Quitar de este teléfono?", isPresented: $confirmarQuitar, titleVisibility: .visible) {
+        .confirmationDialog("¿Quitar de este equipo?", isPresented: $confirmarQuitar, titleVisibility: .visible) {
             Button("Quitar", role: .destructive) {
                 modelo.quitar(publicId)
                 cerrar()
@@ -164,7 +165,7 @@ struct BoletoPantalla: View {
             CarteraAvisoBoleto(icono: "clock", titulo: "Pago pendiente",
                   texto: "Tu pago no se confirmó. Si se hizo un cargo, se refleja en minutos.") {
                 BotonPrimario(texto: "Actualizar", icono: "arrow.clockwise", cargando: actualizando) { actualizar() }
-                BotonTonal(texto: "Quitar de este teléfono", icono: "trash") { confirmarQuitar = true }
+                BotonTonal(texto: "Quitar de este equipo", icono: "trash") { confirmarQuitar = true }
             }
             .padding(Medida.margen)
         case .noCompletada:
@@ -173,7 +174,7 @@ struct BoletoPantalla: View {
                     cerrar()
                     modelo.comprarDeNuevo(orden)
                 }
-                BotonTonal(texto: "Quitar de este teléfono", icono: "trash") { confirmarQuitar = true }
+                BotonTonal(texto: "Quitar de este equipo", icono: "trash") { confirmarQuitar = true }
             }
             .padding(Medida.margen)
         case .atencion:
@@ -187,7 +188,7 @@ struct BoletoPantalla: View {
         case .reembolsada:
             CarteraAvisoBoleto(icono: "arrow.uturn.backward.circle", titulo: "Compra reembolsada",
                   texto: "Esta compra fue reembolsada; sus accesos ya no entran.") {
-                BotonTonal(texto: "Quitar de este teléfono", icono: "trash") { confirmarQuitar = true }
+                BotonTonal(texto: "Quitar de este equipo", icono: "trash") { confirmarQuitar = true }
             }
             .padding(Medida.margen)
         }
@@ -250,7 +251,7 @@ struct BoletoPantalla: View {
                     }
                     Divider()
                 }
-                Button("Quitar de este teléfono", systemImage: "trash", role: .destructive) { confirmarQuitar = true }
+                Button("Quitar de este equipo", systemImage: "trash", role: .destructive) { confirmarQuitar = true }
             } label: {
                 CarteraCirculoIcono(icono: "ellipsis", vidrio: true)
             }
@@ -508,7 +509,7 @@ private struct CarteraPaseBoleto: View {
     /// Lado del QR: lo más grande que cabe sin desplazar, entre 232 y 264.
     private var ladoQr: CGFloat {
         let pantalla = UIScreen.main.bounds
-        let porAncho = pantalla.width - 2 * Medida.margen - 2 * Medida.l - 24
+        let porAncho = min(pantalla.width, 560) - 2 * Medida.margen - 2 * Medida.l - 24
         let porAlto = pantalla.height - 500
         return max(232, min(porAncho, porAlto, 264))
     }

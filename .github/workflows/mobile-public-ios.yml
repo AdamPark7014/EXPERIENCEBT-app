@@ -19,9 +19,13 @@ permissions:
 
 jobs:
   ios:
-    name: iOS · compilar para simulador
+    name: iOS · compilar y capturas (${{ matrix.equipo }})
     runs-on: macos-15
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        equipo: [iphone, ipad]
     permissions:
       contents: write # solo para dejar las capturas en un borrador de release
     env:
@@ -47,6 +51,7 @@ jobs:
 
       # App de marca blanca de la Feria (Clientes/Feria.xcconfig): solo compila; misma base, otro bundle y nombre.
       - name: Compilar BoletosFeria (marca blanca, simulador, sin firmar)
+        if: matrix.equipo == 'iphone'
         working-directory: ${{ env.IOS_DIR }}
         run: |
           set -euo pipefail
@@ -63,12 +68,12 @@ jobs:
         working-directory: ${{ env.IOS_DIR }}
         run: |
           set -euo pipefail
-          bash capturas-ci.sh "$(find build/dd/Build/Products -name 'ExperienceBT.app' -maxdepth 3 | head -1)"
+          bash capturas-ci.sh "$(find build/dd/Build/Products -name 'ExperienceBT.app' -maxdepth 3 | head -1)" ${{ matrix.equipo }}
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: boletos-ios-capturas-${{ github.run_number }}
+          name: boletos-ios-capturas-${{ matrix.equipo }}-${{ github.run_number }}
           path: ${{ env.IOS_DIR }}/capturas/*
           if-no-files-found: ignore
           retention-days: 14
@@ -77,14 +82,15 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
+          TAR: ${{ matrix.equipo }}.tar
         run: |
           set -euo pipefail
           [ -d "$IOS_DIR/capturas" ] || exit 0
-          tar -cf iphone.tar -C "$IOS_DIR/capturas" .
+          tar -cf "$TAR" -C "$IOS_DIR/capturas" .
           buscar() { gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[] | select(.draft and .name=="capturas-app")][0].id // empty'; }
           ID=$(buscar)
           [ -n "$ID" ] || ID=$(gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name=capturas-app -f name=capturas-app -F draft=true --jq .id)
-          gh api "repos/$GITHUB_REPOSITORY/releases/$ID/assets?per_page=100" --jq '.[] | select(.name=="iphone.tar") | .id' \
+          gh api "repos/$GITHUB_REPOSITORY/releases/$ID/assets?per_page=100" --jq '.[] | select(.name==env.TAR) | .id' \
             | xargs -I{} gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/{}"
-          curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/x-tar' --data-binary @iphone.tar \
-            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$ID/assets?name=iphone.tar" > /dev/null
+          curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/x-tar' --data-binary "@$TAR" \
+            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$ID/assets?name=$TAR" > /dev/null

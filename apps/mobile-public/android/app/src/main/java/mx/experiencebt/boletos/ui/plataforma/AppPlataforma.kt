@@ -262,7 +262,7 @@ fun AppPlataforma(
                     quitar = {
                         modelo.cartera.quitar(orden.publicId)
                         boleto = null
-                        modelo.avisar("Boleto quitado de este teléfono")
+                        modelo.avisar("Boleto quitado de este equipo")
                     },
                     detalles = { detalle = orden.publicId }, abrirCuenta = { entrar = true },
                     comprarDeNuevo = {

@@ -97,6 +97,67 @@ struct BarraPlataforma: View {
     }
 }
 
+/// Menú lateral del iPad: los mismos cuatro lugares que la barra, con la activa en su placa de cromo.
+struct RielPlataforma: View {
+    @Environment(Modelo.self) private var modelo
+    @Environment(\.paleta) private var p
+    @Environment(\.ancho) private var ancho
+    let pendientes: Int
+
+    var body: some View {
+        let amplio = ancho.doble
+        VStack(spacing: 6) {
+            HStack(spacing: 10) {
+                Image("ebt_marca").resizable().scaledToFit().frame(width: 34, height: 34).accessibilityHidden(true)
+                if amplio {
+                    Text(ConfigCliente.nombrePlataforma).font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(p.texto)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                    Spacer(minLength: 0)
+                }
+            }
+            .padding(.leading, amplio ? Medida.s : 0).padding(.bottom, 18)
+            ForEach([Pestana.inicio, .buscar, .cartera, .cuenta], id: \.self) { t in lugar(t, amplio: amplio) }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, amplio ? 14 : Medida.s).padding(.vertical, 18)
+        .frame(width: ancho.riel)
+        .frame(maxHeight: .infinity)
+        .background(p.superficie.ignoresSafeArea())
+        .overlay(alignment: .trailing) { Rectangle().fill(p.linea).frame(width: 1).ignoresSafeArea() }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .sensoryFeedback(.selection, trigger: modelo.pestana)
+    }
+
+    private func lugar(_ t: Pestana, amplio: Bool) -> some View {
+        let activa = t == modelo.pestana
+        let n = t == .cartera && !activa ? pendientes : 0
+        let forma = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        let pila = amplio ? AnyLayout(HStackLayout(spacing: Medida.s)) : AnyLayout(VStackLayout(spacing: 2))
+        return Button {
+            if t == .buscar { modelo.filtroBuscar = nil }
+            // Desde un evento abierto, el menú regresa a su lugar.
+            modelo.rutas = []
+            modelo.pestana = t
+        } label: {
+            pila {
+                Image(systemName: activa ? t.iconoActivo : t.icono).font(.system(size: 20, weight: .semibold))
+                    .frame(width: 44, height: 28)
+                    .overlay(alignment: .topTrailing) { if n > 0 { Globo(n: n).offset(x: 2, y: -6) } }
+                Text(t.titulo).font(amplio ? Tipo.renglon() : Tipo.pestana(activa)).lineLimit(1).minimumScaleFactor(0.8)
+                if amplio { Spacer(minLength: 0) }
+            }
+            .foregroundStyle(activa ? tintaCromo : (amplio ? p.texto : p.apagado))
+            .frame(maxWidth: .infinity, minHeight: amplio ? 52 : 64)
+            .background { if activa { forma.fill(Cromo.sutil).overlay(forma.strokeBorder(Color.white.opacity(0.7), lineWidth: 1)) } }
+            .contentShape(forma)
+        }
+        .buttonStyle(.plain)
+        .hoverEffect(.highlight)
+        .accessibilityLabel(n > 0 ? "\(t.titulo), \(n) por ver" : t.titulo)
+        .accessibilityAddTraits(activa ? [.isSelected, .isButton] : .isButton)
+    }
+}
+
 /// Iniciales en una moneda de cromo.
 struct AvatarCromo: View {
     let nombre: String
@@ -216,11 +277,16 @@ struct AbreEvento<Contenido: View>: View {
     private func abrir() { modelo.abrirEvento(host: modelo.hostDe(evento), slug: evento.slug) }
 }
 
-/// Lista de eventos en una sola superficie.
+/// Lista de eventos en una sola superficie; en iPad, cuadrícula.
 struct ListaCartelera: View {
+    @Environment(\.ancho) private var ancho
     let eventos: [Evento]
 
     var body: some View {
+        if ancho.grande { RejillaEventos(eventos: eventos) } else { lista }
+    }
+
+    private var lista: some View {
         LazyVStack(spacing: 0) {
             ForEach(Array(eventos.enumerated()), id: \.element.id) { i, e in
                 if i > 0 { DivisorFila(sangria: 98) }

@@ -4,7 +4,7 @@ import SwiftUI
 /// plano llena la parte de arriba con la cabecera encima, y debajo sube una hoja redondeada con las zonas. La barra fija
 /// con la zona, el precio y el botón de seguir es de Comprar (va debajo de esta vista). Tocar una zona sienta la cámara
 /// ahí y abre su cantidad en la misma tarjeta; la lista es también la vía principal de VoiceOver.
-struct ElegirZona<Encabezado: View>: View {
+struct ElegirZona<Encabezado: View, Pie: View>: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
     @Environment(\.accessibilityReduceMotion) private var quieto
@@ -29,6 +29,9 @@ struct ElegirZona<Encabezado: View>: View {
     let alContinuar: (Seleccion) -> Void
     /// Arriba de la lista de zonas: código de preventa y aviso de venta cerrada.
     let encabezado: Encabezado
+    /// iPad en horizontal: la barra con el total va al pie de la columna de zonas (en lo demás la pone Comprar debajo).
+    let pie: Pie
+    @Environment(\.ancho) private var ancho
     @State private var recinto = ControlRecinto()
     @State private var verPlano = false
     /// Desde dónde está sentada la cámara (oferta); nil = la sala completa.
@@ -42,7 +45,7 @@ struct ElegirZona<Encabezado: View>: View {
 
     init(plano: PlanoZonas, zonas: [ZonaVenta], crudo: Data?, ofertas: [Oferta], nombre: String?, fecha: String?, cartel: String?,
          maximo: Int, alAtras: (() -> Void)?, seleccion: Binding<Seleccion>, eligiendo: Binding<ZonaVenta?>,
-         alContinuar: @escaping (Seleccion) -> Void, @ViewBuilder encabezado: () -> Encabezado) {
+         alContinuar: @escaping (Seleccion) -> Void, @ViewBuilder encabezado: () -> Encabezado, @ViewBuilder pie: () -> Pie) {
         self.plano = plano
         self.zonas = zonas
         self.crudo = crudo
@@ -56,6 +59,7 @@ struct ElegirZona<Encabezado: View>: View {
         _eligiendo = eligiendo
         self.alContinuar = alContinuar
         self.encabezado = encabezado()
+        self.pie = pie()
     }
 
     private var elegida: String? { seleccion.first(where: { $0.value > 0 })?.key }
@@ -74,21 +78,38 @@ struct ElegirZona<Encabezado: View>: View {
     /// Color de la tinta sobre la escena: blanca sobre el 3D (siempre oscuro), la de la app sobre el plano.
     private var tinta: Color { enPlano ? p.texto : Color.white }
 
+    /// Ancho de la columna de zonas en iPad horizontal.
+    private let columnaZonas: CGFloat = 420
+
+    /// iPad en horizontal: el recinto ocupa toda la altura y las zonas van en una columna a la derecha.
+    private func lado(_ geo: GeometryProxy) -> some View {
+        let arriba: CGFloat = max(geo.safeAreaInsets.top, Self.margen(\.top))
+        let abajo: CGFloat = max(geo.safeAreaInsets.bottom, Self.margen(\.bottom))
+        return HStack(spacing: -solape) {
+            ZStack(alignment: .top) {
+                escena(alto: geo.size.height, despeje: arriba + 56)
+                if !enPlano { controles.padding(.trailing, solape).padding(.top, geo.size.height - abajo - 60) }
+                cabecera(arriba: arriba).padding(.trailing, solape)
+            }
+            VStack(spacing: 0) {
+                hoja
+                pie
+            }
+            .padding(.top, arriba).padding(.bottom, abajo)
+            .frame(width: columnaZonas)
+            .background {
+                UnevenRoundedRectangle(topLeadingRadius: 28, bottomLeadingRadius: 28, style: .continuous).fill(p.fondo)
+                    .shadow(color: Color.black.opacity(0.22), radius: 14, x: -3, y: 0)
+            }
+        }
+        .frame(width: geo.size.width, height: geo.size.height)
+    }
+
     var body: some View {
         GeometryReader { geo in
-            let arriba: CGFloat = max(geo.safeAreaInsets.top, Self.margenSuperior)
-            // La escena llega hasta arriba en claro y en oscuro; en claro, la barra de estado se esconde mientras hay 3D.
-            let escenaAlto: CGFloat = altoEscena(total: geo.size.height, arriba: arriba)
-            ZStack(alignment: .top) {
-                escena(alto: escenaAlto, despeje: arriba + 56)
-                if !enPlano, !ampliada {
-                    controles.padding(.top, escenaAlto - solape - 52)
-                }
-                cabecera(arriba: arriba)
-                hoja.padding(.top, escenaAlto - solape)
-            }
-            .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+            if ancho.doble { lado(geo) } else { apilada(geo) }
         }
+        .ignoresSafeArea(edges: ancho.doble ? .bottom : [])
         .background(p.fondo)
         .statusBarHidden(!p.oscuro && !enPlano)
         .task(id: cartel) { arte = await ArteRecinto.datos(cartel) }
@@ -121,13 +142,28 @@ struct ElegirZona<Encabezado: View>: View {
         #endif
     }
 
+    private func apilada(_ geo: GeometryProxy) -> some View {
+        let arriba: CGFloat = max(geo.safeAreaInsets.top, Self.margen(\.top))
+        // La escena llega hasta arriba en claro y en oscuro; en claro, la barra de estado se esconde mientras hay 3D.
+        let escenaAlto: CGFloat = altoEscena(total: geo.size.height, arriba: arriba)
+        return ZStack(alignment: .top) {
+            escena(alto: escenaAlto, despeje: arriba + 56)
+            if !enPlano, !ampliada {
+                controles.padding(.top, escenaAlto - solape - 52)
+            }
+            cabecera(arriba: arriba)
+            hoja.padding(.top, escenaAlto - solape)
+        }
+        .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+    }
+
     // MARK: Medidas
 
     /// Alto de la barra de estado (o la isla): si el lector de geometría no lo da, se lee de la ventana.
-    private static var margenSuperior: CGFloat {
+    private static func margen(_ orilla: KeyPath<UIEdgeInsets, CGFloat>) -> CGFloat {
         let ventana = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             .flatMap(\.windows).first(where: \.isKeyWindow)
-        return ventana?.safeAreaInsets.top ?? 0
+        return ventana?.safeAreaInsets[keyPath: orilla] ?? 0
     }
 
     /// La escena ocupa cerca de la mitad de la pantalla; con letra grande, menos, para que las zonas se vean.
@@ -258,7 +294,7 @@ struct ElegirZona<Encabezado: View>: View {
 
     private var hoja: some View {
         VStack(spacing: 0) {
-            asa
+            if ancho.doble { Color.clear.frame(height: Medida.l) } else { asa }
             ScrollViewReader { lector in
                 ScrollView {
                     VStack(alignment: .leading, spacing: Medida.m) {
@@ -285,9 +321,11 @@ struct ElegirZona<Encabezado: View>: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
-            UnevenRoundedRectangle(topLeadingRadius: 28, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: 28, style: .continuous)
-                .fill(p.fondo)
-                .shadow(color: Color.black.opacity(0.22), radius: 14, x: 0, y: -3)
+            if !ancho.doble {
+                UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous)
+                    .fill(p.fondo)
+                    .shadow(color: Color.black.opacity(0.22), radius: 14, x: 0, y: -3)
+            }
         }
     }
 

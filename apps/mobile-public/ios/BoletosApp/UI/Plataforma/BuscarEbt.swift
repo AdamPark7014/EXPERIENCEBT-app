@@ -22,7 +22,7 @@ struct Buscar: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 TituloPantalla("Buscar").padding(.horizontal, Medida.margen)
-                CampoBuscar(texto: $busca).padding(.horizontal, Medida.margen).padding(.top, Medida.m)
+                CampoBuscar(texto: $busca).frame(maxWidth: 640).padding(.horizontal, Medida.margen).padding(.top, Medida.m)
                 filtros.padding(.vertical, Medida.l)
                 resultado.padding(.horizontal, Medida.margen)
             }

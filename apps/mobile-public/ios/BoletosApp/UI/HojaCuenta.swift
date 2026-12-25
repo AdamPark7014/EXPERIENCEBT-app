@@ -29,6 +29,7 @@ struct HojaCuenta: View {
 private enum Estado: Equatable { case nada, enviando, correoEnviado, error(String) }
 
 private struct SinSesion: View {
+    @Environment(\.ancho) private var ancho
     enum Modo { case entrar, crear, olvide }
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
@@ -103,7 +104,8 @@ private struct SinSesion: View {
                     .buttonStyle(Presionable())
                 }
                 .padding(.horizontal, 22).padding(.bottom, Medida.s)
-                .frame(minHeight: g.size.height, alignment: .bottom)
+                .columna(480)
+                .frame(minHeight: g.size.height, alignment: ancho.grande ? .center : .bottom)
             }
             .scrollBounceBehavior(.basedOnSize)
             .disabled(estado == .enviando)
@@ -225,6 +227,7 @@ private struct SinSesion: View {
                 .padding(.top, Medida.l)
             }
             .padding(.horizontal, Medida.margen).padding(.top, Medida.s).padding(.bottom, Medida.xl)
+            .columna(520)
         }
         .scrollDismissesKeyboard(.interactively)
         .background { p.superficie.ignoresSafeArea() }
@@ -449,7 +452,7 @@ private struct ConSesion: View {
         VStack(spacing: 0) {
             Button(action: traerCompras) {
                 CarteraFilaCompra(modulo: "boletos", titulo: modelo.sincronizandoCuenta ? "Actualizando…" : "Traer mis compras",
-                                  detalle: "De la web u otro teléfono") {
+                                  detalle: "De la web u otro equipo") {
                     if modelo.sincronizandoCuenta { ProgressView() } else { FlechaFila() }
                 }
             }
@@ -517,7 +520,7 @@ private struct ConSesion: View {
         VStack(spacing: Medida.xs) {
             Button {
                 modelo.salirCuenta()
-                modelo.aviso = "Sesión cerrada. Tus boletos siguen en este teléfono."
+                modelo.aviso = "Sesión cerrada. Tus boletos siguen en este equipo."
             } label: {
                 Text("Cerrar sesión").font(Tipo.renglon()).foregroundStyle(p.texto)
                     .frame(maxWidth: .infinity, minHeight: 52).contentShape(Rectangle())
@@ -543,7 +546,7 @@ private struct ConSesion: View {
             Button("Eliminar", role: .destructive) { eliminar() }
             Button("Cancelar", role: .cancel) { clave = "" }
         } message: {
-            Text("Se borran tu cuenta y tus datos. Tus compras siguen siendo válidas y los boletos de este teléfono siguen abriendo.")
+            Text("Se borran tu cuenta y tus datos. Tus compras siguen siendo válidas y los boletos de este equipo siguen abriendo.")
         }
     }
 
@@ -558,7 +561,7 @@ private struct ConSesion: View {
             defer { borrando = false }
             do {
                 try await modelo.borrarCuenta(contrasena: pideClave ? c : nil)
-                modelo.aviso = "Cuenta eliminada. Tus boletos siguen en este teléfono."
+                modelo.aviso = "Cuenta eliminada. Tus boletos siguen en este equipo."
                 cerrar()
             } catch let e as ApiError where e.status == 401 || e.status == 403 {
                 errorBorrar = "La contraseña no coincide."

@@ -1649,7 +1649,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                 val a = accesoVigente() ?: throw ApiError(401, "")
                 apiCuenta.borrarCuenta(a, contrasena)
                 cerrarLocal()
-                avisar("Cuenta eliminada. Tus boletos siguen en este teléfono.")
+                avisar("Cuenta eliminada. Tus boletos siguen en este equipo.")
                 alTerminar()
             } catch (e: CancellationException) {
                 throw e

@@ -16,6 +16,7 @@ struct Comprar: View {
     @Environment(\.paleta) private var p
     @Environment(\.dynamicTypeSize) private var letra
     @Environment(\.dismiss) private var cerrar
+    @Environment(\.ancho) private var ancho
     /// Abierta desde el detalle de un evento (dentro de la pila del Inicio).
     var apilado = false
     /// Una sola oferta: la tarjeta del boleto con su cantidad (la Feria).
@@ -80,12 +81,14 @@ struct Comprar: View {
                         .padding(.leading, -Medida.m + Medida.xs)
                 }
             }
+        } pie: {
+            if ancho.doble { barraZona(abierta: abierta, boletos: boletos, exacto: exacto, estimado: estimado) }
         }
         .ignoresSafeArea(edges: .top)
         .background(p.fondo)
         .toolbar(.hidden, for: .navigationBar)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            barraZona(abierta: abierta, boletos: boletos, exacto: exacto, estimado: estimado)
+            if !ancho.doble { barraZona(abierta: abierta, boletos: boletos, exacto: exacto, estimado: estimado) }
         }
     }
 
@@ -157,6 +160,7 @@ struct Comprar: View {
             }
             .padding(.horizontal, Medida.margen)
             .padding(.bottom, Medida.xl)
+            .columna(760)
         }
         .background(p.fondo)
         .toolbar(apilado ? .visible : .hidden, for: .navigationBar)
@@ -880,6 +884,7 @@ private struct HojaDatos: View {
                 }
             }
             .padding(.horizontal, Medida.margen).padding(.top, Medida.l).padding(.bottom, Medida.xl)
+            .columna(760)
         }
         .scrollDismissesKeyboard(.interactively)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

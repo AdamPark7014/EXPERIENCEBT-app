@@ -269,7 +269,7 @@ struct CarteraBotonesOrden: View {
             }
             Divider()
         }
-        Button("Quitar de este teléfono", systemImage: "trash", role: .destructive, action: pedirQuitar)
+        Button("Quitar de este equipo", systemImage: "trash", role: .destructive, action: pedirQuitar)
     }
 }
 
@@ -296,7 +296,7 @@ private struct CarteraConfirmaQuitar: ViewModifier {
     let orden: OrdenGuardada
 
     func body(content: Content) -> some View {
-        content.confirmationDialog("¿Quitar de este teléfono?", isPresented: $presentado, titleVisibility: .visible) {
+        content.confirmationDialog("¿Quitar de este equipo?", isPresented: $presentado, titleVisibility: .visible) {
             Button("Quitar", role: .destructive) { modelo.quitar(orden.publicId) }
         } message: {
             Text(orden.recibida

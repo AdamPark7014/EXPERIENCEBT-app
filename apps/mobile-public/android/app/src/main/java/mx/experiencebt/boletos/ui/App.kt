@@ -463,7 +463,7 @@ fun AppBoletos(
                     quitar = {
                         modelo.cartera.quitar(orden.publicId)
                         boletoAbierto = null
-                        modelo.avisar("Boleto quitado de este teléfono")
+                        modelo.avisar("Boleto quitado de este equipo")
                     },
                     detalles = { detalleAbierto = orden.publicId },
                     abrirCuenta = { cuentaAbierta = true },

@@ -135,7 +135,7 @@ internal fun PantallaCuentaEbt(modelo: AppModelo, entrar: () -> Unit, irABoletos
             "Cerrar sesión",
             onClick = {
                 modelo.salirCuenta()
-                modelo.avisar("Sesión cerrada. Tus boletos se quedan en este teléfono.")
+                modelo.avisar("Sesión cerrada. Tus boletos se quedan en este equipo.")
             },
             modifier = Modifier.fillMaxWidth().padding(top = Medidas.m),
         )
@@ -153,7 +153,7 @@ internal fun PantallaCuentaEbt(modelo: AppModelo, entrar: () -> Unit, irABoletos
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 Text("Privacidad y datos", style = MaterialTheme.typography.headlineSmall, color = p.texto, modifier = Modifier.semantics { heading() })
                 Text(
-                    if (s == null) "Puedes ver eventos y comprar sin cuenta. Tus boletos quedan guardados en este teléfono."
+                    if (s == null) "Puedes ver eventos y comprar sin cuenta. Tus boletos quedan guardados en este equipo."
                     else "Tu cuenta guarda tu nombre, tu correo y tus compras para mostrarte tus boletos en cualquier teléfono.",
                     style = MaterialTheme.typography.bodyLarge, color = p.apagado, modifier = Modifier.padding(top = Medidas.s, bottom = Medidas.l),
                 )
@@ -296,7 +296,7 @@ private fun Personales(modelo: AppModelo, s: Sesion, irABoletos: (() -> Unit)?, 
             )
         }
         FilaModulo(
-            Modulo.Recibo, if (sincronizando) "Actualizando…" else "Traer mis compras", "De la web u otro teléfono",
+            Modulo.Recibo, if (sincronizando) "Actualizando…" else "Traer mis compras", "De la web u otro equipo",
             divisor = irABoletos != null || !s.verificada, chevron = !sincronizando, onClick = if (sincronizando) null else ({ modelo.sincronizarCuenta() }),
         )
         FilaInterruptor(Modulo.Avisos, "Avisos de mis eventos", "Un día y 2 horas antes", avisos, divisor = true) { si ->

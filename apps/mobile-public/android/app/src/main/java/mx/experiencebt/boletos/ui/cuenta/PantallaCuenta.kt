@@ -276,7 +276,7 @@ private fun ConCorreo(modelo: AppModelo) {
         subtitulo = when (modo) {
             Modo.Olvide -> "Te mandamos un enlace para elegir una contraseña nueva. Al abrirlo, tu correo queda confirmado y aparecen todas las compras hechas con él."
             Modo.Entrar -> "Si cambias o pierdes tu teléfono, entras y ahí están tus boletos."
-            Modo.Crear -> "Las compras de este teléfono se guardan en tu cuenta al entrar."
+            Modo.Crear -> "Las compras de este equipo se guardan en tu cuenta al entrar."
         },
     )
 
@@ -388,7 +388,7 @@ private fun ConSesion(modelo: AppModelo, s: Sesion, cerrar: () -> Unit, irACarte
 
         GrupoModulos {
             FilaModulo(
-                Modulo.Boletos, if (sincronizando) "Actualizando…" else "Traer mis compras", "De la web u otro teléfono", chevron = !sincronizando,
+                Modulo.Boletos, if (sincronizando) "Actualizando…" else "Traer mis compras", "De la web u otro equipo", chevron = !sincronizando,
                 onClick = if (sincronizando) null else ({ modelo.sincronizarCuenta() }),
             )
             if (!s.verificada) {
@@ -415,7 +415,7 @@ private fun ConSesion(modelo: AppModelo, s: Sesion, cerrar: () -> Unit, irACarte
         Box(
             Modifier.fillMaxWidth().superficie(28.dp).clickable(role = Role.Button) {
                 modelo.salirCuenta()
-                modelo.avisar("Sesión cerrada. Tus boletos se quedan en este teléfono.")
+                modelo.avisar("Sesión cerrada. Tus boletos se quedan en este equipo.")
             }.heightIn(min = 52.dp).padding(horizontal = Medidas.l, vertical = 14.dp),
             contentAlignment = Alignment.Center,
         ) { Text("Cerrar sesión", style = MaterialTheme.typography.titleMedium, color = p.texto) }
@@ -461,7 +461,7 @@ internal fun DialogoBorrar(modelo: AppModelo, s: Sesion, cerrar: () -> Unit, bor
         text = {
             Column {
                 Text(
-                    "Se borran tu cuenta y tus datos. Tus compras siguen siendo válidas y los boletos de este teléfono siguen abriendo.",
+                    "Se borran tu cuenta y tus datos. Tus compras siguen siendo válidas y los boletos de este equipo siguen abriendo.",
                     style = MaterialTheme.typography.bodyMedium, color = p.apagado,
                 )
                 Spacer(Modifier.height(Medidas.m))

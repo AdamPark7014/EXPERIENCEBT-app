@@ -96,7 +96,7 @@ struct HojaRecuperar: View {
         }
         .padding(.top, Medida.xl)
 
-        Label("Si abres el enlace del correo en este teléfono, tu boleto se agrega solo.", systemImage: "link")
+        Label("Si abres el enlace del correo en este equipo, tu boleto se agrega solo.", systemImage: "link")
             .font(Tipo.secundario()).foregroundStyle(p.apagado)
             .padding(.top, Medida.l)
 
@@ -198,7 +198,7 @@ struct HojaRecuperar: View {
             .padding(.top, Medida.xl)
             .accessibilityHidden(true)
         Text("Revisa tu correo").font(Tipo.renglon()).foregroundStyle(p.texto).padding(.top, Medida.l)
-        Text("Si hay compras con ese correo, te enviamos los enlaces. Ábrelos en este teléfono y tus boletos aparecerán aquí.")
+        Text("Si hay compras con ese correo, te enviamos los enlaces. Ábrelos en este equipo y tus boletos aparecerán aquí.")
             .font(Tipo.cuerpo()).foregroundStyle(p.apagado)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, Medida.xs)

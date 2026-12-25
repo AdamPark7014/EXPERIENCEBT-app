@@ -61,11 +61,21 @@ struct Raiz: View {
     @Environment(\.scenePhase) private var fase
 
     var body: some View {
+        GeometryReader { geo in
+            app(ancho: .de(geo.size.width))
+        }
+    }
+
+    private func app(ancho: Ancho) -> some View {
         @Bindable var m = modelo
         let p = modelo.paleta(oscuro: esquema == .dark)
-        Group {
+        return Group {
             if modelo.plataforma {
-                PilaPlataforma()
+                HStack(spacing: 0) {
+                    // En la compra manda el paso en curso: el menú estorbaría.
+                    if ancho.grande, modelo.rutas.last != .comprar { RielPlataforma(pendientes: pendientes) }
+                    PilaPlataforma()
+                }
             } else {
                 switch m.pestana {
                 case .inicio, .buscar, .cuenta: InicioPila()
@@ -81,7 +91,7 @@ struct Raiz: View {
             // En el detalle de un evento y en su compra manda la barra de «Comprar»: la de pestañas la tapaba.
             if !enDetalle {
                 if modelo.plataforma {
-                    BarraPlataforma(pestana: $m.pestana, pendientes: pendientes)
+                    if !ancho.grande { BarraPlataforma(pestana: $m.pestana, pendientes: pendientes) }
                 } else {
                     BarraPestanas(pestana: $m.pestana, pestanas: pestanas, pendientes: pendientes)
                 }
@@ -90,6 +100,7 @@ struct Raiz: View {
         // «Folio copiado», «Te avisaremos…»: sobre la pantalla y la barra (bajo la paleta de la app).
         .mensajeFlotante($m.aviso)
         .environment(\.paleta, p)
+        .environment(\.ancho, ancho)
         .tint(p.texto)
         .fullScreenCover(item: Binding(
             get: { modelo.boletoAbierto.map(BoletoId.init) },
@@ -99,6 +110,14 @@ struct Raiz: View {
             BoletoPantalla(publicId: boleto.id)
                 .environment(\.paleta, modelo.paletaBoleto(modelo.ordenes.first { $0.publicId == boleto.id }))
         }
+        #if DEBUG
+        // Capturas de iPad: el simulador de CI no se puede girar por comando.
+        .task {
+            guard UserDefaults.standard.bool(forKey: "horizontal") else { return }
+            let escenas = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            escenas.first?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
+        }
+        #endif
         .onAppear {
             DelegadoAvisos.compartido.alAbrirBoletos = { [modelo] in
                 modelo.boletoAbierto = nil

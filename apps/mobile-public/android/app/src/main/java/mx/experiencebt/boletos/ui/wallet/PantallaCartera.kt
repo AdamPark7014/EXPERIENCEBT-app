@@ -268,7 +268,7 @@ private fun PantallaCarteraContenido(
                     Grupo(
                         Modifier.padding(top = Medidas.m),
                         encabezado = "Para el día del evento",
-                        pie = "Tus QR quedan guardados en este teléfono y se abren sin señal.",
+                        pie = "Tus QR quedan guardados en este equipo y se abren sin señal.",
                     ) {
                         if (modelo.marketplace) {
                             // Los boletos son de varios lugares: se llega al del más próximo.
@@ -384,7 +384,7 @@ private fun Vacio(irABoletos: () -> Unit, agregar: () -> Unit, recuperar: () -> 
         Text("Aquí vivirán tus boletos", style = MaterialTheme.typography.headlineSmall, color = p.texto, textAlign = TextAlign.Center)
         Spacer(Modifier.height(Medidas.s))
         Text(
-            "Al comprar, tu QR queda guardado en este teléfono y entra sin señal en la puerta.",
+            "Al comprar, tu QR queda guardado en este equipo y entra sin señal en la puerta.",
             style = MaterialTheme.typography.bodyLarge, color = p.apagado, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(Medidas.xl))
@@ -404,7 +404,7 @@ private fun HojaAgregar(modelo: AppModelo, cerrar: () -> Unit, recuperar: () -> 
         Text("Agregar desde tu correo", style = MaterialTheme.typography.headlineSmall, color = p.texto)
         Spacer(Modifier.height(Medidas.xs))
         Text(
-            "Pega el enlace «Ver mis boletos» del correo de compra. Si abres ese enlace en este teléfono, el boleto se agrega solo.",
+            "Pega el enlace «Ver mis boletos» del correo de compra. Si abres ese enlace en este equipo, el boleto se agrega solo.",
             style = MaterialTheme.typography.bodyMedium, color = p.apagado,
         )
         Spacer(Modifier.height(Medidas.l))
@@ -510,7 +510,7 @@ private fun PantallaBoletoContenido(
                             BotonRedondo(Icons.Outlined.Receipt, "Detalles de la compra", detalles, vidrio = true)
                             Spacer(Modifier.width(Medidas.s))
                         }
-                        BotonRedondo(Icons.Outlined.DeleteOutline, "Quitar de este teléfono", { confirmarQuitar = true }, vidrio = true)
+                        BotonRedondo(Icons.Outlined.DeleteOutline, "Quitar de este equipo", { confirmarQuitar = true }, vidrio = true)
                     }
                 }
 
@@ -535,13 +535,13 @@ private fun PantallaBoletoContenido(
                         Icons.Outlined.Schedule, "Tu pago no se confirmó",
                         "Si se hizo un cargo, se refleja en minutos. Actualiza para revisar.",
                         detalle = fallo?.message, primario = "Actualizar", alPrimario = actualizar, cargando = trabajando,
-                        terciario = "Quitar de este teléfono", alTerciario = pedirQuitar,
+                        terciario = "Quitar de este equipo", alTerciario = pedirQuitar,
                     )
                     Situacion.NO_COMPLETADA -> EstadoBoleto(
                         Icons.Outlined.Block, "No se completó el pago",
                         "No se hizo ningún cargo. Puedes intentarlo de nuevo.",
                         primario = "Comprar de nuevo", alPrimario = comprarDeNuevo,
-                        terciario = "Quitar de este teléfono", alTerciario = pedirQuitar,
+                        terciario = "Quitar de este equipo", alTerciario = pedirQuitar,
                     )
                     Situacion.REQUIERE_ATENCION -> EstadoBoleto(
                         Icons.Outlined.ErrorOutline, "Tu pago llegó cuando ya no había lugar",
@@ -558,7 +558,7 @@ private fun PantallaBoletoContenido(
                         Icons.Outlined.CurrencyExchange, "Esta compra fue reembolsada",
                         "Sus accesos ya no entran. Si tienes dudas, revisa el detalle de la compra.",
                         secundario = "Ver detalle", alSecundario = detalles,
-                        terciario = "Quitar de este teléfono", alTerciario = pedirQuitar,
+                        terciario = "Quitar de este equipo", alTerciario = pedirQuitar,
                     )
                     Situacion.PAGADA, Situacion.REEMBOLSO_PARCIAL -> when {
                         datos == null && o.enlaceVencido -> EstadoBoleto(
@@ -567,7 +567,7 @@ private fun PantallaBoletoContenido(
                         )
                         datos == null -> EstadoBoleto(
                             Icons.Outlined.CloudOff, "Conéctate una vez para activar tu QR",
-                            "Tu QR es dinámico: cambia cada 15 s y lo firma este teléfono. Lo descargamos una sola vez con señal; " +
+                            "Tu QR es dinámico: cambia cada 15 s y lo firma este equipo. Lo descargamos una sola vez con señal; " +
                                 "después funciona sin señal en la puerta.",
                             detalle = fallo?.message,
                             primario = "Reintentar", alPrimario = { modelo.refrescarPases(o.publicId) }, cargando = trabajando,
@@ -610,7 +610,7 @@ private fun PantallaBoletoContenido(
                         .navigationBarsPadding()
                         .padding(Medidas.margen),
                 ) {
-                    Text("¿Quitar de este teléfono?", style = MaterialTheme.typography.headlineSmall, color = p.texto)
+                    Text("¿Quitar de este equipo?", style = MaterialTheme.typography.headlineSmall, color = p.texto)
                     Spacer(Modifier.height(Medidas.s))
                     Text(
                         if (o.pagada) {
@@ -621,7 +621,7 @@ private fun PantallaBoletoContenido(
                         style = MaterialTheme.typography.bodyMedium, color = p.apagado,
                     )
                     Spacer(Modifier.height(Medidas.xl))
-                    BotonTonal("Quitar de este teléfono", onClick = quitar, colorTexto = p.error, modifier = Modifier.fillMaxWidth())
+                    BotonTonal("Quitar de este equipo", onClick = quitar, colorTexto = p.error, modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(Medidas.s))
                     BotonTexto("Cancelar", onClick = { confirmarQuitar = false }, modifier = Modifier.fillMaxWidth())
                 }
@@ -784,7 +784,7 @@ private fun Pases(
                 Spacer(Modifier.height(Medidas.s))
             } else if (sinSenal) {
                 Text(
-                    "Sin señal: usando la copia guardada en este teléfono.",
+                    "Sin señal: usando la copia guardada en este equipo.",
                     style = MaterialTheme.typography.bodyMedium, color = p.aviso, textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(Medidas.s))

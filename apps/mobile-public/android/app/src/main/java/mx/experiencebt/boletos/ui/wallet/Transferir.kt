@@ -82,7 +82,7 @@ fun HojaTransferir(modelo: AppModelo, o: OrdenGuardada, cerrar: () -> Unit, abri
             Spacer(Modifier.height(Medidas.xs))
             Text(
                 if (sesion == null) "Entra a tu cuenta para enviarlo. Así sabemos que el boleto es tuyo y nadie más puede pasarlo."
-                else "Le llega un correo para aceptarlo. Cuando lo acepte, el QR de este teléfono deja de entrar.",
+                else "Le llega un correo para aceptarlo. Cuando lo acepte, el QR de este equipo deja de entrar.",
                 style = MaterialTheme.typography.bodyMedium, color = p.apagado,
             )
             if (sesion == null) {

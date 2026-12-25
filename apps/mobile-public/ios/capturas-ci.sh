@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Capturas de la app de iPhone en el simulador, con datos de muestra (`-demo`). Uso: capturas-ci.sh <ruta de ExperienceBT.app>
+# Capturas de la app en el simulador, con datos de muestra (`-demo`). Uso: capturas-ci.sh <ruta de ExperienceBT.app> [iphone|ipad]
 #   (sin prefijo)  la app ExperienceBT: su inicio, buscar, boletos y cuenta por puesto
 #   cliente-…      la app de un solo cliente (marca blanca) desde la misma build: `-cliente feria|demo`
 #   se-…           iPhone SE; letra13-/letra20-  letra grande
 set -euo pipefail
 APP=$1
+EQUIPO=${2:-iphone}
 ID_APP=mx.experiencebt.boletos
 RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']];print(r[-1]['identifier'])")
 mkdir -p capturas
@@ -38,6 +39,33 @@ principales() {
   tomar cuenta-organizador -pantalla cuenta-promoter
   tomar evento -pantalla evento
 }
+
+# --- iPad: menú lateral, cuadrícula y dos columnas, en horizontal y en vertical ---
+tableta() {
+  local ap=$1 suf=""; [ "$ap" = oscuro ] && suf="-oscuro"
+  tomar "inicio$suf" -apariencia "$ap" $GIRO
+  tomar "inicio-equipo$suf" -pantalla inicio-equipo -apariencia "$ap" $GIRO
+  tomar "buscar$suf" -pestana buscar -apariencia "$ap" $GIRO
+  tomar "cartera$suf" -pestana cartera -apariencia "$ap" $GIRO
+  tomar "cuenta$suf" -pestana cuenta -apariencia "$ap" $GIRO
+  tomar "boleto$suf" -boleto YES -apariencia "$ap" $GIRO
+  for P in evento evento-feria cuenta-customer cuenta-admin cuenta-super_admin entrar detalle-compra tu-dia comprar; do
+    tomar "$P$suf" -pantalla "$P" -apariencia "$ap" $GIRO
+  done
+  ESPERA=40
+  for P in comprar-mapa comprar-zona comprar-lugares comprar-pagar; do
+    tomar "$P$suf" -cliente demo -inicio cartelera -evento gala-de-primavera -pantalla "$P" -apariencia "$ap" $GIRO
+  done
+  ESPERA=6
+}
+if [ "$EQUIPO" = ipad ]; then
+  encender "$(xcrun simctl list devicetypes -j | python3 -c "import json,sys;print([d['identifier'].split('.')[-1] for d in json.load(sys.stdin)['devicetypes'] if 'iPad-Air-11' in d['identifier']][-1])")"
+  GIRO=""; pre="ipad-v-"; tableta claro
+  # El simulador guarda la captura acostada: se endereza.
+  GIRO="-horizontal YES"; pre="ipad-h-"; tableta claro; tableta oscuro
+  sips -r 270 capturas/ipad-h-*.png > /dev/null
+  exit 0
+fi
 
 # --- iPhone 16 Pro ---
 pre=""

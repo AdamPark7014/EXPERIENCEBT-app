@@ -36,7 +36,7 @@ struct HojaTransferir: View {
                     .accessibilityAddTraits(.isHeader)
                 Text(modelo.cuenta == nil
                      ? "Entra a tu cuenta para enviarlo. Así sabemos que el boleto es tuyo y nadie más puede pasarlo."
-                     : "Le llega un correo para aceptarlo. Cuando lo acepte, el QR de este teléfono deja de entrar.")
+                     : "Le llega un correo para aceptarlo. Cuando lo acepte, el QR de este equipo deja de entrar.")
                     .font(Tipo.secundario()).foregroundStyle(p.apagado).fixedSize(horizontal: false, vertical: true).padding(.top, Medida.xs)
 
                 if modelo.cuenta == nil {

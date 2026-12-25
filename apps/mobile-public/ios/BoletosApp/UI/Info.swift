@@ -68,6 +68,7 @@ struct Info: View {
                 }
             }
             .padding(.horizontal, Medida.margen).padding(.bottom, Medida.xl)
+            .columna(760)
         }
         .background(p.fondo)
         .sheet(item: $hoja) { h in
