@@ -1,4 +1,4 @@
-import { eventDays, inferScene, leerEncuadre, limpiarFicha, llenaPortada, papelesDeColor, perksForOffer, propuestasDeLogo, sinDiasDeMas, type PapelesDeColor, type RecetaLogo, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
+import { escenaDe, eventDays, identidadDeTienda, leerEncuadre, limpiarFicha, llenaPortada, perksForOffer, sinDiasDeMas, type PapelesDeColor, type RecetaLogo, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
 import { buyerIpHeaders, SERVER_API_BASE } from './api';
 import { memoriaCorta } from './memoria-corta';
 import type { StorefrontSaleSettings } from './storefront-types';
@@ -93,16 +93,9 @@ function conHoras<T>(v: T): T {
 
 /** Los colores de sus fotos y su marca visten toda la tienda: portada, rutas, compra y pago. */
 function conColores(sf: PublicStorefront): PublicStorefront {
-  const { theme, hero } = sf.page ?? { theme: null, hero: null };
-  const portada = hero?.image?.asset;
-  const fotos = Object.keys(sf.assets)
-    .sort((a, b) => Number(b === portada) - Number(a === portada))
-    .map((k) => leerEncuadre(sf.assets[k]).tonos ?? []);
-  const scene = theme?.scene ?? escenaDe(sf.facts);
-  const papeles = papelesDeColor(sf.brand, fotos, scene, theme?.surface ?? 'claro');
-  // Sin logo del cliente ni uno escogido en el panel, sale solo el primero que propone la plataforma.
-  const logotipo =
-    sf.brand.logotipo ?? (sf.brand.logoUrl ? null : propuestasDeLogo({ nombre: sf.facts.eventName, scene, letra: theme?.fontPair, oscuro: theme?.surface === 'oscuro' })[0]);
+  const { papeles, propuesta } = identidadDeTienda({ facts: sf.facts, page: sf.page, marca: sf.brand, assets: sf.assets });
+  // Sin logo del cliente ni uno escogido en el panel, sale solo el que propone la plataforma (la API lo guarda al publicar).
+  const logotipo = sf.brand.logotipo ?? (sf.brand.logoUrl ? null : propuesta);
   const page = sf.page ? { ...sf.page, hero: conHoras(sf.page.hero), sections: conHoras(sf.page.sections), info: conHoras(sf.page.info) } : null;
   return { ...sf, page, papeles, brand: { ...sf.brand, logotipo, primary: papeles.noche, secondary: papeles.bloque, accent: papeles.fuerte } };
 }
@@ -144,9 +137,6 @@ export function showtimesLabel(times: string[]): string {
   const items = parts.map((p, i) => (sameHalf && i < parts.length - 1 ? p.text : `${p.text}\u00a0${p.half}`));
   return items.length === 1 ? items[0] : `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`;
 }
-
-/** Sin ficha, la escena sale del nombre del evento y de quien lo presenta; si no dicen nada, de la sede. */
-const escenaDe = (f: PublicStorefront['facts']) => inferScene(`${f.eventName} ${f.orgName}`, '', f.venue?.name);
 
 /** Ficha básica (sin IA) para un subdominio recién dado de alta: nunca enseña la marca de otro evento. */
 export function basicPage(sf: PublicStorefront): StorefrontPage {

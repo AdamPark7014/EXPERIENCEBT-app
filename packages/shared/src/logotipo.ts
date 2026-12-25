@@ -18,7 +18,12 @@ export type RecetaLogo = {
  * Lo guardado en `Organization.settings.logotipo`: la receta y la imagen que salió de ella. Vale solo mientras esa imagen siga
  * siendo el logo del cliente: si sube el suyo por cualquier camino, manda el suyo.
  */
-export type AjusteLogo = { receta: RecetaLogo; url: string };
+export type AjusteLogo = {
+  receta: RecetaLogo;
+  url: string;
+  /** Lo puso la plataforma al publicar, nadie lo escogió: se rehace cuando cambian el evento o su página. */
+  auto?: true;
+};
 
 export const LETRAS_LOGO: readonly AutoFontPair[] = ['festiva', 'elegante', 'moderna', 'urbana', 'editorial'];
 export const FONDOS_LOGO: readonly FondoLogo[] = ['luz', 'noche', 'bloque', 'papel'];

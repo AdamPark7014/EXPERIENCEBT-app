@@ -18,6 +18,11 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - El saldo por liquidar y lo pagado solo existen por cliente: `PromoterPayout` no guarda el evento.
 - Probado con API y base locales (314 compras de prueba; totales iguales a SQL) y capturas de 360 a 1440. Sin capataz.
 - **Pendiente:** subir API antes que panel, con el sí de Adam; la pantalla de las apps (`PlatformAccountingScreen`).
+## 2026-12-25 · El logotipo automático se guarda como logo del cliente
+- Al publicar una página de un cliente sin logotipo, la API guarda el mismo que pinta la tienda, con sus mismos colores (`asegurarLogotipo` en `storefront-page.service.ts`; receta y colores salen de `identidadDeTienda` en shared, que ahora usan tienda y API). Así sale en panel, apps y correos.
+- Uno subido o escogido no se toca. El automático (`settings.logotipo.auto`) se rehace al volver a publicar si cambió el evento.
+- Al arrancar, la API completa las páginas ya publicadas sin logotipo (Noche de Rock).
+- SIN desplegar: necesita subir la API (sin migraciones). La tienda puede subir antes o después.
 
 ## 25-12-2026 21:50 UTC (claude-code, nube): las dos apps en prueba interna (iPhone, iPad y Android)
 - **Adam** eligió «Publicar para probar» (17:59 UTC) y «Sí, hazlo tú» (19:33 UTC). Solo pruebas internas: nada publicado en las tiendas públicas.

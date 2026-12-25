@@ -7,7 +7,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { iconoSvg, inferScene, paletaDePixeles, papelesDeColor, propuestasDeLogo, recetaVigente, sanearReceta, type AjusteLogo, type RecetaLogo } from '@boletera/shared';
+import { iconoSvg, inferScene, paletaDePixeles, papelesDeColor, propuestasDeLogo, recetaVigente, sanearReceta, type AjusteLogo, type PapelesDeColor, type RecetaLogo } from '@boletera/shared';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -158,14 +158,19 @@ export class TenantAssetsService {
     const { org, nombres, papeles } = await this.marca(orgId);
     const receta = nombres.map((n) => sanearReceta(raw, n)).find((r): r is RecetaLogo => Boolean(r));
     if (!receta) throw new BadRequestException('Ese logotipo no es del catálogo o no lleva el nombre del evento.');
+    return this.guardarLogotipo(org.id, receta, papeles);
+  }
+
+  /** Dibuja la receta, la deja como logo del cliente y guarda de cuál salió. `auto`: nadie la escogió. */
+  async guardarLogotipo(orgId: string, receta: RecetaLogo, papeles: PapelesDeColor, auto = false): Promise<AjusteLogo> {
     const sharp = (await import('sharp')).default;
     const png = await sharp(Buffer.from(iconoSvg(receta, papeles, 512))).png().toBuffer();
-    const { url } = await this.save(org.id, 'logo', `data:image/png;base64,${png.toString('base64')}`);
-    const ajuste: AjusteLogo = { receta, url };
+    const { url } = await this.save(orgId, 'logo', `data:image/png;base64,${png.toString('base64')}`);
+    const ajuste: AjusteLogo = { receta, url, ...(auto ? { auto: true as const } : {}) };
     await this.prisma.$transaction(async (tx) => {
-      const o = await tx.organization.findUnique({ where: { id: org.id }, select: { settings: true } });
+      const o = await tx.organization.findUnique({ where: { id: orgId }, select: { settings: true } });
       const base = o?.settings && typeof o.settings === 'object' && !Array.isArray(o.settings) ? o.settings : {};
-      await tx.organization.update({ where: { id: org.id }, data: { settings: { ...base, logotipo: ajuste } as unknown as Prisma.InputJsonValue } });
+      await tx.organization.update({ where: { id: orgId }, data: { settings: { ...base, logotipo: ajuste } as unknown as Prisma.InputJsonValue } });
     });
     return ajuste;
   }

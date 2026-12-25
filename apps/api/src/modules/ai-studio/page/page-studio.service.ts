@@ -183,6 +183,7 @@ export class PageStudioService {
       if (!s.draft) throw new BadRequestException('No hay borrador que publicar.');
       s.published = { ...s.draft, publishedAt: new Date().toISOString(), by: userId ?? s.draft.by };
     });
+    await this.pages.asegurarLogotipo(orgId);
     return this.view(orgId, state, bannerUrl);
   }
 

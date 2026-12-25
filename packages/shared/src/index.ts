@@ -20,6 +20,7 @@ export * from './contenido-portada';
 export * from './paleta-evento';
 export * from './logotipo-simbolos';
 export * from './logotipo';
+export * from './identidad-tienda';
 export * from './encuadre';
 export * from './event-seat-map';
 export * from './sale-settings';

@@ -122,6 +122,7 @@ function fakePages(state: StorefrontPageState = emptyPageState()) {
       return s;
     }),
     facts: jest.fn(async () => facts),
+    asegurarLogotipo: jest.fn(async () => null),
   };
 }
 
@@ -294,6 +295,7 @@ describe('estudio de páginas: flujo', () => {
     const firstId = pages.current.draft!.id;
     await svc.publish('org12345', 'u1');
     expect(pages.current.published?.id).toBe(firstId);
+    expect(pages.asegurarLogotipo).toHaveBeenCalledWith('org12345');
 
     await svc.startEdit('org12345', 'Cambia el título', null);
     await settle(pages);

@@ -1,8 +1,8 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, Optional, type OnApplicationBootstrap } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PRICED_EVENT_SELECT, PRICED_OFFER_SELECT, unitPrice } from '../pricing/unit-price';
-import { conEncuadre, conTonos, limpiarEncuadre, limpiarFicha, publicSaleSettings, recetaVigente, type ArteLeido, type PageIssue, type StorefrontEventFacts, type RecetaLogo, type StorefrontPage } from '@boletera/shared';
+import { conEncuadre, conTonos, identidadDeTienda, limpiarEncuadre, limpiarFicha, publicSaleSettings, recetaVigente, type AjusteLogo, type ArteLeido, type PageIssue, type StorefrontEventFacts, type RecetaLogo, type StorefrontPage } from '@boletera/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { TenantAssetsService } from './tenant-assets.service';
 
@@ -173,11 +173,76 @@ export type PublicStorefrontPage = {
 };
 
 @Injectable()
-export class StorefrontPageService {
+export class StorefrontPageService implements OnApplicationBootstrap {
+  private readonly logger = new Logger(StorefrontPageService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly archivos?: TenantAssetsService,
   ) {}
+
+  /** Las páginas publicadas antes de que el logotipo se guardara solo reciben el suyo al arrancar; después ya no hay a quién. */
+  onApplicationBootstrap() {
+    if (process.env.NODE_ENV === 'test') return;
+    void this.completarLogotipos().catch((e: Error) => this.logger.warn(`logotipos: ${e.message}`));
+  }
+
+  async completarLogotipos(): Promise<number> {
+    if (!this.archivos?.isConfigured()) return 0;
+    const orgs = await this.prisma.organization.findMany({
+      where: { logoUrl: null, tenantTheme: { is: { logoUrl: null } } },
+      select: { id: true, settings: true },
+    });
+    let n = 0;
+    for (const o of orgs) if (readPageState(o.settings).published && (await this.asegurarLogotipo(o.id))) n++;
+    return n;
+  }
+
+  /**
+   * Un cliente con página publicada y sin logotipo se queda con el que le pone la tienda, para que también salga en el panel, las
+   * apps y los correos. Uno subido o escogido no se toca; el que puso la plataforma se rehace si cambió el evento o su página.
+   * Si algo falla no detiene la publicación: la tienda lo sigue dibujando sola.
+   */
+  async asegurarLogotipo(orgId: string): Promise<AjusteLogo | null> {
+    if (!this.archivos?.isConfigured()) return null;
+    try {
+      const org = await this.prisma.organization.findUnique({
+        where: { id: orgId },
+        select: {
+          bannerUrl: true,
+          settings: true,
+          logoUrl: true,
+          tenantTheme: { select: { primaryColor: true, secondaryColor: true, accentColor: true, logoUrl: true } },
+        },
+      });
+      const t = org?.tenantTheme;
+      if (!org || !t) return null;
+      const actual = t.logoUrl ?? org.logoUrl;
+      const ajuste = settingsObject(org.settings).logotipo as AjusteLogo | undefined;
+      if (actual && !(ajuste?.auto && ajuste.url === actual)) return null;
+      const state = readPageState(org.settings);
+      if (!state.published) return null;
+      const { papeles, propuesta } = identidadDeTienda({
+        facts: await this.facts(orgId),
+        page: state.published.page,
+        marca: marcaDe(t),
+        assets: await this.imagenes(org.bannerUrl ?? null, state),
+      });
+      return await this.archivos.guardarLogotipo(orgId, propuesta, papeles, true);
+    } catch (e) {
+      this.logger.warn(`logotipo de ${orgId}: ${(e as Error).message}`);
+      return null;
+    }
+  }
+
+  /** Imágenes de la ficha con su encuadre y sus tonos. */
+  private async imagenes(bannerUrl: string | null, state: StorefrontPageState): Promise<Record<string, string>> {
+    return Object.fromEntries(
+      await Promise.all(
+        Object.entries(pageAssets(bannerUrl, state)).map(async ([k, url]) => [k, conTonos(url, (await this.archivos?.tonos(url)) ?? [])] as const),
+      ),
+    );
+  }
 
   async state(orgId: string): Promise<{ state: StorefrontPageState; bannerUrl: string | null; name: string }> {
     const org = await this.prisma.organization.findUnique({
@@ -338,18 +403,18 @@ export class StorefrontPageService {
         wordmark: t?.wordmark ?? null,
         logoUrl: t?.logoUrl ?? null,
         logotipo: recetaVigente(org.settings, t?.logoUrl ?? null),
-        primary: t?.primaryColor ?? '#1f2a5c',
-        secondary: t?.secondaryColor ?? '#1f2a5c',
-        accent: t?.accentColor ?? null,
+        ...marcaDe(t),
       },
-      assets: Object.fromEntries(
-        await Promise.all(
-          Object.entries(pageAssets(org.bannerUrl ?? null, state)).map(async ([k, url]) => [k, conTonos(url, (await this.archivos?.tonos(url)) ?? [])] as const),
-        ),
-      ),
+      assets: await this.imagenes(org.bannerUrl ?? null, state),
     };
   }
 }
+
+const marcaDe = (t: { primaryColor: string | null; secondaryColor: string | null; accentColor: string | null } | null | undefined) => ({
+  primary: t?.primaryColor ?? '#1f2a5c',
+  secondary: t?.secondaryColor ?? '#1f2a5c',
+  accent: t?.accentColor ?? null,
+});
 
 /** Horas de cada función (HH:MM, hora de México) guardadas en metadata.showtimes. */
 function showtimesOf(metadata: unknown): string[] {
