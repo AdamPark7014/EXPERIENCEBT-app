@@ -96,6 +96,8 @@ export default function TaquillaHome() {
   // Fondo guardado en este navegador: se lee después de pintar para no romper la hidratación.
   const [storedOpeningCash, setStoredOpeningCash] = useState(0);
   const [sessionId, setSessionId] = useState<string | null>(null);
+  // El turno vive en este navegador: hasta leerlo no se afirma que la caja esté cerrada.
+  const [sessionRead, setSessionRead] = useState(false);
   const [cashierName, setCashierName] = useState('');
   const [summary, setSummary] = useState<SessionSummary | null>(null);
   const [summaryStatus, setSummaryStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
@@ -134,6 +136,7 @@ export default function TaquillaHome() {
   const refreshSummary = useCallback(() => {
     const nextSessionId = getSessionId();
     setSessionId(nextSessionId);
+    setSessionRead(true);
     if (!nextSessionId) {
       setSummary(null);
       setSummaryStatus('idle');
@@ -470,7 +473,7 @@ export default function TaquillaHome() {
 
       <div className={styles.workspace}>
         <ShiftStatus
-          sessionOpen={sessionOpen}
+          sessionOpen={sessionRead ? sessionOpen : null}
           cashierName={cashierName}
           openingCash={openingCash}
           summary={summary}

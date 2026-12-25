@@ -29,7 +29,8 @@ export function ShiftStatus({
   summaryStatus,
   onRetry,
 }: {
-  sessionOpen: boolean;
+  /** null = todavía se está leyendo el turno. */
+  sessionOpen: boolean | null;
   cashierName: string;
   openingCash: number;
   summary: SessionSummary | null;
@@ -45,15 +46,17 @@ export function ShiftStatus({
     <section className={styles.shift} aria-label="Tu turno">
       <header className={styles.head}>
         <div>
-          <h1>{cashierName || 'Cajero sin identificar'}</h1>
-          <p>{elapsedSince(summary?.startTime) ?? (sessionOpen ? 'Turno en curso' : 'Abre turno para vender')}</p>
+          <h1>{cashierName || (sessionOpen === null ? 'Tu turno' : 'Cajero sin identificar')}</h1>
+          <p>{elapsedSince(summary?.startTime) ?? (sessionOpen === false ? 'Abre turno para vender' : 'Turno en curso')}</p>
         </div>
-        <span className={sessionOpen ? styles.pillOpen : styles.pillClosed}>
-          {sessionOpen ? 'Turno abierto' : 'Turno cerrado'}
-        </span>
+        {sessionOpen === null ? null : (
+          <span className={sessionOpen ? styles.pillOpen : styles.pillClosed}>
+            {sessionOpen ? 'Turno abierto' : 'Turno cerrado'}
+          </span>
+        )}
       </header>
 
-      {!sessionOpen && (
+      {sessionOpen === false && (
         <p className={styles.notice} role="status">
           Esta caja no tiene turno abierto. Cierra sesión y vuelve a entrar con tu fondo de caja para empezar a cobrar.
         </p>
@@ -72,11 +75,11 @@ export function ShiftStatus({
         <div className={styles.lead}>
           <dt>Vendido en el turno</dt>
           <dd>{show(summary?.totalRevenue)}</dd>
-          {summary && !failed ? (
-            <dd className={styles.note}>
-              {summary.totalTransactions} {summary.totalTransactions === 1 ? 'venta' : 'ventas'}
-            </dd>
-          ) : null}
+          <dd className={styles.note}>
+            {summary && !failed
+              ? `${summary.totalTransactions} ${summary.totalTransactions === 1 ? 'venta' : 'ventas'}`
+              : '\u00a0'}
+          </dd>
         </div>
         <div>
           <dt>Efectivo</dt>
@@ -86,12 +89,10 @@ export function ShiftStatus({
           <dt>Tarjeta</dt>
           <dd>{show(summary?.cardSales)}</dd>
         </div>
-        {other > 0 && (
-          <div>
-            <dt>Otros medios</dt>
-            <dd>{show(other)}</dd>
-          </div>
-        )}
+        <div>
+          <dt>Otros medios</dt>
+          <dd>{show(other)}</dd>
+        </div>
         <div className={styles.drawer}>
           <dt>Debe haber en el cajón</dt>
           <dd>{show(summary?.expectedCash)}</dd>
