@@ -472,7 +472,7 @@ export default function ScannerPage() {
                 <span className={styles.modeBtnHint}>Permite volver a entrar</span>
               </button>
             </div>
-            <CardHeader
+            <CardHeader as="h2"
               title={station.direction === 'EXIT' ? 'Validando SALIDA' : 'Validando ENTRADA'}
               description={
                 station.direction === 'EXIT'
@@ -506,7 +506,7 @@ export default function ScannerPage() {
 
           {queued > 0 ? (
             <Card className={styles.panel} padding="md">
-              <CardHeader
+              <CardHeader as="h2"
                 title="Cola sin confirmar"
                 description={
                   offline

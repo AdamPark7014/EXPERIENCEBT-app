@@ -113,7 +113,7 @@
   select {
     min-width: 10rem;
     padding: 0.45rem 0.6rem;
-    border: 1px solid var(--scan-line);
+    border: 1px solid var(--bl-field-border, #7f8692);
     border-radius: 12px;
     background: var(--scan-surface);
     color: var(--scan-ink);
@@ -405,7 +405,6 @@
 .modeBtnEyebrow {
   font-size: 0.75rem;
   font-weight: 600;
-  opacity: 0.72;
 }
 
 .modeBtnLabel {
@@ -1039,5 +1038,32 @@
 
   .videoWrap {
     max-height: 140px;
+  }
+}
+
+.modeBtn:active {
+  transform: scale(0.98);
+}
+
+@media (max-width: 640px) {
+  /* El aviso final queda por encima del menú fijo. */
+  .page {
+    padding-inline: 4px;
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .modeBtnLabel,
+  .feedbackTitle {
+    font-size: 1.625rem;
+  }
+}
+
+/* Teléfono: el escáner ocupa la pantalla, sin una tarjeta gigante alrededor. */
+@media (max-width: 640px) {
+  .stationCol > .scanCard {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
   }
 }

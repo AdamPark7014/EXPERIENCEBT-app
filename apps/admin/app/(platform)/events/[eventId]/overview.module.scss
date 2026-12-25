@@ -88,7 +88,7 @@
 
   b {
     color: var(--bl-text-primary, #0b0c0f);
-    font-size: 1.75rem;
+    font-size: 1.625rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
@@ -198,6 +198,7 @@
   small {
     color: var(--bl-text-secondary, #4d535d);
     font-size: 0.75rem;
+    white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
 }
@@ -444,7 +445,7 @@
 
 .paceValue {
   font-family: var(--font-display, inherit);
-  font-size: 1.5rem;
+  font-size: 1.625rem;
   font-weight: 700;
   letter-spacing: -0.03em;
   white-space: nowrap;

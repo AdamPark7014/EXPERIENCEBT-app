@@ -32,7 +32,7 @@
   font-size: 0.875rem;
   line-height: 1.45;
   border-radius: 12px;
-  border: 1px solid var(--border, rgba(127, 127, 127, 0.35));
+  border: 1px solid var(--bl-field-border, #7f8692);
   background: transparent;
   color: inherit;
 }
@@ -205,7 +205,7 @@
   font: inherit;
   font-size: 0.875rem;
   border-radius: 12px;
-  border: 1px solid var(--border, rgba(127, 127, 127, 0.35));
+  border: 1px solid var(--bl-field-border, #7f8692);
   background: transparent;
   color: inherit;
 }
@@ -301,4 +301,10 @@
   @media (max-width: 600px) {
     display: none;
   }
+}
+
+.drop:hover,
+.drop:active {
+  border-color: var(--bl-text-secondary, #4d535d);
+  background: var(--bl-surface-hover, rgba(154, 161, 172, 0.08));
 }

@@ -52,7 +52,7 @@ function BrandMark({
     );
   }
   if (wordmark) {
-    return <span className={styles.logoFallback}>{wordmark.slice(0, 18)}</span>;
+    return <span className={styles.logoFallback}>{wordmark.length > 3 ? wordmark.slice(0, 1).toUpperCase() : wordmark}</span>;
   }
   return (
     <span className={styles.logoFallback} aria-hidden="true">
@@ -233,7 +233,7 @@ export function BrandPreviews({
             </span>
             <span
               className={styles.previewGhostBtn}
-              style={{ color: palette.accent, borderColor: palette.accent }}
+              style={{ borderColor: palette.accent }}
             >
               Ver detalles
             </span>

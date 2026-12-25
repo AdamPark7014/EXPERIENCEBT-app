@@ -90,7 +90,7 @@
 
 .colorRow {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: 5rem minmax(0, 1fr);
   gap: 0.75rem;
   align-items: end;
 }
@@ -398,6 +398,7 @@
 }
 
 .logoFallback {
+  overflow: hidden;
   display: grid;
   place-items: center;
   width: 2.25rem;
@@ -951,7 +952,6 @@
 }
 
 @media (max-width: 560px) {
-  .colorRow,
   .logoRow,
   .paletteRow,
   .tokenGrid,
@@ -969,5 +969,12 @@
   .previewBar,
   .previewCta {
     transition: none;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Los colores ya se ven en el formulario de arriba: aquí basta la página de muestra. */
+  .tokenGrid {
+    display: none;
   }
 }

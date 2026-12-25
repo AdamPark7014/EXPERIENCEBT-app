@@ -38,7 +38,7 @@ export function IncidentsPanel({ incidents, loading }: Props) {
 
   return (
     <Card className={styles.panel} padding="md">
-      <CardHeader
+      <CardHeader as="h2"
         title="Incidentes"
         description="Rechazos locales y alertas de acceso"
         actions={

@@ -84,13 +84,13 @@ export default function OrganizationPage() {
         <Skeleton height={320} radius={16} />
       ) : (
         <form className={styles.card} onSubmit={(event) => void onSave(event)}>
-          <Input label="Nombre" requiredMark required minLength={2} {...field('name')} />
-          <Input label="Descripción" {...field('description')} />
+          <Input autoComplete="off" label="Nombre" requiredMark required minLength={2} {...field('name')} />
+          <Input autoComplete="off" label="Descripción" {...field('description')} />
           <div className={styles.pair}>
-            <Input label="Correo de contacto" type="email" inputMode="email" {...field('email')} />
-            <Input label="Teléfono" type="tel" inputMode="tel" {...field('phone')} />
+            <Input autoComplete="off" label="Correo de contacto" type="email" inputMode="email" {...field('email')} />
+            <Input autoComplete="off" label="Teléfono" type="tel" inputMode="tel" {...field('phone')} />
           </div>
-          <Input label="Sitio web" type="url" placeholder="https://" {...field('website')} />
+          <Input autoComplete="off" label="Sitio web" type="url" placeholder="https://" {...field('website')} />
           <div className={styles.actions}>
             <Button type="submit" disabled={!changed} loading={updateOrg.isPending} loadingLabel="Guardando…">
               Guardar

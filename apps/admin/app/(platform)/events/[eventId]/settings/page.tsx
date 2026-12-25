@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button, EmptyState, Section } from '@boletera/ui';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { GatewayPanel } from '@/components/payments/GatewayPanel';
@@ -26,11 +27,19 @@ const SECTIONS = [
 /** Lo que se ajusta una vez por evento. Fechas, zonas y precios tienen su propia sección. */
 export default function EventSettingsPage() {
   const toast = useToast();
-  const { can } = useSession();
+  const { can, status } = useSession();
   const { eventId, event, hubPending, refetchHub } = useEventWorkspace();
   const publishMutation = usePublishEvent(eventId);
   const [confirmPublish, setConfirmPublish] = useState(false);
   const canWrite = can('event:write');
+  const router = useRouter();
+
+  // El promotor consulta; no se le enseña un formulario apagado que no puede usar.
+  useEffect(() => {
+    if (status === 'authenticated' && !canWrite) router.replace(`/events/${eventId}`);
+  }, [canWrite, eventId, router, status]);
+
+  if (!canWrite) return null;
 
   if (!event) {
     return hubPending ? (

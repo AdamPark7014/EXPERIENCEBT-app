@@ -41,7 +41,7 @@ export function SalesCurve({
 
   return (
     <Card variant="outline" padding="md">
-      <CardHeader
+      <CardHeader as="h2"
         title="Curva de ventas"
         description="Serie real del evento · últimos 30 días · MXN"
       />

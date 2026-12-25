@@ -858,3 +858,7 @@
 .mobileFoot b {
   text-align: right;
 }
+
+.mobileCard:active {
+  background: var(--bl-surface-hover, rgba(127, 127, 127, 0.12));
+}

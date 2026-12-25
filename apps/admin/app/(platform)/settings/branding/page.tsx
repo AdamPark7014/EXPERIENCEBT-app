@@ -352,7 +352,7 @@ export default function BrandingSettingsPage() {
             description="Aparece en la página de venta, el panel, la taquilla y los boletos."
           >
             <div className={styles.fields}>
-              <Input
+              <Input autoComplete="off"
                 id={`${formId}-display`}
                 label="Nombre de marca"
                 value={draft.displayName}
@@ -366,7 +366,7 @@ export default function BrandingSettingsPage() {
                   })
                 }
               />
-              <Input
+              <Input autoComplete="off"
                 id={`${formId}-wordmark`}
                 label="Nombre corto"
                 hint="Como va impreso en los boletos, en mayúsculas"
@@ -376,7 +376,7 @@ export default function BrandingSettingsPage() {
                 disabled={!canManage}
                 onChange={(e) => patch({ wordmark: e.target.value })}
               />
-              <Input
+              <Input autoComplete="off"
                 id={`${formId}-support`}
                 label="Correo para dudas"
                 type="email"
@@ -435,7 +435,7 @@ export default function BrandingSettingsPage() {
                         onChange={(e) => patch({ [key]: e.target.value })}
                       />
                     </div>
-                    <Input
+                    <Input autoComplete="off"
                       id={`${formId}-${key}`}
                       label="Código"
                       value={value}
@@ -497,7 +497,7 @@ export default function BrandingSettingsPage() {
                   )}
                 </div>
                 <div className={styles.logoFields}>
-                  <Input
+                  <Input autoComplete="off"
                     id={`${formId}-logo`}
                     label="Liga del logo"
                     value={draft.logoUrl.startsWith('data:') ? '' : draft.logoUrl}
@@ -541,7 +541,7 @@ export default function BrandingSettingsPage() {
                   </div>
                 </div>
               </div>
-              <Input
+              <Input autoComplete="off"
                 id={`${formId}-subdomain`}
                 label="Dirección de tu página"
                 leading={<span aria-hidden="true">https://</span>}

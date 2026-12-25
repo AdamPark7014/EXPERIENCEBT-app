@@ -31,7 +31,7 @@ export function ArrivalCurve({ points, granularity, loading, errorMessage }: Pro
 
   return (
     <Card className={styles.panel} padding="md">
-      <CardHeader
+      <CardHeader as="h2"
         title="Curva de llegada"
         description="Ingresos agregados en el rango seleccionado"
       />

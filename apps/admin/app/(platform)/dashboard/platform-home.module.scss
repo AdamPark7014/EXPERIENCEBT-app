@@ -391,7 +391,7 @@
 }
 
 .statValue {
-  font-size: clamp(1.75rem, 2.6vw, 2.5rem);
+  font-size: 1.625rem;
   font-weight: 700;
 }
 
@@ -449,7 +449,7 @@
   align-items: center;
   gap: 0.625rem;
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: -0.025em;
 }
@@ -644,7 +644,7 @@
 
   .stat .statValue {
     grid-area: value;
-    font-size: 1.75rem;
+    font-size: 1.625rem;
   }
 
   .stat .statHint {
@@ -736,4 +736,15 @@
 :global(html[data-theme='light']) .heroStat:hover {
   border-color: color-mix(in srgb, var(--bl-text-primary) 35%, transparent);
   box-shadow: 0 12px 32px -16px rgba(11, 12, 15, 0.35);
+}
+
+/* El lugar de los canales de hoy está tomado desde el principio: la cartelera no baja al llegar la cifra. */
+.heroStat {
+  min-height: 176px;
+}
+
+@media (min-width: 641px) {
+  .heroPlaceholder {
+    min-height: 860px;
+  }
 }

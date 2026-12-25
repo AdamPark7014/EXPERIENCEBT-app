@@ -215,7 +215,7 @@
 .field select,
 .priceInput {
   appearance: none;
-  border: 1px solid var(--hub-border-strong);
+  border: 1px solid var(--bl-field-border, #7f8692);
   border-radius: 12px;
   padding: 0.5rem 0.75rem;
   font: inherit;
@@ -251,14 +251,14 @@
 
 .hint {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   color: var(--hub-muted);
   line-height: 1.4;
 }
 
 .hintDanger {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   color: var(--hub-danger);
   line-height: 1.4;
 }
@@ -291,6 +291,7 @@
 }
 
 .statGrid {
+  margin: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 0.75rem;
@@ -306,9 +307,16 @@
   background: var(--hub-sunken);
 }
 
+.statCard dt,
 .statCard span {
   font-size: 0.75rem;
   color: var(--hub-muted);
+}
+
+.statCard dd {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .statCard strong {
@@ -460,7 +468,7 @@
   input {
     min-height: 44px;
     padding: 0 0.75rem;
-    border: 1px solid var(--bl-border-strong, #d4d4d8);
+    border: 1px solid var(--bl-field-border, #7f8692);
     border-radius: 10px;
     background: var(--bl-elevated, #fff);
     color: var(--bl-text-primary, #0a0a0a);

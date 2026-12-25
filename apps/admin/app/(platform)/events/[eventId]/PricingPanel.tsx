@@ -39,7 +39,7 @@ export function PricingPanel({
       aria-label="Precios"
     >
       <Card variant="outline" padding="md">
-        <CardHeader title="Precio por zona" />
+        <CardHeader as="h2" title="Precio por zona" />
         {offers.length === 0 ? (
           <EmptyState
             title="Todavía no hay zonas con precio"

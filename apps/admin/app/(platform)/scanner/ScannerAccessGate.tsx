@@ -26,7 +26,7 @@ export function ScannerAccessGate({ children }: Props) {
   if (!canOperateScanner(role, can)) {
     return (
       <Card className={styles.gateCard} padding="lg">
-        <CardHeader
+        <CardHeader as="h2"
           title="Escáner solo para operación interna"
           description="Tu rol (promotor / organizador) puede ver reportes, no admitir ni denegar en puerta."
         />

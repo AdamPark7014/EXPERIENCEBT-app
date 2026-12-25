@@ -306,7 +306,7 @@
 }
 
 .refunded {
-  color: #b42318;
+  color: var(--bl-danger-text, #b42318);
 }
 
 .quiet {
@@ -456,5 +456,19 @@
   .table td {
     border-bottom: 0;
     box-shadow: inset 0 -1px 0 var(--bl-border-subtle, #eceef2);
+  }
+}
+
+/* Teléfono: 8 px entre renglones para no tocar el de junto. */
+@media (max-width: 640px) {
+  .moves li + li,
+  .clientList li + li {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--bl-border-subtle, #eceef2);
+  }
+
+  .clientRow {
+    border-top: 0;
   }
 }

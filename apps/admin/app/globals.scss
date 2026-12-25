@@ -178,11 +178,11 @@ html[data-brand='experiencebt'][data-theme='dark'] {
 
 /* Campos: el borde se tiene que ver (capataz 16-12: 1.27:1). Solo el contorno de los controles, no las tarjetas. */
 html[data-brand='experiencebt'] {
-  --bl-field-border: #8d949e; /* 3.1:1 sobre blanco */
+  --bl-field-border: #7f8692; /* 3.6:1 sobre blanco y 3.3:1 sobre el fondo de la página */
 }
 
 html[data-brand='experiencebt'][data-theme='dark'] {
-  --bl-field-border: #5d6470; /* 3.2:1 sobre #0d0f13 */
+  --bl-field-border: #666d7a; /* 3.7:1 sobre #0d0f13 */
 }
 
 html[data-brand='experiencebt'] .ebt-fields :is(select, textarea):not([aria-invalid='true']):not(:focus-visible) {
@@ -372,4 +372,12 @@ main h1 {
 /* El acento del evento se pone en línea para fondo claro; en oscuro se usa su versión legible. */
 html[data-event-brand][data-theme='dark'] {
   --bl-accent-text: var(--ev-accent-text-dark) !important;
+}
+
+/* Teléfono: todo campo mide 44 px y escribe a 16 px (con menos, el iPhone acerca la pantalla al tocarlo). */
+@media (max-width: 640px) {
+  html[data-brand] :is(select, textarea, input:not([type='checkbox'], [type='radio'], [type='file'], [type='color'], [type='range'])) {
+    min-height: 44px;
+    font-size: 1rem;
+  }
 }

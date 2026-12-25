@@ -356,7 +356,7 @@
   min-height: 2.5rem;
   width: 100%;
   border-radius: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--bl-field-border, #7f8692);
   background: var(--surface);
   color: var(--ink);
   padding: 0.55rem 0.75rem;

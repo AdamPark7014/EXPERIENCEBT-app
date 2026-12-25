@@ -39,17 +39,13 @@
 
 .topics {
   max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
 
-  > * {
-    width: max-content;
-    max-width: none;
-  }
-
-  button {
-    flex: 0 0 auto;
-    min-width: max-content;
+  @media (max-width: 640px) {
+    > * {
+      flex-wrap: wrap;
+      overflow: visible;
+      border-radius: 24px;
+    }
   }
 }
 

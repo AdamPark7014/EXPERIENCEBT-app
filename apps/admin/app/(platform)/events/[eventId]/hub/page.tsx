@@ -37,12 +37,14 @@ export default function EventHubPage() {
 
   const range = useMemo(() => buildHubMetricsRange(), []);
   const hubQuery = useEventHub(eventId);
+  // El cliente dueño del evento, no el de quien mira: desde ExperienceBT salía «Todavía no hay zonas».
+  const eventOrg = hubQuery.data?.event.organizationId ?? workspace?.event?.organization?.id ?? workspace?.event?.organizationId;
   const inventoryQuery = useInventoryMetrics({
     from: range.from,
     to: range.to,
     eventId,
-    organizationId: workspace?.event?.organization?.id ?? session.organizationId ?? undefined,
-  });
+    organizationId: eventOrg,
+  }, { enabled: Boolean(eventOrg) || Boolean(hubQuery.data) });
   const setPricingMutation = useSetEventPricing(eventId);
   const hub = hubQuery.data;
 

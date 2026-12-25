@@ -101,7 +101,7 @@ export function RecentValidations({
 
   return (
     <Card className={styles.panel} padding="md">
-      <CardHeader
+      <CardHeader as="h2"
         title="Validaciones recientes"
         description={
           swipeable

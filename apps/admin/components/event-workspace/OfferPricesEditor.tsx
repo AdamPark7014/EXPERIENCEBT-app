@@ -103,7 +103,7 @@ export function OfferPricesEditor({
             <th scope="col">Zona</th>
             <th scope="col">Tarjeta y en línea</th>
             <th scope="col">Efectivo en taquilla</th>
-            {canEdit ? <th aria-label="Guardar" /> : null}
+            {canEdit ? <th scope="col">Cambios</th> : null}
           </tr>
         </thead>
         <tbody>

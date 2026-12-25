@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import type { SVGProps } from 'react';
 import { LogoMark as BrandMark } from '@/components/brand/EbtLogo';
 
@@ -140,7 +141,8 @@ export function ShellIcon({ name, size = 18, ...rest }: IconProps) {
 /** Marca en el shell. Platform = EBT; terror = geométrica B/N; pumpkin = calabaza. */
 /** Logo de ExperienceBT en la barra lateral: el boleto cromado (el mismo del login y el corporativo). */
 export function LogoMark({ size = 32 }: { size?: number }) {
-  return <EbtMark gid="ebt-shell-mark" size={size} />;
+  const id = useId();
+  return <EbtMark gid={`ebt-mark-${id.replace(/[^a-zA-Z0-9]/g, '')}`} size={size} />;
 }
 
 function EbtMark({ gid, size }: { gid: string; size: number }) {

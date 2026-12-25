@@ -144,7 +144,7 @@ export function InventoryPanel({
       </div>
 
       <Card variant="outline" padding="md">
-        <CardHeader title="Por zona" />
+        <CardHeader as="h2" title="Por zona" />
         {inventoryError ? (
           <EmptyState
             title="No se pudieron cargar las zonas"
@@ -217,7 +217,7 @@ export function InventoryPanel({
 
       {canManageVenue ? (
       <Card variant="outline" padding="md">
-        <CardHeader
+        <CardHeader as="h2"
           title="Mapa en 3D"
           description="Cada asiento: libre, apartado o vendido."
           actions={

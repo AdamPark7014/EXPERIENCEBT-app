@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Input, Section, SegmentedControl, Skeleton } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
@@ -134,7 +135,7 @@ export function GatewayPanel({ eventId, organizationId }: GatewayPanelProps) {
 
   const entry = view.providers.find((p) => p.id === choice) ?? null;
   const options = [
-    { value: INHERIT, label: eventId ? 'La de la organización' : 'Sin pasarela' },
+    { value: INHERIT, label: eventId ? 'Organización' : 'Sin pasarela' },
     ...(eventId ? [] : [{ value: PLATFORM, label: 'Predeterminada' }]),
     ...view.providers.map((p) => ({ value: p.id, label: p.name })),
   ];
@@ -200,7 +201,16 @@ export function GatewayPanel({ eventId, organizationId }: GatewayPanelProps) {
         </p>
 
         {!canWrite ? (
-          <p className={styles.lead}>La cuenta de cobro la administra ExperienceBT. Escríbenos si necesitas cambiarla.</p>
+          <>
+            <p className={styles.lead}>
+              La cuenta de cobro la administra ExperienceBT. Para cambiarla, escríbenos en los Mensajes de tu evento.
+            </p>
+            <div>
+              <Link href={eventId ? `/events/${eventId}/conversation` : '/events'} style={{ display: 'inline-flex', textDecoration: 'none' }}>
+                <Button type="button" variant="outline">{eventId ? 'Ir a Mensajes' : 'Ver mis eventos'}</Button>
+              </Link>
+            </div>
+          </>
         ) : (
           <>
         <SegmentedControl

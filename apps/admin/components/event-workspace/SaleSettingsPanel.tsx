@@ -100,7 +100,8 @@ export function SaleSettingsPanel({ eventId }: { eventId: string }) {
   if (!draft || !check) {
     return (
       <Section title={title} description={description}>
-        <Skeleton height={240} radius={12} />
+        {/* Alto parecido al del formulario: lo de abajo no brinca al llegar. */}
+        <Skeleton height={1500} radius={12} />
       </Section>
     );
   }
@@ -158,7 +159,7 @@ export function SaleSettingsPanel({ eventId }: { eventId: string }) {
             ))}
           </div>
           {NEEDS_TEXT.includes(status) && (
-            <Input
+            <Input autoComplete="off"
               label="Aviso para el comprador"
               hint={
                 status === 'custom_closed'
@@ -173,7 +174,7 @@ export function SaleSettingsPanel({ eventId }: { eventId: string }) {
             />
           )}
           {status === 'coming_soon_countdown' && (
-            <Input
+            <Input autoComplete="off"
               type="datetime-local"
               label="La venta abre"
               hint="Al llegar la hora la venta se abre sola."
@@ -187,7 +188,7 @@ export function SaleSettingsPanel({ eventId }: { eventId: string }) {
         <fieldset className={styles.group} disabled={disabled}>
           <legend>Topes de boletos</legend>
           <div className={styles.row}>
-            <Input
+            <Input autoComplete="off"
               type="number"
               inputMode="numeric"
               min={1}
@@ -198,7 +199,7 @@ export function SaleSettingsPanel({ eventId }: { eventId: string }) {
               error={errorOf('maxPerOrder')}
               onChange={(e) => set('maxPerOrder', e.target.value)}
             />
-            <Input
+            <Input autoComplete="off"
               type="number"
               inputMode="numeric"
               min={1}
@@ -214,7 +215,7 @@ export function SaleSettingsPanel({ eventId }: { eventId: string }) {
 
         <fieldset className={styles.group} disabled={disabled}>
           <legend>Buscadores y redes</legend>
-          <Input
+          <Input autoComplete="off"
             label="Descripción para Google y al compartir"
             hint={`${draft.metaDescription.length}/${SALE_SETTINGS_LIMITS.metaDescription}. Vacío: se toma de la descripción del evento.`}
             maxLength={SALE_SETTINGS_LIMITS.metaDescription}
@@ -222,7 +223,7 @@ export function SaleSettingsPanel({ eventId }: { eventId: string }) {
             error={errorOf('metaDescription')}
             onChange={(e) => set('metaDescription', e.target.value)}
           />
-          <Input
+          <Input autoComplete="off"
             label="Hashtag oficial"
             leading="#"
             value={draft.hashtag}
@@ -238,28 +239,28 @@ export function SaleSettingsPanel({ eventId }: { eventId: string }) {
             Pega solo el ID. Sin ID no se carga nada de terceros.
           </p>
           <div className={styles.row}>
-            <Input
+            <Input autoComplete="off"
               label="Meta Pixel"
               value={draft.tracking.metaPixelId}
               error={errorOf('tracking.metaPixelId')}
               onChange={(e) => setTracking('metaPixelId', e.target.value)}
               placeholder="1234567890123456"
             />
-            <Input
+            <Input autoComplete="off"
               label="TikTok Pixel"
               value={draft.tracking.tiktokPixelId}
               error={errorOf('tracking.tiktokPixelId')}
               onChange={(e) => setTracking('tiktokPixelId', e.target.value)}
               placeholder="C4ABCDEF1234567890"
             />
-            <Input
+            <Input autoComplete="off"
               label="Google Analytics 4"
               value={draft.tracking.ga4Id}
               error={errorOf('tracking.ga4Id')}
               onChange={(e) => setTracking('ga4Id', e.target.value)}
               placeholder="G-ABC123XYZ9"
             />
-            <Input
+            <Input autoComplete="off"
               label="Google Tag Manager"
               value={draft.tracking.gtmId}
               error={errorOf('tracking.gtmId')}
@@ -275,16 +276,16 @@ export function SaleSettingsPanel({ eventId }: { eventId: string }) {
             La compra en línea los pide por cada boleto antes de pagar. En taquilla se guardan si se capturan.
           </p>
           <label className={styles.check}>
-            <input type="checkbox" checked={draft.holderName} onChange={(e) => set('holderName', e.target.checked)} />
+            <input type="checkbox" autoComplete="off" checked={draft.holderName} onChange={(e) => set('holderName', e.target.checked)} />
             Nombre del titular en cada boleto
           </label>
           <label className={styles.check}>
-            <input type="checkbox" checked={draft.holderId} onChange={(e) => set('holderId', e.target.checked)} />
+            <input type="checkbox" autoComplete="off" checked={draft.holderId} onChange={(e) => set('holderId', e.target.checked)} />
             Identificación del titular (INE o pasaporte)
           </label>
           {draft.questions.map((q, i) => (
             <div key={i} className={styles.question}>
-              <Input
+              <Input autoComplete="off"
                 label={`Pregunta ${i + 1}`}
                 maxLength={SALE_SETTINGS_LIMITS.questionLabel}
                 value={q.label}

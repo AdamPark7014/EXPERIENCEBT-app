@@ -58,11 +58,12 @@ function metricsUrl(path: string, params: InventoryRangeParams = {}): string {
 }
 
 /** GET /metrics/inventory — zone/tier capacity, holds, blocked, sell-through. */
-export function useInventoryMetrics(params: InventoryRangeParams = {}) {
+export function useInventoryMetrics(params: InventoryRangeParams = {}, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: queryKeys.inventory.metrics(params),
     queryFn: ({ signal }) =>
       http<InventoryMetrics>(metricsUrl('inventory', params), { signal }),
+    enabled: options.enabled ?? true,
     staleTime: STALE_TIME,
   });
 }

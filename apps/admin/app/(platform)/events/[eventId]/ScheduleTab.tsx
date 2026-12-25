@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import {
   Badge,
   Button,
@@ -280,7 +279,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
   return (
     <div className={styles.stack}>
       <Card variant="outline" padding="md">
-        <CardHeader
+        <CardHeader as="h2"
           title="Venta en línea"
           actions={
             <Badge tone={statusTone(data.sale.state)} variant="soft" size="sm" dot>
@@ -296,48 +295,47 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
         {canWrite ? null : (
         <dl className={styles.statGrid}>
           <div className={styles.statCard}>
-            <span>Función</span>
-            <strong style={{ fontSize: '0.875rem' }}>
+            <dt>Función</dt>
+            <dd>
               {formatWhen(data.event.startsAt, timezone)}
-            </strong>
+            </dd>
           </div>
           <div className={styles.statCard}>
-            <span>Puertas</span>
-            <strong style={{ fontSize: '0.875rem' }}>
+            <dt>Puertas</dt>
+            <dd>
               {formatWhen(data.event.doorsAt, timezone)}
-            </strong>
+            </dd>
           </div>
           <div className={styles.statCard}>
-            <span>Anuncio</span>
-            <strong style={{ fontSize: '0.875rem' }}>
+            <dt>Anuncio</dt>
+            <dd>
               {formatWhen(data.event.announceAt, timezone)}
-            </strong>
+            </dd>
           </div>
           <div className={styles.statCard}>
-            <span>Se publica solo</span>
-            <strong style={{ fontSize: '0.875rem' }}>
+            <dt>Se publica solo</dt>
+            <dd>
               {formatWhen(data.event.publishAt, timezone)}
-            </strong>
+            </dd>
           </div>
           <div className={styles.statCard}>
-            <span>Venta abre</span>
-            <strong style={{ fontSize: '0.875rem' }}>
+            <dt>Venta abre</dt>
+            <dd>
               {formatWhen(data.event.salesStartAt, timezone)}
-            </strong>
+            </dd>
           </div>
           <div className={styles.statCard}>
-            <span>Venta cierra</span>
-            <strong style={{ fontSize: '0.875rem' }}>
+            <dt>Venta cierra</dt>
+            <dd>
               {formatWhen(data.event.salesEndAt, timezone)}
-            </strong>
+            </dd>
           </div>
         </dl>
         )}
 
         {data.event.seriesId ? (
           <p className={styles.hint}>
-            Parte de una serie (función {data.event.seriesOrder ?? '—'}) ·{' '}
-            <Link href={`/events/series/${data.event.seriesId}`}>ver serie completa</Link>
+            {data.event.seriesOrder ? `Función ${data.event.seriesOrder} de una serie.` : 'Parte de una serie de funciones.'}
           </p>
         ) : null}
 
@@ -359,7 +357,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
 
       {canWrite ? (
       <Card variant="outline" padding="md">
-        <CardHeader title="Horarios" description="Lo que dejes vacío no se programa." />
+        <CardHeader as="h2" title="Horarios" description="Lo que dejes vacío no se programa." />
         {canWrite ? (
           <>
             <div className={styles.formGrid}>
@@ -433,7 +431,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
       ) : null}
 
       <Card variant="outline" padding="md">
-        <CardHeader
+        <CardHeader as="h2"
           title="Preventas y etapas"
           description="Opcional. Vende antes con un código, o con descuento por tiempo limitado."
           actions={
@@ -639,7 +637,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
 
       {canWrite ? (
       <Card variant="outline" padding="md">
-        <CardHeader
+        <CardHeader as="h2"
           title="Cambiar la fecha o cancelar"
           description="El motivo queda guardado en la auditoría."
         />
