@@ -165,7 +165,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
   if (!r) {
     return (
       <div className={styles.stack} aria-busy="true">
-        <div className={styles.kpis}>
+        <div className={styles.kpis} data-kpi-list>
           {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} shape="rect" height={112} delay={i * 30} />
           ))}
@@ -208,7 +208,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
   return (
     <div className={styles.stack}>
       {presale ? (
-        <div className={styles.kpis}>
+        <div className={styles.kpis} data-kpi-list>
           <KpiCard
             href={publicHref}
             label="Faltan"
@@ -243,7 +243,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
           />
         </div>
       ) : (
-      <div className={styles.kpis}>
+      <div className={styles.kpis} data-kpi-list>
         {free ? (
           <KpiCard
             href={`/events/${eventId}/access`}

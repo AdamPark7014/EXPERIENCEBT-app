@@ -10,6 +10,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 13:40–14:15 UTC (claude, nube): cuarta ronda de panel y compra; sin desplegar
+
+- **Tercera medición (c3c0cc3, 390 y 1440):** 25 de 48 pantallas en 10 (antes 16), sin bloqueos. La medición a 11 anchos sigue corriendo en la PC de Adam.
+- **Error de venta corregido:** `/boletos` apartaba con `inventory/holds` por cantidad, que solo ve boletos sin asiento. En zonas con asiento numerado respondía «Ya no quedan tantos boletos» teniendo cupo. Ahora usa `holds/best-available` (hasta 12) y el carrito dice fila y asiento. Probado en local de punta a punta con un estadio numerado y pago de prueba.
+- **Clientes con varios eventos:** la tienda mezclaba fechas de obras distintas y ponía el nombre del evento principal en todo. Ahora `/boletos?evento=<slug>` compra ese evento, los demás salen en «¿Buscas otro evento?», y encabezado y pie llevan el nombre del cliente (`severalEvents` en `tenant/storefront-page`; la tienda aguanta una API anterior).
+- **Correos:** las ligas de transferencia y lista de espera usan la tienda del cliente (`common/store-url.ts`), no `WEB_URL`. La de restablecer contraseña sigue en `WEB_URL`.
+- También: precios con centavos completos, precio final con cargos al elegir fecha, aviso de cuándo abre la venta, agotados legibles, un solo botón sólido, pase más bajo, cifras del Inicio en renglones en teléfono.
+- **Pendiente de Adam:** aceptar los carteles oscuros en el tema claro (el capataz los cuenta como mezcla de temas).
+
 ## 25-12-2026 10:18–13:40 UTC (claude, nube): las dos apps rediseñadas en teléfono y tableta; sin publicar
 
 - Adam: «Continúa mejorando todo el sistema hasta que llegue a diez ahorita está como en 4/10». Este hilo lleva la app del público y la del equipo.

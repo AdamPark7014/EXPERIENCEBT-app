@@ -593,3 +593,10 @@
 .priceTable input {
   min-height: 36px;
 }
+
+/* Solo lectura (promotor): sin campos, el renglón quedaba en 28 px. */
+@media (min-width: 901px) {
+  .priceTable tbody tr {
+    height: 36px;
+  }
+}

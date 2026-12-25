@@ -104,7 +104,7 @@ export function RegistrationOverview({ r, g }: { r: EventReport; g: Registration
 
   return (
     <div className={styles.stack}>
-      <div className={styles.kpis}>
+      <div className={styles.kpis} data-kpi-list>
         <KpiCard
           href={`/events/${r.event.id}/sales`}
           label="Registrados"
