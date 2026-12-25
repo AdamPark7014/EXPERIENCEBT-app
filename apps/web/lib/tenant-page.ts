@@ -1,4 +1,4 @@
-import { eventDays, inferScene, limpiarFicha, perksForOffer, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
+import { eventDays, inferScene, limpiarFicha, perksForOffer, sinDiasDeMas, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
 import { SERVER_API_BASE } from './api';
 import type { StorefrontSaleSettings } from './storefront-types';
 import { resolveEventConfig, type EventConfig } from './event-config';
@@ -57,7 +57,7 @@ export async function loadTenantStorefront(
     if (!res.ok) return null;
     const sf = (await res.json()) as PublicStorefront;
     // Las fichas ya guardadas también salen sin horas cortadas ni relleno.
-    return sf.page ? { ...sf, page: limpiarFicha(sf.page) } : sf;
+    return sf.page ? { ...sf, page: sinDiasDeMas(limpiarFicha(sf.page), eventDays(sf.facts.startsAt, sf.facts.endsAt).length) } : sf;
   } catch {
     return null;
   }

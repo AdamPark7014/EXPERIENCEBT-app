@@ -185,6 +185,10 @@ export function bancoPara(scene: AutoScene, texto: string, minimo = 3): FotoBanc
 /** Luces, papelitos y público a oscuras: completan una página larga cuando su escena ya no tiene más fotos. No enseñan lugar ni género. */
 export const bancoDeApoyo = (yaEstan: readonly string[]): FotoBanco[] => [GENERALES[3], GENERALES[0], GENERALES[4], GENERALES[2]].filter((x) => !yaEstan.includes(x.id));
 
+/** Encuadre de las que tienen lo importante lejos del centro: en una franja baja se veía solo el poste. */
+const FOCO: Record<string, string> = { 'neutro-4': '50% 12%', 'publico-4': '50% 85%', 'escena-7': '50% 25%' };
+export const focoDelBanco = (id: string): string | undefined => FOCO[id];
+
 /** Ancho real de un archivo del banco (por su `id`). */
 export function anchoDelBanco(id: string): number {
   return [...Object.values(BANCO).flat(), ...GRADAS, ...DEPORTE_NEUTRO, ...SALA, ...SALA_AMPLIA, ...GENERALES].find((x) => x.id === id)?.ancho ?? 3200;

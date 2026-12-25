@@ -1697,8 +1697,10 @@ export function eventDays(startsAt: string | null, endsAt: string | null): strin
       new Date(iso),
     );
   const first = day(startsAt);
-  // Una noche que termina de madrugada (8 p. m. a 2 a. m.) es un solo día: el último cuenta si pasa de las 6 a. m.
-  const fin = endsAt ? day(new Date(new Date(endsAt).getTime() - 6 * 3600_000).toISOString()) : first;
+  // Una noche que termina de madrugada (8 p. m. a 2 a. m.) es un solo día, el del inicio. Si es una sola función larga (hasta
+  // 14 horas) puede acabar por la mañana; en un evento de varios días, el último cuenta si pasa de las 6 a. m.
+  const horas = endsAt ? (new Date(endsAt).getTime() - new Date(startsAt).getTime()) / 3600_000 : 0;
+  const fin = endsAt ? day(new Date(new Date(endsAt).getTime() - (horas <= 14 ? 12 : 6) * 3600_000).toISOString()) : first;
   const last = fin < first ? first : fin;
   const out: string[] = [];
   const d = new Date(`${first}T12:00:00Z`);

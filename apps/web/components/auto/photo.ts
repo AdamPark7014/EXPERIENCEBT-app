@@ -6,7 +6,7 @@
 // de la API (la ruta relativa no la sirve el servidor de la tienda); sin origen https queda la foto original.
 
 import type { CSSProperties } from 'react';
-import { BANCO_SIN_FOTOS, anchoDelBanco, bancoDeApoyo, bancoPara, leerEncuadre, posicionDe, type AutoScene } from '@boletera/shared';
+import { BANCO_SIN_FOTOS, anchoDelBanco, bancoDeApoyo, bancoPara, focoDelBanco, leerEncuadre, posicionDe, type AutoScene } from '@boletera/shared';
 
 const WIDTHS = [384, 640, 828, 1200, 1920] as const;
 
@@ -43,6 +43,8 @@ export function photoSrcSet(url0: string): string | undefined {
 export function foto(url: string): { src: string; srcSet?: string; style?: CSSProperties; 'data-tipo'?: 'cartel' } {
   const e = leerEncuadre(url);
   const base = { src: e.src, srcSet: photoSrcSet(e.src) };
+  const foco = e.src.startsWith('/auto-banco/') ? focoDelBanco(e.src.slice('/auto-banco/'.length).replace(/\.webp$/, '')) : undefined;
+  if (foco) return { ...base, style: { objectPosition: foco } };
   if (!e.conocido) return base;
   if (e.tipo === 'cartel') {
     return {

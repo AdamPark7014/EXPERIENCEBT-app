@@ -10,6 +10,20 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 07:55–09:06 UTC (claude-code, PC de Adam): tercera ronda de las páginas, 9.2 a 9.7; sin desplegar
+
+- Encargo del asistente del proyecto (no de Adam), sobre «trata de llegar a 10…» y «Sí, muy poco contenido» de Adam: tercera ronda, sin desplegar y sin cuarta.
+- **Nota de lo que queda en main:** Payasos 9.7, Noche 9.5, payasos-1/2 9.7, noche-1 9.5, noche-2 9.6, teatro-1/2 9.2, torneo-1 9.7, torneo-2 9.5. Sin bloqueos ni graves.
+- **Resta en todas:** resolución de fotos (1920 o 3200 px frente a unos 3750–3840). En Noche y teatro, aire desparejo entre secciones. En teatro (sin fotos del cliente), dos secciones
+  sin foto en teléfono, porque el banco ya no tiene más de su tema, y una foto pesada en monitores grandes. En torneo-2 y teatro-1, un título que deja una palabra sola.
+- **Fecha:** Noche es una sola función (17-09-2027, 8 p. m. a 2 a. m.). `eventDays`: una función de hasta 14 horas que cruza la medianoche es del día en que empieza. `sinDiasDeMas` quita de
+  la página lo que diga «dos días» si la base tiene uno; ya no depende de volver a armarla. La vista previa con «17–18 sep» era de la tienda en vivo (`35a9b972`).
+- **Rutas interiores:** las 30 (3 por página) tienen más palabras que antes del cambio de contenido. «El evento» recupera todos sus párrafos y suma hora, tipos de boleto y quién organiza.
+  La portada queda en 338–461 palabras (Payasos 424, Noche 391).
+- **Teatro y torneo:** los topaban secciones sin foto en teléfono, tarjetas de ícono sin foto y el recorte de una foto del banco. El aviso de contraste de torneo-1 no se reprodujo.
+- Pruebas: compartidas 182 de 182; páginas de la API 33 de 33; tipos y estilo bien; la tienda compila. Sin probar: textos nuevos escritos por la IA y un teléfono real.
+- Capataz: 9.2 a 9.7 (ronda 3), sin desplegar. Referencias: ninguna aplica (plantilla propia). Web: hecho. API: hecho (reglas compartidas). Android e iOS: no aplica (páginas públicas web).
+
 ## 25-12-2026 05:05–07:50 UTC (claude-code, PC de Adam): portadas con más contenido; sin desplegar, falta volver a medir
 
 - Adam: «trata de llegar a 10 y hacerlas más profesionales, porque están muy chiquitas»; preguntado si era poco contenido o piezas chicas: «Sí, muy poco contenido.»

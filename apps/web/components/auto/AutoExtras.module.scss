@@ -540,7 +540,9 @@
     .listPhoto {
       order: 1;
       margin: 0;
-      aspect-ratio: 5 / 2;
+      aspect-ratio: auto;
+      // Con el aviso debajo quedan 100 px de foto; a 360 quedaba una rendija de 88.
+      height: 140px;
     }
   }
 }

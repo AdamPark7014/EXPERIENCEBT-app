@@ -12,7 +12,7 @@ import { AutoRoot, autoScene, type AutoRouteKey } from './AutoRoot';
 import { MapArt, SceneArt, SceneGlyph } from './AutoScenes';
 import base from './AutoHome.module.scss';
 import styles from './AutoPages.module.scss';
-import { aTodoLoAncho, esDeNoche, esFoto, fechaLarga, renglones, textoDelEvento } from './arte';
+import { aLas, aTodoLoAncho, diaLargo, esDeNoche, esFoto, fechaLarga, horaDeInicio, renglones, textoDelEvento } from './arte';
 import arte from './Arte.module.scss';
 import { bancoAncho, bancoDe, esCartel, esDelBanco, foto, fotoChica, SIZES, type Shot } from './photo';
 
@@ -286,11 +286,13 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
   // Una ficha vieja puede traer de más: se quedan las frases completas que caben; si no cierra en punto, va entero.
   const corto = fitWords(info.audience ?? '', PAGE_LIMITS.audienceWords);
   const paraQuien = /[.!?]$/.test(corto) ? corto : info.audience;
+  const tipos = [...new Set(facts.offers.filter((o) => o.available).map((o) => o.name))];
+  const organiza = !info.host && facts.orgName && facts.orgName.trim().toLocaleLowerCase('es-MX') !== facts.eventName.trim().toLocaleLowerCase('es-MX') ? facts.orgName : '';
   const quick: { icon: IconName; label: string; value: string }[] = [
     {
       icon: 'calendar',
       label: 'Cuándo',
-      value: scheduleLabel(facts.startsAt, facts.endsAt, facts.showtimes),
+      value: [scheduleLabel(facts.startsAt, facts.endsAt, facts.showtimes), (facts.showtimes ?? []).length ? '' : diaLargo(facts) && horaDeInicio(facts)].filter(Boolean).join(' · '),
     },
     ...(facts.venue
       ? [
@@ -306,10 +308,11 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
           {
             icon: 'ticket' as const,
             label: 'Boletos',
-            value: `Desde ${formatPrice(Math.min(...facts.offers.filter((o) => o.available).map((o) => o.price)))}`,
+            value: `Desde ${formatPrice(Math.min(...facts.offers.filter((o) => o.available).map((o) => o.price)))}${tipos.length > 1 && tipos.length <= 4 ? `: ${tipos.slice(0, -1).join(', ')} y ${tipos[tipos.length - 1]}` : ''}`,
           },
         ]
       : []),
+    ...(organiza ? [{ icon: 'star' as const, label: 'Organiza', value: organiza }] : []),
     // Al final, porque es el texto más largo: si no, el renglón corto dejaba un hueco antes de la sección que sigue.
     ...(info.audience ? [{ icon: 'family' as const, label: 'Para quién', value: paraQuien }] : []),
   ];
@@ -584,8 +587,11 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
   const rules = [
     ...suyas,
     ...BASE_RULES.filter((r) => !suyas.some((x) => x.toLowerCase().includes('qr') && r.toLowerCase().includes('qr'))),
+    'Lleva el celular con batería: ahí van tus boletos.',
+    'Si compraste para varias personas, ten a la mano un código por cada una.',
   ].slice(0, 8);
   const times = showtimesLabel(facts.showtimes ?? []);
+  const empieza = diaLargo(facts) ? horaDeInicio(facts) : '';
   // La frase del horario sale una vez: si aconseja cuándo llegar, en el paso 3; si solo repite las horas de arriba, no sale.
   const horario = a?.hours && !soloRepiteHoras(a.hours, facts.showtimes ?? []) ? a.hours : '';
   const consejo = /(?<!\p{L})(?:llega|llegar|antes)(?!\p{L})/iu.test(horario) ? horario : '';
@@ -682,7 +688,7 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
                 </span>
                 <span>
                   <strong>{scheduleLabel(facts.startsAt, facts.endsAt)}</strong>
-                  {times ? ((facts.showtimes ?? []).length > 1 ? `Funciones: ${times}` : `Empieza a las ${times}`) : null}
+                  {times ? ((facts.showtimes ?? []).length > 1 ? `Funciones: ${times}` : `Empieza ${aLas(times)}`) : empieza ? `Empieza ${aLas(empieza)}` : null}
                 </span>
               </li>
               {horarioSede ? (
@@ -824,6 +830,14 @@ const BUY_FAQ: { q: string; a: ReactNode }[] = [
         ahí están tus boletos.
       </>
     ),
+  },
+  {
+    q: '¿Puedo comprar para varias personas a la vez?',
+    a: 'Sí. Cada boleto trae su propio código QR: pueden entrar juntos con los tuyos o le pasas el suyo a cada quien.',
+  },
+  {
+    q: '¿Y si ese día no traigo mi celular?',
+    a: 'Abre tu cuenta desde otro teléfono con el correo de la compra. Tus boletos siguen ahí, con su código QR.',
   },
 ];
 

@@ -115,6 +115,32 @@ export function limpiarFicha(page: StorefrontPage): StorefrontPage {
   };
 }
 
+const VARIOS_DIAS = /(?<!\p{L})(?:[2-9]|dos|tres|cuatro|cinco|seis|siete)\s+(?:d[ií]as|noches|jornadas)(?!\p{L})(?!\s+(?:antes|despu[eé]s|h[aá]biles|de anticipaci[oó]n))/iu;
+
+/** Un evento de un solo día no dice que dura dos: la fecha de la base manda sobre lo que se escribió antes de corregirla. */
+export function sinDiasDeMas(page: StorefrontPage, dias: number): StorefrontPage {
+  if (dias !== 1) return page;
+  const mal = (t: string) => VARIOS_DIAS.test(t);
+  const frases = (t: string) => (mal(t) ? t.split(/(?<=[.!?])\s+(?=[\p{Lu}¿¡\d])/u).filter((f) => !mal(f)).join(' ') : t);
+  const cifras = <T extends { value: string; label: string }>(items: T[]): T[] => items.filter((x) => !mal(`${x.value} ${x.label}`));
+  const dudas = <T extends { q: string; a: string }>(items: T[]): T[] => items.filter((x) => !mal(x.a) && !mal(x.q));
+  return {
+    ...page,
+    sections: page.sections.map((s) => (s.type === 'arrive' ? { ...s, faq: dudas(s.faq) } : s.type === 'stats' ? { ...s, items: cifras(s.items) } : s)),
+    ...(page.info
+      ? {
+          info: {
+            ...page.info,
+            ...(page.info.story ? { story: page.info.story.map(frases).filter(Boolean) } : {}),
+            about: page.info.about.map(frases).filter(Boolean),
+            stats: cifras(page.info.stats),
+            faq: dudas(page.info.faq),
+          },
+        }
+      : {}),
+  };
+}
+
 // ---------------------------------------------------------------- beneficios de cada boleto
 
 const plano = (t: string): string =>

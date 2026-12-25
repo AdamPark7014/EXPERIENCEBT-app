@@ -6,21 +6,20 @@ import { dicenLoMismo, yaDicho } from './secciones-repetidas';
  * qué se trata y las rutas siguen contando otra cosa: ningún párrafo sale en las dos.
  */
 
-/** «De qué se trata». Las fichas nuevas traen `story`; a las de antes se les toma el primer párrafo de «El evento» si le quedan dos. */
+/** «De qué se trata». Las fichas nuevas traen `story`; las de antes abren con la entradilla y «El evento» conserva todos sus párrafos. */
 export function repartirHistoria(page: Pick<StorefrontPage, 'hero' | 'info'>, conIntro: boolean): { portada: string[]; ruta: string[] } {
   const about = page.info?.about ?? [];
   const story = page.info?.story ?? [];
-  const portada = story.length ? [...story] : about.length > 2 ? [about[0]] : [];
-  const ruta = story.length || about.length < 3 ? [...about] : about.slice(1);
+  const portada = [...story];
   const intro = page.hero.intro?.trim();
   // La entradilla no se ve en la portada a sangre: abre esta sección, salvo que el primer párrafo diga lo mismo.
   if (conIntro && intro && !yaDicho(intro, portada) && !dicenLoMismo([intro], portada)) portada.unshift(intro);
-  return { portada, ruta };
+  return { portada, ruta: [...about] };
 }
 
-/** Avisos importantes de la portada: hasta tres reglas, si a «Cómo llegar» le quedan tres propias. */
+/** Avisos importantes de la portada: hasta tres reglas, si a «Cómo llegar» le quedan cuatro propias. */
 export function repartirReglas(rules: readonly string[], aviso = ''): { portada: string[]; ruta: string[] } {
-  const n = Math.min(3, Math.max(0, rules.length - 3));
+  const n = Math.min(3, Math.max(0, rules.length - 4));
   // «Cada QR entra una sola vez» y «permite una sola entrada» son el mismo aviso.
   const unaVez = (t: string) => /(?<!\p{L})una (?:sola|vez)(?!\p{L})/iu.test(t);
   const portada = rules.filter((r) => !yaDicho(r, [aviso]) && !(unaVez(r) && unaVez(aviso))).slice(0, n);
