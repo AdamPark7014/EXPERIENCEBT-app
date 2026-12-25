@@ -19,8 +19,8 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
   En el panel, Clientes → cliente → Marca → Logotipo (y al crear cliente): tres opciones o subir el propio. El recorte del cartel ya no se usa como logo; el logo subido por el cliente no se toca.
 - Se quitaron los componentes viejos (AutoHome, AutoPages, AutoExtras, AutoScenes, AutoContenido y sus estilos); siguen en el historial de Git.
 - **Pruebas:** API 604 pasan y 2 omitidas; paquete común completo; tipos de API, panel y tienda; tienda compilada y vista a 1536, 1366, 1024, 844, 820 y 390.
-- **Capataz:** esta forma saca notas bajas (antes de los últimos arreglos: Payasos 0, Noche 0.5, teatro 1.6, torneo 1.8; las páginas anteriores tenían 9.2 a 9.7). Pide título de 96 px o menos, contenido con tope de ancho,
-  diez tamaños de letra como máximo y foto en cada bloque de preguntas; la maqueta aprobada va al revés. No se cambió el calificador. Lo que sí eran fallas (texto encimado, foto angosta en tableta, botón fuera de pantalla) se corrigió.
+- **Capataz:** esta forma saca notas bajas (medición final, 12:44–13:10 UTC: Payasos 1.6, Noche 3.0, teatro 2.5, torneo 1.9; las páginas anteriores tenían 9.2 a 9.7). Pide título de 96 px o menos, contenido con tope de ancho,
+  diez tamaños de letra como máximo y foto en cada bloque de preguntas; la maqueta aprobada va al revés. No se cambió el calificador. Lo que sí eran fallas (texto encimado, foto angosta en tableta, botón fuera de pantalla) se corrigió. Quedan dos bloqueos: rutas interiores con 5 secciones (pide 6) y un contraste en teléfono horizontal que es falso (se revisó: texto oscuro sobre blanco).
 - **Pendiente:** el «súbelo» de Adam (API, panel y tienda). Los clientes que ya guardaron un recorte como logo, como Payasos en vivo, lo conservan hasta que alguien elija uno nuevo en el panel. Gala y feria no se vieron a ojo.
   Apps: no aplica, solo cambian páginas web de la tienda y el panel.
 
