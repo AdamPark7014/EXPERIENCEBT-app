@@ -72,7 +72,7 @@ export function ViewerHud({
       {showTopBar && (
         <div className={styles.overlayTop}>
           <div className={styles.topLeft}>
-            {hud.badge && <span className={styles.badge}>Venue 3D</span>}
+            {hud.badge && <span className={styles.badge}>Mapa 3D</span>}
             {hud.meta && (
               <span className={styles.meta}>
                 {interactiveCount} asientos
@@ -80,7 +80,7 @@ export function ViewerHud({
                   ? ` · ${levels.find((l) => l.id === levelFilter)?.name ?? 'nivel'}`
                   : ''}
                 {' · '}
-                {autoOrbit ? 'rotación auto' : 'órbita libre'}
+                {autoOrbit ? 'gira solo' : 'muévelo con el dedo o el ratón'}
                 {hud.fps && fps > 0 ? ` · ${fps} FPS` : ''}
               </span>
             )}

@@ -72,6 +72,8 @@ export const StageBlock = memo(function StageBlock({
       <pointLight position={[0, 2.8, -4.5]} intensity={10} color="#fb7185" distance={16} />
       <Billboard position={[0, 1.55, 0.7]} follow lockX={false} lockY={false} lockZ={false}>
         <Text
+          // Servida por la propia app: sin fuente, troika la pide a un CDN y el mapa queda en negro si falla.
+          font="/fonts/escena/barlow-semi-condensed-700.woff"
           fontSize={0.34}
           color="#f5f5f4"
           anchorX="center"

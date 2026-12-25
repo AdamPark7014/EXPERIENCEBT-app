@@ -140,3 +140,25 @@
 
   @include focus-ring(2px);
 }
+
+/* Teléfono: 44 px para el dedo y 8 px entre pestañas. */
+@media (pointer: coarse), (max-width: 640px) {
+  .list {
+    gap: 8px;
+  }
+
+  .tab,
+  .pill .tab {
+    height: 44px;
+  }
+
+  .fullWidth.list .tab {
+    flex: 1 1 auto;
+    padding-inline: 4px;
+  }
+}
+
+/* Tocar la pestaña ya elegida también responde. */
+.selected:active:not(:disabled) {
+  opacity: 0.7;
+}
