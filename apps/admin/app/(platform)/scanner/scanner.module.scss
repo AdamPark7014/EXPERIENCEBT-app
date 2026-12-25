@@ -750,16 +750,6 @@
     top: 0.75rem;
   }
 
-  .toolbar {
-    flex-direction: row;
-    align-items: flex-end;
-    justify-content: space-between;
-  }
-
-  /* Ancho fijo: al llegar los eventos el selector crecía y empujaba la página. */
-  .stationField :is(input, select) {
-    width: 11rem;
-  }
 
   .statusCluster {
     flex-direction: column;
@@ -1076,5 +1066,55 @@
     border: 0;
     background: none;
     box-shadow: none;
+  }
+}
+
+/* Tableta y computadora: rejilla fija. Con anchos según su texto, al llegar los eventos un campo bajaba de renglón y
+   empujaba la página 62 px. */
+@media (min-width: 720px) {
+  .filterRow:has(> .stationField) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    > :not(.stationField) {
+      justify-self: start;
+    }
+  }
+
+  .stationField :is(input, select) {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (min-width: 980px) {
+  .filterRow:has(> .stationField) {
+    grid-template-columns: repeat(3, minmax(0, 11rem)) auto;
+    justify-content: start;
+  }
+}
+
+@media (min-width: 1280px) {
+  .toolbar {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+}
+
+@media (pointer: coarse) {
+  .stationField :is(input, select) {
+    min-height: 44px;
+  }
+
+  .modeToggle {
+    gap: 8px;
+  }
+}
+
+/* Con barra inferior (hasta 900 px), la nota final queda por encima de ella. */
+@media (min-width: 641px) and (max-width: 900px) {
+  .page {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
   }
 }

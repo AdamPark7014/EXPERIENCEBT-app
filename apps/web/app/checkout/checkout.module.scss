@@ -595,3 +595,10 @@
   font-weight: 700;
   text-decoration: none;
 }
+
+/* Monitores de 2560 px o más: la compra no queda como columna angosta al centro. */
+@media (min-width: 2200px) {
+  .page {
+    max-width: 80rem;
+  }
+}

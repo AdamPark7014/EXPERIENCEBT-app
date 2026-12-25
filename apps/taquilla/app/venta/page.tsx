@@ -346,7 +346,7 @@ function VentaForm() {
   // por zona y al llegar el mapa se rehacía como venta con asientos (la página brincaba, capataz r34).
   const currentEvent = events.find((e) => e.id === eventId);
   const mapPending = Boolean(eventId) && currentEvent?.hasSeatMap !== false && mapEventId !== eventId;
-  const bootLoading = !loadError && ((catalogLoading && events.length === 0) || !eventId);
+  const bootLoading = !loadError && ((catalogLoading && events.length === 0) || !eventId || (mapPending && !mapEventId));
   const ticketCount = mapPending ? 0 : seatMode ? selectedSeats.length : qty;
   const selectedOffer = useMemo(
     () => offers.find((o) => o.id === offerId) ?? null,

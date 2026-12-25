@@ -1,6 +1,8 @@
 @use '../styles/tokens' as *;
 
 .wrap {
+  // Sus encabezados fijos se apilan solo dentro de la tabla: sin esto tapaban la barra inferior del panel.
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   min-width: 0;

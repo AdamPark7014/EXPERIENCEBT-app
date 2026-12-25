@@ -44,11 +44,15 @@
 
 .kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  // Son cuatro: cuatro en fila o dos y dos, nunca tres y una sola.
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1rem;
 
-  @media (max-width: 640px) {
+  @media (max-width: 1100px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 640px) {
     gap: 0.75rem;
   }
 }
@@ -470,5 +474,21 @@
 
   .clientRow {
     border-top: 0;
+  }
+}
+
+/* Teléfono: el apoyo de cada movimiento usa todo el ancho en vez de tres renglones en media columna. */
+@media (max-width: 640px) {
+  .move {
+    gap: 4px 1rem;
+  }
+
+  .move .moveMain {
+    display: contents;
+  }
+
+  .move .moveMain small {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 }

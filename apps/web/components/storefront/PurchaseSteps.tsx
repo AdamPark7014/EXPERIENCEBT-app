@@ -25,7 +25,7 @@ export function PurchaseSteps({
   const currentIndex = STEPS.findIndex((s) => s.id === current);
 
   return (
-    <nav className={styles.steps} aria-label="Progreso de compra">
+    <nav data-embudo className={styles.steps} aria-label="Progreso de compra">
       <ol>
         {STEPS.map((step, i) => {
           const done = i < currentIndex;

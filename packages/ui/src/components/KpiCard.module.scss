@@ -214,19 +214,19 @@
 .value {
   font-family: var(--font-display, inherit);
   /* Escalones por ancho de tarjeta, no por ancho de pantalla (capataz ronda 11: «$238,886» se salía 3 px a
-     1180 y la escala con vw daba un tamaño distinto en cada pantalla). Caben 10 caracteres en cada escalón. */
+     1180 y la escala con vw daba un tamaño distinto en cada pantalla). Caben 11 caracteres («$12,345,678») en cada escalón. */
   font-size: 2.25rem;
   font-weight: 700;
 
-  @container (max-width: 184px) {
+  @container (max-width: 210px) {
     font-size: 1.75rem;
   }
 
-  @container (max-width: 143px) {
+  @container (max-width: 162px) {
     font-size: 1.5rem;
   }
 
-  @container (max-width: 123px) {
+  @container (max-width: 138px) {
     font-size: 1.25rem;
   }
   line-height: 1.05;

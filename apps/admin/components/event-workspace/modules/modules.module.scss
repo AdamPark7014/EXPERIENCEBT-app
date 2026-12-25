@@ -600,3 +600,38 @@
     height: 36px;
   }
 }
+
+/* Teléfono angosto: el estado y la fecha no caben en el mismo renglón que el canal. */
+@media (max-width: 400px) {
+  .orderCards tr {
+    grid-template-areas:
+      'ref total'
+      'buyer buyer'
+      'meta date'
+      'state state';
+  }
+
+  .orderCards td:nth-child(3) {
+    grid-area: meta;
+  }
+
+  .orderCards td:nth-child(5) {
+    grid-area: state;
+    justify-self: start;
+  }
+
+  .orderCards td:nth-child(6) {
+    grid-area: date;
+  }
+}
+
+/* Tableta: campos de 44 px y 8 px entre los botones de renglones vecinos. */
+@media (pointer: coarse) {
+  .priceTable input {
+    min-height: 44px;
+  }
+
+  .priceTable td {
+    padding-block: 4px;
+  }
+}

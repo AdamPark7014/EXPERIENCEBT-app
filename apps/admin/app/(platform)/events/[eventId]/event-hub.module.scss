@@ -593,3 +593,13 @@
     color: var(--hub-muted);
   }
 }
+
+@media (pointer: coarse) {
+  .formGrid input:not([type='checkbox']),
+  .formGrid select,
+  .field input,
+  .field select,
+  .priceInput {
+    min-height: 44px;
+  }
+}

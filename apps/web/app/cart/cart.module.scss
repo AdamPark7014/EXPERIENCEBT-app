@@ -446,3 +446,10 @@ $paper: var(--paper-50, #0b0709);
   gap: 0.5rem;
   justify-content: center;
 }
+
+/* Monitores de 2560 px o más: la compra no queda como columna angosta al centro. */
+@media (min-width: 2200px) {
+  .page {
+    max-width: 80rem;
+  }
+}

@@ -23,6 +23,12 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Conocido:** `tsc` completo de la API falla en `map-studio.spec.ts` y `page-studio.spec.ts` (de antes). Disco C: 30 GB libres.
 - **Capturas:** `.ai/maquetas/paginas-ia-nuevo-1225/construido/`.
 
+## 25-12-2026 14:15–15:45 UTC (claude, nube): quinta ronda, los 11 anchos; sin desplegar
+
+- **Medición a 11 anchos (c3c0cc3):** 15 de 41 pantallas en 10 en todos (16 sin falsos positivos); 13 bajo 9.5. Las fallas estaban en 360, 820–1180 y 1366–1536 px.
+- **Corregido:** escáner (brinco de 62 px, nota bajo la barra, campos de 44 px), Ventas del evento a 360 (estado encima de la fecha), selector de pasarela a 360, cifras de ocho dígitos en Reportes, tablas que tapaban la barra inferior (`isolation` en DataTable), Contabilidad (cuatro cifras en 4 o 2+2, movimientos a todo el ancho), campos de Fechas y Precios en tableta, brinco de Venta por zona, pie de la compra en monitores grandes.
+- Falta volver a medir estos cambios (reporte ebt-medir-1225d y siguiente).
+
 ## 25-12-2026 13:40–14:15 UTC (claude, nube): cuarta ronda de panel y compra; sin desplegar
 
 - **Tercera medición (c3c0cc3, 390 y 1440):** 25 de 48 pantallas en 10 (antes 16), sin bloqueos. La medición a 11 anchos sigue corriendo en la PC de Adam.
