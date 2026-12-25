@@ -1,3 +1,4 @@
+import { storeUrl } from '../../common/store-url';
 import { ROTATION_SECONDS, generateTicketCode } from '@boletera/crypto';
 import { ticketQrKey } from '../access/ticket-qr-key';
 import { buyerOwnsOrder, type OrderOwnershipFacts } from '../orders/order-ownership';
@@ -86,6 +87,7 @@ export class TicketTransferService {
             id: true,
             title: true,
             organizationId: true,
+            organization: { select: { tenantTheme: { select: { subdomain: true, customDomain: true } } } },
             transferAllowed: true,
             nonTransferable: true,
           },
@@ -121,7 +123,7 @@ export class TicketTransferService {
 
     const transfer = await this.createTransfer(actor.userId, ticket.id, toEmail, command.message);
 
-    const webUrl = process.env.WEB_URL || 'http://localhost:3000';
+    const webUrl = storeUrl(ticket.event.organization?.tenantTheme);
     await this.notifications.enqueueEmail({
       to: toEmail,
       subject: `Te transfirieron un boleto — ${ticket.event.title}`,

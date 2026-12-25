@@ -1,3 +1,4 @@
+import { storeUrl } from '../../common/store-url';
 import {
   BadRequestException,
   ConflictException,
@@ -177,7 +178,13 @@ export class WaitlistService {
     const take = clampPageSize(limit);
     const event = await this.prisma.event.findUnique({
       where: { id: eventId },
-      select: { id: true, title: true, slug: true, organizationId: true },
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        organizationId: true,
+        organization: { select: { tenantTheme: { select: { subdomain: true, customDomain: true } } } },
+      },
     });
     if (!event) throw new NotFoundException('Evento no encontrado');
     this.assertTenantIfPresent(event.organizationId);
@@ -189,7 +196,7 @@ export class WaitlistService {
       select: { id: true, email: true, quantity: true },
     });
 
-    const webUrl = process.env.WEB_URL || 'http://localhost:3000';
+    const webUrl = storeUrl(event.organization?.tenantTheme);
     const notifiedAt = new Date();
     let notified = 0;
 

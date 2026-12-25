@@ -1,3 +1,4 @@
+import { storeUrl } from '../../common/store-url';
 import { InjectQueue, Process, Processor } from '@nestjs/bull';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -33,12 +34,7 @@ export function orderPassesUrl(order: {
     organization?: { tenantTheme?: { subdomain?: string | null; customDomain?: string | null } | null } | null;
   };
 }): string {
-  const org = order.event.organization?.tenantTheme;
-  const root = process.env.EVENT_ROOT_DOMAIN?.trim();
-  let base = process.env.WEB_URL || 'http://localhost:3000';
-  if (org?.customDomain) base = `https://${org.customDomain}`;
-  else if (org?.subdomain && root) base = `https://${org.subdomain}.${root}`;
-  if (base.endsWith('/')) base = base.slice(0, -1);
+  const base = storeUrl(order.event.organization?.tenantTheme);
   // La llave dura hasta un día después del evento (mínimo 45 días).
   const token = issueOrderCapabilityToken(order, orderCapabilityTtlSec(order.event));
   return `${base}/orders/${encodeURIComponent(order.publicId)}?token=${encodeURIComponent(token)}`;

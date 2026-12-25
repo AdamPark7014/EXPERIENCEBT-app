@@ -165,6 +165,8 @@ export type PublicStorefrontPage = {
     secondary: string;
     accent: string | null;
   };
+  /** El cliente vende además otros eventos distintos: encabezado y pie llevan su nombre, no el del principal. */
+  severalEvents: boolean;
   assets: Record<string, string>;
   /** Píxeles del promotor del evento principal (Ventas → Venta y compra); la portada los carga igual que la ficha del evento. */
   tracking: ReturnType<typeof publicSaleSettings>['tracking'];
@@ -281,6 +283,24 @@ export class StorefrontPageService {
     return { facts, metadata: event?.metadata ?? null };
   }
 
+  /** ¿Hay otro evento distinto (no otra fecha del mismo) que el público ya puede ver? */
+  private async hasOtherEvents(orgId: string, title: string): Promise<boolean> {
+    const now = new Date();
+    const other = await this.prisma.event.findFirst({
+      where: {
+        organizationId: orgId,
+        status: { in: ['SCHEDULED', 'LIVE', 'RESCHEDULED'] },
+        NOT: { title: { equals: title, mode: 'insensitive' } },
+        AND: [
+          { OR: [{ announceAt: null }, { announceAt: { lte: now } }] },
+          { OR: [{ endsAt: { gte: now } }, { endsAt: null, startsAt: { gte: now } }] },
+        ],
+      },
+      select: { id: true },
+    });
+    return Boolean(other);
+  }
+
   /** Lo que la tienda necesita para dibujar la página de `slug` (público, sin datos privados). */
   async publicPage(slugRaw: string | undefined, previewRaw?: string): Promise<PublicStorefrontPage> {
     const slug = slugRaw?.trim().toLowerCase();
@@ -311,6 +331,7 @@ export class StorefrontPageService {
       page: version?.page ? limpiarFicha(version.page) : null,
       preview,
       facts,
+      severalEvents: await this.hasOtherEvents(org.id, facts.eventName),
       tracking: publicSaleSettings(metadata).tracking,
       brand: {
         name: org.name,
