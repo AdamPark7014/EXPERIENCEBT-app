@@ -59,6 +59,7 @@ jobs:
         run: npm run instalador
       # Cada paso deja su registro junto a las capturas: los agentes en la nube no alcanzan los registros de Actions.
       - name: Instalar con el asistente
+        timeout-minutes: 6
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force capturas | Out-Null
@@ -67,11 +68,13 @@ jobs:
           powershell -NoProfile -ExecutionPolicy Bypass -File pruebas\asistente.ps1 -Instalador $instalador -Carpeta "$PWD\capturas" -Clave $env:EBT_PRODUCTO -Nombre '${{ matrix.exe }}' *>&1 | Tee-Object capturas\1-instalar.log
           exit $LASTEXITCODE
       - name: Probar la aplicación instalada
+        timeout-minutes: 6
         shell: pwsh
         run: |
           node pruebas/instalado.mjs $env:EBT_PRODUCTO (Get-Content capturas\instalada.txt -Raw -Encoding utf8) "$PWD\capturas" *>&1 | Tee-Object capturas\2-probar.log
           exit $LASTEXITCODE
       - name: Desinstalar
+        timeout-minutes: 6
         shell: pwsh
         run: |
           $exe = Get-Content capturas\instalada.txt -Raw -Encoding utf8
