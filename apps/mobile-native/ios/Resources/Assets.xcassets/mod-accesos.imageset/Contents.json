@@ -3,7 +3,18 @@
     {
       "idiom": "universal",
       "scale": "3x",
-      "filename": "accesos.png"
+      "filename": "accesos-claro.png"
+    },
+    {
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ],
+      "idiom": "universal",
+      "scale": "3x",
+      "filename": "accesos-oscuro.png"
     }
   ],
   "info": {

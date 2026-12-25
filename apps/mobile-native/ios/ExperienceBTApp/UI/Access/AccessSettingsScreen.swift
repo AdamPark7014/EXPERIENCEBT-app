@@ -120,9 +120,9 @@ struct AccessSettingsScreen: View {
         HStack(spacing: EbtDimens.gapSmall) {
             if state.isExit {
                 EbtSecondaryButton("Entrada") { viewModel.setDirection(AccessDirection.entry) }
-                EbtPrimaryButton("Salida") { viewModel.setDirection(AccessDirection.exit) }
+                EbtSelectedButton("Salida") { viewModel.setDirection(AccessDirection.exit) }
             } else {
-                EbtPrimaryButton("Entrada") { viewModel.setDirection(AccessDirection.entry) }
+                EbtSelectedButton("Entrada") { viewModel.setDirection(AccessDirection.entry) }
                 EbtSecondaryButton("Salida") { viewModel.setDirection(AccessDirection.exit) }
             }
         }

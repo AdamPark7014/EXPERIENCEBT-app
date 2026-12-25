@@ -95,6 +95,7 @@ struct EventBoxOfficesScreen: View {
             LazyVStack(alignment: .leading, spacing: EbtDimens.gapSmall) {
                 if canSell {
                     EbtPrimaryButton("Vender aquí", action: onOpenPos)
+                        .frame(maxWidth: 420)
                         .padding(.horizontal, EbtDimens.gutter)
                         .padding(.vertical, EbtDimens.gapSmall)
                 } else {

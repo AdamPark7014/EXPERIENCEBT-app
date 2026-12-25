@@ -1,5 +1,9 @@
 package mx.experiencebt.mobile.ui.components
 
+import mx.experiencebt.mobile.R
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.clip
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -275,22 +279,39 @@ fun EbtOffline(pending: Int = 0, onRetry: (() -> Unit)? = null, modifier: Modifi
 
 @Composable
 fun EbtPrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, loading: Boolean = false) {
+    val shape = RoundedCornerShape(EbtDimens.RadiusSmall)
+    val activo = enabled && !loading
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = EbtDimens.Touch),
-        enabled = enabled && !loading,
+        modifier = modifier.heightIn(min = EbtDimens.Touch).then(if (activo) Modifier.background(EbtColors.Cta, shape) else Modifier),
+        enabled = activo,
+        shape = shape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color.Transparent, contentColor = Color.White,
+            disabledContainerColor = EbtColors.SurfaceHigh, disabledContentColor = EbtColors.Faint,
+        ),
+    ) {
+        if (loading) {
+            CircularProgressIndicator(Modifier.size(18.dp), color = EbtColors.Paper, strokeWidth = 2.dp)
+        } else {
+            Text(text, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+/** La opcion elegida de un grupo (entrada o salida, este evento o todos). No es una accion: va en plata, no en verde. */
+@Composable
+fun EbtSelectedButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = EbtDimens.Touch).semantics { selected = true },
+        enabled = enabled,
         shape = RoundedCornerShape(EbtDimens.RadiusSmall),
         colors = ButtonDefaults.buttonColors(
             containerColor = EbtColors.Silver, contentColor = EbtColors.Ink,
             disabledContainerColor = EbtColors.SurfaceHigh, disabledContentColor = EbtColors.Faint,
         ),
-    ) {
-        if (loading) {
-            CircularProgressIndicator(Modifier.size(18.dp), color = EbtColors.Ink, strokeWidth = 2.dp)
-        } else {
-            Text(text, fontWeight = FontWeight.SemiBold)
-        }
-    }
+    ) { Text(text, fontWeight = FontWeight.SemiBold) }
 }
 
 @Composable
@@ -399,13 +420,12 @@ fun EbtSyncBar(text: String, tone: EbtTone, modifier: Modifier = Modifier, onCli
     }
 }
 
-/** Marca: la E dentro del aro. */
+/** Marca: el boleto de ExperienceBT, siempre sobre negro para que la plata se vea igual en claro y en oscuro. */
 @Composable
-fun EbtMark(size: androidx.compose.ui.unit.Dp = 40.dp, modifier: Modifier = Modifier, color: Color = EbtColors.Silver) {
-    Box(
-        modifier.size(size).border(2.dp, color, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text("E", color = EbtColors.Paper, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
-    }
+fun EbtMark(size: androidx.compose.ui.unit.Dp = 40.dp, modifier: Modifier = Modifier) {
+    Image(
+        painterResource(R.drawable.ebt_marca),
+        contentDescription = null,
+        modifier = modifier.size(size).clip(RoundedCornerShape(size * 0.225f)),
+    )
 }

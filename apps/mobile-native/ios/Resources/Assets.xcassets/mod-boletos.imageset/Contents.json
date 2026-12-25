@@ -3,7 +3,18 @@
     {
       "idiom": "universal",
       "scale": "3x",
-      "filename": "boletos.png"
+      "filename": "boletos-claro.png"
+    },
+    {
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ],
+      "idiom": "universal",
+      "scale": "3x",
+      "filename": "boletos-oscuro.png"
     }
   ],
   "info": {

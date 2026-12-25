@@ -3,7 +3,18 @@
     {
       "idiom": "universal",
       "scale": "3x",
-      "filename": "buscar.png"
+      "filename": "buscar-claro.png"
+    },
+    {
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ],
+      "idiom": "universal",
+      "scale": "3x",
+      "filename": "buscar-oscuro.png"
     }
   ],
   "info": {

@@ -1,5 +1,7 @@
 package mx.experiencebt.mobile.ui.event
 
+import mx.experiencebt.mobile.ui.components.LocalEnMenu
+import mx.experiencebt.mobile.ui.components.LocalAncho
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -108,6 +110,8 @@ fun EventOverviewScreen(
     val orgId = event.organization.id
 
     LaunchedEffect(event.id) { vm.bind(event.id, orgId) }
+
+    val enMenu = LocalAncho.current.grande && LocalEnMenu.current
 
     ConsoleStateHost(
         state = ui.load,
@@ -260,7 +264,8 @@ fun EventOverviewScreen(
 
                 val links = listOf("orders" to "Ver órdenes", "reports" to "Ver reportes", "channels" to "Ver canales")
                     .filter { visibleModules.contains(it.first) }
-                if (links.isNotEmpty()) {
+                // En tableta esos modulos ya estan a la vista en el menu lateral.
+                if (links.isNotEmpty() && !enMenu) {
                     item(key = "atajos") {
                         Column(
                             Modifier.padding(horizontal = EbtDimens.Gutter),

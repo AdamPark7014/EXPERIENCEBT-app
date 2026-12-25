@@ -28,10 +28,10 @@ import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtChip
 import mx.experiencebt.mobile.ui.components.EbtDivider
 import mx.experiencebt.mobile.ui.components.EbtEyebrow
-import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
 import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
+import mx.experiencebt.mobile.ui.components.EbtSelectedButton
 import mx.experiencebt.mobile.ui.components.EbtTextField
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
@@ -117,9 +117,9 @@ fun AccessSettingsScreen(vm: AccessViewModel, modifier: Modifier = Modifier) {
                     Row(horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall), modifier = Modifier.fillMaxWidth()) {
                         if (state.isExit) {
                             EbtSecondaryButton("Entrada", onClick = { vm.setDirection(DIRECTION_ENTRY) }, modifier = Modifier.weight(1f))
-                            EbtPrimaryButton("Salida", onClick = { vm.setDirection(DIRECTION_EXIT) }, modifier = Modifier.weight(1f))
+                            EbtSelectedButton("Salida", onClick = { vm.setDirection(DIRECTION_EXIT) }, modifier = Modifier.weight(1f))
                         } else {
-                            EbtPrimaryButton("Entrada", onClick = { vm.setDirection(DIRECTION_ENTRY) }, modifier = Modifier.weight(1f))
+                            EbtSelectedButton("Entrada", onClick = { vm.setDirection(DIRECTION_ENTRY) }, modifier = Modifier.weight(1f))
                             EbtSecondaryButton("Salida", onClick = { vm.setDirection(DIRECTION_EXIT) }, modifier = Modifier.weight(1f))
                         }
                     }

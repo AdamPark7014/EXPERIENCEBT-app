@@ -49,6 +49,9 @@ const MINI = [16, 32, 48];
 for (const app of ['admin', 'corporate', 'taquilla', 'web']) {
   for (const n of [16, 32]) salidas.push([`apps/${app}/public/brand/ebt-${n}.png`, n, 1, 'mini']);
 }
+// El logo dentro de la app del equipo: el mismo ícono, en cuadro. La máscara redonda la pone la app.
+salidas.push(['apps/mobile-native/android/app/src/main/res/drawable-nodpi/ebt_marca.png', 384, CUADRO, 'completo']);
+salidas.push(['apps/mobile-native/ios/Resources/Assets.xcassets/ebt_marca.imageset/ebt_marca.png', 384, CUADRO, 'completo']);
 const icos = ['admin/public/brand/ebt.ico', 'corporate/public/favicon.ico', 'taquilla/public/favicon.ico', 'web/public/favicon.ico'];
 for (const n of [192, 512]) salidas.push([`apps/taquilla/public/icon-${n}.png`, n, CUADRO, 'completo']);
 

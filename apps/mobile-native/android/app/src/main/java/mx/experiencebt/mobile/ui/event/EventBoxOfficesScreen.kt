@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.event
 
+import androidx.compose.foundation.layout.widthIn
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -143,7 +144,7 @@ fun EventBoxOfficesScreen(
                             "Vender aquí",
                             onOpenPos,
                             Modifier.padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.GapSmall)
-                                .fillMaxWidth(),
+                                .widthIn(max = 420.dp).fillMaxWidth(),
                         )
                     } else {
                         ConsoleNote(

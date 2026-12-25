@@ -49,6 +49,8 @@ final class EventOverviewViewModel: ObservableObject {
 
 struct EventOverviewScreen: View {
 
+    @Environment(\.enMenu) private var enMenu
+
     let event: EventCard
     let visibleModules: Set<String>
     let onOpenModule: (String) -> Void
@@ -234,7 +236,8 @@ struct EventOverviewScreen: View {
     private var shortcuts: some View {
         let links = [("orders", "Ver órdenes"), ("reports", "Ver reportes"), ("channels", "Ver canales")]
             .filter { visibleModules.contains($0.0) }
-        if !links.isEmpty {
+        // En iPad esos módulos ya están a la vista en el menú lateral.
+        if !links.isEmpty && !enMenu {
             VStack(spacing: EbtDimens.gapSmall) {
                 ForEach(links, id: \.0) { key, label in
                     EbtSecondaryButton(label) { onOpenModule(key) }

@@ -3,7 +3,18 @@
     {
       "idiom": "universal",
       "scale": "3x",
-      "filename": "compartir.png"
+      "filename": "compartir-claro.png"
+    },
+    {
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ],
+      "idiom": "universal",
+      "scale": "3x",
+      "filename": "compartir-oscuro.png"
     }
   ],
   "info": {

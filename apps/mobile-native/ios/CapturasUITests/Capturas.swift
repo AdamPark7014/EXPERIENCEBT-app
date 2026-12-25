@@ -23,6 +23,7 @@ final class Capturas: XCTestCase {
         continueAfterFailure = true
         if esTableta { XCUIDevice.shared.orientation = .landscapeLeft }
         prefijo = esTableta ? "h-" : ""
+        XCUIDevice.shared.appearance = .light
         app.launchEnvironment["EBT_API_BASE_URL"] = "http://127.0.0.1:4000/api/v1/"
         app.launch()
         entrar()
@@ -32,14 +33,27 @@ final class Capturas: XCTestCase {
         puerta()
         taquilla()
 
-        guard esTableta else { return }
-        // La misma tableta, de pie: la taquilla queda abierta.
-        XCUIDevice.shared.orientation = .portrait
-        prefijo = "v-"
+        // Lo mismo en tema oscuro: la app sigue al del dispositivo.
+        XCUIDevice.shared.appearance = .dark
+        prefijo += "oscuro-"
         foto("taquilla-venta")
         tocar("Volver"); foto("mis-eventos")
-        tocar("Feria de Puebla"); foto("evento-resumen")
+        tocar("Feria de Puebla")
+        if !esTableta { foto("evento-resumen"); tocar("Volver") }
+        for (modulo, nombre) in [("Resumen", "resumen"), ("Órdenes", "ordenes"), ("Reportes", "reportes"), ("Usuarios y permisos", "equipo")] where esTableta && tocar(modulo) {
+            foto("evento-\(nombre)")
+        }
+
+        guard esTableta else { return }
+        // La misma tableta, de pie.
+        XCUIDevice.shared.appearance = .light
+        XCUIDevice.shared.orientation = .portrait
+        prefijo = "v-"
+        foto("evento-equipo")
+        tocar("Resumen"); foto("evento-resumen")
         tocar("Órdenes"); foto("evento-ordenes")
+        tocar("Salir del evento"); foto("mis-eventos")
+        tocar("Taquilla"); foto("taquilla-venta")
     }
 
     // MARK: Tramos

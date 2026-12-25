@@ -3,7 +3,18 @@
     {
       "idiom": "universal",
       "scale": "3x",
-      "filename": "pago.png"
+      "filename": "pago-claro.png"
+    },
+    {
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ],
+      "idiom": "universal",
+      "scale": "3x",
+      "filename": "pago-oscuro.png"
     }
   ],
   "info": {

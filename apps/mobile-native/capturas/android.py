@@ -1,6 +1,6 @@
 """Abre cada pantalla de la app del equipo en el emulador y toma su captura (CI).
 
-    python3 android.py <apk> <carpeta de salida> <normal|chico|letra|tableta>
+    python3 android.py <apk> <carpeta de salida> <normal|oscuro|chico|letra|tableta|tableta-oscuro>
 
 Entra por la pantalla de acceso, como cualquiera, contra `api-falsa.mjs`: las capturas son del código de siempre, sin
 ningún modo de demostración dentro de la app.
@@ -14,8 +14,9 @@ import time
 APK, SALIDA, PARTE = sys.argv[1:4]
 PKG = 'mx.experiencebt.mobile.debug'
 ACT = PKG + '/mx.experiencebt.mobile.MainActivity'
-PREFIJO = {'normal': '', 'chico': 'chico-', 'letra': 'letra13-', 'tableta': 'tableta-h-'}[PARTE]
-TABLETA = PARTE == 'tableta'
+PREFIJO = {'normal': '', 'chico': 'chico-', 'letra': 'letra13-', 'tableta': 'tableta-h-', 'oscuro': 'oscuro-', 'tableta-oscuro': 'tableta-oscuro-h-'}[PARTE]
+TABLETA = PARTE.startswith('tableta')
+OSCURO = PARTE.endswith('oscuro')
 fallos = []
 
 
@@ -125,6 +126,7 @@ if PARTE == 'letra':
 if TABLETA:  # 11 pulgadas acostada: 1280×800 dp
     sh('wm size 1920x1200')
     sh('wm density 240')
+sh(f"cmd uimode night {'yes' if OSCURO else 'no'}")
 time.sleep(2)
 ANCHO, ALTO = medir()
 print(adb('install', '-r', APK))
@@ -196,7 +198,7 @@ else:
 
 # La misma tableta, de pie
 if TABLETA:
-    PREFIJO[PARTE] = 'tableta-v-'
+    PREFIJO = PREFIJO.replace('-h-', '-v-')
     sh('wm size 1200x1920')
     time.sleep(3)
     ANCHO, ALTO = medir()

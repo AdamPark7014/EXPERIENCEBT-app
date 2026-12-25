@@ -31,10 +31,10 @@ import mx.experiencebt.mobile.core.net.toUserMessage
 import mx.experiencebt.mobile.ui.util.auditActionLabel
 import mx.experiencebt.mobile.ui.util.auditEntityLabel
 import mx.experiencebt.mobile.ui.components.EbtEmpty
-import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
 import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
+import mx.experiencebt.mobile.ui.components.EbtSelectedButton
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
@@ -151,9 +151,9 @@ fun EventAuditScreen(event: EventCard, padding: PaddingValues) {
                     ) {
                         if (onlyThisEvent) {
                             EbtSecondaryButton("Toda la organización", { onlyThisEvent = false }, Modifier.weight(1f))
-                            EbtPrimaryButton("Solo este evento", { onlyThisEvent = true }, Modifier.weight(1f))
+                            EbtSelectedButton("Solo este evento", { onlyThisEvent = true }, Modifier.weight(1f))
                         } else {
-                            EbtPrimaryButton("Toda la organización", { onlyThisEvent = false }, Modifier.weight(1f))
+                            EbtSelectedButton("Toda la organización", { onlyThisEvent = false }, Modifier.weight(1f))
                             EbtSecondaryButton("Solo este evento", { onlyThisEvent = true }, Modifier.weight(1f))
                         }
                     }

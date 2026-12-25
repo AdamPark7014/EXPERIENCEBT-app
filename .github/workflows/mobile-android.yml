@@ -92,7 +92,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [normal, chico, letra, tableta]
+        parte: [normal, oscuro, chico, letra, tableta, tableta-oscuro]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

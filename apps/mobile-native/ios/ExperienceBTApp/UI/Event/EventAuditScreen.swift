@@ -150,9 +150,9 @@ struct EventAuditScreen: View {
         HStack(spacing: EbtDimens.gapSmall) {
             if onlyThisEvent {
                 EbtSecondaryButton("Toda la organización") { onlyThisEvent = false }
-                EbtPrimaryButton("Solo este evento") { onlyThisEvent = true }
+                EbtSelectedButton("Solo este evento") { onlyThisEvent = true }
             } else {
-                EbtPrimaryButton("Toda la organización") { onlyThisEvent = false }
+                EbtSelectedButton("Toda la organización") { onlyThisEvent = false }
                 EbtSecondaryButton("Solo este evento") { onlyThisEvent = true }
             }
         }

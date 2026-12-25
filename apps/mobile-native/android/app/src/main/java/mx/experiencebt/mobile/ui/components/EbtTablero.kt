@@ -90,7 +90,8 @@ private fun DosColumnas(piezas: List<Pieza>, modifier: Modifier, espacio: Dp) {
             if (enColumna) fin[columna] = siguiente else fin.fill(siguiente)
             Triple(caja, columna * w, y)
         }
-        layout(total, (maxOf(fin[0], fin[1]) - entre).coerceAtLeast(0)) {
+        // Con menos contenido que pantalla mide lo que la pantalla: si no, Compose lo centra y deja un hueco arriba.
+        layout(total, (maxOf(fin[0], fin[1]) - entre).coerceAtLeast(limites.minHeight)) {
             marcos.forEach { (caja, x, y) -> caja.placeRelative(x, y) }
         }
     }

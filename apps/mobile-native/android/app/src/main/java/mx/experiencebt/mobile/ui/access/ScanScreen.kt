@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.access
 
+import androidx.compose.ui.graphics.Color
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -66,6 +67,7 @@ import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
 import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
+import mx.experiencebt.mobile.ui.components.EbtSelectedButton
 import mx.experiencebt.mobile.ui.components.EbtTextButton
 import mx.experiencebt.mobile.ui.components.EbtTextField
 import mx.experiencebt.mobile.ui.theme.EbtColors
@@ -279,9 +281,9 @@ private fun ScanControls(
         Row(horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall), modifier = Modifier.fillMaxWidth()) {
             if (isExit) {
                 EbtSecondaryButton("Entrada", onClick = { onDirection(DIRECTION_ENTRY) }, modifier = Modifier.weight(1f))
-                EbtPrimaryButton("Salida", onClick = { onDirection(DIRECTION_EXIT) }, modifier = Modifier.weight(1f))
+                EbtSelectedButton("Salida", onClick = { onDirection(DIRECTION_EXIT) }, modifier = Modifier.weight(1f))
             } else {
-                EbtPrimaryButton("Entrada", onClick = { onDirection(DIRECTION_ENTRY) }, modifier = Modifier.weight(1f))
+                EbtSelectedButton("Entrada", onClick = { onDirection(DIRECTION_ENTRY) }, modifier = Modifier.weight(1f))
                 EbtSecondaryButton("Salida", onClick = { onDirection(DIRECTION_EXIT) }, modifier = Modifier.weight(1f))
             }
         }
@@ -335,7 +337,7 @@ private fun ScanReticle() {
         Box(
             Modifier
                 .size(232.dp)
-                .border(2.dp, EbtColors.SilverBright, RoundedCornerShape(EbtDimens.Radius)),
+                .border(2.dp, Color.White, RoundedCornerShape(EbtDimens.Radius)),
         )
     }
 }

@@ -188,7 +188,7 @@ struct ScanScreen: View {
     /// Marco de puntería: dice dónde poner el código sin tapar la imagen.
     private var reticle: some View {
         RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous)
-            .stroke(EbtColors.silverBright, lineWidth: 2)
+            .stroke(Color.white, lineWidth: 2)
             .frame(width: 232, height: 232)
             .allowsHitTesting(false)
     }
@@ -245,9 +245,9 @@ struct ScanScreen: View {
             HStack(spacing: EbtDimens.gapSmall) {
                 if state.isExit {
                     EbtSecondaryButton("Entrada") { viewModel.setDirection(AccessDirection.entry) }
-                    EbtPrimaryButton("Salida") { viewModel.setDirection(AccessDirection.exit) }
+                    EbtSelectedButton("Salida") { viewModel.setDirection(AccessDirection.exit) }
                 } else {
-                    EbtPrimaryButton("Entrada") { viewModel.setDirection(AccessDirection.entry) }
+                    EbtSelectedButton("Entrada") { viewModel.setDirection(AccessDirection.entry) }
                     EbtSecondaryButton("Salida") { viewModel.setDirection(AccessDirection.exit) }
                 }
             }

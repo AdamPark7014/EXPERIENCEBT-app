@@ -493,18 +493,43 @@ struct EbtPrimaryButton: View {
                 if isLoading {
                     ProgressView()
                         .progressViewStyle(.circular)
-                        .tint(EbtColors.ink)
+                        .tint(EbtColors.paper)
                 } else {
                     Text(text).font(.body.weight(.semibold))
                 }
             }
             .frame(maxWidth: .infinity, minHeight: EbtDimens.touch)
-            .foregroundStyle(isEnabled && !isLoading ? EbtColors.ink : EbtColors.faint)
-            .background(isEnabled && !isLoading ? EbtColors.silver : EbtColors.surfaceHigh)
+            .foregroundStyle(isEnabled && !isLoading ? Color.white : EbtColors.faint)
+            .background(isEnabled && !isLoading ? AnyShapeStyle(EbtColors.cta) : AnyShapeStyle(EbtColors.surfaceHigh))
             .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
         }
         .buttonStyle(.plain)
         .disabled(!isEnabled || isLoading)
+    }
+}
+
+/// La opcion elegida de un grupo (entrada o salida, este evento o todos). No es
+/// una accion: va en plata, no en verde.
+struct EbtSelectedButton: View {
+    private let text: String
+    private let action: () -> Void
+
+    init(_ text: String, action: @escaping () -> Void) {
+        self.text = text
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(text)
+                .font(.body.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: EbtDimens.touch)
+                .foregroundStyle(EbtColors.ink)
+                .background(EbtColors.silver)
+                .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(.isSelected)
     }
 }
 
@@ -718,21 +743,21 @@ struct EbtSyncBar: View {
     }
 }
 
-/// Marca: la E dentro del aro.
+/// Marca: el boleto de ExperienceBT, siempre sobre negro para que la plata se
+/// vea igual en claro y en oscuro.
 struct EbtMark: View {
     private let size: CGFloat
-    private let color: Color
 
-    init(size: CGFloat = 40, color: Color = EbtColors.silver) {
+    init(size: CGFloat = 40) {
         self.size = size
-        self.color = color
     }
 
     var body: some View {
-        Text("E")
-            .font(.system(size: size * 0.45, weight: .bold, design: .default))
-            .foregroundStyle(EbtColors.paper)
+        Image("ebt_marca")
+            .resizable()
+            .scaledToFit()
             .frame(width: size, height: size)
-            .overlay(Circle().stroke(color, lineWidth: 2))
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous))
+            .accessibilityHidden(true)
     }
 }

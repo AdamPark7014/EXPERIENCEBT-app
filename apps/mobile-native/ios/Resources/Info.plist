@@ -51,8 +51,6 @@
     </array>
     <!-- La app se pinta siempre en oscuro: vive en puertas y taquillas de
          noche, y el negro es la marca en todas las superficies del producto. -->
-    <key>UIUserInterfaceStyle</key>
-    <string>Dark</string>
     <key>NSCameraUsageDescription</key>
     <string>ExperienceBT usa la cámara para escanear boletos en la puerta.</string>
     <key>NSBluetoothAlwaysUsageDescription</key>

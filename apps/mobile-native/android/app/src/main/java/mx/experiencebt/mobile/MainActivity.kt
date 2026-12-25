@@ -1,6 +1,7 @@
 package mx.experiencebt.mobile
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
@@ -10,6 +11,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import mx.experiencebt.mobile.nav.PendingDeepLink
 import mx.experiencebt.mobile.ui.App
+import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtTheme
 import mx.experiencebt.mobile.ui.components.ConAncho
 
@@ -23,11 +25,8 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        // La app siempre es oscura: hora, señal y batería van en claro aunque el teléfono esté en tema claro.
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-        )
+        EbtColors.oscuro = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        enableEdgeToEdge(barras(), barras())
         PendingDeepLink.ingest(intent)
         setContent {
             EbtTheme {
@@ -35,6 +34,10 @@ class MainActivity : FragmentActivity() {
             }
         }
     }
+
+    /** Hora, senal y bateria en el tono contrario al fondo. */
+    private fun barras() =
+        if (EbtColors.oscuro) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

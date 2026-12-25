@@ -31,9 +31,9 @@ import mx.experiencebt.mobile.core.net.toUserMessage
 import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtChip
 import mx.experiencebt.mobile.ui.components.EbtDivider
-import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
+import mx.experiencebt.mobile.ui.components.EbtSelectedButton
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
@@ -212,7 +212,7 @@ fun EventReportsScreen(event: EventCard, padding: PaddingValues) {
                     ) {
                         Metrics.forEach { option ->
                             if (option.key == ui.metric) {
-                                EbtPrimaryButton(
+                                EbtSelectedButton(
                                     option.label,
                                     { vm.selectMetric(event.id, orgId, option.key) },
                                     enabled = !ui.seriesLoading,

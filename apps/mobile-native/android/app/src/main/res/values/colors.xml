@@ -7,4 +7,7 @@
     <color name="ebt_silver">#C0C0C0</color>
     <color name="ebt_silver_bright">#E4E4E7</color>
     <color name="ebt_muted">#A1A1AA</color>
+    <!-- Fondo de la ventana: igual a EbtColors.Ink en cada tema. El arranque siempre es negro, como el icono. -->
+    <color name="ebt_fondo">#F2F4F7</color>
+    <color name="ebt_arranque">#000000</color>
 </resources>
