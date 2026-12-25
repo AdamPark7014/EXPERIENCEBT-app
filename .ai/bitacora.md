@@ -10,6 +10,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 21:50 UTC (claude-code, nube): las dos apps en prueba interna (iPhone, iPad y Android)
+- **Adam** eligió «Publicar para probar» (17:59 UTC) y «Sí, hazlo tú» (19:33 UTC). Solo pruebas internas: nada publicado en las tiendas públicas.
+- App del público 1.2.0: TestFlight (1012, visible en el grupo «Equipo interno») y Play interno (envío de GitHub en verde).
+- App del equipo 1.0.0 («EBT Equipo»): TestFlight (2, grupo «Equipo ExperienceBT» con distribución automática, solo Adam) y Play interno
+  (102, lista «Equipo ExperienceBT», solo Adam). Liga: https://play.google.com/apps/internaltest/4701052698094623899
+- **Pendiente:** probar en aparatos reales. En el servidor faltan las variables de las ligas a la app (`apps/web/lib/app-links.ts`):
+  sin ellas los correos abren la página y no la app; ponerlas necesita el sí de Adam.
+
 ## 2026-12-25 · Páginas con IA: foto chica al lado del texto, «Muy pronto» en eventos en borrador y logotipos por evento
 - Noche de Rock rehecha con la IA de la plataforma y publicada en producción (15:16, hora de México). El logotipo sale solo, del evento.
 - Payasos rehecha, en borrador y SIN publicar: el diseño en producción amplía una foto de 954 px a todo lo ancho y sale borrosa.
