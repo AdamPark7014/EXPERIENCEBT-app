@@ -23,13 +23,22 @@ export default function TaquillaLoginPage() {
   const [terminalId, setTerminalId] = useState('TAQ-01');
   const [openingCash, setOpeningCash] = useState('500');
   const [error, setError] = useState('');
+  const [relevo, setRelevo] = useState('');
   const [loading, setLoading] = useState(false);
   const [online, setOnline] = useState(true);
 
   useEffect(() => {
     // Viene del aviso de sesión vencida: se explica arriba del formulario.
-    if (new URLSearchParams(window.location.search).get('vencida') === '1') {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('vencida') === '1') {
       setError('Tu sesión venció por seguridad. Vuelve a entrar con tu correo y contraseña.');
+    }
+    // Viene de «Entregar el turno»: el turno ya está abierto a su nombre, solo falta que entre.
+    const correo = q.get('correo');
+    if (correo) {
+      setEmail(correo);
+      setRelevo(q.get('relevo') || correo);
+      if (q.get('terminal')) setTerminalId(q.get('terminal') as string);
     }
   }, []);
 
@@ -115,8 +124,12 @@ export default function TaquillaLoginPage() {
       <section className={styles.panel}>
         <div className={styles.card}>
           <header className={styles.cardHeader}>
-            <h1>Abrir turno</h1>
-            <p>Entra con tu cuenta de cajero.</p>
+            <h1>{relevo ? 'Recibir turno' : 'Abrir turno'}</h1>
+            <p>
+              {relevo
+                ? `El turno ya está a nombre de ${relevo}. Escribe tu contraseña para empezar a vender.`
+                : 'Entra con tu cuenta de cajero.'}
+            </p>
           </header>
 
           <form onSubmit={submit} className={styles.form}>
@@ -166,22 +179,25 @@ export default function TaquillaLoginPage() {
                 </div>
               </div>
 
-              <div className={styles.field}>
-                <label htmlFor="opening-cash">Fondo de caja</label>
-                <div className={`${styles.inputWrap} ${styles.withPrefix}`}>
-                  <span className={styles.prefix} aria-hidden="true">$</span>
-                  <input
-                    id="opening-cash"
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    step="0.01"
-                    value={openingCash}
-                    onChange={(e) => setOpeningCash(e.target.value)}
-                    required
-                  />
+              {/* Al recibir turno el fondo es lo que se contó al entregar. */}
+              {relevo ? null : (
+                <div className={styles.field}>
+                  <label htmlFor="opening-cash">Fondo de caja</label>
+                  <div className={`${styles.inputWrap} ${styles.withPrefix}`}>
+                    <span className={styles.prefix} aria-hidden="true">$</span>
+                    <input
+                      id="opening-cash"
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      step="0.01"
+                      value={openingCash}
+                      onChange={(e) => setOpeningCash(e.target.value)}
+                      required
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
             {error && (
@@ -191,7 +207,7 @@ export default function TaquillaLoginPage() {
             )}
 
             <button type="submit" className={styles.submit} disabled={loading}>
-              {loading ? 'Abriendo turno…' : 'Abrir turno'}
+              {loading ? 'Entrando…' : relevo ? 'Recibir turno' : 'Abrir turno'}
             </button>
           </form>
         </div>

@@ -2,10 +2,6 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  padding: 0.75rem;
-  background: rgba(var(--ink-rgb), 0.05);
-  border: 1px solid rgba(var(--ink-rgb), 0.1);
-  border-radius: 12px;
 
   &[data-disabled='true'] {
     opacity: 0.65;
@@ -21,12 +17,12 @@
 
 .display {
   display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  padding: 0.75rem 0.75rem;
-  background: rgba(var(--ink-rgb), 0.04);
-  border: 1px solid rgba(var(--ink-rgb), 0.2);
-  border-radius: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--muted);
 
   strong {
     font-size: 1.75rem;
@@ -37,23 +33,8 @@
   }
 }
 
-.displayLabel {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.displayRaw {
-  font-size: 0.875rem;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
 .typedInput {
   display: block;
-  margin-top: 0.25rem;
 
   input {
     width: 100%;
@@ -155,16 +136,11 @@
 }
 
 .keyAction {
-  grid-column: span 1;
+  grid-column: 1 / -1;
   font-size: 0.875rem;
   font-weight: 650;
   white-space: nowrap;
   background: rgba(var(--ink-rgb), 0.1);
-}
-
-// «= Esperado» ocupa las dos celdas que quedaban (antes había un hueco a su lado y se partía en dos renglones).
-.keyExpected {
-  grid-column: span 2;
 }
 
 .denomList {
@@ -173,9 +149,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  max-height: 22rem;
-  overflow: auto;
+  gap: 0.25rem;
 }
 
 .denomLabel {
@@ -191,10 +165,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.5rem 0.75rem;
-  background: rgba(var(--ink-rgb), 0.03);
-  border: 1px solid rgba(var(--border-warm-rgb), 0.12);
-  border-radius: 12px;
+  padding: 0.25rem 0;
 }
 
 .denomControls {
@@ -240,31 +211,14 @@
   }
 }
 
-// En celular el contador cabe en una pantalla: monto, captura y teclado más compactos
-// (antes ocupaba 73 % del alto a 360 px). El monto ya no se repite en un tercer renglón.
-@media (max-width: 600px) {
-  .pad {
-    gap: 0.5rem;
-    padding: 0.75rem;
-  }
-  .display {
-    padding: 0.5rem 0.75rem;
-    strong {
-      font-size: 1.25rem;
+// Con mouse los renglones bajan de alto y la lista completa cabe junto al cuadre.
+@media (pointer: fine) and (min-width: 901px) {
+  .denomControls {
+    grid-template-columns: 36px 4.5rem 36px;
+
+    button,
+    input {
+      min-height: 36px;
     }
-  }
-  .typedInput input {
-    min-height: var(--tap, 44px);
-    padding: 0.5rem 0.75rem;
-    font-size: 1rem;
-  }
-  .keys {
-    gap: 0.5rem; // 8 px entre teclas: menos toques equivocados
-  }
-  .key,
-  .keyWide,
-  .keyAction {
-    min-height: 44px;
-    font-size: 1rem;
   }
 }

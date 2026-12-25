@@ -38,6 +38,8 @@ export type SessionMetadata = {
   cardSales?: number;
   compCount?: number;
   dropsTotal?: number;
+  /** Efectivo devuelto en el turno por ventas de turnos anteriores. */
+  cashRefunds?: number;
   expectedCash?: number;
   closingCashCounted?: number;
   variance?: number;

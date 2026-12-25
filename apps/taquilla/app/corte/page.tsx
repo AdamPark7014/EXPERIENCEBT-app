@@ -5,10 +5,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { marcaImpresa } from '@/lib/surface-brand';
 import {
+  clearTaquillaSession,
   getTaquillaToken,
   getTaquillaUser,
   getTerminalLabel,
-  saveTaquillaSession,
 } from '@/lib/auth';
 import { CashCountPad } from '@/components/CashCountPad';
 import { PosShell } from '@/components/PosShell';
@@ -62,8 +62,6 @@ type RecoveryUi =
   | { kind: 'already_sent' }
   | { kind: 'retry'; intent: CloseIntentState };
 
-const CLOSE_CONFIRM_PHRASE = 'CERRAR TURNO';
-
 function toClosedReport(data: Record<string, unknown>): ClosedSessionReport {
   return data as ClosedSessionReport;
 }
@@ -75,13 +73,12 @@ function asPrintable(data: SessionSummary | ClosedSessionReport): ClosedSessionR
 export default function CortePage() {
   const router = useRouter();
   const { online } = useOnlineStatus();
-  const confirmInputId = useId();
   const countedInputId = useId();
   const pinInputId = useId();
   const dropInputId = useId();
   const handoffInputId = useId();
   const closeSectionRef = useRef<HTMLElement>(null);
-  const confirmInputRef = useRef<HTMLInputElement>(null);
+  const confirmBtnRef = useRef<HTMLButtonElement>(null);
   const inFlightRef = useRef(false);
 
   // La caja se lee del navegador después de pintar: leerla al pintar rompía la hidratación.
@@ -104,10 +101,8 @@ export default function CortePage() {
   const [dropAmount, setDropAmount] = useState('');
   const [managerPin, setManagerPin] = useState('');
   const [handoffCashier, setHandoffCashier] = useState('');
-  const [handoffDone, setHandoffDone] = useState(false);
   const [pendingSales, setPendingSales] = useState(0);
   const [confirmingClose, setConfirmingClose] = useState(false);
-  const [closePhrase, setClosePhrase] = useState('');
   const [auditNote, setAuditNote] = useState('');
   const [recovery, setRecovery] = useState<RecoveryUi>({ kind: 'none' });
 
@@ -127,7 +122,6 @@ export default function CortePage() {
     fetchSessionSummary(sessionId)
       .then((summary) => {
         setReport(summary);
-        setCounted((prev) => (prev.trim() ? prev : summary.expectedCash.toFixed(2)));
         setReportStatus('ready');
       })
       .catch(() => {
@@ -146,7 +140,7 @@ export default function CortePage() {
       setRecovery({ kind: 'already_sent' });
       setClosed(true);
       acknowledgeAlreadySentClose();
-      showToast('Corte ya enviado — recuperando');
+      showToast('El corte ya se había enviado');
       return;
     }
     if (classified.kind === 'retry') {
@@ -181,7 +175,7 @@ export default function CortePage() {
       const lines = [
         `CORTE DE CAJA — ${marcaImpresa().printHeader}`,
         `Terminal: ${getTerminalLabel()}`,
-        `Cajero: ${getCashierId()}`,
+        `Cajero: ${cashierName || '—'}`,
         `Inicio: ${formatDateTimeMx(printable.startTime)}`,
         `Fin: ${formatDateTimeMx(printable.endTime ?? new Date().toISOString())}`,
         '',
@@ -192,6 +186,9 @@ export default function CortePage() {
         `Ventas tarjeta: ${printable.cardSales != null ? formatMxn(printable.cardSales) : '—'}`,
         `Cortesías: ${printable.compCount ?? 0}`,
         `Retiros: ${formatMxn(printable.dropsTotal ?? 0)}`,
+        (printable.cashRefunds ?? 0) > 0
+          ? `Devoluciones de turnos anteriores: ${formatMxn(printable.cashRefunds ?? 0)}`
+          : '',
         `Esperado en caja: ${printable.expectedCash != null ? formatMxn(printable.expectedCash) : '—'}`,
         printable.closingCashCounted != null
           ? `Contado: ${formatMxn(printable.closingCashCounted)}`
@@ -220,7 +217,7 @@ export default function CortePage() {
         showToast('No se pudo preparar la impresión del corte');
       }
     },
-    [showToast],
+    [cashierName, showToast],
   );
 
   const exportCorte = useCallback(
@@ -229,7 +226,7 @@ export default function CortePage() {
       const rows: Array<[string, string]> = [
         ['Campo', 'Valor'],
         ['Terminal', getTerminalLabel()],
-        ['Cajero', getCashierId()],
+        ['Cajero', cashierName],
         ['Inicio', printable.startTime ?? ''],
         ['Fin', printable.endTime ?? ''],
         [
@@ -242,6 +239,7 @@ export default function CortePage() {
         ['Tarjeta MXN', printable.cardSales != null ? String(printable.cardSales) : ''],
         ['Cortesías', String(printable.compCount ?? 0)],
         ['Retiros MXN', String(printable.dropsTotal ?? 0)],
+        ['Devoluciones de turnos anteriores MXN', String(printable.cashRefunds ?? 0)],
         ['Esperado MXN', printable.expectedCash != null ? String(printable.expectedCash) : ''],
         [
           'Contado MXN',
@@ -261,12 +259,12 @@ export default function CortePage() {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = `corte-${getTerminalLabel()}-${new Date().toISOString().slice(0, 10)}.csv`;
+      anchor.download = `corte-${getTerminalLabel()}-${new Date().toLocaleDateString('en-CA')}.csv`;
       anchor.click();
       URL.revokeObjectURL(url);
-      showToast('Corte exportado (CSV)');
+      showToast('Corte descargado');
     },
-    [auditNote, showToast],
+    [auditNote, cashierName, showToast],
   );
 
   const applyClosedResult = useCallback(
@@ -290,7 +288,7 @@ export default function CortePage() {
 
     const sessionId = getSessionId();
     if (!sessionId) {
-      showToast('No hay sesión activa. Inicia turno en login.');
+      showToast('No hay un turno abierto en esta caja.');
       return;
     }
 
@@ -302,16 +300,6 @@ export default function CortePage() {
 
     if (!online || pendingSales > 0) {
       showToast('Sincroniza las ventas pendientes antes de cerrar el turno');
-      return;
-    }
-
-    if (closePhrase.trim().toUpperCase() !== CLOSE_CONFIRM_PHRASE) {
-      setConfirmingClose(true);
-      showToast(`Escribe ${CLOSE_CONFIRM_PHRASE} para confirmar`);
-      window.setTimeout(() => {
-        closeSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        confirmInputRef.current?.focus();
-      }, 0);
       return;
     }
 
@@ -339,17 +327,16 @@ export default function CortePage() {
           managerPin: managerPin || undefined,
           startedAt: new Date().toISOString(),
           status: 'failed',
-          error: apiErrorMessage(e, 'Error en corte'),
+          error: apiErrorMessage(e, 'No se pudo cerrar el turno'),
         },
       });
-      showToast(apiErrorMessage(e, 'Error en corte — puedes reintentar'));
+      showToast(apiErrorMessage(e, 'No se pudo cerrar el turno. Vuelve a intentarlo.'));
     } finally {
       inFlightRef.current = false;
       setLoading(false);
     }
   }, [
     applyClosedResult,
-    closePhrase,
     closed,
     counted,
     loading,
@@ -359,6 +346,21 @@ export default function CortePage() {
     report?.expectedCash,
     showToast,
   ]);
+
+  /** Primer paso del cierre: sin conteo no se avanza; con conteo se enseña el resumen a confirmar. */
+  const askClose = useCallback(() => {
+    if (closed || loading) return;
+    if (!counted.trim()) {
+      showToast('Primero cuenta el efectivo de la caja');
+      document.getElementById('arqueo-title')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    setConfirmingClose(true);
+    window.setTimeout(() => {
+      closeSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      confirmBtnRef.current?.focus();
+    }, 0);
+  }, [closed, counted, countedInputId, loading, showToast]);
 
   const retryPendingClose = useCallback(async () => {
     if (inFlightRef.current || loading) return;
@@ -394,11 +396,7 @@ export default function CortePage() {
       if (e.key === 'F12' && !closed) {
         e.preventDefault();
         if (!confirmingClose) {
-          setConfirmingClose(true);
-          window.setTimeout(() => {
-            closeSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            confirmInputRef.current?.focus();
-          }, 0);
+          askClose();
           return;
         }
         void closeShift();
@@ -406,7 +404,7 @@ export default function CortePage() {
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [closeShift, closed, confirmingClose]);
+  }, [askClose, closeShift, closed, confirmingClose]);
 
   async function doHandoff() {
     if (inFlightRef.current || loading || closed) return;
@@ -442,21 +440,18 @@ export default function CortePage() {
         managerPin: managerPin || undefined,
       });
       setClosedReport(toClosedReport(data.closed));
-      setHandoffDone(true);
       setClosed(true);
       setRecovery({ kind: 'none' });
       clearCloseIntent();
-      const token = getTaquillaToken();
-      const user = getTaquillaUser();
-      if (token && user) {
-        saveTaquillaSession(token, {
-          terminalLabel: getTerminalLabel(),
-          user: { ...user, id: handoffCashier.trim() },
-          cashierId: handoffCashier.trim(),
-        });
-      }
-      showToast('Handoff listo — turno del nuevo cajero abierto');
-      router.replace('/');
+      // Quien entra abre con su propia cuenta: antes se seguía vendiendo con la sesión de quien se fue.
+      const terminal = getTerminalLabel();
+      clearTaquillaSession();
+      const quien = new URLSearchParams({
+        relevo: data.cashier?.name ?? '',
+        correo: data.cashier?.email ?? handoffCashier.trim(),
+        terminal,
+      });
+      router.replace(`/login?${quien.toString()}`);
     } catch (e) {
       showToast(apiErrorMessage(e, 'No se pudo entregar el turno'));
     } finally {
@@ -472,9 +467,8 @@ export default function CortePage() {
       return;
     }
     try {
-      const summary = await addCashDrop(pesosFromCentavos(amountCents), 'Drop de turno');
+      const summary = await addCashDrop(pesosFromCentavos(amountCents), 'Retiro de efectivo');
       setReport(summary);
-      setCounted(summary.expectedCash.toFixed(2));
       setDropAmount('');
       setReportStatus('ready');
       showToast('Retiro registrado');
@@ -511,7 +505,6 @@ export default function CortePage() {
     return groups;
   }, [report]);
 
-  const phraseOk = closePhrase.trim().toUpperCase() === CLOSE_CONFIRM_PHRASE;
   const syncBlocked = !online || pendingSales > 0;
   const canClose =
     Boolean(report) &&
@@ -519,7 +512,6 @@ export default function CortePage() {
     !syncBlocked &&
     countedCentavos !== null &&
     countedCentavos >= 0n &&
-    phraseOk &&
     (!pinRequired || Boolean(managerPin.trim())) &&
     !loading;
 
@@ -535,7 +527,7 @@ export default function CortePage() {
   const exportSource = closedReport ?? report;
 
   return (
-    <PosShell title="Corte de caja" eyebrow="Conciliación de turno" backHref="/" size="md" online={online}>
+    <PosShell title="Corte de caja" eyebrow="Fin de turno" backHref="/" size="md" online={online}>
       {toast && (
         <p className={styles.toast} role="status" aria-live="polite">
           {toast}
@@ -544,8 +536,8 @@ export default function CortePage() {
 
       {recovery.kind === 'already_sent' && (
         <div className={styles.recoveryBanner} role="status">
-          <strong>Corte ya enviado — recuperando</strong>
-          <span>El cierre se confirmó en servidor. La sesión local ya no está activa.</span>
+          <strong>El corte ya se había enviado</strong>
+          <span>Tu turno quedó cerrado. Abre uno nuevo para seguir vendiendo.</span>
           <div className={styles.recoveryActions}>
             <Link href="/login" className={styles.secondaryBtn}>
               Abrir nuevo turno
@@ -563,8 +555,7 @@ export default function CortePage() {
         <div className={styles.recoveryBanner} role="status">
           <strong>Cierre pendiente de confirmar</strong>
           <span>
-            Se guardó un intento de corte ({formatMxn(recovery.intent.closingCashCounted)}). La sesión sigue
-            abierta — reintenta el cierre con seguridad.
+            Se guardó un intento de corte ({formatMxn(recovery.intent.closingCashCounted)}). Tu turno sigue abierto: vuelve a intentarlo, no se cierra dos veces.
           </span>
           <div className={styles.recoveryActions}>
             <button
@@ -578,29 +569,6 @@ export default function CortePage() {
           </div>
         </div>
       )}
-
-      <section className={styles.statusStrip} aria-label="Estado operativo del corte">
-        <div>
-          <span>Terminal</span>
-          <strong>{terminalLabel || '—'}</strong>
-        </div>
-        <div>
-          <span>Cajero</span>
-          <strong>{cashierName || '—'}</strong>
-        </div>
-        <div>
-          <span>Red</span>
-          <strong className={online ? styles.valueOk : styles.valueWarn}>
-            {online ? 'Conectada' : 'Sin conexión'}
-          </strong>
-        </div>
-        <div>
-          <span>Ventas sin enviar</span>
-          <strong className={pendingSales > 0 ? styles.valueWarn : styles.valueOk}>
-            {pendingSales > 0 ? `${pendingSales} ${pendingSales === 1 ? 'pendiente' : 'pendientes'}` : 'Ninguna'}
-          </strong>
-        </div>
-      </section>
 
       {syncBlocked && (
         <div className={styles.degradedBanner} role="status">
@@ -641,10 +609,11 @@ export default function CortePage() {
         <>
           <section className={styles.hero} aria-label="Totales del turno">
             <div>
-              <p className={styles.eyebrow}>Total cobrado</p>
+              <p className={styles.heroLabel}>Total cobrado</p>
               <strong className={styles.heroTotal}>{formatMxn(report.totalRevenue)}</strong>
               <p className={styles.heroMeta}>
-                {report.totalTransactions} {report.totalTransactions === 1 ? 'transacción' : 'transacciones'} · inicio {formatDateTimeMx(report.startTime)}
+                {report.totalTransactions} {report.totalTransactions === 1 ? 'venta' : 'ventas'} · {cashierName || 'Cajero'} ·{' '}
+                {terminalLabel || 'Caja'} · desde {formatDateTimeMx(report.startTime)}
               </p>
             </div>
             <dl className={styles.heroStats}>
@@ -656,328 +625,259 @@ export default function CortePage() {
                 <dt>Tarjeta</dt>
                 <dd>{formatMxn(report.cardSales)}</dd>
               </div>
+              {methodGroups.OTHER > 0 && (
+                <div>
+                  <dt>Otros</dt>
+                  <dd>{formatMxn(methodGroups.OTHER)}</dd>
+                </div>
+              )}
               <div>
                 <dt>Cortesías</dt>
-                <dd>
-                  {formatMxn(methodGroups.COMP)} · {report.compCount ?? 0}
-                </dd>
-              </div>
-              <div>
-                <dt>Otros</dt>
-                <dd>{formatMxn(methodGroups.OTHER)}</dd>
+                <dd>{report.compCount ?? 0}</dd>
               </div>
             </dl>
           </section>
 
           <div className={styles.grid}>
-            <section className={styles.panel} aria-labelledby="arqueo-title">
-              <header className={styles.panelHead}>
-                <div>
-                  <p className={styles.eyebrow}>Arqueo</p>
-                  <h2 id="arqueo-title">Efectivo en caja</h2>
-                </div>
-              </header>
+            {!closed && (
+              <section className={styles.panel} aria-labelledby="arqueo-title">
+                <h2 id="arqueo-title">Cuenta el efectivo</h2>
+                <p className={styles.hint}>Billetes y monedas que hay en la caja, con el fondo incluido.</p>
+                <CashCountPad
+                  id={countedInputId}
+                  value={counted}
+                  onChange={(next) => {
+                    setCounted(next);
+                    setConfirmingClose(false);
+                  }}
+                  disabled={loading}
+                />
+              </section>
+            )}
 
-              <dl className={styles.details}>
-                <div>
-                  <dt>Fondo inicial</dt>
-                  <dd>{formatMxn(report.openingCash)}</dd>
-                </div>
-                <div>
-                  <dt>Ventas efectivo</dt>
-                  <dd>{formatMxn(report.cashSales)}</dd>
-                </div>
-                <div>
-                  <dt>Retiros</dt>
-                  <dd>{formatMxn(report.dropsTotal ?? 0)}</dd>
-                </div>
-                <div className={styles.detailAccent}>
-                  <dt>Esperado en caja</dt>
-                  <dd>{formatMxn(report.expectedCash)}</dd>
-                </div>
-              </dl>
+            <div className={styles.stack}>
+              <section
+                ref={closeSectionRef}
+                className={styles.panel}
+                aria-labelledby="cuadre-title"
+                tabIndex={-1}
+              >
+                <h2 id="cuadre-title">{closed ? 'Turno cerrado' : 'Cuadre de caja'}</h2>
+                <dl className={styles.ledger}>
+                  <div>
+                    <dt>Fondo inicial</dt>
+                    <dd>{formatMxn(report.openingCash)}</dd>
+                  </div>
+                  <div>
+                    <dt>Ventas en efectivo</dt>
+                    <dd>+ {formatMxn(report.cashSales)}</dd>
+                  </div>
+                  {(report.dropsTotal ?? 0) > 0 && (
+                    <div>
+                      <dt>
+                        Retiros ({report.cashDrops?.length ?? 1})
+                      </dt>
+                      <dd>− {formatMxn(report.dropsTotal ?? 0)}</dd>
+                    </div>
+                  )}
+                  {(report.cashRefunds ?? 0) > 0 && (
+                    <div>
+                      <dt>Devoluciones de turnos anteriores</dt>
+                      <dd>− {formatMxn(report.cashRefunds ?? 0)}</dd>
+                    </div>
+                  )}
+                  <div className={styles.ledgerTotal}>
+                    <dt>Debe haber</dt>
+                    <dd>{formatMxn(report.expectedCash)}</dd>
+                  </div>
+                  <div className={styles.ledgerTotal}>
+                    <dt>Contaste</dt>
+                    <dd>
+                      {closedReport?.closingCashCounted != null
+                        ? formatMxn(closedReport.closingCashCounted)
+                        : countedCentavos != null
+                          ? formatMxn(countedCentavos)
+                          : 'Sin contar'}
+                    </dd>
+                  </div>
+                </dl>
+
+                {varianceCentavos != null && kind && varianceClass && (
+                  <p className={varianceClass} role="status" aria-live="polite">
+                    <span>{kind === 'cuadrado' ? 'La caja cuadra' : varianceLabel(kind)}</span>
+                    {kind !== 'cuadrado' && (
+                      <strong>{formatMxn(varianceCentavos < 0n ? -varianceCentavos : varianceCentavos)}</strong>
+                    )}
+                  </p>
+                )}
+
+                {closed ? (
+                  <Link href="/login" className={styles.closeBtn}>
+                    Abrir nuevo turno
+                  </Link>
+                ) : (
+                  <div className={styles.formStack}>
+                    {pinRequired && (
+                      <label className={styles.field} htmlFor={pinInputId}>
+                        <span>PIN de gerente</span>
+                        <input
+                          id={pinInputId}
+                          type="password"
+                          value={managerPin}
+                          onChange={(e) => setManagerPin(e.target.value)}
+                          autoComplete="off"
+                          inputMode="numeric"
+                          aria-describedby={`${pinInputId}-help`}
+                        />
+                        <small id={`${pinInputId}-help`}>La diferencia pasa de $50: la autoriza tu gerente.</small>
+                      </label>
+                    )}
+                    <label className={styles.field}>
+                      <span>Nota del corte (opcional)</span>
+                      <textarea
+                        rows={2}
+                        value={auditNote}
+                        onChange={(e) => setAuditNote(e.target.value)}
+                        placeholder="Qué pasó, quién estaba presente"
+                      />
+                    </label>
+
+                    {!confirmingClose ? (
+                      <button
+                        type="button"
+                        className={styles.closeBtn}
+                        disabled={loading || syncBlocked}
+                        onClick={askClose}
+                      >
+                        Cerrar turno <kbd>F12</kbd>
+                      </button>
+                    ) : (
+                      <div className={styles.confirmBox} role="group" aria-label="Confirmar el cierre">
+                        <p>
+                          Cierras con <strong>{countedCentavos != null ? formatMxn(countedCentavos) : '—'}</strong> en caja.
+                          Después de cerrar ya no se cambia.
+                        </p>
+                        <div className={styles.confirmActions}>
+                          <button
+                            type="button"
+                            className={styles.secondaryBtn}
+                            onClick={() => setConfirmingClose(false)}
+                          >
+                            Revisar
+                          </button>
+                          <button
+                            ref={confirmBtnRef}
+                            type="button"
+                            className={styles.closeBtn}
+                            disabled={!canClose}
+                            onClick={() => void closeShift()}
+                          >
+                            {loading ? 'Cerrando…' : 'Sí, cerrar turno'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </section>
 
               {!closed && (
-                <div className={styles.formStack}>
-                  <label className={styles.field} htmlFor={dropInputId}>
-                    <span>Retirar efectivo de la caja</span>
-                    <div className={styles.inlineField}>
+                <details className={`${styles.panel} ${styles.handoff}`}>
+                  <summary>Retirar efectivo de la caja</summary>
+                  <div className={styles.inlineField}>
+                    <label className={styles.field} htmlFor={dropInputId}>
+                      <span>Cuánto retiras</span>
                       <input
                         id={dropInputId}
                         type="text"
                         inputMode="decimal"
+                        placeholder="0.00"
                         value={dropAmount}
                         onChange={(e) => setDropAmount(e.target.value)}
-                        aria-describedby={`${dropInputId}-help`}
                         autoComplete="off"
                       />
-                      <button
-                        type="button"
-                        className={styles.secondaryBtn}
-                        onClick={() => void registerDrop()}
-                        disabled={loading}
-                      >
-                        Registrar
-                      </button>
-                    </div>
-                    <small id={`${dropInputId}-help`}>Reduce el efectivo esperado en caja.</small>
-                  </label>
-
-                  <div className={styles.field}>
-                    <span>Efectivo contado (MXN)</span>
-                    <CashCountPad
-                      id={countedInputId}
-                      value={counted}
-                      onChange={setCounted}
-                      disabled={loading}
-                      expectedPesos={report.expectedCash}
-                    />
+                    </label>
+                    <button
+                      type="button"
+                      className={styles.secondaryBtn}
+                      onClick={() => void registerDrop()}
+                      disabled={loading || !dropAmount.trim()}
+                    >
+                      Registrar retiro
+                    </button>
                   </div>
-
-                  {varianceCentavos != null && kind && varianceClass && (
-                    <p className={varianceClass} role="status" aria-live="polite">
-                      Contado {countedCentavos != null ? formatMxn(countedCentavos) : '—'} · Diferencia{' '}
-                      {formatMxn(varianceCentavos)} · {varianceLabel(kind)}
-                    </p>
+                  {(report.cashDrops?.length ?? 0) > 0 && (
+                    <ul className={styles.dropList}>
+                      {report.cashDrops?.map((drop, index) => (
+                        <li key={`${drop.at ?? 'retiro'}-${index}`}>
+                          <span>{formatDateTimeMx(drop.at)}</span>
+                          <strong>{formatMxn(drop.amount)}</strong>
+                        </li>
+                      ))}
+                    </ul>
                   )}
-
-                  <label className={styles.field} htmlFor={pinInputId}>
-                    <span>
-                      {pinRequired
-                        ? 'PIN de gerente (obligatorio: la diferencia pasa de $50)'
-                        : 'PIN de gerente (solo si la diferencia pasa de $50)'}
-                    </span>
-                    <input
-                      id={pinInputId}
-                      type="password"
-                      value={managerPin}
-                      onChange={(e) => setManagerPin(e.target.value)}
-                      autoComplete="off"
-                      inputMode="numeric"
-                    />
-                  </label>
-                </div>
-              )}
-
-              {closed && closedReport && (
-                <dl className={styles.details}>
-                  <div>
-                    <dt>Contado</dt>
-                    <dd>
-                      {closedReport.closingCashCounted != null
-                        ? formatMxn(closedReport.closingCashCounted)
-                        : '—'}
-                    </dd>
-                  </div>
-                  <div
-                    className={
-                      kind === 'cuadrado'
-                        ? styles.detailOk
-                        : kind === 'faltante'
-                          ? styles.detailDanger
-                          : styles.detailWarn
-                    }
-                  >
-                    <dt>Diferencia final</dt>
-                    <dd>
-                      {closedReport.variance != null
-                        ? `${formatMxn(closedReport.variance)}${kind ? ` · ${varianceLabel(kind)}` : ''}`
-                        : '—'}
-                    </dd>
-                  </div>
-                </dl>
-              )}
-            </section>
-
-            {/* Bitácora, relevo y cierre van en la misma columna: el arqueo es alto y antes dejaba media página vacía. */}
-            <div className={styles.stack}>
-            <section className={styles.panel} aria-labelledby="audit-title">
-              <header className={styles.panelHead}>
-                <div>
-                  <p className={styles.eyebrow}>Auditoría</p>
-                  <h2 id="audit-title">Bitácora del cierre</h2>
-                </div>
-              </header>
-              <dl className={styles.auditGrid}>
-                <div>
-                  <dt>Inicio</dt>
-                  <dd>{formatDateTimeMx(report.startTime)}</dd>
-                </div>
-                <div>
-                  <dt>Fin</dt>
-                  <dd>{formatDateTimeMx(closedReport?.endTime ?? report.endTime)}</dd>
-                </div>
-                <div>
-                  <dt>Retiros registrados</dt>
-                  <dd>{report.cashDrops?.length ?? 0}</dd>
-                </div>
-              </dl>
-
-              {(report.cashDrops?.length ?? 0) > 0 && (
-                <ul className={styles.dropList}>
-                  {report.cashDrops?.map((drop, index) => (
-                    <li key={`${drop.at ?? 'drop'}-${index}`}>
-                      <strong>{formatMxn(drop.amount)}</strong>
-                      <span>
-                        {drop.note || 'Retiro'} · {formatDateTimeMx(drop.at)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                </details>
               )}
 
               {!closed && (
-                <label className={`${styles.field} ${styles.noteField}`}>
-                  <span>Nota del corte (opcional, sale en el reporte)</span>
-                  <textarea
-                    rows={3}
-                    value={auditNote}
-                    onChange={(e) => setAuditNote(e.target.value)}
-                    placeholder="Observaciones del arqueo, testigos, incidencias…"
-                  />
-                </label>
-              )}
-            </section>
-
-          {!closed && (
-            <details className={`${styles.panel} ${styles.handoff}`}>
-              <summary>Entregar el turno a otro cajero</summary>
-              <p className={styles.handoffHint}>
-                Cierra tu turno y abre uno nuevo a su nombre, con lo contado como fondo.
-              </p>
-              <div className={styles.formStack}>
-                <label className={styles.field} htmlFor={handoffInputId}>
-                  <span>Correo del cajero que entra</span>
-                  <input
-                    id={handoffInputId}
-                    value={handoffCashier}
-                    onChange={(e) => setHandoffCashier(e.target.value)}
-                    placeholder="Ej.: ana@correo.com"
-                    autoComplete="off"
-                    type="email"
-                    inputMode="email"
-                    autoCapitalize="off"
-                    spellCheck={false}
-                  />
-                </label>
-                <button
-                  type="button"
-                  className={styles.secondaryBtn}
-                  disabled={loading || syncBlocked}
-                  onClick={() => void doHandoff()}
-                >
-                  Entregar turno
-                </button>
-              </div>
-            </details>
-          )}
-
-          <section
-            ref={closeSectionRef}
-            className={styles.closePanel}
-            aria-labelledby="close-title"
-            tabIndex={-1}
-          >
-            <header className={styles.panelHead}>
-              <div>
-                <p className={styles.eyebrow}>Cierre seguro</p>
-                <h2 id="close-title">Confirmar corte</h2>
-              </div>
-              <span className={styles.hotkeyHint}>
-                <kbd>F12</kbd> cerrar
-              </span>
-            </header>
-
-            {closed ? (
-              <p className={styles.done}>
-                {handoffDone ? 'Turno entregado.' : 'Turno cerrado.'}{' '}
-                <Link href={handoffDone ? '/' : '/login'}>
-                  {handoffDone ? 'Volver al inicio' : 'Abrir nuevo turno'}
-                </Link>
-              </p>
-            ) : (
-              <>
-                {!confirmingClose ? (
-                  <button
-                    type="button"
-                    className={styles.closeBtn}
-                    disabled={loading || syncBlocked}
-                    onClick={() => {
-                      setConfirmingClose(true);
-                      window.setTimeout(() => confirmInputRef.current?.focus(), 0);
-                    }}
-                  >
-                    Preparar cierre de turno
-                  </button>
-                ) : (
-                  <div className={styles.confirmBox}>
-                    <p>
-                      Esta acción cierra la sesión de caja. Escribe{' '}
-                      <strong>{CLOSE_CONFIRM_PHRASE}</strong> para habilitar el botón.
-                      {pinRequired ? ' También se requiere PIN de gerente por la diferencia.' : ''}
-                    </p>
-                    <label className={styles.field} htmlFor={confirmInputId}>
-                      <span>Confirmación</span>
+                <details className={`${styles.panel} ${styles.handoff}`}>
+                  <summary>Entregar el turno a otro cajero</summary>
+                  <p className={styles.hint}>
+                    Cierra tu turno con lo que contaste y abre otro a su nombre con ese mismo fondo. Pide el PIN de gerente.
+                  </p>
+                  <div className={styles.formStack}>
+                    <label className={styles.field} htmlFor={handoffInputId}>
+                      <span>Correo del cajero que entra</span>
                       <input
-                        ref={confirmInputRef}
-                        id={confirmInputId}
-                        value={closePhrase}
-                        onChange={(e) => setClosePhrase(e.target.value)}
-                        placeholder={CLOSE_CONFIRM_PHRASE}
+                        id={handoffInputId}
+                        value={handoffCashier}
+                        onChange={(e) => setHandoffCashier(e.target.value)}
+                        placeholder="ana@correo.com"
                         autoComplete="off"
+                        type="email"
+                        inputMode="email"
+                        autoCapitalize="off"
                         spellCheck={false}
                       />
                     </label>
-                    <div className={styles.confirmActions}>
-                      <button
-                        type="button"
-                        className={styles.secondaryBtn}
-                        onClick={() => {
-                          setConfirmingClose(false);
-                          setClosePhrase('');
-                        }}
-                      >
-                        Cancelar
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.closeBtn}
-                        disabled={!canClose}
-                        onClick={() => void closeShift()}
-                      >
-                        {loading ? 'Cerrando…' : 'Cerrar turno'}
-                      </button>
-                    </div>
+                    {!pinRequired && (
+                      <label className={styles.field}>
+                        <span>PIN de gerente</span>
+                        <input
+                          type="password"
+                          value={managerPin}
+                          onChange={(e) => setManagerPin(e.target.value)}
+                          autoComplete="off"
+                          inputMode="numeric"
+                        />
+                      </label>
+                    )}
+                    <button
+                      type="button"
+                      className={styles.secondaryBtn}
+                      disabled={loading || syncBlocked || !handoffCashier.trim() || !managerPin.trim()}
+                      onClick={() => void doHandoff()}
+                    >
+                      Entregar turno
+                    </button>
                   </div>
-                )}
-              </>
-            )}
-          </section>
+                </details>
+              )}
+
+              {exportSource && (
+                <div className={styles.actions}>
+                  <button type="button" className={styles.secondaryBtn} onClick={() => printCorte(exportSource)}>
+                    Imprimir corte
+                  </button>
+                  <button type="button" className={styles.secondaryBtn} onClick={() => exportCorte(exportSource)}>
+                    Descargar para Excel
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </>
       )}
-
-      <div className={styles.actions}>
-        {exportSource && (
-          <>
-            <button
-              type="button"
-              className={styles.secondaryBtn}
-              onClick={() => printCorte(exportSource)}
-            >
-              Imprimir corte
-            </button>
-            <button
-              type="button"
-              className={styles.secondaryBtn}
-              onClick={() => exportCorte(exportSource)}
-            >
-              Exportar CSV
-            </button>
-          </>
-        )}
-      </div>
     </PosShell>
   );
 }

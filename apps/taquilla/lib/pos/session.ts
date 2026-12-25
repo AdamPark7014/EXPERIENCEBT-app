@@ -134,6 +134,7 @@ export async function handoffShift(opts: {
 }): Promise<{
   closed: Record<string, unknown>;
   next: { sessionId: string; openingCash?: number };
+  cashier?: { id: string; name: string; email: string };
 }> {
   const sessionId = getSessionId();
   if (!sessionId) throw new Error('Sin sesión activa');
@@ -152,6 +153,7 @@ export async function handoffShift(opts: {
   const data = (await res.json()) as {
     closed: Record<string, unknown>;
     next: { sessionId: string; openingCash?: number };
+    cashier?: { id: string; name: string; email: string };
   };
   if (data.next?.sessionId) {
     localStorage.setItem(SESSION_KEY, data.next.sessionId);

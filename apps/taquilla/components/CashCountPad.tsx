@@ -23,7 +23,6 @@ export type CashCountPadProps = {
   value: string;
   onChange: (nextPesos: string) => void;
   disabled?: boolean;
-  expectedPesos?: number;
   id?: string;
 };
 
@@ -48,10 +47,9 @@ export function CashCountPad({
   value,
   onChange,
   disabled = false,
-  expectedPesos,
   id,
 }: CashCountPadProps) {
-  const [mode, setMode] = useState<CountMode>('pad');
+  const [mode, setMode] = useState<CountMode>('denoms');
   const [denoms, setDenoms] = useState<DenomCounts>(() => emptyDenomCounts());
 
   const parsed = useMemo(() => parseMoneyInput(value), [value]);
@@ -62,20 +60,35 @@ export function CashCountPad({
     onChange(pesosFromCentavos(total).toFixed(2));
   }
 
-  function setExactExpected() {
-    if (expectedPesos == null || !Number.isFinite(expectedPesos)) return;
-    onChange(expectedPesos.toFixed(2));
-    setDenoms(emptyDenomCounts());
-  }
-
   return (
     <div className={styles.pad} data-disabled={disabled ? 'true' : 'false'}>
       <div className={styles.displayRow}>
-        <div className={styles.display} aria-live="polite">
-          <span className={styles.displayLabel}>Contado</span>
-          <strong>{formatMxn(parsed ?? 0n)}</strong>
+        <div className={styles.modeSwitch} role="group" aria-label="Modo de conteo">
+          <button
+            type="button"
+            className={mode === 'denoms' ? styles.modeActive : styles.modeBtn}
+            disabled={disabled}
+            onClick={() => setMode('denoms')}
+          >
+            Por billete y moneda
+          </button>
+          <button
+            type="button"
+            className={mode === 'pad' ? styles.modeActive : styles.modeBtn}
+            disabled={disabled}
+            onClick={() => setMode('pad')}
+          >
+            Escribir el total
+          </button>
+        </div>
+        {mode === 'denoms' ? (
+          <p className={styles.display} aria-live="polite">
+            <span>Llevas contado</span>
+            <strong>{formatMxn(parsed ?? 0n)}</strong>
+          </p>
+        ) : (
           <label className={styles.typedInput}>
-            <span className={styles.visuallyHidden}>Captura numérica</span>
+            <span className={styles.visuallyHidden}>Total contado en pesos</span>
             <input
               id={id}
               type="text"
@@ -84,7 +97,7 @@ export function CashCountPad({
               spellCheck={false}
               disabled={disabled}
               value={value}
-              placeholder="0.00"
+              placeholder="$0.00"
               onChange={(e) => {
                 const next = e.target.value.replace(/[^\d.]/g, '');
                 const parts = next.split('.');
@@ -97,25 +110,7 @@ export function CashCountPad({
               }}
             />
           </label>
-        </div>
-        <div className={styles.modeSwitch} role="group" aria-label="Modo de conteo">
-          <button
-            type="button"
-            className={mode === 'pad' ? styles.modeActive : styles.modeBtn}
-            disabled={disabled}
-            onClick={() => setMode('pad')}
-          >
-            Teclado
-          </button>
-          <button
-            type="button"
-            className={mode === 'denoms' ? styles.modeActive : styles.modeBtn}
-            disabled={disabled}
-            onClick={() => setMode('denoms')}
-          >
-            Denominaciones
-          </button>
-        </div>
+        )}
       </div>
 
       {mode === 'pad' ? (
@@ -147,14 +142,6 @@ export function CashCountPad({
             }}
           >
             Limpiar
-          </button>
-          <button
-            type="button"
-            className={`${styles.keyAction} ${styles.keyExpected}`}
-            disabled={disabled || expectedPesos == null}
-            onClick={setExactExpected}
-          >
-            = Esperado
           </button>
         </div>
       ) : (

@@ -24,6 +24,10 @@
   --field-border: #6b7280; /* 3:1 o más sobre fondo negro */
   --success-bg: rgba(74, 222, 128, 0.1);
   --success-border: rgba(74, 222, 128, 0.28);
+  /* Ámbar de aviso: --warn es plata en la marca y un sobrante no se distinguía de un dato normal. */
+  --amber: #fbbf24;
+  --amber-bg: rgba(251, 191, 36, 0.1);
+  --amber-border: rgba(251, 191, 36, 0.35);
   --warn: #ffb454;
   --warn-bg: rgba(255, 180, 84, 0.1);
   --warn-border: rgba(255, 180, 84, 0.28);
@@ -148,6 +152,9 @@ html[data-brand='experiencebt'][data-theme='light'] {
   --field-border: #5f6670; /* 5.9:1 sobre blanco, 3:1 o más también sobre gris */
   --success-bg: rgba(21, 128, 61, 0.1);
   --success-border: rgba(21, 128, 61, 0.35);
+  --amber: #7a4a00;
+  --amber-bg: rgba(180, 110, 0, 0.1);
+  --amber-border: rgba(180, 110, 0, 0.35);
   --warn: #7a4a00;
   --warn-bg: rgba(180, 110, 0, 0.1);
   --warn-border: rgba(180, 110, 0, 0.35);

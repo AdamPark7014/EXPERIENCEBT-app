@@ -53,6 +53,8 @@ export type SessionSummary = {
   openingCash: number;
   cashDrops?: Array<{ amount: number; note?: string; at?: string }>;
   dropsTotal?: number;
+  /** Efectivo devuelto en este turno por ventas de turnos anteriores. */
+  cashRefunds?: number;
   expectedCash: number;
   startTime: string;
   endTime: string;

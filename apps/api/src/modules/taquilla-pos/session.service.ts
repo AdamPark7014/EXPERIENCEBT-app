@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Decimal } from '@prisma/client/runtime/library';
-import { PosSessionStatus, Prisma, SalesChannel } from '@prisma/client';
+import { PosSessionStatus, Prisma, RefundStatus, SalesChannel } from '@prisma/client';
 import { AuditService } from '../../common/audit.service';
 import { TenantContextService } from '../../common/tenant-context.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -113,27 +113,52 @@ export class SessionService {
     const cashDrops = Array.isArray(meta.cashDrops) ? meta.cashDrops : [];
     const dropsTotal = cashDrops.reduce((sum, drop) => sum + Number(drop.amount || 0), 0);
 
-    const orders = await this.prisma.order.findMany({
-      where: {
-        organizationId: session.terminal.organizationId,
-        channel: SalesChannel.TAQUILLA,
-        status: 'COMPLETED',
-        createdAt: { gte: session.startedAt },
-        cashierId: session.cashierId,
-      },
-      select: {
-        id: true,
-        publicId: true,
-        totalAmount: true,
-        paymentMethod: true,
-        createdAt: true,
-        posOps: true,
-        event: { select: { title: true } },
-        items: { select: { quantity: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 500,
-    });
+    const soldInShift: Prisma.OrderWhereInput = {
+      organizationId: session.terminal.organizationId,
+      channel: SalesChannel.TAQUILLA,
+      status: 'COMPLETED',
+      createdAt: { gte: session.startedAt, ...(session.endedAt ? { lte: session.endedAt } : {}) },
+      cashierId: session.cashierId,
+    };
+    // Los totales salen de todas las ventas del turno: con un tope (antes 500) el corte de un turno
+    // largo salía con menos dinero del cobrado. La lista de abajo sí va recortada.
+    const [orders, recent, lateRefunds] = await Promise.all([
+      this.prisma.order.findMany({
+        where: soldInShift,
+        select: { totalAmount: true, paymentMethod: true, posOps: true },
+      }),
+      this.prisma.order.findMany({
+        where: soldInShift,
+        select: {
+          id: true,
+          publicId: true,
+          totalAmount: true,
+          paymentMethod: true,
+          createdAt: true,
+          posOps: true,
+          event: { select: { title: true } },
+          items: { select: { quantity: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 12,
+      }),
+      // Efectivo devuelto en este turno por ventas de turnos anteriores: salió de esta caja.
+      this.prisma.refund.aggregate({
+        where: {
+          status: RefundStatus.COMPLETED,
+          requestedBy: session.cashierId,
+          processedAt: { gte: session.startedAt, ...(session.endedAt ? { lte: session.endedAt } : {}) },
+          order: {
+            organizationId: session.terminal.organizationId,
+            channel: SalesChannel.TAQUILLA,
+            paymentMethod: 'CASH',
+            createdAt: { lt: session.startedAt },
+          },
+        },
+        _sum: { amount: true },
+      }),
+    ]);
+    const cashRefunds = Number(lateRefunds._sum.amount ?? 0);
 
     let cashSales = 0;
     let cardSales = 0;
@@ -154,7 +179,7 @@ export class SessionService {
     }
 
     const totalRevenue = orders.reduce((sum, order) => sum + Number(order.totalAmount), 0);
-    const expectedCash = openingCash + cashSales - dropsTotal;
+    const expectedCash = openingCash + cashSales - dropsTotal - cashRefunds;
 
     return {
       totalTransactions: orders.length,
@@ -166,10 +191,11 @@ export class SessionService {
       openingCash,
       cashDrops,
       dropsTotal,
+      cashRefunds,
       expectedCash,
       startTime: session.startedAt,
-      endTime: new Date(),
-      recentSales: orders.slice(0, 12).map((order) => ({
+      endTime: session.endedAt ?? new Date(),
+      recentSales: recent.map((order) => ({
         orderId: order.id,
         publicId: order.publicId,
         eventTitle: order.event.title,
@@ -218,6 +244,7 @@ export class SessionService {
       compCount: summary.compCount,
       openingCash: summary.openingCash,
       dropsTotal: summary.dropsTotal,
+      cashRefunds: summary.cashRefunds,
       expectedCash: summary.expectedCash,
       closingCashCounted: counted,
       variance,
@@ -321,7 +348,12 @@ export class SessionService {
     await this.managerPin.assertManagerPin(session.terminal.organizationId, data.managerPin);
 
     if (!data.toCashierId) {
-      throw new BadRequestException('toCashierId is required');
+      throw new BadRequestException('Escribe el correo del cajero que entra.');
+    }
+    // Se busca antes de cerrar: con un correo mal escrito, el turno se cerraba y el nuevo quedaba a nombre de nadie.
+    const incoming = await this.findIncomingCashier(session.terminal.organizationId, data.toCashierId);
+    if (incoming.id === session.cashierId) {
+      throw new BadRequestException('Ese cajero ya tiene este turno. Escribe el correo de quien entra.');
     }
 
     const closed = await this.endCashierSession(
@@ -333,8 +365,9 @@ export class SessionService {
 
     const next = await this.startCashierSession(
       session.terminalId,
-      data.toCashierId,
-      data.openingCash ?? Number(closed.expectedCash ?? 0),
+      incoming.id,
+      // El fondo del que entra es lo que se contó, no lo que debía haber.
+      data.openingCash ?? Number(closed.closingCashCounted ?? 0),
     );
 
     await this.audit.log({
@@ -345,12 +378,30 @@ export class SessionService {
       userId: this.tenant.current().userId,
       metadata: {
         fromCashierId: data.fromCashierId,
-        toCashierId: data.toCashierId,
+        toCashierId: incoming.id,
         nextSessionId: next.sessionId,
       },
     });
 
-    return { closed, next };
+    return { closed, next, cashier: incoming };
+  }
+
+  /** Cajero que recibe el turno: por correo (lo que escribe la persona) o por id, y solo del mismo cliente. */
+  private async findIncomingCashier(organizationId: string, emailOrId: string) {
+    const term = emailOrId.trim();
+    const user = await this.prisma.user.findFirst({
+      where: {
+        organizationId,
+        // Los mismos puestos que pueden vender (POS_STAFF del controlador).
+        role: { in: ['TAQUILLA', 'ADMIN'] },
+        OR: [{ id: term }, { email: { equals: term, mode: 'insensitive' } }],
+      },
+      select: { id: true, email: true, firstName: true, lastName: true },
+    });
+    if (!user) {
+      throw new BadRequestException('No hay un cajero con ese correo en este equipo. Tu turno sigue abierto.');
+    }
+    return { id: user.id, email: user.email, name: `${user.firstName} ${user.lastName}`.trim() };
   }
 
   async listZReports(
