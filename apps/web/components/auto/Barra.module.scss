@@ -16,7 +16,7 @@
   color: inherit;
   font: inherit;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
   &:hover {
     text-decoration: underline;
@@ -68,7 +68,7 @@
       border-bottom: 1px solid var(--auto-line);
       color: inherit;
       font-size: 20px;
-      font-weight: 700;
+      font-weight: 800;
       text-decoration: none;
       &:last-child {
         border-bottom: 0;
@@ -110,7 +110,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 12px 20px max(12px, env(safe-area-inset-bottom));
+  padding: 12px clamp(20px, 5vw, 80px) max(12px, env(safe-area-inset-bottom));
   border-radius: 28px 28px 0 0;
   background: color-mix(in srgb, var(--auto-deep) 88%, #fff);
   color: var(--auto-deep-ink);
@@ -134,7 +134,7 @@
     line-height: 1.2;
   }
   span {
-    font-size: 14px;
+    font-size: 16px;
   }
   strong {
     font-size: 24px;
@@ -155,7 +155,7 @@
   color: var(--auto-on-action);
   font: inherit;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 800;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;

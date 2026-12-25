@@ -81,9 +81,9 @@ async function pedirFicha(tenantSlug: string, preview?: string): Promise<PublicS
   return conColores(sf.page ? { ...sf, page: sinDiasDeMas(limpiarFicha(sf.page), eventDays(sf.facts.startsAt, sf.facts.endsAt).length) } : sf);
 }
 
-/** «15:00» en un texto de la ficha → «3 p. m.», como el resto de la página. */
+/** «15:00» en un texto de la ficha → «3 p. m.», como el resto de la página, sin partirse entre renglones. */
 function conHoras<T>(v: T): T {
-  if (typeof v === 'string') return v.replace(/(?<![\d:])(\d{1,2}):(\d{2})(?!\d|:|\s*[ap]\.?\s?m)(?: h(?:oras|rs)?\b)?/gi, (t, h: string, m: string) => (Number(h) < 24 && Number(m) < 60 ? showtimesLabel([`${h.padStart(2, '0')}:${m}`]) : t)).replace(/([ap]\.\s?m\.)\./g, '$1') as T;
+  if (typeof v === 'string') return v.replace(/(?<![\d:])(\d{1,2}):(\d{2})(?!\d|:|\s*[ap]\.?\s?m)(?: h(?:oras|rs)?\b)?/gi, (t, h: string, m: string) => (Number(h) < 24 && Number(m) < 60 ? showtimesLabel([`${h.padStart(2, '0')}:${m}`]) : t)).replace(/([ap]\.\s?m\.)\./g, '$1').replace(/(\d) ?([ap])\. ?m\./g, '$1\u00a0$2.\u00a0m.') as T;
   if (Array.isArray(v)) return v.map(conHoras) as T;
   if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, conHoras(x)])) as T;
   return v;

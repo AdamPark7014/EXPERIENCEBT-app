@@ -109,6 +109,7 @@ export function autoBrandCss(
     `html[data-brand='auto'],html[data-brand='auto'] *{${body}}` +
     `html[data-brand='auto'],html[data-brand='auto'] body{background:${bg};color:${ink}}` +
     `html[data-brand='auto'] :focus-visible{outline-color:${action}}` +
+    `html[data-brand='auto'] .skip-link{background:${action};color:${onAction};font-weight:500}` +
     fontCss(fontPair)
   );
 }

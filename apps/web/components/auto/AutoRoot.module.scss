@@ -72,8 +72,8 @@
   padding: 10px 20px;
   background: var(--auto-ink);
   color: var(--auto-bg);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 800;
   text-align: center;
 }
 
@@ -89,9 +89,9 @@
   clip-path: inset(50%);
   white-space: nowrap;
   border-radius: 16px;
-  background: var(--auto-action);
-  color: var(--auto-on-action);
-  font-weight: 700;
+  background: var(--c-fuerte);
+  color: var(--c-en-fuerte);
+  font-weight: 800;
   &:focus {
     width: auto;
     height: auto;
@@ -120,7 +120,7 @@
   display: flex;
   align-items: center;
   gap: 28px;
-  padding: 10px max(clamp(20px, 5vw, 88px), (100% - 2000px) / 2);
+  padding: 10px max(clamp(20px, 5vw, 80px), (100% - 1440px) / 2);
   // El mismo color hondo en todas las rutas; sobre la foto de la portada, transparente.
   --auto-ink: #fff;
   --auto-soft: rgb(255 255 255 / 16%);
@@ -187,8 +187,11 @@
     border-radius: 16px;
     color: var(--auto-ink);
     text-decoration: none;
-    font-weight: 700;
-    font-size: 18px;
+    font-weight: 800;
+    font-size: 16px;
+    @media (min-width: 1360px) {
+      font-size: 20px;
+    }
     white-space: nowrap;
     transition: background-color 160ms ease;
     &:hover {
@@ -215,7 +218,7 @@
   background: var(--c-luz);
   color: var(--c-en-luz);
   font-weight: 800;
-  font-size: 18px;
+  font-size: 20px;
   text-decoration: none;
   white-space: nowrap;
   transition: filter 160ms ease;

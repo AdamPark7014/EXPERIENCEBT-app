@@ -6,9 +6,18 @@ $chico: '(max-width: 999px)';
 $acostado: '(max-height: 520px) and (orientation: landscape)';
 
 .portada {
-  --u: min(1vw, 20px);
-  --m: max(clamp(20px, 5vw, 88px), (100vw - 2000px) / 2);
-  --aire: clamp(56px, 8 * var(--u), 136px);
+  --u: min(1vw, 16px);
+  // El contenido mide 1440 px como máximo; los colores y las fotos siguen de orilla a orilla.
+  --m: max(clamp(20px, 5vw, 80px), (100vw - 1440px) / 2);
+  --aire: clamp(48px, 7 * var(--u), 112px);
+  // Toda la letra de la página sale de esta escala; aparte solo van el nombre del evento, el cierre y las horas enormes.
+  --f1: 16px;
+  --f2: 20px;
+  --f3: 24px;
+  --f4: 32px;
+  --f5: clamp(32px, 3 * var(--u), 48px);
+  --f6: clamp(var(--min), calc(var(--h2) * 0.72 * var(--u)), 88px);
+  --f7: clamp(var(--min), calc(var(--h2) * var(--u)), 128px);
   --r: 10px;
   --h2: 5.7;
   --min: 38px;
@@ -16,13 +25,13 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   background: var(--c-papel);
   color: var(--c-tinta);
   font-family: var(--auto-body);
-  font-size: 20px;
+  font-size: var(--f2);
   line-height: 1.5;
   font-weight: 500;
-  @media #{$tel} {
-    font-size: 18px;
-  }
-  @media #{$acostado} {
+  @media #{$tel}, #{$acostado} {
+    --f2: 18px;
+    --f4: 28px;
+    --f5: 28px;
     --aire: 48px;
   }
   &[data-fuente='urbana'] {
@@ -55,9 +64,9 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     overflow-wrap: break-word;
   }
   h2 {
-    font-size: clamp(var(--min), calc(var(--h2) * var(--u)), 128px);
+    font-size: var(--f7);
     &[data-largo] {
-      font-size: clamp(var(--min), calc(var(--h2) * 0.8 * var(--u)), 104px);
+      font-size: var(--f6);
     }
   }
   p,
@@ -98,7 +107,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   border-radius: var(--r);
   background: var(--c-fuerte);
   color: var(--c-en-fuerte);
-  font-size: 20px;
+  font-size: var(--f2);
   font-weight: 800;
   line-height: 1.1;
   text-align: center;
@@ -133,10 +142,10 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
 
 .apoyo {
   max-width: 34ch;
-  font-size: 20px;
+  font-size: var(--f2);
   text-wrap: pretty;
   @media #{$tel} {
-    font-size: 18px;
+    font-size: var(--f2);
   }
 }
 
@@ -149,7 +158,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   border-radius: 4px;
   background: rgb(0 0 0 / 74%);
   color: #fff;
-  font-size: 14px;
+  font-size: var(--f1);
   line-height: 1.4;
 }
 
@@ -267,7 +276,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
       h1 {
         grid-area: 2 / 1;
         margin: 14px 16px 20px var(--m);
-        font-size: 40px;
+        font-size: var(--f6);
       }
       .pase {
         grid-area: 1 / 2 / 3 / 3;
@@ -280,6 +289,23 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
       &::after {
         grid-column: 1 / -1;
       }
+    }
+    // Sin foto o con cartel: nombre a la izquierda y compra a la derecha, todo en la primera pantalla.
+    &:not(:has(> figure)) > div {
+      grid-template-columns: minmax(0, 1fr) 330px;
+      align-items: center;
+      gap: 12px 24px;
+      padding-block: 14px 28px;
+    }
+    &:not(:has(> figure)) h1 {
+      grid-area: 1 / 1;
+      margin: 0;
+      font-size: var(--f6);
+    }
+    &:not(:has(> figure)) .pase {
+      grid-area: 1 / 2 / 3 / 3;
+      gap: 10px 16px;
+      padding: 14px;
     }
   }
 }
@@ -309,6 +335,13 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     }
     .afiche {
       grid-area: auto;
+    }
+  }
+  @media #{$acostado} {
+    .afiche {
+      grid-area: 2 / 1;
+      justify-self: start;
+      height: 150px;
     }
   }
 }
@@ -341,23 +374,23 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     margin-bottom: 8px;
     font-family: var(--auto-display);
     font-weight: var(--auto-display-weight);
-    font-size: 32px;
+    font-size: var(--f4);
     line-height: 1.04;
     text-wrap: balance;
   }
   .cuando span,
   .hora {
-    font-size: 18px;
+    font-size: var(--f2);
   }
   .precio {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    font-weight: 700;
+    font-weight: 800;
     strong {
       font-family: var(--auto-display);
       font-weight: var(--auto-display-weight);
-      font-size: 42px;
+      font-size: var(--f5);
       line-height: 1;
     }
   }
@@ -374,25 +407,25 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     }
     .cuando strong {
       margin-bottom: 4px;
-      font-size: 24px;
+      font-size: var(--f3);
     }
     .cuando span,
     .hora {
-      font-size: 16px;
+      font-size: var(--f1);
     }
     .precio {
       display: grid;
       gap: 6px;
-      font-size: 16px;
+      font-size: var(--f1);
       line-height: 1;
       strong {
-        font-size: 28px;
+        font-size: var(--f4);
         line-height: 1.2;
       }
     }
     .funciones a {
       min-height: 48px;
-      font-size: 20px;
+      font-size: var(--f2);
     }
     .boton {
       padding: 0 16px;
@@ -411,7 +444,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     border: 3px solid var(--c-en-luz);
     border-radius: var(--r);
     color: inherit;
-    font-size: 20px;
+    font-size: var(--f2);
     font-weight: 800;
     text-decoration: none;
     &:hover,
@@ -465,7 +498,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     display: block;
     margin-top: 0.85em;
     color: var(--c-luz);
-    font-size: clamp(28px, 3.6 * var(--u), 72px);
+    font-size: var(--f5);
     line-height: 1.1;
   }
   .ilustrativa {
@@ -502,15 +535,15 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   padding: 22px var(--m);
   background: var(--c-luz);
   color: var(--c-en-luz);
-  font-weight: 600;
+  font-weight: 500;
   .cuando strong {
     display: block;
-    font-size: 28px;
+    font-size: var(--f4);
     font-weight: 800;
     line-height: 1.2;
   }
   .hora {
-    font-size: 28px;
+    font-size: var(--f4);
     font-weight: 800;
     line-height: 1.2;
   }
@@ -518,7 +551,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     margin-left: 8px;
     font-family: var(--auto-display);
     font-weight: var(--auto-display-weight);
-    font-size: 48px;
+    font-size: var(--f5);
     line-height: 1.05;
   }
   @media (max-width: 999px) {
@@ -528,7 +561,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
       grid-column: 1 / -1;
     }
     .hora {
-      font-size: 20px;
+      font-size: var(--f2);
     }
     .boton {
       grid-column: 1 / -1;
@@ -545,15 +578,15 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     padding-block: 12px;
     .cuando {
       grid-column: auto;
-      font-size: 16px;
+      font-size: var(--f1);
       line-height: 1.35;
     }
     .cuando strong,
     .hora {
-      font-size: 20px;
+      font-size: var(--f3);
     }
     .precio strong {
-      font-size: 28px;
+      font-size: var(--f3);
     }
   }
 }
@@ -567,7 +600,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   background: var(--c-fuerte);
   color: var(--c-en-fuerte);
   font-family: var(--auto-display);
-  font-size: clamp(24px, 2.4 * var(--u), 44px);
+  font-size: var(--f5);
   line-height: 1.15;
 }
 
@@ -583,8 +616,8 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     gap: 24px;
   }
   .entrada {
-    font-size: clamp(28px, 3.4 * var(--u), 60px);
-    font-weight: 700;
+    font-size: var(--f5);
+    font-weight: 800;
     line-height: 1.4;
     letter-spacing: -0.02em;
     text-wrap: pretty;
@@ -595,10 +628,10 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   }
   dt {
     color: var(--c-tinta-2);
-    font-size: 16px;
+    font-size: var(--f1);
   }
   dd {
-    font-size: 24px;
+    font-size: var(--f3);
     font-weight: 800;
     line-height: 1.4;
     text-wrap: pretty;
@@ -613,7 +646,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
       padding: var(--aire) clamp(24px, 5 * var(--u), 88px) var(--aire) var(--m);
     }
     .entrada {
-      font-size: clamp(28px, 2.9 * var(--u), 52px);
+      font-size: var(--f5);
     }
     figure {
       height: 100%;
@@ -631,8 +664,8 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
       background: var(--c-crema);
     }
     dd {
-      font-size: 20px;
-      font-weight: 700;
+      font-size: var(--f2);
+      font-weight: 800;
     }
   }
   @media (max-width: 999px) {
@@ -648,7 +681,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
       padding-block: 32px;
     }
     dd {
-      font-size: 20px;
+      font-size: var(--f2);
     }
   }
 }
@@ -663,13 +696,13 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     gap: 28px 40px;
   }
   li {
-    font-weight: 700;
+    font-weight: 800;
   }
   strong {
     display: block;
     font-family: var(--auto-display);
     font-weight: var(--auto-display-weight);
-    font-size: clamp(48px, 6 * var(--u), 112px);
+    font-size: var(--f7);
     line-height: 1.05;
   }
   > p {
@@ -693,19 +726,19 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   li {
     font-family: var(--auto-display);
     font-weight: var(--auto-display-weight);
-    font-size: clamp(28px, 3 * var(--u), 56px);
+    font-size: var(--f5);
     line-height: 1.1;
     &[data-estelar] {
       flex-basis: 100%;
       color: var(--c-luz);
-      font-size: clamp(48px, 8 * var(--u), 152px);
+      font-size: var(--f7);
       line-height: 1.02;
     }
   }
   small {
     display: block;
     color: var(--c-tenue);
-    font: 500 16px/1.5 var(--auto-body);
+    font: 500 var(--f1)/1.5 var(--auto-body);
   }
 }
 
@@ -720,7 +753,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     align-items: end;
     justify-content: space-between;
     gap: 20px 56px;
-    padding: clamp(56px, 6 * var(--u), 110px) var(--m) 32px;
+    padding: var(--aire) var(--m) 32px;
     h2 {
       flex: 1 1 100%;
     }
@@ -729,7 +762,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     height: min(58 * var(--u), 1040px);
   }
   .textos {
-    padding: 48px var(--m) 72px;
+    padding: 48px var(--m) var(--aire);
   }
   .textos h3 {
     color: var(--c-luz);
@@ -738,26 +771,26 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     padding: 32px var(--m);
     background: var(--c-fuerte);
     color: var(--c-en-fuerte);
-    font-size: 20px;
+    font-size: var(--f2);
     strong {
       margin-right: 12px;
       font-family: var(--auto-display);
       font-weight: var(--auto-display-weight);
-      font-size: 32px;
+      font-size: var(--f4);
       line-height: 1.1;
     }
   }
   @media #{$tel} {
     figure {
-      height: 430px;
+      height: 340px;
     }
     .textos {
-      padding-block: 36px 48px;
+      padding-block: 32px 48px;
     }
     .remate strong {
       display: block;
       margin-bottom: 8px;
-      font-size: 28px;
+      font-size: var(--f4);
     }
   }
 }
@@ -778,7 +811,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   }
   h3 {
     margin-bottom: 12px;
-    font-size: clamp(24px, 2.2 * var(--u), 42px);
+    font-size: var(--f4);
     line-height: 1.1;
   }
   p {
@@ -831,8 +864,8 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   .textos {
     grid-template-columns: 1fr;
     gap: 8px;
-    font-size: 24px;
-    font-weight: 600;
+    font-size: var(--f3);
+    font-weight: 500;
   }
   .apoyo:has(+ .textos) {
     grid-column: 1;
@@ -845,7 +878,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
       background: none;
     }
     .textos {
-      font-size: 18px;
+      font-size: var(--f2);
     }
   }
 }
@@ -871,19 +904,19 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     color: var(--c-en-fuerte);
   }
   h2 {
-    font-size: clamp(var(--min), calc(var(--h2) * 0.76 * var(--u)), 104px);
+    font-size: var(--f6);
     &[data-largo] {
-      font-size: clamp(var(--min), calc(var(--h2) * 0.62 * var(--u)), 88px);
+      font-size: var(--f6);
     }
   }
   .textos {
     grid-template-columns: 1fr;
     gap: 18px;
-    font-size: 20px;
-    font-weight: 600;
+    font-size: var(--f2);
+    font-weight: 500;
     h3 {
       margin-bottom: 2px;
-      font-size: 28px;
+      font-size: var(--f4);
     }
   }
   &[data-lado] {
@@ -961,16 +994,18 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   h2,
   h2[data-largo] {
     max-width: 18ch;
-    font-size: clamp(var(--min), calc(var(--h2) * 1.2 * var(--u)), 152px);
+    font-size: var(--f7);
   }
 }
 
 .collage {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-auto-rows: clamp(60px, 7.2 * var(--u), 132px);
+  // La franja del título crece si el texto lo pide; las fotos no empujan la altura.
+  grid-auto-rows: minmax(clamp(60px, 7.2 * var(--u), 132px), auto);
   > img {
     display: block;
+    contain: size;
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -990,20 +1025,20 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     flex-direction: column;
     justify-content: center;
     gap: 8px;
-    padding: 20px var(--m);
+    padding: 28px clamp(20px, 3 * var(--u), 56px) 28px var(--m);
     background: var(--c-fuerte);
     color: var(--c-en-fuerte);
   }
   h2,
   h2[data-largo] {
-    font-size: clamp(var(--min), calc(var(--h2) * 0.72 * var(--u)), 88px);
+    font-size: var(--f6);
   }
   .aviso {
     margin-top: clamp(6px, 1.2 * var(--u), 24px);
-    font-size: 16px;
+    font-size: var(--f1);
   }
   @media #{$tel} {
-    grid-auto-rows: 64px;
+    grid-auto-rows: minmax(64px, auto);
     > img:nth-of-type(1) {
       grid-area: 1 / 1 / 5 / 13;
     }
@@ -1044,8 +1079,8 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     border-top: 3px solid currentColor;
     color: inherit;
     text-decoration: none;
-    font-size: clamp(24px, 2.4 * var(--u), 44px);
-    font-weight: 700;
+    font-size: var(--f5);
+    font-weight: 800;
     line-height: 1.2;
     &:hover b {
       text-decoration: underline;
@@ -1058,7 +1093,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   strong {
     font-family: var(--auto-display);
     font-weight: var(--auto-display-weight);
-    font-size: clamp(56px, 6.6 * var(--u), 120px);
+    font-size: var(--f7);
     line-height: 1.05;
     letter-spacing: 0;
   }
@@ -1066,7 +1101,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     grid-template-columns: clamp(84px, 11 * var(--u), 200px) minmax(0, 0.8fr) minmax(0, 1fr);
   }
   small {
-    font-size: 0.8em;
+    font-size: inherit;
     font-weight: 500;
   }
   b {
@@ -1079,10 +1114,10 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     a {
       grid-template-columns: auto minmax(0, 1fr);
       gap: 0 16px;
-      font-size: 18px;
+      font-size: var(--f2);
     }
     strong {
-      font-size: 48px;
+      font-size: var(--f5);
     }
     b {
       grid-column: 1 / -1;
@@ -1092,7 +1127,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     a {
       grid-template-columns: 84px minmax(0, 1fr);
       gap: 0 16px;
-      font-size: 20px;
+      font-size: var(--f2);
     }
     strong {
       grid-row: span 2;
@@ -1102,7 +1137,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
 
 // ---------------------------------------------------------------- boletos
 .boletos {
-  padding: clamp(56px, 7 * var(--u), 124px) var(--m);
+  padding: var(--aire) var(--m);
   background: var(--c-bloque);
   color: #fff;
   > header {
@@ -1118,10 +1153,10 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   }
   h3 {
     margin-bottom: 12px;
-    font-size: clamp(28px, 2.9 * var(--u), 56px);
+    font-size: var(--f5);
   }
   h3 small {
-    font: 600 18px/1.2 var(--auto-body);
+    font: 500 var(--f2)/1.2 var(--auto-body);
   }
   @media #{$tel} {
     > header {
@@ -1133,7 +1168,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
 .tal strong {
   font-family: var(--auto-display);
   font-weight: var(--auto-display-weight);
-  font-size: clamp(38px, 4.2 * var(--u), 76px);
+  font-size: var(--f6);
   line-height: 1.05;
 }
 
@@ -1154,7 +1189,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     border-radius: 14px;
     background: #fff;
     color: var(--c-en-luz);
-    font-weight: 600;
+    font-weight: 500;
     overflow: hidden;
     mask:
       radial-gradient(18px at calc(100% - var(--talon)) 0, #0000 98%, #000) 0 0 / 100% 51% no-repeat,
@@ -1196,10 +1231,10 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
       padding-inline: 14px;
     }
     .tal .boton {
-      font-size: 16px;
+      font-size: var(--f1);
     }
     > ul[data-count] > li p {
-      font-size: 16px;
+      font-size: var(--f1);
     }
   }
 }
@@ -1221,7 +1256,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     gap: 16px 48px;
     padding: clamp(24px, 2.6 * var(--u), 52px) var(--m);
     background: var(--c-bloque);
-    font-size: 20px;
+    font-size: var(--f2);
     &:nth-child(3n + 2) {
       background: var(--c-bloque-2);
     }
@@ -1231,7 +1266,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   }
   h3 {
     margin-bottom: clamp(8px, 1.1 * var(--u), 22px);
-    font-size: clamp(28px, 4.6 * var(--u), 88px);
+    font-size: var(--f6);
   }
   .tal {
     display: flex;
@@ -1239,13 +1274,13 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     gap: clamp(24px, 4 * var(--u), 72px);
   }
   .tal .boton {
-    background: #fff;
-    color: var(--c-noche);
+    background: var(--c-luz);
+    color: var(--c-en-luz);
   }
   @media #{$tel} {
     > ul[data-count] > li {
       grid-template-columns: minmax(0, 1fr);
-      font-size: 18px;
+      font-size: var(--f2);
     }
     .tal {
       justify-content: space-between;
@@ -1254,8 +1289,8 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
 }
 
 .pronto {
-  font-size: 28px;
-  font-weight: 700;
+  font-size: var(--f4);
+  font-weight: 800;
 }
 
 .luego {
@@ -1271,7 +1306,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   margin-top: 56px !important;
   strong {
     display: block;
-    font-size: 24px;
+    font-size: var(--f3);
     font-weight: 800;
     line-height: 1.3;
   }
@@ -1307,12 +1342,12 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     color: var(--c-acento-crema);
     font-family: var(--auto-display);
     font-weight: var(--auto-display-weight);
-    font-size: clamp(56px, 10.6 * var(--u), 200px);
+    font-size: clamp(56px, 10.6 * var(--u), 176px);
     line-height: 1.3;
     white-space: nowrap;
   }
   > div p {
-    font-size: 20px;
+    font-size: var(--f2);
   }
   > div > span {
     height: clamp(12px, 1.4 * var(--u), 24px);
@@ -1329,7 +1364,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
       color: var(--c-tinta-2);
     }
     strong {
-      font-size: 24px;
+      font-size: var(--f3);
       font-weight: 800;
       line-height: 1.25;
     }
@@ -1341,17 +1376,17 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
         display: none;
       }
       strong {
-        font-size: min(11.2vw, 72px);
+        font-size: var(--f6);
       }
       p {
-        font-size: 18px;
+        font-size: var(--f2);
       }
     }
     > ol {
       gap: 16px;
       margin-top: 32px;
       strong {
-        font-size: 20px;
+        font-size: var(--f3);
       }
     }
   }
@@ -1368,11 +1403,11 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     padding: var(--aire) var(--m);
   }
   .sede {
-    font-size: 24px;
+    font-size: var(--f3);
     line-height: 1.35;
     strong {
       display: block;
-      font-size: 28px;
+      font-size: var(--f4);
       font-weight: 800;
     }
   }
@@ -1388,7 +1423,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     .sede strong {
       font-family: var(--auto-display);
       font-weight: var(--auto-display-weight);
-      font-size: clamp(28px, 4 * var(--u), 72px);
+      font-size: var(--f6);
       line-height: 1.1;
     }
   }
@@ -1434,7 +1469,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     color: var(--c-noche);
   }
   h2 {
-    font-size: clamp(var(--min), calc(var(--h2) * 0.6 * var(--u)), 80px);
+    font-size: var(--f6);
   }
   @media #{$tel} {
     display: block;
@@ -1474,7 +1509,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     justify-content: space-between;
     gap: 20px;
     padding: 20px 0;
-    font-size: 24px;
+    font-size: var(--f3);
     font-weight: 800;
     line-height: 1.25;
     cursor: pointer;
@@ -1485,7 +1520,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     &::after {
       content: '+';
       flex: none;
-      font-size: 32px;
+      font-size: var(--f4);
       line-height: 1;
     }
     &:hover {
@@ -1516,7 +1551,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   @media #{$tel} {
     summary {
       padding: 16px 0;
-      font-size: 20px;
+      font-size: var(--f2);
     }
     details > p,
     details > ul {
@@ -1554,7 +1589,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     }
   }
   h3 {
-    font-size: clamp(28px, 2.8 * var(--u), 56px);
+    font-size: var(--f5);
   }
   p {
     font-weight: 800;
@@ -1583,7 +1618,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
 
 // ---------------------------------------------------------------- cierre
 .final {
-  padding: clamp(56px, 7 * var(--u), 130px) var(--m);
+  padding: var(--aire) var(--m);
   background: var(--c-bloque);
   color: #fff;
   > div {
@@ -1598,15 +1633,15 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   }
   p {
     margin-top: clamp(28px, 3 * var(--u), 60px);
-    font-size: 24px;
-    font-weight: 600;
+    font-size: var(--f3);
+    font-weight: 500;
   }
   .boton {
     flex: none;
     min-height: 64px;
     background: var(--c-luz);
     color: var(--c-en-luz);
-    font-size: 24px;
+    font-size: var(--f3);
   }
   @media (max-width: 999px) {
     > div {
@@ -1616,7 +1651,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
       font-size: clamp(30px, calc(var(--tm) * 1vw), 120px);
     }
     p {
-      font-size: 18px;
+      font-size: var(--f2);
     }
   }
   @media #{$acostado} {
@@ -1627,7 +1662,6 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
 }
 
 [data-forma='cartel'] .final {
-  padding-block: clamp(56px, 8 * var(--u), 150px);
   background: var(--c-luz);
   > div {
     align-items: center;
@@ -1637,6 +1671,12 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   }
   h2 {
     color: var(--c-luz);
+    font-size: var(--f7);
+  }
+  @media (max-width: 999px), #{$acostado} {
+    h2 {
+      font-size: var(--f6);
+    }
   }
 }
 
@@ -1667,6 +1707,20 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
 
 // ---------------------------------------------------------------- monitores de más de 2100 px
 // Las fotos del cliente traen 1920 px: ahí ya no crecen, se quedan al centro sobre el color de su sección.
+// Desde que el contenido llega a su tope, el texto de los bloques se alinea con el resto de la página.
+@media (min-width: 1600px) {
+  .bloque,
+  .bloque[data-lado] {
+    grid-template-columns: 1fr 1fr;
+  }
+  .bloque > div {
+    padding-right: var(--m);
+  }
+  .bloque[data-lado] > div {
+    padding-right: 88px;
+    padding-left: var(--m);
+  }
+}
 @media (min-width: 2100px) {
   .plena figure {
     width: 2100px;
@@ -1688,20 +1742,15 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   .cartel:has(> figure) > figure {
     margin-left: var(--m);
   }
-  .bloque,
-  .bloque[data-lado] {
-    grid-template-columns: 1fr 1fr;
-  }
-  .bloque > div {
-    padding-right: var(--m);
-  }
-  .bloque[data-lado] > div {
-    padding-right: 88px;
-    padding-left: var(--m);
-  }
-  .collage > div,
   [data-forma='cartel'] .llegar[data-foto] > div {
     padding-right: 40px;
+  }
+}
+
+// Una palabra muy larga («Metropolitano») cabe completa en teléfono; la letra angosta no lo necesita.
+@media #{$tel} {
+  .portada:not([data-fuente='urbana']) h2[data-palabra] {
+    font-size: var(--f5);
   }
 }
 

@@ -193,7 +193,7 @@ export function Portada({
           zonas={delMapa}
           offers={susBoletos}
           rutaMapa={`/discovery/events/${encodeURIComponent(facts.eventSlug ?? '')}${sf.preview && preview ? `?preview=${encodeURIComponent(preview)}` : ''}`}
-          title={boletos?.title && /zona|lugar/i.test(boletos.title) ? boletos.title : 'Elige tu zona'}
+          title={boletos?.title && /zona|lugar/i.test(boletos.title) ? sinViuda(boletos.title) : sinViuda('Elige tu zona')}
           intro="Toca una zona y mira cómo se ve el escenario desde ahí antes de comprar."
           accent={sf.papeles?.bloque ?? sf.brand.primary}
           sign={autoWordmark(sf)}
@@ -238,8 +238,8 @@ export function Portada({
     <section key="final" id={final?.id ?? 'final'} className={s.final} aria-labelledby="final-h">
       <div>
         <div>
-          <h2 id="final-h" style={medida(final?.title ?? facts.eventName, par, forma === 'cartel' ? { ancho: 52, max: 5.8, alto: 15 } : { ancho: 62, max: 11, alto: 26 }, { ancho: forma === 'cartel' ? 68 : 84, max: 15, alto: 62 })}>
-            {final?.title ?? facts.eventName}
+          <h2 id="final-h" style={medida(final?.title ?? facts.eventName, par, forma === 'cartel' ? { ancho: 52, max: 5.8, alto: 15 } : { ancho: 62, max: 10.6, alto: 26 }, { ancho: forma === 'cartel' ? 68 : 84, max: 15, alto: 62 })}>
+            {sinViuda(final?.title ?? facts.eventName)}
           </h2>
           <p>{conPunto([dia || [diaCorto, anio].filter(Boolean).join(' de '), horas.length ? showtimesLabel(horas) : dia ? inicio : ''].filter(Boolean).join(', '))} {place}</p>
         </div>
@@ -405,12 +405,15 @@ export function Foto({ shot, className }: { shot: Shot; className?: string }) {
   );
 }
 
+/** Las dos últimas palabras bajan juntas: ningún título deja una palabra corta sola en el último renglón. */
+const sinViuda = (t: string) => (t.split(' ').length > 2 ? t.replace(/ (\S{1,8}) (\S{1,8})$/, ' $1\u00a0$2') : t);
+
 /** Título de sección: enorme si es corto, un poco menos si es una frase. */
 export function Titulo({ id, children }: { id: string; children: string }) {
   const n = children.length;
   return (
-    <h2 id={id} data-largo={n > 34 ? 'frase' : n > 22 ? 'medio' : undefined}>
-      {children}
+    <h2 id={id} data-largo={n > 34 ? 'frase' : n > 22 ? 'medio' : undefined} data-palabra={children.split(' ').some((p) => p.length > 11) ? 'larga' : undefined}>
+      {sinViuda(children)}
     </h2>
   );
 }

@@ -17,6 +17,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
   cuatro carteles de dos en dos; Ventas sin cuatro ligas iguales a Reportes; Contabilidad sin «–$0.00» ni «p. m.» suelto.
 - La portada (2.7 con el cliente de prueba, sin fotos propias) la corrige el hilo de páginas de evento.
 
+## 2026-12-25 · Portada de las páginas con IA: pulido con lo que midió el capataz (sin desplegar)
+- Una sola escala de letra (`--f1` a `--f7` en `Portada.module.scss`): 7 a 10 tamaños por pantalla (había hasta 19) y pesos 400/500/800 más el de la letra de títulos.
+- Contenido con tope de 1440 px; fotos y colores siguen de orilla a orilla. El título grande queda como en la maqueta aprobada.
+- Mismo aire arriba y abajo en todas las secciones: 48 px en teléfono, 101 a 1440, 112 desde 1600.
+- Teléfono acostado sin foto o con cartel: nombre a la izquierda y compra a la derecha, el botón entra en la primera pantalla (254 y 296 px de 390).
+- Dos colores de acción: el tercero era la liga oculta «Saltar al contenido». Títulos sin palabra suelta al final, «p. m.» no se parte y «Metropolitano» cabe en teléfono.
+- El collage crece si el título lo pide; antes lo cortaba en monitor ancho.
+- Pendiente: Payasos y Noche siguen en ~10 pantallas a 360 px; quitar secciones iría contra «muy poco contenido» de Adam.
+
 ## 25-12-2026 17:04 UTC (claude-code, nube): portada sin el mapa de asientos; sin desplegar
 - La portada de eventos con recinto pide `?lite=1`; el mapa (0.7 a 2.6 MB) lo baja el navegador una sola vez, a 600 px de la
   sección. HTML de 44–46 KB con 25 mil lugares. La API manda `saleZones` (zona, boleto, nombre, color, tipo): la lista de zonas,
