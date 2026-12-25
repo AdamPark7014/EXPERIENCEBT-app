@@ -397,8 +397,8 @@ private fun ZReportRow(report: PosZReport) {
             val variance = report.variance
             when {
                 variance == null -> Unit
-                variance > 0.009 -> EbtChip("+${formatMoney(variance)}", EbtTone.Info)
-                variance < -0.009 -> EbtChip(formatMoney(variance), EbtTone.Danger)
+                variance > 0.009 -> EbtChip("Sobran ${formatMoneyCorto(variance)}", EbtTone.Info)
+                variance < -0.009 -> EbtChip("Faltan ${formatMoneyCorto(-variance)}", EbtTone.Danger)
                 else -> EbtChip("Cuadrado", EbtTone.Success)
             }
         },

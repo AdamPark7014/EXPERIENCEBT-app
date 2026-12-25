@@ -390,7 +390,7 @@ struct ZonePicker: View {
                             EbtRow(
                                 title: zone.name,
                                 subtitle: zone.capacity.map { "\(EbtFormat.int($0)) lugares" } ?? "Sin límite de lugares",
-                                icon: "mod-accesos",
+                                icon: "mod-llegar",
                                 action: { onPick(zone.id) },
                                 showsChevron: zone.id != selected
                             ) {

@@ -361,8 +361,8 @@ struct PosCashScreen: View {
     }
 
     private func shortVariance(_ variance: Double) -> String {
-        if variance > 0.009 { return "+\(EbtFormat.money(variance))" }
-        if variance < -0.009 { return EbtFormat.money(variance) }
+        if variance > 0.009 { return "Sobran \(EbtFormat.moneyCorto(variance))" }
+        if variance < -0.009 { return "Faltan \(EbtFormat.moneyCorto(-variance))" }
         return "Cuadrado"
     }
 

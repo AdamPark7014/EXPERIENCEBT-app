@@ -10,6 +10,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 10:18–13:40 UTC (claude, nube): las dos apps rediseñadas en teléfono y tableta; sin publicar
+
+- Adam: «Continúa mejorando todo el sistema hasta que llegue a diez ahorita está como en 4/10». Este hilo lleva la app del público y la del equipo.
+- **App del equipo (Android, iPhone, iPad):** una cifra principal por pantalla, gráficas en vez de tablas (`EbtGraficas.kt`, `EbtGraficas.swift`), foto del evento, íconos de color, textos sin palabras técnicas, cortes con «Cuadrado / Faltan / Sobran». **App del público:** asientos, evento y búsqueda.
+- **API:** auditoría manda `userName` y cortes `cashierName`. ORDEN: API y panel primero, apps al final (junto con la subida de precios y rediseño).
+- **Comprobado:** 88f43e0 (equipo) y f013790 (público) compilan en GitHub; capturas vistas en Android, iPhone y iPad, claro y oscuro. Después se cambiaron solo la etiqueta del corte en Caja y un ícono en «Escanear» (iPhone): falta su compilación. No se ha probado en aparatos reales.
+- **Láminas:** `maquetas-apps/diez-1225/` en archivos del proyecto.
+- **Pendiente:** el «súbelo» de Adam. La app del equipo nunca se ha publicado y en Android no tiene flujo de tienda.
+
 ## 25-12-2026 10:26 UTC en adelante (claude-code, PC de Adam): páginas y logotipos nuevos según la maqueta; sin desplegar
 
 - Adam, al ver la maqueta y la lámina de logotipos: «Sí, exactamente. Bueno, continúa.» Antes: «ahorita está como en 4/10» y «el del payaso está horrible».
