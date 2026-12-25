@@ -10,6 +10,18 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 06:18–07:10 UTC (claude-code, nube): instalador de Windows rediseñado y Administración ya no se cae al reabrir; sin publicar
+
+- **Adam:** le faltaba verse «mucho más bonito, mucho más estético cada paso, cada cosa». Primero se le enseñan capturas de cada paso; se publica con su sí.
+- **Ventana propia** en `escritorio/instalador/` (WPF, no pide nada extra en Windows 10 y 11): bienvenida, opciones, avance, listo, errores y quitar, en claro y oscuro según
+  Windows. El boleto de la marca sale de una impresora al ritmo real de la instalación y se corta al terminar. Por debajo corre el paquete NSIS en silencio, que sigue siendo
+  el que bajan las actualizaciones. `npm run instalador` arma todo (`armar.js`; necesita el SDK de .NET). Versión 1.1.0.
+- **Falla encontrada y corregida:** Administración 1.0.0 se quedaba cargando sin fin desde la segunda vez que se abría. Chromium 156 cerraba la página al buscar en la copia sin
+  conexión del panel (`sw.js`). Las dos aplicaciones ya no la usan: además tapaba el aviso de «sin internet». Quien tenga la 1.0.0 debe instalar la 1.1.0 encima.
+- **Probado en Windows limpio de GitHub:** instalar desde cero (Taquilla), pasar de 1.0.0 a 1.1.0 (Administración), actualización automática a una versión más nueva y quitar sin
+  dejar archivos. **Sin probar:** «Todos los usuarios», impresora real, sesión iniciada y cámara. La causa exacta dentro de Chromium no se aisló.
+- **Pendiente de Adam:** visto bueno para publicar y certificado de firma. Web, API, Android e iOS: sin cambio.
+
 ## 25-12-2026 05:14–06:00 UTC (claude-code, nube): instaladores de Windows de Taquilla y Administración; sin publicar
 
 - **Adam:** quiere instaladores «como cuando son sistemas empresariales muy profesionales» para taquilla y admin. Tiendas de Mac y Microsoft, fuera por ahora.
