@@ -716,7 +716,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
       <ConfirmActionModal
         open={cancelOpen}
         title="¿Cancelar el evento?"
-        description="Se cierra la venta en línea y en taquilla. Las devoluciones se hacen aparte, en Órdenes."
+        description="Se cierra la venta en línea y en taquilla. Las devoluciones se hacen aparte, en Ventas."
         confirmLabel="Sí, cancelar evento"
         tone="danger"
         busy={busy}

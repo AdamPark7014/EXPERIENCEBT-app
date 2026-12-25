@@ -537,7 +537,7 @@ export function buildChannelAlerts(
       severity: 'info',
       title: 'Sin telemetría de canales',
       explanation: 'El evento aún no reporta salud en tiempo real.',
-      suggestion: 'Configura la asignación y genera órdenes de prueba para poblar el panel.',
+      suggestion: 'Configura la asignación y genera compras de prueba para poblar el panel.',
     });
   }
 

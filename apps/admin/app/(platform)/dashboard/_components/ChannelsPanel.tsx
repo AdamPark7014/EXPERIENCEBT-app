@@ -57,7 +57,7 @@ export function ChannelsPanel({ breakdown, loading, error, onRetry }: ChannelsPa
           tone="neutral"
           illustration="inbox"
           title="Sin ventas por canal"
-          description="Las órdenes aparecerán aquí cuando haya actividad en web, taquilla u otros canales. Mientras tanto, revisa Canales o crea un evento."
+          description="Las compras aparecerán aquí cuando haya actividad en web, taquilla u otros canales. Mientras tanto, revisa Canales o crea un evento."
           action={
             <Link href="/channels" className={styles.primaryLink}>
               Ver canales
@@ -92,7 +92,7 @@ export function ChannelsPanel({ breakdown, loading, error, onRetry }: ChannelsPa
                 />
                 <span className={styles.channelName}>{channel.label}</span>
                 <span className={styles.channelOrders}>
-                  {channel.orders > 0 ? `${formatCount(channel.orders)} ${channel.orders === 1 ? 'orden' : 'órdenes'}` : '—'}
+                  {channel.orders > 0 ? `${formatCount(channel.orders)} ${channel.orders === 1 ? 'compra' : 'compras'}` : '—'}
                 </span>
                 <strong className={styles.channelRev}>{formatMxn(channel.revenue)}</strong>
                 <span className={styles.channelPct}>{channel.percent}%</span>

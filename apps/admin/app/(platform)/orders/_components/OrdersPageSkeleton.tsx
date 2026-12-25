@@ -18,7 +18,7 @@ export function OrdersPageSkeleton({
       aria-live="polite"
       aria-busy="true"
     >
-      <span className={styles.visuallyHidden}>Cargando centro de órdenes…</span>
+      <span className={styles.visuallyHidden}>Cargando centro de compras…</span>
       {withHeader ? (
         <div className={styles.shellHeader}>
           <div className={styles.shellLineShort} />

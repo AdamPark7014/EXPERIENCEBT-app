@@ -27,7 +27,7 @@ export function OrdersBulkBar({
   return (
     <div className={styles.bulkBar} role="region" aria-label="Acciones masivas">
       <p className={styles.bulkCount}>
-        <strong>{count}</strong> {count === 1 ? 'orden seleccionada' : 'órdenes seleccionadas'}
+        <strong>{count}</strong> {count === 1 ? 'compra seleccionada' : 'compras seleccionadas'}
       </p>
       <div className={styles.bulkActions}>
         <Button

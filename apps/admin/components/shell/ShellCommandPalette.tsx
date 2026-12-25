@@ -199,7 +199,7 @@ function ShellCommandPaletteComponent({
         ? [
             {
               id: 'action-orders',
-              label: 'Revisar órdenes',
+              label: 'Revisar compras',
               group: 'Acciones',
               keywords: ['pedidos', 'sales', 'ventas', 'orders'],
               icon: <Icono3D name="orders" size={22} />,
@@ -407,7 +407,7 @@ function ShellCommandPaletteComponent({
       if (ordersQuery.isPending) {
         orderListStatus.push({
           id: 'orders-loading',
-          label: 'Cargando órdenes…',
+          label: 'Cargando compras…',
           group: 'Ventas',
           icon: <Icono3D name="orders" size={22} />,
           onSelect: () => undefined,
@@ -415,7 +415,7 @@ function ShellCommandPaletteComponent({
       } else if (ordersQuery.isError) {
         orderListStatus.push({
           id: 'orders-error',
-          label: 'No se pudieron cargar las órdenes',
+          label: 'No se pudieron cargar las compras',
           description: 'Elige para reintentar',
           group: 'Ventas',
           keywords: ['error', 'reintentar', 'retry'],
@@ -427,7 +427,7 @@ function ShellCommandPaletteComponent({
       } else if (orders.length === 0) {
         orderListStatus.push({
           id: 'orders-empty',
-          label: 'No hay órdenes recientes',
+          label: 'No hay compras recientes',
           group: 'Ventas',
           icon: <Icono3D name="orders" size={22} />,
           onSelect: () => undefined,
@@ -506,7 +506,7 @@ function ShellCommandPaletteComponent({
     }
     if (eventsQuery.isPending) return 'Cargando eventos…';
     if (eventsQuery.isError) return 'Error al cargar eventos — busca igual…';
-    return 'Buscar módulos, acciones, eventos, órdenes…';
+    return 'Buscar módulos, acciones, eventos, compras…';
   })();
 
   return (

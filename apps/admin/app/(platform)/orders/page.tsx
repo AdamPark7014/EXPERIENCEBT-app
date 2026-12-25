@@ -294,7 +294,7 @@ function OrdersOperationsCenter() {
           toast.success(
             ids.length === 1
               ? 'Orden cancelada'
-              : `${ids.length} órdenes canceladas`,
+              : `${ids.length} compras canceladas`,
           );
         }
         setSelectedKeys([]);
@@ -443,7 +443,7 @@ function OrdersOperationsCenter() {
 
       {hasOrders && scoped ? (
       <div className={styles.trendsRow} data-free={allFree ? 'true' : undefined}>
-        <section className={styles.chartCard} aria-label="Órdenes por estado">
+        <section className={styles.chartCard} aria-label="Compras por estado">
           <header className={styles.chartHead}>
             <h2>Compras por estado</h2>
           </header>
@@ -469,13 +469,13 @@ function OrdersOperationsCenter() {
           ) : volumeSlices.length === 0 ? (
             <EmptyState
               title="Sin volumen"
-              description="Aún no hay órdenes en el rango seleccionado."
+              description="Aún no hay compras en el rango seleccionado."
               illustration="chart"
               size="sm"
             />
           ) : (
             <DonutChart
-              label="Volumen de órdenes por estado"
+              label="Volumen de compras por estado"
               slices={volumeSlices}
               height={200}
               centerLabel="Compras"
@@ -566,7 +566,7 @@ function OrdersOperationsCenter() {
         />
 
         <DataTable
-          label="Listado de órdenes"
+          label="Listado de compras"
           columns={visibleColumns}
           data={orders}
           rowKey={(row) => row.id}
@@ -578,7 +578,7 @@ function OrdersOperationsCenter() {
             ordersQuery.error instanceof Error
               ? ordersQuery.error.message
               : ordersQuery.error
-                ? 'No se pudieron cargar las órdenes'
+                ? 'No se pudieron cargar las compras'
                 : null
           }
           onRetry={() => void ordersQuery.refetch()}
@@ -589,7 +589,7 @@ function OrdersOperationsCenter() {
           density="default"
           empty={
             <EmptyState
-              title={hasActiveFilters ? 'Sin resultados' : 'Sin órdenes'}
+              title={hasActiveFilters ? 'Sin resultados' : 'Sin compras'}
               description={
                 !hasActiveFilters
                   ? 'Las compras aparecen aquí en cuanto se hacen.'
@@ -614,7 +614,7 @@ function OrdersOperationsCenter() {
           }
         />
         {orders.length > 0 ? (
-          <ul className={styles.mobileList} aria-label="Órdenes">
+          <ul className={styles.mobileList} aria-label="Compras">
             {orders.map((row) => (
               <li key={row.id}>
                 <Link href={`/orders/${row.id}`} className={styles.mobileCard}>
@@ -642,7 +642,7 @@ function OrdersOperationsCenter() {
               disabled={ordersQuery.isFetchingNextPage}
               onClick={() => void ordersQuery.fetchNextPage()}
             >
-              {ordersQuery.isFetchingNextPage ? 'Cargando…' : 'Ver más órdenes'}
+              {ordersQuery.isFetchingNextPage ? 'Cargando…' : 'Ver más compras'}
             </Button>
           </div>
         ) : null}
@@ -652,15 +652,15 @@ function OrdersOperationsCenter() {
         open={bulkIntent !== null}
         title={
           bulkIntent === 'cancel'
-            ? 'Cancelar órdenes pendientes'
+            ? 'Cancelar compras pendientes'
             : 'Reenviar boletos'
         }
         description={
           bulkIntent === 'cancel'
-            ? `Se cancelarán ${selectedOrders.length} órdenes que no se pagaron. No se puede deshacer.`
+            ? `Se cancelarán ${selectedOrders.length} compras que no se pagaron. No se puede deshacer.`
             : `Cada comprador recibe otra vez el correo con sus boletos (${selectedOrders.length} en total).`
         }
-        confirmLabel={bulkIntent === 'cancel' ? 'Cancelar órdenes' : 'Reenviar boletos'}
+        confirmLabel={bulkIntent === 'cancel' ? 'Cancelar compras' : 'Reenviar boletos'}
         tone={bulkIntent === 'cancel' ? 'danger' : 'primary'}
         busy={busy}
         onClose={() => setBulkIntent(null)}

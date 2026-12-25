@@ -24,7 +24,7 @@ export type MetricMeta = {
 
 export const METRIC_META: Record<DashboardMetric, MetricMeta> = {
   revenue: { label: 'Ingresos', shortLabel: 'Ingresos', unit: 'mxn', noun: 'ingresos' },
-  orders: { label: 'Órdenes', shortLabel: 'Órdenes', unit: 'count', noun: 'órdenes' },
+  orders: { label: 'Compras', shortLabel: 'Compras', unit: 'count', noun: 'compras' },
   tickets: { label: 'Boletos', shortLabel: 'Boletos', unit: 'count', noun: 'boletos' },
 };
 

@@ -232,7 +232,7 @@ export default function OrderDetailPage() {
           tone="danger"
           action={
             <Link href="/orders" className={styles.backLink}>
-              Volver a órdenes
+              Volver a Ventas
             </Link>
           }
         />
@@ -498,7 +498,7 @@ export default function OrderDetailPage() {
             {readOnly && order.event.id ? (
               <p className={styles.readOnlyNote}>
                 ¿Algún dato del comprador está mal o necesita reembolso?{' '}
-                <Link href={`/events/${order.event.id}/conversation`}>Pídelo en Conversación</Link> y lo resolvemos.
+                <Link href={`/events/${order.event.id}/conversation`}>Pídelo en Mensajes</Link> y lo resolvemos.
               </p>
             ) : null}
           </Section>

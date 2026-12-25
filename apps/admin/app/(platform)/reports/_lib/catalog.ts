@@ -13,7 +13,7 @@ export const REPORT_CATALOG: readonly ReportCatalogItem[] = [
   {
     id: 'channels',
     title: 'Ventas por canal',
-    description: 'Desglose de órdenes y monto por canal de venta.',
+    description: 'Desglose de compras y monto por canal de venta.',
     href: '#channels',
     tone: 'info',
     live: true,

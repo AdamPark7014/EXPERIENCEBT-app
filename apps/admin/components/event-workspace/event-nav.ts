@@ -41,7 +41,7 @@ export const EVENT_WORKSPACE_NAV: readonly EventNavItem[] = [
     // Sin permiso propio: entra quien llegó al evento y la API decide qué carriles e hilos le tocan.
     id: 'conversation',
     segment: 'conversation',
-    label: 'Conversación',
+    label: 'Mensajes',
     icon: 'chat',
     blurb: 'Un solo lugar por evento; cada quien ve su nivel.',
   },
@@ -166,7 +166,7 @@ export function activeEventSection(
 
 /** Breadcrumb / UI labels for path segments (EN + legacy ES). */
 export const EVENT_SECTION_LABELS: Record<string, string> = {
-  conversation: 'Conversación',
+  conversation: 'Mensajes',
   team: 'Equipo',
   sales: 'Ventas',
   'box-office': 'Taquillas',

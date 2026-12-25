@@ -86,7 +86,7 @@ export function PlatformHome() {
   const stats = [
     quietDay
       ? { label: 'Eventos', value: formatCount(data?.totalEvents), hint: `${formatCount(onSaleCount)} a la venta`, href: '/events', loading: overview.isPending }
-      : { label: 'Órdenes de hoy', value: formatCount(data?.ordersToday), hint: `${formatCount(data?.activeHolds)} apartados en curso`, href: '/accounting', loading: overview.isPending },
+      : { label: 'Compras de hoy', value: formatCount(data?.ordersToday), hint: `${formatCount(data?.activeHolds)} apartados en curso`, href: '/accounting', loading: overview.isPending },
     quietDay
       ? { label: 'Recintos', value: formatCount(data?.totalVenues), hint: 'Con su mapa', href: '/events', loading: overview.isPending }
       : { label: 'Eventos a la venta', value: formatCount(onSaleCount), hint: `De ${formatCount(data?.totalEvents)} en total`, href: '/events', loading: overview.isPending },

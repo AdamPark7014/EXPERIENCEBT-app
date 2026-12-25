@@ -41,7 +41,6 @@ export default function EventsPage() {
           events={query.data ?? []}
           loading={query.isPending}
           showClient={platform}
-          createHref={canCreate ? newHref : undefined}
           emptyAction={createLink}
         />
       )}

@@ -52,10 +52,10 @@ export function ActivityPanel({ overview, loading, error, onRetry }: ActivityPan
     <Panel
       headingId="activity-heading"
       title="Actividad reciente"
-      description="Últimas órdenes de la organización"
+      description="Últimas compras de la organización"
       actions={
         <Link href="/orders" className={styles.textLink}>
-          Ver órdenes
+          Ver compras
         </Link>
       }
       footer={
@@ -78,14 +78,14 @@ export function ActivityPanel({ overview, loading, error, onRetry }: ActivityPan
           loading={loading && !overview}
           loadingRows={5}
           groupByDay={false}
-          label="Actividad reciente de órdenes"
+          label="Actividad reciente de compras"
           empty={
             <EmptyState
               size="sm"
               tone="neutral"
               illustration="inbox"
               title="Sin actividad"
-              description="Las órdenes completadas aparecerán aquí en cuanto haya ventas. Puedes revisar el catálogo o el escáner."
+              description="Las compras completadas aparecerán aquí en cuanto haya ventas. Puedes revisar el catálogo o el escáner."
               action={
                 <Link href="/events" className={styles.ghostLink}>
                   Ver evento

@@ -152,7 +152,7 @@ export default function EventSalesPage() {
         <ModuleTableSkeleton rows={8} />
       ) : ordersQuery.error ? (
         <ModuleErrorState
-          title="No se pudieron cargar las órdenes"
+          title="No se pudieron cargar las compras"
           error={ordersQuery.error}
           onRetry={() => void ordersQuery.refetch()}
         />
@@ -183,7 +183,7 @@ export default function EventSalesPage() {
 
           <div className={moduleStyles.toolbar}>
             <p className={moduleStyles.toolbarMeta}>
-              {filtered.length} de {eventRows.length} órdenes del evento
+              {filtered.length} de {eventRows.length} compras del evento
               {ordersQuery.data && ordersQuery.data.length >= FETCH_LIMIT
                 ? ` · se muestran las ${FETCH_LIMIT} más recientes; todas están en Ventas`
                 : null}

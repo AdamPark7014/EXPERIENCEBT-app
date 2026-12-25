@@ -74,7 +74,7 @@ export default function EventSalesOrderDetailPage() {
           <div className={styles.actionsRow}>
             <Link href={salesHref}>
               <Button type="button" variant="outline" size="sm">
-                Volver a Órdenes
+                Volver a Ventas
               </Button>
             </Link>
             <Link href={`/orders/${order.id}`}>

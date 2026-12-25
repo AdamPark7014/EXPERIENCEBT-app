@@ -10,7 +10,7 @@ export default function EventConversationPage() {
   const hilo = useSearchParams().get('hilo');
   return (
     <>
-      <PageHeader headingLevel={2} title="Conversación" description="Un solo lugar por evento. Cada quien ve solo los carriles y los hilos de su nivel." />
+      <PageHeader headingLevel={2} title="Mensajes" description="Un solo lugar por evento. Cada quien ve solo los carriles y los hilos de su nivel." />
       <ConversationPanel eventId={eventId} initialThreadId={hilo} />
     </>
   );

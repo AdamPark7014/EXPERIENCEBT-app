@@ -460,6 +460,19 @@
       line-height: 1.15;
       text-align: center;
     }
+
+    /* Cinco secciones o menos (el cliente): todas en un solo renglón. */
+    &:not(:has(> :nth-child(6))) {
+      flex-wrap: nowrap;
+      gap: 2px;
+
+      .subnavLink {
+        flex: 1 1 0;
+        min-width: 0;
+        padding-inline: 0;
+        font-size: 0.8125rem;
+      }
+    }
   }
 }
 

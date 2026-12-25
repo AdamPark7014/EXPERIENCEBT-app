@@ -72,7 +72,7 @@ function BreakdownList<T extends SalesBucket>({
           <strong className={styles.breakdownValue}>{money(internal ? (r.total ?? r.gross) : r.gross)}</strong>
           <span className={styles.breakdownMeta}>
             {formatCount(r.tickets)} {r.tickets === 1 ? 'boleto' : 'boletos'} · {formatCount(r.orders)}{' '}
-            {r.orders === 1 ? 'orden' : 'órdenes'}
+            {r.orders === 1 ? 'compra' : 'compras'}
             {internal && r.serviceFees ? ` · ${money(r.serviceFees)} de cargo` : ''}
           </span>
         </li>

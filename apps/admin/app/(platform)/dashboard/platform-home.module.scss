@@ -605,10 +605,6 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
   }
-
-  .posters > a {
-    aspect-ratio: 4 / 3.4;
-  }
 }
 
 :global(html[data-theme='light']) .splitBar[data-channel='WEB'] {

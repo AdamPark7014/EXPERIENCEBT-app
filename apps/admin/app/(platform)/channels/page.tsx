@@ -141,7 +141,7 @@ export default function ChannelsPage() {
     return [
       {
         id: 'orders',
-        name: 'Órdenes',
+        name: 'Compras',
         data: points.map((point) => ({
           label: formatDateShort(point.bucket),
           value: point.value,
@@ -325,7 +325,7 @@ export default function ChannelsPage() {
               label="Ingreso del evento"
               value={healthQuery.isPending ? '—' : formatMxn(healthSummary.totalRevenue)}
               unit="MXN"
-              hint={`${formatCount(healthSummary.totalOrders)} órdenes en salud`}
+              hint={`${formatCount(healthSummary.totalOrders)} compras en salud`}
               loading={healthQuery.isPending}
               tone="accent"
             />
@@ -389,7 +389,7 @@ export default function ChannelsPage() {
                   tone="neutral"
                   illustration="chart"
                   title="Sin mediciones todavía"
-                  description="Cuando haya órdenes o terminales activas, aquí verás latencia, errores y volumen por canal."
+                  description="Cuando haya compras o terminales activas, aquí verás latencia, errores y volumen por canal."
                 />
               </section>
             ) : (
@@ -413,7 +413,7 @@ export default function ChannelsPage() {
                       </div>
                       <dl className={styles.healthMeta}>
                         <div>
-                          <dt>Órdenes</dt>
+                          <dt>Compras</dt>
                           <dd>{formatCount(card.orders)}</dd>
                         </div>
                         <div>
@@ -497,7 +497,7 @@ export default function ChannelsPage() {
                         <span className={styles.mixName}>{slice.label}</span>
                         <span className={styles.mixOrders}>
                           {slice.orders > 0
-                            ? `${formatCount(slice.orders)} ${slice.orders === 1 ? 'orden' : 'órdenes'}`
+                            ? `${formatCount(slice.orders)} ${slice.orders === 1 ? 'compra' : 'compras'}`
                             : `${formatPercentPoints(slice.percent)}`}
                         </span>
                         <strong className={styles.mixRev}>{formatMxn(slice.value)}</strong>
@@ -511,7 +511,7 @@ export default function ChannelsPage() {
             <section className={styles.panel} aria-labelledby="series-heading">
               <div className={styles.panelHead}>
                 <div>
-                  <h2 id="series-heading">Órdenes en el tiempo</h2>
+                  <h2 id="series-heading">Compras en el tiempo</h2>
                   <p>
                     Serie {range.label.toLowerCase()} · granularidad{' '}
                     {range.granularity === 'week' ? 'semanal' : 'diaria'}
@@ -530,7 +530,7 @@ export default function ChannelsPage() {
                 />
               ) : (
                 <AreaChart
-                  label="Órdenes del periodo"
+                  label="Compras del periodo"
                   series={ordersSeries}
                   formatValue={(value) => formatNumber(value)}
                   height={220}
@@ -782,7 +782,7 @@ export default function ChannelsPage() {
 
             <div className={styles.callout}>
               Guardar solo actualiza la configuración del evento. No reasigna inventario ya vendido
-              ni apaga un canal con órdenes en curso.
+              ni apaga un canal con compras en curso.
             </div>
           </section>
         </>

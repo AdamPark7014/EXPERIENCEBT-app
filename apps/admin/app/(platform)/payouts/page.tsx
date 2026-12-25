@@ -255,7 +255,7 @@ function PayoutsCockpit() {
       },
       {
         key: 'orders',
-        header: 'Órdenes',
+        header: 'Compras',
         width: 100,
         align: 'right',
         sortValue: (row) => row.orders,
@@ -579,7 +579,7 @@ function PayoutsCockpit() {
             <header className={styles.cardHead}>
               <div>
                 <h2>Conciliación por canal</h2>
-                <p className={styles.muted}>Órdenes pagadas, acumuladas</p>
+                <p className={styles.muted}>Compras pagadas, acumuladas</p>
               </div>
             </header>
             <DataTable
@@ -593,7 +593,7 @@ function PayoutsCockpit() {
               empty={
                 <EmptyState
                   title="Sin ventas por canal"
-                  description="Cuando haya órdenes completadas aparecerán aquí."
+                  description="Cuando haya compras completadas aparecerán aquí."
                   illustration="chart"
                   size="sm"
                 />

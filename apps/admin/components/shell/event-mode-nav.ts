@@ -59,7 +59,7 @@ export const EVENT_MODE_NAV_GROUPS: readonly EventModeNavGroup[] = [
         aliases: ['ventas'],
         label: 'Ventas',
         icon: 'orders',
-        blurb: 'Órdenes de este evento.',
+        blurb: 'Compras de este evento.',
         permission: 'order:read',
       },
       {

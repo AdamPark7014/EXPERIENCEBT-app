@@ -86,7 +86,7 @@ export function RealtimeDashboardPanel({ eventId }: { eventId?: string }) {
         tone="neutral"
         illustration="inbox"
         title="Sin pulso todavía"
-        description="Cuando haya ventas o escaneos en vivo, este bloque mostrará ingresos, órdenes y canales al momento."
+        description="Cuando haya ventas o escaneos en vivo, este bloque mostrará ingresos, compras y canales al momento."
         action={
           <Button type="button" variant="outline" size="sm" onClick={() => { void (query as { refetch: () => Promise<unknown> }).refetch(); }}>
             Actualizar
@@ -113,12 +113,12 @@ export function RealtimeDashboardPanel({ eventId }: { eventId?: string }) {
         <article className={styles.rtCard}>
           <span>Hoy</span>
           <strong>{formatMxn(metrics.todayRevenue)}</strong>
-          <small>{formatCount(metrics.todayOrders)} órdenes</small>
+          <small>{formatCount(metrics.todayOrders)} compras</small>
         </article>
         <article className={styles.rtCard}>
           <span>Semana</span>
           <strong>{formatMxn(metrics.weekRevenue)}</strong>
-          <small>{formatCount(metrics.weekOrders)} órdenes</small>
+          <small>{formatCount(metrics.weekOrders)} compras</small>
         </article>
         <article className={styles.rtCard}>
           <span>Compra promedio</span>
@@ -140,7 +140,7 @@ export function RealtimeDashboardPanel({ eventId }: { eventId?: string }) {
           <thead>
             <tr>
               <th scope="col">Canal · 7 días</th>
-              <th scope="col">Órdenes</th>
+              <th scope="col">Compras</th>
               <th scope="col">Ingresos</th>
             </tr>
           </thead>

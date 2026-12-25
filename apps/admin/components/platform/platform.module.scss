@@ -143,11 +143,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* Persona, puesto y acción, cada uno en su renglón: el correo no se parte. */
   .accounts li {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
 
-    > :last-child:not(:nth-child(2)) {
-      grid-column: 1 / -1;
+    > :not(:first-child) {
       justify-self: start;
     }
   }

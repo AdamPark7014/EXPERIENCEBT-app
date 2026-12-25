@@ -384,7 +384,7 @@ export function buildReconciliation(
     check({
       id: 'commission',
       label: 'Comisión de plataforma',
-      description: 'Comisión calculada en el reporte contra la registrada en las órdenes.',
+      description: 'Comisión calculada en el reporte contra la registrada en las compras.',
       expectedLabel: 'Reporte',
       actualLabel: 'Métricas',
       expectedCents: reportAmount(summary?.commission),

@@ -23,7 +23,7 @@ export function OpsSurfaceStrip() {
     <aside className={styles.opsSurfaceStrip} aria-label="Mapa de este panel">
       <p className={styles.opsSurfaceLead}>
         Este es el <strong>panel Nest del organizador</strong> ({brand.name}
-        — accesos, órdenes, staff). No es el admin de plataforma.
+        — accesos, compras, staff). No es el admin de plataforma.
         {isFicti ? (
           <>
             {' '}
@@ -55,7 +55,7 @@ export function OpsSurfaceStrip() {
           <Link href="/access/reports">Informes de acceso</Link>
         </li>
         <li>
-          <Link href="/orders">Órdenes · reenviar email</Link>
+          <Link href="/orders">Compras · reenviar email</Link>
         </li>
         {isFicti ? (
           <li>

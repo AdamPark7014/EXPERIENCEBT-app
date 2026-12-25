@@ -189,7 +189,7 @@ export const QUOTA_TEMPLATES: readonly QuotaTemplate[] = [
     rpm: 3_000,
     burst: 5_000,
     environment: 'production',
-    description: 'Partners con sincronización de inventario y órdenes.',
+    description: 'Partners con sincronización de inventario y compras.',
   },
   {
     id: 'sandbox',
