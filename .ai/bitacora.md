@@ -10,6 +10,20 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 10:26 UTC en adelante (claude-code, PC de Adam): páginas y logotipos nuevos según la maqueta; sin desplegar
+
+- Adam, al ver la maqueta y la lámina de logotipos: «Sí, exactamente. Bueno, continúa.» Antes: «ahorita está como en 4/10» y «el del payaso está horrible».
+- **Páginas:** dos composiciones, «cartel» y «escenario», que se escogen por tipo de evento y foto (`components/auto/Portada.tsx`). Colores sacados de las fotos del cliente con contraste revisado (`shared/src/paleta-evento.ts`), fotos sin lavado,
+  franjas de color, bloques partidos y collage. Las fotos de banco que no dicen nada del evento ya no salen. Rutas `/evento`, `/como-llegar` y `/preguntas` con el mismo lenguaje (`Rutas.tsx`).
+- **Logotipos:** 28 símbolos en SVG dibujados por nosotros (`shared/src/logotipo-simbolos.ts`) y armador con catálogo cerrado (`logotipo.ts`): la IA solo elige, el servidor valida. Nunca se propone el balón de otro deporte.
+  En el panel, Clientes → cliente → Marca → Logotipo (y al crear cliente): tres opciones o subir el propio. El recorte del cartel ya no se usa como logo; el logo subido por el cliente no se toca.
+- Se quitaron los componentes viejos (AutoHome, AutoPages, AutoExtras, AutoScenes, AutoContenido y sus estilos); siguen en el historial de Git.
+- **Pruebas:** API 604 pasan y 2 omitidas; paquete común completo; tipos de API, panel y tienda; tienda compilada y vista a 1536, 1366, 1024, 844, 820 y 390.
+- **Capataz:** esta forma saca notas bajas (antes de los últimos arreglos: Payasos 0, Noche 0.5, teatro 1.6, torneo 1.8; las páginas anteriores tenían 9.2 a 9.7). Pide título de 96 px o menos, contenido con tope de ancho,
+  diez tamaños de letra como máximo y foto en cada bloque de preguntas; la maqueta aprobada va al revés. No se cambió el calificador. Lo que sí eran fallas (texto encimado, foto angosta en tableta, botón fuera de pantalla) se corrigió.
+- **Pendiente:** el «súbelo» de Adam (API, panel y tienda). Los clientes que ya guardaron un recorte como logo, como Payasos en vivo, lo conservan hasta que alguien elija uno nuevo en el panel. Gala y feria no se vieron a ojo.
+  Apps: no aplica, solo cambian páginas web de la tienda y el panel.
+
 ## 25-12-2026 11:35–12:40 UTC (claude, nube): lo que bajó de 10 en el capataz, corregido; sin desplegar
 
 - Nota del capataz sobre f95bd7b (PC de Adam, 390 y 1440 px): taquilla 10 en Eventos, Buscar y Ajustes, Corte 6.1; compra Boletos 5.0, resto 8.2 a 9.4; panel de 1.6 (Configuración del evento en teléfono) a 9.9. Lo que más bajaba: botones de menos de 44 px, campos con borde muy tenue, controles pegados y demasiados tamaños de letra. Reporte: `C:\dev\datos\capataz\ebt-medir-1225-REPORTE.md`.

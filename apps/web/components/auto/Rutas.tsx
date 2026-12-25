@@ -75,7 +75,7 @@ function Marco({ sf, page, salesOpen, preview, active, shot, titulo, dato, nota,
             <Ilustrativa shot={shot} />
           </figure>
           <div>
-            <h1 style={medida(titulo, par, forma === 'cartel' ? { ancho: 42, max: 8.4, alto: 22 } : { ancho: 88, max: 11, alto: 20 }, { ancho: 88, max: 18, alto: 54 })}>{titulo}</h1>
+            <h1 style={medida(titulo, par, forma === 'cartel' ? { ancho: 42, max: 8.4, alto: 22 } : { ancho: 35, max: 10.5, alto: 24 }, { ancho: 88, max: 18, alto: 54 })}>{titulo}</h1>
             <p>
               <strong>{dato}</strong> {nota ? <span>{nota}</span> : null}
             </p>

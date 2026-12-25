@@ -87,19 +87,31 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   }
 }
 
-// La foto va limpia arriba y el nombre debajo: así nunca cae sobre una cara.
+// La foto va limpia al lado (arriba en teléfono y tableta): el nombre nunca cae sobre una cara y la foto no se rebana.
 [data-forma='escenario'] .cabeza {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
   background: var(--c-noche);
   color: #fff;
   figure {
-    height: clamp(220px, 100svh - 72px - 28px - 200px - 2.3 * var(--t) * var(--u), 620px);
+    order: 1;
+    min-height: clamp(440px, min(44 * var(--u), 74svh), 860px);
+  }
+  figure img {
+    position: absolute;
+    inset: 0;
   }
   > div {
-    padding: 28px var(--m) 48px;
+    padding: 44px clamp(24px, 3 * var(--u), 56px) 44px var(--m);
   }
   @media #{$chico} {
+    grid-template-columns: minmax(0, 1fr);
     figure {
+      order: 0;
+      min-height: 0;
       height: clamp(180px, 34svh, 400px);
+    }
+    > div {
+      padding: 28px var(--m) 48px;
     }
   }
   @media #{$acostado} {

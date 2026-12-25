@@ -6,6 +6,10 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 25-12-2026 10:26 UTC en adelante (claude-code, PC de Adam): páginas y logotipos nuevos según la maqueta; sin desplegar
+
+- En main, **sin desplegar**; sin migraciones. API, panel y tienda van juntos cuando Adam diga «súbelo». Capturas en `.ai/maquetas/paginas-ia-nuevo-1225/construido/`. Detalle en la bitácora.
+
 ## 25-12-2026 10:20–11:35 UTC (claude, nube): panel, taquilla y compra rehechos por rondas; sin desplegar, midiendo con el capataz
 
 - En main, **sin desplegar**; sube junto con los precios (API primero, con migración) cuando Adam diga «súbelo». Capataz corriendo en su PC. Detalle en la bitácora.
