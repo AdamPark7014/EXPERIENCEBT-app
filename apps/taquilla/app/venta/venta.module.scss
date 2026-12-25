@@ -184,7 +184,7 @@
 .priceNotice {
   margin: 0.75rem 0;
   padding: 0.75rem 0.875rem;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.4;
   color: var(--text);
@@ -194,7 +194,7 @@
 }
 
 .methodPrice {
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -664,7 +664,7 @@
   min-height: 52px;
   padding: 0.5rem 0.25rem;
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 600;
   background: rgba(var(--ink-rgb), 0.03);
   border: 1px solid rgba(var(--ink-rgb), 0.1);
@@ -963,5 +963,30 @@
 .keyHint {
   @media (pointer: coarse) {
     display: none;
+  }
+}
+
+/* Teléfono: cada forma de pago en su renglón, con su total a la derecha; y solo los tres montos más usados. */
+@media (max-width: 640px) {
+  .methods {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .method,
+  .methodActive {
+    flex-direction: row;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 0.5rem 1rem;
+    font-size: 1rem;
+  }
+
+  .quickCash {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    button:nth-of-type(n + 4) {
+      display: none;
+    }
   }
 }
