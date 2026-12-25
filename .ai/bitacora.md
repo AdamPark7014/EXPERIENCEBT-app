@@ -10,6 +10,27 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 04:21–05:05 UTC (claude-code, PC de Adam): foto con su atracción, rueda sobre el recinto 3D y tarjetas parejas; sin desplegar
+
+- Encargo: tres notas del asistente del proyecto (no de Adam). Sin IA de páginas, sin token, sin editar fichas y sin desplegar. Código en `9c4579e6`.
+- **Borradores del 24-12 medidos tal cual** con la tienda 35a9b972 (4 rutas × 11 anchos): Noche 9.7, Payasos 9.4, sin bloqueos. Payasos ya lo publicó el
+  asistente desde el panel; Noche sigue sin publicar hasta que este arreglo esté en vivo.
+- **Payasos en vivo:** la pasada dio 6.9 por una petición cortada por red («Preguntas» a 2560); sin ella, 9.4 y los mismos 8 avisos. Repetida esa ruta en los 11
+  anchos: sin bloqueos; 30 de 30 peticiones bien; tienda sin reinicios.
+- **Foto cambiada:** `atraccionDe` pasó a `packages/shared/src/foto-atraccion.ts`: empareja por tema (comida, escenario, música, público, llegada, deporte, magia,
+  circo, danza, teatro, feria, charla, arte) y por palabras. Una atracción de otro tema nunca se queda con la foto. Sin coincidencia la foto queda junto a la
+  lista, bajo el título de la sección (como tarjeta, el título saldría dos veces seguidas). Pruebas con el caso de los tacos y las 8 fichas guardadas.
+  No se agregó un campo nuevo a la ficha: la regla resuelve los casos vistos y un cambio del generador no se podía probar sin la IA.
+- **Rueda sobre el recinto 3D:** en la portada baja la página; acercar es con + y −, Ctrl + rueda o dos dedos. A pantalla completa sigue igual. Vive en
+  `SeatMapSection.tsx`: el motor `venue-stage` y el panel no cambiaron. Probado con un evento inventado (los dos dedos no se probaron en un teléfono real).
+- **Aire desparejo:** la tarjeta junto a la foto ancha mide lo que la foto (título arriba, datos abajo). **«Para quién»:** tope de 23 palabras en el generador (con
+  su rótulo, 25); una ficha vieja más larga enseña las frases completas que caben.
+- **Medición con los arreglos:** Noche 9.7, Payasos 9.7. Lo único que resta en las dos es la resolución de fotos (1920 o 3200 px frente a 3840).
+- Pruebas: compartidas 176 de 176; tipos y estilo de la tienda bien; API compila y pasan sus pruebas de páginas. Las 4 suites de mapas de `ai-studio` no arrancan
+  en este clon (falta compilar `@boletera/venue-engine`); no se tocaron.
+- Capataz: 9.7 (ronda única); no se despliega. Referencias: ninguna aplica (arreglos puntuales). Web y API: en main, sin desplegar. Android e iOS: no aplica
+  (la página armada es de la tienda web).
+
 ## 25-12-2026 03:39–04:20 UTC (claude-code, PC de Adam): API y tienda 35a9b972 en producción
 
 - **Adam:** eligió «Subir y publicar» en la tarjeta de las 03:38 UTC, sabiendo que las páginas quedan debajo de 10. Cubre API y tienda, sin respaldo nuevo.

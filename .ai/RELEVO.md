@@ -6,6 +6,11 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 25-12-2026 04:21–05:05 UTC (claude-code, PC de Adam): foto con su atracción, rueda sobre el recinto 3D y tarjetas parejas; sin desplegar
+
+- `9c4579e6` en main **sin desplegar**; en vivo sigue `35a9b972` (API y tienda). Noche de Rock se publica desde el panel después de subir esta tienda.
+- Notas con los arreglos: Noche 9.7, Payasos 9.7. Detalle en la bitácora.
+
 ## 25-12-2026 03:39–04:20 UTC (claude-code, PC de Adam): API y tienda 35a9b972 en producción
 
 - En vivo: API `35a9b972` (`0ea7deb07787`), tienda `35a9b972` (`123c63347b15`). Regreso: `0d5067a` y `45c0fb8`; **no borrarlas**. Sin migraciones.
