@@ -68,9 +68,9 @@
   cursor: pointer;
 
   &[aria-selected='true'] {
-    border-color: #0b0c0f;
-    background: #0b0c0f;
-    color: #fff;
+    border-color: var(--bl-text-primary, #0b0c0f);
+    background: var(--bl-text-primary, #0b0c0f);
+    color: var(--bl-surface, #fff); // en oscuro se invierte: antes quedaba negro sobre negro
   }
 
   &:focus-visible {

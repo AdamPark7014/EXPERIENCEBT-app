@@ -1618,11 +1618,23 @@
   }
 }
 
-/* Tableta (641–1023 px): solo la última miga, completa. La ruta entera no cabía junto a los botones y se cortaba con
+/* Tableta y laptop chica (641–1279 px): solo la última miga, completa. La ruta entera no cabía junto a los botones y se cortaba con
    «…» (capataz 19-12-2026); el título y la portada de la página ya dicen el resto. */
-@media (min-width: 641px) and (max-width: 1023px) {
+@media (min-width: 641px) and (max-width: 1279px) {
+  .crumbCurrent {
+    white-space: normal;
+    line-height: 1.2;
+  }
+
   .crumbItem:not(:last-child),
   .crumbItem:last-child .crumbSep {
+    display: none;
+  }
+}
+
+/* Con el logo arriba (menú plegado) la miga se encimaba con el nombre; el título de la página ya lo dice. */
+@media (max-width: 900px) {
+  .crumbs {
     display: none;
   }
 }

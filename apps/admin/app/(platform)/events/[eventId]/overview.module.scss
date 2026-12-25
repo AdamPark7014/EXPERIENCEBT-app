@@ -48,7 +48,8 @@
   gap: 1.25rem;
   align-items: start;
 
-  @media (max-width: 520px) {
+  /* Dos tarjetas por renglón en tableta y laptop chica: el anillo va arriba para no partir el nombre de la zona. */
+  @media (max-width: 520px), (min-width: 761px) and (max-width: 1199px) {
     grid-template-columns: 1fr;
     justify-items: center;
   }
@@ -402,8 +403,8 @@
   font-size: 0.75rem;
 }
 
-/* En el teléfono no cabe el número de cada día sin encimarse. */
-@media (max-width: 640px) {
+/* En teléfono y tableta no cabe el número de cada día sin encimarse. */
+@media (max-width: 1199px) {
   .column small {
     white-space: nowrap;
   }

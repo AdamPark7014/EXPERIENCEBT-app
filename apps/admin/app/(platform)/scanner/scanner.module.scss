@@ -752,8 +752,19 @@
 
   .toolbar {
     flex-direction: row;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
+  }
+
+  /* Ancho fijo: al llegar los eventos el selector crecía y empujaba la página. */
+  .stationField :is(input, select) {
+    width: 11rem;
+  }
+
+  .statusCluster {
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 48px;
   }
 }
 

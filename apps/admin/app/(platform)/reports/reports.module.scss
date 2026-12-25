@@ -200,7 +200,7 @@
 }
 
 /* Teléfono: 31 columnas no caben con número cada una; solo se rotulan el inicio de mes y uno de cada cinco. */
-@media (max-width: 640px) {
+@media (max-width: 1199px) {
   .columns {
     gap: 4px;
   }

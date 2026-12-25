@@ -80,7 +80,7 @@
   &:focus-visible { outline: 2px solid var(--bl-focus-ring, #3d8fd1); outline-offset: 2px; }
 }
 .big {
-  font-size: 28px;
+  font-size: 26px;
   @media (max-width: 640px) { font-size: 20px; }
   font-weight: 700;
   font-variant-numeric: tabular-nums;
