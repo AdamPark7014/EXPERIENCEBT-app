@@ -10,6 +10,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 22:35 UTC (claude-code, nube): Contabilidad por cliente y, dentro, por evento; sin desplegar
+- **Adam** (22:11 UTC): «en cuentas, la contabilidad no se separa por clientes y por eventos de cada cliente».
+- Panel: `/accounting` lista cada cliente con sus eventos; `/accounting/{cliente}` y `/accounting/{cliente}/{evento}` abren su propia cuenta con
+  cobrado, margen, neto, reembolsos y cobros. Periodo en la URL (`?dias=7|90|todo`), con «Todo» nuevo.
+- API: `GET admin/platform/ledger` acepta `organizationId` y `eventId`; cada cliente trae `events`. Sin migración. Sigue siendo solo SUPER_ADMIN (ADMIN y PROMOTER: 403).
+- El saldo por liquidar y lo pagado solo existen por cliente: `PromoterPayout` no guarda el evento.
+- Probado con API y base locales (314 compras de prueba; totales iguales a SQL) y capturas de 360 a 1440. Sin capataz.
+- **Pendiente:** subir API antes que panel, con el sí de Adam; la pantalla de las apps (`PlatformAccountingScreen`).
+
 ## 25-12-2026 21:50 UTC (claude-code, nube): las dos apps en prueba interna (iPhone, iPad y Android)
 - **Adam** eligió «Publicar para probar» (17:59 UTC) y «Sí, hazlo tú» (19:33 UTC). Solo pruebas internas: nada publicado en las tiendas públicas.
 - App del público 1.2.0: TestFlight (1012, visible en el grupo «Equipo interno») y Play interno (envío de GitHub en verde).

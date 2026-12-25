@@ -95,6 +95,20 @@ export class AdminOrdersQueryDto extends AdminPagedQueryDto {
 }
 
 export class AdminLedgerQueryDto {
+  @ApiPropertyOptional({ description: 'Acota la contabilidad a un cliente.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  @Matches(IDENTIFIER)
+  organizationId?: string;
+
+  @ApiPropertyOptional({ description: 'Acota la contabilidad a un evento.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  @Matches(IDENTIFIER)
+  eventId?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsDateString()

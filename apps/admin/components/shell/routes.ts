@@ -162,6 +162,9 @@ export function buildBreadcrumbs(
       let label = 'Detalle';
       if ((parent === 'venues' || parent === 'recintos') && venueNames?.has(segment)) {
         label = venueNames.get(segment)!;
+      } else if (segments[0] === 'accounting') {
+        // Contabilidad / {cliente} / {evento}.
+        label = eventNames?.get(segment) ?? (i === 1 ? 'Cliente' : 'Evento');
       } else if ((parent === 'events' || parent === 'clients') && eventNames?.has(segment)) {
         // Mismo mapa para nombres de eventos y de clientes (ids distintos).
         label = eventNames.get(segment)!;

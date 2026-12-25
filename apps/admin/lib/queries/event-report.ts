@@ -108,6 +108,25 @@ export type LedgerMovement = {
   organization: { id: string; name: string; logoUrl: string | null };
 };
 
+/** Un evento dentro de la cuenta de su cliente. No lleva saldo: los pagos se registran por cliente. */
+export type LedgerEvent = {
+  eventId: string;
+  title: string;
+  image: string | null;
+  startsAt: string;
+  timezone: string;
+  orders: number;
+  gross: number;
+  serviceFees: number;
+  commission: number;
+  total: number;
+  margin: number;
+  /** Lo que le toca al cliente: boletos menos comisión. */
+  net: number;
+  refunds: number;
+  refundCount: number;
+};
+
 export type LedgerClient = {
   organizationId: string;
   name: string;
@@ -118,13 +137,21 @@ export type LedgerClient = {
   commission: number;
   total: number;
   margin: number;
+  net: number;
+  refunds: number;
+  refundCount: number;
   paid: number;
   inFlight: number;
   balance: number;
+  events: LedgerEvent[];
 };
 
 export type PlatformLedger = {
   range: { from: string; to: string };
+  scope: {
+    organization: { id: string; name: string; logoUrl: string | null } | null;
+    event: { id: string; title: string; image: string | null } | null;
+  };
   totals: {
     orders: number;
     collected: number;
@@ -132,6 +159,7 @@ export type PlatformLedger = {
     serviceFees: number;
     commission: number;
     margin: number;
+    net: number;
     owedToClients: number;
     refunds: number;
     refundCount: number;
@@ -140,12 +168,19 @@ export type PlatformLedger = {
   movements: LedgerMovement[];
 };
 
-export function usePlatformLedger(days: number, enabled = true) {
+/** `days: 0` = desde siempre. Con `organizationId` o `eventId`, solo ese cliente o ese evento. */
+export function usePlatformLedger(
+  { days, organizationId, eventId }: { days: number; organizationId?: string; eventId?: string },
+  enabled = true,
+) {
   return useQuery({
-    queryKey: queryKeys.orders.ledger({ days }),
+    queryKey: queryKeys.orders.ledger({ days, organizationId, eventId }),
     queryFn: ({ signal }) => {
-      const from = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
-      return http<PlatformLedger>(`/admin/platform/ledger?from=${encodeURIComponent(from)}&limit=80`, { signal });
+      const from = days === 0 ? '2020-01-01T00:00:00.000Z' : new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+      const params = new URLSearchParams({ from, limit: '80' });
+      if (organizationId) params.set('organizationId', organizationId);
+      if (eventId) params.set('eventId', eventId);
+      return http<PlatformLedger>(`/admin/platform/ledger?${params}`, { signal });
     },
     enabled,
   });

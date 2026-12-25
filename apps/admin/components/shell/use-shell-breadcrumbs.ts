@@ -13,7 +13,9 @@ import { buildBreadcrumbs, type BreadcrumbCrumb } from './routes';
 export function useShellBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
   const { data: venues = [] } = useVenues();
   const { data: events = [] } = useEvents();
-  const { data: clients = [] } = usePlatformClients(pathname.startsWith('/clients/'));
+  const { data: clients = [] } = usePlatformClients(
+    pathname.startsWith('/clients/') || pathname.startsWith('/accounting/'),
+  );
   const { data: catalog = [] } = useVenueCatalog(pathname.startsWith('/recintos/'));
   const workspace = parseEventWorkspacePath(pathname);
   const eventId = workspace?.eventId ?? '';

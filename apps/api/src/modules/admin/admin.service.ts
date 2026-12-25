@@ -752,9 +752,14 @@ export class AdminService {
 
   /**
    * Contabilidad de la plataforma (SUPER_ADMIN): movimientos de cobro de todos
-   * los clientes, totales del periodo y saldo por liquidar a cada cliente.
+   * los clientes, totales del periodo y saldo por liquidar a cada cliente, con
+   * sus eventos dentro. `organizationId` y `eventId` acotan todo a un cliente o a
+   * uno de sus eventos. Las liquidaciones se registran por cliente, así que lo
+   * pagado y el saldo solo existen a ese nivel, nunca por evento.
    */
-  async platformLedger(query: { from?: string; to?: string; limit?: number } = {}) {
+  async platformLedger(
+    query: { from?: string; to?: string; limit?: number; organizationId?: string; eventId?: string } = {},
+  ) {
     const end = query.to ? new Date(query.to) : new Date();
     const start = query.from ? new Date(query.from) : new Date(end.getTime() - 30 * 24 * 60 * 60 * 1000);
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
@@ -763,10 +768,38 @@ export class AdminService {
     if (start > end) throw new BadRequestException('"from" must be before "to"');
     const take = this.pageSize(query.limit, 60);
     const inRange = { createdAt: { gte: start, lte: end } };
+    const eventSelect = {
+      id: true,
+      title: true,
+      image: true,
+      startsAt: true,
+      timezone: true,
+      organizationId: true,
+    } satisfies Prisma.EventSelect;
+    type LedgerEvent = Prisma.EventGetPayload<{ select: typeof eventSelect }>;
+    const noEvents: LedgerEvent[] = [];
 
-    const [movements, periodByOrg, allTimeByOrg, refunds, payouts] = await Promise.all([
+    const scopeEvent = query.eventId
+      ? await this.prisma.event.findUnique({ where: { id: query.eventId }, select: eventSelect })
+      : null;
+    if (query.eventId && (!scopeEvent || (query.organizationId && scopeEvent.organizationId !== query.organizationId))) {
+      throw new NotFoundException('Event not found');
+    }
+    const orgId = query.organizationId ?? scopeEvent?.organizationId;
+    const scopeOrg = orgId
+      ? await this.prisma.organization.findUnique({
+          where: { id: orgId },
+          select: { id: true, name: true, logoUrl: true },
+        })
+      : null;
+    if (orgId && !scopeOrg) throw new NotFoundException('Client not found');
+
+    const byOrg = orgId ? { organizationId: orgId } : {};
+    const scoped = { ...byOrg, ...(scopeEvent ? { eventId: scopeEvent.id } : {}) };
+
+    const [movements, periodByEvent, allTimeByEvent, refundsByEvent, payouts, orgEvents] = await Promise.all([
       this.prisma.order.findMany({
-        where: { status: { in: ['COMPLETED', 'REFUNDED'] }, ...inRange },
+        where: { status: { in: ['COMPLETED', 'REFUNDED'] }, ...inRange, ...scoped },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take,
         select: {
@@ -787,37 +820,60 @@ export class AdminService {
         },
       }),
       this.prisma.order.groupBy({
-        by: ['organizationId'],
-        where: { status: 'COMPLETED', ...inRange },
+        by: ['organizationId', 'eventId'],
+        where: { status: 'COMPLETED', ...inRange, ...scoped },
         _sum: { subtotal: true, fees: true, commissionAmount: true, totalAmount: true },
         _count: true,
       }),
+      // El saldo es del cliente: se calcula con todos sus eventos aunque la vista sea de uno.
       this.prisma.order.groupBy({
-        by: ['organizationId'],
-        where: { status: 'COMPLETED' },
+        by: ['organizationId', 'eventId'],
+        where: { status: 'COMPLETED', ...byOrg },
         _sum: { subtotal: true, commissionAmount: true },
       }),
-      this.prisma.order.aggregate({
-        where: { status: 'REFUNDED', ...inRange },
+      this.prisma.order.groupBy({
+        by: ['organizationId', 'eventId'],
+        where: { status: 'REFUNDED', ...inRange, ...scoped },
         _sum: { totalAmount: true },
         _count: true,
       }),
       this.prisma.promoterPayout.groupBy({
         by: ['organizationId', 'status'],
+        where: byOrg,
         _sum: { netAmount: true },
       }),
+      // Dentro de un cliente se ven todos sus eventos, también los que aún no venden.
+      orgId
+        ? this.prisma.event.findMany({ where: scopeEvent ? { id: scopeEvent.id } : byOrg, select: eventSelect })
+        : noEvents,
     ]);
 
-    const orgIds = [...new Set([...periodByOrg, ...allTimeByOrg].map((r) => r.organizationId))];
-    const orgs = orgIds.length
-      ? await this.prisma.organization.findMany({
-          where: { id: { in: orgIds } },
-          select: { id: true, name: true, logoUrl: true },
-        })
-      : [];
-    const orgById = new Map(orgs.map((o) => [o.id, o]));
     const round = (n: number) => Math.round(n * 100) / 100;
     const num = (v: unknown) => Number(v ?? 0);
+
+    const eventById = new Map(orgEvents.map((e) => [e.id, e]));
+    const missing = [
+      ...new Set([...periodByEvent, ...allTimeByEvent, ...refundsByEvent].map((r) => r.eventId)),
+    ].filter((id) => !eventById.has(id) && !scopeEvent);
+    const orgIds = [
+      ...new Set([
+        ...[...periodByEvent, ...allTimeByEvent, ...refundsByEvent].map((r) => r.organizationId),
+        ...(orgId ? [orgId] : []),
+      ]),
+    ];
+    const [orgs, soldEvents] = await Promise.all([
+      scopeOrg
+        ? [scopeOrg]
+        : orgIds.length
+          ? this.prisma.organization.findMany({
+              where: { id: { in: orgIds } },
+              select: { id: true, name: true, logoUrl: true },
+            })
+          : [],
+      missing.length ? this.prisma.event.findMany({ where: { id: { in: missing } }, select: eventSelect }) : noEvents,
+    ]);
+    for (const e of soldEvents) eventById.set(e.id, e);
+    const orgById = new Map(orgs.map((o) => [o.id, o]));
 
     const paidByOrg = new Map<string, number>();
     const inFlightByOrg = new Map<string, number>();
@@ -826,46 +882,89 @@ export class AdminService {
       if (!target) continue;
       target.set(p.organizationId, (target.get(p.organizationId) ?? 0) + num(p._sum.netAmount));
     }
-    const periodRow = new Map(periodByOrg.map((r) => [r.organizationId, r]));
+    const owedByOrg = new Map<string, number>();
+    for (const r of allTimeByEvent) {
+      const net = num(r._sum.subtotal) - num(r._sum.commissionAmount);
+      owedByOrg.set(r.organizationId, (owedByOrg.get(r.organizationId) ?? 0) + net);
+    }
+    const periodRow = new Map(periodByEvent.map((r) => [r.eventId, r]));
+    const refundRow = new Map(refundsByEvent.map((r) => [r.eventId, r]));
 
-    const clients = allTimeByOrg
-      .map((r) => {
-        const period = periodRow.get(r.organizationId);
-        const owedAllTime = num(r._sum.subtotal) - num(r._sum.commissionAmount);
-        const paid = paidByOrg.get(r.organizationId) ?? 0;
-        const org = orgById.get(r.organizationId);
+    const eventRows = [...eventById.values()].map((e) => {
+      const period = periodRow.get(e.id);
+      const refund = refundRow.get(e.id);
+      const gross = num(period?._sum.subtotal);
+      const serviceFees = num(period?._sum.fees);
+      const commission = num(period?._sum.commissionAmount);
+      return {
+        organizationId: e.organizationId,
+        eventId: e.id,
+        title: e.title,
+        image: e.image,
+        startsAt: e.startsAt,
+        timezone: e.timezone,
+        orders: period?._count ?? 0,
+        gross: round(gross),
+        serviceFees: round(serviceFees),
+        commission: round(commission),
+        total: round(num(period?._sum.totalAmount)),
+        margin: round(serviceFees + commission),
+        net: round(gross - commission),
+        refunds: round(num(refund?._sum.totalAmount)),
+        refundCount: refund?._count ?? 0,
+      };
+    });
+    type EventRow = (typeof eventRows)[number];
+    const add = (
+      rows: EventRow[],
+      k: 'orders' | 'gross' | 'serviceFees' | 'commission' | 'total' | 'margin' | 'net' | 'refunds' | 'refundCount',
+    ) => round(rows.reduce((n, row) => n + row[k], 0));
+
+    const clients = orgIds
+      .map((id) => {
+        const events = eventRows
+          .filter((e) => e.organizationId === id)
+          .sort((a, b) => b.total - a.total || b.startsAt.getTime() - a.startsAt.getTime());
+        const org = orgById.get(id);
+        const paid = paidByOrg.get(id) ?? 0;
         return {
-          organizationId: r.organizationId,
+          organizationId: id,
           name: org?.name ?? 'Cliente',
           logoUrl: org?.logoUrl ?? null,
-          orders: period?._count ?? 0,
-          gross: round(num(period?._sum.subtotal)),
-          serviceFees: round(num(period?._sum.fees)),
-          commission: round(num(period?._sum.commissionAmount)),
-          total: round(num(period?._sum.totalAmount)),
-          margin: round(num(period?._sum.fees) + num(period?._sum.commissionAmount)),
+          orders: add(events, 'orders'),
+          gross: add(events, 'gross'),
+          serviceFees: add(events, 'serviceFees'),
+          commission: add(events, 'commission'),
+          total: add(events, 'total'),
+          margin: add(events, 'margin'),
+          net: add(events, 'net'),
+          refunds: add(events, 'refunds'),
+          refundCount: add(events, 'refundCount'),
           paid: round(paid),
-          inFlight: round(inFlightByOrg.get(r.organizationId) ?? 0),
-          balance: round(Math.max(0, owedAllTime - paid)),
+          inFlight: round(inFlightByOrg.get(id) ?? 0),
+          balance: round(Math.max(0, (owedByOrg.get(id) ?? 0) - paid)),
+          events: events.map(({ organizationId: _org, ...e }) => e),
         };
       })
       .sort((a, b) => b.total - a.total || b.balance - a.balance);
 
-    const sum = (k: 'gross' | 'serviceFees' | 'commission' | 'total' | 'margin' | 'balance' | 'orders') =>
-      round(clients.reduce((n, c) => n + c[k], 0));
-
     return {
       range: { from: start.toISOString(), to: end.toISOString() },
+      scope: {
+        organization: scopeOrg,
+        event: scopeEvent ? { id: scopeEvent.id, title: scopeEvent.title, image: scopeEvent.image } : null,
+      },
       totals: {
-        orders: sum('orders'),
-        collected: sum('total'),
-        gross: sum('gross'),
-        serviceFees: sum('serviceFees'),
-        commission: sum('commission'),
-        margin: sum('margin'),
-        owedToClients: sum('balance'),
-        refunds: round(num(refunds._sum.totalAmount)),
-        refundCount: refunds._count,
+        orders: add(eventRows, 'orders'),
+        collected: add(eventRows, 'total'),
+        gross: add(eventRows, 'gross'),
+        serviceFees: add(eventRows, 'serviceFees'),
+        commission: add(eventRows, 'commission'),
+        margin: add(eventRows, 'margin'),
+        net: add(eventRows, 'net'),
+        owedToClients: round(clients.reduce((n, c) => n + c.balance, 0)),
+        refunds: add(eventRows, 'refunds'),
+        refundCount: add(eventRows, 'refundCount'),
       },
       clients,
       movements: movements.map((m) => ({

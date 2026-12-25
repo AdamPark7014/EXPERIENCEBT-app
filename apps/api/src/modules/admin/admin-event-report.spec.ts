@@ -140,31 +140,123 @@ describe('AdminService.eventReport · evento de registro', () => {
 });
 
 describe('AdminService.platformLedger', () => {
-  it('saldo por liquidar = ventas netas de siempre menos lo ya pagado', async () => {
+  const ORGS = [
+    { id: 'org-a', name: 'Feria', logoUrl: null },
+    { id: 'org-b', name: 'Rock', logoUrl: null },
+  ];
+  const ev = (id: string, organizationId: string, title: string, day: number) => ({
+    id,
+    organizationId,
+    title,
+    image: null,
+    startsAt: new Date(Date.UTC(2027, 3, day)),
+    timezone: 'America/Mexico_City',
+  });
+  const EVENTS = [
+    ev('ev-a1', 'org-a', 'Feria 2027', 1),
+    ev('ev-a2', 'org-a', 'Palenque', 2),
+    ev('ev-a3', 'org-a', 'Sin ventas', 3),
+    ev('ev-b1', 'org-b', 'Noche de Rock', 4),
+  ];
+  type Row = { organizationId: string; eventId: string };
+  type Where = { status: unknown; organizationId?: string; eventId?: string; createdAt?: unknown };
+  const PERIOD = [
+    { organizationId: 'org-a', eventId: 'ev-a1', _sum: { subtotal: 700, fees: 70, commissionAmount: 70, totalAmount: 770 }, _count: 1 },
+    { organizationId: 'org-a', eventId: 'ev-a2', _sum: { subtotal: 300, fees: 30, commissionAmount: 30, totalAmount: 330 }, _count: 1 },
+    { organizationId: 'org-b', eventId: 'ev-b1', _sum: { subtotal: 200, fees: 20, commissionAmount: 10, totalAmount: 220 }, _count: 3 },
+  ];
+  const ALL_TIME = [
+    { organizationId: 'org-a', eventId: 'ev-a1', _sum: { subtotal: 4000, commissionAmount: 400 } },
+    { organizationId: 'org-a', eventId: 'ev-a2', _sum: { subtotal: 1000, commissionAmount: 100 } },
+    { organizationId: 'org-b', eventId: 'ev-b1', _sum: { subtotal: 200, commissionAmount: 10 } },
+  ];
+  const REFUNDS = [{ organizationId: 'org-a', eventId: 'ev-a2', _sum: { totalAmount: 50 }, _count: 1 }];
+  const PAYOUTS = [
+    { organizationId: 'org-a', status: 'COMPLETED', _sum: { netAmount: 3000 } },
+    { organizationId: 'org-a', status: 'PENDING', _sum: { netAmount: 700 } },
+  ];
+
+  function ledger() {
+    const match = <T extends Partial<Row>>(rows: T[], where: { organizationId?: string; eventId?: string }) =>
+      rows.filter(
+        (r) =>
+          (!where.organizationId || r.organizationId === where.organizationId) &&
+          (!where.eventId || r.eventId === where.eventId),
+      );
     const prisma = {
       order: {
         findMany: jest.fn().mockResolvedValue([]),
-        groupBy: jest
-          .fn()
-          .mockResolvedValueOnce([
-            { organizationId: 'org-a', _sum: { subtotal: 1000, fees: 100, commissionAmount: 100, totalAmount: 1100 }, _count: 2 },
-          ])
-          .mockResolvedValueOnce([
-            { organizationId: 'org-a', _sum: { subtotal: 5000, commissionAmount: 500 } },
-          ]),
-        aggregate: jest.fn().mockResolvedValue({ _sum: { totalAmount: 50 }, _count: 1 }),
+        groupBy: jest.fn(async ({ where }: { where: Where }) =>
+          where.status === 'REFUNDED' ? match(REFUNDS, where) : where.createdAt ? match(PERIOD, where) : match(ALL_TIME, where),
+        ),
       },
       promoterPayout: {
-        groupBy: jest.fn().mockResolvedValue([
-          { organizationId: 'org-a', status: 'COMPLETED', _sum: { netAmount: 3000 } },
-          { organizationId: 'org-a', status: 'PENDING', _sum: { netAmount: 700 } },
-        ]),
+        groupBy: jest.fn(async ({ where }: { where: { organizationId?: string } }) => match(PAYOUTS, where)),
       },
-      organization: { findMany: jest.fn().mockResolvedValue([{ id: 'org-a', name: 'Feria', logoUrl: null }]) },
+      organization: {
+        findMany: jest.fn().mockResolvedValue(ORGS),
+        findUnique: jest.fn(async ({ where }: { where: { id: string } }) => ORGS.find((o) => o.id === where.id) ?? null),
+      },
+      event: {
+        findMany: jest.fn(async ({ where }: { where: { id?: string | { in: string[] }; organizationId?: string } }) =>
+          EVENTS.filter((e) =>
+            typeof where.id === 'string'
+              ? e.id === where.id
+              : where.id
+                ? where.id.in.includes(e.id)
+                : e.organizationId === where.organizationId,
+          ),
+        ),
+        findUnique: jest.fn(async ({ where }: { where: { id: string } }) => EVENTS.find((e) => e.id === where.id) ?? null),
+      },
     };
     const service = new AdminService(prisma as never, {} as never, {} as never, {} as never, {} as never);
-    const r = await service.platformLedger();
+    return { service, prisma };
+  }
+
+  it('saldo por liquidar = ventas netas de siempre menos lo ya pagado', async () => {
+    const r = await ledger().service.platformLedger();
     expect(r.clients[0]).toMatchObject({ name: 'Feria', total: 1100, margin: 200, paid: 3000, inFlight: 700, balance: 1500 });
-    expect(r.totals).toMatchObject({ collected: 1100, margin: 200, owedToClients: 1500, refunds: 50, refundCount: 1 });
+    expect(r.totals).toMatchObject({ collected: 1320, margin: 230, owedToClients: 1690, refunds: 50, refundCount: 1 });
+  });
+
+  it('cada cliente trae solo sus eventos y suman lo mismo que el cliente', async () => {
+    const r = await ledger().service.platformLedger();
+    expect(r.clients.map((c) => [c.name, c.events.map((e) => e.title)])).toEqual([
+      ['Feria', ['Feria 2027', 'Palenque']],
+      ['Rock', ['Noche de Rock']],
+    ]);
+    expect(r.clients[0].events[1]).toMatchObject({ total: 330, margin: 60, net: 270, refunds: 50, refundCount: 1 });
+    for (const c of r.clients) {
+      for (const k of ['total', 'margin', 'net', 'orders', 'refunds'] as const) {
+        expect(c.events.reduce((n, e) => n + e[k], 0)).toBe(c[k]);
+      }
+    }
+  });
+
+  it('un cliente: solo lo suyo, con los eventos que aún no venden', async () => {
+    const { service, prisma } = ledger();
+    const r = await service.platformLedger({ organizationId: 'org-a' });
+    expect(r.scope).toMatchObject({ organization: { name: 'Feria' }, event: null });
+    expect(r.clients).toHaveLength(1);
+    expect(r.clients[0].events.map((e) => e.title)).toEqual(['Feria 2027', 'Palenque', 'Sin ventas']);
+    expect(r.totals).toMatchObject({ collected: 1100, owedToClients: 1500 });
+    expect(prisma.order.findMany.mock.calls[0][0].where).toMatchObject({ organizationId: 'org-a' });
+  });
+
+  it('un evento: sus cifras, y el saldo sigue siendo el del cliente completo', async () => {
+    const { service, prisma } = ledger();
+    const r = await service.platformLedger({ organizationId: 'org-a', eventId: 'ev-a2' });
+    expect(r.scope.event).toMatchObject({ title: 'Palenque' });
+    expect(r.totals).toMatchObject({ orders: 1, collected: 330, margin: 60, net: 270, refunds: 50 });
+    expect(r.clients[0]).toMatchObject({ paid: 3000, balance: 1500 });
+    expect(r.clients[0].events).toHaveLength(1);
+    expect(prisma.order.findMany.mock.calls[0][0].where).toMatchObject({ eventId: 'ev-a2' });
+  });
+
+  it('no abre un evento desde otro cliente ni un cliente que no existe', async () => {
+    const { service } = ledger();
+    await expect(service.platformLedger({ organizationId: 'org-b', eventId: 'ev-a1' })).rejects.toThrow('Event not found');
+    await expect(service.platformLedger({ organizationId: 'org-x' })).rejects.toThrow('Client not found');
   });
 });
