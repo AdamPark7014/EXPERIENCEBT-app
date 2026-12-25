@@ -177,6 +177,18 @@ export function SeatMapSection({
     };
   }, [view, near, Stage, failed]);
 
+  // En la página la rueda baja la página, no acerca el recinto: se queda aquí, antes de llegar a la escena. Acercar es con
+  // Ctrl + rueda (o el pellizco del panel táctil), los botones o dos dedos; a pantalla completa la rueda sola también acerca.
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el || amplia) return;
+    const rueda = (e: WheelEvent) => {
+      if (!e.ctrlKey) e.stopPropagation();
+    };
+    el.addEventListener('wheel', rueda, { capture: true, passive: true });
+    return () => el.removeEventListener('wheel', rueda, { capture: true });
+  }, [amplia]);
+
   if (mode !== 'map' || !map || !zones.length) return null;
 
   const ordered = [...zones].sort((a, b) => b.price - a.price);

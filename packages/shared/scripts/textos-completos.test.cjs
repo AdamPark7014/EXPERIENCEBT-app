@@ -144,3 +144,12 @@ describe('fechas en hora de México (24-12-2026)', () => {
     assert.ok(S.sinFuente('El show dura 90 minutos.', ''));
   });
 });
+
+describe('«Para quién» cabe en su tarjeta sin cortar frases', () => {
+  const { PAGE_LIMITS, fitWords } = S;
+  it('con su rótulo no pasa de 25 palabras y se queda en frases completas', () => {
+    const largo = 'Familias con niños y adultos que quieran pasar una tarde de risas y color. Hay boleto de niños para edades de 2 a 12 años.';
+    assert.ok(PAGE_LIMITS.audienceWords + 2 <= 25);
+    assert.equal(fitWords(largo, PAGE_LIMITS.audienceWords), 'Familias con niños y adultos que quieran pasar una tarde de risas y color.');
+  });
+});

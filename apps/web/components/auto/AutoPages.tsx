@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { atraccionesSinRepetir, dicenLoMismo, EMPTY_PAGE_INFO, eventDays, repartirPreguntas, soloRepiteHoras, type AutoIcon as IconName, type PageImageRef, type PageInfo, type StorefrontPage } from '@boletera/shared';
+import { atraccionDe, atraccionesSinRepetir, dicenLoMismo, EMPTY_PAGE_INFO, eventDays, fitWords, PAGE_LIMITS, repartirPreguntas, soloRepiteHoras, type AutoIcon as IconName, type PageImageRef, type PageInfo, type StorefrontPage } from '@boletera/shared';
 import { formatPrice } from '@/lib/event-config';
 import { isoDateAttr } from '@/lib/format';
 import { scheduleLabel, showtimesLabel, type PublicStorefront } from '@/lib/tenant-page';
@@ -11,7 +11,7 @@ import { AutoRoot, autoScene, type AutoRouteKey } from './AutoRoot';
 import { MapArt, SceneArt, SceneGlyph } from './AutoScenes';
 import base from './AutoHome.module.scss';
 import styles from './AutoPages.module.scss';
-import { aTodoLoAncho, atraccionDe, esFoto, fechaLarga, renglones, textoDelEvento } from './arte';
+import { aTodoLoAncho, esFoto, fechaLarga, renglones, textoDelEvento } from './arte';
 import arte from './Arte.module.scss';
 import { bancoAncho, bancoDe, esCartel, esDelBanco, foto, fotoChica, SIZES, type Shot } from './photo';
 
@@ -281,6 +281,9 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
         title: times.length > 1 ? `${ordinal[i] ?? `${i + 1}.ª`} función` : 'Empieza el evento',
         detail: facts.venue ? `En ${facts.venue.name}. Llega con tiempo para entrar sin prisa.` : 'Llega con tiempo para entrar sin prisa.',
       }));
+  // Una ficha vieja puede traer de más: se quedan las frases completas que caben; si no cierra en punto, va entero.
+  const corto = fitWords(info.audience ?? '', PAGE_LIMITS.audienceWords);
+  const paraQuien = /[.!?]$/.test(corto) ? corto : info.audience;
   const quick: { icon: IconName; label: string; value: string }[] = [
     {
       icon: 'calendar',
@@ -306,7 +309,7 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
         ]
       : []),
     // Al final, porque es el texto más largo: si no, el renglón corto dejaba un hueco antes de la sección que sigue.
-    ...(info.audience ? [{ icon: 'family' as const, label: 'Para quién', value: info.audience }] : []),
+    ...(info.audience ? [{ icon: 'family' as const, label: 'Para quién', value: paraQuien }] : []),
   ];
   const dayLabel = (iso: string) => {
     const d = new Date(`${iso}T12:00:00Z`);
@@ -440,7 +443,7 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
             const im = propia && s.image ? { src: propia, ref: s.image } : null;
             const mas = im ? null : suelta;
             if (yaEnPortada) return null;
-            const items = atraccionesSinRepetir(s.items, dichos, s.image ? atraccionDe(s, s.image.alt) : -1);
+            const items = atraccionesSinRepetir(s.items, dichos, s.image ? atraccionDe(s.items, s.image.alt) : -1);
             return <HighlightsList key={s.id} s={{ ...s, items }} image={im ?? (mas ? { src: mas.src, ref: { asset: 'ruta', alt: mas.alt } } : null)} tone={nextTone()} />;
           }
           case 'lineup':

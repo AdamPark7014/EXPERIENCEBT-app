@@ -1,6 +1,6 @@
 // Lo que la portada a sangre y las tarjetas de fotos deciden sin IA (maqueta aprobada el 21-12-2026).
 
-import { eventDays, leerEncuadre, llenaPortada, type HighlightsSection, type PageImageRef, type StorefrontPage } from '@boletera/shared';
+import { atraccionDe, eventDays, leerEncuadre, llenaPortada, type HighlightsSection, type PageImageRef, type StorefrontPage } from '@boletera/shared';
 import { scheduleLabel, showtimesLabel, type PublicStorefront } from '@/lib/tenant-page';
 
 export type ConFoto = { src: string; ref: PageImageRef };
@@ -79,30 +79,6 @@ export type GrupoTarjetas = {
   resto: HighlightsSection['items'];
 };
 
-const raices = (t: string) =>
-  t
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[^a-z\s]/g, '')
-    .split(/\s+/)
-    .filter((w) => w.length > 3)
-    .map((w) => w.replace(/(es|s)$/, ''));
-
-/** Qué atracción sale en la foto: la que comparte más palabras con lo que se ve; si ninguna, la primera. */
-export function atraccionDe(s: Pick<HighlightsSection, 'items'>, alt: string): number {
-  const ve = new Set(raices(alt));
-  let mejor = 0;
-  let puntos = 0;
-  s.items.forEach((it, i) => {
-    const p = raices(it.name).filter((w) => ve.has(w)).length * 2 + raices(it.blurb).filter((w) => ve.has(w)).length;
-    if (p > puntos) {
-      mejor = i;
-      puntos = p;
-    }
-  });
-  return mejor;
-}
-
 /**
  * Las atracciones y los destacados que traen foto se juntan en un solo renglón de tarjetas, en vez de tres secciones
  * con el mismo molde. Nada se pierde: el resto de las atracciones queda en una fila corta debajo. Con menos de dos
@@ -113,8 +89,10 @@ export function fotoTarjetas(page: StorefrontPage, img: (r: PageImageRef | null)
   const h = page.sections[en];
   if (!h || h.type !== 'highlights') return null;
   const primera = img(h.image)!;
-  const k = atraccionDe(h, primera.ref.alt);
-  const tarjetas = [{ id: h.id, title: h.items[k]?.name ?? h.title, text: h.items[k]?.blurb ?? '', image: primera }];
+  const k = atraccionDe(h.items, primera.ref.alt);
+  // Sin atracción que se vea en ella, la foto queda junto a la lista, bajo el título de la sección: no se le pone a otra.
+  if (k === -1) return null;
+  const tarjetas = [{ id: h.id, title: h.items[k].name, text: h.items[k].blurb, image: primera }];
   const ids = new Set([h.id]);
   for (const x of page.sections) {
     if (x.type !== 'feature' || tarjetas.length === 4) continue;

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import {
+  atraccionDe,
   atraccionesSinRepetir,
   eventDays,
   galleryAssets,
@@ -28,7 +29,7 @@ import { AutoRoot, autoScene, autoWordmark } from './AutoRoot';
 import { MapArt, SceneArt } from './AutoScenes';
 import { SeatMapSection, type SeatMapSectionEvent } from './SeatMapSection';
 import { bancoAncho, bancoDe, esCartel, esDelBanco, foto, fotoChica, SIZES, type Shot as FotoSuelta } from './photo';
-import { aTodoLoAncho, atraccionDe, detallesDeZona, esFoto, fechaLarga, fotoTarjetas, medidaTitulo, renglones, textoDelEvento, type GrupoTarjetas } from './arte';
+import { aTodoLoAncho, detallesDeZona, esFoto, fechaLarga, fotoTarjetas, medidaTitulo, renglones, textoDelEvento, type GrupoTarjetas } from './arte';
 import arte from './Arte.module.scss';
 
 /**
@@ -92,7 +93,7 @@ export function AutoHome({
   const page: StorefrontPage = {
     ...ficha,
     sections: ficha.sections.map((x) =>
-      x.type === 'highlights' ? { ...x, items: atraccionesSinRepetir(x.items, dichos, x.image ? atraccionDe(x, x.image.alt) : -1) } : x,
+      x.type === 'highlights' ? { ...x, items: atraccionesSinRepetir(x.items, dichos, x.image ? atraccionDe(x.items, x.image.alt) : -1) } : x,
     ),
   };
   const img = (ref: PageImageRef | null) => (ref && sf.assets[ref.asset] ? { src: sf.assets[ref.asset], ref } : null);
@@ -312,7 +313,7 @@ export function AutoHome({
             case 'stats':
               return <Stats key={s.id} s={s} />;
             case 'highlights':
-              return s.variant === 'b' || fotoAtracciones ? (
+              return s.variant === 'b' || fotoAtracciones || img(s.image) ? (
                 <HighlightsList
                   key={s.id}
                   s={s}

@@ -16,7 +16,7 @@
     "build": "tsc",
     "check-types": "tsc --noEmit",
     "smoke": "node scripts/smoke-scheduling.cjs",
-    "test": "pnpm build && node --test scripts/money.test.cjs scripts/scheduling.test.cjs scripts/host-routing.test.cjs scripts/storefront-page.test.cjs scripts/event-seat-map.test.cjs scripts/sale-settings.test.cjs scripts/comp-list.test.cjs scripts/roles.test.cjs scripts/secciones-repetidas.test.cjs scripts/textos-completos.test.cjs && node scripts/smoke-scheduling.cjs"
+    "test": "pnpm build && node --test scripts/money.test.cjs scripts/scheduling.test.cjs scripts/host-routing.test.cjs scripts/storefront-page.test.cjs scripts/event-seat-map.test.cjs scripts/sale-settings.test.cjs scripts/comp-list.test.cjs scripts/roles.test.cjs scripts/secciones-repetidas.test.cjs scripts/textos-completos.test.cjs scripts/foto-atraccion.test.cjs && node scripts/smoke-scheduling.cjs"
   },
   "devDependencies": {
     "typescript": "^5.9.3"

@@ -376,9 +376,11 @@
   }
   @media (min-width: 760px) {
     justify-self: end;
-    // Arriba (no centrada): el título queda a la misma distancia del borde que en las otras secciones.
-    // Sin encimarse con la foto: el capataz ve la orilla tapada como foto que se funde.
-    align-self: start;
+    // Del alto de la foto: el título arriba, a la misma distancia del borde que en las otras secciones, y los datos abajo. Más
+    // corta que la foto dejaba un hueco antes de la sección que sigue. No se encima: el capataz la ve como foto que se funde.
+    align-self: stretch;
+    display: grid;
+    align-content: space-between;
     width: calc(40% - 8px);
     padding: 40px;
     border-radius: 20px;

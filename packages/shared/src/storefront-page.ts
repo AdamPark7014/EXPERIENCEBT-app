@@ -362,6 +362,8 @@ export const PAGE_LIMITS = {
   /** Rutas del sitio: contenido mínimo para que «El evento», «Cómo llegar» y «Preguntas» no queden vacías. */
   aboutMin: 2,
   aboutMax: 3,
+  /** Con su rótulo «Para quién» la tarjeta queda en 25. */
+  audienceWords: 23,
   aboutWords: 55,
   programMax: 8,
   transportMax: 4,
@@ -1409,7 +1411,7 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
       .map((x: unknown, j: number) => text(`info.about[${j}]`, x, L.aboutWords))
       .filter(Boolean)
       .slice(0, L.aboutMax),
-    audience: text('info.audience', infoRaw.audience, 25),
+    audience: text('info.audience', infoRaw.audience, L.audienceWords),
     program: arr(infoRaw.program)
       .map((x, j) => ({
         // Completo o vacío, nunca a media frase (antes quedaba «Antes de tu»).
