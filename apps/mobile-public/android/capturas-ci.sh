@@ -22,10 +22,12 @@ sin_avisos() {
 # Con pantalla de tableta el emulador de CI a veces se cae: se vuelve a encender y se sigue donde iba.
 MEDIDA=""
 medida() { MEDIDA=$1; adb shell wm size "$1"; adb shell wm density "$2"; DENSIDAD=$2; }
+CAIDAS=0
 revivir() {
   [ "$(adb get-state 2>/dev/null)" = device ] && return 0
+  CAIDAS=$((CAIDAS + 1)); [ "$CAIDAS" -gt 12 ] && { echo "Demasiadas caídas del emulador"; exit 0; }
   echo "El emulador se cayó: se enciende otra vez"
-  "$ANDROID_HOME/emulator/emulator" -avd test -port 5554 -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 4096 > /dev/null 2>&1 &
+  "$ANDROID_HOME/emulator/emulator" -avd test -port 5554 -no-window -gpu "${GPU:-swiftshader_indirect}" -noaudio -no-boot-anim -camera-back none -memory 4096 > /dev/null 2>&1 &
   timeout 240 adb wait-for-device || return 1
   for _ in $(seq 60); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
   sleep 5
@@ -138,11 +140,16 @@ case "$PARTE" in
     for p in buscar cuenta evento; do tomar "$p-oscuro" -e apariencia oscuro -e pantalla "$p"; done
     puestos oscuro; nuevas oscuro; mapas oscuro; ronda9 oscuro
     ;;
-  tableta)
-    # 1600×1000 a 200 dpi = 1280×800 dp (con más pixeles el emulador de CI se caía). Horizontal primero: es como se usa.
-    medida 1600x1000 200
+  tableta|tableta-b)
+    # 1280×800 dp. Con el equipo «pixel_tablet» la pantalla ya es así; con un teléfono se le cambia la medida. Horizontal
+    # primero: es como se usa.
+    [ "${PERFIL:-}" = pixel_tablet ] || medida 1600x1000 200
     pre="tableta-h-"; tableta claro; tableta oscuro
-    medida 1000x1600 200
+    if [ "${PERFIL:-}" = pixel_tablet ]; then
+      adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3
+    else
+      medida 1000x1600 200
+    fi
     pre="tableta-v-"; tableta claro
     ;;
   letra)

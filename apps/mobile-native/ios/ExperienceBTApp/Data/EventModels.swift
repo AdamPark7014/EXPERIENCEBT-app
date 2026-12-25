@@ -61,16 +61,22 @@ struct ExecutiveMetrics: Codable, Equatable, Sendable {
         case occupancyRate, refunds, netRevenue, avgTicket
     }
 
+    /// La API manda cada cifra en `kpis.<nombre>.value`; con los nombres planos no se leía ninguna.
+    private struct Cifra: Decodable { let value: Double? }
+    private enum Grupo: String, CodingKey { case kpis }
+
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        revenue = container.value(Double.self, .revenue)
-        ordersCount = container.value(Int.self, .ordersCount)
-        ticketsSold = container.value(Int.self, .ticketsSold)
-        capacity = container.value(Int.self, .capacity)
-        occupancyRate = container.value(Double.self, .occupancyRate)
-        refunds = container.value(Double.self, .refunds)
-        netRevenue = container.value(Double.self, .netRevenue)
-        avgTicket = container.value(Double.self, .avgTicket)
+        let kpis = (try? decoder.container(keyedBy: Grupo.self))?.value([String: Cifra].self, .kpis) ?? [:]
+        func entero(_ nombre: String) -> Int? { kpis[nombre]?.value.map { Int($0.rounded()) } }
+        revenue = kpis["grossRevenue"]?.value ?? container.value(Double.self, .revenue)
+        ordersCount = entero("ordersCompleted") ?? container.value(Int.self, .ordersCount)
+        ticketsSold = entero("ticketsSold") ?? container.value(Int.self, .ticketsSold)
+        capacity = entero("capacity") ?? container.value(Int.self, .capacity)
+        occupancyRate = kpis["occupancyRate"]?.value ?? container.value(Double.self, .occupancyRate)
+        refunds = kpis["refunds"]?.value ?? container.value(Double.self, .refunds)
+        netRevenue = kpis["netRevenue"]?.value ?? container.value(Double.self, .netRevenue)
+        avgTicket = kpis["averageTicketPrice"]?.value ?? container.value(Double.self, .avgTicket)
     }
 }
 

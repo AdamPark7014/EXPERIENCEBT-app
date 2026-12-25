@@ -226,6 +226,8 @@ fun ElegirZona(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
+            // En columna, la escena se mete debajo de la hoja: lo que va a la derecha se recorre para no quedar tapado.
+            val tapado = if (lado) SolapeHoja else 0.dp
             // Un velo arriba para que el encabezado se lea sobre cualquier escena.
             Box(Modifier.fillMaxWidth().height(96.dp + barraEstado).background(Brush.verticalGradient(listOf(Color(0xCC000000), Color.Transparent))))
             if (control.estado == ControlRecinto.Estado.CARGANDO && !enPlano) {
@@ -237,7 +239,7 @@ fun ElegirZona(
             }
             TopeLetra(1.3f) {
                 Row(
-                    Modifier.fillMaxWidth().statusBarsPadding().padding(start = 12.dp, end = 12.dp, top = 8.dp),
+                    Modifier.fillMaxWidth().statusBarsPadding().padding(start = 12.dp, end = 12.dp + tapado, top = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (alVolver != null) {
@@ -268,7 +270,7 @@ fun ElegirZona(
             // Girar y acercar, sobre la escena (nunca tapan el encabezado ni la hoja).
             if (!enPlano && control.estado == ControlRecinto.Estado.LISTO && !ampliada) {
                 Column(
-                    Modifier.align(Alignment.CenterEnd).padding(end = 12.dp, top = 24.dp),
+                    Modifier.align(Alignment.CenterEnd).padding(end = 12.dp + tapado, top = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     BotonRedondo(Icons.AutoMirrored.Outlined.RotateLeft, "Girar a la izquierda", { control.girar(-1) }, vidrio = true, lado = 44.dp)
@@ -280,7 +282,7 @@ fun ElegirZona(
             // Qué se está viendo (se anuncia al lector de pantalla) y cómo volver a la sala completa.
             TopeLetra(1.3f) {
                 Row(
-                    Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = SolapeHoja + 10.dp),
+                    Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 12.dp, end = 12.dp + tapado, bottom = if (lado) barraNavegacion + 14.dp else SolapeHoja + 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val texto = when {
@@ -302,11 +304,13 @@ fun ElegirZona(
 
         // Hoja «Elige tu zona».
         val formaHoja = if (lado) RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp) else RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        // Los íconos de la barra de estado van en blanco por la escena: también necesitan fondo oscuro sobre la hoja.
+        if (lado) Box(Modifier.align(Alignment.TopEnd).width(AnchoZonas).height(barraEstado + SolapeHoja).background(FondoEscena))
         Column(
-            (if (lado) Modifier.align(Alignment.CenterEnd).width(AnchoZonas).fillMaxHeight()
+            (if (lado) Modifier.align(Alignment.CenterEnd).width(AnchoZonas).fillMaxHeight().padding(top = barraEstado)
             else Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(alto - escena)).clip(formaHoja).background(p.fondo),
         ) {
-            if (lado) Spacer(Modifier.height(barraEstado + Medidas.l)) else Box(
+            if (lado) Spacer(Modifier.height(Medidas.l)) else Box(
                 Modifier.fillMaxWidth().heightIn(min = 40.dp)
                     .clickable(role = Role.Button, onClickLabel = if (ampliada) "Mostrar más del recinto" else "Ampliar la lista") { ampliada = !ampliada },
                 contentAlignment = Alignment.Center,

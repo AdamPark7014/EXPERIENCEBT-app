@@ -34,7 +34,7 @@ final class Capturas: XCTestCase {
         taquilla()
 
         // Lo mismo en tema oscuro: la app sigue al del dispositivo.
-        XCUIDevice.shared.appearance = .dark
+        tema("oscuro")
         prefijo += "oscuro-"
         foto("taquilla-venta")
         tocar("Volver"); foto("mis-eventos")
@@ -46,7 +46,7 @@ final class Capturas: XCTestCase {
 
         guard esTableta else { return }
         // La misma tableta, de pie.
-        XCUIDevice.shared.appearance = .light
+        tema("claro")
         XCUIDevice.shared.orientation = .portrait
         prefijo = "v-"
         foto("evento-equipo")
@@ -152,6 +152,13 @@ final class Capturas: XCTestCase {
 
     // MARK: Piezas
 
+    /// Desde la prueba el cambio de tema no llegaba a la app: se le pide al flujo con un archivo y lo hace `simctl`.
+    private func tema(_ nombre: String) {
+        XCUIDevice.shared.appearance = nombre == "oscuro" ? .dark : .light
+        try? nombre.write(to: carpeta.appendingPathComponent(".tema"), atomically: true, encoding: .utf8)
+        Thread.sleep(forTimeInterval: 6)
+    }
+
     /// Toca el botón con ese nombre o, si no hay, el primero que empiece así: las
     /// filas se anuncian con todo su texto. Baja un poco si no está a la vista.
     @discardableResult
@@ -163,7 +170,13 @@ final class Capturas: XCTestCase {
                 boton.tap()
                 return true
             }
-            app.swipeUp()
+            if esTableta, intento < 2 {
+                // El menú lateral corre aparte del contenido.
+                let abajo = app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.85))
+                abajo.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.35)))
+            } else {
+                app.swipeUp()
+            }
         }
         pendientes.append("\(prefijo)no encontré «\(nombre)»")
         return false

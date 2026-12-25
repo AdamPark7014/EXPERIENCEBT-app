@@ -59,12 +59,19 @@ tableta() {
   ESPERA=6
 }
 if [ "$EQUIPO" = ipad ]; then
-  # Solo en esta copia para capturas: a pantalla completa el sistema sí deja que la app pida ponerse acostada.
-  /usr/libexec/PlistBuddy -c 'Add :UIRequiresFullScreen bool true' "$APP/Info.plist"
   encender "$(xcrun simctl list devicetypes -j | python3 -c "import json,sys;print([d['identifier'].split('.')[-1] for d in json.load(sys.stdin)['devicetypes'] if 'iPad-Air-11' in d['identifier']][-1])")"
   GIRO=""; pre="ipad-v-"; tableta claro
   # El simulador guarda la captura acostada: se endereza.
-  GIRO="-horizontal YES"; pre="ipad-h-"; tableta claro; tableta oscuro
+  # Acostada: una prueba de interfaz gira el simulador y lo sostiene mientras se toman (CapturasUITests/Girar.swift).
+  TEST_RUNNER_CAPTURAS_DIR="$PWD/capturas" xcodebuild test -project BoletosApp.xcodeproj -scheme Capturas \
+    -destination "id=$UDID" -configuration Debug -derivedDataPath build/dd \
+    CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" > girar.log 2>&1 &
+  GIRAR=$!
+  for _ in $(seq 180); do [ -f capturas/.girado ] && break; kill -0 "$GIRAR" 2>/dev/null || break; sleep 3; done
+  [ -f capturas/.girado ] || { tail -40 girar.log; exit 1; }
+  GIRO=""; pre="ipad-h-"; tableta claro; tableta oscuro
+  touch capturas/.listo; wait "$GIRAR" || tail -20 girar.log
+  rm -f capturas/.girado capturas/.listo
   sips -r 270 capturas/ipad-h-*.png > /dev/null
   exit 0
 fi

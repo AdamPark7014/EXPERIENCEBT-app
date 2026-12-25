@@ -110,14 +110,6 @@ struct Raiz: View {
             BoletoPantalla(publicId: boleto.id)
                 .environment(\.paleta, modelo.paletaBoleto(modelo.ordenes.first { $0.publicId == boleto.id }))
         }
-        #if DEBUG
-        // Capturas de iPad: el simulador de CI no se puede girar por comando.
-        .task {
-            guard UserDefaults.standard.bool(forKey: "horizontal") else { return }
-            let escenas = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-            escenas.first?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
-        }
-        #endif
         .onAppear {
             DelegadoAvisos.compartido.alAbrirBoletos = { [modelo] in
                 modelo.boletoAbierto = nil

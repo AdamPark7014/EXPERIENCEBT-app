@@ -215,9 +215,7 @@ struct EventOverviewScreen: View {
         }
     }
 
-    /// `metrics/executive` responde con los KPI anidados bajo `kpis`; el DTO
-    /// solo lee campos planos, así que hoy llega vacío. Se pinta únicamente lo
-    /// que traiga valor: cero KPI inventados.
+    /// Se pinta únicamente lo que traiga valor: cero KPI inventados.
     private func executiveKpis(_ metrics: ExecutiveMetrics?, currency: String) -> [Kpi] {
         guard let metrics else { return [] }
         var items: [Kpi] = []

@@ -123,9 +123,8 @@ struct PlatformField: View {
 
 // MARK: - Etiquetas
 
-/// `metrics/executive` responde sus KPI agrupados; el DTO tipado del cliente
-/// espera campos planos. Cuando no coincide ningún campo, la pantalla lo dice en
-/// vez de pintar una rejilla de guiones.
+/// Cuando no llega ninguna cifra, la pantalla lo dice en vez de pintar una
+/// rejilla de guiones.
 extension ExecutiveMetrics {
     var hasNumbers: Bool {
         revenue != nil || netRevenue != nil || refunds != nil || avgTicket != nil

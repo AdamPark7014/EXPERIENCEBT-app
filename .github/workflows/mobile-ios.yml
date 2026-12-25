@@ -151,6 +151,15 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           mkdir -p capturas
+          # La prueba pide el tema con un archivo: `simctl` sí lo cambia con la app abierta.
+          ( while sleep 1; do
+              if [ -f capturas/.tema ]; then
+                [ "$(cat capturas/.tema)" = oscuro ] && t=dark || t=light
+                rm -f capturas/.tema; xcrun simctl ui "$UDID" appearance "$t"
+              fi
+            done ) &
+          TEMAS=$!
+          trap 'kill $TEMAS 2>/dev/null || true; ls capturas/h-*.png > /dev/null 2>&1 && sips -r 270 capturas/h-*.png > /dev/null || true' EXIT
           TEST_RUNNER_CAPTURAS_DIR="$PWD/capturas" xcodebuild test \
             -project ExperienceBTApp.xcodeproj \
             -scheme ExperienceBTApp \

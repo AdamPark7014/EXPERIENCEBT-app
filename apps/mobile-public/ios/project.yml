@@ -115,7 +115,31 @@ targets:
         com.apple.developer.associated-domains:
           - applinks:feriapuebla.experiencebt.com.mx
 
+  # Solo CI: gira el simulador de iPad para las capturas acostadas (capturas-ci.sh). No va en ninguna app.
+  CapturasUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: CapturasUITests
+    dependencies:
+      - target: BoletosApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: mx.experiencebt.boletos.CapturasUITests
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: true
+        TEST_TARGET_NAME: BoletosApp
+
 schemes:
+  Capturas:
+    build:
+      targets:
+        BoletosApp: [test]
+        CapturasUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - CapturasUITests
   BoletosApp:
     build:
       targets:

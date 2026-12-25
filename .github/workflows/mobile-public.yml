@@ -56,9 +56,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [claro, oscuro, letra, letra-grande, chico, tableta]
+        parte: [claro, oscuro, letra, letra-grande, chico, tableta, tableta-b]
+        include:
+          # El emulador se cae con esta app en pantalla de tableta: se prueban dos equipos y se queda el que aguante.
+          - parte: tableta
+            perfil: pixel_tablet
+          - parte: tableta-b
+            gpu: swangle_indirect
     env:
       ANDROID_DIR: apps/mobile-public/android
+      PERFIL: ${{ matrix.perfil }}
+      GPU: ${{ matrix.gpu }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
@@ -84,9 +92,9 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
-          profile: pixel_6
+          profile: ${{ matrix.perfil || 'pixel_6' }}
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu ${{ matrix.gpu || 'swiftshader_indirect' }} -noaudio -no-boot-anim -camera-back none
           script: bash ${{ env.ANDROID_DIR }}/capturas-ci.sh ${{ env.ANDROID_DIR }} ${{ matrix.parte }}
       - uses: actions/upload-artifact@v4
         if: always()
