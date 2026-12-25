@@ -155,7 +155,11 @@ export function TicketPicker({
 
       for (const tier of selected) {
         const quantity = qty[tier.id] ?? 0;
-        const res = await fetch(`${API_BASE}/inventory/holds`, {
+        // La API escoge: en zonas con asiento numerado, los mejores lugares juntos; en general, por cantidad.
+        // Con `/holds` a secas las zonas numeradas respondían «Ya no quedan tantos boletos» teniendo cupo.
+        // Aquella ruta queda para más de 12, su máximo por apartado.
+        const ruta = quantity <= 12 ? 'holds/best-available' : 'holds';
+        const res = await fetch(`${API_BASE}/inventory/${ruta}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...queueHeaders(eventId) },
           body: JSON.stringify({
@@ -183,7 +187,11 @@ export function TicketPicker({
           offerId: tier.offerId,
           offerName: tier.name,
           holdIds: holds.map((h) => h.id),
-          seatLabels: Array.from({ length: holds.length }, () => tier.name),
+          seatLabels: holds.map((_, i) => {
+            const seat = data.seats?.[i];
+            const lugar = [seat?.row ? `Fila\u00a0${seat.row}` : null, seat?.seatNumber ? `Asiento\u00a0${seat.seatNumber}` : null];
+            return lugar.filter(Boolean).join('\u00a0· ') || tier.name;
+          }),
           quantity: holds.length,
           lineTotal: tier.price * holds.length,
         });

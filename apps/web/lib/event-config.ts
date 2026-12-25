@@ -45,6 +45,8 @@ export type EventConfig = {
    */
   ogImage: string;
   name: string;
+  /** Tienda con varios eventos distintos a la venta: el nombre del cliente, para encabezado y pie. */
+  siteName?: string;
   slug: string;
   edition: string;
   tagline: string;
@@ -382,7 +384,9 @@ export const EVENT: EventConfig = resolveEventConfig();
 
 /** Formatea un precio MXN sin decimales — los boletos siempre son cerrados. */
 export function formatPrice(pesos: number): string {
-  return `$${pesos.toLocaleString('es-MX')}`;
+  // Con centavos van los dos: «$287.70», nunca «$287.7».
+  const centavos = Number.isInteger(Math.round(pesos * 100) / 100) ? 0 : 2;
+  return `$${pesos.toLocaleString('es-MX', { minimumFractionDigits: centavos, maximumFractionDigits: centavos })}`;
 }
 
 export type Slide = {

@@ -112,9 +112,12 @@
 }
 
 .dateBtnOn {
+  // Elegido: marco y tinte. El relleno sólido queda solo para el botón de comprar.
   border-color: var(--haunt-on);
-  background: var(--haunt-on);
-  color: var(--haunt-on-text);
+  background: color-mix(in srgb, var(--haunt-on) 10%, var(--haunt-void));
+  box-shadow: inset 0 0 0 1px var(--haunt-on);
+  color: var(--haunt-bone);
+  font-weight: 700;
 
   .weekday,
   .month {
@@ -203,9 +206,12 @@
 }
 
 .hourBtnOn {
+  // Elegido: marco y tinte. El relleno sólido queda solo para el botón de comprar.
   border-color: var(--haunt-on);
-  background: var(--haunt-on);
-  color: var(--haunt-on-text);
+  background: color-mix(in srgb, var(--haunt-on) 10%, var(--haunt-void));
+  box-shadow: inset 0 0 0 1px var(--haunt-on);
+  color: var(--haunt-bone);
+  font-weight: 700;
 
   .hourMeta {
     color: inherit;
@@ -250,12 +256,6 @@
   color: var(--haunt-ember);
 }
 
-// Lo elegido no pierde su relleno al pasar el mouse.
-.dateBtnOn:hover,
-.hourBtnOn:hover:not(:disabled) {
-  background: var(--haunt-on);
-}
-
 :global(html[data-brand='terror']) .root {
   --haunt-on: #2a2a2d;
   --haunt-on-text: #f4f4f5;
@@ -270,7 +270,7 @@
 
 /* Lo elegido también responde al pasar el cursor. */
 .dateBtnOn:hover,
-.hourBtnOn:hover {
+.hourBtnOn:hover:not(:disabled) {
   border-color: var(--haunt-on);
-  background: color-mix(in srgb, var(--haunt-on) 86%, var(--haunt-on-text));
+  background: color-mix(in srgb, var(--haunt-on) 18%, var(--haunt-void));
 }

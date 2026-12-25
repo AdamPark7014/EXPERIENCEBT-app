@@ -17,7 +17,7 @@ import { OrderTokenRecovery } from '@/components/OrderTokenRecovery';
 import { isOrderToken, withOrderToken } from '@/lib/order-access';
 import { Breadcrumbs } from '@/components/storefront/Breadcrumbs';
 import { PurchaseSteps } from '@/components/storefront/PurchaseSteps';
-import { TICKETS_HREF } from '@/lib/purchase-routes';
+import { eventTicketsHref } from '@/lib/purchase-routes';
 import {
   TrustRow,
   TRUST_OFFICIAL,
@@ -153,7 +153,7 @@ export default async function OrderPage({
   // Pagó, pero el lugar ya no existía (apartado vencido o agotado): no es «falló», es «te devolvemos tu dinero».
   const paidNoSeat = failed && Boolean(order.posOps?.paidUnfulfilled);
   const isDemoFlow = gatewayDemo || pendingMeta?.demo === true;
-  const recoverEventHref = TICKETS_HREF;
+  const recoverEventHref = eventTicketsHref(order.event?.slug);
   // Pasarelas con liga de pago (Mercado Pago, CentumPay): retomar el pago es
   // volver a su liga; Banorte: la página /pago.
   const tieneLiga =

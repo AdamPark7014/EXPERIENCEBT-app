@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { finalUnitPrices } from '@/lib/final-prices';
 import { QueueGate } from '@/components/QueueGate';
 import { TicketPicker, type PickerTier } from '@/components/TicketPicker';
 import { SlotPicker } from '@/components/SlotPicker';
@@ -36,6 +37,8 @@ type Props = {
   salesOpen: boolean;
   /** Config del tenant (desde headers en el server). Default: env / Pumpkin. */
   eventConfig?: EventConfig;
+  /** Fecha del evento que se pidió: llega elegida si tiene lugar. */
+  initialId?: string;
 };
 
 function toSlot(event: SeriesEventHit): SlotEvent {
@@ -52,6 +55,7 @@ function toSlot(event: SeriesEventHit): SlotEvent {
 function tiersForEvent(
   event: SeriesEventHit,
   tickets: readonly TicketTier[],
+  haunt: boolean,
 ): PickerTier[] {
   const offers = (event.offers ?? []).filter((o) => o.isAvailable !== false);
   const fromConfig = tickets
@@ -77,8 +81,8 @@ function tiersForEvent(
   return offers.map((offer) => ({
     id: offer.id,
     name: offer.name?.trim() || offer.zone,
-    blurb: 'Acceso al turno seleccionado.',
-    perks: ['Cupo limitado por horario'],
+    blurb: haunt ? 'Acceso al turno seleccionado.' : '',
+    perks: haunt ? ['Cupo limitado por horario'] : [],
     featured: false,
     offerId: offer.id,
     price: Number(offer.basePrice),
@@ -87,14 +91,37 @@ function tiersForEvent(
   }));
 }
 
-export function SlotsPanel({ events, salesOpen, eventConfig }: Props) {
+export function SlotsPanel({ events, salesOpen, eventConfig, initialId }: Props) {
   const config = eventConfig ?? resolveEventConfig(process.env.NEXT_PUBLIC_EVENT_SLUG);
   const slots = useMemo(() => events.map(toSlot), [events]);
-  const firstOpen = slots.find((s) => !slotIsSoldOut(s)) ?? slots[0] ?? null;
+  const firstOpen =
+    slots.find((s) => s.id === initialId && !slotIsSoldOut(s)) ?? slots.find((s) => !slotIsSoldOut(s)) ?? slots[0] ?? null;
   const [selectedId, setSelectedId] = useState<string | null>(firstOpen?.id ?? null);
 
   const selected = events.find((e) => e.id === selectedId) ?? events[0] ?? null;
-  const tiers = selected ? tiersForEvent(selected, config.tickets) : [];
+  const baseTiers = selected ? tiersForEvent(selected, config.tickets, config.brand === 'terror') : [];
+  // Precio final por persona de la fecha elegida (cargo e impuestos incluidos), como en un evento de una sola fecha.
+  // `null`: la API no contestó; se enseña el precio base y el desglose llega en el pago.
+  const [finales, setFinales] = useState<Record<string, Awaited<ReturnType<typeof finalUnitPrices>> | null>>({});
+  const listo = selected ? selected.id in finales : false;
+  useEffect(() => {
+    if (!selected || listo) return;
+    let vivo = true;
+    const id = selected.id;
+    const ofertas = (selected.offers ?? []).filter((o) => o.isAvailable !== false).map((o) => o.id);
+    finalUnitPrices(id, ofertas)
+      .catch(() => null)
+      .then((p) => {
+        if (vivo) setFinales((prev) => ({ ...prev, [id]: p }));
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [selected, listo]);
+  const tiers = baseTiers.map((t) => {
+    const f = selected ? finales[selected.id]?.get(t.offerId) : undefined;
+    return f ? { ...t, price: f.total, serviceFee: f.fees } : t;
+  });
   const canPurchase =
     salesOpen && selected?.sale?.canPurchase !== false && selected != null && !slotIsSoldOut(toSlot(selected));
   const hasSlot = Boolean(selected);
@@ -131,7 +158,11 @@ export function SlotsPanel({ events, salesOpen, eventConfig }: Props) {
         </div>
       ) : null}
 
-      {selected && tiers.length > 0 ? (
+      {selected && tiers.length > 0 && !listo ? (
+        <p className={styles.cargando} role="status">
+          Calculando el precio final…
+        </p>
+      ) : selected && tiers.length > 0 ? (
         <QueueGate key={selected.id} eventId={selected.id} enabled={canPurchase}>
         <TicketPicker
           key={selected.id}
@@ -140,7 +171,8 @@ export function SlotsPanel({ events, salesOpen, eventConfig }: Props) {
           tiers={tiers}
           eventTitle={selected.title ?? config.name}
           eventSlug={selected.slug}
-          startsAt={selected.startsAt}
+          startsAt={isTerror ? selected.startsAt : undefined}
+          eventStartsAt={selected.startsAt}
           venueName={selected.venue?.name ?? config.venue.name}
           venueCity={selected.venue?.city ?? config.venue.city}
         />

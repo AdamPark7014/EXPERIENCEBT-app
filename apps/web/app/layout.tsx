@@ -79,7 +79,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const tenantSlug =
     headerList.get('x-ebt-tenant') || process.env.NEXT_PUBLIC_EVENT_SLUG || null;
   const event = await resolveEventConfigForTenant(tenantSlug);
-  const siteName = event.brand === 'auto' ? event.name : resolveSiteName(tenantSlug);
+  const siteName = event.brand === 'auto' ? event.siteName ?? event.name : resolveSiteName(tenantSlug);
   const feria = event.brand === 'feria';
   const description =
     event.brand === 'terror'
@@ -200,7 +200,7 @@ export default async function RootLayout({
         </a>
         <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
           <div id="contenido" style={{ flex: 1 }}>
-            <SiteBrandProvider name={event.brand === 'auto' ? event.name : null}>
+            <SiteBrandProvider name={event.brand === 'auto' ? event.siteName ?? event.name : null}>
               {children}
             </SiteBrandProvider>
           </div>

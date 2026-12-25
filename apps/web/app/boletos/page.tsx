@@ -4,9 +4,12 @@ import Link from 'next/link';
 import { QueueGate } from '@/components/QueueGate';
 import { CartNotice } from '@/components/CartNotice';
 import { TicketPicker } from '@/components/TicketPicker';
-import { resolveEventConfigForTenant } from '@/lib/tenant-page';
+import { resolveEventConfigForTenant, scheduleLabel } from '@/lib/tenant-page';
+import type { TicketTier } from '@/lib/event-config';
 import { ApiError, api } from '@/lib/api';
 import { finalUnitPrices } from '@/lib/final-prices';
+import { separarEventos } from '@/lib/boletos-eventos';
+import { longDateTime } from '@/lib/format';
 import { fetchPaymentConfig, onlineSalesOpen, type PaymentConfig } from '@/lib/sales';
 import { isHauntTimedEntry } from '@/lib/slots';
 import type { EventDetail, EventListItem } from '@/lib/storefront-types';
@@ -32,6 +35,7 @@ export const dynamic = 'force-dynamic';
 type OfferHit = {
   id: string;
   name: string;
+  description?: string | null;
   zone: string;
   basePrice: string;
   remainingQuantity: number;
@@ -44,13 +48,14 @@ type EventHit = {
   slug: string;
   title?: string;
   startsAt?: string | null;
+  endsAt?: string | null;
   venue?: { name?: string | null; city?: string | null } | null;
   image?: string | null;
   bannerImage?: string | null;
   metadata?: unknown;
   seatMap?: { snapshotData?: unknown } | null;
   offers?: OfferHit[];
-  sale?: { canPurchase?: boolean; state?: string };
+  sale?: { canPurchase?: boolean; state?: string; nextChangeAt?: string | null };
   series?: { id: string } | null;
   queueEnabled?: boolean;
 };
@@ -111,7 +116,7 @@ function toSeriesHit(item: EventListItem | EventDetail): SeriesEventHit {
 export default async function BoletosPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ zona?: string | string[]; cantidad?: string | string[] }>;
+  searchParams?: Promise<{ zona?: string | string[]; cantidad?: string | string[]; evento?: string | string[] }>;
 }) {
   // El mapa del evento liga a /boletos?zona=<zona>: ese boleto llega elegido.
   // Los anillos en tramos mandan «zona~2»; el boleto es el de la zona.
@@ -122,6 +127,9 @@ export default async function BoletosPage({
   const zona = (Array.isArray(zonaRaw) ? zonaRaw[0] : zonaRaw)?.split('~')[0]?.trim() || null;
   const tenantSlug = await tenantSlugFromRequest();
   const eventConfig = await resolveEventConfigForTenant(tenantSlug);
+  // Cliente con varios eventos a la venta: /boletos?evento=<slug> compra ese; sin nada, el principal.
+  const eventoRaw = Array.isArray(query?.evento) ? query.evento[0] : query?.evento;
+  const pedido = eventoRaw && /^[a-z0-9-]{1,120}$/i.test(eventoRaw) ? eventoRaw : null;
   const timedHint =
     isHauntTimedEntry(tenantSlug) || isHauntTimedEntry(process.env.NEXT_PUBLIC_EVENT_SLUG);
 
@@ -132,14 +140,23 @@ export default async function BoletosPage({
   let seriesEvents: SeriesEventHit[] = [];
 
   try {
-    event = await api<EventHit>(`/discovery/events/${eventConfig.slug}`);
+    event = pedido
+      ? await api<EventHit>(`/discovery/events/${pedido}`).catch(() => null)
+      : null;
+    event ??= await api<EventHit>(`/discovery/events/${eventConfig.slug}`);
   } catch (e) {
     loadError = true;
     sinPublicar = e instanceof ApiError && e.status === 404;
   }
   payConfig = await fetchPaymentConfig();
 
-  const wantSeriesList = timedHint || Boolean(event?.series);
+  // Liga a un evento que ya no se vende: se dice, no se cambia por otro en silencio.
+  const pedidoSinVenta = Boolean(pedido) && event?.slug !== pedido;
+  // Lo que dice la página sale del evento que se compra; la ficha solo describe al principal.
+  const esPrincipal = !event || event.slug === eventConfig.slug;
+  let otros: SeriesEventHit[] = [];
+  const varios = eventConfig.brand === 'auto' && Boolean(event);
+  const wantSeriesList = timedHint || Boolean(event?.series) || varios;
   if (wantSeriesList) {
     try {
       const listed = await api<EventListItem[]>('/discovery/events?limit=100');
@@ -150,7 +167,14 @@ export default async function BoletosPage({
               isHauntTimedEntry(row.slug) || row.slug.startsWith('terror'),
           )
         : rows;
-      seriesEvents = (hauntRows.length ? hauntRows : rows).map((row) => toSeriesHit(row));
+      const hits = (hauntRows.length ? hauntRows : rows).map((row) => toSeriesHit(row));
+      if (varios && event && !timedHint) {
+        const partes = separarEventos(event, hits);
+        seriesEvents = event.series ? partes.fechas : [];
+        otros = partes.otros;
+      } else {
+        seriesEvents = hits;
+      }
     } catch {
       seriesEvents = [];
     }
@@ -169,7 +193,10 @@ export default async function BoletosPage({
 
   // El orden y el copy vienen de la config; el precio y el cupo, del inventario
   // real. Así el sitio nunca anuncia un precio que la API no respalda.
-  const tiers = eventConfig.tickets
+  const tickets: TicketTier[] = esPrincipal
+    ? [...eventConfig.tickets]
+    : offers.map((o) => ({ id: o.zone, zone: o.zone, name: o.name, price: Number(o.basePrice), blurb: o.description ?? '', perks: [] }));
+  const tiers = tickets
     .map((tier) => {
       const offer = offers.find((o) => o.zone === tier.zone);
       return offer ? { ...tier, offer } : null;
@@ -192,7 +219,7 @@ export default async function BoletosPage({
             {showSlots
               ? eventConfig.brand === 'terror'
                 ? 'Casa del Terror · Turnos'
-                : 'Boletos oficiales'
+                : `Boletos · ${event?.title || eventConfig.name}`
               : eventConfig.brand === 'feria'
                 ? 'Boletos oficiales'
                 : // Quien llega directo a /boletos sabe qué evento compra.
@@ -225,8 +252,13 @@ export default async function BoletosPage({
             ) : (
               <>
                 {/* Solo los datos que hay: sin horario no queda un «·» suelto. */}
-                <strong>{eventConfig.scheduleLabel}</strong>
-                {[eventConfig.hoursLabel, eventConfig.venue.name]
+                <strong>
+                  {esPrincipal ? eventConfig.scheduleLabel : scheduleLabel(event?.startsAt ?? null, event?.endsAt ?? null)}
+                </strong>
+                {(esPrincipal
+                  ? [eventConfig.hoursLabel, eventConfig.venue.name]
+                  : [event?.venue?.name ?? '']
+                )
                   .filter((x) => x && x.trim())
                   .map((x) => (
                     <span key={x} className={styles.subPart}>
@@ -242,6 +274,34 @@ export default async function BoletosPage({
 
       <main className={styles.shell}>
         <CartNotice />
+        {/* Aún no abre su venta: se dice cuándo, no solo «muy pronto» en el botón. */}
+        {salesOpen && !showSlots && event?.sale?.canPurchase === false && event.sale.state === 'ANNOUNCED' && event.sale.nextChangeAt && (
+          <div className={styles.notice} role="status">
+            <h2>La venta abre el {longDateTime(event.sale.nextChangeAt)}</h2>
+            <p>Mientras tanto, revisa los boletos y sus precios.</p>
+          </div>
+        )}
+        {pedidoSinVenta && event && (
+          <div className={styles.notice} role="status">
+            <h2>Ese evento no está a la venta</h2>
+            <p>Estos son los boletos de {event.title ?? eventConfig.name}.</p>
+          </div>
+        )}
+        {otros.length > 0 && (
+          <nav className={styles.otros} aria-label="Otros eventos a la venta">
+            <p>¿Buscas otro evento?</p>
+            <ul>
+              {otros.map((o) => (
+                <li key={o.id}>
+                  <Link href={`/boletos?evento=${encodeURIComponent(o.slug)}`}>
+                    <strong>{o.title}</strong>
+                    <span>{longDateTime(o.startsAt)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
         {!salesOpen && (showSlots || !loadError) && (
           <div className={styles.notice} role="status">
             <h2>{closedCopy.title}</h2>
@@ -253,7 +313,8 @@ export default async function BoletosPage({
           <SlotsPanel
             events={seriesEvents}
             salesOpen={salesOpen}
-            eventConfig={eventConfig}
+            eventConfig={esPrincipal ? eventConfig : { ...eventConfig, tickets: [] }}
+            initialId={event?.id}
           />
         ) : loadError || tiers.length === 0 ? (
           <div className={styles.empty} role={sinPublicar ? 'status' : 'alert'}>

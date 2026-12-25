@@ -217,7 +217,12 @@ export function OrderQrCards({
                   </p>
                   <h3 className={styles.passTitle}>{title}</h3>
                   {when && <p className={styles.passMeta}>{when}</p>}
-                  {where && <p className={styles.passMeta}>{where}</p>}
+                  {where && (
+                    <p className={styles.passMeta}>
+                      {event?.venueName ?? event?.city}
+                      {event?.venueName && event.city ? <span className={styles.passCity}> · {event.city}</span> : null}
+                    </p>
+                  )}
                 </header>
                 <div className={styles.perf} aria-hidden="true" />
                 <div className={styles.passBody}>

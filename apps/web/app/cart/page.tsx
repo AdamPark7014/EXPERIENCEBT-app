@@ -13,6 +13,7 @@ import {
   type CartItem,
 } from '@/lib/cart-store';
 import { holdMinutesFromSeconds } from '@/lib/hold';
+import { eventTicketsHref } from '@/lib/purchase-routes';
 import { countdown, countdownSpoken, dateTime, money } from '@/lib/format';
 import styles from './cart.module.scss';
 
@@ -22,7 +23,7 @@ function seatSummary(item: CartItem) {
   // Entrada general: el «asiento» es la misma zona repetida; ya se dice en Zonas.
   if (!labels.length || new Set(labels).size < labels.length) return null;
   if (labels.every((label) => item.lines?.some((l) => l.offerName === label))) return null;
-  const shown = labels.slice(0, 6).join(' · ');
+  const shown = labels.slice(0, 6).join(', ');
   return labels.length > 6 ? `${shown} y ${labels.length - 6} más` : shown;
 }
 
@@ -120,7 +121,7 @@ function CartCard({
           </p>
           <h2>
             {item.slug ? (
-              <Link href={'/boletos'}>{item.eventTitle}</Link>
+              <Link href={eventTicketsHref(item.slug)}>{item.eventTitle}</Link>
             ) : (
               item.eventTitle
             )}
@@ -169,7 +170,7 @@ function CartCard({
             Pagar este evento
           </button>
         ) : (
-          <Link href="/boletos" className={styles.ghost}>
+          <Link href={eventTicketsHref(item.slug)} className={styles.ghost}>
             Cambiar boletos
           </Link>
         )}

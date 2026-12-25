@@ -40,7 +40,20 @@
     var(--pz-panel);
 }
 
-.soldOut { opacity: 0.55; }
+/* Agotado: gris y sin color de marca, pero legible (la transparencia dejaba el texto en 2.4:1). */
+.soldOut {
+  box-shadow: none;
+
+  .tierName,
+  .price,
+  .perks li {
+    color: var(--pz-dim);
+  }
+
+  .perks svg {
+    opacity: 0.5;
+  }
+}
 
 /* La zona elegida en el mapa: borde de marca entero, no solo el tinte del destacado. */
 .chosen {

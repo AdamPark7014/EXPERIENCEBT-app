@@ -137,6 +137,7 @@
   font-family: var(--font-heading), sans-serif;
   font-size: clamp(2rem, 1.4rem + 2.2vw, 2.75rem); // canon tienda: 22–34 px teléfono, 24–44 px tablet y escritorio
   line-height: 0.95;
+  text-wrap: balance;
   text-transform: uppercase;
   color: var(--pz-bone);
 }
@@ -396,4 +397,61 @@
     letter-spacing: 0;
     text-transform: none;
   }
+}
+
+/* Cliente con varios eventos: los demás, por nombre y fecha, sin competir con la compra. */
+.otros {
+  margin: 0 0 1.5rem;
+
+  p {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--pz-bone);
+  }
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    min-height: 56px;
+    height: 100%;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--pz-hairline);
+    border-radius: 12px;
+    background: var(--pz-panel);
+    color: var(--pz-bone);
+    font-size: 1rem;
+    text-decoration: none;
+
+    &:hover {
+      border-color: var(--pz-bone);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--pz-bone);
+      outline-offset: 2px;
+    }
+  }
+
+  span {
+    font-size: 0.875rem;
+    color: var(--pz-dim);
+  }
+}
+
+.cargando {
+  min-height: 24rem;
+  margin: 0;
+  color: var(--pz-dim);
 }

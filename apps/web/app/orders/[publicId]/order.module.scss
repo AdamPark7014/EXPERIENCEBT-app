@@ -42,6 +42,7 @@
 }
 
 .hero h1 {
+  text-wrap: balance;
   margin: 0 0 var(--space-2);
   font-family: var(--font-heading), 'Bebas Neue', sans-serif;
   // Mismo tamaño de título que Boletos y las páginas del evento.

@@ -18,7 +18,7 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { HoldCountdown } from '@/components/HoldCountdown';
 import { PriceBreakdown } from '@/components/storefront/PriceBreakdown';
 import { PurchaseSteps } from '@/components/storefront/PurchaseSteps';
-import { TICKETS_HREF } from '@/lib/purchase-routes';
+import { eventTicketsHref } from '@/lib/purchase-routes';
 import { API_BASE, ApiError, api, isPriceChanged } from '@/lib/api';
 import { authHeaders, getStoredUser } from '@/lib/auth';
 import { normalizeCartItem, useCartStore } from '@/lib/cart-store';
@@ -403,7 +403,7 @@ function CheckoutForm() {
   const payName =
     gatewayInfo?.gatewayName ||
     (gatewayInfo?.gateway === 'MERCADOPAGO' ? 'Mercado Pago' : 'nuestro proveedor de pagos');
-  const recoverHref = TICKETS_HREF;
+  const recoverHref = eventTicketsHref(cartItem?.slug);
   const payLabel = !mpReady
     ? gatewayInfo === null
       ? 'Comprobando pago…'

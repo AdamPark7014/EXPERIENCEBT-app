@@ -16,10 +16,13 @@ export function SiteFooter(props?: {
     return (
       <footer className={styles.pie}>
         <p>
-          <strong>{event.name}</strong>
-          <span>
-            {event.scheduleLabel} · {event.venue.name}, {event.venue.city}
-          </span>
+          <strong>{event.siteName ?? event.name}</strong>
+          {/* Con varios eventos, la fecha y la sede de uno confundirían a quien compró otro. */}
+          {event.siteName ? null : (
+            <span>
+              {event.scheduleLabel} · {event.venue.name}, {event.venue.city}
+            </span>
+          )}
           <span>Boletos oficiales · Pago seguro · Acceso con código QR</span>
         </p>
         <nav aria-label="Pie de página">

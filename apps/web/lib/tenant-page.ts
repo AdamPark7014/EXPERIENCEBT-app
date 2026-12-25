@@ -22,6 +22,8 @@ export type PublicStorefront = {
     secondary: string;
     accent: string | null;
   };
+  /** Hay otros eventos distintos a la venta; falta en APIs anteriores al 25-12. */
+  severalEvents?: boolean;
   assets: Record<string, string>;
   /** Colores de la página, sacados de sus fotos y su marca; los pone `loadTenantStorefront`. */
   papeles?: PapelesDeColor;
@@ -218,6 +220,7 @@ export function eventConfigFromStorefront(sf: PublicStorefront): EventConfig {
     brand: 'auto',
     ogImage: sf.assets.cover ?? '/brand/ebt-512.png',
     name: sf.facts.eventName,
+    siteName: sf.severalEvents ? sf.brand.name : undefined,
     slug: sf.facts.eventSlug ?? '',
     edition: page.hero.kicker || year,
     tagline: [page.hero.titleLight, page.hero.titleBold].filter(Boolean).join(' '),
@@ -270,7 +273,7 @@ export async function resolveEventConfigForTenant(tenantSlug: string | null): Pr
  */
 export async function resolveSiteNameForTenant(tenantSlug: string | null): Promise<string> {
   const event = await resolveEventConfigForTenant(tenantSlug);
-  return event.brand === 'auto' ? event.name : resolveEventConfig(tenantSlug).name;
+  return event.brand === 'auto' ? event.siteName ?? event.name : resolveEventConfig(tenantSlug).name;
 }
 
 /** Sin API: datos neutros de ExperienceBT, nunca la marca de otro evento (capataz §2j). */
