@@ -68,10 +68,8 @@ fun EbtMenuLateral(
             Modifier.weight(1f).fillMaxHeight().background(EbtColors.InkSoft).statusBarsPadding().navigationBarsPadding()
                 .padding(horizontal = if (amplio) 12.dp else 6.dp),
         ) {
-            Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
+            // La salida y de quién es el evento no se van al bajar por el menú.
+            Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (onSalir != null) {
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClickLabel = salirLabel, onClick = onSalir)
@@ -94,6 +92,11 @@ fun EbtMenuLateral(
                         }
                     }
                 }
+            }
+            Column(
+                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 grupos.forEachIndexed { i, g ->
                     if (amplio && g.label != null) {
                         Text(

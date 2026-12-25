@@ -44,10 +44,16 @@ struct EbtMenuLateral: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // La salida y de quién es el evento no se van al bajar por el menú.
+            VStack(alignment: .leading, spacing: 2) {
+                if let onSalir { salir(onSalir) }
+                cabecera
+            }
+            .padding(.top, 14)
+            .background(EbtColors.inkSoft.ignoresSafeArea(edges: .top))
+            .zIndex(1)
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 2) {
-                    if let onSalir { salir(onSalir) }
-                    cabecera
                     ForEach(Array(grupos.enumerated()), id: \.element.id) { indice, grupo in
                         if amplio, let label = grupo.label {
                             Text(label)
@@ -62,8 +68,9 @@ struct EbtMenuLateral: View {
                         ForEach(grupo.items) { lugar($0) }
                     }
                 }
-                .padding(.vertical, 14)
+                .padding(.bottom, 14)
             }
+            .clipped()
             if !pie.isEmpty {
                 EbtDivider()
                 VStack(spacing: 2) { ForEach(pie) { lugar($0) } }

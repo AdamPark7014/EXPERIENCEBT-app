@@ -36,8 +36,8 @@ final class Capturas: XCTestCase {
         // Lo mismo en tema oscuro: la app sigue al del dispositivo.
         tema("oscuro")
         prefijo += "oscuro-"
-        foto("taquilla-venta")
-        tocar("Volver"); foto("mis-eventos")
+        foto("mis-eventos")
+        if tocar("Taquilla") { foto("taquilla-venta"); tocar("Volver") }
         tocar("Feria de Puebla")
         if !esTableta { foto("evento-resumen"); tocar("Volver") }
         for (modulo, nombre) in [("Resumen", "resumen"), ("Órdenes", "ordenes"), ("Reportes", "reportes"), ("Usuarios y permisos", "equipo")] where esTableta && tocar(modulo) {
@@ -49,10 +49,11 @@ final class Capturas: XCTestCase {
         tema("claro")
         XCUIDevice.shared.orientation = .portrait
         prefijo = "v-"
-        foto("evento-equipo")
-        tocar("Resumen"); foto("evento-resumen")
+        foto("mis-eventos")
+        tocar("Feria de Puebla"); foto("evento-resumen")
+        tocar("Usuarios y permisos"); foto("evento-equipo")
         tocar("Órdenes"); foto("evento-ordenes")
-        tocar("Salir del evento"); foto("mis-eventos")
+        tocar("Salir del evento")
         tocar("Taquilla"); foto("taquilla-venta")
     }
 
@@ -152,11 +153,12 @@ final class Capturas: XCTestCase {
 
     // MARK: Piezas
 
-    /// Desde la prueba el cambio de tema no llegaba a la app: se le pide al flujo con un archivo y lo hace `simctl`.
+    /// Vuelve a abrir la app en ese tema: el simulador no le pasa el cambio con la app abierta. La sesión se conserva.
     private func tema(_ nombre: String) {
-        XCUIDevice.shared.appearance = nombre == "oscuro" ? .dark : .light
-        try? nombre.write(to: carpeta.appendingPathComponent(".tema"), atomically: true, encoding: .utf8)
-        Thread.sleep(forTimeInterval: 6)
+        app.terminate()
+        app.launchEnvironment["EBT_TEMA"] = nombre
+        app.launch()
+        Thread.sleep(forTimeInterval: 4)
     }
 
     /// Toca el botón con ese nombre o, si no hay, el primero que empiece así: las

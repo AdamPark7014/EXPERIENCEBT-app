@@ -44,8 +44,11 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEMO) mx.experiencebt.boletos.ui.Demo.cliente = intent?.getStringExtra("cliente")
         mx.experiencebt.boletos.data.Api.version = BuildConfig.VERSION_NAME
         super.onCreate(savedInstanceState)
-        // El teléfono va en vertical (manifiesto); una tableta gira como la tenga cada quien.
-        if (resources.configuration.smallestScreenWidthDp >= 600) requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+        // El teléfono va en vertical; una tableta gira como la tenga cada quien. Se decide aquí y con la medida del equipo, no
+        // en el manifiesto: ahí la tableta acostada abría la app en una franja de teléfono y desde adentro parecía un teléfono.
+        val deTelefono = android.content.res.Resources.getSystem().configuration.smallestScreenWidthDp < 600
+        requestedOrientation = if (deTelefono) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER
         manejar(intent)
         setContent {
             val apariencia by modelo.apariencia.collectAsStateWithLifecycle()

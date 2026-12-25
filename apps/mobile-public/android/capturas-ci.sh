@@ -144,12 +144,16 @@ case "$PARTE" in
     # 1280×800 dp. Con el equipo «pixel_tablet» la pantalla ya es así; con un teléfono se le cambia la medida. Horizontal
     # primero: es como se usa.
     [ "${PERFIL:-}" = pixel_tablet ] || medida 1600x1000 200
-    pre="tableta-h-"; tableta claro; tableta oscuro
-    if [ "${PERFIL:-}" = pixel_tablet ]; then
+    pre="tableta-h-"
+    if [ "$PARTE" = tableta-b ]; then
+      # Solo comprobar que llena la pantalla de una tableta de verdad, acostada y de pie.
+      tomar inicio -e apariencia claro; tomar evento -e apariencia claro -e pantalla evento
       adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3
-    else
-      medida 1000x1600 200
+      pre="tableta-v-"; tomar inicio -e apariencia claro; tomar evento -e apariencia claro -e pantalla evento
+      exit 0
     fi
+    tableta claro; tableta oscuro
+    medida 1000x1600 200
     pre="tableta-v-"; tableta claro
     ;;
   letra)

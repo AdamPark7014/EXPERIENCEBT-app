@@ -305,7 +305,7 @@ fun AppPlataforma(
             }
         }
         Encima(recuperar) { PantallaRecuperar(modelo, cerrar = { recuperar = false }) }
-        Encima(entrar && sesion == null, conMenu = false) { PantallaCuenta(modelo, cerrar = { entrar = false }) }
+        Encima(entrar && sesion == null, maximo = Dp.Unspecified, conMenu = false) { PantallaCuenta(modelo, cerrar = { entrar = false }) }
 
         TemaAcento(modelo.acentoEvento) {
             AnimatedVisibility(visible = fila !is PasoFila.Fuera, enter = fadeIn(tween(180)), exit = fadeOut(tween(140))) {

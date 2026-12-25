@@ -58,10 +58,12 @@ jobs:
       matrix:
         parte: [claro, oscuro, letra, letra-grande, chico, tableta, tableta-b]
         include:
-          # El emulador se cae con esta app en pantalla de tableta: se prueban dos equipos y se queda el que aguante.
+          # En pantalla de tableta el emulador se cae con el dibujo normal; con este aguanta. La «b» es una tableta de
+          # verdad (pixel_tablet): ahí se ve si el sistema mete la app en una franja de teléfono.
           - parte: tableta
-            perfil: pixel_tablet
+            gpu: swangle_indirect
           - parte: tableta-b
+            perfil: pixel_tablet
             gpu: swangle_indirect
     env:
       ANDROID_DIR: apps/mobile-public/android

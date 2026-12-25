@@ -89,5 +89,9 @@ extension View {
         self
             .tint(EbtColors.silver)
             .background(EbtColors.ink)
+            #if DEBUG
+            // Capturas: el simulador de CI no le pasa el cambio de tema a la app.
+            .preferredColorScheme(ProcessInfo.processInfo.environment["EBT_TEMA"] == "oscuro" ? .dark : nil)
+            #endif
     }
 }
