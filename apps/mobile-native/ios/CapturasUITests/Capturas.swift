@@ -46,9 +46,9 @@ final class Capturas: XCTestCase {
 
         guard esTableta else { return }
         // La misma tableta, de pie.
+        prefijo = "v-"
         tema("claro")
         XCUIDevice.shared.orientation = .portrait
-        prefijo = "v-"
         foto("mis-eventos")
         tocar("Feria de Puebla"); foto("evento-resumen")
         tocar("Usuarios y permisos"); foto("evento-equipo")
@@ -59,10 +59,10 @@ final class Capturas: XCTestCase {
 
     // MARK: Tramos
 
-    private func entrar() {
+    private func entrar(conFoto: Bool = true) {
         let correo = app.textFields.firstMatch
         XCTAssertTrue(correo.waitForExistence(timeout: 40), "no salió la pantalla de acceso")
-        foto("acceso")
+        if conFoto { foto("acceso") }
         correo.tap()
         correo.typeText("equipo@ejemplo.test")
         let clave = app.secureTextFields.firstMatch
@@ -153,12 +153,14 @@ final class Capturas: XCTestCase {
 
     // MARK: Piezas
 
-    /// Vuelve a abrir la app en ese tema: el simulador no le pasa el cambio con la app abierta. La sesión se conserva.
+    /// Vuelve a abrir la app en ese tema: el simulador no le pasa el cambio con la app abierta. Sin firma no hay llavero,
+    /// así que la sesión no se conserva y se entra otra vez.
     private func tema(_ nombre: String) {
         app.terminate()
         app.launchEnvironment["EBT_TEMA"] = nombre
         app.launch()
-        Thread.sleep(forTimeInterval: 4)
+        if app.secureTextFields.firstMatch.waitForExistence(timeout: 8) { entrar(conFoto: false) }
+        if esTableta { tocar("Mis eventos") } else { tocar("Inicio"); tocar("Volver") }
     }
 
     /// Toca el botón con ese nombre o, si no hay, el primero que empiece así: las
