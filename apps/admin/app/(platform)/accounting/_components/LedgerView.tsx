@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { ClientMark } from '@/components/gallery/ClientMark';
 import { useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { EmptyState, KpiCard, PageHeader, Skeleton } from '@boletera/ui';
@@ -31,12 +32,7 @@ const MOVES_SHOWN = 10;
 function Logo({ src, name }: { src: string | null; name: string }) {
   return (
     <span className={styles.logo} aria-hidden="true">
-      {src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" />
-      ) : (
-        initialsOf(name)
-      )}
+      <ClientMark src={src} name={name} />
     </span>
   );
 }
