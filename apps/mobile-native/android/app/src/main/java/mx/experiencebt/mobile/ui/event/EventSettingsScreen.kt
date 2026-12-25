@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -35,6 +34,7 @@ import mx.experiencebt.mobile.ui.util.formatInt
 import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
+import mx.experiencebt.mobile.ui.components.EbtTablero
 
 /**
  * Ficha del evento en solo lectura.
@@ -102,10 +102,10 @@ fun EventSettingsScreen(
         val status = JsonMaps.str(e, "status").ifBlank { event.status }
 
         EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { vm.refresh(event.id) }) {
-            LazyColumn(
+            EbtTablero(
                 modifier = Modifier.padding(padding),
                 contentPadding = PaddingValues(bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
+                espacio = EbtDimens.Gap,
             ) {
                 item(key = "identidad") {
                     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
@@ -145,7 +145,7 @@ fun EventSettingsScreen(
                     }
                 }
 
-                item(key = "aforo") {
+                item(key = "aforo", ancho = true) {
                     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
                         EbtSectionHeader("Aforo y precios")
                         DataRow(

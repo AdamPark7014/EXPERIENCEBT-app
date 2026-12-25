@@ -52,6 +52,8 @@ import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatDay
 import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.formatTime
+import mx.experiencebt.mobile.ui.components.EbtPaneles
+import mx.experiencebt.mobile.ui.components.LocalAncho
 
 data class PosCashUiState(
     val loadingReports: Boolean = false,
@@ -121,252 +123,258 @@ fun PosCashScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
     val countedValue = counted.toDoubleOrNull()
     val variance = countedValue?.let { it - (summary?.expectedCash ?: 0.0) }
 
-    Column(
-        modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(EbtDimens.Gutter),
-        verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
-    ) {
-        EbtSectionHeader(
-            "Turno en curso",
-            "Actualizado al último corte de datos del servidor.",
-            trailing = {
-                EbtSecondaryButton("Actualizar", onClick = { shift.refreshSummary() })
-            },
-        )
-
-        if (state.message != null) {
-            EbtCard {
-                Text(
-                    state.message!!,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (state.messageIsError) EbtColors.Danger else EbtColors.Success,
-                )
-            }
-        }
-
-        when {
-            shiftState.summaryLoading && summary == null -> EbtLoading("Cargando el turno…")
-            summary == null -> EbtCard {
-                Text(
-                    shiftState.summaryError ?: "Todavía no hay datos del turno.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = EbtColors.Muted,
-                )
-                Spacer(Modifier.height(EbtDimens.Gap))
-                EbtPrimaryButton("Reintentar", onClick = { shift.refreshSummary() }, modifier = Modifier.fillMaxWidth())
-            }
-            else -> {
-                if (shiftState.summaryError != null) {
-                    EbtChip(shiftState.summaryError!!, EbtTone.Warning)
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-                    EbtKpi("Ventas", summary.transactions.toString(), Modifier.weight(1f))
-                    EbtKpi("Total", formatMoney(summary.revenue), Modifier.weight(1f))
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-                    EbtKpi("Efectivo", formatMoney(summary.cashSales), Modifier.weight(1f))
-                    EbtKpi("Tarjeta", formatMoney(summary.cardSales), Modifier.weight(1f))
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-                    EbtKpi("Fondo de caja", formatMoney(summary.openingCash), Modifier.weight(1f))
-                    EbtKpi("Retiros", formatMoney(summary.dropsTotal), Modifier.weight(1f))
-                }
-                EbtKpi(
-                    label = "Efectivo esperado en caja",
-                    value = formatMoney(summary.expectedCash),
-                    hint = "Fondo + efectivo cobrado − retiros",
-                    tone = EbtTone.Neutral,
-                )
-                if (summary.compCount > 0) {
-                    EbtChip("${summary.compCount} cortesías en el turno", EbtTone.Info)
-                }
-            }
-        }
-
-        if (shiftState.pending > 0) {
-            EbtCard {
-                Text(
-                    "${shiftState.pending} ventas sin sincronizar",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = EbtColors.Warning,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "No aparecen en el resumen hasta que lleguen al servidor. Sincroniza antes de cerrar el turno.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = EbtColors.Muted,
-                )
-                shiftState.pendingSales.take(5).forEach { pending ->
+    val doble = LocalAncho.current.doble
+    val historial = @Composable {
+        Column(verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
+            // ------------------------------------------------------ historial
+            EbtSectionHeader("Cortes anteriores", "Turnos ya cerrados en esta organización.")
+            when {
+                state.loadingReports -> EbtLoading("Cargando cortes…")
+                state.reportsForbidden -> EbtChip("Tu cuenta no puede ver los cortes anteriores.", EbtTone.Warning)
+                state.reportsOffline -> EbtChip("Sin conexión: los cortes anteriores se cargan con red.", EbtTone.Warning)
+                state.reportsError != null -> EbtCard {
+                    Text(state.reportsError!!, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
                     Spacer(Modifier.height(EbtDimens.GapSmall))
-                    Text(
-                        "Ref. ${pending.reference} · ${formatTime(pending.createdAt)} · ${pending.attempts} intentos",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = EbtColors.Faint,
+                    EbtSecondaryButton(
+                        "Reintentar",
+                        onClick = { vm.loadReports(shiftState.organizationId, force = true) },
+                        modifier = Modifier.fillMaxWidth(),
                     )
-                    if (!pending.lastError.isNullOrBlank()) {
-                        Text(pending.lastError, style = MaterialTheme.typography.labelSmall, color = EbtColors.Danger)
+                }
+                state.reports.isEmpty() -> EbtCard {
+                    Text(
+                        "Todavía no hay cortes cerrados.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = EbtColors.Muted,
+                    )
+                }
+                else -> EbtCard(padding = 0.dp) {
+                    state.reports.forEachIndexed { index, report ->
+                        if (index > 0) EbtDivider()
+                        ZReportRow(report)
                     }
                 }
-                Spacer(Modifier.height(EbtDimens.Gap))
-                EbtPrimaryButton(
-                    text = "Sincronizar ahora",
-                    onClick = { shift.retrySync() },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = shiftState.online,
-                    loading = shiftState.syncing,
-                )
             }
+            Spacer(Modifier.height(EbtDimens.Gutter))
         }
+    }
+    EbtPaneles(
+        modifier,
+        izquierda = {
+            EbtSectionHeader(
+                "Turno en curso",
+                "Actualizado al último corte de datos del servidor.",
+                trailing = {
+                    EbtSecondaryButton("Actualizar", onClick = { shift.refreshSummary() })
+                },
+            )
 
-        // ------------------------------------------------------ retiro
-        EbtSectionHeader("Retiro de efectivo", "Saca dinero de la caja sin cerrar el turno.")
-        EbtCard {
-            EbtTextField(
-                value = dropAmount,
-                onValueChange = { dropAmount = it.filter { c -> c.isDigit() || c == '.' } },
-                label = "Importe a retirar",
-                keyboardType = KeyboardType.Decimal,
-            )
-            Spacer(Modifier.height(EbtDimens.GapSmall))
-            EbtTextField(
-                value = dropNote,
-                onValueChange = { dropNote = it },
-                label = "Motivo (opcional)",
-                imeAction = ImeAction.Done,
-            )
-            Spacer(Modifier.height(EbtDimens.Gap))
-            EbtPrimaryButton(
-                text = "Registrar retiro",
-                onClick = {
-                    val amount = dropAmount.toDoubleOrNull()
-                    if (amount == null || amount <= 0.0) {
-                        vm.report("Escribe un importe mayor a cero.", true)
-                    } else {
-                        shift.cashDrop(amount, dropNote) { error ->
-                            if (error == null) {
-                                dropAmount = ""
-                                dropNote = ""
-                            }
-                            vm.report(error ?: "Retiro registrado.", error != null)
+            if (state.message != null) {
+                EbtCard {
+                    Text(
+                        state.message!!,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (state.messageIsError) EbtColors.Danger else EbtColors.Success,
+                    )
+                }
+            }
+
+            when {
+                shiftState.summaryLoading && summary == null -> EbtLoading("Cargando el turno…")
+                summary == null -> EbtCard {
+                    Text(
+                        shiftState.summaryError ?: "Todavía no hay datos del turno.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = EbtColors.Muted,
+                    )
+                    Spacer(Modifier.height(EbtDimens.Gap))
+                    EbtPrimaryButton("Reintentar", onClick = { shift.refreshSummary() }, modifier = Modifier.fillMaxWidth())
+                }
+                else -> {
+                    if (shiftState.summaryError != null) {
+                        EbtChip(shiftState.summaryError!!, EbtTone.Warning)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
+                        EbtKpi("Ventas", summary.transactions.toString(), Modifier.weight(1f))
+                        EbtKpi("Total", formatMoney(summary.revenue), Modifier.weight(1f))
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
+                        EbtKpi("Efectivo", formatMoney(summary.cashSales), Modifier.weight(1f))
+                        EbtKpi("Tarjeta", formatMoney(summary.cardSales), Modifier.weight(1f))
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
+                        EbtKpi("Fondo de caja", formatMoney(summary.openingCash), Modifier.weight(1f))
+                        EbtKpi("Retiros", formatMoney(summary.dropsTotal), Modifier.weight(1f))
+                    }
+                    EbtKpi(
+                        label = "Efectivo esperado en caja",
+                        value = formatMoney(summary.expectedCash),
+                        hint = "Fondo + efectivo cobrado − retiros",
+                        tone = EbtTone.Neutral,
+                    )
+                    if (summary.compCount > 0) {
+                        EbtChip("${summary.compCount} cortesías en el turno", EbtTone.Info)
+                    }
+                }
+            }
+
+            if (shiftState.pending > 0) {
+                EbtCard {
+                    Text(
+                        "${shiftState.pending} ventas sin sincronizar",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = EbtColors.Warning,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "No aparecen en el resumen hasta que lleguen al servidor. Sincroniza antes de cerrar el turno.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = EbtColors.Muted,
+                    )
+                    shiftState.pendingSales.take(5).forEach { pending ->
+                        Spacer(Modifier.height(EbtDimens.GapSmall))
+                        Text(
+                            "Ref. ${pending.reference} · ${formatTime(pending.createdAt)} · ${pending.attempts} intentos",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = EbtColors.Faint,
+                        )
+                        if (!pending.lastError.isNullOrBlank()) {
+                            Text(pending.lastError, style = MaterialTheme.typography.labelSmall, color = EbtColors.Danger)
                         }
                     }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !shiftState.busy,
-                loading = shiftState.busy,
-            )
-        }
-
-        // ------------------------------------------------------ cierre Z
-        EbtSectionHeader("Cierre de turno", "Cuenta el efectivo y cierra con el PIN de gerencia.")
-        EbtCard {
-            EbtTextField(
-                value = counted,
-                onValueChange = { counted = it.filter { c -> c.isDigit() || c == '.' } },
-                label = "Efectivo contado",
-                keyboardType = KeyboardType.Decimal,
-                hint = summary?.let { "Esperado: ${formatMoney(it.expectedCash)}" },
-            )
-            if (variance != null) {
-                Spacer(Modifier.height(EbtDimens.GapSmall))
-                EbtChip(
-                    when {
-                        variance > 0.009 -> "Sobrante de ${formatMoney(variance)}"
-                        variance < -0.009 -> "Faltante de ${formatMoney(-variance)}"
-                        else -> "Caja cuadrada"
-                    },
-                    when {
-                        variance > 0.009 -> EbtTone.Info
-                        variance < -0.009 -> EbtTone.Danger
-                        else -> EbtTone.Success
-                    },
-                )
-            }
-            Spacer(Modifier.height(EbtDimens.GapSmall))
-            EbtTextField(
-                value = managerPin,
-                onValueChange = { managerPin = it.filter { c -> c.isDigit() }.take(16) },
-                label = "PIN de gerente",
-                password = true,
-                keyboardType = KeyboardType.NumberPassword,
-                imeAction = ImeAction.Done,
-                hint = "Obligatorio si la diferencia pasa el límite de la organización.",
-            )
-            Spacer(Modifier.height(EbtDimens.Gap))
-            if (!confirmClose) {
-                EbtDangerButton(
-                    text = "Cerrar turno",
-                    onClick = { confirmClose = true },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = countedValue != null && !shiftState.busy,
-                )
-            } else {
-                Text(
-                    if (shiftState.pending > 0) {
-                        "Hay ${shiftState.pending} ventas sin sincronizar. Si cierras ahora, se enviarán cuando vuelva la red, pero no entrarán en este corte."
-                    } else {
-                        "Se cerrará el turno con ${formatMoney(countedValue)} contados. No se puede deshacer."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = EbtColors.Warning,
-                )
-                Spacer(Modifier.height(EbtDimens.GapSmall))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-                    EbtDangerButton(
-                        text = "Sí, cerrar",
-                        onClick = {
-                            val value = countedValue ?: return@EbtDangerButton
-                            shift.closeShift(value, managerPin) { _, error ->
-                                confirmClose = false
-                                if (error == null) {
-                                    counted = ""
-                                    managerPin = ""
-                                    vm.loadReports(shiftState.organizationId, force = true)
-                                }
-                                vm.report(error, error != null)
-                            }
-                        },
-                        modifier = Modifier.weight(1f),
-                        enabled = !shiftState.busy,
+                    Spacer(Modifier.height(EbtDimens.Gap))
+                    EbtPrimaryButton(
+                        text = "Sincronizar ahora",
+                        onClick = { shift.retrySync() },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = shiftState.online,
+                        loading = shiftState.syncing,
                     )
-                    EbtSecondaryButton("Cancelar", onClick = { confirmClose = false }, modifier = Modifier.weight(1f))
                 }
             }
-        }
 
-        // ------------------------------------------------------ historial
-        EbtSectionHeader("Cortes anteriores", "Turnos ya cerrados en esta organización.")
-        when {
-            state.loadingReports -> EbtLoading("Cargando cortes…")
-            state.reportsForbidden -> EbtChip("Tu cuenta no puede ver los cortes anteriores.", EbtTone.Warning)
-            state.reportsOffline -> EbtChip("Sin conexión: los cortes anteriores se cargan con red.", EbtTone.Warning)
-            state.reportsError != null -> EbtCard {
-                Text(state.reportsError!!, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+            if (doble) historial()
+        },
+        derecha = {
+            // ------------------------------------------------------ retiro
+            EbtSectionHeader("Retiro de efectivo", "Saca dinero de la caja sin cerrar el turno.")
+            EbtCard {
+                EbtTextField(
+                    value = dropAmount,
+                    onValueChange = { dropAmount = it.filter { c -> c.isDigit() || c == '.' } },
+                    label = "Importe a retirar",
+                    keyboardType = KeyboardType.Decimal,
+                )
                 Spacer(Modifier.height(EbtDimens.GapSmall))
-                EbtSecondaryButton(
-                    "Reintentar",
-                    onClick = { vm.loadReports(shiftState.organizationId, force = true) },
+                EbtTextField(
+                    value = dropNote,
+                    onValueChange = { dropNote = it },
+                    label = "Motivo (opcional)",
+                    imeAction = ImeAction.Done,
+                )
+                Spacer(Modifier.height(EbtDimens.Gap))
+                EbtPrimaryButton(
+                    text = "Registrar retiro",
+                    onClick = {
+                        val amount = dropAmount.toDoubleOrNull()
+                        if (amount == null || amount <= 0.0) {
+                            vm.report("Escribe un importe mayor a cero.", true)
+                        } else {
+                            shift.cashDrop(amount, dropNote) { error ->
+                                if (error == null) {
+                                    dropAmount = ""
+                                    dropNote = ""
+                                }
+                                vm.report(error ?: "Retiro registrado.", error != null)
+                            }
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
+                    enabled = !shiftState.busy,
+                    loading = shiftState.busy,
                 )
             }
-            state.reports.isEmpty() -> EbtCard {
-                Text(
-                    "Todavía no hay cortes cerrados.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = EbtColors.Muted,
+
+            // ------------------------------------------------------ cierre Z
+            EbtSectionHeader("Cierre de turno", "Cuenta el efectivo y cierra con el PIN de gerencia.")
+            EbtCard {
+                EbtTextField(
+                    value = counted,
+                    onValueChange = { counted = it.filter { c -> c.isDigit() || c == '.' } },
+                    label = "Efectivo contado",
+                    keyboardType = KeyboardType.Decimal,
+                    hint = summary?.let { "Esperado: ${formatMoney(it.expectedCash)}" },
                 )
-            }
-            else -> EbtCard(padding = 0.dp) {
-                state.reports.forEachIndexed { index, report ->
-                    if (index > 0) EbtDivider()
-                    ZReportRow(report)
+                if (variance != null) {
+                    Spacer(Modifier.height(EbtDimens.GapSmall))
+                    EbtChip(
+                        when {
+                            variance > 0.009 -> "Sobrante de ${formatMoney(variance)}"
+                            variance < -0.009 -> "Faltante de ${formatMoney(-variance)}"
+                            else -> "Caja cuadrada"
+                        },
+                        when {
+                            variance > 0.009 -> EbtTone.Info
+                            variance < -0.009 -> EbtTone.Danger
+                            else -> EbtTone.Success
+                        },
+                    )
+                }
+                Spacer(Modifier.height(EbtDimens.GapSmall))
+                EbtTextField(
+                    value = managerPin,
+                    onValueChange = { managerPin = it.filter { c -> c.isDigit() }.take(16) },
+                    label = "PIN de gerente",
+                    password = true,
+                    keyboardType = KeyboardType.NumberPassword,
+                    imeAction = ImeAction.Done,
+                    hint = "Obligatorio si la diferencia pasa el límite de la organización.",
+                )
+                Spacer(Modifier.height(EbtDimens.Gap))
+                if (!confirmClose) {
+                    EbtDangerButton(
+                        text = "Cerrar turno",
+                        onClick = { confirmClose = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = countedValue != null && !shiftState.busy,
+                    )
+                } else {
+                    Text(
+                        if (shiftState.pending > 0) {
+                            "Hay ${shiftState.pending} ventas sin sincronizar. Si cierras ahora, se enviarán cuando vuelva la red, pero no entrarán en este corte."
+                        } else {
+                            "Se cerrará el turno con ${formatMoney(countedValue)} contados. No se puede deshacer."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = EbtColors.Warning,
+                    )
+                    Spacer(Modifier.height(EbtDimens.GapSmall))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
+                        EbtDangerButton(
+                            text = "Sí, cerrar",
+                            onClick = {
+                                val value = countedValue ?: return@EbtDangerButton
+                                shift.closeShift(value, managerPin) { _, error ->
+                                    confirmClose = false
+                                    if (error == null) {
+                                        counted = ""
+                                        managerPin = ""
+                                        vm.loadReports(shiftState.organizationId, force = true)
+                                    }
+                                    vm.report(error, error != null)
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            enabled = !shiftState.busy,
+                        )
+                        EbtSecondaryButton("Cancelar", onClick = { confirmClose = false }, modifier = Modifier.weight(1f))
+                    }
                 }
             }
-        }
-        Spacer(Modifier.height(EbtDimens.Gutter))
-    }
+
+            if (!doble) historial()
+        },
+    )
 }
 
 @Composable

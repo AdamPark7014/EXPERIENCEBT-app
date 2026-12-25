@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -65,6 +63,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import mx.experiencebt.mobile.ui.components.EbtTablero
 
 /**
  * Fechas, ventanas de venta y fases.
@@ -156,10 +155,10 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
         modifier = Modifier.padding(padding),
     ) {
         EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { vm.refresh(event.id) }) {
-            LazyColumn(
+            EbtTablero(
                 modifier = Modifier.padding(padding),
                 contentPadding = PaddingValues(bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
+                espacio = EbtDimens.Gap,
             ) {
                 item(key = "fechas") {
                     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
@@ -208,7 +207,7 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
                 }
 
                 val phases = ui.schedule?.phases.orEmpty()
-                item(key = "fases-header") {
+                item(key = "fases-header", ancho = true) {
                     EbtSectionHeader(
                         "Fases de venta",
                         if (phases.isEmpty()) null else "${phases.size} fases",
@@ -216,7 +215,7 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
                     )
                 }
                 if (phases.isEmpty()) {
-                    item(key = "fases-vacio") {
+                    item(key = "fases-vacio", ancho = true) {
                         ConsoleNote(
                             "Sin fases de venta. Todo el inventario se vende bajo la ventana general del evento.",
                             Modifier.padding(horizontal = EbtDimens.Gutter),
@@ -228,7 +227,7 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
 
                 val conflicts = ui.schedule?.conflicts.orEmpty()
                 if (conflicts.isNotEmpty()) {
-                    item(key = "conflictos-header") {
+                    item(key = "conflictos-header", ancho = true) {
                         EbtSectionHeader(
                             "Conflictos de agenda",
                             "El recinto tiene otro compromiso en esa franja",

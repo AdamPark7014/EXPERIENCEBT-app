@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -37,6 +35,7 @@ import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatEventDate
 import mx.experiencebt.mobile.ui.util.formatInt
 import mx.experiencebt.mobile.ui.util.formatMoney
+import mx.experiencebt.mobile.ui.components.EbtTablero
 
 /**
  * Taquillas: turnos cerrados y sus cortes.
@@ -133,12 +132,12 @@ fun EventBoxOfficesScreen(
         modifier = Modifier.padding(padding),
     ) {
         EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { vm.refresh(orgId) }) {
-            LazyColumn(
+            EbtTablero(
                 modifier = Modifier.padding(padding),
                 contentPadding = PaddingValues(bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall),
+                espacio = EbtDimens.GapSmall,
             ) {
-                item(key = "vender") {
+                item(key = "vender", ancho = true) {
                     if (canSell) {
                         EbtPrimaryButton(
                             "Vender aquí",
@@ -154,14 +153,14 @@ fun EventBoxOfficesScreen(
                     }
                 }
 
-                item(key = "aviso") {
+                item(key = "aviso", ancho = true) {
                     ConsoleNote(
                         "Los cortes son de ${event.organization.name}: un turno de caja cubre todo lo que el cajero vendió, no solo este evento.",
                         Modifier.padding(horizontal = EbtDimens.Gutter),
                     )
                 }
 
-                item(key = "header") {
+                item(key = "header", ancho = true) {
                     EbtSectionHeader(
                         "Turnos cerrados",
                         if (ui.rows.isEmpty()) null else "${formatInt(ui.rows.size)} cortes archivados",
@@ -170,7 +169,7 @@ fun EventBoxOfficesScreen(
                 }
 
                 if (ui.rows.isEmpty()) {
-                    item(key = "vacio") {
+                    item(key = "vacio", ancho = true) {
                         EbtEmpty(
                             "Sin cortes archivados",
                             "Todavía no se ha cerrado ningún turno de caja en esta organización.",
@@ -179,7 +178,7 @@ fun EventBoxOfficesScreen(
                         )
                     }
                 } else {
-                    items(ui.rows) { row ->
+                    items(ui.rows, ancho = true) { row ->
                         val report = JsonMaps.map(row, "report")
                         val sessionId = JsonMaps.str(row, "sessionId")
                         val variance = JsonMaps.num(report, "variance")
@@ -199,7 +198,7 @@ fun EventBoxOfficesScreen(
                 }
 
                 if (ui.moreError != null) {
-                    item(key = "more-error") {
+                    item(key = "more-error", ancho = true) {
                         ConsoleNote(
                             ui.moreError.orEmpty(),
                             Modifier.padding(horizontal = EbtDimens.Gutter),
@@ -209,7 +208,7 @@ fun EventBoxOfficesScreen(
                 }
 
                 if (!ui.endReached && ui.rows.isNotEmpty()) {
-                    item(key = "mas") {
+                    item(key = "mas", ancho = true) {
                         EbtSecondaryButton(
                             if (ui.loadingMore) "Cargando…" else "Cargar más",
                             { vm.loadMore(orgId) },
@@ -277,12 +276,12 @@ fun EventZReportDetailScreen(sessionId: String, padding: PaddingValues) {
         val byMethod = JsonMaps.map(s, "byMethod")
 
         EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { vm.refresh(sessionId) }) {
-            LazyColumn(
+            EbtTablero(
                 modifier = Modifier.padding(padding),
                 contentPadding = PaddingValues(bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
+                espacio = EbtDimens.Gap,
             ) {
-                item(key = "kpis") {
+                item(key = "kpis", ancho = true) {
                     KpiGrid(
                         listOf(
                             Kpi("Transacciones", formatInt(JsonMaps.int(s, "totalTransactions"))),
@@ -324,7 +323,7 @@ fun EventZReportDetailScreen(sessionId: String, padding: PaddingValues) {
                 }
 
                 if (drops.isNotEmpty()) {
-                    item(key = "retiros-header") {
+                    item(key = "retiros-header", ancho = true) {
                         EbtSectionHeader(
                             "Retiros de efectivo",
                             "${drops.size} en el turno",

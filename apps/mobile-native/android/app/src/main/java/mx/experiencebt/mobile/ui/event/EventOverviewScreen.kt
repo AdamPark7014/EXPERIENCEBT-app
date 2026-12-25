@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -43,6 +42,7 @@ import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.formatPercent
 import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
+import mx.experiencebt.mobile.ui.components.EbtTablero
 
 /**
  * Resumen del evento.
@@ -118,13 +118,13 @@ fun EventOverviewScreen(
     ) {
         val hub = ui.hub
         EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { vm.refresh(event.id, orgId) }) {
-            LazyColumn(
+            EbtTablero(
                 modifier = Modifier.padding(padding),
                 contentPadding = PaddingValues(bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
+                espacio = EbtDimens.Gap,
             ) {
                 if (hub == null) {
-                    item(key = "sin-datos") {
+                    item(key = "sin-datos", ancho = true) {
                         EbtEmpty(
                             "Sin datos del evento",
                             "La API respondió sin información para este evento.",
@@ -132,7 +132,7 @@ fun EventOverviewScreen(
                             onAction = { vm.refresh(event.id, orgId) },
                         )
                     }
-                    return@LazyColumn
+                    return@EbtTablero
                 }
 
                 val eventMap = hub.event.orEmpty()
@@ -165,7 +165,7 @@ fun EventOverviewScreen(
                     }
                 }
 
-                item(key = "kpis") {
+                item(key = "kpis", ancho = true) {
                     KpiGrid(
                         listOf(
                             Kpi("Venta del evento", formatMoney(revenue, currency), "Órdenes completadas"),
@@ -191,7 +191,7 @@ fun EventOverviewScreen(
                     }
                 }
 
-                item(key = "canales-header") {
+                item(key = "canales-header", ancho = true) {
                     EbtSectionHeader(
                         "Venta por canal",
                         "Órdenes completadas de este evento",
@@ -200,7 +200,7 @@ fun EventOverviewScreen(
                 }
 
                 if (channels.isEmpty()) {
-                    item(key = "canales-vacio") {
+                    item(key = "canales-vacio", ancho = true) {
                         ConsoleNote(
                             "Todavía no hay órdenes completadas en ningún canal para este evento.",
                             Modifier.padding(horizontal = EbtDimens.Gutter),
@@ -228,14 +228,14 @@ fun EventOverviewScreen(
                 val entries = live?.entriesToday
                 val exits = live?.exitsToday
                 if (live != null && (entries != null || exits != null)) {
-                    item(key = "puerta-header") {
+                    item(key = "puerta-header", ancho = true) {
                         EbtSectionHeader(
                             "Actividad en puerta",
                             "Escaneos de hoy",
                             Modifier.padding(horizontal = EbtDimens.Gutter),
                         )
                     }
-                    item(key = "puerta") {
+                    item(key = "puerta", ancho = true) {
                         val latency = live.latency.orEmpty()
                         val avg = JsonMaps.num(latency, "avgMsToday")
                         KpiGrid(
@@ -251,14 +251,14 @@ fun EventOverviewScreen(
 
                 val execKpis = executiveKpis(ui.executive, currency)
                 if (execKpis.isNotEmpty()) {
-                    item(key = "exec-header") {
+                    item(key = "exec-header", ancho = true) {
                         EbtSectionHeader(
                             "Organización",
                             "Periodo en curso de ${event.organization.name}",
                             Modifier.padding(horizontal = EbtDimens.Gutter),
                         )
                     }
-                    item(key = "exec") { KpiGrid(execKpis, Modifier.padding(horizontal = EbtDimens.Gutter)) }
+                    item(key = "exec", ancho = true) { KpiGrid(execKpis, Modifier.padding(horizontal = EbtDimens.Gutter)) }
                 }
 
                 val links = listOf("orders" to "Ver órdenes", "reports" to "Ver reportes", "channels" to "Ver canales")

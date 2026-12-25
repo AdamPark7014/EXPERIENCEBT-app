@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +42,7 @@ import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatInt
+import mx.experiencebt.mobile.ui.components.EbtTablero
 
 /**
  * Zonas de acceso del recinto y aforo en vivo.
@@ -186,13 +185,13 @@ fun EventZonesScreen(event: EventCard, padding: PaddingValues) {
             isRefreshing = ui.load.refreshing,
             onRefresh = { vm.refresh(event.id, orgId, event.venue?.id, wantsLive) },
         ) {
-            LazyColumn(
+            EbtTablero(
                 modifier = Modifier.padding(padding),
                 contentPadding = PaddingValues(bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
+                espacio = EbtDimens.Gap,
             ) {
                 if (ui.entriesToday != null || ui.exitsToday != null) {
-                    item(key = "aforo") {
+                    item(key = "aforo", ancho = true) {
                         KpiGrid(
                             listOfNotNull(
                                 ui.entriesToday?.let { Kpi("Entradas hoy", formatInt(it), tone = EbtTone.Success) },
@@ -203,7 +202,7 @@ fun EventZonesScreen(event: EventCard, padding: PaddingValues) {
                     }
                 }
 
-                item(key = "header") {
+                item(key = "header", ancho = true) {
                     EbtSectionHeader(
                         "Zonas del recinto",
                         event.venue?.name ?: "Puertas y capacidades",
@@ -212,7 +211,7 @@ fun EventZonesScreen(event: EventCard, padding: PaddingValues) {
                 }
 
                 if (ui.zones.isEmpty()) {
-                    item(key = "vacio") {
+                    item(key = "vacio", ancho = true) {
                         EbtEmpty(
                             "Sin zonas de acceso",
                             if (canManage) {

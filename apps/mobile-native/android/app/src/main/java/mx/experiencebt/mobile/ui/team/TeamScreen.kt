@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Search
@@ -54,6 +52,7 @@ import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatDay
+import mx.experiencebt.mobile.ui.components.EbtTablero
 
 data class TeamUiState(
     val loading: Boolean = true,
@@ -251,8 +250,8 @@ fun TeamScreen(
                     onRetry = { vm.load(false) },
                 ) {
                     EbtScreen(isRefreshing = st.refreshing, onRefresh = vm::refresh) {
-                        LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
-                            item {
+                        EbtTablero(contentPadding = PaddingValues(bottom = 24.dp), desdeTableta = true) {
+                            item(ancho = true) {
                                 EbtTextField(
                                     value = st.query,
                                     onValueChange = vm::onQuery,
@@ -263,7 +262,7 @@ fun TeamScreen(
                                 )
                             }
                             if (st.filtered.isEmpty()) {
-                                item {
+                                item(ancho = true) {
                                     EbtEyebrow(
                                         "Sin coincidencias para “${st.query.trim()}”",
                                         Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 16.dp),
@@ -271,7 +270,7 @@ fun TeamScreen(
                                 }
                             }
                             st.grouped.forEach { (roleLabel, list) ->
-                                item(key = "group-$roleLabel") {
+                                item(key = "group-$roleLabel", ancho = true) {
                                     EbtEyebrow(
                                         "$roleLabel · ${list.size}",
                                         Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 8.dp),

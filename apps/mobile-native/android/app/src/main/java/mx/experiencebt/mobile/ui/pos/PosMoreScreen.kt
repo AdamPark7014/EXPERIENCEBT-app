@@ -47,6 +47,7 @@ import mx.experiencebt.mobile.ui.components.EbtSectionHeader
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
+import mx.experiencebt.mobile.ui.components.columna
 
 data class PosMoreUiState(
     val searching: Boolean = false,
@@ -176,6 +177,7 @@ fun PosMoreScreen(
         modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
+            .columna(860.dp)
             .padding(EbtDimens.Gutter),
         verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
     ) {

@@ -53,6 +53,7 @@ import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.formatTime
 import mx.experiencebt.mobile.ui.util.statusLabel
+import mx.experiencebt.mobile.ui.components.columna
 
 data class PosTicketsUiState(
     val query: String = "",
@@ -199,6 +200,7 @@ fun PosTicketsScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
         modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
+            .columna(860.dp)
             .padding(EbtDimens.Gutter),
         verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
     ) {

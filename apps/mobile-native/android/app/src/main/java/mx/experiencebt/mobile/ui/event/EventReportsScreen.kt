@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,6 +42,7 @@ import mx.experiencebt.mobile.ui.util.formatDay
 import mx.experiencebt.mobile.ui.util.formatInt
 import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.formatPercent
+import mx.experiencebt.mobile.ui.components.EbtTablero
 
 /**
  * Reportes del evento.
@@ -155,20 +154,20 @@ fun EventReportsScreen(event: EventCard, padding: PaddingValues) {
         val isMoney = series?.unit.equals("mxn", ignoreCase = true)
 
         EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { vm.refresh(event.id, orgId) }) {
-            LazyColumn(
+            EbtTablero(
                 modifier = Modifier.padding(padding),
                 contentPadding = PaddingValues(bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
+                espacio = EbtDimens.Gap,
             ) {
                 if (ui.paceMissing) {
-                    item(key = "pace-vacio") {
+                    item(key = "pace-vacio", ancho = true) {
                         ConsoleNote(
                             "El ritmo de venta no incluye este evento todavía: la API lo calcula sobre los eventos con venta abierta en el periodo actual.",
                             Modifier.padding(horizontal = EbtDimens.Gutter),
                         )
                     }
                 } else {
-                    item(key = "pace-kpis") {
+                    item(key = "pace-kpis", ancho = true) {
                         val risk = JsonMaps.str(pace, "riskLevel")
                         KpiGrid(
                             listOf(
@@ -204,7 +203,7 @@ fun EventReportsScreen(event: EventCard, padding: PaddingValues) {
                     }
                 }
 
-                item(key = "metrica") {
+                item(key = "metrica", ancho = true) {
                     Row(
                         Modifier
                             .padding(horizontal = EbtDimens.Gutter)
@@ -228,7 +227,7 @@ fun EventReportsScreen(event: EventCard, padding: PaddingValues) {
                     }
                 }
 
-                item(key = "serie-header") {
+                item(key = "serie-header", ancho = true) {
                     EbtSectionHeader(
                         series?.label ?: "Serie diaria",
                         when {
@@ -245,7 +244,7 @@ fun EventReportsScreen(event: EventCard, padding: PaddingValues) {
                 }
 
                 if (ui.seriesError != null) {
-                    item(key = "serie-error") {
+                    item(key = "serie-error", ancho = true) {
                         ConsoleNote(
                             ui.seriesError.orEmpty(),
                             Modifier.padding(horizontal = EbtDimens.Gutter),
@@ -253,7 +252,7 @@ fun EventReportsScreen(event: EventCard, padding: PaddingValues) {
                         )
                     }
                 } else if (series != null && series.points.isEmpty()) {
-                    item(key = "serie-vacia") {
+                    item(key = "serie-vacia", ancho = true) {
                         ConsoleNote(
                             "No hubo movimientos de esta métrica en el periodo que calcula la API.",
                             Modifier.padding(horizontal = EbtDimens.Gutter),

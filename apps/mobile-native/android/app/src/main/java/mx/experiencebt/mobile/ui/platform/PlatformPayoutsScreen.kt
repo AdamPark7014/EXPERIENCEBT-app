@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +43,7 @@ import mx.experiencebt.mobile.ui.util.formatInt
 import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.statusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
+import mx.experiencebt.mobile.ui.components.EbtTablero
 
 data class PlatformPayoutsUiState(
     val loading: Boolean = true,
@@ -126,18 +125,18 @@ fun PlatformPayoutsScreen(onBack: () -> Unit, onHome: () -> Unit) {
             }
             data == null -> EbtEmpty("Sin datos", "La API no devolvió liquidaciones.", "Reintentar", { vm.refresh() }, Modifier.padding(padding))
             else -> EbtScreen(isRefreshing = state.refreshing, onRefresh = { vm.refresh() }) {
-                LazyColumn(
+                EbtTablero(
                     Modifier.padding(padding),
                     contentPadding = PaddingValues(bottom = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
+                    espacio = EbtDimens.Gap,
                 ) {
                     if (orgs.isNotEmpty()) {
-                        item {
+                        item(ancho = true) {
                             Spacer(Modifier.height(EbtDimens.GapSmall))
                             PlatformScopeBar(orgs, orgId, { PlatformScope.select(it) })
                         }
                     }
-                    item {
+                    item(ancho = true) {
                         EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
                             EbtSectionHeader("Ventas por canal", "Órdenes completadas históricas")
                             Spacer(Modifier.height(EbtDimens.GapSmall))
@@ -162,14 +161,14 @@ fun PlatformPayoutsScreen(onBack: () -> Unit, onHome: () -> Unit) {
                             }
                         }
                     }
-                    item {
+                    item(ancho = true) {
                         EbtEyebrow(
                             "Liquidaciones · ${data.payouts.size}",
                             Modifier.padding(horizontal = EbtDimens.Gutter),
                         )
                     }
                     if (data.payouts.isEmpty()) {
-                        item {
+                        item(ancho = true) {
                             EbtEmpty(
                                 "Sin liquidaciones",
                                 "Este cliente no tiene liquidaciones registradas.",

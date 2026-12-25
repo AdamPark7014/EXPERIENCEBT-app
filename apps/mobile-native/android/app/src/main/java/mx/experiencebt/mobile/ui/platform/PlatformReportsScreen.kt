@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -51,6 +49,7 @@ import mx.experiencebt.mobile.ui.util.formatInt
 import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.formatPercent
 import mx.experiencebt.mobile.ui.util.eventStatusLabel
+import mx.experiencebt.mobile.ui.components.EbtTablero
 
 /** Rangos que ofrece la pantalla. `0` = el periodo que la API toma por defecto. */
 internal val REPORT_RANGES: List<Pair<Int, String>> = listOf(
@@ -136,18 +135,18 @@ fun PlatformReportsScreen(onOpenEvent: (String) -> Unit, onBack: () -> Unit, onH
             EbtLoading("Calculando reportes…", Modifier.padding(padding))
         } else {
             EbtScreen(isRefreshing = state.refreshing, onRefresh = { vm.refresh() }) {
-                LazyColumn(
+                EbtTablero(
                     Modifier.padding(padding),
                     contentPadding = PaddingValues(bottom = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
+                    espacio = EbtDimens.Gap,
                 ) {
                     if (orgs.isNotEmpty()) {
-                        item {
+                        item(ancho = true) {
                             Spacer(Modifier.height(EbtDimens.GapSmall))
                             PlatformScopeBar(orgs, orgId, { PlatformScope.select(it) })
                         }
                     }
-                    item {
+                    item(ancho = true) {
                         Column(Modifier.fillMaxWidth()) {
                             EbtEyebrow("Periodo", Modifier.padding(horizontal = EbtDimens.Gutter))
                             Spacer(Modifier.height(6.dp))
@@ -196,7 +195,7 @@ fun PlatformReportsScreen(onOpenEvent: (String) -> Unit, onBack: () -> Unit, onH
                     if (pace.isNotEmpty()) {
                         item { PaceTotalsCard(pace) }
                     }
-                    item {
+                    item(ancho = true) {
                         EbtSectionHeader(
                             "Ritmo de venta por evento",
                             "Mes en curso · este corte no acepta rango desde la app",
@@ -205,7 +204,7 @@ fun PlatformReportsScreen(onOpenEvent: (String) -> Unit, onBack: () -> Unit, onH
                     }
                     when {
                         pace.isNotEmpty() -> {
-                            item {
+                            item(ancho = true) {
                                 Row(
                                     Modifier
                                         .fillMaxWidth()
@@ -217,7 +216,7 @@ fun PlatformReportsScreen(onOpenEvent: (String) -> Unit, onBack: () -> Unit, onH
                                     PaceHeaderCell("Ingresos", 1.4f)
                                 }
                             }
-                            items(pace, key = { it.eventId }) { row ->
+                            items(pace, key = { it.eventId }, ancho = true) { row ->
                                 PaceRow(row, onClick = { onOpenEvent(row.eventId) })
                             }
                         }
@@ -228,7 +227,7 @@ fun PlatformReportsScreen(onOpenEvent: (String) -> Unit, onBack: () -> Unit, onH
                                 }
                             }
                         }
-                        else -> item {
+                        else -> item(ancho = true) {
                             EbtEmpty("Sin eventos que medir", "El cliente no tiene eventos con inventario en el periodo.")
                         }
                     }

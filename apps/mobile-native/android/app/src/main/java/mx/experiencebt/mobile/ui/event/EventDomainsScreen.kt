@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +24,7 @@ import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
+import mx.experiencebt.mobile.ui.components.EbtTablero
 
 /**
  * Los cinco hosts del cliente mas la URL publica del evento.
@@ -60,12 +60,12 @@ fun EventDomainsScreen(
         Toast.makeText(context, "$label copiado", Toast.LENGTH_SHORT).show()
     }
 
-    LazyColumn(
+    EbtTablero(
         modifier = Modifier.padding(padding),
         contentPadding = PaddingValues(bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
+        espacio = EbtDimens.Gap,
     ) {
-        item(key = "header") {
+        item(key = "header", ancho = true) {
             EbtSectionHeader(
                 "Dominios de ${event.organization.name}",
                 "Los hosts que ya resuelven para este cliente",
@@ -74,7 +74,7 @@ fun EventDomainsScreen(
         }
 
         if (rows.isEmpty()) {
-            item(key = "vacio") {
+            item(key = "vacio", ancho = true) {
                 ConsoleNote(
                     "El perfil no trae hosts para esta organización. Vuelve a entrar para refrescarlo.",
                     Modifier.padding(horizontal = EbtDimens.Gutter),

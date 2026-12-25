@@ -49,6 +49,7 @@ import mx.experiencebt.mobile.ui.util.formatInt
 import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.statusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
+import mx.experiencebt.mobile.ui.components.EbtTablero
 
 /**
  * Ordenes del evento.
@@ -356,10 +357,10 @@ fun EventOrderDetailScreen(event: EventCard, orderId: String, padding: PaddingVa
         val status = JsonMaps.str(order, "status")
 
         EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { vm.refresh(orderId) }) {
-            LazyColumn(
+            EbtTablero(
                 modifier = Modifier.padding(padding),
                 contentPadding = PaddingValues(bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
+                espacio = EbtDimens.Gap,
             ) {
                 item(key = "cabecera") {
                     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
@@ -436,7 +437,7 @@ fun EventOrderDetailScreen(event: EventCard, orderId: String, padding: PaddingVa
 
                 val orderLines = JsonMaps.list(order, "items")
                 if (orderLines.isNotEmpty()) {
-                    item(key = "boletos-header") {
+                    item(key = "boletos-header", ancho = true) {
                         EbtSectionHeader(
                             "Boletos",
                             "${orderLines.sumOf { JsonMaps.int(it, "quantity") ?: 0 }} en la orden",
@@ -469,7 +470,7 @@ fun EventOrderDetailScreen(event: EventCard, orderId: String, padding: PaddingVa
 
                 val refunds = JsonMaps.list(order, "refunds")
                 if (refunds.isNotEmpty()) {
-                    item(key = "reembolsos-header") {
+                    item(key = "reembolsos-header", ancho = true) {
                         EbtSectionHeader(
                             "Reembolsos",
                             "${refunds.size} registrados",

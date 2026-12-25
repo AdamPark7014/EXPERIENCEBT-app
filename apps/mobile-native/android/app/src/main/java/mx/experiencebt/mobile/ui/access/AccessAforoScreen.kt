@@ -54,6 +54,8 @@ import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatInt
 import mx.experiencebt.mobile.ui.util.formatPercent
 import mx.experiencebt.mobile.ui.util.formatTime
+import mx.experiencebt.mobile.ui.event.Kpi
+import mx.experiencebt.mobile.ui.event.KpiGrid
 
 private const val AFORO_REFRESH_MS = 30_000L
 
@@ -176,32 +178,19 @@ fun AccessAforoScreen(
 private fun AforoContent(data: AforoSnapshot, state: AforoUiState, onRetry: () -> Unit) {
     LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
-            Column(Modifier.padding(EbtDimens.Gutter)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-                    EbtKpi("Dentro ahora", formatInt(data.insideNow), Modifier.weight(1f), tone = EbtTone.Success)
-                    EbtKpi(
-                        "Rechazos hoy",
-                        formatInt(data.deniesToday),
-                        Modifier.weight(1f),
-                        hint = data.denyRatePercent?.let { "${formatPercent(it / 100.0)} de las decisiones" },
-                        tone = EbtTone.Danger,
-                    )
-                }
-                Spacer(Modifier.height(EbtDimens.GapSmall))
-                Row(horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-                    EbtKpi("Entradas hoy", formatInt(data.entriesToday), Modifier.weight(1f))
-                    EbtKpi("Salidas hoy", formatInt(data.exitsToday), Modifier.weight(1f))
-                }
-                if (data.reentriesToday != null) {
-                    Spacer(Modifier.height(EbtDimens.GapSmall))
-                    EbtKpi(
-                        "Reingresos hoy",
-                        formatInt(data.reentriesToday),
-                        Modifier.fillMaxWidth(),
-                        hint = "Boletos que salieron y volvieron a entrar",
-                    )
-                }
-            }
+            KpiGrid(
+                listOfNotNull(
+                    Kpi("Dentro ahora", formatInt(data.insideNow), tone = EbtTone.Success),
+                    Kpi(
+                        "Rechazos hoy", formatInt(data.deniesToday),
+                        data.denyRatePercent?.let { "${formatPercent(it / 100.0)} de las decisiones" }, EbtTone.Danger,
+                    ),
+                    Kpi("Entradas hoy", formatInt(data.entriesToday)),
+                    Kpi("Salidas hoy", formatInt(data.exitsToday)),
+                    data.reentriesToday?.let { Kpi("Reingresos hoy", formatInt(it), "Boletos que salieron y volvieron a entrar") },
+                ),
+                Modifier.padding(EbtDimens.Gutter),
+            )
         }
 
         if (state.offline || state.error != null) {

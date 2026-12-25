@@ -11,6 +11,7 @@ import androidx.fragment.app.FragmentActivity
 import mx.experiencebt.mobile.nav.PendingDeepLink
 import mx.experiencebt.mobile.ui.App
 import mx.experiencebt.mobile.ui.theme.EbtTheme
+import mx.experiencebt.mobile.ui.components.ConAncho
 
 /**
  * `FragmentActivity` y no `ComponentActivity`: `BiometricPrompt` lo exige.
@@ -30,7 +31,7 @@ class MainActivity : FragmentActivity() {
         PendingDeepLink.ingest(intent)
         setContent {
             EbtTheme {
-                App()
+                ConAncho { App() }
             }
         }
     }

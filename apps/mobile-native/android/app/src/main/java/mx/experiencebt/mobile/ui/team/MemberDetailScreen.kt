@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Icon
@@ -65,6 +64,7 @@ import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatDay
 import mx.experiencebt.mobile.ui.util.formatEventDate
+import mx.experiencebt.mobile.ui.components.EbtTablero
 
 /** Lo que hay abierto encima del detalle. Vive en el estado para sobrevivir giros. */
 sealed interface MemberDialog {
@@ -389,8 +389,8 @@ private fun MemberDetailBody(
     val origin = baseOriginOf(member, catalog, state.roles)
     val assignments = state.memberEvents
 
-    LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp)) {
-        item { MemberHeader(member) }
+    EbtTablero(contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp)) {
+        item(ancho = true) { MemberHeader(member) }
 
         item {
             SectionCard(
@@ -460,7 +460,7 @@ private fun MemberDetailBody(
             }
         }
 
-        items(assignments.size) { index ->
+        items(assignments.indices.toList()) { index ->
             val assignment = assignments[index]
             AssignmentRow(
                 assignment = assignment,

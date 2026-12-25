@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,6 +54,7 @@ import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.statusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
 import java.time.Instant
+import mx.experiencebt.mobile.ui.components.EbtTablero
 
 data class PlatformHomeUiState(
     val loading: Boolean = true,
@@ -151,13 +150,13 @@ fun PlatformHomeScreen(
             EbtLoading("Cargando la plataforma…", Modifier.padding(padding))
         } else {
             EbtScreen(isRefreshing = snapshot.refreshing, onRefresh = { vm.refresh() }) {
-                LazyColumn(
+                EbtTablero(
                     Modifier.padding(padding),
                     contentPadding = PaddingValues(bottom = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
+                    espacio = EbtDimens.Gap,
                 ) {
                     if (orgs.isNotEmpty()) {
-                        item {
+                        item(ancho = true) {
                             Spacer(Modifier.height(4.dp))
                             PlatformScopeBar(orgs, orgId, { PlatformScope.select(it) })
                         }
@@ -173,51 +172,53 @@ fun PlatformHomeScreen(
                     }
 
                     item {
-                        EbtSectionHeader(
-                            "Próximos eventos",
-                            if (upcoming.isEmpty()) "Ninguno con fecha futura" else "Los ${upcoming.size} más cercanos",
-                            Modifier.padding(horizontal = EbtDimens.Gutter),
-                        )
-                    }
-                    if (upcoming.isEmpty()) {
-                        item {
-                            EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                                PlatformCardEmpty(
-                                    if (allEvents.isEmpty()) "Todavía no hay eventos en la plataforma."
-                                    else "Todos los eventos visibles ya ocurrieron o no tienen fecha.",
-                                )
-                            }
-                        }
-                    } else {
-                        items(upcoming, key = { it.id }) { ev ->
-                            EbtRow(
-                                title = ev.title,
-                                subtitle = listOfNotNull(formatEventDate(ev.startsAt), ev.venue?.name).joinToString(" · "),
-                                meta = ev.organization.name,
-                                trailing = { EbtChip(eventStatusLabel(ev.status), statusTone(ev.status)) },
-                                onClick = { onOpenEvent(ev.id) },
+                        Column {
+                            EbtSectionHeader(
+                                "Próximos eventos",
+                                if (upcoming.isEmpty()) "Ninguno con fecha futura" else "Los ${upcoming.size} más cercanos",
+                                Modifier.padding(horizontal = EbtDimens.Gutter),
                             )
+                            if (upcoming.isEmpty()) {
+                                EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
+                                    PlatformCardEmpty(
+                                        if (allEvents.isEmpty()) "Todavía no hay eventos en la plataforma."
+                                        else "Todos los eventos visibles ya ocurrieron o no tienen fecha.",
+                                    )
+                                }
+                            } else {
+                                upcoming.forEach { ev ->
+                                    EbtRow(
+                                        title = ev.title,
+                                        subtitle = listOfNotNull(formatEventDate(ev.startsAt), ev.venue?.name).joinToString(" · "),
+                                        meta = ev.organization.name,
+                                        trailing = { EbtChip(eventStatusLabel(ev.status), statusTone(ev.status)) },
+                                        onClick = { onOpenEvent(ev.id) },
+                                    )
+                                }
+                            }
                         }
                     }
 
                     val recent = snapshot.overview?.recentOrders.orEmpty()
                     if (recent.isNotEmpty()) {
                         item {
-                            EbtSectionHeader("Últimas órdenes", "Las más recientes del cliente", Modifier.padding(horizontal = EbtDimens.Gutter))
-                        }
-                        items(recent, key = { it.publicId }) { order ->
-                            EbtRow(
-                                title = order.publicId,
-                                subtitle = listOfNotNull(order.eventTitle, channelLabel(order.channel)).joinToString(" · "),
-                                meta = formatEventDate(order.createdAt),
-                                trailing = {
-                                    Column(horizontalAlignment = Alignment.End) {
-                                        Text(formatMoney(order.total), style = MaterialTheme.typography.bodyMedium, color = EbtColors.Paper)
-                                        Text(statusLabel(order.status), style = MaterialTheme.typography.labelSmall, color = EbtColors.Muted)
-                                    }
-                                },
-                                onClick = { onOpenOrder(order.publicId) },
-                            )
+                            Column {
+                                EbtSectionHeader("Últimas órdenes", "Las más recientes del cliente", Modifier.padding(horizontal = EbtDimens.Gutter))
+                                recent.forEach { order ->
+                                    EbtRow(
+                                        title = order.publicId,
+                                        subtitle = listOfNotNull(order.eventTitle, channelLabel(order.channel)).joinToString(" · "),
+                                        meta = formatEventDate(order.createdAt),
+                                        trailing = {
+                                            Column(horizontalAlignment = Alignment.End) {
+                                                Text(formatMoney(order.total), style = MaterialTheme.typography.bodyMedium, color = EbtColors.Paper)
+                                                Text(statusLabel(order.status), style = MaterialTheme.typography.labelSmall, color = EbtColors.Muted)
+                                            }
+                                        },
+                                        onClick = { onOpenOrder(order.publicId) },
+                                    )
+                                }
+                            }
                         }
                     }
                 }

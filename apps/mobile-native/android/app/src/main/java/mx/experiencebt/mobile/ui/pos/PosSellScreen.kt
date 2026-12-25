@@ -65,6 +65,8 @@ import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatMoney
+import mx.experiencebt.mobile.ui.components.EbtPaneles
+import mx.experiencebt.mobile.ui.components.LocalAncho
 
 enum class PosSellStep { Pick, Pay, Done }
 
@@ -280,74 +282,78 @@ fun PosSellScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
 
 @Composable
 private fun PickStep(state: PosSellUiState, vm: PosSellViewModel, shiftState: PosShiftUiState) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(EbtDimens.Gutter),
-        verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
-    ) {
-        EbtSectionHeader("Tipo de boleto", "Toca el que va a comprar.")
-        state.offers.forEach { offer ->
-            val soldOut = (offer.remaining ?: 1) <= 0
-            OfferCard(
-                offer = offer,
-                selected = offer.id == state.selectedId,
-                soldOut = soldOut,
-                onClick = { if (!soldOut) vm.selectOffer(offer.id) },
-            )
-        }
-
-        EbtSectionHeader("Cantidad")
-        PosQuantityPad(
-            quantity = state.quantity,
-            onQuantityChange = vm::setQuantity,
-            max = state.maxQuantity,
-        )
-
-        EbtCard {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    EbtEyebrow("Total a cobrar")
-                    Text(
-                        formatMoney(state.total),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = EbtColors.Paper,
-                    )
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        state.offer?.label.orEmpty(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = EbtColors.Muted,
-                    )
-                    Text(
-                        "${state.quantity} × ${formatMoney(state.offer?.unitTotal)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = EbtColors.Faint,
-                    )
+    val doble = LocalAncho.current.doble
+    EbtPaneles(
+        izquierda = {
+            EbtSectionHeader("Tipo de boleto", "Toca el que va a comprar.")
+            state.offers.chunked(if (doble) 2 else 1).forEach { renglon ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
+                    renglon.forEach { offer ->
+                        val soldOut = (offer.remaining ?: 1) <= 0
+                        OfferCard(
+                            offer = offer,
+                            selected = offer.id == state.selectedId,
+                            soldOut = soldOut,
+                            modifier = Modifier.weight(1f),
+                            onClick = { if (!soldOut) vm.selectOffer(offer.id) },
+                        )
+                    }
+                    if (doble && renglon.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-        }
+        },
+        derecha = {
+            EbtSectionHeader("Cantidad")
+            PosQuantityPad(
+                quantity = state.quantity,
+                onQuantityChange = vm::setQuantity,
+                max = state.maxQuantity,
+            )
 
-        if (!shiftState.online) {
-            EbtChip("Sin conexión · la venta se guarda y se envía al volver la red", EbtTone.Warning)
-        }
+            EbtCard {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        EbtEyebrow("Total a cobrar")
+                        Text(
+                            formatMoney(state.total),
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = EbtColors.Paper,
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            state.offer?.label.orEmpty(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = EbtColors.Muted,
+                        )
+                        Text(
+                            "${state.quantity} × ${formatMoney(state.offer?.unitTotal)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = EbtColors.Faint,
+                        )
+                    }
+                }
+            }
 
-        EbtPrimaryButton(
-            text = "Cobrar ${formatMoney(state.total)}",
-            onClick = { vm.startPayment(shiftState.eventId) },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = state.offer != null && state.total >= 0.0,
-        )
-    }
+            if (!shiftState.online) {
+                EbtChip("Sin conexión · la venta se guarda y se envía al volver la red", EbtTone.Warning)
+            }
+
+            EbtPrimaryButton(
+                text = "Cobrar ${formatMoney(state.total)}",
+                onClick = { vm.startPayment(shiftState.eventId) },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = state.offer != null && state.total >= 0.0,
+            )
+        },
+    )
 }
 
 @Composable
-private fun OfferCard(offer: PosOffer, selected: Boolean, soldOut: Boolean, onClick: () -> Unit) {
+private fun OfferCard(offer: PosOffer, selected: Boolean, soldOut: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(EbtDimens.Radius)
     Column(
-        Modifier
+        modifier
             .fillMaxWidth()
             .background(if (selected) EbtColors.SurfaceHigh else EbtColors.Surface, shape)
             .border(if (selected) 2.dp else 1.dp, if (selected) EbtColors.Silver else EbtColors.Border, shape)
@@ -398,13 +404,9 @@ private fun OfferCard(offer: PosOffer, selected: Boolean, soldOut: Boolean, onCl
 private fun PayStep(state: PosSellUiState, vm: PosSellViewModel, shiftState: PosShiftUiState) {
     var showBuyer by remember { mutableStateOf(false) }
 
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(EbtDimens.Gutter),
-        verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
-    ) {
+    val doble = LocalAncho.current.doble
+    // Lo que se cobra va arriba en telefono y sobre el boton en tableta.
+    val resumen = @Composable {
         EbtCard {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -420,137 +422,143 @@ private fun PayStep(state: PosSellUiState, vm: PosSellViewModel, shiftState: Pos
                 else EbtChip("Sin apartado previo", EbtTone.Warning)
             }
         }
+    }
+    EbtPaneles(
+        izquierda = {
+            if (!doble) resumen()
+            EbtSectionHeader("Forma de pago")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
+                PosPayment.all.forEach { method ->
+                    MethodButton(
+                        label = PosPayment.label(method),
+                        selected = state.method == method,
+                        modifier = Modifier.weight(1f),
+                        onClick = { vm.setMethod(method) },
+                    )
+                }
+            }
 
-        EbtSectionHeader("Forma de pago")
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-            PosPayment.all.forEach { method ->
-                MethodButton(
-                    label = PosPayment.label(method),
-                    selected = state.method == method,
-                    modifier = Modifier.weight(1f),
-                    onClick = { vm.setMethod(method) },
-                )
-            }
-        }
-
-        when (state.method) {
-            PosPayment.CASH -> CashPanel(state, vm)
-            PosPayment.CARD -> EbtCard {
-                Text(
-                    "Cobra en la terminal bancaria y captura el voucher: sin estos datos el corte no cuadra contra el estado de cuenta.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = EbtColors.Muted,
-                )
-                Spacer(Modifier.height(EbtDimens.GapSmall))
-                EbtTextField(
-                    value = state.cardLast4,
-                    onValueChange = vm::setCardLast4,
-                    label = "Últimos 4 dígitos",
-                    keyboardType = KeyboardType.Number,
-                    error = if (state.cardLast4.isNotEmpty() && state.cardLast4.length < 4) "Faltan dígitos." else null,
-                )
-                Spacer(Modifier.height(EbtDimens.GapSmall))
-                EbtTextField(
-                    value = state.cardAuthCode,
-                    onValueChange = vm::setCardAuthCode,
-                    label = "Número de autorización",
-                    imeAction = ImeAction.Done,
-                )
-            }
-            PosPayment.CHECK -> EbtCard {
-                Text(
-                    "Recibe el cheque y guárdalo con el corte del turno.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = EbtColors.Muted,
-                )
-            }
-            PosPayment.COMP -> EbtCard {
-                Text(
-                    "Una cortesía no cobra dinero y necesita autorización de gerencia.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = EbtColors.Muted,
-                )
-                Spacer(Modifier.height(EbtDimens.GapSmall))
-                EbtTextField(
-                    value = state.compReason,
-                    onValueChange = vm::setCompReason,
-                    label = "Motivo de la cortesía",
-                )
-                Spacer(Modifier.height(EbtDimens.GapSmall))
-                EbtTextField(
-                    value = state.managerPin,
-                    onValueChange = vm::setManagerPin,
-                    label = "PIN de gerente",
-                    password = true,
-                    keyboardType = KeyboardType.NumberPassword,
-                    imeAction = ImeAction.Done,
-                )
-            }
-        }
-
-        EbtCard(onClick = { showBuyer = !showBuyer }) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Datos del comprador", style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper)
+            when (state.method) {
+                PosPayment.CASH -> CashPanel(state, vm)
+                PosPayment.CARD -> EbtCard {
                     Text(
-                        if (showBuyer) "Opcionales. Sirven para reenviar los boletos por correo." else "Toca para capturarlos (opcional).",
+                        "Cobra en la terminal bancaria y captura el voucher: sin estos datos el corte no cuadra contra el estado de cuenta.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = EbtColors.Muted,
+                    )
+                    Spacer(Modifier.height(EbtDimens.GapSmall))
+                    EbtTextField(
+                        value = state.cardLast4,
+                        onValueChange = vm::setCardLast4,
+                        label = "Últimos 4 dígitos",
+                        keyboardType = KeyboardType.Number,
+                        error = if (state.cardLast4.isNotEmpty() && state.cardLast4.length < 4) "Faltan dígitos." else null,
+                    )
+                    Spacer(Modifier.height(EbtDimens.GapSmall))
+                    EbtTextField(
+                        value = state.cardAuthCode,
+                        onValueChange = vm::setCardAuthCode,
+                        label = "Número de autorización",
+                        imeAction = ImeAction.Done,
+                    )
+                }
+                PosPayment.CHECK -> EbtCard {
+                    Text(
+                        "Recibe el cheque y guárdalo con el corte del turno.",
                         style = MaterialTheme.typography.bodySmall,
                         color = EbtColors.Muted,
                     )
                 }
-                EbtChip(if (showBuyer) "Ocultar" else "Agregar", EbtTone.Neutral)
+                PosPayment.COMP -> EbtCard {
+                    Text(
+                        "Una cortesía no cobra dinero y necesita autorización de gerencia.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = EbtColors.Muted,
+                    )
+                    Spacer(Modifier.height(EbtDimens.GapSmall))
+                    EbtTextField(
+                        value = state.compReason,
+                        onValueChange = vm::setCompReason,
+                        label = "Motivo de la cortesía",
+                    )
+                    Spacer(Modifier.height(EbtDimens.GapSmall))
+                    EbtTextField(
+                        value = state.managerPin,
+                        onValueChange = vm::setManagerPin,
+                        label = "PIN de gerente",
+                        password = true,
+                        keyboardType = KeyboardType.NumberPassword,
+                        imeAction = ImeAction.Done,
+                    )
+                }
             }
-            if (showBuyer) {
-                Spacer(Modifier.height(EbtDimens.Gap))
-                EbtTextField(value = state.buyerName, onValueChange = vm::setBuyerName, label = "Nombre")
-                Spacer(Modifier.height(EbtDimens.GapSmall))
-                EbtTextField(
-                    value = state.buyerEmail,
-                    onValueChange = vm::setBuyerEmail,
-                    label = "Correo",
-                    keyboardType = KeyboardType.Email,
-                )
-                Spacer(Modifier.height(EbtDimens.GapSmall))
-                EbtTextField(
-                    value = state.buyerPhone,
-                    onValueChange = vm::setBuyerPhone,
-                    label = "Teléfono",
-                    keyboardType = KeyboardType.Phone,
-                    imeAction = ImeAction.Done,
-                )
+        },
+        derecha = {
+            if (doble) resumen()
+            EbtCard(onClick = { showBuyer = !showBuyer }) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Datos del comprador", style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper)
+                        Text(
+                            if (showBuyer) "Opcionales. Sirven para reenviar los boletos por correo." else "Toca para capturarlos (opcional).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = EbtColors.Muted,
+                        )
+                    }
+                    EbtChip(if (showBuyer) "Ocultar" else "Agregar", EbtTone.Neutral)
+                }
+                if (showBuyer) {
+                    Spacer(Modifier.height(EbtDimens.Gap))
+                    EbtTextField(value = state.buyerName, onValueChange = vm::setBuyerName, label = "Nombre")
+                    Spacer(Modifier.height(EbtDimens.GapSmall))
+                    EbtTextField(
+                        value = state.buyerEmail,
+                        onValueChange = vm::setBuyerEmail,
+                        label = "Correo",
+                        keyboardType = KeyboardType.Email,
+                    )
+                    Spacer(Modifier.height(EbtDimens.GapSmall))
+                    EbtTextField(
+                        value = state.buyerPhone,
+                        onValueChange = vm::setBuyerPhone,
+                        label = "Teléfono",
+                        keyboardType = KeyboardType.Phone,
+                        imeAction = ImeAction.Done,
+                    )
+                }
             }
-        }
 
-        if (!shiftState.online) {
-            EbtChip("Sin conexión · se cobra y se envía al volver la red", EbtTone.Warning)
-        }
-        if (state.payError != null) {
-            EbtCard {
-                Text("No se pudo cobrar", style = MaterialTheme.typography.titleMedium, color = EbtColors.Danger)
-                Spacer(Modifier.height(4.dp))
-                Text(state.payError, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+            if (!shiftState.online) {
+                EbtChip("Sin conexión · se cobra y se envía al volver la red", EbtTone.Warning)
             }
-        }
+            if (state.payError != null) {
+                EbtCard {
+                    Text("No se pudo cobrar", style = MaterialTheme.typography.titleMedium, color = EbtColors.Danger)
+                    Spacer(Modifier.height(4.dp))
+                    Text(state.payError, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+                }
+            }
 
-        EbtPrimaryButton(
-            text = if (state.method == PosPayment.CASH && state.change != null && state.change!! > 0) {
-                "Cobrar · cambio ${formatMoney(state.change)}"
-            } else {
-                "Cobrar ${formatMoney(state.total)}"
-            },
-            onClick = {
-                vm.confirm(
-                    eventId = shiftState.eventId,
-                    terminalId = shiftState.terminal?.id.orEmpty(),
-                    sessionId = shiftState.shift?.id.orEmpty(),
-                )
-            },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = state.canPay && shiftState.ready,
-            loading = state.submitting,
-        )
-        EbtTextButton("Cancelar y volver", onClick = vm::backToPick, modifier = Modifier.fillMaxWidth())
-    }
+            EbtPrimaryButton(
+                text = if (state.method == PosPayment.CASH && state.change != null && state.change!! > 0) {
+                    "Cobrar · cambio ${formatMoney(state.change)}"
+                } else {
+                    "Cobrar ${formatMoney(state.total)}"
+                },
+                onClick = {
+                    vm.confirm(
+                        eventId = shiftState.eventId,
+                        terminalId = shiftState.terminal?.id.orEmpty(),
+                        sessionId = shiftState.shift?.id.orEmpty(),
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = state.canPay && shiftState.ready,
+                loading = state.submitting,
+            )
+            EbtTextButton("Cancelar y volver", onClick = vm::backToPick, modifier = Modifier.fillMaxWidth())
+        },
+    )
 }
 
 @Composable
@@ -622,93 +630,90 @@ private fun DoneStep(state: PosSellUiState, vm: PosSellViewModel, shift: PosShif
 
     LaunchedEffect(sale.issuedAtMs) { shift.refreshSummary() }
 
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(EbtDimens.Gutter),
-        verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
-    ) {
-        EbtCard {
-            EbtEyebrow(if (sale.pending) "Venta guardada" else "Venta cobrada")
-            Spacer(Modifier.height(4.dp))
-            Text(formatMoney(sale.total), style = MaterialTheme.typography.displaySmall, color = EbtColors.Paper)
-            Text(
-                "${sale.quantity} × ${sale.offerName} · ${PosPayment.label(sale.paymentMethod)}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = EbtColors.Muted,
-            )
-            if (sale.change != null && sale.change > 0) {
-                Spacer(Modifier.height(EbtDimens.GapSmall))
+    EbtPaneles(
+        izquierda = {
+            EbtCard {
+                EbtEyebrow(if (sale.pending) "Venta guardada" else "Venta cobrada")
+                Spacer(Modifier.height(4.dp))
+                Text(formatMoney(sale.total), style = MaterialTheme.typography.displaySmall, color = EbtColors.Paper)
                 Text(
-                    "Cambio a entregar: ${formatMoney(sale.change)}",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = EbtColors.Success,
+                    "${sale.quantity} × ${sale.offerName} · ${PosPayment.label(sale.paymentMethod)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = EbtColors.Muted,
                 )
-            }
-            Spacer(Modifier.height(EbtDimens.Gap))
-            if (sale.pending) {
-                EbtChip("Pendiente de sincronizar · ref. ${sale.pendingReference.orEmpty()}", EbtTone.Warning)
-                Spacer(Modifier.height(EbtDimens.GapSmall))
-                Text(
-                    "El recibo sale marcado como pendiente. Los boletos se emiten cuando vuelva la red.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = EbtColors.Faint,
-                )
-            } else {
-                sale.localizador?.let { EbtChip("Localizador $it", EbtTone.Success) }
-            }
-        }
-
-        if (sale.tickets.isNotEmpty()) {
-            EbtCard(padding = 0.dp) {
+                if (sale.change != null && sale.change > 0) {
+                    Spacer(Modifier.height(EbtDimens.GapSmall))
+                    Text(
+                        "Cambio a entregar: ${formatMoney(sale.change)}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = EbtColors.Success,
+                    )
+                }
                 Spacer(Modifier.height(EbtDimens.Gap))
-                EbtSectionHeader(
-                    "Boletos emitidos",
-                    "${sale.tickets.size} códigos",
-                    modifier = Modifier.padding(horizontal = EbtDimens.Gutter),
-                )
-                Spacer(Modifier.height(EbtDimens.GapSmall))
-                sale.tickets.forEachIndexed { index, ticket ->
-                    if (index > 0) EbtDivider()
-                    Column(Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 10.dp)) {
-                        Text(ticket.code, style = MaterialTheme.typography.bodyLarge, color = EbtColors.Paper)
-                        if (!ticket.seatInfo.isNullOrBlank()) {
-                            Text(ticket.seatInfo, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+                if (sale.pending) {
+                    EbtChip("Pendiente de sincronizar · ref. ${sale.pendingReference.orEmpty()}", EbtTone.Warning)
+                    Spacer(Modifier.height(EbtDimens.GapSmall))
+                    Text(
+                        "El recibo sale marcado como pendiente. Los boletos se emiten cuando vuelva la red.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = EbtColors.Faint,
+                    )
+                } else {
+                    sale.localizador?.let { EbtChip("Localizador $it", EbtTone.Success) }
+                }
+            }
+
+            if (sale.tickets.isNotEmpty()) {
+                EbtCard(padding = 0.dp) {
+                    Spacer(Modifier.height(EbtDimens.Gap))
+                    EbtSectionHeader(
+                        "Boletos emitidos",
+                        "${sale.tickets.size} códigos",
+                        modifier = Modifier.padding(horizontal = EbtDimens.Gutter),
+                    )
+                    Spacer(Modifier.height(EbtDimens.GapSmall))
+                    sale.tickets.forEachIndexed { index, ticket ->
+                        if (index > 0) EbtDivider()
+                        Column(Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 10.dp)) {
+                            Text(ticket.code, style = MaterialTheme.typography.bodyLarge, color = EbtColors.Paper)
+                            if (!ticket.seatInfo.isNullOrBlank()) {
+                                Text(ticket.seatInfo, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+                            }
                         }
                     }
+                    Spacer(Modifier.height(EbtDimens.GapSmall))
                 }
-                Spacer(Modifier.height(EbtDimens.GapSmall))
             }
-        }
-
-        if (printMessage != null) {
-            EbtCard {
-                Text(
-                    if (printed) "Impresión enviada" else "No se pudo imprimir",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (printed) EbtColors.Success else EbtColors.Danger,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(printMessage!!, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
-            }
-        }
-
-        EbtPrimaryButton(
-            text = if (printed) "Imprimir otra copia" else "Imprimir recibo",
-            onClick = {
-                printing = true
-                shift.printSale(sale) { error ->
-                    printing = false
-                    printed = error == null
-                    printMessage = error ?: "El recibo salió por la impresora conectada."
+        },
+        derecha = {
+            if (printMessage != null) {
+                EbtCard {
+                    Text(
+                        if (printed) "Impresión enviada" else "No se pudo imprimir",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (printed) EbtColors.Success else EbtColors.Danger,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(printMessage!!, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
                 }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            loading = printing,
-        )
-        EbtSecondaryButton("Nueva venta", onClick = vm::newSale, modifier = Modifier.fillMaxWidth())
-    }
+            }
+
+            EbtPrimaryButton(
+                text = if (printed) "Imprimir otra copia" else "Imprimir recibo",
+                onClick = {
+                    printing = true
+                    shift.printSale(sale) { error ->
+                        printing = false
+                        printed = error == null
+                        printMessage = error ?: "El recibo salió por la impresora conectada."
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                loading = printing,
+            )
+            EbtSecondaryButton("Nueva venta", onClick = vm::newSale, modifier = Modifier.fillMaxWidth())
+        },
+    )
 }
 
 /** "500.0" se ve mal en el teclado; el cajero teclea "500". */

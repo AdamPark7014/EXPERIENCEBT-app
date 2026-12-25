@@ -36,6 +36,7 @@ import mx.experiencebt.mobile.ui.components.EbtTextField
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
+import mx.experiencebt.mobile.ui.components.columna
 
 /**
  * Ajustes de la puerta. Todo lo que cambia entre un turno y otro: que zona se
@@ -49,7 +50,7 @@ fun AccessSettingsScreen(vm: AccessViewModel, modifier: Modifier = Modifier) {
     val replaying by ScanQueueSync.isReplaying.collectAsState()
 
     EbtScreen(modifier) {
-        LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 32.dp)) {
+        LazyColumn(Modifier.columna(), contentPadding = PaddingValues(bottom = 32.dp)) {
 
             item { EbtEyebrow("Zona", Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 8.dp)) }
             item {

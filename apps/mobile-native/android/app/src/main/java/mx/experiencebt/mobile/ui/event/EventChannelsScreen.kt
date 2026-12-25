@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,6 +48,7 @@ import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.formatPercent
 import mx.experiencebt.mobile.ui.util.statusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
+import mx.experiencebt.mobile.ui.components.EbtTablero
 
 /**
  * Canales de venta del evento.
@@ -146,10 +145,10 @@ fun EventChannelsScreen(event: EventCard, padding: PaddingValues) {
         val totalRevenue = channels.sumOf { channelRevenue(it) }
 
         EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { vm.refresh(event.id) }) {
-            LazyColumn(
+            EbtTablero(
                 modifier = Modifier.padding(padding),
                 contentPadding = PaddingValues(bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
+                espacio = EbtDimens.Gap,
             ) {
                 item(key = "inventario") {
                     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
@@ -163,7 +162,7 @@ fun EventChannelsScreen(event: EventCard, padding: PaddingValues) {
                     }
                 }
 
-                item(key = "canales-header") {
+                item(key = "canales-header", ancho = true) {
                     EbtSectionHeader(
                         "Venta por canal",
                         formatMoney(totalRevenue, currency) + " en total",
@@ -172,7 +171,7 @@ fun EventChannelsScreen(event: EventCard, padding: PaddingValues) {
                 }
 
                 if (channels.isEmpty()) {
-                    item(key = "canales-vacio") {
+                    item(key = "canales-vacio", ancho = true) {
                         EbtEmpty(
                             "Ningún canal ha vendido",
                             "Cuando entren órdenes completadas aparecerá aquí el reparto por canal.",
@@ -194,7 +193,7 @@ fun EventChannelsScreen(event: EventCard, padding: PaddingValues) {
                 }
 
                 if (ui.health.isNotEmpty()) {
-                    item(key = "salud-header") {
+                    item(key = "salud-header", ancho = true) {
                         EbtSectionHeader(
                             "Salud de canales",
                             "Reportada por la API",

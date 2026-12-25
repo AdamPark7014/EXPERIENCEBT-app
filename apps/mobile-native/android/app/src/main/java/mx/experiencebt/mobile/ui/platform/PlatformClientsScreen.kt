@@ -52,6 +52,7 @@ import mx.experiencebt.mobile.ui.util.formatDay
 import mx.experiencebt.mobile.ui.util.formatEventDate
 import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
+import mx.experiencebt.mobile.ui.components.EbtTablero
 
 data class PlatformClientsUiState(
     val loading: Boolean = true,
@@ -211,9 +212,9 @@ fun PlatformClientDetailScreen(
                 Modifier.padding(padding),
             )
             else -> EbtScreen(isRefreshing = state.refreshing, onRefresh = { vm.load(force = true) }) {
-                LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 32.dp)) {
+                EbtTablero(Modifier.padding(padding), contentPadding = PaddingValues(top = EbtDimens.Gutter, bottom = 32.dp), espacio = EbtDimens.Gap) {
                     item {
-                        EbtCard(Modifier.padding(EbtDimens.Gutter)) {
+                        EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
                             EbtSectionHeader(
                                 client.name,
                                 client.slug.ifBlank { null },
@@ -264,8 +265,7 @@ fun PlatformClientDetailScreen(
                             }
                         }
                     }
-                    item {
-                        Spacer(Modifier.height(EbtDimens.Gap))
+                    item(ancho = true) {
                         EbtSectionHeader(
                             "Eventos",
                             if (events.isEmpty()) "Sin eventos visibles" else "${events.size} en tu vista",
@@ -275,9 +275,9 @@ fun PlatformClientDetailScreen(
                         EbtDivider()
                     }
                     if (events.isEmpty()) {
-                        item { EbtEmpty("Sin eventos", "Este cliente todavía no tiene eventos.") }
+                        item(ancho = true) { EbtEmpty("Sin eventos", "Este cliente todavía no tiene eventos.") }
                     } else {
-                        items(events, key = { it.id }) { ev ->
+                        items(events, key = { it.id }, ancho = true) { ev ->
                             EbtRow(
                                 title = ev.title,
                                 subtitle = listOfNotNull(formatEventDate(ev.startsAt), ev.venue?.name).joinToString(" · "),

@@ -72,6 +72,12 @@ import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.theme.fg
+import mx.experiencebt.mobile.ui.components.LocalAncho
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import mx.experiencebt.mobile.ui.event.Kpi
+import mx.experiencebt.mobile.ui.event.KpiGrid
 
 private const val FLASH_MS = 1_200L
 
@@ -127,11 +133,9 @@ fun ScanScreen(
     val error = state.error
     val camError = cameraError
 
-    EbtScreen(modifier) {
-        Column(Modifier.fillMaxSize()) {
-            ScanContextBar(state = state, onOpenSettings = onOpenSettings)
-            EbtDivider()
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+    val doble = LocalAncho.current.doble
+    val visor = @Composable { hueco: Modifier ->
+            Box(hueco) {
                 when {
                     state.loading -> EbtLoading("Preparando la puerta…")
                     state.forbidden -> EbtForbidden("el control de acceso de este evento")
@@ -174,15 +178,45 @@ fun ScanScreen(
                     }
                 }
             }
+    }
+    val mandos = @Composable {
+        ScanControls(
+            isExit = state.isExit,
+            torch = state.torch,
+            enabled = state.canScan,
+            onDirection = vm::setDirection,
+            onTorch = vm::toggleTorch,
+            onManual = { manualOpen = true },
+        )
+    }
+
+    EbtScreen(modifier) {
+        if (doble) {
+            // Tableta acostada: la camara a todo lo alto y los mandos a la derecha, donde cae el pulgar.
+            Row(Modifier.fillMaxSize()) {
+                visor(Modifier.weight(1f).fillMaxHeight())
+                Column(Modifier.width(360.dp).fillMaxHeight().background(EbtColors.InkSoft).verticalScroll(rememberScrollState())) {
+                    ScanContextBar(state = state, onOpenSettings = onOpenSettings)
+                    EbtDivider()
+                    mandos()
+                    EbtDivider()
+                    KpiGrid(
+                        listOf(
+                            Kpi("Admitidos", state.counters.admitted.toString(), tone = EbtTone.Success),
+                            Kpi("Denegados", state.counters.denied.toString(), tone = EbtTone.Danger),
+                            Kpi("Duplicados", state.counters.duplicates.toString()),
+                            Kpi("En cola", state.counters.queued.toString(), tone = EbtTone.Warning),
+                        ),
+                        Modifier.padding(EbtDimens.Gutter),
+                    )
+                }
+            }
+        } else Column(Modifier.fillMaxSize()) {
+            ScanContextBar(state = state, onOpenSettings = onOpenSettings)
             EbtDivider()
-            ScanControls(
-                isExit = state.isExit,
-                torch = state.torch,
-                enabled = state.canScan,
-                onDirection = vm::setDirection,
-                onTorch = vm::toggleTorch,
-                onManual = { manualOpen = true },
-            )
+            visor(Modifier.weight(1f).fillMaxWidth())
+            EbtDivider()
+            mandos()
             CounterStrip(state)
         }
 

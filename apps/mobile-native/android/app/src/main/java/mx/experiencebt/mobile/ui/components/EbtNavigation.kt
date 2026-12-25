@@ -41,6 +41,10 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import mx.experiencebt.mobile.ui.theme.EbtColors
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 
 private const val AnimMs = 220
 
@@ -94,7 +98,10 @@ fun EbtModuleScaffold(
     topExtra: (@Composable () -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    Scaffold(
+    val grande = LocalAncho.current.grande
+    // En el menu lateral ya se ve donde estas y como salir: ni flecha ni casa.
+    val conAtras = showBack && !(grande && LocalEnMenu.current)
+    val cuerpo = @Composable { Scaffold(
         containerColor = EbtColors.Ink,
         topBar = {
             Column {
@@ -108,20 +115,27 @@ fun EbtModuleScaffold(
                         }
                     },
                     navigationIcon = {
-                        if (showBack) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = EbtColors.Paper) }
+                        if (conAtras) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = EbtColors.Paper) }
                     },
                     actions = {
                         actions()
-                        if (onHome != null) IconButton(onClick = onHome) { Icon(Icons.Outlined.Home, contentDescription = "Inicio", tint = EbtColors.Muted) }
+                        if (onHome != null && !grande) IconButton(onClick = onHome) { Icon(Icons.Outlined.Home, contentDescription = "Inicio", tint = EbtColors.Muted) }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = EbtColors.Ink, titleContentColor = EbtColors.Paper),
                 )
                 topExtra?.invoke()
             }
         },
-        bottomBar = bottomBar,
+        bottomBar = { if (!grande) bottomBar() },
         content = content,
-    )
+    ) }
+    // En tableta la barra de pestanas es un menu lateral.
+    if (grande) Row(Modifier.fillMaxSize()) {
+        bottomBar()
+        Box(Modifier.weight(1f).fillMaxHeight()) { cuerpo() }
+    } else {
+        cuerpo()
+    }
 }
 
 /** `art`: icono 3D del modulo. Sin el (la pestana «Más») queda el de linea. */
@@ -130,6 +144,16 @@ data class EbtTab(val route: String, val label: String, val icon: ImageVector, @
 @Composable
 fun EbtBottomBar(tabs: List<EbtTab>, isSelected: (String) -> Boolean, onSelect: (String) -> Unit) {
     val haptic = LocalHapticFeedback.current
+    if (LocalAncho.current.grande) {
+        // Taquilla y puerta: siempre angosto, el espacio es para vender y escanear.
+        EbtMenuLateral(
+            grupos = listOf(EbtMenuGrupo(null, tabs.map { EbtMenuItem(it.route, it.label, it.art, it.icon) })),
+            activo = tabs.firstOrNull { isSelected(it.route) }?.route,
+            onSelect = { if (!isSelected(it)) onSelect(it) },
+            amplio = false,
+        )
+        return
+    }
     NavigationBar(containerColor = EbtColors.InkSoft, modifier = Modifier.fillMaxWidth()) {
         tabs.forEach { tab ->
             val selected = isSelected(tab.route)

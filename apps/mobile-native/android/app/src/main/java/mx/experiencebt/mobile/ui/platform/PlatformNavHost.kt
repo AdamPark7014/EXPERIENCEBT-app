@@ -29,6 +29,13 @@ import mx.experiencebt.mobile.ui.team.MemberDetailScreen
 import mx.experiencebt.mobile.ui.team.RoleEditorScreen
 import mx.experiencebt.mobile.ui.team.RolesScreen
 import mx.experiencebt.mobile.ui.team.TeamScreen
+import mx.experiencebt.mobile.ui.components.ConMenu
+import mx.experiencebt.mobile.ui.components.EbtMenuGrupo
+import mx.experiencebt.mobile.ui.components.EbtMenuItem
+import mx.experiencebt.mobile.ui.components.EbtMenuLateral
+import mx.experiencebt.mobile.ui.components.LocalAncho
+import mx.experiencebt.mobile.catalog.ModuleCatalog
+import androidx.compose.material.icons.outlined.AccountCircle
 
 /**
  * Consola de plataforma: lo que ve quien opera ExperienceBT entera y no un
@@ -102,143 +109,180 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
         if (!nav.popBackStack()) onExit()
     }
 
+    val grande = LocalAncho.current.grande
     val bottomBar: @Composable () -> Unit = {
-        EbtBottomBar(tabs = tabs, isSelected = { it == currentRoute }, onSelect = ::goTab)
+        if (!grande) EbtBottomBar(tabs = tabs, isSelected = { it == currentRoute }, onSelect = ::goTab)
     }
 
-    NavHost(navController = nav, startDestination = PlatformRoutes.Home) {
+    // Tableta: el mismo menu lateral que el panel web, con todos los modulos a la vista.
+    val menu = remember {
+        ModuleCatalog.platformGroups.map { g -> EbtMenuGrupo(g.label, g.modules.map { EbtMenuItem(it.key, it.label, it.icon) }) }
+    }
+    val lugar = when {
+        currentRoute == null -> null
+        currentRoute.startsWith("client/") -> PlatformRoutes.Clients
+        currentRoute.startsWith("order/") -> PlatformRoutes.Orders
+        currentRoute.startsWith("team/") -> PlatformRoutes.Team
+        else -> currentRoute
+    }
 
-        ebtComposable(PlatformRoutes.Home) {
-            PlatformHomeScreen(
-                onOpenEvent = onOpenEvent,
-                onOpenOrder = { orderId -> nav.navigate(PlatformRoutes.order(orderId)) { launchSingleTop = true } },
-                onOpenClients = { goTab(PlatformRoutes.Clients) },
-                onExit = onExit,
-                bottomBar = bottomBar,
+    /** Tocar un lugar del menu abre siempre su primera pantalla, no el detalle que se dejo a medias. */
+    fun irDesdeMenu(route: String) {
+        if (nav.popBackStack(route, inclusive = false)) return
+        nav.navigate(route) {
+            popUpTo(PlatformRoutes.Home)
+            launchSingleTop = true
+        }
+    }
+
+    ConMenu(
+        enMenu = currentRoute == lugar,
+        menu = {
+            EbtMenuLateral(
+                grupos = menu,
+                activo = lugar,
+                onSelect = ::irDesdeMenu,
+                subtitulo = "Administración",
+                onSalir = onExit,
+                salirLabel = "Mis eventos",
+                pie = listOf(EbtMenuItem(PlatformRoutes.More, "Tu cuenta", icon = Icons.Outlined.AccountCircle)),
             )
-        }
+        },
+    ) {
+        NavHost(navController = nav, startDestination = PlatformRoutes.Home) {
 
-        ebtComposable(PlatformRoutes.Events) {
-            PlatformEventsScreen(
-                onOpenEvent = onOpenEvent,
-                onBack = ::back,
-                bottomBar = bottomBar,
-            )
-        }
+            ebtComposable(PlatformRoutes.Home) {
+                PlatformHomeScreen(
+                    onOpenEvent = onOpenEvent,
+                    onOpenOrder = { orderId -> nav.navigate(PlatformRoutes.order(orderId)) { launchSingleTop = true } },
+                    onOpenClients = { goTab(PlatformRoutes.Clients) },
+                    onExit = onExit,
+                    bottomBar = bottomBar,
+                )
+            }
 
-        ebtComposable(PlatformRoutes.Clients) {
-            PlatformClientsScreen(
-                onOpenClient = { orgId -> nav.navigate(PlatformRoutes.client(orgId)) { launchSingleTop = true } },
-                onBack = ::back,
-                bottomBar = bottomBar,
-            )
-        }
+            ebtComposable(PlatformRoutes.Events) {
+                PlatformEventsScreen(
+                    onOpenEvent = onOpenEvent,
+                    onBack = ::back,
+                    bottomBar = bottomBar,
+                )
+            }
 
-        ebtComposable(
-            PlatformRoutes.ClientDetail,
-            EbtNavStyle.Push,
-            arguments = listOf(navArgument("orgId") { type = NavType.StringType }),
-        ) { backStackEntry ->
-            val orgId = backStackEntry.arguments?.getString("orgId").orEmpty()
-            PlatformClientDetailScreen(
-                organizationId = orgId,
-                onOpenEvent = onOpenEvent,
-                onOpenOrders = { goTab(PlatformRoutes.Orders) },
-                onBack = ::back,
-                onHome = ::goHome,
-            )
-        }
+            ebtComposable(PlatformRoutes.Clients) {
+                PlatformClientsScreen(
+                    onOpenClient = { orgId -> nav.navigate(PlatformRoutes.client(orgId)) { launchSingleTop = true } },
+                    onBack = ::back,
+                    bottomBar = bottomBar,
+                )
+            }
 
-        ebtComposable(PlatformRoutes.Orders) {
-            PlatformOrdersScreen(
-                onOpenOrder = { orderId -> nav.navigate(PlatformRoutes.order(orderId)) { launchSingleTop = true } },
-                onBack = ::back,
-                bottomBar = bottomBar,
-            )
-        }
+            ebtComposable(
+                PlatformRoutes.ClientDetail,
+                EbtNavStyle.Push,
+                arguments = listOf(navArgument("orgId") { type = NavType.StringType }),
+            ) { backStackEntry ->
+                val orgId = backStackEntry.arguments?.getString("orgId").orEmpty()
+                PlatformClientDetailScreen(
+                    organizationId = orgId,
+                    onOpenEvent = onOpenEvent,
+                    onOpenOrders = { goTab(PlatformRoutes.Orders) },
+                    onBack = ::back,
+                    onHome = ::goHome,
+                )
+            }
 
-        ebtComposable(
-            PlatformRoutes.OrderDetail,
-            EbtNavStyle.Push,
-            arguments = listOf(navArgument("orderId") { type = NavType.StringType }),
-        ) { backStackEntry ->
-            val orderId = backStackEntry.arguments?.getString("orderId").orEmpty()
-            PlatformOrderDetailScreen(orderId = orderId, onBack = ::back, onHome = ::goHome)
-        }
+            ebtComposable(PlatformRoutes.Orders) {
+                PlatformOrdersScreen(
+                    onOpenOrder = { orderId -> nav.navigate(PlatformRoutes.order(orderId)) { launchSingleTop = true } },
+                    onBack = ::back,
+                    bottomBar = bottomBar,
+                )
+            }
 
-        ebtComposable(PlatformRoutes.More) {
-            PlatformMoreScreen(
-                onOpenPayouts = { nav.navigate(PlatformRoutes.Payouts) { launchSingleTop = true } },
-                onOpenReports = { nav.navigate(PlatformRoutes.Reports) { launchSingleTop = true } },
-                onOpenAudit = { nav.navigate(PlatformRoutes.Audit) { launchSingleTop = true } },
-                onOpenTeam = { nav.navigate(PlatformRoutes.Team) { launchSingleTop = true } },
-                onBack = ::back,
-                onLogout = {
-                    PlatformScope.reset()
-                    onLogout()
-                },
-                bottomBar = bottomBar,
-            )
-        }
+            ebtComposable(
+                PlatformRoutes.OrderDetail,
+                EbtNavStyle.Push,
+                arguments = listOf(navArgument("orderId") { type = NavType.StringType }),
+            ) { backStackEntry ->
+                val orderId = backStackEntry.arguments?.getString("orderId").orEmpty()
+                PlatformOrderDetailScreen(orderId = orderId, onBack = ::back, onHome = ::goHome)
+            }
 
-        ebtComposable(PlatformRoutes.Payouts, EbtNavStyle.Push) {
-            PlatformPayoutsScreen(onBack = ::back, onHome = ::goHome)
-        }
+            ebtComposable(PlatformRoutes.More) {
+                PlatformMoreScreen(
+                    onOpenPayouts = { nav.navigate(PlatformRoutes.Payouts) { launchSingleTop = true } },
+                    onOpenReports = { nav.navigate(PlatformRoutes.Reports) { launchSingleTop = true } },
+                    onOpenAudit = { nav.navigate(PlatformRoutes.Audit) { launchSingleTop = true } },
+                    onOpenTeam = { nav.navigate(PlatformRoutes.Team) { launchSingleTop = true } },
+                    onBack = ::back,
+                    onLogout = {
+                        PlatformScope.reset()
+                        onLogout()
+                    },
+                    bottomBar = bottomBar,
+                )
+            }
 
-        ebtComposable(PlatformRoutes.Reports, EbtNavStyle.Push) {
-            PlatformReportsScreen(onOpenEvent = onOpenEvent, onBack = ::back, onHome = ::goHome)
-        }
+            ebtComposable(PlatformRoutes.Payouts, EbtNavStyle.Push) {
+                PlatformPayoutsScreen(onBack = ::back, onHome = ::goHome)
+            }
 
-        ebtComposable(PlatformRoutes.Audit, EbtNavStyle.Push) {
-            PlatformAuditScreen(onBack = ::back, onHome = ::goHome)
-        }
+            ebtComposable(PlatformRoutes.Reports, EbtNavStyle.Push) {
+                PlatformReportsScreen(onOpenEvent = onOpenEvent, onBack = ::back, onHome = ::goHome)
+            }
 
-        // Operadores de plataforma: las pantallas de equipo con alcance de toda
-        // la organizacion (`eventId = null`).
-        ebtComposable(PlatformRoutes.Team, EbtNavStyle.Push) {
-            TeamScreen(
-                eventId = null,
-                onBack = ::back,
-                onOpenMember = { userId -> nav.navigate(PlatformRoutes.member(userId)) { launchSingleTop = true } },
-                onCreate = { nav.navigate(PlatformRoutes.MemberNew) { launchSingleTop = true } },
-                onOpenRoles = { nav.navigate(PlatformRoutes.Roles) { launchSingleTop = true } },
-            )
-        }
+            ebtComposable(PlatformRoutes.Audit, EbtNavStyle.Push) {
+                PlatformAuditScreen(onBack = ::back, onHome = ::goHome)
+            }
 
-        ebtComposable(
-            PlatformRoutes.Member,
-            EbtNavStyle.Push,
-            arguments = listOf(navArgument("userId") { type = NavType.StringType }),
-        ) { backStackEntry ->
-            val userId = backStackEntry.arguments?.getString("userId").orEmpty()
-            MemberDetailScreen(userId = userId, eventId = null, onBack = ::back)
-        }
+            // Operadores de plataforma: las pantallas de equipo con alcance de toda
+            // la organizacion (`eventId = null`).
+            ebtComposable(PlatformRoutes.Team, EbtNavStyle.Push) {
+                TeamScreen(
+                    eventId = null,
+                    onBack = ::back,
+                    onOpenMember = { userId -> nav.navigate(PlatformRoutes.member(userId)) { launchSingleTop = true } },
+                    onCreate = { nav.navigate(PlatformRoutes.MemberNew) { launchSingleTop = true } },
+                    onOpenRoles = { nav.navigate(PlatformRoutes.Roles) { launchSingleTop = true } },
+                )
+            }
 
-        ebtComposable(PlatformRoutes.MemberNew, EbtNavStyle.Modal) {
-            CreateMemberScreen(eventId = null, onBack = ::back, onCreated = ::back)
-        }
+            ebtComposable(
+                PlatformRoutes.Member,
+                EbtNavStyle.Push,
+                arguments = listOf(navArgument("userId") { type = NavType.StringType }),
+            ) { backStackEntry ->
+                val userId = backStackEntry.arguments?.getString("userId").orEmpty()
+                MemberDetailScreen(userId = userId, eventId = null, onBack = ::back)
+            }
 
-        ebtComposable(PlatformRoutes.Roles, EbtNavStyle.Push) {
-            RolesScreen(
-                onBack = ::back,
-                onEdit = { roleId ->
-                    val route = if (roleId == null) PlatformRoutes.RoleNew else PlatformRoutes.role(roleId)
-                    nav.navigate(route) { launchSingleTop = true }
-                },
-            )
-        }
+            ebtComposable(PlatformRoutes.MemberNew, EbtNavStyle.Modal) {
+                CreateMemberScreen(eventId = null, onBack = ::back, onCreated = ::back)
+            }
 
-        ebtComposable(
-            PlatformRoutes.Role,
-            EbtNavStyle.Push,
-            arguments = listOf(navArgument("roleId") { type = NavType.StringType }),
-        ) { backStackEntry ->
-            val roleId = backStackEntry.arguments?.getString("roleId").orEmpty()
-            RoleEditorScreen(roleId = roleId, onBack = ::back)
-        }
+            ebtComposable(PlatformRoutes.Roles, EbtNavStyle.Push) {
+                RolesScreen(
+                    onBack = ::back,
+                    onEdit = { roleId ->
+                        val route = if (roleId == null) PlatformRoutes.RoleNew else PlatformRoutes.role(roleId)
+                        nav.navigate(route) { launchSingleTop = true }
+                    },
+                )
+            }
 
-        ebtComposable(PlatformRoutes.RoleNew, EbtNavStyle.Modal) {
-            RoleEditorScreen(roleId = null, onBack = ::back)
+            ebtComposable(
+                PlatformRoutes.Role,
+                EbtNavStyle.Push,
+                arguments = listOf(navArgument("roleId") { type = NavType.StringType }),
+            ) { backStackEntry ->
+                val roleId = backStackEntry.arguments?.getString("roleId").orEmpty()
+                RoleEditorScreen(roleId = roleId, onBack = ::back)
+            }
+
+            ebtComposable(PlatformRoutes.RoleNew, EbtNavStyle.Modal) {
+                RoleEditorScreen(roleId = null, onBack = ::back)
+            }
         }
     }
 }

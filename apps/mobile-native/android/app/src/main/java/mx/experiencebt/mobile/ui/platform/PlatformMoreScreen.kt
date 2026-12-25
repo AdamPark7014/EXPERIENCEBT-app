@@ -27,6 +27,8 @@ import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
+import mx.experiencebt.mobile.ui.components.LocalAncho
+import mx.experiencebt.mobile.ui.components.columna
 
 /**
  * Lo que no cabe en la barra: liquidaciones, reportes, auditoria, operadores y
@@ -50,19 +52,21 @@ fun PlatformMoreScreen(
     val orgId by PlatformScope.selected.collectAsState()
 
     val extra = setOf("payouts", "reports", "audit", "team")
-    val groups = ModuleCatalog.platformGroups
+    // Con el menu lateral esos modulos ya estan a la vista: aqui queda la cuenta.
+    val grande = LocalAncho.current.grande
+    val groups = if (grande) emptyList() else ModuleCatalog.platformGroups
         .map { group -> group to group.modules.filter { it.key in extra } }
         .filter { it.second.isNotEmpty() }
 
     EbtModuleScaffold(
-        title = "Más",
+        title = if (grande) "Tu cuenta" else "Más",
         context = boot?.user?.displayName,
         showBack = true,
         onBack = onBack,
         bottomBar = bottomBar,
     ) { padding ->
         EbtScreen {
-            LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 32.dp)) {
+            LazyColumn(Modifier.padding(padding).columna(), contentPadding = PaddingValues(bottom = 32.dp)) {
                 if (orgs.isNotEmpty()) {
                     item {
                         Spacer(Modifier.height(EbtDimens.Gap))

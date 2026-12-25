@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material3.Icon
@@ -51,6 +49,7 @@ import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.util.formatEventDate
 import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
+import mx.experiencebt.mobile.ui.components.EbtTablero
 
 /**
  * Aterrizaje tras el login para quien tiene mas de un sitio a donde ir:
@@ -96,9 +95,9 @@ fun HubScreen(
                 val surfaces = SurfaceResolver.surfaces(b)
                 val soloPublico = SurfaceResolver.isPublic(b)
                 val events = if (soloPublico) emptyList() else b.events
-                LazyColumn(contentPadding = PaddingValues(bottom = 32.dp), modifier = Modifier.padding(padding)) {
+                EbtTablero(contentPadding = PaddingValues(bottom = 32.dp), modifier = Modifier.padding(padding), desdeTableta = true) {
                     if (b.isPlatformOperator) {
-                        item {
+                        item(ancho = true) {
                             EbtCard(Modifier.padding(EbtDimens.Gutter), onClick = onOpenPlatform) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     EbtMark(size = 36.dp)
@@ -112,7 +111,7 @@ fun HubScreen(
                         }
                     }
                     if (events.isEmpty()) {
-                        item {
+                        item(ancho = true) {
                             EbtEmpty(
                                 if (soloPublico) "Esta app es para el equipo" else "Sin eventos asignados",
                                 if (soloPublico) "Con tu cuenta, tus boletos están en la app ExperienceBT. Si trabajas en un evento, pide a tu encargado una cuenta de equipo."
@@ -121,7 +120,7 @@ fun HubScreen(
                             )
                         }
                     } else {
-                        item {
+                        item(ancho = true) {
                             EbtEyebrow(
                                 if (b.isPlatformOperator) "Todos los eventos · ${events.size}" else "Tus eventos · ${events.size}",
                                 Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 8.dp),
@@ -134,7 +133,7 @@ fun HubScreen(
                         }
                     }
                     if (surfaces.isEmpty() && events.isEmpty() && !b.isPlatformOperator) {
-                        item { Spacer(Modifier.height(8.dp)); EbtSecondaryButton("Cerrar sesión", onLogout, Modifier.padding(EbtDimens.Gutter)) }
+                        item(ancho = true) { Spacer(Modifier.height(8.dp)); EbtSecondaryButton("Cerrar sesión", onLogout, Modifier.padding(EbtDimens.Gutter)) }
                     }
                 }
             }

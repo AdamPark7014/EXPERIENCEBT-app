@@ -59,6 +59,7 @@ import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatEventDate
 import java.security.SecureRandom
+import mx.experiencebt.mobile.ui.components.columna
 
 private const val FIELD_FIRST = "firstName"
 private const val FIELD_LAST = "lastName"
@@ -321,7 +322,7 @@ private fun CreateMemberForm(
     vm: CreateMemberViewModel,
 ) {
     val enabled = !st.submitting
-    LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp)) {
+    LazyColumn(Modifier.columna(), contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp)) {
         item {
             SectionCard(title = "Datos de la cuenta", subtitle = "Con esto entra a la app.") {
                 EbtTextField(

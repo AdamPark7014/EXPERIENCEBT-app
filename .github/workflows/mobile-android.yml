@@ -87,10 +87,12 @@ jobs:
     needs: compilar
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    permissions:
+      contents: write # solo para dejar las capturas en un borrador de release
     strategy:
       fail-fast: false
       matrix:
-        parte: [normal, chico, letra]
+        parte: [normal, chico, letra, tableta]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -124,3 +126,21 @@ jobs:
           path: capturas/*.png
           if-no-files-found: error
           retention-days: 14
+      # Igual que la app del publico: los agentes en la nube no alcanzan los artefactos de Actions.
+      - name: Capturas al borrador «capturas-app»
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVO: equipo-android-${{ matrix.parte }}.tar
+        run: |
+          set -euo pipefail
+          tar -cf "$ARCHIVO" -C capturas .
+          buscar() { gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[] | select(.draft and .name=="capturas-app")][0].id // empty'; }
+          sleep $(( RANDOM % 20 ))
+          ID=$(buscar)
+          [ -n "$ID" ] || ID=$(gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name=capturas-app -f name=capturas-app -F draft=true --jq .id)
+          gh api "repos/$GITHUB_REPOSITORY/releases/$ID/assets?per_page=100" --jq ".[] | select(.name==\"$ARCHIVO\") | .id" \
+            | xargs -r -I{} gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/{}"
+          curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/x-tar' \
+            --data-binary "@$ARCHIVO" \
+            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$ID/assets?name=$ARCHIVO" > /dev/null

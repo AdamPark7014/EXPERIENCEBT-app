@@ -41,6 +41,7 @@ import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.theme.fg
+import androidx.compose.foundation.layout.BoxWithConstraints
 
 /*
  * Piezas compartidas por los modulos de la consola de evento. Ninguna pantalla
@@ -141,11 +142,19 @@ data class Kpi(
 @Composable
 fun KpiGrid(items: List<Kpi>, modifier: Modifier = Modifier) {
     if (items.isEmpty()) return
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
-        items.chunked(2).forEach { pair ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
-                pair.forEach { k -> EbtKpi(k.label, k.value, Modifier.weight(1f), k.hint, k.tone) }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        // Tantas por renglon como quepan sin apretar la cifra.
+        val columnas = when {
+            maxWidth < 560.dp -> 2
+            items.size == 3 || items.size in 5..6 -> 3
+            else -> minOf(4, items.size.coerceAtLeast(2))
+        }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
+            items.chunked(columnas).forEach { renglon ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
+                    renglon.forEach { k -> EbtKpi(k.label, k.value, Modifier.weight(1f), k.hint, k.tone) }
+                    repeat(columnas - renglon.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
     }

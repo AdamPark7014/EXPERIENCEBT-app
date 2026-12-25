@@ -56,6 +56,7 @@ import mx.experiencebt.mobile.ui.util.formatInt
 import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.statusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
+import mx.experiencebt.mobile.ui.components.EbtTablero
 
 // --------------------------------------------------------------------- lista
 
@@ -360,9 +361,9 @@ fun PlatformOrderDetailScreen(
                 Modifier.padding(padding),
             )
             else -> EbtScreen(isRefreshing = state.loading, onRefresh = { vm.load(orderId, orgId, force = true) }) {
-                LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
+                EbtTablero(Modifier.padding(padding), contentPadding = PaddingValues(top = EbtDimens.Gutter, bottom = 32.dp), espacio = EbtDimens.Gap) {
                     item {
-                        EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter).padding(top = EbtDimens.Gutter)) {
+                        EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
                             EbtSectionHeader(
                                 order.publicId,
                                 order.eventTitle,

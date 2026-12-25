@@ -57,6 +57,12 @@ import mx.experiencebt.mobile.ui.util.formatEventDate
 import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
 import mx.experiencebt.mobile.ui.web.PublicPageScreen
+import mx.experiencebt.mobile.ui.components.ConMenu
+import mx.experiencebt.mobile.ui.components.EbtMenuGrupo
+import mx.experiencebt.mobile.ui.components.EbtMenuItem
+import mx.experiencebt.mobile.ui.components.EbtMenuLateral
+import mx.experiencebt.mobile.ui.components.LocalAncho
+import androidx.navigation.compose.currentBackStackEntryAsState
 
 /**
  * Espacio de trabajo de UN evento.
@@ -147,6 +153,10 @@ fun EventConsoleNavHost(
     val visibleKeys = remember(groups) { groups.flatMap { g -> g.modules.map { it.key } }.toSet() }
 
     val nav = rememberNavController()
+    val grande = LocalAncho.current.grande
+    // En tableta los modulos estan en el menu lateral: se entra directo al primero.
+    val inicio = groups.asSequence().flatMap { it.modules }.map { it.key }
+        .firstOrNull { grande && it !in JumpOutModules } ?: Nav.Modules
 
     fun goBack() {
         if (!nav.popBackStack()) onExit()
@@ -156,7 +166,12 @@ fun EventConsoleNavHost(
         when {
             key == "scan" -> onOpenAccess()
             key == "pos" -> onOpenPos()
-            visibleKeys.contains(key) -> nav.navigate(key) { launchSingleTop = true }
+            visibleKeys.contains(key) -> if (!grande || !nav.popBackStack(key, inclusive = false)) {
+                nav.navigate(key) {
+                    if (grande) popUpTo(inicio)
+                    launchSingleTop = true
+                }
+            }
         }
     }
 
@@ -169,184 +184,207 @@ fun EventConsoleNavHost(
         if (key == appliedInitial) return@LaunchedEffect
         val yaHabiaUno = appliedInitial != null
         appliedInitial = key
-        if (yaHabiaUno) nav.popBackStack(Nav.Modules, inclusive = false)
+        if (yaHabiaUno) nav.popBackStack(inicio, inclusive = false)
         if (key.isNotEmpty()) openModule(key)
     }
 
-    NavHost(navController = nav, startDestination = Nav.Modules, modifier = Modifier.fillMaxSize()) {
+    val menu = remember(groups) {
+        groups.map { g -> EbtMenuGrupo(g.label, g.modules.map { EbtMenuItem(it.key, it.label, it.icon) }) }
+    }
+    val entry by nav.currentBackStackEntryAsState()
+    val ruta = entry?.destination?.route
+    // "orders/detail/…" sigue siendo Ordenes en el menu.
+    val lugar = ruta?.substringBefore('/')
 
-        ebtComposable(Nav.Modules) {
-            ConsolePage(
-                title = event.title,
-                context = event.organization.name,
-                onBack = onExit,
-            ) { padding ->
-                ModulesScreen(
-                    event = event,
-                    isPlatformOperator = b.isPlatformOperator,
-                    groups = groups,
-                    padding = padding,
-                    refreshing = state.refreshing,
-                    onRefresh = ::reload,
-                    onOpenModule = ::openModule,
-                    onOpenAccess = onOpenAccess,
-                    onOpenPos = onOpenPos,
-                )
-            }
-        }
-
-        ebtComposable("overview", EbtNavStyle.Push) {
-            ModulePage("overview", event, ::goBack, onExit) { padding ->
-                EventOverviewScreen(
-                    event = event,
-                    padding = padding,
-                    visibleModules = visibleKeys,
-                    onOpenModule = ::openModule,
-                )
-            }
-        }
-
-        ebtComposable("schedule", EbtNavStyle.Push) {
-            ModulePage("schedule", event, ::goBack, onExit) { padding ->
-                EventScheduleScreen(event = event, padding = padding)
-            }
-        }
-
-        ebtComposable("orders", EbtNavStyle.Push) {
-            ModulePage("orders", event, ::goBack, onExit) { padding ->
-                EventOrdersScreen(
-                    event = event,
-                    padding = padding,
-                    onOpenOrder = { id -> nav.navigate(Nav.orderDetail(id)) { launchSingleTop = true } },
-                )
-            }
-        }
-
-        ebtComposable(
-            Nav.OrderDetail, EbtNavStyle.Push,
-            arguments = listOf(navArgument("orderId") { type = NavType.StringType }),
-        ) { entry ->
-            val orderId = entry.arguments?.getString("orderId").orEmpty()
-            ConsolePage(title = "Orden", context = event.title, onBack = ::goBack, onHome = onExit) { padding ->
-                EventOrderDetailScreen(event = event, orderId = orderId, padding = padding)
-            }
-        }
-
-        ebtComposable("channels", EbtNavStyle.Push) {
-            ModulePage("channels", event, ::goBack, onExit) { padding ->
-                EventChannelsScreen(event = event, padding = padding)
-            }
-        }
-
-        ebtComposable("boxoffices", EbtNavStyle.Push) {
-            ModulePage("boxoffices", event, ::goBack, onExit) { padding ->
-                EventBoxOfficesScreen(
-                    event = event,
-                    padding = padding,
-                    canSell = b.isPlatformOperator || event.can("order:write"),
-                    onOpenPos = onOpenPos,
-                    onOpenSession = { id -> nav.navigate(Nav.zReportDetail(id)) { launchSingleTop = true } },
-                )
-            }
-        }
-
-        ebtComposable(
-            Nav.ZReportDetail, EbtNavStyle.Push,
-            arguments = listOf(navArgument("sessionId") { type = NavType.StringType }),
-        ) { entry ->
-            val sessionId = entry.arguments?.getString("sessionId").orEmpty()
-            ConsolePage(title = "Corte de turno", context = event.title, onBack = ::goBack, onHome = onExit) { padding ->
-                EventZReportDetailScreen(sessionId = sessionId, padding = padding)
-            }
-        }
-
-        ebtComposable("reports", EbtNavStyle.Push) {
-            ModulePage("reports", event, ::goBack, onExit) { padding ->
-                EventReportsScreen(event = event, padding = padding)
-            }
-        }
-
-        ebtComposable("zones", EbtNavStyle.Push) {
-            ModulePage("zones", event, ::goBack, onExit) { padding ->
-                EventZonesScreen(event = event, padding = padding)
-            }
-        }
-
-        ebtComposable("team", EbtNavStyle.Push) {
-            TeamScreen(
-                eventId = event.id,
-                onBack = ::goBack,
-                onOpenMember = { userId -> nav.navigate(Nav.teamMember(userId)) { launchSingleTop = true } },
-                onCreate = { nav.navigate(Nav.TeamCreate) { launchSingleTop = true } },
-                onOpenRoles = { nav.navigate("roles") { launchSingleTop = true } },
+    ConMenu(
+        enMenu = ruta == lugar,
+        menu = {
+            EbtMenuLateral(
+                grupos = menu,
+                activo = lugar,
+                onSelect = ::openModule,
+                titulo = event.title,
+                subtitulo = event.organization.name,
+                onSalir = onExit,
+                salirLabel = "Salir del evento",
             )
-        }
+        },
+    ) {
+        NavHost(navController = nav, startDestination = inicio, modifier = Modifier.fillMaxSize()) {
 
-        ebtComposable(
-            Nav.TeamMember, EbtNavStyle.Push,
-            arguments = listOf(navArgument("userId") { type = NavType.StringType }),
-        ) { entry ->
-            MemberDetailScreen(
-                userId = entry.arguments?.getString("userId").orEmpty(),
-                eventId = event.id,
-                onBack = ::goBack,
-            )
-        }
-
-        ebtComposable(Nav.TeamCreate, EbtNavStyle.Modal) {
-            CreateMemberScreen(eventId = event.id, onBack = ::goBack, onCreated = ::goBack)
-        }
-
-        ebtComposable("roles", EbtNavStyle.Push) {
-            RolesScreen(
-                onBack = ::goBack,
-                onEdit = { roleId -> nav.navigate(Nav.roleEditor(roleId)) { launchSingleTop = true } },
-            )
-        }
-
-        ebtComposable(
-            Nav.RoleEditor, EbtNavStyle.Modal,
-            arguments = listOf(
-                navArgument("roleId") { type = NavType.StringType; nullable = true; defaultValue = null },
-            ),
-        ) { entry ->
-            RoleEditorScreen(roleId = entry.arguments?.getString("roleId"), onBack = ::goBack)
-        }
-
-        ebtComposable("audit", EbtNavStyle.Push) {
-            ModulePage("audit", event, ::goBack, onExit) { padding ->
-                EventAuditScreen(event = event, padding = padding)
+            ebtComposable(Nav.Modules) {
+                ConsolePage(
+                    title = event.title,
+                    context = event.organization.name,
+                    onBack = onExit,
+                ) { padding ->
+                    ModulesScreen(
+                        event = event,
+                        isPlatformOperator = b.isPlatformOperator,
+                        groups = groups,
+                        padding = padding,
+                        refreshing = state.refreshing,
+                        onRefresh = ::reload,
+                        onOpenModule = ::openModule,
+                        onOpenAccess = onOpenAccess,
+                        onOpenPos = onOpenPos,
+                    )
+                }
             }
-        }
 
-        ebtComposable("public", EbtNavStyle.Push) {
-            PublicPageScreen(
-                eventTitle = event.title,
-                eventStatus = event.status,
-                publicUrl = event.hosts.publicUrl,
-                onBack = ::goBack,
-                onHome = onExit,
-            )
-        }
+            ebtComposable("overview", EbtNavStyle.Push) {
+                ModulePage("overview", event, ::goBack, onExit) { padding ->
+                    EventOverviewScreen(
+                        event = event,
+                        padding = padding,
+                        visibleModules = visibleKeys,
+                        onOpenModule = ::openModule,
+                    )
+                }
+            }
 
-        ebtComposable("domains", EbtNavStyle.Push) {
-            ModulePage("domains", event, ::goBack, onExit) { padding ->
-                EventDomainsScreen(
-                    event = event,
-                    padding = padding,
-                    onOpenPublicPage = if (visibleKeys.contains("public")) ({ openModule("public") }) else null,
+            ebtComposable("schedule", EbtNavStyle.Push) {
+                ModulePage("schedule", event, ::goBack, onExit) { padding ->
+                    EventScheduleScreen(event = event, padding = padding)
+                }
+            }
+
+            ebtComposable("orders", EbtNavStyle.Push) {
+                ModulePage("orders", event, ::goBack, onExit) { padding ->
+                    EventOrdersScreen(
+                        event = event,
+                        padding = padding,
+                        onOpenOrder = { id -> nav.navigate(Nav.orderDetail(id)) { launchSingleTop = true } },
+                    )
+                }
+            }
+
+            ebtComposable(
+                Nav.OrderDetail, EbtNavStyle.Push,
+                arguments = listOf(navArgument("orderId") { type = NavType.StringType }),
+            ) { entry ->
+                val orderId = entry.arguments?.getString("orderId").orEmpty()
+                ConsolePage(title = "Orden", context = event.title, onBack = ::goBack, onHome = onExit) { padding ->
+                    EventOrderDetailScreen(event = event, orderId = orderId, padding = padding)
+                }
+            }
+
+            ebtComposable("channels", EbtNavStyle.Push) {
+                ModulePage("channels", event, ::goBack, onExit) { padding ->
+                    EventChannelsScreen(event = event, padding = padding)
+                }
+            }
+
+            ebtComposable("boxoffices", EbtNavStyle.Push) {
+                ModulePage("boxoffices", event, ::goBack, onExit) { padding ->
+                    EventBoxOfficesScreen(
+                        event = event,
+                        padding = padding,
+                        canSell = b.isPlatformOperator || event.can("order:write"),
+                        onOpenPos = onOpenPos,
+                        onOpenSession = { id -> nav.navigate(Nav.zReportDetail(id)) { launchSingleTop = true } },
+                    )
+                }
+            }
+
+            ebtComposable(
+                Nav.ZReportDetail, EbtNavStyle.Push,
+                arguments = listOf(navArgument("sessionId") { type = NavType.StringType }),
+            ) { entry ->
+                val sessionId = entry.arguments?.getString("sessionId").orEmpty()
+                ConsolePage(title = "Corte de turno", context = event.title, onBack = ::goBack, onHome = onExit) { padding ->
+                    EventZReportDetailScreen(sessionId = sessionId, padding = padding)
+                }
+            }
+
+            ebtComposable("reports", EbtNavStyle.Push) {
+                ModulePage("reports", event, ::goBack, onExit) { padding ->
+                    EventReportsScreen(event = event, padding = padding)
+                }
+            }
+
+            ebtComposable("zones", EbtNavStyle.Push) {
+                ModulePage("zones", event, ::goBack, onExit) { padding ->
+                    EventZonesScreen(event = event, padding = padding)
+                }
+            }
+
+            ebtComposable("team", EbtNavStyle.Push) {
+                TeamScreen(
+                    eventId = event.id,
+                    onBack = ::goBack,
+                    onOpenMember = { userId -> nav.navigate(Nav.teamMember(userId)) { launchSingleTop = true } },
+                    onCreate = { nav.navigate(Nav.TeamCreate) { launchSingleTop = true } },
+                    onOpenRoles = { nav.navigate("roles") { launchSingleTop = true } },
                 )
             }
-        }
 
-        ebtComposable("settings", EbtNavStyle.Push) {
-            ModulePage("settings", event, ::goBack, onExit) { padding ->
-                EventSettingsScreen(
-                    event = event,
-                    padding = padding,
-                    visibleModules = visibleKeys,
-                    onOpenModule = ::openModule,
+            ebtComposable(
+                Nav.TeamMember, EbtNavStyle.Push,
+                arguments = listOf(navArgument("userId") { type = NavType.StringType }),
+            ) { entry ->
+                MemberDetailScreen(
+                    userId = entry.arguments?.getString("userId").orEmpty(),
+                    eventId = event.id,
+                    onBack = ::goBack,
                 )
+            }
+
+            ebtComposable(Nav.TeamCreate, EbtNavStyle.Modal) {
+                CreateMemberScreen(eventId = event.id, onBack = ::goBack, onCreated = ::goBack)
+            }
+
+            ebtComposable("roles", EbtNavStyle.Push) {
+                RolesScreen(
+                    onBack = ::goBack,
+                    onEdit = { roleId -> nav.navigate(Nav.roleEditor(roleId)) { launchSingleTop = true } },
+                )
+            }
+
+            ebtComposable(
+                Nav.RoleEditor, EbtNavStyle.Modal,
+                arguments = listOf(
+                    navArgument("roleId") { type = NavType.StringType; nullable = true; defaultValue = null },
+                ),
+            ) { entry ->
+                RoleEditorScreen(roleId = entry.arguments?.getString("roleId"), onBack = ::goBack)
+            }
+
+            ebtComposable("audit", EbtNavStyle.Push) {
+                ModulePage("audit", event, ::goBack, onExit) { padding ->
+                    EventAuditScreen(event = event, padding = padding)
+                }
+            }
+
+            ebtComposable("public", EbtNavStyle.Push) {
+                PublicPageScreen(
+                    eventTitle = event.title,
+                    eventStatus = event.status,
+                    publicUrl = event.hosts.publicUrl,
+                    onBack = ::goBack,
+                    onHome = onExit,
+                )
+            }
+
+            ebtComposable("domains", EbtNavStyle.Push) {
+                ModulePage("domains", event, ::goBack, onExit) { padding ->
+                    EventDomainsScreen(
+                        event = event,
+                        padding = padding,
+                        onOpenPublicPage = if (visibleKeys.contains("public")) ({ openModule("public") }) else null,
+                    )
+                }
+            }
+
+            ebtComposable("settings", EbtNavStyle.Push) {
+                ModulePage("settings", event, ::goBack, onExit) { padding ->
+                    EventSettingsScreen(
+                        event = event,
+                        padding = padding,
+                        visibleModules = visibleKeys,
+                        onOpenModule = ::openModule,
+                    )
+                }
             }
         }
     }

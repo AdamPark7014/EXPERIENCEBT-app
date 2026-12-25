@@ -1,6 +1,6 @@
 """Abre cada pantalla de la app del equipo en el emulador y toma su captura (CI).
 
-    python3 android.py <apk> <carpeta de salida> <normal|chico|letra>
+    python3 android.py <apk> <carpeta de salida> <normal|chico|letra|tableta>
 
 Entra por la pantalla de acceso, como cualquiera, contra `api-falsa.mjs`: las capturas son del código de siempre, sin
 ningún modo de demostración dentro de la app.
@@ -14,7 +14,8 @@ import time
 APK, SALIDA, PARTE = sys.argv[1:4]
 PKG = 'mx.experiencebt.mobile.debug'
 ACT = PKG + '/mx.experiencebt.mobile.MainActivity'
-PREFIJO = {'normal': '', 'chico': 'chico-', 'letra': 'letra13-'}[PARTE]
+PREFIJO = {'normal': '', 'chico': 'chico-', 'letra': 'letra13-', 'tableta': 'tableta-h-'}[PARTE]
+TABLETA = PARTE == 'tableta'
 fallos = []
 
 
@@ -57,13 +58,14 @@ def esperar(*textos, segundos=25):
 
 
 def tocar(*textos, segundos=12, bajar=0):
-    """Toca el último nodo con ese texto (la barra de abajo va al final); con `bajar`, recorre la lista hasta hallarlo."""
+    """Toca el último nodo con ese texto (la barra de abajo va al final; en tableta el menú lateral va primero); con
+    `bajar`, recorre la lista hasta hallarlo."""
     for intento in range(bajar + 1):
         fin = time.time() + (segundos if intento == 0 else 1)
         while True:
             hallados = [n for t in textos for n in pantalla() if n[0].strip().lower() == t.lower()]
             if hallados:
-                _, x, y = hallados[-1]
+                _, x, y = hallados[0 if TABLETA else -1]
                 sh(f'input tap {x} {y}')
                 time.sleep(1.5)
                 return True
@@ -91,6 +93,18 @@ def foto(nombre, espera=2.0):
     print(nombre)
 
 
+def tocar_que_empiece(prefijo):
+    nodo = next((n for n in reversed(pantalla()) if n[0].startswith(prefijo)), None)
+    if nodo:
+        sh(f'input tap {nodo[1]} {nodo[2]}')
+        time.sleep(1.5)
+    return bool(nodo)
+
+
+def medir():
+    return map(int, re.findall(r'(\d+)x(\d+)', sh('wm size'))[-1])
+
+
 def liga(ruta):
     sh(f"am start -W -a android.intent.action.VIEW -d 'experiencebt://{ruta}' {PKG}")
     time.sleep(2.5)
@@ -108,8 +122,11 @@ if PARTE == 'chico':
     sh('wm density 320')
 if PARTE == 'letra':
     sh('settings put system font_scale 1.3')
+if TABLETA:  # 11 pulgadas acostada: 1280×800 dp
+    sh('wm size 1920x1200')
+    sh('wm density 240')
 time.sleep(2)
-ANCHO, ALTO = map(int, re.findall(r'(\d+)x(\d+)', sh('wm size'))[-1])
+ANCHO, ALTO = medir()
 print(adb('install', '-r', APK))
 for p in ('CAMERA', 'BLUETOOTH_CONNECT', 'BLUETOOTH_SCAN'):
     sh(f'pm grant {PKG} android.permission.{p}')
@@ -123,7 +140,7 @@ sh('input text equipo@ejemplo.test')
 tocar('Contraseña')
 sh('input text prueba-ci')
 sh('input keyevent 66')
-if not esperar('Clientes', 'Más', segundos=40):
+if not esperar('Clientes', 'Más', 'Tu cuenta', segundos=40):
     foto('acceso-atorado')
     sys.exit('no entró a la consola')
 
@@ -137,10 +154,12 @@ if tocar('Feria de Puebla'):
 tocar('Órdenes'); foto('plataforma-ordenes')
 if tocar('EBT-1179', bajar=1):
     foto('plataforma-orden'); atras()
-tocar('Más'); foto('plataforma-mas')
+tocar('Tu cuenta' if TABLETA else 'Más'); foto('plataforma-mas')
 for modulo, nombre in (('Liquidaciones', 'liquidaciones'), ('Reportes', 'reportes'), ('Auditoría', 'auditoria'), ('Operadores', 'operadores')):
     if tocar(modulo, bajar=2):
-        foto(f'plataforma-{nombre}'); atras()
+        foto(f'plataforma-{nombre}')
+        if not TABLETA:  # en tableta el menú sigue a la vista
+            atras()
 
 # Consola de un evento: cada módulo por su liga
 liga('eventos'); foto('mis-eventos')
@@ -164,16 +183,26 @@ if tocar('Ubicación', segundos=6):
     atras()  # cierra el teclado
     tocar('Dar de alta y continuar', bajar=1); foto('taquilla-fondo')
     deslizar()
-    abrir = next((n for n in pantalla() if n[0].startswith('Abrir turno con')), None)
-    if abrir:
-        sh(f'input tap {abrir[1]} {abrir[2]}')
+    if tocar_que_empiece('Abrir turno con'):
         esperar('Caja', segundos=12)
 if any(n[0] == 'Caja' for n in pantalla()):
     tocar('Venta'); foto('taquilla-venta')
+    if TABLETA and tocar_que_empiece('Cobrar $'):
+        foto('taquilla-cobro')
     for t, n in (('Boletos', 'boletos'), ('Caja', 'caja'), ('Más', 'mas')):
         tocar(t); foto(f'taquilla-{n}')
 else:
     fallos.append('la taquilla no abrió turno')
+
+# La misma tableta, de pie
+if TABLETA:
+    PREFIJO[PARTE] = 'tableta-v-'
+    sh('wm size 1200x1920')
+    time.sleep(3)
+    ANCHO, ALTO = medir()
+    for ruta, nombre in (('evento/ev-feria/overview', 'evento-overview'), ('evento/ev-feria/orders', 'evento-orders'),
+                         ('evento/ev-feria/acceso', 'accesos-escanear'), ('evento/ev-feria/taquilla', 'taquilla-venta'), ('eventos', 'mis-eventos')):
+        liga(ruta); foto(nombre, 3)
 
 print('\n'.join([r for r in adb('logcat', '-d').splitlines() if 'FATAL' in r or 'AndroidRuntime: java' in r][-20:]))
 print('PENDIENTES DEL RECORRIDO:', fallos or 'ninguno')

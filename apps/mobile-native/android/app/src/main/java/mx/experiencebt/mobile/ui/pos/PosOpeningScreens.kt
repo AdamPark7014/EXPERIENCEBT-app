@@ -29,6 +29,7 @@ import mx.experiencebt.mobile.ui.components.EbtTextField
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.util.formatMoney
+import mx.experiencebt.mobile.ui.components.columna
 
 /**
  * Alta de la terminal. Se pide una vez por dispositivo: despues la app entra
@@ -52,6 +53,7 @@ fun PosTerminalSetupScreen(
         modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
+            .columna(560.dp)
             .padding(EbtDimens.Gutter),
         verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
     ) {
@@ -127,6 +129,7 @@ fun PosOpenShiftScreen(
         modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
+            .columna(560.dp)
             .padding(EbtDimens.Gutter),
         verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
     ) {

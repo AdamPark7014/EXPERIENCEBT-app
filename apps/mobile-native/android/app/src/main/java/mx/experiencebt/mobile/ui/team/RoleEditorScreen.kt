@@ -44,6 +44,7 @@ import mx.experiencebt.mobile.ui.components.EbtTextField
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
+import mx.experiencebt.mobile.ui.components.columna
 
 data class RoleEditorUiState(
     val loading: Boolean = true,
@@ -266,7 +267,7 @@ fun RoleEditorScreen(roleId: String?, onBack: () -> Unit) {
             ) {
                 if (catalog != null) {
                     EbtScreen {
-                        LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp)) {
+                        LazyColumn(Modifier.columna(), contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp)) {
                             item {
                                 SectionCard(
                                     title = "Identidad",

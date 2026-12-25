@@ -32,6 +32,7 @@ import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
+import androidx.compose.foundation.layout.BoxWithConstraints
 
 /*
  * Piezas que repiten las siete pantallas de la consola de plataforma. Nada de
@@ -40,22 +41,22 @@ import mx.experiencebt.mobile.ui.theme.EbtTone
 
 data class Kpi(val label: String, val value: String, val hint: String? = null, val tone: EbtTone = EbtTone.Neutral)
 
-/** Rejilla de dos columnas. Impar: la ultima ocupa media fila, no la estira. */
+/** Rejilla de cifras: dos por renglon en telefono, hasta cuatro en tableta. */
 @Composable
 internal fun KpiGrid(items: List<Kpi>, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
-        items.chunked(2).forEach { pair ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
-                pair.forEach { kpi ->
-                    EbtKpi(
-                        label = kpi.label,
-                        value = kpi.value,
-                        modifier = Modifier.weight(1f),
-                        hint = kpi.hint,
-                        tone = kpi.tone,
-                    )
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        // Tantas por renglon como quepan sin apretar la cifra.
+        val columnas = when {
+            maxWidth < 560.dp -> 2
+            items.size == 3 || items.size in 5..6 -> 3
+            else -> minOf(4, items.size.coerceAtLeast(2))
+        }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
+            items.chunked(columnas).forEach { renglon ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
+                    renglon.forEach { k -> EbtKpi(k.label, k.value, Modifier.weight(1f), k.hint, k.tone) }
+                    repeat(columnas - renglon.size) { Spacer(Modifier.weight(1f)) }
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }

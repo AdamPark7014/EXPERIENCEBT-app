@@ -32,6 +32,8 @@ import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatTime
+import mx.experiencebt.mobile.ui.event.Kpi
+import mx.experiencebt.mobile.ui.event.KpiGrid
 
 /**
  * El turno, contado. Lo que el operador ensena cuando alguien pregunta "¿ya
@@ -50,28 +52,19 @@ fun AccessActivityScreen(vm: AccessViewModel, modifier: Modifier = Modifier) {
     EbtScreen(modifier) {
         LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
-                Column(Modifier.padding(EbtDimens.Gutter)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-                        EbtKpi("Admitidos", state.counters.admitted.toString(), Modifier.weight(1f), tone = EbtTone.Success)
-                        EbtKpi("Denegados", state.counters.denied.toString(), Modifier.weight(1f), tone = EbtTone.Danger)
-                    }
-                    Spacer(Modifier.height(EbtDimens.GapSmall))
-                    Row(horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-                        EbtKpi(
-                            "Duplicados",
-                            state.counters.duplicates.toString(),
-                            Modifier.weight(1f),
-                            hint = "Lecturas repetidas del mismo código",
-                        )
-                        EbtKpi(
-                            "En cola",
-                            state.counters.queued.toString(),
-                            Modifier.weight(1f),
-                            hint = if (pending > 0) "$pending sin enviar" else "Todo enviado",
-                            tone = if (pending > 0) EbtTone.Warning else EbtTone.Neutral,
-                        )
-                    }
-                }
+                KpiGrid(
+                    listOf(
+                        Kpi("Admitidos", state.counters.admitted.toString(), tone = EbtTone.Success),
+                        Kpi("Denegados", state.counters.denied.toString(), tone = EbtTone.Danger),
+                        Kpi("Duplicados", state.counters.duplicates.toString(), "Lecturas repetidas del mismo código"),
+                        Kpi(
+                            "En cola", state.counters.queued.toString(),
+                            if (pending > 0) "$pending sin enviar" else "Todo enviado",
+                            if (pending > 0) EbtTone.Warning else EbtTone.Neutral,
+                        ),
+                    ),
+                    Modifier.padding(EbtDimens.Gutter),
+                )
             }
 
             if (pending > 0) {
