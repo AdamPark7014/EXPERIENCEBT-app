@@ -5,10 +5,10 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import {
   Badge,
+  Button,
   Card,
   CardHeader,
   EmptyState,
-  ProgressRing,
 } from '@boletera/ui';
 import type { InventoryMetrics } from '@boletera/shared';
 import type { SeatMapData } from '@boletera/shared';
@@ -45,7 +45,7 @@ export function InventoryPanel({
   canManageVenue,
 }: Props) {
   const venueId = hub.event.venue?.id ?? hub.event.venueId ?? '';
-  const layoutQuery = useVenueLayout(venueId);
+  const layoutQuery = useVenueLayout(canManageVenue ? venueId : '');
   const [seats3dStatus, setSeats3dStatus] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -115,14 +115,13 @@ export function InventoryPanel({
     <div
       className={styles.tabPanel}
       role="tabpanel"
-      id="hub-panel-inventory"
-      aria-labelledby="hub-tab-inventory"
+      aria-label="Zonas y mapa"
     >
-      <div className={styles.statGrid} aria-label="Resumen de inventario">
+      <div className={styles.statGrid} aria-label="Boletos del evento">
         <article className={styles.statCard}>
-          <span>Capacidad hub</span>
+          <span>Boletos</span>
           <strong>{formatCount(hubInv.total)}</strong>
-          <small>{formatPercentPoints(hubInv.occupancyPercent)} ocupación</small>
+          <small>{formatPercentPoints(hubInv.occupancyPercent)} vendido</small>
         </article>
         <article className={styles.statCard}>
           <span>Vendidos</span>
@@ -133,39 +132,22 @@ export function InventoryPanel({
           <strong>{formatCount(hubInv.available)}</strong>
         </article>
         <article className={styles.statCard}>
-          <span>En hold</span>
+          <span>Apartados</span>
           <strong>{formatCount(hubInv.held)}</strong>
         </article>
-        {summary ? (
+        {summary && summary.blocked > 0 ? (
           <article className={styles.statCard}>
-            <span>Bloqueados (métricas)</span>
+            <span>Bloqueados</span>
             <strong>{formatCount(summary.blocked)}</strong>
-            <small>{formatCount(summary.activeHolds)} holds activos</small>
           </article>
         ) : null}
       </div>
 
       <Card variant="outline" padding="md">
-        <CardHeader
-          title="Inventario por zona"
-          description="Métricas de disponibilidad y velocidad de venta"
-          actions={
-            summary ? (
-              <ProgressRing
-                value={
-                  summary.totalCapacity > 0
-                    ? (summary.sold / summary.totalCapacity) * 100
-                    : 0
-                }
-                label="Ocupación"
-                size={56}
-              />
-            ) : undefined
-          }
-        />
+        <CardHeader title="Por zona" />
         {inventoryError ? (
           <EmptyState
-            title="No se pudo cargar inventario por zona"
+            title="No se pudieron cargar las zonas"
             description={inventoryError}
             illustration="error"
             tone="danger"
@@ -174,39 +156,37 @@ export function InventoryPanel({
         ) : inventoryLoading && zones.length === 0 ? (
           <EmptyState
             title="Cargando zonas…"
-            description="Consultando métricas de inventario del evento."
+            description="Un momento."
             illustration="inbox"
             size="sm"
           />
         ) : zones.length === 0 ? (
           <EmptyState
-            title="Sin desglose por zona"
-            description="El hub tiene inventario agregado, pero las métricas por zona aún no están disponibles para este evento."
+            title="Todavía no hay zonas"
+            description="Aparecen en cuanto el evento tenga boletos."
             illustration="seats"
             size="sm"
           />
         ) : (
-          <div className={styles.tableWrap} role="region" aria-label="Zonas de inventario">
+          <div className={styles.tableWrap} role="region" aria-label="Zonas del evento">
             <table className={styles.table}>
               <thead>
                 <tr>
                   <th scope="col">Zona</th>
-                  <th scope="col">Tier</th>
                   <th scope="col">Vendidos</th>
-                  <th scope="col">Restantes</th>
-                  <th scope="col">Disponibilidad</th>
-                  <th scope="col">Velocidad</th>
-                  <th scope="col">Días a sold-out</th>
+                  <th scope="col">Quedan</th>
+                  <th scope="col" className={styles.wideOnly}>Libre</th>
+                  <th scope="col" className={styles.wideOnly}>Ritmo</th>
+                  <th scope="col" className={styles.wideOnly}>Se agota en</th>
                 </tr>
               </thead>
               <tbody>
                 {zones.map((zone) => (
                   <tr key={zone.offerId}>
-                    <td>{zone.zone}</td>
-                    <td>{zone.tierName}</td>
+                    <td>{zone.tierName || zone.zone}</td>
                     <td>{formatCount(zone.soldQuantity)}</td>
                     <td>{formatCount(zone.remainingQuantity)}</td>
-                    <td>
+                    <td className={styles.wideOnly}>
                       <Badge
                         tone={
                           zone.availabilityPercent < 15
@@ -221,11 +201,11 @@ export function InventoryPanel({
                         {formatPercentPoints(zone.availabilityPercent)}
                       </Badge>
                     </td>
-                    <td>{zone.sellThroughVelocity.toLocaleString('es-MX', { maximumFractionDigits: 2 })}/día</td>
-                    <td>
+                    <td className={styles.wideOnly}>{zone.sellThroughVelocity.toLocaleString('es-MX', { maximumFractionDigits: 2 })} al día</td>
+                    <td className={styles.wideOnly}>
                       {zone.daysToSellOut == null
                         ? '—'
-                        : formatCount(Math.round(zone.daysToSellOut))}
+                        : `${formatCount(Math.round(zone.daysToSellOut))} días`}
                     </td>
                   </tr>
                 ))}
@@ -235,16 +215,18 @@ export function InventoryPanel({
         )}
       </Card>
 
+      {canManageVenue ? (
       <Card variant="outline" padding="md">
         <CardHeader
-          title="Mapa 3D en vivo"
-          description="Cada asiento, en vivo: libre, apartado o vendido"
+          title="Mapa en 3D"
+          description="Cada asiento: libre, apartado o vendido."
           actions={
-            venueId && canManageVenue ? (
-              <div className={styles.actionGroup}>
-                <Link href={`/venues/${venueId}/map`}>Layout</Link>
-                <Link href={`/venues/${venueId}/map`}>Mapa del recinto</Link>
-              </div>
+            venueId ? (
+              <Link href={`/venues/${venueId}/map`}>
+                <Button type="button" variant="outline" size="sm">
+                  Editar mapa
+                </Button>
+              </Link>
             ) : undefined
           }
         />
@@ -257,14 +239,14 @@ export function InventoryPanel({
           />
         ) : layoutQuery.isPending ? (
           <EmptyState
-            title="Cargando layout…"
-            description="Cargando el mapa del recinto."
+            title="Cargando mapa…"
+            description="Un momento."
             illustration="inbox"
             size="sm"
           />
         ) : layoutQuery.error ? (
           <EmptyState
-            title="No se pudo cargar el layout"
+            title="No se pudo cargar el mapa"
             description={
               layoutQuery.error instanceof Error
                 ? layoutQuery.error.message
@@ -276,8 +258,8 @@ export function InventoryPanel({
           />
         ) : seatsFor3d.length === 0 ? (
           <EmptyState
-            title="Sin asientos en el layout"
-            description="El recinto todavía no tiene asientos en su mapa. Publica el inventario cuando el plano esté listo."
+            title="Este recinto no tiene asientos numerados"
+            description="Se vende por zona. Si quieres vender asiento por asiento, dibújalos en el mapa del recinto."
             illustration="seats"
             size="sm"
           />
@@ -299,10 +281,8 @@ export function InventoryPanel({
             />
           </div>
         )}
-        <p className={styles.hint}>
-          Publica inventario antes de vender. Los estados en vivo dependen del endpoint 3D del evento.
-        </p>
       </Card>
+      ) : null}
     </div>
   );
 }

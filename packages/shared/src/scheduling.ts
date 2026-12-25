@@ -620,7 +620,7 @@ export const SALE_STATE_LABELS: Record<SaleState, string> = {
   DRAFT: 'Borrador',
   ANNOUNCED: 'Anunciado',
   PRESALE: 'Preventa',
-  ON_SALE: 'En venta',
+  ON_SALE: 'A la venta',
   PAUSED: 'Pausado',
   CLOSED: 'Venta cerrada',
   CANCELLED: 'Cancelado',

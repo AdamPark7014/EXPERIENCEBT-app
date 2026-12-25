@@ -138,7 +138,7 @@ export class EventManagementService {
   }
 
   private async requireEvent(eventId: string, organizationId?: string) {
-    const orgId = organizationId ?? this.scopedOrganizationId();
+    const orgId = organizationId ?? (await this.organizationOfEvent(eventId));
     const event = await this.prisma.event.findFirst({
       where: { id: eventId, organizationId: orgId },
     });
@@ -523,7 +523,7 @@ export class EventManagementService {
   }
 
   async duplicateEvent(eventId: string, data: DuplicateEventDto) {
-    const organizationId = this.scopedOrganizationId();
+    const organizationId = await this.organizationOfEvent(eventId);
     const source = await this.prisma.event.findFirst({
       where: { id: eventId, organizationId },
       include: { offers: true, salePhases: true },
@@ -624,7 +624,7 @@ export class EventManagementService {
   }
 
   async updateSaleSettings(eventId: string, data: Record<string, unknown>) {
-    const organizationId = this.scopedOrganizationId();
+    const organizationId = await this.organizationOfEvent(eventId);
     await this.requireEvent(eventId, organizationId);
     const { value, errors } = normalizeSaleSettings(data);
     if (errors.length) {
@@ -643,7 +643,7 @@ export class EventManagementService {
   }
 
   async allocateChannels(eventId: string, data: AllocateChannelsDto) {
-    const organizationId = this.scopedOrganizationId();
+    const organizationId = await this.organizationOfEvent(eventId);
     await this.requireEvent(eventId, organizationId);
 
     const total =
@@ -679,7 +679,7 @@ export class EventManagementService {
   }
 
   async createCampaign(eventId: string, data: CreateCampaignDto) {
-    const organizationId = this.scopedOrganizationId();
+    const organizationId = await this.organizationOfEvent(eventId);
     const event = await this.requireEvent(eventId, organizationId);
 
     const startDate = this.parseDate(data.startDate, 'startDate');

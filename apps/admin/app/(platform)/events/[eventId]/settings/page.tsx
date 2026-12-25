@@ -1,55 +1,46 @@
 'use client';
 
-import Link from 'next/link';
-import { channelLabel, statusLabel } from '@/lib/event-art';
-import { Badge, Button, EmptyState, PageHeader } from '@boletera/ui';
+import { useState } from 'react';
+import { Button, EmptyState, Section } from '@boletera/ui';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { GatewayPanel } from '@/components/payments/GatewayPanel';
 import { SaleModePanel } from '@/components/seat-map/SaleModePanel';
 import { SaleSettingsPanel } from '@/components/event-workspace/SaleSettingsPanel';
 import { DuplicateEventPanel } from '@/components/event-workspace/DuplicateEventPanel';
 import { CompsPanel } from '@/components/event-workspace/CompsPanel';
-import { OfferPricesEditor } from '@/components/event-workspace/OfferPricesEditor';
 import { useEventWorkspace } from '@/components/event-workspace/EventWorkspaceContext';
-import { eventWorkspaceHref } from '@/components/event-workspace/event-nav';
 import moduleStyles from '@/components/event-workspace/modules/modules.module.scss';
 import { usePublishEvent } from '@/lib/queries';
 import { useSession } from '@/lib/use-session';
-import styles from '@/components/event-workspace/event-workspace.module.scss';
-import { formatCount, formatDateTime, formatPercentPoints, statusTone } from '../format';
+import { ConfirmActionModal } from '../../../orders/_lib/ConfirmActionModal';
 
 const SECTIONS = [
-  { id: 'general', label: 'General' },
-  { id: 'ventas', label: 'Ventas' },
-  { id: 'pasarela', label: 'Pasarela' },
-  { id: 'operacion', label: 'Operación' },
-  { id: 'publicacion', label: 'Publicación' },
+  { id: 'venta-compra', label: 'Reglas de compra' },
+  { id: 'modo-venta', label: 'Modo de venta' },
+  { id: 'pasarela', label: 'Cobros' },
+  { id: 'cortesias', label: 'Cortesías' },
+  { id: 'boletos', label: 'Boletos del mapa' },
+  { id: 'duplicar', label: 'Duplicar' },
 ] as const;
 
+/** Lo que se ajusta una vez por evento. Fechas, zonas y precios tienen su propia sección. */
 export default function EventSettingsPage() {
   const toast = useToast();
   const { can } = useSession();
-  const { eventId, event, hub, hubPending, refetchHub } = useEventWorkspace();
+  const { eventId, event, hubPending, refetchHub } = useEventWorkspace();
   const publishMutation = usePublishEvent(eventId);
+  const [confirmPublish, setConfirmPublish] = useState(false);
   const canWrite = can('event:write');
 
-  if (!event && !hubPending) {
-    return (
+  if (!event) {
+    return hubPending ? (
+      <EmptyState title="Cargando configuración…" description="Un momento." illustration="inbox" />
+    ) : (
       <EmptyState
-        title="Sin evento"
-        description="No hay datos de configuración para mostrar."
+        title="No encontramos el evento"
+        description="Vuelve a la lista de eventos y ábrelo de nuevo."
         illustration="error"
         tone="danger"
-      />
-    );
-  }
-
-  if (!event) {
-    return (
-      <EmptyState
-        title="Cargando configuración…"
-        description="Un momento."
-        illustration="inbox"
       />
     );
   }
@@ -57,158 +48,38 @@ export default function EventSettingsPage() {
   const offers = 'offers' in event && Array.isArray(event.offers) ? event.offers : [];
 
   async function handlePublish() {
-    if (!canWrite) {
-      toast.error('Necesitas event:write');
-      return;
-    }
-    if (
-      !confirm(
-        '¿Publicar el inventario de este evento? Genera boletos vendibles a partir del mapa guardado.',
-      )
-    ) {
-      return;
-    }
     try {
       const result = await publishMutation.mutateAsync();
-      toast.success(`Publicado: ${result.totalSeats} boletos en ${result.sections} zonas`);
+      toast.success(
+        `Listo: ${result.totalSeats.toLocaleString('es-MX')} boletos en ${result.sections} ${result.sections === 1 ? 'zona' : 'zonas'}`,
+      );
       refetchHub();
+      setConfirmPublish(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Error al publicar');
+      toast.error(error instanceof Error ? error.message : 'No se pudieron crear los boletos. Intenta de nuevo.');
     }
   }
 
   return (
     <div>
-      <PageHeader headingLevel={2}
-        title="Ajustes del evento"
-        description="Publicación, fechas y operación del evento."
-        actions={
-          <div className={styles.actionsRow}>
-            {canWrite ? (
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                disabled={publishMutation.isPending}
-                onClick={() => void handlePublish()}
-              >
-                {publishMutation.isPending ? 'Publicando…' : 'Publicar inventario'}
-              </Button>
-            ) : null}
-            <Link href={eventWorkspaceHref(eventId, 'hub')}>
-              <Button type="button" variant="outline" size="sm">
-                Centro de mando
-              </Button>
-            </Link>
-          </div>
-        }
-      />
-
       <nav className={moduleStyles.sectionNav} aria-label="Secciones de configuración">
-        {SECTIONS.map((section) => (
+        {SECTIONS.filter((section) => section.id !== 'boletos' || canWrite).map((section) => (
           <a key={section.id} href={`#${section.id}`} className={moduleStyles.sectionNavLink}>
             {section.label}
           </a>
         ))}
       </nav>
 
-      <section id="general" className={moduleStyles.settingsSection}>
-        <h2 className={moduleStyles.settingsSectionTitle}>General</h2>
-        <dl className={styles.detailList}>
-          <div className={styles.detailRow}>
-            <dt>Título</dt>
-            <dd>{event.title}</dd>
-          </div>
-          <div className={styles.detailRow}>
-            <dt>Slug</dt>
-            <dd className={moduleStyles.mono}>{event.slug}</dd>
-          </div>
-          <div className={styles.detailRow}>
-            <dt>Estado</dt>
-            <dd>
-              <Badge tone={statusTone(event.status)} variant="soft" size="sm" dot>
-                {statusLabel(event.status)}
-              </Badge>
-            </dd>
-          </div>
-          <div className={styles.detailRow}>
-            <dt>Inicio</dt>
-            <dd>{formatDateTime(event.startsAt)}</dd>
-          </div>
-          <div className={styles.detailRow}>
-            <dt>Recinto</dt>
-            <dd>{event.venue?.name ?? event.venueId ?? '—'}</dd>
-          </div>
-          <div className={styles.detailRow}>
-            <dt>Capacidad</dt>
-            <dd>{formatCount(event.totalCapacity)}</dd>
-          </div>
-        </dl>
-      </section>
-
-      <section id="duplicar" className={moduleStyles.settingsSection}>
-        <DuplicateEventPanel eventId={eventId} title={event.title} startsAt={String(event.startsAt)} />
-      </section>
-
-      <section id="ventas" className={moduleStyles.settingsSection}>
-        <h2 className={moduleStyles.settingsSectionTitle}>Ventas</h2>
-        {offers.length > 0 ? (
-          <div className={styles.tableWrap}>
-            <OfferPricesEditor
-              eventId={eventId}
-              offers={offers.map((o) => ({
-                id: String(o.id),
-                name: String(o.name),
-                zone: String(o.zone ?? ''),
-                basePrice: o.basePrice,
-                cashPrice: o.cashPrice,
-              }))}
-              onSaved={() => void refetchHub?.()}
-            />
-          </div>
-        ) : (
-          <p className={moduleStyles.muted}>
-            Sin ofertas en el hub. Configúralas en el centro de mando.
-          </p>
-        )}
-        {(hub?.channels?.length ?? 0) > 0 ? (
-          <div className={styles.tableWrap} style={{ marginTop: '0.85rem' }}>
-            <table className={moduleStyles.tableDense}>
-              <thead>
-                <tr>
-                  <th>Canal</th>
-                  <th>Órdenes</th>
-                  <th>Ingreso</th>
-                </tr>
-              </thead>
-              <tbody>
-                {hub!.channels.map((row) => (
-                  <tr key={row.channel}>
-                    <td>{channelLabel(row.channel)}</td>
-                    <td>{formatCount(row._count)}</td>
-                    <td>{row._sum.totalAmount ?? '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-        <div className={styles.quickLinks}>
-          <Link href={eventWorkspaceHref(eventId, 'sales')}>
-            <Button type="button" variant="outline" size="sm">
-              Ir a ventas
-            </Button>
-          </Link>
-          <Link href={eventWorkspaceHref(eventId, 'channels')}>
-            <Button type="button" variant="outline" size="sm">
-              Ir a canales
-            </Button>
-          </Link>
-        </div>
-      </section>
-
       <section id="venta-compra" className={moduleStyles.settingsSection}>
         <SaleSettingsPanel eventId={eventId} />
+      </section>
+
+      <section id="modo-venta" className={moduleStyles.settingsSection}>
+        <SaleModePanel eventId={eventId} />
+      </section>
+
+      <section id="pasarela" className={moduleStyles.settingsSection}>
+        <GatewayPanel eventId={eventId} />
       </section>
 
       <section id="cortesias" className={moduleStyles.settingsSection}>
@@ -226,100 +97,34 @@ export default function EventSettingsPage() {
         />
       </section>
 
-      <section id="modo-venta" className={moduleStyles.settingsSection}>
-        <SaleModePanel eventId={eventId} />
+      {canWrite ? (
+        <section id="boletos" className={moduleStyles.settingsSection}>
+          <Section
+            title="Boletos del mapa"
+            description="Solo para eventos con asientos numerados: crea un boleto por cada asiento del mapa. Hazlo otra vez si cambias el mapa."
+          >
+            <div>
+              <Button type="button" variant="outline" onClick={() => setConfirmPublish(true)}>
+                Crear boletos del mapa
+              </Button>
+            </div>
+          </Section>
+        </section>
+      ) : null}
+
+      <section id="duplicar" className={moduleStyles.settingsSection}>
+        <DuplicateEventPanel eventId={eventId} title={event.title} startsAt={String(event.startsAt)} />
       </section>
 
-      <section id="pasarela" className={moduleStyles.settingsSection}>
-        <GatewayPanel eventId={eventId} />
-      </section>
-
-      <section id="operacion" className={moduleStyles.settingsSection}>
-        <h2 className={moduleStyles.settingsSectionTitle}>Operación</h2>
-        <dl className={styles.detailList}>
-          <div className={styles.detailRow}>
-            <dt>Inventario</dt>
-            <dd>
-              {hub?.inventory
-                ? `${formatCount(hub.inventory.sold)} / ${formatCount(hub.inventory.total)}`
-                : '—'}
-            </dd>
-          </div>
-          <div className={styles.detailRow}>
-            <dt>Ocupación</dt>
-            <dd>
-              {hub?.inventory
-                ? formatPercentPoints(hub.inventory.occupancyPercent)
-                : '—'}
-            </dd>
-          </div>
-          <div className={styles.detailRow}>
-            <dt>Disponibles</dt>
-            <dd>{hub?.inventory ? formatCount(hub.inventory.available) : '—'}</dd>
-          </div>
-          <div className={styles.detailRow}>
-            <dt>En hold</dt>
-            <dd>{hub?.inventory ? formatCount(hub.inventory.held) : '—'}</dd>
-          </div>
-        </dl>
-        <div className={styles.quickLinks}>
-          <Link href={eventWorkspaceHref(eventId, 'box-office')}>
-            <Button type="button" variant="outline" size="sm">
-              Taquillas
-            </Button>
-          </Link>
-          <Link href={eventWorkspaceHref(eventId, 'access')}>
-            <Button type="button" variant="outline" size="sm">
-              Accesos
-            </Button>
-          </Link>
-          <Link href={eventWorkspaceHref(eventId, 'hub')}>
-            <Button type="button" variant="outline" size="sm">
-              Agenda / precios (hub)
-            </Button>
-          </Link>
-        </div>
-      </section>
-
-      <section id="publicacion" className={moduleStyles.settingsSection}>
-        <h2 className={moduleStyles.settingsSectionTitle}>Publicación</h2>
-        <dl className={styles.detailList}>
-          <div className={styles.detailRow}>
-            <dt>Estado actual</dt>
-            <dd>
-              <Badge tone={statusTone(event.status)} variant="soft" size="sm" dot>
-                {statusLabel(event.status)}
-              </Badge>
-            </dd>
-          </div>
-          <div className={styles.detailRow}>
-            <dt>Acción</dt>
-            <dd>
-              {canWrite
-                ? 'Al publicar se crean los boletos a partir del mapa guardado.'
-                : 'Solo lectura: tu cuenta no puede publicar este evento.'}
-            </dd>
-          </div>
-        </dl>
-        <div className={styles.quickLinks}>
-          {canWrite ? (
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              disabled={publishMutation.isPending}
-              onClick={() => void handlePublish()}
-            >
-              {publishMutation.isPending ? 'Publicando…' : 'Publicar inventario'}
-            </Button>
-          ) : null}
-          <Link href={eventWorkspaceHref(eventId, 'public-page')}>
-            <Button type="button" variant="outline" size="sm">
-              Vista página pública
-            </Button>
-          </Link>
-        </div>
-      </section>
+      <ConfirmActionModal
+        open={confirmPublish}
+        title="¿Crear los boletos del mapa?"
+        description={`Se crea un boleto por cada asiento del mapa guardado de «${event.title}» y quedan listos para venderse.`}
+        confirmLabel="Crear boletos"
+        busy={publishMutation.isPending}
+        onClose={() => setConfirmPublish(false)}
+        onConfirm={() => void handlePublish()}
+      />
     </div>
   );
 }

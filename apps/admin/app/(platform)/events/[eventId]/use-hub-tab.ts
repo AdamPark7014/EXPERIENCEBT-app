@@ -17,7 +17,7 @@ export function useHubTab(): [HubTab, (next: HubTab) => void] {
   const setTab = useCallback(
     (next: HubTab) => {
       const params = new URLSearchParams(searchParams.toString());
-      if (next === 'overview') {
+      if (next === 'schedule') {
         params.delete('tab');
       } else {
         params.set('tab', next);

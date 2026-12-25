@@ -113,9 +113,6 @@ export function OfferPricesEditor({
               <tr key={offer.id}>
                 <td className={moduleStyles.priceZone}>
                   {offer.name}
-                  {offer.zone && offer.zone !== offer.name ? (
-                    <span className={moduleStyles.muted}> · {offer.zone}</span>
-                  ) : null}
                 </td>
                 <td>
                   <span className={moduleStyles.priceLabel}>Tarjeta y en línea</span>

@@ -94,7 +94,7 @@ export default function OrderDetailPage() {
       : typeof raw?.event?.organizationId === 'string'
         ? raw.event.organizationId
         : null;
-  const auditOrgId = session.organizationId ?? orderOrgId;
+  const auditOrgId = orderOrgId ?? session.organizationId;
   const auditQuery = useAuditLog(auditOrgId, 120);
   const fraudQuery = useFraudFlags(100, session.can('audit:read'));
 

@@ -19,6 +19,10 @@ export function useSaleState(eventId: string | null | undefined) {
  */
 export function useSaleStatusText(eventId: string | null | undefined, status: string | null | undefined) {
   const sale = useSaleState(eventId);
+  // «Programado» con la tienda cobrando se contradecía con «A la venta» de Fechas y precios.
+  if (sale?.canPurchase && status && !['LIVE', 'ON_SALE', 'PUBLISHED'].includes(status.toUpperCase())) {
+    return 'A la venta';
+  }
   if (status?.toUpperCase() !== 'LIVE' || !sale || sale.canPurchase || sale.reason !== 'NOT_YET_ON_SALE') {
     return null;
   }

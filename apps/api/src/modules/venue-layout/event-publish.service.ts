@@ -42,7 +42,7 @@ export class EventPublishService {
   ) {}
 
   async publishToEvent(eventId: string, organizationId?: string) {
-    const orgId = this.access.resolveOrganizationId(organizationId);
+    const orgId = this.access.organizationFilter(organizationId);
     const event = orgId
       ? await this.prisma.event.findFirst({
           where: { id: eventId, organizationId: orgId },

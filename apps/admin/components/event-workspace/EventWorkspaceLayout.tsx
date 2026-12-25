@@ -23,10 +23,7 @@ function WorkspaceChrome({ children }: { children: ReactNode }) {
 
   const nav = useMemo(() => filterEventNav(EVENT_WORKSPACE_NAV, can), [can]);
   const active = activeEventSection(pathname, eventId);
-  const sectionSegment =
-    active === 'hub'
-      ? 'hub'
-      : (EVENT_WORKSPACE_NAV.find((item) => item.id === active)?.segment ?? '');
+  const sectionSegment = EVENT_WORKSPACE_NAV.find((item) => item.id === active)?.segment ?? '';
 
   if (hubPending && !event) {
     return (

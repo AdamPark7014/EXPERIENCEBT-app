@@ -86,7 +86,7 @@ export function SaleSettingsPanel({ eventId }: { eventId: string }) {
     tried ? check?.errors.find((e) => e.field === field)?.message : undefined;
   const dirty = Boolean(saved && check && JSON.stringify(check.value) !== JSON.stringify(saved));
 
-  const title = 'Venta y compra';
+  const title = 'Reglas de compra';
   const description =
     'Qué ve el comprador cuando la venta no está abierta, cuántos boletos puede llevar, cómo aparece el evento en buscadores y redes, y sus términos.';
 
@@ -235,7 +235,7 @@ export function SaleSettingsPanel({ eventId }: { eventId: string }) {
         <fieldset className={styles.group} disabled={disabled}>
           <legend>Medición de campañas</legend>
           <p className={styles.hint}>
-            Pegue solo el ID. Se carga en la página de este evento; sin ID no se carga nada de terceros.
+            Pega solo el ID. Sin ID no se carga nada de terceros.
           </p>
           <div className={styles.row}>
             <Input
@@ -281,10 +281,6 @@ export function SaleSettingsPanel({ eventId }: { eventId: string }) {
           <label className={styles.check}>
             <input type="checkbox" checked={draft.holderId} onChange={(e) => set('holderId', e.target.checked)} />
             Identificación del titular (INE o pasaporte)
-          </label>
-          <label className={styles.check}>
-            <input type="checkbox" checked={draft.verifyEmail} onChange={(e) => set('verifyEmail', e.target.checked)} />
-            Verificar el correo antes de pagar (se activa en la siguiente entrega)
           </label>
           {draft.questions.map((q, i) => (
             <div key={i} className={styles.question}>

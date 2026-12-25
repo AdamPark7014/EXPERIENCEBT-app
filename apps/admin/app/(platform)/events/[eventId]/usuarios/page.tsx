@@ -1,10 +1,7 @@
-import { permanentRedirect } from 'next/navigation';
+import { redirect } from 'next/navigation';
 
-/** Legacy ES → canon EN `/users`. */
-export default function UsuariosRedirectPage({
-  params,
-}: {
-  params: { eventId: string };
-}) {
-  permanentRedirect(`/events/${params.eventId}/users`);
+/** Las personas del evento viven en Equipo y accesos. */
+export default async function Page({ params }: { params: Promise<{ eventId: string }> }) {
+  const { eventId } = await params;
+  redirect(`/events/${eventId}/team`);
 }

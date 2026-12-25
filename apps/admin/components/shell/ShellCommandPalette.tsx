@@ -252,7 +252,7 @@ function ShellCommandPaletteComponent({
               icon: <Icono3D name="analytics" size={22} />,
               onSelect: go(
                 eventWorkspace
-                  ? eventModeHref(eventWorkspace.eventId, 'analytics')
+                  ? eventModeHref(eventWorkspace.eventId, '')
                   : '/reports',
               ),
             } satisfies CommandAction,

@@ -8,7 +8,6 @@ import {
   Card,
   CardHeader,
   EmptyState,
-  ProgressSteps,
 } from '@boletera/ui';
 import {
   SALE_STATE_LABELS,
@@ -27,6 +26,7 @@ import {
   type SalePhaseKind,
 } from '@/lib/scheduling-api';
 import { useToast } from '@/components/Toast/ToastProvider';
+import { ConfirmActionModal } from '../../orders/_lib/ConfirmActionModal';
 import { statusTone } from './format';
 import styles from './event-hub.module.scss';
 
@@ -37,6 +37,15 @@ const PHASE_KINDS: { value: SalePhaseKind; label: string }[] = [
   { value: 'LAST_MINUTE', label: 'Última hora' },
   { value: 'DOOR', label: 'Puerta' },
 ];
+
+const PHASE_STATUS: Record<string, string> = {
+  SCHEDULED: 'Programada',
+  PENDING: 'Programada',
+  ACTIVE: 'Abierta',
+  ENDED: 'Terminó',
+  CLOSED: 'Terminó',
+  CANCELLED: 'Cancelada',
+};
 
 function toLocalInput(iso: string | null | undefined, timezone: string) {
   if (!iso) return '';
@@ -90,6 +99,9 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
     maxPerOrder: string;
   } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [phaseToRemove, setPhaseToRemove] = useState<{ id: string; name: string } | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
 
   const timezone = data?.event.timezone ?? 'America/Mexico_City';
 
@@ -117,9 +129,8 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
         const message =
           error instanceof Error ? error.message : 'No se pudo cargar la programación';
         setLoadError(message);
-        toast.error(message);
       });
-  }, [eventId, toast]);
+  }, [eventId]);
 
   useEffect(() => {
     load();
@@ -143,10 +154,10 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
         durationMinutes: windows.durationMinutes ? Number(windows.durationMinutes) : null,
       });
       setData(updated);
-      toast.success('Ventanas de venta actualizadas');
+      toast.success('Horarios guardados');
       onChanged?.();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudieron guardar las ventanas');
+      toast.error(error instanceof Error ? error.message : 'No se pudieron guardar los horarios');
     } finally {
       setSavingWindows(false);
     }
@@ -178,11 +189,12 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
 
   async function submitCancel() {
     if (!canWrite) return;
-    const reason = window.prompt('Motivo de la cancelación (se guarda en la auditoría):');
-    if (!reason?.trim()) return;
+    if (!cancelReason.trim()) return;
     setBusy(true);
     try {
-      await cancelEvent(eventId, reason.trim());
+      await cancelEvent(eventId, cancelReason.trim());
+      setCancelOpen(false);
+      setCancelReason('');
       toast.success('Evento cancelado y ventas cerradas');
       load();
       onChanged?.();
@@ -213,11 +225,11 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
           : null,
         maxPerOrder: phaseDraft.maxPerOrder ? Number(phaseDraft.maxPerOrder) : null,
       });
-      toast.success('Fase guardada');
+      toast.success('Etapa guardada');
       setPhaseDraft(null);
       load();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo guardar la fase');
+      toast.error(error instanceof Error ? error.message : 'No se pudo guardar la etapa');
     } finally {
       setBusy(false);
     }
@@ -225,13 +237,16 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
 
   async function removePhase(phaseId: string) {
     if (!canWrite) return;
-    if (!confirm('¿Eliminar esta fase de venta?')) return;
+    setBusy(true);
     try {
       await deleteSalePhase(eventId, phaseId);
-      toast.success('Fase eliminada');
+      toast.success('Etapa eliminada');
       load();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo eliminar');
+    } finally {
+      setBusy(false);
+      setPhaseToRemove(null);
     }
   }
 
@@ -254,8 +269,8 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
   if (!data || !windows) {
     return (
       <EmptyState
-        title="Cargando programación…"
-        description="Consultando ventanas, fases y estado de venta."
+        title="Cargando fechas…"
+        description="Un momento."
         illustration="inbox"
         size="sm"
       />
@@ -264,46 +279,21 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
 
   return (
     <div className={styles.stack}>
-      <ProgressSteps
-        size="sm"
-        label="Pasos de programación"
-        currentId={
-          !data.event.salesStartAt
-            ? 'ventanas'
-            : data.phases.length === 0
-              ? 'fases'
-              : 'listo'
-        }
-        steps={[
-          { id: 'ventanas', label: 'Ventanas', description: 'Apertura y cierre' },
-          { id: 'fases', label: 'Fases', description: 'Preventa / puerta' },
-          { id: 'listo', label: 'Listo', description: 'Venta operable' },
-        ]}
-      />
-
       <Card variant="outline" padding="md">
         <CardHeader
-          title="Estado de venta"
-          description="Calendario y ventanas del evento"
+          title="Venta en línea"
           actions={
             <Badge tone={statusTone(data.sale.state)} variant="soft" size="sm" dot>
               {SALE_STATE_LABELS[data.sale.state] ?? data.sale.state}
             </Badge>
           }
         />
-        <div className={styles.metaRow}>
-          {data.sale.canPurchase ? (
-            <Badge tone="success" variant="outline" size="sm">
-              Comprable ahora
-            </Badge>
-          ) : (
-            <Badge tone="neutral" variant="outline" size="sm">
-              No comprable
-            </Badge>
-          )}
-          {nextChange ? <span>Próximo cambio: {nextChange}</span> : null}
-        </div>
+        <p className={styles.hint}>
+          {data.sale.canPurchase ? 'El público ya puede comprar.' : 'El público todavía no puede comprar.'}
+          {nextChange ? ` Cambia solo el ${nextChange}` : ''}
+        </p>
 
+        {canWrite ? null : (
         <dl className={styles.statGrid}>
           <div className={styles.statCard}>
             <span>Función</span>
@@ -324,7 +314,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
             </strong>
           </div>
           <div className={styles.statCard}>
-            <span>Auto-publicación</span>
+            <span>Se publica solo</span>
             <strong style={{ fontSize: '0.875rem' }}>
               {formatWhen(data.event.publishAt, timezone)}
             </strong>
@@ -342,10 +332,11 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
             </strong>
           </div>
         </dl>
+        )}
 
         {data.event.seriesId ? (
           <p className={styles.hint}>
-            Parte de una serie (función #{data.event.seriesOrder ?? '—'}) ·{' '}
+            Parte de una serie (función {data.event.seriesOrder ?? '—'}) ·{' '}
             <Link href={`/events/series/${data.event.seriesId}`}>ver serie completa</Link>
           </p>
         ) : null}
@@ -366,21 +357,14 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
         ) : null}
       </Card>
 
+      {canWrite ? (
       <Card variant="outline" padding="md">
-        <CardHeader title="Ventanas de venta" description={`Horas locales (${timezone})`} />
-        {!canWrite ? (
-          <EmptyState
-            title="Solo lectura"
-            description="Necesitas event:write para editar ventanas."
-            illustration="inbox"
-            size="sm"
-            tone="neutral"
-          />
-        ) : (
+        <CardHeader title="Horarios" description="Lo que dejes vacío no se programa." />
+        {canWrite ? (
           <>
             <div className={styles.formGrid}>
               <label>
-                Puertas abren
+                Abren puertas
                 <input
                   type="datetime-local"
                   value={windows.doorsAt}
@@ -388,7 +372,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
                 />
               </label>
               <label>
-                Duración (min)
+                Duración en minutos
                 <input
                   type="number"
                   min={30}
@@ -408,7 +392,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
                 />
               </label>
               <label>
-                Auto-publicación
+                Se publica solo
                 <input
                   type="datetime-local"
                   value={windows.publishAt}
@@ -432,9 +416,6 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
                 />
               </label>
             </div>
-            <p className={styles.hint}>
-              El worker aplica los cambios de estado automáticamente cada 30 segundos.
-            </p>
             <div className={styles.actionsRow}>
               <Button
                 type="button"
@@ -443,16 +424,18 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
                 disabled={savingWindows}
                 onClick={() => void saveWindows()}
               >
-                {savingWindows ? 'Guardando…' : 'Guardar ventanas'}
+                {savingWindows ? 'Guardando…' : 'Guardar horarios'}
               </Button>
             </div>
           </>
-        )}
+        ) : null}
       </Card>
+      ) : null}
 
       <Card variant="outline" padding="md">
         <CardHeader
-          title={`Fases de venta (${data.phases.length})`}
+          title="Preventas y etapas"
+          description="Opcional. Vende antes con un código, o con descuento por tiempo limitado."
           actions={
             canWrite ? (
               <Button
@@ -474,7 +457,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
                   })
                 }
               >
-                + Nueva fase
+                Agregar etapa
               </Button>
             ) : undefined
           }
@@ -482,46 +465,34 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
 
         {data.phases.length === 0 ? (
           <EmptyState
-            title="Sin fases"
-            description="No hay fases de venta configuradas para este evento."
+            title="Una sola venta para todos"
+            description="Agrega una etapa si quieres preventa o precio de última hora."
             illustration="inbox"
             size="sm"
           />
         ) : (
-          <div className={styles.tableWrap} role="region" aria-label="Fases de venta">
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th scope="col">Fase</th>
-                  <th scope="col">Tipo</th>
-                  <th scope="col">Código</th>
-                  <th scope="col">Ventana</th>
-                  <th scope="col">Estado</th>
-                  <th scope="col">
-                    <span className={styles.srOnly}>Acciones</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.phases.map((phase) => (
-                  <tr key={phase.id}>
-                    <td>{phase.name}</td>
-                    <td>
-                      {PHASE_KINDS.find((kind) => kind.value === phase.kind)?.label ??
-                        phase.kind}
-                    </td>
-                    <td>{phase.code ?? '—'}</td>
-                    <td>
-                      {formatWhen(phase.startsAt, timezone)} →{' '}
-                      {formatWhen(phase.endsAt, timezone)}
-                    </td>
-                    <td>
-                      <Badge tone={statusTone(phase.status)} variant="soft" size="sm">
-                        {phase.status}
-                      </Badge>
-                    </td>
-                    <td>
-                      {canWrite ? (
+          <ul className={styles.phaseList} aria-label="Etapas de venta">
+            {data.phases.map((phase) => {
+              const kind = PHASE_KINDS.find((k) => k.value === phase.kind)?.label ?? phase.kind;
+              const details = [
+                kind.toLowerCase() === phase.name.toLowerCase() ? null : kind,
+                phase.code ? `código ${phase.code}` : null,
+                phase.discountPercent ? `${phase.discountPercent} % de descuento` : null,
+                phase.maxPerOrder ? `hasta ${phase.maxPerOrder} por compra` : null,
+              ].filter(Boolean);
+              return (
+                <li key={phase.id}>
+                  <div>
+                    <strong>{phase.name}</strong>{' '}
+                    <Badge tone={statusTone(phase.status)} variant="soft" size="sm">
+                      {PHASE_STATUS[phase.status] ?? phase.status}
+                    </Badge>
+                    <p>
+                      Del {formatWhen(phase.startsAt, timezone)} al {formatWhen(phase.endsAt, timezone)}
+                    </p>
+                    {details.length > 0 ? <p>{details.join(' · ')}</p> : null}
+                  </div>
+                  {canWrite ? (
                         <div className={styles.actionsRow}>
                           <Button
                             type="button"
@@ -552,20 +523,16 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
                             type="button"
                             variant="ghost"
                             size="sm"
-                            onClick={() => void removePhase(phase.id)}
+                            onClick={() => setPhaseToRemove({ id: phase.id, name: phase.name })}
                           >
                             Eliminar
                           </Button>
                         </div>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
         )}
 
         {phaseDraft && canWrite ? (
@@ -597,7 +564,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
                 </select>
               </label>
               <label>
-                Código (vacío = abierta)
+                Código (vacío: abierta a todos)
                 <input
                   value={phaseDraft.code}
                   onChange={(e) => setPhaseDraft({ ...phaseDraft, code: e.target.value })}
@@ -636,7 +603,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
                 />
               </label>
               <label>
-                Máx. por orden
+                Boletos por compra
                 <input
                   type="number"
                   min={1}
@@ -655,7 +622,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
                 disabled={busy}
                 onClick={() => void savePhase()}
               >
-                Guardar fase
+                Guardar etapa
               </Button>
               <Button
                 type="button"
@@ -670,20 +637,13 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
         ) : null}
       </Card>
 
+      {canWrite ? (
       <Card variant="outline" padding="md">
         <CardHeader
-          title="Reprogramar o cancelar"
-          description="Acciones destructivas con motivo auditado"
+          title="Cambiar la fecha o cancelar"
+          description="El motivo queda guardado en la auditoría."
         />
-        {!canWrite ? (
-          <EmptyState
-            title="Solo lectura"
-            description="Necesitas event:write para reprogramar o cancelar."
-            illustration="inbox"
-            size="sm"
-            tone="neutral"
-          />
-        ) : (
+        {canWrite ? (
           <>
             <div className={styles.formGrid}>
               <label>
@@ -697,7 +657,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
                 />
               </label>
               <label>
-                Motivo (obligatorio)
+                Motivo
                 <input
                   value={reschedule.reason}
                   placeholder="Ej. cambio de fecha del artista"
@@ -714,7 +674,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
                     setReschedule({ ...reschedule, force: e.target.checked })
                   }
                 />
-                Ignorar conflictos de agenda del recinto
+                Cambiar aunque el recinto tenga otro evento ese día
               </label>
             </div>
             <div className={styles.actionsRow}>
@@ -725,21 +685,54 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
                 disabled={busy}
                 onClick={() => void submitReschedule()}
               >
-                Reprogramar
+                Cambiar fecha
               </Button>
               <Button
                 type="button"
-                variant="danger"
+                variant="ghost"
+                className={styles.pushEnd}
                 size="sm"
                 disabled={busy}
-                onClick={() => void submitCancel()}
+                onClick={() => setCancelOpen(true)}
               >
-                Cancelar evento
+                Cancelar el evento…
               </Button>
             </div>
           </>
-        )}
+        ) : null}
       </Card>
+      ) : null}
+
+      <ConfirmActionModal
+        open={phaseToRemove !== null}
+        title={`¿Eliminar «${phaseToRemove?.name ?? ''}»?`}
+        description="Los boletos ya vendidos en esa etapa siguen siendo válidos."
+        confirmLabel="Eliminar etapa"
+        tone="danger"
+        busy={busy}
+        onClose={() => setPhaseToRemove(null)}
+        onConfirm={() => phaseToRemove && void removePhase(phaseToRemove.id)}
+      />
+      <ConfirmActionModal
+        open={cancelOpen}
+        title="¿Cancelar el evento?"
+        description="Se cierra la venta en línea y en taquilla. Las devoluciones se hacen aparte, en Órdenes."
+        confirmLabel="Sí, cancelar evento"
+        tone="danger"
+        busy={busy}
+        onClose={() => setCancelOpen(false)}
+        onConfirm={() => void submitCancel()}
+      >
+        <label className={styles.modalField}>
+          Motivo
+          <input
+            value={cancelReason}
+            required
+            placeholder="Ej. el artista canceló su gira"
+            onChange={(e) => setCancelReason(e.target.value)}
+          />
+        </label>
+      </ConfirmActionModal>
     </div>
   );
 }

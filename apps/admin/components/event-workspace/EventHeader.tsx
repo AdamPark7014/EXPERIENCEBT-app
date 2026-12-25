@@ -36,7 +36,7 @@ export function EventHeader({ sectionSegment }: EventHeaderProps) {
 
   return (
     <EventHero
-      compact={Boolean(sectionSegment) && sectionSegment !== 'hub'}
+      compact={Boolean(sectionSegment)}
       pending={report.isPending}
       title={info?.title ?? event?.title ?? 'Evento'}
       status={status}

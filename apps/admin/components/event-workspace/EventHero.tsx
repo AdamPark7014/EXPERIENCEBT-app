@@ -105,7 +105,7 @@ export function EventHero({
               {status ? (
                 <span
                   className={styles.status}
-                  data-status={statusText ? 'SCHEDULED' : status.toUpperCase()}
+                  data-status={statusText === 'A la venta' ? 'LIVE' : statusText ? 'SCHEDULED' : status.toUpperCase()}
                 >
                   {statusText ?? statusLabel(status)}
                 </span>

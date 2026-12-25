@@ -109,7 +109,7 @@ export function GatewayPanel({ eventId, organizationId }: GatewayPanelProps) {
     void load();
   }, [load]);
 
-  const title = eventId ? 'Pasarela de este evento' : 'Pasarela de pagos';
+  const title = eventId ? 'Cobros de este evento' : 'Cobros en línea';
   const description = eventId
     ? 'Con qué cuenta cobra este evento. Si no eliges una, usa la de la organización.'
     : 'Con qué cuenta cobra la venta en línea de esta organización.';

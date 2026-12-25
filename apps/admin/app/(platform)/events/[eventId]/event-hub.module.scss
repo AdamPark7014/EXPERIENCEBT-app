@@ -194,12 +194,13 @@
 }
 
 .formGrid {
+  align-items: start;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 1rem;
 }
 
-.formGrid label,
+.formGrid label:not(.inlineCheck),
 .field {
   display: flex;
   flex-direction: column;
@@ -208,7 +209,7 @@
   color: var(--hub-ink);
 }
 
-.formGrid input,
+.formGrid input:not([type='checkbox']),
 .formGrid select,
 .field input,
 .field select,
@@ -274,6 +275,19 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.875rem;
+}
+
+.formGrid + .actionsRow {
+  margin-top: 1rem;
+}
+
+.formGrid .inlineCheck {
+  grid-column: 1 / -1;
+  min-height: 44px;
+}
+
+.pushEnd {
+  margin-left: auto;
 }
 
 .statGrid {
@@ -363,5 +377,130 @@
   .page * {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+.switchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-height: 44px;
+  cursor: pointer;
+
+  span {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  strong {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  small {
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--hub-muted);
+  }
+
+  input {
+    appearance: none;
+    flex: none;
+    position: relative;
+    width: 52px;
+    height: 32px;
+    margin: 0;
+    border: 1px solid var(--hub-border-strong);
+    border-radius: 999px;
+    background: var(--hub-sunken);
+    cursor: pointer;
+    transition: background 160ms var(--hub-ease);
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+      transition: transform 160ms var(--hub-ease);
+    }
+
+    &:checked {
+      background: var(--hub-success);
+      border-color: transparent;
+    }
+
+    &:checked::after {
+      transform: translateX(20px);
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: progress;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--hub-ink);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.modalField {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+
+  input {
+    min-height: 44px;
+    padding: 0 0.75rem;
+    border: 1px solid var(--bl-border-strong, #d4d4d8);
+    border-radius: 10px;
+    background: var(--bl-elevated, #fff);
+    color: var(--bl-text-primary, #0a0a0a);
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 400;
+  }
+}
+
+@media (max-width: 640px) {
+  .wideOnly {
+    display: none;
+  }
+}
+
+.phaseList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding: 1rem 0;
+    border-top: 1px solid var(--hub-border);
+  }
+
+  strong {
+    margin-right: 0.25rem;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0.25rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--hub-muted);
   }
 }

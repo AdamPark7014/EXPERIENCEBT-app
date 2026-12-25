@@ -256,7 +256,7 @@ export function SaleModePanel({ eventId }: { eventId: string }) {
                             <strong>{z.name}</strong>
                             <small>
                               {z.kind === 'standing' ? 'De pie' : z.kind === 'tables' ? 'Mesas' : 'Butacas'}
-                              {placed ? ` · ${POSITION[placed.position] ?? placed.position}` : ''} · lleva a /boletos?zona={z.zone}
+                              {placed ? ` · ${POSITION[placed.position] ?? placed.position}` : ''}
                             </small>
                           </span>
                           <em>{money(z.price)}</em>

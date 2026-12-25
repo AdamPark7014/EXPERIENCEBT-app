@@ -74,7 +74,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   'public-page': 'Página de venta',
   'pagina-publica': 'Página de venta',
   configuracion: 'Configuración',
-  hub: 'Centro de mando',
+  hub: 'Fechas y precios',
   overview: 'Resumen',
   nuevo: 'Nuevo',
 };
@@ -97,7 +97,7 @@ const EVENT_MODULE_LABELS: Record<string, string> = {
   'pagina-publica': 'Página de venta',
   settings: 'Configuración',
   configuracion: 'Configuración',
-  hub: 'Centro de mando',
+  hub: 'Fechas y precios',
   overview: 'Resumen',
 };
 

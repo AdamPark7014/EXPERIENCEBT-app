@@ -12,7 +12,6 @@ import {
   type FilterSelection,
 } from '@boletera/ui';
 import { useEventWorkspace } from '@/components/event-workspace/EventWorkspaceContext';
-import { eventWorkspaceHref } from '@/components/event-workspace/event-nav';
 import {
   ModuleErrorState,
   ModuleTableSkeleton,
@@ -113,12 +112,7 @@ export default function EventAccessPage() {
         description="Cada lectura en la puerta, la más reciente primero."
         actions={
           <div className={styles.actionsRow}>
-            {/* Una acción principal (abrir el escáner); el aforo y actualizar quedan como secundarias. */}
-            <Link href={eventWorkspaceHref(eventId, 'analytics')}>
-              <Button type="button" variant="ghost" size="sm">
-                Ver aforo
-              </Button>
-            </Link>
+            {/* Una acción principal (abrir el escáner); actualizar queda como secundaria. */}
             <Button
               type="button"
               variant="ghost"
@@ -150,13 +144,6 @@ export default function EventAccessPage() {
           title="La puerta todavía no registra lecturas"
           description="Cada boleto escaneado aparece aquí al momento, con su estación, zona y resultado."
           illustration="inbox"
-          action={
-            <Link href="/scanner">
-              <Button type="button" variant="secondary" size="sm">
-                Abrir escáner
-              </Button>
-            </Link>
-          }
         />
       ) : (
         <>

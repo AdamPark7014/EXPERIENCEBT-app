@@ -45,7 +45,7 @@ export function CompsPanel({ eventId, offers }: { eventId: string; offers: Offer
 
   const title = 'Cortesías por lista';
   const description =
-    'Pegue nombres, correos y cantidad, uno por renglón, como vengan de Excel, WhatsApp o un correo. Cada persona recibe sus boletos por correo a $0.';
+    'Pega nombres, correos y cantidad, uno por renglón, como vengan de Excel, WhatsApp o un correo. Cada persona recibe sus boletos por correo a $0.';
 
   if (!offers.length) {
     return (

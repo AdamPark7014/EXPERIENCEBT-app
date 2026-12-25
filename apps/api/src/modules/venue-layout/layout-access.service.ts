@@ -61,8 +61,17 @@ export class LayoutAccessService {
     return this.tenant.requireOrganization();
   }
 
+  /**
+   * Filtro por organización al abrir algo por su id. El superadmin no lleva filtro: su cuenta cuelga de una
+   * organización y con ella el mapa de cualquier cliente daba «no encontrado».
+   */
+  organizationFilter(explicitOrganizationId?: string): string | undefined {
+    if (this.tenant.current().privileged) return undefined;
+    return this.resolveOrganizationId(explicitOrganizationId);
+  }
+
   async requireVenue(venueId: string, organizationId?: string) {
-    const orgId = this.resolveOrganizationId(organizationId);
+    const orgId = this.organizationFilter(organizationId);
     const venue = orgId
       ? await this.prisma.venue.findFirst({
           where: { id: venueId, organizationId: orgId },
@@ -74,7 +83,7 @@ export class LayoutAccessService {
   }
 
   async requireEvent(eventId: string, organizationId?: string) {
-    const orgId = this.resolveOrganizationId(organizationId);
+    const orgId = this.organizationFilter(organizationId);
     const event = orgId
       ? await this.prisma.event.findFirst({
           where: { id: eventId, organizationId: orgId },
@@ -86,7 +95,7 @@ export class LayoutAccessService {
   }
 
   async requireLayoutForOrg(layoutId: string, organizationId?: string) {
-    const orgId = this.resolveOrganizationId(organizationId);
+    const orgId = this.organizationFilter(organizationId);
     const layout = await this.prisma.venueLayout.findFirst({
       where: orgId
         ? { id: layoutId, venue: { organizationId: orgId } }
@@ -105,7 +114,7 @@ export class LayoutAccessService {
     venueId: string,
     organizationId?: string,
   ): Promise<{ venue: { id: string; name: string; slug: string; organizationId: string; totalCapacity: number }; layout: ActiveLayoutWithRelations | null }> {
-    const orgId = this.resolveOrganizationId(organizationId);
+    const orgId = this.organizationFilter(organizationId);
     const venue = orgId
       ? await this.prisma.venue.findFirst({
           where: { id: venueId, organizationId: orgId },

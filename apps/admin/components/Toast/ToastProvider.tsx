@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import styles from './Toast.module.scss';
 
 type ToastKind = 'success' | 'error' | 'info';
@@ -27,17 +27,23 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const push = useCallback(
     (kind: ToastKind, message: string) => {
       const id = ++idRef.current;
-      setToasts((prev) => [...prev, { id, kind, message }]);
+      // El mismo aviso no se apila: se queda el más reciente.
+      setToasts((prev) => [...prev.filter((t) => t.kind !== kind || t.message !== message), { id, kind, message }]);
       window.setTimeout(() => dismiss(id), DURATION_MS);
     },
     [dismiss],
   );
 
-  const api: ToastApi = {
-    success: (m) => push('success', m),
-    error: (m) => push('error', m),
-    info: (m) => push('info', m),
-  };
+  // Estable entre avisos. Antes cada aviso creaba otro objeto, volvía a correr los efectos que dependen de él
+  // y una pantalla con error pedía lo mismo al servidor sin parar.
+  const api = useMemo<ToastApi>(
+    () => ({
+      success: (m) => push('success', m),
+      error: (m) => push('error', m),
+      info: (m) => push('info', m),
+    }),
+    [push],
+  );
 
   return (
     <ToastContext.Provider value={api}>

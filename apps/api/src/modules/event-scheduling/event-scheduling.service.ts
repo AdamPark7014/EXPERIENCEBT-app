@@ -116,6 +116,26 @@ export class EventSchedulingService {
     return this.tenant.requireOrganization();
   }
 
+  /**
+   * El superadmin entra a cualquier cliente: la organización la dice el evento, la serie o el recinto, no su cuenta.
+   * Con la de su cuenta, «Fechas y horarios» de un cliente daba «Evento no encontrado». Los demás siguen atados a la suya.
+   */
+  private async organizationOf(
+    resource: { eventId: string } | { seriesId: string } | { venueId: string },
+    fallbackOrgId?: string,
+  ): Promise<string> {
+    if (!this.tenant.current().privileged) return this.scopedOrganizationId(fallbackOrgId);
+    const select = { organizationId: true } as const;
+    const owner =
+      'eventId' in resource
+        ? await this.prisma.event.findUnique({ where: { id: resource.eventId }, select })
+        : 'seriesId' in resource
+          ? await this.prisma.eventSeries.findUnique({ where: { id: resource.seriesId }, select })
+          : await this.prisma.venue.findUnique({ where: { id: resource.venueId }, select });
+    // Sin dueño: se sigue con la de la cuenta y la consulta responde su «no encontrado» de siempre.
+    return owner?.organizationId ?? this.scopedOrganizationId(fallbackOrgId);
+  }
+
   private actorUserId(explicit?: string): string | undefined {
     return explicit ?? this.tenant.current().userId;
   }
@@ -733,7 +753,7 @@ export class EventSchedulingService {
   }
 
   async getSeries(orgId: string | undefined, seriesId: string) {
-    orgId = this.scopedOrganizationId(orgId);
+    orgId = await this.organizationOf({ seriesId }, orgId);
     const series = await this.prisma.eventSeries.findFirst({
       where: { id: seriesId, organizationId: orgId },
       include: {
@@ -803,7 +823,7 @@ export class EventSchedulingService {
     seriesId: string,
     dto: { name?: string; description?: string; status?: EventSeriesStatus },
   ) {
-    orgId = this.scopedOrganizationId(orgId);
+    orgId = await this.organizationOf({ seriesId }, orgId);
     const series = await this.prisma.eventSeries.findFirst({
       where: { id: seriesId, organizationId: orgId },
       select: { id: true },
@@ -829,7 +849,7 @@ export class EventSchedulingService {
     seriesId: string,
     dto: { count?: number; untilLocal?: string; publish?: boolean; force?: boolean },
   ) {
-    orgId = this.scopedOrganizationId(orgId);
+    orgId = await this.organizationOf({ seriesId }, orgId);
     const series = await this.prisma.eventSeries.findFirst({
       where: { id: seriesId, organizationId: orgId },
       include: { events: { orderBy: { startsAt: 'asc' }, select: { id: true, startsAt: true } } },
@@ -945,7 +965,7 @@ export class EventSchedulingService {
       keepStatus?: boolean;
     },
   ) {
-    orgId = this.scopedOrganizationId(orgId);
+    orgId = await this.organizationOf({ eventId }, orgId);
     const event = await this.assertEvent(orgId, eventId);
     if (!dto.reason?.trim()) throw new BadRequestException('Se requiere un motivo para reprogramar');
 
@@ -1033,7 +1053,7 @@ export class EventSchedulingService {
     eventId: string,
     dto: { reason: string },
   ) {
-    orgId = this.scopedOrganizationId(orgId);
+    orgId = await this.organizationOf({ eventId }, orgId);
     const event = await this.assertEvent(orgId, eventId);
     if (!dto.reason?.trim()) throw new BadRequestException('Se requiere un motivo para cancelar');
     if (event.status === EventStatus.CANCELLED) {
@@ -1098,7 +1118,7 @@ export class EventSchedulingService {
       durationMinutes?: number | null;
     },
   ) {
-    orgId = this.scopedOrganizationId(orgId);
+    orgId = await this.organizationOf({ eventId }, orgId);
     const event = await this.assertEvent(orgId, eventId);
     const parse = (value?: string | null) => {
       if (value === undefined) return undefined;
@@ -1203,7 +1223,7 @@ export class EventSchedulingService {
   }
 
   async getEventSchedule(orgId: string | undefined, eventId: string) {
-    orgId = this.scopedOrganizationId(orgId);
+    orgId = await this.organizationOf({ eventId }, orgId);
     const event = await this.assertEvent(orgId, eventId);
     const sale = resolveSaleStatus({
       status: event.status,
@@ -1295,7 +1315,7 @@ export class EventSchedulingService {
       notes?: string | null;
     },
   ) {
-    orgId = this.scopedOrganizationId(orgId);
+    orgId = await this.organizationOf({ eventId }, orgId);
     const event = await this.assertEvent(orgId, eventId);
     if (!dto.name?.trim()) throw new BadRequestException('El nombre es obligatorio');
 
@@ -1359,7 +1379,7 @@ export class EventSchedulingService {
   }
 
   async deletePhase(orgId: string | undefined, eventId: string, phaseId: string) {
-    orgId = this.scopedOrganizationId(orgId);
+    orgId = await this.organizationOf({ eventId }, orgId);
     await this.assertEvent(orgId, eventId);
     const phase = await this.prisma.salePhase.findFirst({
       where: { id: phaseId, eventId, event: { organizationId: orgId } },
@@ -1382,7 +1402,7 @@ export class EventSchedulingService {
   // -------------------------------------------------------------------------
 
   async listBlackouts(orgId: string | undefined, venueId: string) {
-    orgId = this.scopedOrganizationId(orgId);
+    orgId = await this.organizationOf({ venueId }, orgId);
     await this.assertVenue(orgId, venueId);
     return this.prisma.venueBlackout.findMany({
       where: { venueId },
@@ -1396,7 +1416,7 @@ export class EventSchedulingService {
     venueId: string,
     dto: { reason: string; startsAt: string; endsAt: string; blocking?: boolean },
   ) {
-    orgId = this.scopedOrganizationId(orgId);
+    orgId = await this.organizationOf({ venueId }, orgId);
     await this.assertVenue(orgId, venueId);
     const startsAt = new Date(dto.startsAt);
     const endsAt = new Date(dto.endsAt);
@@ -1446,7 +1466,7 @@ export class EventSchedulingService {
   }
 
   async deleteBlackout(orgId: string | undefined, venueId: string, blackoutId: string) {
-    orgId = this.scopedOrganizationId(orgId);
+    orgId = await this.organizationOf({ venueId }, orgId);
     await this.assertVenue(orgId, venueId);
     const blackout = await this.prisma.venueBlackout.findFirst({
       where: { id: blackoutId, venueId, venue: { organizationId: orgId } },

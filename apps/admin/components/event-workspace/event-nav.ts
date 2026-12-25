@@ -6,11 +6,7 @@ export type EventWorkspaceSectionId =
   | 'conversation'
   | 'team'
   | 'sales'
-  | 'box-office'
   | 'access'
-  | 'channels'
-  | 'users'
-  | 'analytics'
   | 'public-page'
   | 'settings'
   | 'hub';
@@ -53,7 +49,7 @@ export const EVENT_WORKSPACE_NAV: readonly EventNavItem[] = [
     // La API decide por nivel: ExperienceBT y la dirección del cliente administran, supervisión solo ve.
     id: 'team',
     segment: 'team',
-    label: 'Equipo y accesos',
+    label: 'Equipo',
     icon: 'team',
     blurb: 'Estaciones, personas y bóveda de contraseñas.',
     anyOf: ['event:write', 'role:write', 'event:read'],
@@ -67,6 +63,14 @@ export const EVENT_WORKSPACE_NAV: readonly EventNavItem[] = [
     permission: 'order:read',
   },
   {
+    id: 'hub',
+    segment: 'hub',
+    label: 'Fechas y precios',
+    icon: 'events',
+    blurb: 'Horarios de venta, zonas y precio de cada boleto.',
+    anyOf: ['event:write', 'price:write'],
+  },
+  {
     id: 'access',
     segment: 'access',
     label: 'Accesos',
@@ -77,7 +81,7 @@ export const EVENT_WORKSPACE_NAV: readonly EventNavItem[] = [
   {
     id: 'public-page',
     segment: 'public-page',
-    label: 'Página de venta',
+    label: 'Página',
     icon: 'external',
     blurb: 'Cómo la ve el público.',
     permission: 'tenant:manage',
@@ -87,25 +91,19 @@ export const EVENT_WORKSPACE_NAV: readonly EventNavItem[] = [
     segment: 'settings',
     label: 'Configuración',
     icon: 'platform',
-    blurb: 'Publicar, fechas y operación.',
+    blurb: 'Reglas de compra, cobros y cortesías.',
     anyOf: ['event:write'],
   },
-];
-
-/** Secciones que siguen existiendo por URL pero ya no van en el menú del evento. */
-const HIDDEN_EVENT_SECTIONS: readonly EventNavItem[] = [
-  { id: 'box-office', segment: 'box-office', label: 'Taquillas', icon: 'channels', blurb: '' },
-  { id: 'channels', segment: 'channels', label: 'Canales', icon: 'channels', blurb: '' },
-  { id: 'users', segment: 'users', label: 'Usuarios', icon: 'team', blurb: '' },
-  { id: 'analytics', segment: 'analytics', label: 'Analítica', icon: 'analytics', blurb: '' },
 ];
 
 /** Legacy ES segments → EN (Agent 6 / local stubs). */
 export const EVENT_SEGMENT_ALIASES: Readonly<Record<string, string>> = {
   ventas: 'sales',
-  taquillas: 'box-office',
+  taquillas: 'team',
+  'box-office': 'team',
+  users: 'team',
   accesos: 'access',
-  usuarios: 'users',
+  usuarios: 'team',
   'pagina-publica': 'public-page',
   configuracion: 'settings',
 };
@@ -160,8 +158,7 @@ export function activeEventSection(
   if (!parsed || parsed.eventId !== eventId) return 'overview';
   const raw = parsed.section.split('/')[0] ?? '';
   const segment = EVENT_SEGMENT_ALIASES[raw] ?? raw;
-  if (segment === 'hub') return 'hub';
-  const match = [...EVENT_WORKSPACE_NAV, ...HIDDEN_EVENT_SECTIONS].find(
+  const match = EVENT_WORKSPACE_NAV.find(
     (item) => item.segment === segment,
   );
   return match?.id ?? 'overview';
@@ -170,7 +167,7 @@ export function activeEventSection(
 /** Breadcrumb / UI labels for path segments (EN + legacy ES). */
 export const EVENT_SECTION_LABELS: Record<string, string> = {
   conversation: 'Conversación',
-  team: 'Equipo y accesos',
+  team: 'Equipo',
   sales: 'Ventas',
   'box-office': 'Taquillas',
   access: 'Accesos',
@@ -179,7 +176,7 @@ export const EVENT_SECTION_LABELS: Record<string, string> = {
   analytics: 'Analítica',
   'public-page': 'Página pública',
   settings: 'Configuración',
-  hub: 'Centro de mando',
+  hub: 'Fechas y precios',
   overview: 'Resumen',
   // legacy ES
   ventas: 'Ventas',

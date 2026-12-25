@@ -66,7 +66,7 @@ describe('publicar zonas de pie', () => {
     };
     const service = new EventPublishService(
       prisma as never,
-      { resolveOrganizationId: () => 'org1' } as never,
+      { organizationFilter: () => 'org1' } as never,
       { allocateInventoryToChannels: async () => undefined } as never,
       { assertOrganization: () => undefined, current: () => ({ userId: 'u1' }) } as never,
       { log: async () => undefined } as never,
