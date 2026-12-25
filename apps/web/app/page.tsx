@@ -116,7 +116,7 @@ export default async function Home({
         : [];
       return (
         <Portada
-          sf={priced.sf}
+          sf={{ ...priced.sf, pronto: sinPublicar }}
           page={sf.page ?? basicPage(sf)}
           salesOpen={salesOpen}
           seatEvent={priced.seatEvent}

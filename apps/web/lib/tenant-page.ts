@@ -10,6 +10,8 @@ import { resolveEventConfig, type EventConfig } from './event-config';
  * suya; cualquier otro subdominio dibuja su ficha con `components/auto/`.
  */
 export type PublicStorefront = {
+  /** El evento sigue en borrador: la tienda dice «Muy pronto», no invita a ver boletos que aún no existen. Lo pone la tienda. */
+  pronto?: boolean;
   page: StorefrontPage | null;
   preview: boolean;
   facts: StorefrontEventFacts;

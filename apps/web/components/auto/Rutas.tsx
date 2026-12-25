@@ -59,7 +59,7 @@ function Marco({ sf, page, salesOpen, preview, active, shot, titulo, dato, nota,
   const forma = FORMA[scene];
   const par = page.theme.fontPair;
   const precios = sf.facts.offers.filter((o) => o.available).map((o) => o.price);
-  const boton = precios.length ? `${salesOpen ? 'Comprar' : 'Ver boletos'}, ${new Set(precios).size > 1 ? 'desde ' : ''}${formatPrice(Math.min(...precios))}` : 'Ver boletos';
+  const boton = sf.pronto ? 'Muy pronto a la venta' : precios.length ? `${salesOpen ? 'Comprar' : 'Ver boletos'}, ${new Set(precios).size > 1 ? 'desde ' : ''}${formatPrice(Math.min(...precios))}` : 'Ver boletos';
   const otras = [
     { href: '/evento', key: 'evento', title: 'El evento', detail: 'De qué se trata, programa y precios' },
     { href: '/como-llegar', key: 'llegar', title: 'Cómo llegar', detail: 'La sede, el camino y la entrada' },
@@ -186,7 +186,7 @@ export function RutaEvento({ sf, page, salesOpen, preview = null }: Props) {
       ) : null}
       {fechas && eventDays(facts.startsAt, facts.endsAt).length > 1 ? <Fechas p={fechas} sf={sf} /> : null}
       {items.length && atracciones ? (
-        <Bloque m={{ id: atracciones.id, tipo: 'lista', title: atracciones.title, lead: atracciones.lead, items: items.map((i) => ({ name: i.name, text: i.blurb })), foto: deLista, ancho: true }} molde={deLista ? 'plena' : 'renglones'} lado={false} collage={[]} />
+        <Bloque m={{ id: atracciones.id, tipo: 'lista', title: atracciones.title, lead: atracciones.lead, items: items.map((i) => ({ name: i.name, text: i.blurb })), foto: deLista, ancho: true }} molde={!deLista ? 'renglones' : aTodoLoAncho(deLista.src) ? 'plena' : 'bloque'} lado={false} collage={[]} />
       ) : null}
       {info.host ? (
         <section className={s.quien} data-cartel={cartel ? '' : undefined} aria-labelledby="quien-h">

@@ -38,13 +38,22 @@ export async function fetchPaymentConfig(): Promise<PaymentConfig | null> {
  * En borrador la API responde 404: sin esto la tienda invitaba a comprar y /boletos daba error.
  */
 export async function storeSalesOpen(eventSlug: string | null | undefined): Promise<boolean> {
+  return (await storeSale(eventSlug)).salesOpen;
+}
+
+/** Lo mismo y, además, si el evento todavía no se publica (`pronto`). */
+export async function storeSale(eventSlug: string | null | undefined): Promise<{ salesOpen: boolean; pronto: boolean }> {
+  let pronto = false;
   const [cfg, puede] = await Promise.all([
     fetchPaymentConfig(),
     eventSlug
       ? api<{ sale?: { canPurchase?: boolean } | null }>(`/discovery/events/${eventSlug}?lite=1`)
           .then((e) => e.sale?.canPurchase !== false)
-          .catch((e: unknown) => !(e instanceof ApiError && e.status === 404))
+          .catch((e: unknown) => {
+            pronto = e instanceof ApiError && e.status === 404;
+            return !pronto;
+          })
       : Promise.resolve(true),
   ]);
-  return puede && onlineSalesOpen(cfg);
+  return { salesOpen: puede && onlineSalesOpen(cfg), pronto };
 }

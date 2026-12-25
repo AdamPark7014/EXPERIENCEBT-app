@@ -159,7 +159,7 @@ export function AutoRoot({
       <Filas />
       <BarraCompra
         desde={precios.length ? formatPrice(Math.min(...precios)) : null}
-        etiqueta={abreMapa ? 'Elegir lugar' : salesOpen ? 'Comprar' : 'Ver boletos'}
+        etiqueta={abreMapa ? 'Elegir lugar' : salesOpen ? 'Comprar' : sf.pronto ? 'Muy pronto' : 'Ver boletos'}
         abreMapa={abreMapa}
         trasCabecera={active !== 'inicio' || ctaEnPortada}
       />

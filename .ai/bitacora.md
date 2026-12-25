@@ -10,6 +10,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-25 · Páginas con IA: foto chica al lado del texto, «Muy pronto» en eventos en borrador y logotipos por evento
+- Noche de Rock rehecha con la IA de la plataforma y publicada en producción (15:16, hora de México). El logotipo sale solo, del evento.
+- Payasos rehecha, en borrador y SIN publicar: el diseño en producción amplía una foto de 954 px a todo lo ancho y sale borrosa.
+- Arreglo en main, SIN desplegar: una foto que no pasa `aTodoLoAncho` va siempre al lado del texto (`data-chica`, máximo 960 px), en portada y en /evento.
+- Evento en borrador: los botones dicen «Muy pronto a la venta» en vez de «Ver boletos» (`storeSale` en `lib/sales.ts`, `sf.pronto`). La liga «Comprar boletos» del pie sigue igual.
+- API: las propuestas de logotipo toman también los títulos de los eventos, no solo el nombre del cliente.
+- Pendiente: subir tienda y API con el sí de Adam, y después publicar Payasos.
+
 ## 25-12-2026 21:00–21:15 UTC (claude-code, nube y PC): rediseño, precios y páginas EN PRODUCCIÓN (55d4a817)
 - **Adam** eligió «Subir y rehacer dos páginas» (20:47 UTC): API, panel, taquilla y tienda, sin respaldo nuevo, como excepción al 10.
 - En vivo: migración `20261225110000_offer_cash_price` y API 21:00 (`3c998e9dadd3`), panel 21:04 (`c95e2b7da17a`), taquilla 21:05 (`0620ea0af16a`),

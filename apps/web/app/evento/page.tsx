@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { RutaEvento } from '@/components/auto/Rutas';
-import { storeSalesOpen } from '@/lib/sales';
+import { storeSale } from '@/lib/sales';
 import { basicPage, hasBuiltInHome, loadTenantStorefront } from '@/lib/tenant-page';
 import { tenantSlug } from '@/lib/tenant-server';
 
@@ -28,6 +28,6 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
   const preview = await previewOf(searchParams);
   const sf = await load(preview);
   if (!sf) notFound();
-  const salesOpen = await storeSalesOpen(sf.facts.eventSlug);
-  return <RutaEvento sf={sf} page={sf.page ?? basicPage(sf)} salesOpen={salesOpen} preview={preview} />;
+  const { salesOpen, pronto } = await storeSale(sf.facts.eventSlug);
+  return <RutaEvento sf={{ ...sf, pronto }} page={sf.page ?? basicPage(sf)} salesOpen={salesOpen} preview={preview} />;
 }

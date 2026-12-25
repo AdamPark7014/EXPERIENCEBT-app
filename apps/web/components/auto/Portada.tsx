@@ -105,7 +105,7 @@ export function Portada({
   const precios = zonas.length ? zonas.map((z) => z.price) : offers.map((o) => o.price);
   const desde = precios.length ? Math.min(...precios) : null;
   const varios = new Set(precios).size > 1;
-  const comprar = salesOpen && desde != null ? 'Comprar boletos' : 'Ver boletos';
+  const comprar = salesOpen && desde != null ? 'Comprar boletos' : sf.pronto ? 'Muy pronto a la venta' : 'Ver boletos';
 
   const page = sinRepetir(guardada, sf, hasMap);
   const scene = autoScene(sf, page);
@@ -354,6 +354,9 @@ function moldes(momentos: Momento[], forma: Forma, collage?: Momento): { m: Mome
     const orden: Molde[] =
       m === collage
         ? ['collage']
+        : m.foto && !aTodoLoAncho(m.foto.src)
+          ? // Una foto chica o con la cara muy cerca va a un lado del texto: a todo lo ancho salía borrosa y gigante.
+            ['bloque']
         : !m.foto
           ? [m.tipo === 'lista' ? 'renglones' : 'frase']
           : m.tipo === 'lista'
@@ -529,7 +532,7 @@ export function Bloque({ m, molde, lado, collage }: { m: Momento; molde: Molde; 
     );
   }
   return (
-    <section id={m.id} className={s[molde]} data-lado={lado ? '' : undefined} aria-labelledby={id}>
+    <section id={m.id} className={s[molde]} data-lado={lado ? '' : undefined} data-chica={m.foto && !aTodoLoAncho(m.foto.src) ? '' : undefined} aria-labelledby={id}>
       {m.foto ? <Foto shot={m.foto} /> : null}
       <div>
         <Titulo id={id}>{m.title}</Titulo>
@@ -608,6 +611,7 @@ export function Boletos({ t, sf, salesOpen, forma }: { t?: Extract<StorefrontPag
   const incluye = enTarjeta
     ? [horas.length > 1 ? 'Eliges la función al comprar' : '', ...deTodos.filter((p) => horas.length < 2 || !/funci[oó]n/i.test(p)).map(mayus), ...(deTodos.some((p) => /qr/i.test(p)) ? [] : ['Un código QR por persona'])].filter(Boolean)
     : [];
+  const accion = salesOpen ? 'Comprar' : sf.pronto ? 'Muy pronto' : 'Ver boletos';
   const enComun = enTarjeta ? '' : deTodos.filter((p) => horas.length < 2 || !/funci[oó]n/i.test(p)).map((p) => conPunto(mayus(p))).join(' ');
   return (
     <section id={id} className={s.boletos} data-clase={forma === 'cartel' ? 'talon' : 'zona'} aria-labelledby={`${id}-h`}>
@@ -635,8 +639,8 @@ export function Boletos({ t, sf, salesOpen, forma }: { t?: Extract<StorefrontPag
                 </div>
                 <div className={s.tal}>
                   <strong style={{ '--n': formatPrice(o.price).length } as CSSProperties}>{formatPrice(o.price)}</strong>
-                  <Link href="/boletos" className={s.boton} aria-label={`${salesOpen ? 'Comprar' : 'Ver boletos'}: ${o.name}`}>
-                    {salesOpen ? 'Comprar' : 'Ver boletos'}
+                  <Link href="/boletos" className={s.boton} aria-label={`${accion}: ${o.name}`}>
+                    {accion}
                   </Link>
                 </div>
               </li>

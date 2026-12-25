@@ -138,7 +138,7 @@ export class TenantAssetsService {
     const t = org.tenantTheme;
     const nombre = t.displayName?.trim() || org.name;
     const nombres = [...new Set([nombre, org.name, t.wordmark ?? '', ...org.events.map((e) => e.title)].filter(Boolean))];
-    const scene = inferScene(nombre, t.description ?? '');
+    const scene = inferScene(nombre, [t.description ?? '', ...org.events.map((e) => e.title)].join('. '));
     const papeles = papelesDeColor({ primary: t.primaryColor, secondary: t.secondaryColor, accent: t.accentColor }, [], scene, 'claro');
     return { org, t, nombre, nombres, scene, papeles };
   }
