@@ -6,6 +6,10 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 25-12-2026 22:15 UTC en adelante (claude, nube): arte adjunto con IA al crear cliente y evento; sin desplegar
+
+- En main, **sin desplegar**; sin migración. API antes que panel. Falta probar con la IA real. Detalle en la bitácora.
+
 ## 25-12-2026 21:15 UTC (claude-code): rediseño, precios y páginas EN PRODUCCIÓN desde 55d4a817
 
 - API, panel, taquilla y tienda; regreso con la etiqueta `antes-1225`. Detalle y pendientes en la bitácora.

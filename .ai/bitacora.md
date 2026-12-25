@@ -10,6 +10,17 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 22:15 UTC en adelante (claude, nube): arte adjunto con IA al crear cliente y evento; SIN desplegar
+- **Adam** (22:11 UTC): al crear promotor o evento debe poder adjuntar archivos y que la IA genere el branding, en web, web móvil y app. Antes solo existía en el paso 2 de «Nuevo cliente»; en eventos no había nada.
+- Panel: bloque «Empieza con su arte» al inicio de «Nuevo cliente», «Nuevo evento» y «Crear evento» del promotor. Hasta 4 archivos (imágenes, SVG o PDF). La IA llena
+  lo que esté vacío, dice qué llenó y se puede deshacer; nunca pisa lo escrito. El arte del cliente pasa solo al evento. Piezas: `components/ai-studio/{ArteConIa,use-arte-ia,lib-pdf}`.
+  El PDF se convierte en imagen en el navegador con pdf.js (`public/pdfjs`, 1.9 MB, solo se baja al adjuntar un PDF).
+- API: `POST /ai-studio/arte/interpretar` (una sola llamada, no guarda nada) y `POST /ai-studio/arte/evento` (pone la imagen del evento). Código en `ai-studio/alta/`.
+  Lectura con Haiku (`ART_AI_MODEL` la cambia); la marca usa el modelo de siempre. Sin migración.
+- Probado: 131 pruebas de ai-studio, tipos y compilación del panel; recorrido en navegador con API simulada a 393, 820 y 1440, claro y oscuro, imagen, PDF y falla de la IA.
+- **Sin probar:** lectura con la IA real, API y base reales, capataz y teléfono real.
+- **Pendiente:** «súbelo» de Adam (API primero, luego panel). Las pantallas de alta dentro de la app del equipo las hace el hilo de las apps con estas rutas.
+
 ## 25-12-2026 22:35 UTC (claude-code, nube): Contabilidad por cliente y, dentro, por evento; sin desplegar
 - **Adam** (22:11 UTC): «en cuentas, la contabilidad no se separa por clientes y por eventos de cada cliente».
 - Panel: `/accounting` lista cada cliente con sus eventos; `/accounting/{cliente}` y `/accounting/{cliente}/{evento}` abren su propia cuenta con
