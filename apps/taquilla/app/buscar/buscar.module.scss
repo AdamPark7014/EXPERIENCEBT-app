@@ -84,15 +84,14 @@
     min-height: var(--tap, 44px);
     padding: 0 1rem;
     font-weight: 700;
-    color: var(--accent-fg);
-    background: var(--accent);
-    border: 1px solid var(--accent);
+    color: var(--cta-fg);
+    background: var(--cta-gradient);
+    border: 1px solid transparent;
     border-radius: 8px;
     cursor: pointer;
 
     &:hover {
-      background: var(--cream-2);
-      border-color: var(--cream-2);
+      filter: brightness(1.05);
     }
   }
 
@@ -114,7 +113,7 @@
 
 .result {
   padding: 1rem;
-  background: rgba(var(--ink-rgb), 0.03);
+  background: var(--surface);
   border: 1px solid rgba(var(--border-warm-rgb), 0.12);
   border-radius: 12px;
 
@@ -293,6 +292,40 @@
   color: var(--danger) !important;
   border-color: rgba(248, 113, 113, 0.4) !important;
   background: rgba(239, 68, 68, 0.12) !important;
+}
+
+.hint {
+  margin: 0 0 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.voidBox {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  border-radius: 12px;
+
+  p {
+    margin: 0.25rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--text);
+  }
+}
+
+.pickOrder {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
 }
 
 .pinField {

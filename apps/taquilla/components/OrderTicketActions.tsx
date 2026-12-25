@@ -60,11 +60,14 @@ export function OrderTicketActions({
     }
   }
 
+  const [needsPin, setNeedsPin] = useState(false);
+  const [pin, setPin] = useState('');
+
   async function resend() {
     setBusy('mail');
     try {
       const result = await resendOrderEmail(orderId);
-      onToast(`Correo en cola → ${result.email}`);
+      onToast(`Boletos enviados a ${result.email}`);
     } catch (err) {
       onToast(parseApiError(err));
     } finally {
@@ -82,21 +85,22 @@ export function OrderTicketActions({
     try {
       let result;
       try {
-        result = await updateBuyerEmail(orderId, next);
+        result = await updateBuyerEmail(orderId, next, pin.trim() || undefined);
       } catch (err) {
         // Compras en línea: el cambio de correo lo autoriza el gerente con su PIN.
-        if (!/PIN de gerente requerido/i.test(String(err))) throw err;
-        const pin = window.prompt('Esta compra se hizo en línea. PIN de gerente para cambiar el correo:');
-        if (!pin) return;
-        result = await updateBuyerEmail(orderId, next, pin.trim());
+        if (pin.trim() || !/PIN de gerente requerido/i.test(String(err))) throw err;
+        setNeedsPin(true);
+        return;
       }
       onEmailChange?.(result.email);
       setDraft(result.email);
       setEditing(false);
+      setNeedsPin(false);
+      setPin('');
       onToast(
         result.unchanged
-          ? 'Correo sin cambios'
-          : `Correo actualizado → ${result.email}`,
+          ? 'Ya era ese correo'
+          : `Correo guardado: ${result.email}`,
       );
     } catch (err) {
       onToast(parseApiError(err));
@@ -116,15 +120,16 @@ export function OrderTicketActions({
         >
           {busy === 'print' ? 'Imprimiendo…' : 'Reimprimir'}
         </button>
-        <button
-          type="button"
-          className={styles.primary}
-          disabled={busy !== null || !buyerEmail}
-          title={buyerEmail ? undefined : 'Agrega un correo para enviarlo'}
-          onClick={() => void resend()}
-        >
-          {busy === 'mail' ? 'Enviando…' : 'Reenviar por correo'}
-        </button>
+        {buyerEmail && (
+          <button
+            type="button"
+            className={styles.btn}
+            disabled={busy !== null}
+            onClick={() => void resend()}
+          >
+            {busy === 'mail' ? 'Enviando…' : 'Enviar por correo'}
+          </button>
+        )}
         {allowEdit && !editing && (
           <button
             type="button"
@@ -135,12 +140,12 @@ export function OrderTicketActions({
               setEditing(true);
             }}
           >
-            {buyerEmail ? 'Editar correo' : 'Agregar correo'}
+            {buyerEmail ? 'Cambiar correo' : 'Agregar correo'}
           </button>
         )}
       </div>
 
-
+      {(editing || buyerEmail) && (
       <div className={styles.emailBox}>
         <span className={styles.emailLabel}>Correo del comprador</span>
         {editing ? (
@@ -168,6 +173,8 @@ export function OrderTicketActions({
               disabled={busy !== null}
               onClick={() => {
                 setEditing(false);
+                setNeedsPin(false);
+                setPin('');
                 setDraft(buyerEmail ?? '');
               }}
             >
@@ -175,9 +182,25 @@ export function OrderTicketActions({
             </button>
           </div>
         ) : (
-          <p className={styles.emailMeta}>{buyerEmail || 'Sin correo'}</p>
+          <p className={styles.emailMeta}>{buyerEmail}</p>
+        )}
+        {editing && needsPin && (
+          <label className={styles.pinField}>
+            <span>Esta compra se hizo en línea: pide el PIN de gerente y vuelve a guardar.</span>
+            <input
+              className={styles.emailInput}
+              type="password"
+              inputMode="numeric"
+              autoComplete="off"
+              autoFocus
+              value={pin}
+              onChange={(e) => setPin(e.target.value)}
+              aria-label="PIN de gerente"
+            />
+          </label>
         )}
       </div>
+      )}
     </div>
   );
 }

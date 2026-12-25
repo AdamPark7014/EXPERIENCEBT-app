@@ -213,7 +213,7 @@ export default function AjustesPage() {
   }
 
   return (
-    <PosShell title="Ajustes" eyebrow="Terminal" backHref="/">
+    <PosShell title="Ajustes" backHref="/">
       {msg && <p className={styles.msg}>{msg}</p>}
 
       <section className={styles.section}>

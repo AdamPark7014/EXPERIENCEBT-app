@@ -13,25 +13,20 @@ import styles from './PosShell.module.scss';
 
 export function PosShell({
   title,
-  eyebrow = 'Taquilla',
   description,
   online,
   backHref = '/',
   children,
   wide = false,
   size,
-  steps,
 }: {
   title: string;
-  eyebrow?: string;
   description?: string;
   online?: boolean;
   backHref?: string;
   children: React.ReactNode;
   wide?: boolean;
   size?: 'sm' | 'md' | 'wide';
-  /** Indicador numerado del flujo (p. ej. cobrar). */
-  steps?: React.ReactNode;
 }) {
   // Sin «online» de la página, el aviso de arriba sigue la conexión real (antes decía «En línea» aunque el servidor no respondiera).
   const live = useSyncExternalStore(subscribeOnlineStatus, getOnlineStatus, getServerOnlineStatus);
@@ -50,7 +45,6 @@ export function PosShell({
           ←
         </Link>
         <div className={styles.headerCenter}>
-          <p className={styles.eyebrow}>{eyebrow}</p>
           <h1>{title}</h1>
           {description ? <p className={styles.description}>{description}</p> : null}
         </div>
@@ -67,7 +61,6 @@ export function PosShell({
           </Link>
         </p>
       ) : null}
-      {steps ? <div className={styles.stepsSlot}>{steps}</div> : null}
       {children}
     </div>
   );

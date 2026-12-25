@@ -5,12 +5,25 @@
   grid-template-columns: minmax(0, 1fr); // sin esto la leyenda deslizable ensanchaba la página en celular
   gap: 1rem;
 
-  @media (min-width: 1100px) {
-    // Sin plano de asientos la cantidad es un solo control: no se lleva el centro vacío de la pantalla.
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.8fr) minmax(0, 1.1fr);
+  // Sin plano: zona y cantidad a la izquierda, una debajo de otra, y el cobro a la derecha todo el tiempo a la vista.
+  @media (min-width: 900px) {
+    grid-template-columns: minmax(0, 1.3fr) minmax(20rem, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
 
+    > :last-child {
+      grid-area: 1 / 2 / span 2;
+    }
+  }
+
+  @media (min-width: 1100px) {
     &[data-seats='true'] {
-      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr) minmax(0, 0.9fr);
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr) minmax(0, 0.95fr);
+      grid-template-rows: auto;
+
+      > :last-child {
+        grid-area: 1 / 3;
+      }
     }
   }
 }
@@ -18,19 +31,18 @@
 .col,
 .colTender {
   padding: 1rem;
-  background: rgba(var(--ink-rgb), 0.03);
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 16px;
 
   h2 {
     display: flex;
     align-items: center;
     gap: 0.5rem;
     margin: 0 0 0.75rem;
-    font-size: 0.75rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--muted-2);
+    font-size: 1rem;
+    font-weight: 650;
+    color: var(--text);
   }
 }
 
@@ -48,91 +60,8 @@
   background: var(--accent, #c0c0c0);
 }
 
-.flowSteps {
-  ol {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  li {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 2rem;
-    padding: 0.25rem 0.7rem;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--muted);
-    background: var(--surface);
-  }
-}
-
-.flowIndex {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.1rem;
-  height: 1.1rem;
-  border-radius: 999px;
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
-  background: var(--surface-2);
-  color: var(--muted);
-}
-
-.flowDone {
-  color: var(--text);
-  border-color: var(--border-strong);
-
-  .flowIndex {
-    background: rgba(74, 222, 128, 0.18);
-    color: var(--success);
-  }
-}
-
-.flowCurrent {
-  color: var(--accent-fg, #0a0a0a);
-  background: var(--accent, #c0c0c0);
-  border-color: transparent;
-
-  .flowIndex {
-    background: rgba(0, 0, 0, 0.18);
-    color: inherit;
-  }
-}
-
-.flowTodo {
-  opacity: 0.85;
-}
-
-.emptyBlock {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.75rem;
-}
-
-.emptyCta {
-  display: inline-flex;
-  align-items: center;
-  min-height: 34px;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
-  font-weight: 650;
-  color: var(--accent-fg, #0a0a0a);
-  background: var(--accent, #c0c0c0);
-  border-radius: 8px;
-  text-decoration: none;
-}
-
 .stickyTender {
-  @media (min-width: 1100px) {
+  @media (min-width: 900px) {
     position: sticky;
     top: 0.75rem;
     align-self: start;
@@ -160,59 +89,6 @@
   color: var(--danger);
   background: var(--danger-bg);
   border: 1px solid var(--danger-border);
-}
-
-.eventChip {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-  padding: 0.75rem;
-  background: rgba(var(--ink-rgb), 0.04);
-  border: 1px solid rgba(var(--ink-rgb), 0.1);
-  border-radius: 12px;
-
-  strong {
-    display: block;
-    font-size: 0.875rem;
-    color: var(--text);
-  }
-
-  span {
-    display: block;
-    margin-top: 0.2rem;
-    font-size: 0.875rem;
-    color: var(--muted);
-  }
-}
-
-.changeEvent {
-  margin-left: auto;
-  flex-shrink: 0;
-  min-height: var(--tap, 44px);
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--cream);
-  background: transparent;
-  border: 1px solid rgba(var(--ink-rgb), 0.2);
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.eventPick {
-  margin-bottom: 1rem;
-}
-
-.eventList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  max-height: 280px;
-  overflow: auto;
 }
 
 .quickCash {
@@ -331,19 +207,11 @@
   color: #fbcfe8;
 }
 
-.invHint,
 .invWarn {
   margin: 0.5rem 0 0;
   font-size: 0.875rem;
   font-weight: 600;
-}
-
-.invHint {
-  color: var(--muted);
-}
-
-.invWarn {
-  color: var(--muted);
+  color: var(--warn);
 }
 
 .holdBanner {
@@ -451,8 +319,8 @@
   min-height: var(--tap, 44px);
   padding: 0.75rem;
   font-weight: 600;
-  color: #141013;
-  background: #f0e9dd;
+  color: var(--accent-fg);
+  background: var(--accent);
   border: none;
   border-radius: 8px;
   cursor: pointer;
@@ -470,10 +338,18 @@
   color: var(--muted);
 }
 
+// Flota arriba: en el teléfono el cajero está a media página y antes no veía ni «venta lista» ni el error.
 .toast {
-  margin: 0 0 0.75rem;
+  position: fixed;
+  top: 0.75rem;
+  left: 50%;
+  z-index: 70;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(34rem, calc(100vw - 2rem));
+  margin: 0;
   padding: 0.75rem 1rem;
-  background: rgba(var(--ink-rgb), 0.06);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
   color: var(--text);
   border: 1px solid rgba(var(--ink-rgb), 0.14);
   border-radius: 8px;
@@ -482,25 +358,25 @@
 }
 
 .toast_info {
-  background: rgba(var(--ink-rgb), 0.06);
+  background: linear-gradient(rgba(var(--ink-rgb), 0.06), rgba(var(--ink-rgb), 0.06)), var(--surface);
   color: var(--cream);
   border-color: rgba(var(--ink-rgb), 0.14);
 }
 
 .toast_ok {
-  background: rgba(34, 197, 94, 0.14);
+  background: linear-gradient(rgba(34, 197, 94, 0.14), rgba(34, 197, 94, 0.14)), var(--surface);
   color: var(--success);
   border-color: rgba(34, 197, 94, 0.35);
 }
 
 .toast_warn {
-  background: rgba(245, 158, 11, 0.14);
+  background: linear-gradient(rgba(245, 158, 11, 0.14), rgba(245, 158, 11, 0.14)), var(--surface);
   color: var(--text);
   border-color: rgba(245, 158, 11, 0.35);
 }
 
 .toast_err {
-  background: var(--danger-bg);
+  background: linear-gradient(var(--danger-bg), var(--danger-bg)), var(--surface);
   color: var(--danger);
   border-color: var(--danger-border);
 }
@@ -513,10 +389,10 @@
 
 .offerBtn,
 .offerActive {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.25rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.125rem 1rem;
   width: 100%;
   min-height: 52px;
   padding: 0.75rem;
@@ -530,11 +406,29 @@
   touch-action: manipulation;
 
   strong {
-    font-size: 0.875rem;
+    font-size: 1rem;
+    font-weight: 650;
   }
 
   span {
+    grid-column: 1;
     font-size: 0.875rem;
+    color: var(--muted);
+  }
+}
+
+.offerPrice {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  font-size: 1.125rem;
+  font-weight: 650;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+
+  small {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 400;
     color: var(--muted);
   }
 }
@@ -564,6 +458,58 @@
       outline-offset: 1px;
       border-color: var(--text);
     }
+  }
+}
+
+.optional {
+  margin-top: 1rem;
+  border-top: 1px solid var(--border);
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: var(--tap, 44px);
+    font-size: 0.875rem;
+    font-weight: 650;
+    color: var(--text);
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      content: '›';
+      margin-left: auto;
+      font-size: 1.25rem;
+      color: var(--muted-2);
+      transition: transform 0.15s;
+    }
+
+    span {
+      font-weight: 400;
+      color: var(--muted);
+    }
+  }
+
+  &[open] summary::after {
+    transform: rotate(90deg);
+  }
+
+  .buyerFields {
+    margin: 0 0 1rem;
+  }
+}
+
+// Tarjeta: la indicación arriba, a lo ancho, y los dos datos del comprobante parejos.
+.voucher.voucher {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  p {
+    grid-column: 1 / -1;
+    margin: 0;
   }
 }
 
@@ -627,207 +573,13 @@
   }
 }
 
-.bg {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(180deg, var(--bg-mid) 0%, var(--bg-deep) 100%);
-}
-
 /* ---- Header ---- */
-.header {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1.25rem;
-}
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
-  color: var(--muted);
-  background: rgba(var(--ink-rgb), 0.04);
-  border: 1px solid rgba(var(--ink-rgb), 0.08);
-  border-radius: 8px;
-  text-decoration: none;
-  transition: background 0.15s;
-
-  &:hover {
-    background: rgba(var(--ink-rgb), 0.08);
-  }
-}
-
-.headerCenter {
-  text-align: center;
-}
-
-.eyebrow {
-  margin: 0;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.headerCenter h1 {
-  margin: 0.125rem 0 0;
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  color: var(--text);
-}
-
-.netOn,
-.netOff {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.3125rem 0.75rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  border-radius: 999px;
-}
-
-.netOn {
-  color: var(--success);
-  background: rgba(34, 197, 94, 0.1);
-  border: 1px solid rgba(34, 197, 94, 0.25);
-}
-
-.netOff {
-  color: var(--warn);
-  background: rgba(245, 158, 11, 0.1);
-  border: 1px solid rgba(245, 158, 11, 0.25);
-}
-
-.dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  /* no glow */
-}
 
 /* ---- Event bar ---- */
-.eventBar {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 0.75rem;
-  margin-bottom: 1rem;
-  background: rgba(var(--ink-rgb), 0.06);
-  border: 1px solid rgba(var(--ink-rgb), 0.18);
-  border-radius: 12px;
-
-  span {
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    color: var(--muted);
-  }
-
-  strong {
-    flex: 1;
-    font-family: ui-monospace, monospace;
-    font-size: 0.875rem;
-    color: var(--text);
-    letter-spacing: 0.04em;
-  }
-}
-
-.changeBtn {
-  font-size: 0.75rem;
-  color: var(--cream);
-  text-decoration: none;
-  padding: 0.3125rem 0.75rem;
-  border: 1px solid rgba(var(--ink-rgb), 0.3);
-  border-radius: 8px;
-
-  &:hover {
-    background: rgba(var(--ink-rgb), 0.1);
-  }
-}
-
-.warn {
-  padding: 0.75rem 1rem;
-  margin-bottom: 1rem;
-  background: rgba(245, 158, 11, 0.08);
-  border: 1px solid rgba(245, 158, 11, 0.25);
-  color: var(--warn);
-  border-radius: 12px;
-  font-size: 0.875rem;
-
-  a {
-    color: #fff;
-    text-decoration: underline;
-  }
-}
 
 /* ---- Cashier ---- */
-.cashierBar {
-  margin-bottom: 1rem;
-
-  label {
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-
-    small {
-      font-size: 0.75rem;
-      font-weight: 600;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
-
-    input {
-      padding: 0.75rem 0.75rem;
-      font-size: 0.875rem;
-      font-family: ui-monospace, monospace;
-      color: var(--text);
-      background: rgba(var(--ink-rgb), 0.03);
-      border: 1px solid var(--field-border);
-      border-radius: 8px;
-
-      &:focus {
-        outline: none;
-        border-color: rgba(var(--ink-rgb), 0.4);
-      }
-    }
-  }
-}
 
 /* ---- Section ---- */
-.section {
-  margin-bottom: 1.25rem;
-  padding: 1rem 1rem 1.25rem;
-  background: rgba(var(--ink-rgb), 0.03);
-  border: 1px solid rgba(var(--ink-rgb), 0.06);
-  border-radius: 12px;
-
-  header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin-bottom: 0.75rem;
-
-    h2 {
-      margin: 0;
-      font-size: 0.875rem;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    small {
-      font-size: 0.875rem;
-      color: var(--muted);
-    }
-  }
-}
 
 /* ---- Cantidad ---- */
 .qtyRow {
@@ -887,60 +639,11 @@
   }
 }
 
-.quickQty {
-  display: flex;
-  gap: 0.375rem;
-  margin-top: 0.75rem;
-
-  button {
-    flex: 1;
-    padding: 0.5rem;
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--muted);
-    background: rgba(var(--ink-rgb), 0.03);
-    border: 1px solid rgba(var(--ink-rgb), 0.08);
-    border-radius: 8px;
-    cursor: pointer;
-    transition: background 0.15s, color 0.15s;
-
-    &:hover {
-      background: rgba(var(--ink-rgb), 0.06);
-      color: var(--text);
-    }
-  }
-}
-
-.quickActive {
-  background: rgba(var(--ink-rgb), 0.1) !important;
-  color: var(--cream) !important;
-  border-color: rgba(var(--ink-rgb), 0.4) !important;
-}
-
 /* ---- Métodos ---- */
 .methods {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0.75rem;
-
-  // En celular cada método es un renglón compacto (antes 3 columnas apretadas hasta 420 px).
-  @media (max-width: 600px) {
-    grid-template-columns: 1fr;
-    gap: 0.5rem;
-
-    .method,
-    .methodActive {
-      flex-direction: row;
-      justify-content: flex-start;
-      min-height: var(--tap, 44px);
-      padding: 0.5rem 0.75rem;
-
-      kbd {
-        position: static;
-        margin-left: auto;
-      }
-    }
-  }
 
   // Con dedo no hay teclado: las teclas rápidas sobran.
   @media (pointer: coarse) {
@@ -956,8 +659,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
-  padding: 1rem 0.75rem;
+  justify-content: center;
+  gap: 0.125rem;
+  min-height: 52px;
+  padding: 0.5rem 0.25rem;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
   background: rgba(var(--ink-rgb), 0.03);
   border: 1px solid rgba(var(--ink-rgb), 0.1);
   border-radius: 12px;
@@ -986,15 +694,6 @@
   }
 }
 
-.methodIcon {
-  font-size: 1.25rem;
-}
-
-.methodLabel {
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
 .methodActive {
   background: rgba(var(--ink-rgb), 0.08);
   border-color: rgba(var(--ink-rgb), 0.28);
@@ -1007,22 +706,17 @@
 }
 
 /* ---- Summary ---- */
-.summary {
-  margin-top: 0.5rem;
-  padding: 1rem 1rem 1.25rem;
-  background: rgba(var(--ink-rgb), 0.04);
-  border: 1px solid rgba(var(--ink-rgb), 0.1);
-  border-radius: 12px;
-}
 
 .summaryLines {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  margin-top: 1rem;
+  margin-top: 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
   padding-bottom: 0.75rem;
   margin-bottom: 0.75rem;
-  border-bottom: 1px dashed rgba(var(--ink-rgb), 0.08);
+  border-bottom: 0;
 
   > div {
     display: flex;
@@ -1052,16 +746,15 @@
   border-top: 1px dashed rgba(var(--ink-rgb), 0.08);
 
   span {
-    font-size: 0.75rem !important;
-    font-weight: 600;
-    letter-spacing: 0.1em;
+    font-size: 1rem !important;
+    font-weight: 650;
     color: var(--text) !important;
   }
 
   strong {
-    font-size: 1.25rem !important;
+    font-size: 1.75rem !important;
     font-weight: 700 !important;
-    color: var(--cream) !important;
+    color: var(--text) !important;
     letter-spacing: -0.02em;
   }
 }
@@ -1163,48 +856,6 @@
   }
 }
 
-.checkIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: #141013;
-  background: #22c55e;
-  border-radius: 50%;
-}
-
-.receiptTotal {
-  margin: 0 0 0.75rem;
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--text);
-  font-feature-settings: 'tnum';
-}
-
-.receiptActions {
-  display: flex;
-  gap: 0.5rem;
-
-  button {
-    flex: 1;
-    padding: 0.75rem;
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--text);
-    background: rgba(var(--ink-rgb), 0.06);
-    border: 1px solid rgba(var(--ink-rgb), 0.12);
-    border-radius: 8px;
-    cursor: pointer;
-
-    &:hover {
-      background: rgba(var(--ink-rgb), 0.1);
-    }
-  }
-}
-
 // «Reimprimir» en el recibo: un botón de verdad, no el del navegador.
 .receipt button {
   min-height: var(--tap, 44px);
@@ -1232,15 +883,8 @@
 
 // Mismo alto que el mapa (aviso + barra + lienzo): la columna no cambia de tamaño cuando llega.
 .mapSkeleton {
-  // Renglón de estado (3rem) + barra del mapa (~2.25rem) + separaciones + lienzo (misma fórmula que .mapShell).
-  height: calc(3rem + 2.25rem + 1.5rem + min(52vh, 420px));
-  min-height: calc(3rem + 2.25rem + 1.5rem + 280px);
-  border-radius: 12px;
-  background: rgba(var(--ink-rgb), 0.05);
-}
-
-.eventChipSkeleton {
-  height: 44px;
+  // Barra del mapa + separación + lienzo (misma fórmula que .mapShell).
+  height: calc(2.25rem + 0.75rem + min(52vh, 460px));
   border-radius: 12px;
   background: rgba(var(--ink-rgb), 0.05);
 }
@@ -1264,25 +908,10 @@
     width: 36px;
     height: 36px;
   }
-  .offerBtn,
-  .offerActive,
   .method,
   .methodActive,
-  .changeEvent,
   .cobrar {
     min-height: 36px;
-  }
-  .changeEvent {
-    padding-top: 0.25rem;
-    padding-bottom: 0.25rem;
-  }
-  // Zona en un renglón: nombre a la izquierda, precio a la derecha (antes 71 px en columna).
-  .offerBtn,
-  .offerActive {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.375rem 0.75rem;
   }
   // Método en un renglón con su tecla al lado; la tecla ya no se baja a una segunda línea.
   .methods {

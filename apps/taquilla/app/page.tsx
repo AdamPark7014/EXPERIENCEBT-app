@@ -28,7 +28,9 @@ import {
 import { clearPendingSale, getPendingSale } from '@/lib/pos/idempotency';
 import type { PendingSaleState } from '@/lib/pos/types';
 import { formatMxn } from '@/lib/pos/money';
-import { OperatorBoard, type EventRow } from '@/components/OperatorBoard';
+import { folioOf } from '@/lib/folio';
+import { OperatorBoard } from '@/components/OperatorBoard';
+import type { EventRow } from '@/lib/event-row';
 import { ShiftStatus } from '@/components/ShiftStatus';
 import { ActionIcon } from '../components/ActionIcon';
 import styles from './taquilla.module.scss';
@@ -48,15 +50,15 @@ function pendingSaleCopy(state: PendingSaleState): {
       return {
         tone: 'warn',
         title: 'Venta en proceso',
-        detail: `Hay una venta incompleta (${state.clientSaleId.slice(0, 8)}…). No inicies otra hasta confirmar o reintentar la sincronización.`,
+        detail: 'Hay una venta sin confirmar. Termínala antes de empezar otra para no cobrar dos veces.',
         showRetry: true,
         showDismiss: false,
       };
     case 'queued_offline':
       return {
         tone: 'warn',
-        title: 'Venta en cola offline',
-        detail: `Una venta quedó guardada localmente y aún no se sincronizó (${state.clientSaleId.slice(0, 8)}…).`,
+        title: 'Una venta por enviar',
+        detail: 'Quedó guardada en esta caja y se envía sola al volver la conexión.',
         showRetry: true,
         showDismiss: false,
       };
@@ -66,7 +68,7 @@ function pendingSaleCopy(state: PendingSaleState): {
         title: 'Venta fallida',
         detail: state.error
           ? `La última venta no se completó: ${state.error}`
-          : 'La última venta no se completó. Revisa la cola o intenta sincronizar de nuevo.',
+          : 'La última venta no se completó. Vuelve a enviarla.',
         showRetry: true,
         showDismiss: true,
       };
@@ -75,7 +77,7 @@ function pendingSaleCopy(state: PendingSaleState): {
         tone: 'info',
         title: 'Venta confirmada',
         detail: state.publicId
-          ? `La venta ${state.publicId} ya quedó confirmada.`
+          ? `La venta ${folioOf(state.publicId)} ya quedó confirmada.`
           : 'La venta pendiente ya quedó confirmada.',
         showRetry: false,
         showDismiss: true,
@@ -90,7 +92,6 @@ export default function TaquillaHome() {
   const [pending, setPending] = useState(0);
   const [online, setOnline] = useState(true);
   const [time, setTime] = useState('');
-  const [date, setDate] = useState('');
   const [terminalLabel, setTerminalLabel] = useState('TAQ-01');
   // Fondo guardado en este navegador: se lee después de pintar para no romper la hidratación.
   const [storedOpeningCash, setStoredOpeningCash] = useState(0);
@@ -99,6 +100,7 @@ export default function TaquillaHome() {
   const [summary, setSummary] = useState<SessionSummary | null>(null);
   const [summaryStatus, setSummaryStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [events, setEvents] = useState<EventRow[]>([]);
+  const [moreEvents, setMoreEvents] = useState(false);
   const [eventsStatus, setEventsStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [lastReceipt, setLastReceipt] = useState<PosReceipt | null>(null);
   const [toast, setToast] = useState<{ message: string; tone: ToastTone } | null>(null);
@@ -154,16 +156,12 @@ export default function TaquillaHome() {
     apiFetch('/taquilla/events')
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('events'))))
       .then((data: EventRow[]) => {
-        const now = Date.now();
-        const week = now + 7 * 24 * 60 * 60 * 1000;
+        const since = Date.now() - 12 * 60 * 60 * 1000;
         const upcoming = data
-          .filter((e) => {
-            const t = new Date(e.startsAt).getTime();
-            return Number.isFinite(t) && t >= now - 12 * 60 * 60 * 1000 && t <= week;
-          })
-          .sort((a, b) => +new Date(a.startsAt) - +new Date(b.startsAt))
-          .slice(0, 8);
-        setEvents(upcoming.length ? upcoming : data.slice(0, 8));
+          .filter((e) => +new Date(e.startsAt) >= since)
+          .sort((a, b) => +new Date(a.startsAt) - +new Date(b.startsAt));
+        setEvents(upcoming.slice(0, 5));
+        setMoreEvents(upcoming.length > 5);
         setEventsStatus('ready');
       })
       .catch(() => {
@@ -174,7 +172,7 @@ export default function TaquillaHome() {
 
   const retryOffline = useCallback(() => {
     if (!navigator.onLine) {
-      showToast('Sin conexión: no se puede sincronizar ahora', 'danger');
+      showToast('Todavía no hay conexión', 'danger');
       return;
     }
     setSyncing(true);
@@ -190,9 +188,9 @@ export default function TaquillaHome() {
         if (n > 0) {
           setSynced((s) => s + n);
           clearFailedSync();
-          showToast(`${n} venta${n === 1 ? '' : 's'} sincronizada${n === 1 ? '' : 's'}`);
+          showToast(`${n} venta${n === 1 ? '' : 's'} enviada${n === 1 ? '' : 's'}`);
         } else {
-          showToast('No había ventas pendientes por sincronizar');
+          showToast('No había ventas pendientes');
         }
         return getQueueSize();
       })
@@ -245,13 +243,10 @@ export default function TaquillaHome() {
   useEffect(() => {
     const tick = () => {
       const d = new Date();
-      setTime(d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-      // «Jueves, 17 de diciembre de 2026»: solo la primera letra en mayúscula.
-      const txt = d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-      setDate(txt.charAt(0).toUpperCase() + txt.slice(1));
+      setTime(d.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' }));
     };
     tick();
-    const id = window.setInterval(tick, 1000);
+    const id = window.setInterval(tick, 5000);
     return () => window.clearInterval(id);
   }, []);
 
@@ -309,7 +304,7 @@ export default function TaquillaHome() {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === 'F1') {
         e.preventDefault();
-        router.push('/venta');
+        router.push('/eventos');
       } else if (e.key === 'F2') {
         e.preventDefault();
         router.push('/eventos');
@@ -350,20 +345,8 @@ export default function TaquillaHome() {
     showToast('Registro de venta pendiente descartado');
   }
 
-  function sellHref(e: EventRow) {
-    const offer = e.offers?.[0];
-    const q = new URLSearchParams({
-      eventId: e.id,
-      ...(offer?.id ? { offerId: offer.id } : {}),
-      ...(offer?.basePrice != null ? { unitPrice: String(offer.basePrice) } : {}),
-    });
-    return `/venta?${q.toString()}`;
-  }
-
   const sessionOpen = Boolean(sessionId);
   const openingCash = summary?.openingCash ?? storedOpeningCash;
-  const expectedCash = summary ? summary.expectedCash : null;
-  const dropsTotal = summary?.dropsTotal ?? null;
   const degraded = !online || pending > 0 || failedSync.length > 0 || summaryStatus === 'error' || Boolean(pendingSale);
   const statusOffline = !online;
   const pendingSaleUi = pendingSale ? pendingSaleCopy(pendingSale) : null;
@@ -392,20 +375,15 @@ export default function TaquillaHome() {
           </span>
         </div>
 
-        <div className={styles.topCenter}>
-          <span className={styles.eyebrow}>Inicio · turno</span>
-          <strong>{time}</strong>
-          <small>{date}</small>
-        </div>
-
         <div className={styles.topRight}>
+          <time className={styles.clock}>{time}</time>
           <span
             className={
               statusOffline ? styles.statusDanger : degraded ? styles.statusOff : styles.statusOn
             }
           >
             <span className={styles.dot} />
-            {statusOffline ? 'Sin conexión' : degraded ? 'Requiere atención' : 'Operación normal'}
+            {statusOffline ? 'Sin conexión' : degraded ? 'Revisa los avisos' : 'En línea'}
           </span>
           <button type="button" className={styles.logoutBtn} onClick={logout} aria-label="Cerrar sesión">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -430,19 +408,19 @@ export default function TaquillaHome() {
           {!online && (
             <span className={styles.bannerDanger}>
               <strong>Sin conexión</strong>
-              <em>Las ventas se guardan en cola local hasta recuperar red.</em>
+              <em>Cobra solo en efectivo: las ventas se guardan aquí y se envían solas al volver la red.</em>
             </span>
           )}
           {synced > 0 && (
             <span className={styles.bannerSuccess}>
-              <strong>{synced}</strong> ventas sincronizadas en esta sesión.
+              <strong>{synced}</strong> ventas enviadas.
             </span>
           )}
           {pending > 0 && (
             <span className={styles.bannerInfo}>
               <strong>{pending}</strong> pendientes de enviar.
               <button type="button" className={styles.bannerBtn} onClick={retryOffline} disabled={syncing || !online}>
-                {syncing ? 'Sincronizando…' : 'Sincronizar ahora'}
+                {syncing ? 'Enviando…' : 'Enviar ahora'}
               </button>
             </span>
           )}
@@ -475,7 +453,7 @@ export default function TaquillaHome() {
           <div className={styles.recoveryActions}>
             {pendingSaleUi.showRetry && (
               <button type="button" onClick={retryOffline} disabled={syncing || !online}>
-                {syncing ? 'Sincronizando…' : 'Reintentar envío'}
+                {syncing ? 'Enviando…' : 'Reintentar envío'}
               </button>
             )}
             {pendingSale.status === 'submitting' && (
@@ -495,39 +473,29 @@ export default function TaquillaHome() {
           sessionOpen={sessionOpen}
           cashierName={cashierName}
           openingCash={openingCash}
-          expectedCash={expectedCash}
-          dropsTotal={dropsTotal}
-          startTime={summary?.startTime ?? null}
+          summary={summary}
           summaryStatus={summaryStatus}
-          onRefresh={refreshSummary}
+          onRetry={refreshSummary}
         />
 
-        <div className={styles.sectionHeading}>
-          <div>
-            <span className={styles.eyebrow}>Accesos</span>
-            <h2>Cobrar y operar</h2>
-          </div>
-                  </div>
-
         <section className={styles.quickActions} aria-label="Acciones frecuentes">
-          <Link href="/venta" className={`${styles.actionCard} ${styles.primary} ${styles.inBar}`}>
+          <Link href="/eventos" className={`${styles.actionCard} ${styles.primary} ${styles.inBar}`}>
             <span className={styles.actionKey}>F1</span>
             <ActionIcon mod="venta" />
             <strong>Nueva venta</strong>
             <span>Evento, lugares y cobro</span>
           </Link>
-          {/* Sin ficha «Eventos»: la lista «Eventos de hoy y próximos» ya está en esta pantalla. F2 sigue abriendo el catálogo. */}
           <Link href="/buscar" className={`${styles.actionCard} ${styles.inBar}`}>
             <span className={styles.actionKey}>F3</span>
             <ActionIcon mod="buscar" />
             <strong>Buscar</strong>
-            <span>Código u orden</span>
+            <span>Por QR, nombre o folio; anular</span>
           </Link>
           <Link href="/willcall" className={styles.actionCard}>
             <span className={styles.actionKey}>F4</span>
             <ActionIcon mod="entrega" />
             <strong>Entregar boletos</strong>
-            <span>Entrega en taquilla</span>
+            <span>Compras en línea que recogen aquí</span>
           </Link>
           <Link href="/eventos?comp=1" className={styles.actionCard}>
             <span className={styles.actionKey}>F5</span>
@@ -558,15 +526,13 @@ export default function TaquillaHome() {
           </Link>
         </section>
 
-
         <OperatorBoard
           events={events}
+          moreEvents={moreEvents}
           eventsStatus={eventsStatus}
           onRetryEvents={loadEvents}
           summary={summary}
           summaryStatus={summaryStatus}
-          onRefreshSummary={refreshSummary}
-          sellHref={sellHref}
         />
       </div>
 

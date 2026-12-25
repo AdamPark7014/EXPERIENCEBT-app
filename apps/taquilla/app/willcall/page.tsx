@@ -77,7 +77,7 @@ export default function WillcallPage() {
   }
 
   return (
-    <PosShell title="Entregar boletos" eyebrow="Entrega · F4 buscar" backHref="/">
+    <PosShell title="Entregar boletos" backHref="/">
       {toast && (
         <p className={styles.toast} role="status">
           {toast}
@@ -85,7 +85,7 @@ export default function WillcallPage() {
       )}
 
       <p className={styles.hint}>
-        Pide identificación y marca «ID verificado» antes de entregar.
+        Busca por nombre, correo o folio. Pide una identificación antes de entregar.
       </p>
 
       <form onSubmit={(e) => void search(e)} className={styles.search}>
@@ -106,7 +106,7 @@ export default function WillcallPage() {
         />
         <kbd>F4</kbd>
         <button type="submit" disabled={loading}>
-          {loading ? '…' : 'Buscar'}
+          {loading ? 'Buscando…' : 'Buscar'}
         </button>
       </form>
 
@@ -146,7 +146,7 @@ export default function WillcallPage() {
                       setVerified((v) => ({ ...v, [r.orderId]: e.target.checked }))
                     }
                   />
-                  ID verificado (nombre coincide)
+                  Ya revisé su identificación y el nombre coincide
                 </label>
               )}
               <div className={styles.ticketActions}>
@@ -180,10 +180,7 @@ export default function WillcallPage() {
         ))}
       </ul>
       {!loading && searched && rows.length === 0 && (
-        <p className={styles.empty}>Sin resultados para “{q}”</p>
-      )}
-      {!searched && !loading && (
-        <p className={styles.empty}>Aún no buscas a nadie. Escribe el nombre, el correo o el folio de la orden.</p>
+        <p className={styles.empty}>No hay compras con «{q}». Revisa cómo se escribe o busca por folio.</p>
       )}
     </PosShell>
   );

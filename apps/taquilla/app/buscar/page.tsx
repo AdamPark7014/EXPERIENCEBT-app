@@ -40,6 +40,21 @@ type WillcallRow = {
   tickets: { code: string; seatInfo: string; status: string }[];
 };
 
+const STATUS_LABEL: Record<string, string> = {
+  COMPLETADA: 'Pagada',
+  COMPLETED: 'Pagada',
+  ENTREGADO: 'Entregado',
+  ANULADA: 'Anulada',
+  SOLD: 'Válido',
+  USED: 'Ya entró',
+  AVAILABLE: 'Sin vender',
+  HELD: 'Apartado',
+  TRANSFERRED: 'Transferido',
+  CANCELLED: 'Anulado',
+  VOID: 'Anulado',
+  REFUNDED: 'Reembolsado',
+};
+
 function looksLikeTicketCode(q: string): boolean {
   const v = q.trim();
   return (
@@ -89,6 +104,7 @@ export default function BuscarPage() {
   const [error, setError] = useState('');
   const [voiding, setVoiding] = useState(false);
   const [managerPin, setManagerPin] = useState('');
+  const [askVoid, setAskVoid] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const buffer = useRef('');
   const lastKey = useRef(0);
@@ -131,6 +147,8 @@ export default function BuscarPage() {
     setError('');
     setResult(null);
     setOrders([]);
+    setAskVoid(false);
+    setManagerPin('');
 
     try {
       // Un folio de recibo (RCP-XXXXXXXX u 8 caracteres) va directo a órdenes: antes probaba
@@ -175,22 +193,13 @@ export default function BuscarPage() {
       setToast('Ingresa el PIN de gerente');
       return;
     }
-    const amount =
-      result.total != null ? money(result.total) : 'el total de la orden';
-    const qty = result.tickets?.length ?? 1;
-    if (
-      !window.confirm(
-        `¿Anular esta venta?\n\n${qty} boleto(s) · ${amount}\nOrden ${result.publicId ? folioOf(result.publicId) : result.orderId}\n\nEsta acción no se puede deshacer.`,
-      )
-    ) {
-      return;
-    }
     setVoiding(true);
     try {
       await voidOrder(result.orderId, 'Anulación desde taquilla', managerPin.trim());
       setToast('Venta anulada');
       setResult({ ...result, status: 'ANULADA', valid: false });
       setManagerPin('');
+      setAskVoid(false);
     } catch (err) {
       setToast(apiErrorMessage(err, 'No se pudo anular'));
     } finally {
@@ -202,14 +211,14 @@ export default function BuscarPage() {
   const voidable = Boolean(result?.orderId && (result.status === 'COMPLETED' || result.status === 'COMPLETADA'));
 
   return (
-    <PosShell title="Buscar boleto u orden" eyebrow="Consulta · F3" backHref="/">
+    <PosShell title="Buscar boleto u orden" backHref="/">
       {toast && (
         <p className={styles.toast} role="status">
           {toast}
         </p>
       )}
 
-      <p style={{ marginBottom: '0.75rem', opacity: 0.85 }}>
+      <p className={styles.hint}>
         Escanea el QR del boleto o escribe su código, el nombre o correo del comprador, o el folio del recibo.
       </p>
 
@@ -230,7 +239,7 @@ export default function BuscarPage() {
           placeholder="Código, nombre o folio"
         />
         <button type="submit" disabled={loading}>
-          {loading ? '…' : 'Buscar'}
+          {loading ? 'Buscando…' : 'Buscar'}
         </button>
       </form>
 
@@ -263,7 +272,7 @@ export default function BuscarPage() {
         <section className={styles.result}>
           <header>
             <strong>{result.eventTitle}</strong>
-            <span className={result.valid ? styles.ok : styles.bad}>{result.status}</span>
+            <span className={result.valid ? styles.ok : styles.bad}>{STATUS_LABEL[result.status] ?? result.status}</span>
           </header>
           <dl>
             <div>
@@ -298,33 +307,47 @@ export default function BuscarPage() {
             </div>
           )}
 
-          {voidable && (
-            <>
+          {voidable && !askVoid && (
+            <div className={styles.actions}>
+              <button type="button" className={styles.danger} onClick={() => setAskVoid(true)}>
+                Anular venta
+              </button>
+            </div>
+          )}
+
+          {voidable && askVoid && (
+            <form
+              className={styles.voidBox}
+              onSubmit={(e) => {
+                e.preventDefault();
+                void doVoid();
+              }}
+            >
+              <strong>
+                ¿Anular {result.tickets?.length === 1 ? 'este boleto' : `los ${result.tickets?.length ?? ''} boletos`}
+                {result.total != null ? ` y devolver ${money(result.total)}` : ''}?
+              </strong>
+              <p>No se puede deshacer. Para cambiar boletos, anula aquí y cobra una venta nueva.</p>
               <label className={styles.pinField}>
-                <small>PIN de gerente (solo para anular)</small>
+                <small>PIN de gerente</small>
                 <input
                   type="password"
+                  autoFocus
                   value={managerPin}
                   onChange={(e) => setManagerPin(e.target.value)}
                   inputMode="numeric"
                   autoComplete="off"
                 />
               </label>
-
               <div className={styles.actions}>
-                <button
-                  type="button"
-                  className={styles.danger}
-                  disabled={voiding}
-                  onClick={() => void doVoid()}
-                >
-                  {voiding ? 'Anulando…' : 'Anular venta'}
+                <button type="button" onClick={() => setAskVoid(false)} disabled={voiding}>
+                  Conservar venta
+                </button>
+                <button type="submit" className={styles.danger} disabled={voiding || !managerPin.trim()}>
+                  {voiding ? 'Anulando…' : 'Sí, anular'}
                 </button>
               </div>
-              <p style={{ marginTop: '0.75rem', fontSize: '0.875rem', opacity: 0.75 }}>
-                Para cambiar boletos: anula esta venta y cobra de nuevo en Cobrar.
-              </p>
-            </>
+            </form>
           )}
         </section>
       )}

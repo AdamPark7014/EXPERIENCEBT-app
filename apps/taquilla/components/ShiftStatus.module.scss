@@ -1,90 +1,39 @@
 .shift {
-  padding: 1rem 1.25rem 1.25rem;
+  padding: 1.25rem;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 16px;
 }
 
 .head {
   display: flex;
-  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-}
-
-.identity {
-  min-width: 14rem;
 
   h1 {
-    margin: 0.5rem 0 0.125rem;
-    font-size: 1.25rem;
+    margin: 0;
+    font-size: 1.375rem;
     font-weight: 650;
     line-height: 1.2;
     color: var(--text);
   }
 
   p {
-    margin: 0;
+    margin: 0.25rem 0 0;
     font-size: 0.875rem;
     color: var(--muted);
   }
 }
 
-.headActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.ghostBtn,
-.primaryBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--tap, 44px);
-  padding: 0 1rem;
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  text-decoration: none;
-  transition: background 0.15s, border-color 0.15s;
-}
-
-.ghostBtn {
-  color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--border-strong);
-
-  &:hover {
-    background: rgba(var(--border-warm-rgb), 0.12);
-  }
-}
-
-.primaryBtn {
-  color: var(--accent-fg);
-  background: var(--accent);
-  border: 1px solid var(--accent);
-
-  &:hover {
-    background: var(--cream-2);
-  }
-}
-
 .pillOpen,
 .pillClosed {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.3125rem 0.75rem;
-  font-size: 0.75rem;
+  flex-shrink: 0;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.875rem;
   font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  border-radius: 999px;
   border: 1px solid;
+  border-radius: 999px;
 }
 
 .pillOpen {
@@ -99,109 +48,89 @@
   border-color: var(--danger-border);
 }
 
-.dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
 .notice {
-  margin: 0.75rem 0 0;
-  padding: 0.75rem 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 1rem 0 0;
+  padding: 0.75rem 1rem;
   font-size: 0.875rem;
   line-height: 1.45;
   color: var(--danger);
   background: var(--danger-bg);
   border: 1px solid var(--danger-border);
-  border-radius: var(--radius-sm);
+  border-radius: 10px;
+
+  button {
+    min-height: var(--tap, 44px);
+    padding: 0 1rem;
+    font: inherit;
+    font-weight: 650;
+    color: inherit;
+    background: transparent;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    cursor: pointer;
+  }
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
-  margin: 1rem 0 0;
-
-
-  > div {
-    min-width: 0;
-    padding: 0.75rem 0.75rem;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-  }
+// Una sola franja de cifras: lo vendido manda y el cajón cierra, sin cajitas sueltas.
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2.5rem;
+  margin: 1.25rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
 
   dt {
-    font-size: 0.75rem;
-    font-weight: 650;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--muted-2);
+    font-size: 0.875rem;
+    color: var(--muted);
   }
 
   dd {
-    margin: 0.25rem 0 0;
-    font-size: 0.875rem;
-    font-weight: 600;
+    margin: 0.125rem 0 0;
+    font-size: 1.125rem;
+    font-weight: 650;
+    line-height: 1.3;
     font-variant-numeric: tabular-nums;
     color: var(--text);
-    overflow-wrap: anywhere;
   }
 
-  /* Celular: renglones de dato y valor en vez de tres columnas de 97 px (la fecha ocupaba tres renglones). */
-  @media (max-width: 600px) {
-    grid-template-columns: 1fr;
-    gap: 0;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-
-    > div {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 1rem;
-      background: none;
-      border: 0;
-      border-radius: 0;
-    }
-
-    > div + div {
-      border-top: 1px solid var(--border);
-    }
-
-    // Dato y valor en un renglón cada uno (antes «Inicio de turno» y la fecha se partían).
-    dt {
-      white-space: nowrap;
-      letter-spacing: 0.06em;
-    }
-
-    dd {
-      margin: 0;
-      text-align: right;
-      white-space: nowrap;
-    }
-  }
-
-  small {
-    display: block;
-    margin-top: 0.125rem;
+  .note {
     font-size: 0.875rem;
-    font-weight: 500;
-    font-family: ui-monospace, monospace;
-    color: var(--muted-2);
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  @media (max-width: 600px) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
   }
 }
 
-.ok {
-  color: var(--success);
+.lead {
+  dd:first-of-type {
+    font-size: 1.75rem;
+    line-height: 1.15;
+  }
+
+  @media (max-width: 600px) {
+    grid-column: 1 / -1;
+  }
 }
 
-.warn {
-  color: var(--warn);
-}
+.drawer {
+  @media (min-width: 900px) {
+    margin-left: auto;
+    text-align: right;
+  }
 
-.bad {
-  color: var(--danger);
+  @media (max-width: 600px) {
+    grid-column: 1 / -1;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
 }

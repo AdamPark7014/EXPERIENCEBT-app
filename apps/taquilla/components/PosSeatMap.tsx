@@ -142,7 +142,7 @@ function seatFillColor(
   const price = typeof seat.price === 'number' ? seat.price : 0;
   const overBudget = priceCap != null && price > priceCap;
   if (isSelected) return cssToken('--seat-selected', '#e11d48');
-  if (blocked || status === 'sold' || status === 'none') return cssToken('--seat-sold', '#3f3f46');
+  if (blocked || !status || status === 'sold' || status === 'none') return cssToken('--seat-sold', '#3f3f46');
   if (status === 'held') return seatHeldColor();
   if (overBudget) return cssToken('--seat-over', '#2a2a2e');
   if (heatMode === 'price' && price > 0 && priceRange.max > 0) {
@@ -160,8 +160,8 @@ function isSeatDisabled(
   const blocked = Boolean(seat.visibility?.blocked);
   const price = typeof seat.price === 'number' ? seat.price : 0;
   const overBudget = priceCap != null && price > priceCap;
-  // 'none': el asiento está en el mapa pero no tiene boleto emitido (mapa sin publicar); no se puede vender.
-  return status === 'sold' || status === 'held' || status === 'none' || blocked || overBudget;
+  // Sin estado (disponibilidad por llegar) o 'none' (mapa sin publicar) tampoco se vende.
+  return status !== 'available' || blocked || overBudget;
 }
 
 /** «A-12» → fila «A» y número «12». Con la fila del mapa se usa esa; sin guion, todo es número. */
@@ -614,7 +614,6 @@ export const PosSeatMap = memo(function PosSeatMap({
 }: PosSeatMapProps) {
   const [statusBySeat, setStatusBySeat] = useState<Record<string, string>>({});
   const [focusedId, setFocusedId] = useState<string | null>(null);
-  const [live, setLive] = useState(false);
   const [connError, setConnError] = useState<string | null>(null);
   const [levelFilter, setLevelFilter] = useState<string | 'ALL'>('ALL');
   const [heatMode, setHeatMode] = useState<HeatMode>('off');
@@ -981,8 +980,7 @@ export const PosSeatMap = memo(function PosSeatMap({
         const res = await fetch(`${API}/inventory/${eventId}/availability`);
         if (cancelled) return;
         if (!res.ok) {
-          setConnError(`Disponibilidad HTTP ${res.status}`);
-          setLive(false);
+          setConnError('No pudimos actualizar los asientos. Seguimos intentando.');
           return;
         }
         const data = (await res.json()) as {
@@ -990,7 +988,11 @@ export const PosSeatMap = memo(function PosSeatMap({
         };
         const next: Record<string, string> = {};
         for (const t of data.tickets ?? []) {
-          if (t.seatId) next[t.seatId] = String(t.status ?? '').toLowerCase();
+          if (!t.seatId) continue;
+          // Solo «available» se vende. Un boleto reembolsado, revendido, usado o transferido se pintaba libre y al
+          // cobrarlo el API lo rechazaba.
+          const status = String(t.status ?? '').toLowerCase();
+          next[t.seatId] = status === 'available' || status === 'held' ? status : 'sold';
         }
         // Asiento del mapa sin boleto: antes se pintaba como disponible y al apartarlo el API decía
         // «not available». Ahora se ve apagado y no se deja elegir.
@@ -1003,8 +1005,7 @@ export const PosSeatMap = memo(function PosSeatMap({
         setConnError(null);
       } catch {
         if (!cancelled) {
-          setConnError(`Sin API (${API})`);
-          setLive(false);
+          setConnError('Sin conexión: los asientos pueden no estar al día.');
         }
       } finally {
         availabilityInFlight.current = false;
@@ -1019,11 +1020,8 @@ export const PosSeatMap = memo(function PosSeatMap({
     let es: EventSource | null = null;
     try {
       es = new EventSource(`${API}/inventory/${eventId}/stream`);
-      es.onopen = () => setLive(true);
-      es.onerror = () => setLive(false);
       es.onmessage = () => void loadAvailability();
     } catch {
-      setLive(false);
     }
     // Live SSE already pushes updates; poll is a resilient backstop.
     const poll = setInterval(() => void loadAvailability(), 6000);
@@ -1042,9 +1040,10 @@ export const PosSeatMap = memo(function PosSeatMap({
   const onFocus = useCallback((id: string) => setFocusedId(id), []);
 
   if (!seats.length) {
-    return <p className={styles.empty}>Sin mapa — usa venta por zona.</p>;
+    return <p className={styles.empty}>Este evento se vende por zona.</p>;
   }
 
+  const loaded = Object.keys(statusBySeat).length > 0;
   const picked = selected.length ? seats.filter((st) => selectedSet.has(st.id)) : [];
   let pickedSummary = '';
   if (picked.length) {
@@ -1065,16 +1064,18 @@ export const PosSeatMap = memo(function PosSeatMap({
       <div className={styles.toolbar}>
         <div className={styles.legend} role="group" aria-label="Leyenda de asientos">
           <span className={styles.legendItem}>
-            <span className={`${styles.dot} ${styles.dotAvailable}`} /> Disponibles <em>{counts.available}</em>
+            <span className={`${styles.dot} ${styles.dotAvailable}`} /> Disponibles <em>{loaded ? counts.available.toLocaleString('es-MX') : '—'}</em>
           </span>
           <span className={styles.legendItem}>
-            <span className={`${styles.dot} ${styles.dotHeld}`} /> Apartados <em>{counts.held}</em>
+            <span className={`${styles.dot} ${styles.dotSold}`} /> Vendidos <em>{loaded ? counts.sold.toLocaleString('es-MX') : '—'}</em>
           </span>
+          {counts.held > 0 && (
+            <span className={styles.legendItem}>
+              <span className={`${styles.dot} ${styles.dotHeld}`} /> Apartados <em>{counts.held}</em>
+            </span>
+          )}
           <span className={styles.legendItem}>
-            <span className={`${styles.dot} ${styles.dotSold}`} /> Vendidos <em>{counts.sold}</em>
-          </span>
-          <span className={styles.legendItem}>
-            <span className={`${styles.dot} ${styles.dotSelected}`} /> Elegidos <em>{selected.length}</em>
+            <span className={`${styles.dot} ${styles.dotSelected}`} /> Elegidos
           </span>
         </div>
         {levels.length > 0 && (
@@ -1104,7 +1105,7 @@ export const PosSeatMap = memo(function PosSeatMap({
           onClick={() => setShowAdvanced((v) => !v)}
           aria-pressed={showAdvanced}
         >
-          Más
+          Opciones
         </button>
         <div className={styles.zoomControls} role="group" aria-label="Acercar el mapa">
           <button type="button" onClick={zoomIn} aria-label="Acercar">
@@ -1153,9 +1154,6 @@ export const PosSeatMap = memo(function PosSeatMap({
         </button>
           </>
         ) : null}
-        <span className={live ? styles.liveOn : styles.liveOff}>
-          {live ? 'En vivo' : 'Se actualiza solo'}
-        </span>
       </div>
 
       {heatMode === 'price' && priceRange.max > 0 && (
@@ -1207,7 +1205,7 @@ export const PosSeatMap = memo(function PosSeatMap({
           </li>
           <li>
             <span className={`${styles.swatch} ${styles.swatchBottleneck}`} aria-hidden />
-            Cuello
+            Paso angosto
           </li>
         </ul>
       )}
@@ -1219,21 +1217,17 @@ export const PosSeatMap = memo(function PosSeatMap({
                   ? ` · ~${egressOverlay.clearanceMinutes.toFixed(1)} min`
                   : ''
               }`
-            : 'Sin red de egreso'}
+            : 'Este mapa no tiene salidas marcadas'}
         </p>
       )}
 
-      {/* Renglón de estado siempre presente con su alto: el aviso de mapa sin publicar ya no tapa
-          el mapa ni empuja nada cuando llega la disponibilidad (capataz r34). */}
-      <p className={counts.unissued > 0 && !connError ? styles.mapStatusWarn : styles.mapStatus} role="status">
-        {connError
-          ? ' '
-          : counts.total > 0 && counts.unissued === counts.total
-            ? 'Mapa sin publicar: estos asientos aún no tienen boleto. Pide que lo publiquen desde el panel.'
-            : counts.unissued > 0
-              ? `${counts.unissued} asientos sin boleto. Pide que vuelvan a publicar el mapa.`
-              : 'Toca un asiento para elegirlo; vuelve a tocarlo para quitarlo.'}
-      </p>
+      {counts.unissued > 0 && !connError ? (
+        <p className={styles.mapStatusWarn} role="status">
+          {counts.unissued === counts.total
+            ? 'Estos asientos todavía no se pueden vender. Pide al administrador que publique el mapa.'
+            : `${counts.unissued.toLocaleString('es-MX')} asientos todavía no se pueden vender. Pide al administrador que vuelva a publicar el mapa.`}
+        </p>
+      ) : null}
       <div
         ref={viewportRef}
         className={styles.mapShell}

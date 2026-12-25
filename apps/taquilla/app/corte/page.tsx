@@ -527,7 +527,7 @@ export default function CortePage() {
   const exportSource = closedReport ?? report;
 
   return (
-    <PosShell title="Corte de caja" eyebrow="Fin de turno" backHref="/" size="md" online={online}>
+    <PosShell title="Corte de caja" backHref="/" size="md" online={online}>
       {toast && (
         <p className={styles.toast} role="status" aria-live="polite">
           {toast}

@@ -1,227 +1,101 @@
 'use client';
 
 import Link from 'next/link';
+import { EventRows } from '@/components/EventRows';
+import { ventaHref, paymentLabel, type EventRow } from '@/lib/event-row';
 import { folioOf } from '@/lib/folio';
 import { formatMxn } from '@/lib/pos/money';
 import type { SessionSummary } from '@/lib/pos';
+import type { SummaryStatus } from './ShiftStatus';
 import styles from './OperatorBoard.module.scss';
 
-export type EventOffer = {
-  id: string;
-  name?: string;
-  zone?: string;
-  basePrice: string | number;
-  remainingQuantity?: number;
-};
-
-export type EventRow = {
-  id: string;
-  title: string;
-  startsAt: string;
-  venue: { name: string };
-  offers?: EventOffer[];
-};
-
-export type LoadStatus = 'loading' | 'ready' | 'error';
-export type SummaryStatus = 'idle' | 'loading' | 'ready' | 'error';
-
-export type OperatorBoardProps = {
-  events: EventRow[];
-  eventsStatus: LoadStatus;
-  onRetryEvents: () => void;
-  summary: SessionSummary | null;
-  summaryStatus: SummaryStatus;
-  onRefreshSummary: () => void;
-  sellHref: (event: EventRow) => string;
-};
-
-function formatEventDate(startsAt: string): string {
-  const parsed = new Date(startsAt);
-  if (Number.isNaN(parsed.getTime())) return 'Fecha por confirmar';
-  return parsed.toLocaleString('es-MX', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
-function formatSaleTime(createdAt: string): string {
+function saleTime(createdAt: string): string {
   const parsed = new Date(createdAt);
   if (Number.isNaN(parsed.getTime())) return '';
-  return parsed.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+  return parsed.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
 }
 
-function isToday(startsAt: string): boolean {
-  const parsed = new Date(startsAt);
-  if (Number.isNaN(parsed.getTime())) return false;
-  const now = new Date();
-  return (
-    parsed.getFullYear() === now.getFullYear() &&
-    parsed.getMonth() === now.getMonth() &&
-    parsed.getDate() === now.getDate()
-  );
-}
-
-function paymentLabel(method: string): string {
-  const normalized = method.toUpperCase();
-  if (normalized === 'CASH') return 'Efectivo';
-  if (normalized === 'CARD') return 'Tarjeta';
-  if (normalized === 'COMP') return 'Cortesía';
-  return method;
-}
-
+/** Debajo de los accesos: qué se vende y lo último que se vendió. Los importes del turno viven arriba. */
 export function OperatorBoard({
   events,
+  moreEvents,
   eventsStatus,
   onRetryEvents,
   summary,
   summaryStatus,
-  onRefreshSummary,
-  sellHref,
-}: OperatorBoardProps) {
-  const stale = summaryStatus === 'error';
-  const countValue = (value: number | undefined): string => {
-    if (stale) return 'No disponible';
-    if (!summary) return summaryStatus === 'loading' ? 'Actualizando…' : '—';
-    return String(value ?? 0);
-  };
-  const moneyValue = (value: number | undefined): string => {
-    if (stale) return 'No disponible';
-    if (!summary) return summaryStatus === 'loading' ? 'Actualizando…' : '—';
-    return formatMxn(value ?? 0);
-  };
-  const recentSales = summary?.recentSales ?? [];
+}: {
+  events: EventRow[];
+  /** Hay más eventos a la venta que los que se listan aquí. */
+  moreEvents: boolean;
+  eventsStatus: 'loading' | 'ready' | 'error';
+  onRetryEvents: () => void;
+  summary: SessionSummary | null;
+  summaryStatus: SummaryStatus;
+}) {
+  const recentSales = (summary?.recentSales ?? []).slice(0, 5);
 
   return (
-    <>
-      <section className={styles.kpiRow} aria-label="Ventas del turno">
-        <div className={styles.kpi}>
-          <span>Ventas turno</span>
-          <strong className={styles.kpiMoney}>{moneyValue(summary?.totalRevenue)}</strong>
-        </div>
-        <div className={styles.kpi}>
-          <span>Transacciones</span>
-          <strong>{countValue(summary?.totalTransactions)}</strong>
-        </div>
-        <div className={styles.kpi}>
-          <span>Efectivo</span>
-          <strong>{moneyValue(summary?.cashSales)}</strong>
-        </div>
-        <div className={styles.kpi}>
-          <span>Tarjeta</span>
-          <strong>{moneyValue(summary?.cardSales)}</strong>
-        </div>
+    <div className={styles.columns}>
+      <section className={styles.panel} aria-label="Eventos a la venta">
+        <header className={styles.panelHead}>
+          <h2>Próximos eventos</h2>
+          {moreEvents && (
+            <Link href="/eventos" className={styles.panelLink}>
+              Ver todos
+            </Link>
+          )}
+        </header>
+        {eventsStatus === 'loading' ? (
+          <p className={styles.empty}>Cargando eventos…</p>
+        ) : eventsStatus === 'error' ? (
+          <div className={styles.emptyBlock} role="alert">
+            <p>No pudimos traer los eventos. Revisa la conexión.</p>
+            <button type="button" className={styles.retryBtn} onClick={onRetryEvents}>
+              Reintentar
+            </button>
+          </div>
+        ) : events.length === 0 ? (
+          <p className={styles.empty}>No hay eventos a la venta en esta caja. Se activan desde el panel de administración.</p>
+        ) : (
+          <EventRows events={events} hrefFor={(e) => ventaHref(e.id)} />
+        )}
       </section>
 
-      <div className={styles.columns}>
-        <section className={styles.panel} aria-label="Eventos disponibles para venta">
-          <header className={styles.panelHead}>
-            <h2>Eventos de hoy y próximos</h2>
-          </header>
-
-          {eventsStatus === 'loading' ? (
-            <p className={styles.empty}>Cargando eventos disponibles…</p>
-          ) : eventsStatus === 'error' ? (
-            <div className={styles.emptyBlock}>
-              <p>No se pudieron consultar los eventos. Revisa la conexión con el servidor.</p>
-              <button type="button" className={styles.retryBtn} onClick={onRetryEvents}>
-                Reintentar
-              </button>
-            </div>
-          ) : events.length === 0 ? (
-            <div className={styles.emptyBlock}>
-              <p className={styles.empty}>No hay eventos en la ventana de venta.</p>
-              <Link href="/venta" className={styles.emptyCta}>
-                Abrir cobro manual
-              </Link>
-            </div>
-          ) : (
-            <ul className={styles.eventList}>
-              {events.map((event) => {
-                // «Desde» es la zona más barata y «disponibles» suma todas las zonas.
-                const prices = (event.offers ?? [])
-                  .map((o) => Number(o.basePrice))
-                  .filter((n) => Number.isFinite(n) && n > 0);
-                const price = prices.length ? Math.min(...prices) : 0;
-                const counts = (event.offers ?? [])
-                  .map((o) => o.remainingQuantity)
-                  .filter((n): n is number => typeof n === 'number');
-                const remaining = counts.length ? counts.reduce((a, b) => a + b, 0) : undefined;
-                const soldOut = typeof remaining === 'number' && remaining <= 0;
-                return (
-                  <li key={event.id} className={styles.eventItem}>
-                    <div className={styles.eventInfo}>
-                      <strong>
-                        {event.title}
-                        {isToday(event.startsAt) && <span className={styles.todayTag}>Hoy</span>}
-                      </strong>
-                      <span>
-                        {event.venue?.name ?? 'Sede por confirmar'} · {formatEventDate(event.startsAt)}
-                      </span>
-                      <span className={styles.eventPrice}>
-                        {Number.isFinite(price) && price > 0 ? `Desde ${formatMxn(price)}` : 'Precio por definir'}
-                        {typeof remaining === 'number' && ` · ${remaining} disponibles`}
-                      </span>
-                    </div>
-                    {soldOut ? (
-                      <span className={styles.sellDisabled}>Agotado</span>
-                    ) : (
-                      <Link
-                        href={sellHref(event)}
-                        className={styles.sellBtn}
-                        aria-label={`Vender boletos para ${event.title}`}
-                      >
-                        Vender
-                      </Link>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-
-        <section className={styles.panel} aria-label="Ventas recientes del turno">
-          <header className={styles.panelHead}>
-            <h2>Ventas recientes</h2>
-            <button type="button" className={styles.panelLink} onClick={onRefreshSummary}>
-              {summaryStatus === 'loading' ? 'Actualizando…' : 'Actualizar'}
-            </button>
-          </header>
-
-          {stale ? (
-            <p className={styles.empty}>
-              No se pudo actualizar el turno. Los importes se ocultan para no mostrar datos obsoletos.
-            </p>
-          ) : recentSales.length === 0 ? (
-            <p className={styles.empty}>
-              {summaryStatus === 'loading' ? 'Actualizando actividad…' : 'Aún no hay ventas en este turno.'}
-            </p>
-          ) : (
-            <ul className={styles.salesList}>
-              {recentSales.map((sale) => {
-                const saleTime = formatSaleTime(sale.createdAt);
-                return (
-                  <li key={sale.orderId}>
-                    <div className={styles.saleInfo}>
-                      <strong>{sale.eventTitle}</strong>
-                      <span>
-                        {folioOf(sale.publicId)} · {paymentLabel(sale.paymentMethod)} · ×{sale.quantity}
-                        {saleTime ? ` · ${saleTime}` : ''}
-                      </span>
-                    </div>
-                    <strong className={sale.isComp ? styles.saleComp : styles.saleTotal}>
-                      {sale.isComp ? 'Cortesía' : formatMxn(sale.total)}
-                    </strong>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-      </div>
-    </>
+      <section className={styles.panel} aria-label="Últimas ventas del turno">
+        <header className={styles.panelHead}>
+          <h2>Últimas ventas</h2>
+        </header>
+        {summaryStatus === 'error' ? (
+          <p className={styles.empty}>No disponibles hasta que se actualice el turno.</p>
+        ) : recentSales.length === 0 ? (
+          <p className={styles.empty}>
+            {summaryStatus === 'loading' ? 'Cargando ventas…' : 'Aquí aparecen tus ventas en cuanto cobres la primera.'}
+          </p>
+        ) : (
+          <ul className={styles.salesList}>
+            {recentSales.map((sale) => (
+              <li key={sale.orderId}>
+                <div className={styles.saleInfo}>
+                  <strong>{sale.eventTitle}</strong>
+                  <span>
+                    {[
+                      saleTime(sale.createdAt),
+                      `${sale.quantity} ${sale.quantity === 1 ? 'boleto' : 'boletos'}`,
+                      sale.isComp ? null : paymentLabel(sale.paymentMethod),
+                      folioOf(sale.publicId),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </div>
+                <strong className={sale.isComp ? styles.saleComp : styles.saleTotal}>
+                  {sale.isComp ? 'Cortesía' : formatMxn(sale.total)}
+                </strong>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
   );
 }

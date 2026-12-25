@@ -59,18 +59,10 @@
   text-align: center;
 }
 
-.eyebrow {
-  margin: 0;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted-2);
-}
-
 .headerCenter h1 {
-  margin: 0.125rem 0 0;
+  margin: 0;
   font-size: 1.25rem;
+  text-wrap: balance;
   font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--text);
@@ -82,10 +74,6 @@
   line-height: 1.4;
   color: var(--muted);
   text-wrap: pretty;
-}
-
-.stepsSlot {
-  margin: 0 0 1rem;
 }
 
 .netOn,
@@ -103,6 +91,18 @@
   color: var(--success);
   background: var(--success-bg);
   border: 1px solid var(--success-border);
+}
+
+.netOn {
+  // En teléfono, con todo bien, no hace falta decirlo: el aviso sale solo cuando se cae la conexión.
+  @media (max-width: 600px) {
+    width: var(--tap, 44px);
+    justify-content: center;
+    padding: 0;
+    font-size: 0;
+    background: transparent;
+    border-color: transparent;
+  }
 }
 
 .netOff {

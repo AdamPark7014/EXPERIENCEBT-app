@@ -21,10 +21,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  background: rgba(var(--ink-rgb), 0.03);
-  border: 1px solid rgba(var(--border-warm-rgb), 0.12);
-  border-radius: 8px;
 }
 
 .legend {
@@ -34,7 +30,7 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   color: var(--muted);
 
   .legendItem {
@@ -44,31 +40,10 @@
   }
 
   em {
-    // Ancho fijo para hasta 5 cifras: «0 → 2000» ya no empuja la barra a otro renglón.
-    display: inline-block;
-    min-width: 5ch;
     font-style: normal;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--text);
-  }
-
-  // En celular la leyenda va en dos columnas parejas: se lee completa sin deslizar de lado.
-  @media (max-width: 600px) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
-    gap: 0.5rem;
-    margin-bottom: 0.25rem;
-
-    .legendItem {
-      min-width: 0;
-      min-height: 44px;
-      padding: 0 0.75rem;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: var(--surface);
-    }
   }
 }
 
@@ -169,28 +144,15 @@
   box-shadow: 0 0 0 2px var(--seat-ring, #fff);
 }
 
-// Mismo ancho para «En vivo» y «Se actualiza solo»: la barra no brinca al conectarse.
-.liveOn,
-.liveOff {
-  display: inline-block;
-  width: 6rem;
-  text-align: right;
-  white-space: nowrap;
-}
-.liveOn {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--success);
-}
-.liveOff {
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-
 .mapShell {
   position: relative;
-  height: min(52vh, 420px);
+  height: min(52vh, 460px);
   min-height: 280px;
+
+  @media (max-width: 600px) {
+    height: 300px;
+  }
+
   overflow: hidden;
   padding: 0;
   background: var(--map-bg, #0a0a0c);
@@ -468,15 +430,12 @@
   pointer-events: none;
 }
 
-.mapStatus,
 .mapStatusWarn {
   display: flex;
   align-items: center;
-  min-height: 3rem; // alto fijo: cabe el aviso de dos renglones sin mover el mapa
   margin: 0;
-  padding: 0.25rem 0.75rem;
+  padding: 0.75rem;
   border-radius: 8px;
-  color: var(--muted);
   font-size: 0.875rem;
   line-height: 1.35;
 }

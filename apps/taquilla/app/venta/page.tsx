@@ -74,7 +74,7 @@ function priceFor(offer: Offer, method: PaymentMethod): number {
 }
 
 function money(n: number) {
-  return `$${n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MXN`;
+  return `$${n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function moneyShort(n: number) {
@@ -169,7 +169,7 @@ function VentaForm() {
     };
     const off = () => {
       setOnline(false);
-      showToast('Sin conexión — ventas irán a cola offline', 'warn');
+      showToast('Sin conexión: cobra solo en efectivo', 'warn');
     };
     window.addEventListener('online', on);
     window.addEventListener('offline', off);
@@ -218,7 +218,8 @@ function VentaForm() {
         // se selecciona solo — el cajero abre /venta y ya está vendiendo.
         const activeId = eventId || eventIdParam || (mapped.length === 1 ? mapped[0].id : '');
         if (!activeId) {
-          setCatalogLoading(false);
+          // Elegir evento tiene su propia pantalla; aquí solo se cobra.
+          router.replace(compMode ? '/eventos?comp=1' : '/eventos');
           return;
         }
         if (activeId !== eventId) setEventId(activeId);
@@ -258,7 +259,7 @@ function VentaForm() {
       });
 
     return () => ac.abort();
-  }, [eventId, eventIdParam, offerFromUrl, showToast]);
+  }, [eventId, eventIdParam, offerFromUrl, compMode, router, showToast]);
 
   useEffect(() => {
     if (!eventId) {
@@ -332,7 +333,7 @@ function VentaForm() {
         holdRef.current = [];
         setHoldIds([]);
         setHoldExpiresAt(null);
-        showToast('Reserva expirada — vuelve a apartar', 'warn');
+        showToast('Se venció el apartado: vuelve a apartar los asientos', 'warn');
       }
     };
     tick();
@@ -345,7 +346,7 @@ function VentaForm() {
   // por zona y al llegar el mapa se rehacía como venta con asientos (la página brincaba, capataz r34).
   const currentEvent = events.find((e) => e.id === eventId);
   const mapPending = Boolean(eventId) && currentEvent?.hasSeatMap !== false && mapEventId !== eventId;
-  const bootLoading = catalogLoading && events.length === 0 && !loadError;
+  const bootLoading = !loadError && ((catalogLoading && events.length === 0) || !eventId);
   const ticketCount = mapPending ? 0 : seatMode ? selectedSeats.length : qty;
   const selectedOffer = useMemo(
     () => offers.find((o) => o.id === offerId) ?? null,
@@ -404,9 +405,10 @@ function VentaForm() {
   );
 
   const quickCash = useMemo(() => {
-    const base = [subtotal, Math.ceil(subtotal / 50) * 50, Math.ceil(subtotal / 100) * 100, 200, 500, 1000];
-    const uniq = [...new Set(base.filter((n) => n > 0 && Number.isFinite(n)))].sort((a, b) => a - b);
-    return uniq.slice(0, 5);
+    // Solo montos que sí alcanzan: el exacto primero y luego los billetes con los que la gente suele pagar.
+    if (!(subtotal > 0)) return [];
+    const up = [50, 100, 200, 500, 1000].map((step) => Math.ceil(subtotal / step) * step);
+    return [subtotal, ...[...new Set(up)].filter((n) => n > subtotal).sort((a, b) => a - b).slice(0, 4)];
   }, [subtotal]);
 
   // El precio se cambia en el panel mientras la caja sigue abierta: se vuelve a leer cada minuto, al regresar
@@ -466,7 +468,7 @@ function VentaForm() {
     if (holdRef.current.length) return holdRef.current;
     if (!seatMode || !selectedSeats.length) return [];
     if (holdingRef.current) {
-      throw new Error('La selección ya se está reservando');
+      throw new Error('Los asientos ya se están apartando');
     }
     const selectionVersion = selectionVersionRef.current;
     holdingRef.current = true;
@@ -483,15 +485,15 @@ function VentaForm() {
       });
       if (selectionVersion !== selectionVersionRef.current) {
         void releasePosHolds(hold.holdIds);
-        throw new Error('La selección cambió durante el hold; vuelve a reservar');
+        throw new Error('Cambiaste los asientos mientras se apartaban: vuelve a apartarlos');
       }
       setHoldIds(hold.holdIds);
       holdRef.current = hold.holdIds;
       setHoldExpiresAt(new Date(hold.expiresAt));
-      showToast(`Reserva · ${hold.holdIds.length} asiento(s)`, 'ok');
+      showToast(hold.holdIds.length === 1 ? 'Asiento apartado' : `${hold.holdIds.length} asientos apartados`, 'ok');
       return hold.holdIds;
     } catch (e: unknown) {
-      showToast(errMessage(e, 'No se pudo crear hold'), 'err');
+      showToast(errMessage(e, 'No se pudieron apartar los asientos'), 'err');
       throw e;
     } finally {
       holdingRef.current = false;
@@ -500,6 +502,8 @@ function VentaForm() {
   }, [seatMode, selectedSeats, eventId, offerId, showToast]);
 
   const resetAfterSale = useCallback(() => {
+    // El siguiente cliente empieza en 1: heredar la cantidad del anterior cobraba boletos de más.
+    setQty(1);
     setCashReceived('');
     setSelectedSeats([]);
     setHoldIds([]);
@@ -536,7 +540,7 @@ function VentaForm() {
     }
     if (inventoryShortage) {
       showToast(
-        `Inventario insuficiente · quedan ${remainingForOffer ?? 0} en zona`,
+        `Solo quedan ${remainingForOffer ?? 0} en esta zona`,
         'warn',
       );
       return;
@@ -554,13 +558,13 @@ function VentaForm() {
       return;
     }
     if (!online && activeMethod === 'CARD') {
-      showToast('Tarjeta no disponible offline', 'err');
+      showToast('Sin conexión no se puede cobrar con tarjeta', 'err');
       return;
     }
     if (activeMethod === 'CARD' && !cardOk) {
       // La terminal física ya cobró (o va a cobrar); sin el voucher no hay
       // manera de conciliar. Se captura ANTES de registrar la venta.
-      showToast('Cobra en la terminal y captura últimos 4 + autorización', 'warn');
+      showToast('Cobra en la terminal y escribe los últimos 4 dígitos y la autorización', 'warn');
       cardLast4Ref.current?.focus();
       return;
     }
@@ -636,11 +640,11 @@ function VentaForm() {
           'warn',
         );
       } else if (print.ok) {
-        showToast(`Venta OK · ${rec.receiptNumber}`, 'ok');
+        showToast(`Venta lista · ${rec.receiptNumber}`, 'ok');
       } else {
         // La venta SÍ se cobró; sólo falló el papel. Que se note la diferencia.
         showToast(
-          `Venta OK · ${rec.receiptNumber} — SIN IMPRIMIR (${print.error ?? 'impresora'}). Usa Reimprimir.`,
+          `La venta ${rec.receiptNumber} sí se cobró, pero no se imprimió (${print.error ?? 'revisa la impresora'}). Usa Reimprimir.`,
           'warn',
         );
       }
@@ -658,7 +662,7 @@ function VentaForm() {
       } else if (!navigator.onLine && activeMethod !== 'CARD') {
         const qtyNeeded = seatMode ? selectedSeats.length : qty;
         if (!reserveLocalQuota(eventId, qtyNeeded || 1)) {
-          showToast('Sin cupo offline local — sincroniza inventario', 'err');
+          showToast('Sin conexión ya no quedan boletos para esta zona en esta caja', 'err');
           return;
         }
         try {
@@ -686,10 +690,10 @@ function VentaForm() {
           };
           await enqueueSale(payload);
           resetAfterSale();
-          showToast('Venta en cola offline', 'warn');
+          showToast('Venta guardada: se envía sola al volver la conexión', 'warn');
           router.push('/');
         } catch (offlineErr: unknown) {
-          showToast(errMessage(offlineErr, 'No se pudo encolar la venta'), 'err');
+          showToast(errMessage(offlineErr, 'No se pudo guardar la venta'), 'err');
         }
       } else {
         showToast(
@@ -781,7 +785,8 @@ function VentaForm() {
       } else if (e.key === 'F6') {
         e.preventDefault();
         if (seatMode && selectedSeats.length) reserveSelection();
-      } else if (e.key === 'Enter' && !inField) {
+      } else if (e.key === 'Enter' && !inField && !(e.target as Element | null)?.closest?.('button, a, summary')) {
+        // Enter sobre un botón enfocado (un asiento, una zona) hace lo de ese botón; nunca cobra de paso.
         e.preventDefault();
         void sell();
       } else if (e.key === '+' || e.key === '=') {
@@ -825,21 +830,6 @@ function VentaForm() {
     [clearHolds],
   );
 
-  const selectEvent = useCallback(
-    (id: string) => {
-      selectionVersionRef.current += 1;
-      setEventId(id);
-      setSelectedSeats([]);
-      setOfferId('');
-      setReceipt(null);
-      setPriceNotice(null);
-      void clearHolds();
-      const url = new URLSearchParams({ eventId: id });
-      router.replace(`/venta?${url.toString()}`);
-    },
-    [clearHolds, router],
-  );
-
   const selectOffer = useCallback(
     (o: Offer) => {
       selectionVersionRef.current += 1;
@@ -860,11 +850,6 @@ function VentaForm() {
     (method !== 'CARD' || cardOk) &&
     (method !== 'COMP' || Boolean(managerPin));
 
-  const ventaStep: 'evento' | 'cantidad' | 'cobrar' =
-    !eventId || !offerId ? 'evento' : ticketCount < 1 ? 'cantidad' : 'cobrar';
-
-  const stepIndex = ventaStep === 'evento' ? 0 : ventaStep === 'cantidad' ? 1 : 2;
-
   const onSubmitGuard = (e: FormEvent) => {
     e.preventDefault();
     void sell();
@@ -873,34 +858,10 @@ function VentaForm() {
   return (
     <PosShell
       title={eventTitle || 'Cobrar'}
-      eyebrow={`Venta · ${seatMode ? 'Asientos' : 'Por zona'}${online ? '' : ' · Sin conexión'}`}
+      description={eventMeta || undefined}
       online={online}
-      backHref="/eventos"
+      backHref={compMode ? '/eventos?comp=1' : '/eventos'}
       wide
-      steps={
-        <nav className={styles.flowSteps} aria-label="Pasos de cobro">
-          <ol>
-            {[
-              { id: 'evento', label: 'Evento / zona' },
-              { id: 'cantidad', label: seatMode ? 'Asientos' : 'Cantidad' },
-              { id: 'cobrar', label: 'Cobrar' },
-            ].map((step, i) => (
-              <li
-                key={step.id}
-                className={
-                  i < stepIndex ? styles.flowDone : i === stepIndex ? styles.flowCurrent : styles.flowTodo
-                }
-                aria-current={i === stepIndex ? 'step' : undefined}
-              >
-                <span className={styles.flowIndex} aria-hidden="true">
-                  {i < stepIndex ? '✓' : i + 1}
-                </span>
-                <span>{step.label}</span>
-              </li>
-            ))}
-          </ol>
-        </nav>
-      }
     >
       {toast && (
         <p
@@ -914,7 +875,7 @@ function VentaForm() {
 
       {!online && (
         <div className={styles.offlineBanner} role="status">
-          Modo offline — efectivo/cola local. Tarjeta deshabilitada.
+          Sin conexión: cobra solo en efectivo. Las ventas se guardan aquí y se envían solas al volver la red.
         </div>
       )}
 
@@ -932,12 +893,12 @@ function VentaForm() {
             <strong>Terminal de tarjeta</strong>
             <p>
               {cardCancellable
-                ? 'Acerque, inserte o deslice la tarjeta…'
+                ? 'Acerca, inserta o desliza la tarjeta…'
                 : 'Pago enviado. No cierres ni repitas el cobro.'}
             </p>
             {cardCancellable ? (
               <button type="button" className={styles.cardCancel} onClick={cancelCard}>
-                Cancelar Esc
+                Cancelar<span className={styles.keyHint}> (Esc)</span>
               </button>
             ) : (
               <span className={styles.paymentCommitted} role="status">
@@ -959,73 +920,8 @@ function VentaForm() {
             <span className={styles.stepNum} aria-hidden="true">
               1
             </span>
-            Evento / función
+            Zona
           </h2>
-          {!eventId ? (
-            <div className={styles.eventPick}>
-              {catalogLoading ? (
-                // Mismo alto que la tarjeta del evento que casi siempre llega: lo de abajo no brinca.
-                <div className={styles.eventChipSkeleton} role="status" aria-label="Cargando funciones" />
-              ) : events.length === 0 ? (
-                <div className={styles.emptyBlock}>
-                  <p className={styles.focusHint}>Sin eventos disponibles para cobrar.</p>
-                  <a href="/eventos" className={styles.emptyCta}>
-                    Ir a eventos
-                  </a>
-                </div>
-              ) : (
-                <ul className={styles.eventList}>
-                  {events.slice(0, 12).map((ev) => (
-                    <li key={ev.id}>
-                      <button type="button" className={styles.offerBtn} onClick={() => selectEvent(ev.id)}>
-                        <strong>{ev.title}</strong>
-                        <span>
-                          {[
-                            ev.venueName,
-                            ev.startsAt
-                              ? new Date(ev.startsAt).toLocaleString('es-MX', {
-                                  day: '2-digit',
-                                  month: 'short',
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })
-                              : null,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ) : (
-            <div className={styles.eventChip}>
-              <div>
-                <strong>{eventTitle || 'Evento'}</strong>
-                {eventMeta ? <span>{eventMeta}</span> : null}
-              </div>
-              <button
-                type="button"
-                className={styles.changeEvent}
-                onClick={() => {
-                  selectionVersionRef.current += 1;
-                  setEventId('');
-                  setOffers([]);
-                  setMapData(null);
-                  setSelectedSeats([]);
-                  setOfferId('');
-                  void clearHolds();
-                  router.replace('/venta');
-                }}
-              >
-                Cambiar
-              </button>
-            </div>
-          )}
-
-          <h2>Zona</h2>
           <div className={styles.offerGrid} role="listbox" aria-label="Zonas">
             {offers.map((o) => (
               <button
@@ -1037,14 +933,22 @@ function VentaForm() {
                 onClick={() => selectOffer(o)}
               >
                 <strong>{o.name || o.zone || 'General'}</strong>
-                <span>
-                  {priceFor(o, 'CASH') === priceFor(o, 'CARD')
-                    ? `${moneyShort(priceFor(o, 'CARD'))} MXN`
-                    : `Tarjeta ${moneyShort(priceFor(o, 'CARD'))} · Efectivo ${moneyShort(priceFor(o, 'CASH'))}`}
-                  {o.remainingQuantity != null
-                    ? ` · ${o.remainingQuantity} disp.`
-                    : ''}
-                </span>
+                <b className={styles.offerPrice}>
+                  {priceFor(o, 'CASH') === priceFor(o, 'CARD') ? (
+                    moneyShort(priceFor(o, 'CARD'))
+                  ) : (
+                    <>
+                      {moneyShort(priceFor(o, 'CARD'))}
+                      <small>{moneyShort(priceFor(o, 'CASH'))} en efectivo</small>
+                    </>
+                  )}
+                </b>
+                {o.remainingQuantity != null ? (
+                  <span>
+                    {o.remainingQuantity.toLocaleString('es-MX')}{' '}
+                    {o.remainingQuantity === 1 ? 'disponible' : 'disponibles'}
+                  </span>
+                ) : null}
               </button>
             ))}
             {catalogLoading && offers.length === 0
@@ -1052,40 +956,8 @@ function VentaForm() {
                 [0, 1].map((i) => <span key={i} className={styles.offerSkeleton} aria-hidden="true" />)
               : null}
             {!catalogLoading && eventId && offers.length === 0 && (
-              <p className={styles.focusHint}>Sin zonas disponibles</p>
+              <p className={styles.focusHint}>Este evento ya no tiene boletos a la venta.</p>
             )}
-          </div>
-
-          <div className={styles.buyerFields}>
-            <label className="ebt-field">
-              <span>Nombre del comprador</span>
-              <input
-                placeholder="Opcional"
-                value={buyerName}
-                autoComplete="name"
-                onChange={(e) => setBuyerName(e.target.value)}
-              />
-            </label>
-            <label className="ebt-field">
-              <span>Correo para enviar boletos</span>
-              <input
-                placeholder="Opcional"
-                type="email"
-                inputMode="email"
-                value={buyerEmail}
-                autoComplete="email"
-                onChange={(e) => setBuyerEmail(e.target.value)}
-              />
-            </label>
-            <label className="ebt-field">
-              <span>Código de descuento</span>
-              <input
-                placeholder="Opcional"
-                autoCapitalize="characters"
-                value={promoCode}
-                onChange={(e) => setPromoCode(e.target.value)}
-              />
-            </label>
           </div>
         </section>
 
@@ -1107,7 +979,7 @@ function VentaForm() {
               offers={mapOffers}
               focusZone={selectedOffer?.zone || undefined}
             />
-          ) : eventId ? (
+          ) : (
             <>
               <div className={styles.qtyRow} aria-label="Cantidad">
                 <button
@@ -1140,8 +1012,6 @@ function VentaForm() {
                 </p>
               )}
             </>
-          ) : (
-            <p className={styles.focusHint}>Elige primero el evento y la zona.</p>
           )}
           {/* Tras apartar, el aviso queda aquí, junto al mapa, en vez del botón: antes el botón
               seguía diciendo «Reservar selección» y el aviso verde quedaba arriba, fuera de vista. */}
@@ -1163,10 +1033,10 @@ function VentaForm() {
               onClick={reserveSelection}
             >
               {holding ? (
-                'Reservando…'
+                'Apartando…'
               ) : (
                 <>
-                  Reservar selección ({selectedSeats.length})
+                  Apartar {selectedSeats.length === 1 ? 'asiento' : `${selectedSeats.length} asientos`}
                   <span className={styles.keyHint}> · F6</span>
                 </>
               )}
@@ -1214,7 +1084,7 @@ function VentaForm() {
           {method === 'CASH' && (
             <div className={styles.tender}>
               <label>
-                <small>Recibido (MXN)</small>
+                <small>Recibido</small>
                 <input
                   ref={cashInputRef}
                   aria-label="Monto recibido en pesos mexicanos"
@@ -1237,19 +1107,21 @@ function VentaForm() {
             <div className={styles.quickCash} role="group" aria-label="Montos rápidos">
               {quickCash.map((n) => (
                 <button key={n} type="button" onClick={() => setCashReceived(String(n))}>
-                  {moneyShort(n)}
+                  {n === subtotal ? 'Exacto' : moneyShort(n)}
                 </button>
               ))}
             </div>
           )}
 
           {method === 'CARD' && (
-            <div className={styles.tender}>
+            <div className={`${styles.tender} ${styles.voucher}`}>
               <p className={styles.focusHint}>
-                Cobra {money(subtotal)} en la terminal bancaria y captura el voucher:
+                {subtotal > 0
+                  ? `Cobra ${money(subtotal)} en la terminal y copia estos datos del comprobante.`
+                  : 'Al cobrar en la terminal, copia aquí los datos del comprobante.'}
               </p>
               <label>
-                <small>Últimos 4 de la tarjeta</small>
+                <small>Últimos 4 dígitos</small>
                 <input
                   ref={cardLast4Ref}
                   aria-label="Últimos cuatro dígitos de la tarjeta"
@@ -1262,7 +1134,7 @@ function VentaForm() {
                 />
               </label>
               <label>
-                <small>No. de autorización</small>
+                <small>Autorización</small>
                 <input
                   aria-label="Número de autorización del voucher"
                   autoComplete="off"
@@ -1295,17 +1167,51 @@ function VentaForm() {
             </div>
           )}
 
+          <details className={styles.optional}>
+            <summary>
+              Comprador y descuento <span>opcional</span>
+            </summary>
+            <div className={styles.buyerFields}>
+              <label className="ebt-field">
+                <span>Nombre del comprador</span>
+                <input
+                  value={buyerName}
+                  autoComplete="name"
+                  onChange={(e) => setBuyerName(e.target.value)}
+                />
+              </label>
+              <label className="ebt-field">
+                <span>Correo para enviar boletos</span>
+                <input
+                  type="email"
+                  inputMode="email"
+                  value={buyerEmail}
+                  autoComplete="email"
+                  onChange={(e) => setBuyerEmail(e.target.value)}
+                />
+              </label>
+              <label className="ebt-field">
+                <span>Código de descuento</span>
+                <input
+                  autoCapitalize="characters"
+                  value={promoCode}
+                  onChange={(e) => setPromoCode(e.target.value)}
+                />
+              </label>
+            </div>
+          </details>
+
           <div className={styles.summaryLines}>
             <div>
               <span>Boletos</span>
-              <strong>× {ticketCount}</strong>
+              <strong>{ticketCount}</strong>
             </div>
             <div>
-              <span>P. unitario</span>
+              <span>Precio por boleto</span>
               <strong>{mixedPrices ? 'Varía por asiento' : money(shownUnitPrice)}</strong>
             </div>
             <div className={styles.total}>
-              <span>TOTAL</span>
+              <span>Total</span>
               <strong>{method === 'COMP' ? money(0) : money(subtotal)}</strong>
             </div>
           </div>
@@ -1343,15 +1249,15 @@ function VentaForm() {
                     : inventoryShortage
                       ? `Solo hay ${remainingForOffer ?? 0} disponibles`
                       : method === 'CASH' && !cashOk
-                        ? 'Captura un monto recibido suficiente'
+                        ? cashReceived ? 'Lo recibido no alcanza para el total' : 'Escribe cuánto te dieron o toca un monto'
                         : method === 'COMP' && !managerPin
-                          ? 'Captura el PIN de gerente'
+                          ? 'Escribe el PIN de gerente'
                           : method === 'CARD' && !cardOk
-                            ? 'Captura últimos 4 y autorización del voucher'
+                            ? 'Escribe los últimos 4 dígitos y la autorización del comprobante'
                             : !online && method === 'CARD'
                               ? 'Tarjeta no disponible sin conexión'
                             : holding
-                              ? 'Reservando inventario…'
+                              ? 'Apartando asientos…'
                               : 'Cobro temporalmente no disponible'}
             </p>
           )}
@@ -1396,7 +1302,7 @@ function VentaForm() {
 
 export default function VentaPage() {
   return (
-    <Suspense fallback={<PosShell title="Cobrar" eyebrow="Venta" backHref="/eventos" wide><p>Cargando…</p></PosShell>}>
+    <Suspense fallback={<PosShell title="Cobrar" backHref="/eventos" wide><p>Cargando…</p></PosShell>}>
       <VentaForm />
     </Suspense>
   );

@@ -1,0 +1,80 @@
+import Link from 'next/link';
+import { eventStock, isToday, type EventRow } from '@/lib/event-row';
+import styles from './EventRows.module.scss';
+
+function money(n: number) {
+  return `$${n.toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+}
+
+/** Lista única de eventos para vender: la usan Inicio y el primer paso de la venta. Todo el renglón es el botón. */
+export function EventRows({
+  events,
+  hrefFor,
+  card = false,
+}: {
+  events: EventRow[];
+  hrefFor: (event: EventRow) => string;
+  /** Cada evento en su propia tarjeta (pantalla de elegir evento). */
+  card?: boolean;
+}) {
+  return (
+    <ul className={card ? styles.cards : styles.list}>
+      {events.map((event) => {
+        const date = new Date(event.startsAt);
+        const dated = !Number.isNaN(date.getTime());
+        const { from, remaining } = eventStock(event);
+        const soldOut = remaining !== null && remaining <= 0;
+        const body = (
+          <>
+            <span className={styles.date} aria-hidden="true">
+              <b>{dated ? date.toLocaleDateString('es-MX', { day: 'numeric' }) : '—'}</b>
+              <small>{dated ? date.toLocaleDateString('es-MX', { month: 'short' }) : ''}</small>
+            </span>
+            <span className={styles.info}>
+              <strong>
+                {event.title}
+                {isToday(event.startsAt) && <em className={styles.today}>Hoy</em>}
+              </strong>
+              <span>
+                {[
+                  event.venue?.name,
+                  dated
+                    ? date.toLocaleString('es-MX', { weekday: 'long', hour: 'numeric', minute: '2-digit' })
+                    : 'Fecha por confirmar',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            </span>
+            <span className={styles.stock}>
+              <b>{from > 0 ? `Desde ${money(from)}` : 'Sin precio'}</b>
+              <small className={remaining !== null && remaining > 0 && remaining < 20 ? styles.low : undefined}>
+                {soldOut
+                  ? 'Agotado'
+                  : remaining !== null
+                    ? `${remaining.toLocaleString('es-MX')} ${remaining === 1 ? 'disponible' : 'disponibles'}`
+                    : ''}
+              </small>
+            </span>
+            <span className={styles.chevron} aria-hidden="true">
+              {soldOut ? '' : '›'}
+            </span>
+          </>
+        );
+        return (
+          <li key={event.id}>
+            {soldOut ? (
+              <div className={styles.row} data-off="true">
+                {body}
+              </div>
+            ) : (
+              <Link href={hrefFor(event)} className={styles.row}>
+                {body}
+              </Link>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

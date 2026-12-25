@@ -1,52 +1,39 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { apiFetch, getTaquillaToken } from '@/lib/auth';
+import { EventRows } from '@/components/EventRows';
 import { PosShell } from '@/components/PosShell';
+import { ventaHref, type EventRow } from '@/lib/event-row';
 import styles from './eventos.module.scss';
 
-type Offer = {
-  id: string;
-  name?: string;
-  zone?: string;
-  basePrice: string | number;
-  remainingQuantity?: number;
-  isAvailable?: boolean;
-};
-
-type EventRow = {
-  id: string;
-  title: string;
-  slug: string;
-  startsAt: string;
-  venue: { name: string };
-  offers?: Offer[];
-};
-
-function money(n: number) {
-  return `$${n.toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
-}
-
+/** Primer paso de toda venta: elegir la función. La zona y los lugares se eligen ya dentro de Cobrar. */
 export default function EventosTaquillaPage() {
   const router = useRouter();
   const [events, setEvents] = useState<EventRow[]>([]);
   const [q, setQ] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [comp, setComp] = useState(false);
 
   useEffect(() => {
     if (!getTaquillaToken()) router.replace('/login');
+    setComp(new URLSearchParams(window.location.search).get('comp') === '1');
   }, [router]);
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setStatus('loading');
     apiFetch('/taquilla/events')
-      .then((r) => (r.ok ? r.json() : []))
-      .then((data) => setEvents(data))
-      .catch(() => setEvents([]))
-      .finally(() => setLoading(false));
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('events'))))
+      .then((data: EventRow[]) => {
+        setEvents([...data].sort((a, b) => +new Date(a.startsAt) - +new Date(b.startsAt)));
+        setStatus('ready');
+      })
+      .catch(() => setStatus('error'));
   }, []);
+
+  useEffect(load, [load]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -60,113 +47,68 @@ export default function EventosTaquillaPage() {
   }, []);
 
   const filtered = useMemo(() => {
-    if (!q) return events;
-    const needle = q.toLowerCase();
+    const needle = q.trim().toLowerCase();
+    if (!needle) return events;
     return events.filter(
       (e) => e.title.toLowerCase().includes(needle) || e.venue?.name?.toLowerCase().includes(needle),
     );
   }, [events, q]);
 
-  function ventaUrl(eventId: string, offer: Offer) {
-    const params = new URLSearchParams({
-      eventId,
-      offerId: offer.id,
-      unitPrice: String(offer.basePrice),
-    });
-    return `/venta?${params.toString()}`;
-  }
-
   return (
-    <PosShell title="Selecciona evento y zona" eyebrow="Catálogo de turno" backHref="/" size="md">
-      <div className={styles.search}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.8" />
-          <path d="m20 20-3.5-3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-        </svg>
-        <label htmlFor="event-search" className="ebt-sr-only">
-          Buscar evento por nombre o recinto
-        </label>
-        <input
-          id="event-search"
-          autoFocus
-          type="search"
-          autoComplete="off"
-          enterKeyHint="search"
-          placeholder="Buscar por nombre o recinto…"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <kbd>F2</kbd>
-      </div>
+    <PosShell
+      title={comp ? '¿Para qué evento es la cortesía?' : '¿Qué evento vas a vender?'}
+      backHref="/"
+      size="md"
+    >
+      {/* Con pocos eventos se ven todos de un vistazo: el buscador solo aparece cuando hace falta. */}
+      {events.length > 5 && (
+        <div className={styles.search}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.8" />
+            <path d="m20 20-3.5-3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+          <label htmlFor="event-search" className="ebt-sr-only">
+            Buscar evento por nombre o recinto
+          </label>
+          <input
+            id="event-search"
+            type="search"
+            autoComplete="off"
+            enterKeyHint="search"
+            placeholder="Nombre o recinto"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+          <kbd>F2</kbd>
+        </div>
+      )}
 
-      {loading ? (
-        <div className={styles.skeleton}>
-          <span /> <span /> <span /> <span />
+      {status === 'loading' ? (
+        <div className={styles.skeleton} role="status" aria-label="Cargando eventos">
+          <span /> <span /> <span />
+        </div>
+      ) : status === 'error' ? (
+        <div className={styles.empty} role="alert">
+          <p>No pudimos traer los eventos. Revisa la conexión.</p>
+          <button type="button" className={styles.retry} onClick={load}>
+            Reintentar
+          </button>
         </div>
       ) : filtered.length === 0 ? (
         <div className={styles.empty}>
-          <p>{events.length === 0 ? 'No hay eventos a la venta. Actívalos desde el panel.' : 'Ningún evento coincide. Prueba con otra palabra.'}</p>
+          {events.length === 0 ? (
+            <>
+              <p>No hay eventos a la venta en esta caja. Se activan desde el panel de administración.</p>
+              <Link href="/" className={styles.retry}>
+                Volver al inicio
+              </Link>
+            </>
+          ) : (
+            <p>Ningún evento coincide con «{q}».</p>
+          )}
         </div>
       ) : (
-        <ul className={styles.list}>
-          {filtered.map((e, i) => {
-            const date = new Date(e.startsAt);
-            const offers = (e.offers || []).filter((o) => o.isAvailable !== false);
-            const open = expanded === e.id;
-            return (
-              <li key={e.id} className={styles.eventBlock}>
-                <button
-                  type="button"
-                  className={styles.card}
-                  aria-expanded={open}
-                  onClick={() => setExpanded(open ? null : e.id)}
-                >
-                  <span className={styles.idx}>{String(i + 1).padStart(2, '0')}</span>
-                  <div className={styles.cardDate}>
-                    <strong>{date.toLocaleDateString('es-MX', { day: '2-digit' })}</strong>
-                    <span>{date.toLocaleDateString('es-MX', { month: 'short' }).toUpperCase()}</span>
-                  </div>
-                  <div className={styles.cardInfo}>
-                    <strong>{e.title}</strong>
-                    <span>
-                      {e.venue?.name} ·{' '}
-                      {date.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}
-                      {offers.length > 0 && ` · ${offers.length} zona${offers.length === 1 ? '' : 's'}`}
-                    </span>
-                  </div>
-                  <span className={styles.cta}>{open ? 'Cerrar' : 'Zonas'}</span>
-                </button>
-
-                {open && (
-                  <ul className={styles.offerList}>
-                    {offers.length === 0 ? (
-                      <li className={styles.offerEmpty}>Este evento no tiene zonas a la venta</li>
-                    ) : (
-                      offers.map((o) => {
-                        const stock = o.remainingQuantity;
-                        return (
-                          <li key={o.id}>
-                            <Link href={ventaUrl(e.id, o)} className={styles.offerRow}>
-                              <div>
-                                <strong>{o.name || o.zone || 'General'}</strong>
-                                <span>
-                                  {o.zone && o.name && o.zone !== o.name ? `${o.zone} · ` : ''}
-                                  {stock != null ? `${stock} disponibles` : 'Entrada general'}
-                                </span>
-                              </div>
-                              <em>{money(Number(o.basePrice))}</em>
-                              <span className={styles.offerSell}>Vender</span>
-                            </Link>
-                          </li>
-                        );
-                      })
-                    )}
-                  </ul>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <EventRows events={filtered} hrefFor={(e) => ventaHref(e.id, comp)} card />
       )}
     </PosShell>
   );

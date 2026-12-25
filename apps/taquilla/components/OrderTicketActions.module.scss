@@ -100,3 +100,11 @@
   color: var(--muted);
   word-break: break-all;
 }
+
+.pinField {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
