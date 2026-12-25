@@ -10,6 +10,18 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 21:00–21:15 UTC (claude-code, nube y PC): rediseño, precios y páginas EN PRODUCCIÓN (55d4a817)
+- **Adam** eligió «Subir y rehacer dos páginas» (20:47 UTC): API, panel, taquilla y tienda, sin respaldo nuevo, como excepción al 10.
+- En vivo: migración `20261225110000_offer_cash_price` y API 21:00 (`3c998e9dadd3`), panel 21:04 (`c95e2b7da17a`), taquilla 21:05 (`0620ea0af16a`),
+  tienda 21:07 (`441ca7098157`). Worker y corporate sin cambio.
+- **Volver atrás:** cada imagen anterior tiene la etiqueta `antes-1225`; `docker tag <imagen>:antes-1225 <imagen>:latest` y `remote-recreate.sh`. La columna se queda.
+- **Imágenes sin Docker en la PC:** `.github/workflows/imagenes-servidor.yml` (a mano) las arma en GitHub en unos 4 minutos; se bajan con `gh run download`
+  y se cargan por SSH con `docker load`. Panel se arma con `https://admin.experiencebt.com.mx/api/v1` y taquilla con `/api/v1`: `rebuild-and-push.ps1` trae otras.
+- Comprobado en vivo a 390 y 1366, solo mirando: Feria, Payasos y Noche (portada, /boletos, carrito) y entradas de panel y taquilla. Sin iniciar sesión ni comprar.
+- **Pendiente:** Payasos y Noche siguen en borrador: la portada ofrece boletos y /boletos dice «Muy pronto a la venta». Al arrancar, el registro del aviso de pago en
+  CentumPay agotó el tiempo (solo se intenta al arrancar; la revisión periódica respalda): confirmarlo antes de vender. Disco del servidor: 3.9 GB libres,
+  liberar antes de otra subida.
+
 ## 25-12-2026 20:40 UTC (claude-code, nube): última revisión y petición de subida; sin desplegar
 - Capataz sobre 699a15b, solo 360 a 1180 px (se cerró Docker en la PC): Órdenes, /boletos, carrito, pago y orden con asientos 10; Eventos 9.9,
   Contabilidad 9.7, Inicio 9.6. La portada corregida no tiene nota nueva.

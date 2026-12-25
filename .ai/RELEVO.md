@@ -6,6 +6,10 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 25-12-2026 21:15 UTC (claude-code): rediseño, precios y páginas EN PRODUCCIÓN desde 55d4a817
+
+- API, panel, taquilla y tienda; regreso con la etiqueta `antes-1225`. Detalle y pendientes en la bitácora.
+
 ## 25-12-2026 20:40 UTC (claude-code, nube): todo listo en main, esperando el sí de Adam; sin desplegar
 
 - Candidato: main 9f33669 o posterior. Notas, orden y pendientes en la bitácora.
