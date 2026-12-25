@@ -22,6 +22,8 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
   La portada queda en 338–461 palabras (Payasos 424, Noche 391).
 - **Teatro y torneo:** los topaban secciones sin foto en teléfono, tarjetas de ícono sin foto y el recorte de una foto del banco. El aviso de contraste de torneo-1 no se reprodujo.
 - Pruebas: compartidas 182 de 182; páginas de la API 33 de 33; tipos y estilo bien; la tienda compila. Sin probar: textos nuevos escritos por la IA y un teléfono real.
+- **Espacio para subir `29cbab36` en capa delgada sobre `35a9b972` (medido en la PC, sin subir):** API 1 MB, tienda 187 MB. Sin migraciones. La tienda lleva también los íconos
+  nuevos de otra sesión. Imágenes locales `:29cbab36-medida` y `-completa`: son de medición, no para producción (la medida no trae HEALTHCHECK).
 - Capataz: 9.2 a 9.7 (ronda 3), sin desplegar. Referencias: ninguna aplica (plantilla propia). Web: hecho. API: hecho (reglas compartidas). Android e iOS: no aplica (páginas públicas web).
 
 ## 25-12-2026 05:05–07:50 UTC (claude-code, PC de Adam): portadas con más contenido; sin desplegar, falta volver a medir
