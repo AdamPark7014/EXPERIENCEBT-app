@@ -30,9 +30,10 @@ import urllib.request
 from pathlib import Path
 
 API = "https://api.appstoreconnect.apple.com/v1"
-NOMBRE_PORTAL = "ExperienceBT Boletos"
-NOMBRE_PERFIL = "ExperienceBT Boletos App Store"
-CAPACIDADES = ["ASSOCIATED_DOMAINS", "PUSH_NOTIFICATIONS"]
+# La app del equipo (mobile-ios-testflight.yml) usa este mismo script con sus propios valores.
+NOMBRE_PORTAL = os.environ.get("ASC_NOMBRE_PORTAL") or "ExperienceBT Boletos"
+NOMBRE_PERFIL = f"{NOMBRE_PORTAL} App Store"
+CAPACIDADES = os.environ.get("ASC_CAPACIDADES", "ASSOCIATED_DOMAINS PUSH_NOTIFICATIONS").split()
 
 
 class AscError(Exception):
@@ -163,6 +164,16 @@ def rehacer_perfil(asc: Asc, bundle_pk: str, cert_pk: str) -> tuple[str, bytes]:
     return attrs["uuid"], base64.b64decode(attrs["profileContent"])
 
 
+def comprobar_registro(asc: Asc, identifier: str) -> None:
+    """La API de Apple no deja crear el registro de la app: se avisa aqui y no tras compilar."""
+    for item in asc.call("GET", "/apps", query={"filter[bundleId]": identifier, "limit": "50"}).get("data") or []:
+        attrs = item.get("attributes") or {}
+        if attrs.get("bundleId") == identifier:
+            print(f"registro en App Store Connect: {attrs.get('name')} ({item['id']})")
+            return
+    print(f"::warning::Falta crear la app {identifier} en App Store Connect (Apps > +). Sin ella no se puede subir.")
+
+
 def instalar(uuid: str, contenido: bytes) -> None:
     for carpeta in (
         Path.home() / "Library/MobileDevice/Provisioning Profiles",
@@ -181,6 +192,7 @@ def main() -> None:
     cert_pk = buscar_certificado(asc, env["CERT_DER_BASE64"])
     bundle_pk = asegurar_bundle(asc, env["BUNDLE_ID"])
     asegurar_capacidades(asc, bundle_pk)
+    comprobar_registro(asc, env["BUNDLE_ID"])
     uuid, contenido = rehacer_perfil(asc, bundle_pk, cert_pk)
     instalar(uuid, contenido)
     gh_env = os.environ.get("GITHUB_ENV")

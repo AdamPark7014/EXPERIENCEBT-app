@@ -1,0 +1,175 @@
+name: Android · Google Play · app del equipo
+
+# Compila el .aab FIRMADO de la app del equipo (apps/mobile-native/android,
+# paquete mx.experiencebt.mobile) y, con `subir`, lo publica en la pista elegida.
+# Usa la misma llave de SUBIDA que la app publica: Play guarda aparte la llave de
+# firma de cada app, asi que compartir la de subida es valido y evita otro secreto.
+#
+# La PRIMERA vez la app se crea a mano en Play Console y su primer .aab se sube a
+# mano (se baja del artefacto): la API no puede crear apps. La cuenta de servicio
+# necesita permiso sobre esta app.
+#
+# SOLO `workflow_dispatch`: nunca agregar push ni pull_request, el material de
+# firma quedaria al alcance de cualquier PR.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'versionName visible en Play, ej. 1.0.0'
+        required: true
+        default: '1.0.0'
+      version_code:
+        description: 'versionCode entero. Vacio = 100 + numero de ejecucion. Play NUNCA acepta uno ya subido.'
+        required: false
+        default: ''
+      subir:
+        description: 'Publicar en Google Play por la API. Desmarcalo para solo compilar.'
+        type: boolean
+        required: true
+        default: false
+      pista:
+        description: 'Pista de Play (nunca produccion desde aqui)'
+        type: choice
+        options: [internal, alpha, beta]
+        default: internal
+
+concurrency:
+  group: mobile-native-play
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  aab:
+    name: bundleRelease firmado (equipo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANDROID_DIR: apps/mobile-native/android
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Numero de construccion
+        run: |
+          VC="${{ inputs.version_code }}"
+          [ -n "$VC" ] || VC=$((100 + ${{ github.run_number }}))
+          echo "VERSION_CODE=$VC" >> "$GITHUB_ENV"
+
+      - name: Comprobar secretos y versiones
+        env:
+          KS: ${{ secrets.ANDROID_BOLETOS_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_BOLETOS_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_BOLETOS_KEY_ALIAS }}
+        run: |
+          faltan=""
+          [ -n "$KS" ]      || faltan="$faltan ANDROID_BOLETOS_KEYSTORE_B64"
+          [ -n "$KS_PASS" ] || faltan="$faltan ANDROID_BOLETOS_KEYSTORE_PASSWORD"
+          [ -n "$ALIAS" ]   || faltan="$faltan ANDROID_BOLETOS_KEY_ALIAS"
+          if [ -n "$faltan" ]; then
+            echo "::error::Faltan secretos:$faltan (ver apps/mobile-public/TIENDAS.md)"
+            exit 1
+          fi
+          echo "$VERSION_CODE" | grep -Eq '^[1-9][0-9]{0,8}$' \
+            || { echo "::error::version_code debe ser un entero positivo"; exit 1; }
+          echo "${{ inputs.version_name }}" | grep -Eq '^[0-9]+\.[0-9]+(\.[0-9]+)?$' \
+            || { echo "::error::version_name debe ser x.y.z"; exit 1; }
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      # El runner ya trae el SDK de Android (ANDROID_HOME), igual que mobile-public.yml.
+      - run: chmod +x ./gradlew
+        working-directory: ${{ env.ANDROID_DIR }}
+
+      - name: Colocar el keystore de subida
+        env:
+          KS: ${{ secrets.ANDROID_BOLETOS_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          RUTA="$RUNNER_TEMP/boletos-upload.jks"
+          echo "$KS" | base64 --decode > "$RUTA"
+          chmod 600 "$RUTA"
+          echo "BOLETOS_KEYSTORE_FILE=$RUTA" >> "$GITHUB_ENV"
+
+      # Gradle lee la firma de key.properties. Se escribe solo en el runner y se borra al final.
+      - name: Escribir key.properties
+        working-directory: ${{ env.ANDROID_DIR }}
+        env:
+          KS_PASS: ${{ secrets.ANDROID_BOLETOS_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_BOLETOS_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_BOLETOS_KEY_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import os
+          e = os.environ
+          esc = lambda v: v.replace("\\", "\\\\")
+          datos = {"storeFile": e["BOLETOS_KEYSTORE_FILE"], "storePassword": e["KS_PASS"],
+                   "keyAlias": e["ALIAS"], "keyPassword": e["KEY_PASS"] or e["KS_PASS"]}
+          with open(os.open("key.properties", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+              f.writelines(f"{k}={esc(v)}\n" for k, v in datos.items())
+          PY
+
+      - name: Pruebas y bundleRelease
+        working-directory: ${{ env.ANDROID_DIR }}
+        run: |
+          ./gradlew testDebugUnitTest bundleRelease --no-daemon --no-configuration-cache \
+            -PVERSION_CODE=$VERSION_CODE \
+            -PVERSION_NAME=${{ inputs.version_name }}
+
+      - name: Comprobar la firma
+        working-directory: ${{ env.ANDROID_DIR }}
+        env:
+          KS_PASS: ${{ secrets.ANDROID_BOLETOS_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_BOLETOS_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          [ -f "$AAB" ] || { echo "::error::No se genero $AAB"; exit 1; }
+          # jarsigner sale con 0 tambien para un jar SIN firmar: hay que leer el texto.
+          jarsigner -verify "$AAB" | grep "jar verified" >/dev/null || { echo "::error::El AAB no esta firmado"; exit 1; }
+          SHA=$(keytool -list -v -keystore "$BOLETOS_KEYSTORE_FILE" -storepass "$KS_PASS" -alias "$ALIAS" \
+                | awk -F': ' '/SHA256:/{print $2; exit}')
+          {
+            echo "### AAB firmado · ExperienceBT Equipo"
+            echo "- versionName \`${{ inputs.version_name }}\` · versionCode \`$VERSION_CODE\`"
+            echo "- Tamano: $(du -h "$AAB" | cut -f1)"
+            echo "- SHA-256 de la llave de SUBIDA: \`$SHA\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: equipo-play-${{ inputs.version_name }}-${{ env.VERSION_CODE }}
+          path: |
+            ${{ env.ANDROID_DIR }}/app/build/outputs/bundle/release/app-release.aab
+            ${{ env.ANDROID_DIR }}/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Comprobar cuenta de servicio de Play
+        if: ${{ inputs.subir }}
+        env:
+          SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          [ -n "$SA" ] || { echo "::error::Falta el secreto PLAY_SERVICE_ACCOUNT_JSON (ver apps/mobile-public/TIENDAS.md)"; exit 1; }
+
+      - name: Publicar en Google Play (${{ inputs.pista }})
+        if: ${{ inputs.subir }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: mx.experiencebt.mobile
+          releaseFiles: ${{ env.ANDROID_DIR }}/app/build/outputs/bundle/release/app-release.aab
+          mappingFile: ${{ env.ANDROID_DIR }}/app/build/outputs/mapping/release/mapping.txt
+          track: ${{ inputs.pista }}
+          status: completed
+          releaseName: ${{ inputs.version_name }} (${{ env.VERSION_CODE }})
+
+      - name: Borrar el material de firma
+        if: always()
+        run: rm -f "$RUNNER_TEMP/boletos-upload.jks" "$ANDROID_DIR/key.properties"

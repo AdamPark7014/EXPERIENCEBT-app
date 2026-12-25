@@ -43,6 +43,8 @@ targets:
       - path: ExperienceBTApp
       - path: Resources/Assets.xcassets
       - path: Resources/Fonts
+      - path: Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: mx.experiencebt.mobile.ExperienceBTApp
