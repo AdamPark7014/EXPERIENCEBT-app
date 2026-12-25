@@ -254,7 +254,7 @@ struct PlatformOrderDetailScreen: View {
         } else {
             EbtEmpty(
                 "Orden no encontrada",
-                body: "La API no devolvió datos para esta orden.",
+                body: "No encontramos los datos de esta orden.",
                 actionLabel: "Reintentar",
                 onAction: { Task { await reload() } }
             )

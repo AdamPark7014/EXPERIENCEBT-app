@@ -254,7 +254,7 @@ func overviewKpis(_ overview: PlatformOverview) -> [Kpi] {
     if let flags = overview.fraudFlags {
         items.append(
             Kpi(
-                label: "Señales de fraude",
+                label: "Alertas de fraude",
                 value: EbtFormat.int(flags),
                 hint: flags > 0 ? "Abiertas" : "Sin abiertas",
                 tone: flags > 0 ? .danger : .success

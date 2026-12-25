@@ -30,7 +30,7 @@ object ModuleCatalog {
         ModuleGroup(
             "operation", "Operación",
             listOf(
-                ModuleDef("overview", "Resumen", R.drawable.mod_inicio, "KPIs, aforo y actividad del evento", listOf("event:read")),
+                ModuleDef("overview", "Resumen", R.drawable.mod_inicio, "Ventas, aforo y actividad del evento", listOf("event:read")),
                 ModuleDef("schedule", "Fechas y funciones", R.drawable.mod_calendario, "Horarios, ventanas de venta y fases", listOf("event:read")),
                 ModuleDef("orders", "Órdenes", R.drawable.mod_ventas, "Ventas de todos los canales", listOf("order:read")),
             ),

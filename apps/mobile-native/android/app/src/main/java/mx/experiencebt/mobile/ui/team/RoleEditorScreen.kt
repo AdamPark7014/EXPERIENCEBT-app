@@ -338,7 +338,7 @@ fun RoleEditorScreen(roleId: String?, onBack: () -> Unit) {
                                             )
                                         } else {
                                             Text(
-                                                "Para borrarlo, primero cambia de rol a quien lo tenga: el servidor no deja dejar cuentas sin alcance.",
+                                                "Para borrarlo, primero cambia de rol a quien lo tenga.",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = EbtColors.Muted,
                                             )

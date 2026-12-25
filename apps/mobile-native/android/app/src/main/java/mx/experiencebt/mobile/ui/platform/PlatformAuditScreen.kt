@@ -107,7 +107,7 @@ class PlatformAuditViewModel(app: Application) : AndroidViewModel(app) {
  * el path, asi que aqui no hay "todos": primero se elige cliente.
  */
 @Composable
-fun PlatformAuditScreen(onBack: () -> Unit, onHome: () -> Unit) {
+fun PlatformAuditScreen(onBack: () -> Unit) {
     val vm: PlatformAuditViewModel = viewModel()
     val state by vm.state.collectAsState()
     val orgs by PlatformScope.orgs.collectAsState()
@@ -126,7 +126,6 @@ fun PlatformAuditScreen(onBack: () -> Unit, onHome: () -> Unit) {
         context = clientName ?: "Elige un cliente",
         showBack = true,
         onBack = onBack,
-        onHome = onHome,
     ) { padding ->
         when {
             orgId == null -> ClientPicker(orgs, Modifier.padding(padding))

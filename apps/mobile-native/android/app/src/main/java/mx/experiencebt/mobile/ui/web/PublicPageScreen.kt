@@ -63,7 +63,6 @@ fun PublicPageScreen(
     eventStatus: String,
     publicUrl: String,
     onBack: () -> Unit,
-    onHome: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -84,7 +83,6 @@ fun PublicPageScreen(
         context = eventTitle,
         showBack = true,
         onBack = onBack,
-        onHome = onHome,
         topExtra = {
             if (!online) {
                 EbtSyncBar("Sin conexión · la vista previa no cargará", EbtTone.Warning)

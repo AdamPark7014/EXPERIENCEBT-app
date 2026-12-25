@@ -73,7 +73,7 @@ struct EventSettingsScreen: View {
                 capacityCard
                 policiesCard
                 shortcuts
-                ConsoleNote("Nombre, imágenes, precios, categoría y políticas se editan en la consola web: la API móvil no expone un endpoint para modificar el evento.")
+                ConsoleNote("Nombre, imágenes, precios y políticas se cambian en el panel web.")
                     .padding(.horizontal, EbtDimens.gutter)
             }
             .padding(.bottom, 32)

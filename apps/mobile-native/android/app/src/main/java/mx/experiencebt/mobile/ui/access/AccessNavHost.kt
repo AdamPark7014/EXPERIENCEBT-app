@@ -105,7 +105,6 @@ fun AccessNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
         title = "Control de acceso",
         context = event?.title ?: "Evento",
         onBack = { if (currentRoute != AccessRoutes.Scan) goToTab(nav, AccessRoutes.Scan) else onExit() },
-        onHome = onExit,
         actions = {
             IconButton(onClick = { confirmLogout = true }) {
                 Icon(Icons.Outlined.Logout, contentDescription = "Cerrar sesión", tint = EbtColors.Muted)

@@ -1,7 +1,9 @@
 package mx.experiencebt.mobile.ui.platform
 
+import mx.experiencebt.mobile.ui.util.formatMoneyCorto
+import mx.experiencebt.mobile.ui.components.EbtBarra
+import mx.experiencebt.mobile.ui.components.EbtCifraPrincipal
 import android.app.Application
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -164,12 +166,11 @@ fun PlatformHomeScreen(
 
                     item { OverviewCard(snapshot, { vm.refresh() }, onOpenClients) }
                     item { ExecutiveCard(snapshot, { vm.refresh() }, onOpenClients, clientName) }
-                    item { AlertsCard(snapshot, { vm.refresh() }) }
-
                     val channels = snapshot.overview?.channels.orEmpty()
                     if (channels.isNotEmpty()) {
                         item { ChannelsCard(channels) }
                     }
+                    item { AlertsCard(snapshot, { vm.refresh() }) }
 
                     item {
                         Column {
@@ -186,11 +187,12 @@ fun PlatformHomeScreen(
                                     )
                                 }
                             } else {
+                                Spacer(Modifier.height(EbtDimens.GapSmall))
                                 upcoming.forEach { ev ->
                                     EbtRow(
+                                        foto = ev.image.orEmpty(),
                                         title = ev.title,
                                         subtitle = listOfNotNull(formatEventDate(ev.startsAt), ev.venue?.name).joinToString(" · "),
-                                        meta = ev.organization.name,
                                         trailing = { EbtChip(eventStatusLabel(ev.status), statusTone(ev.status)) },
                                         onClick = { onOpenEvent(ev.id) },
                                     )
@@ -203,7 +205,8 @@ fun PlatformHomeScreen(
                     if (recent.isNotEmpty()) {
                         item {
                             Column {
-                                EbtSectionHeader("Últimas órdenes", "Las más recientes del cliente", Modifier.padding(horizontal = EbtDimens.Gutter))
+                                EbtSectionHeader("Últimas órdenes", modifier = Modifier.padding(horizontal = EbtDimens.Gutter))
+                                Spacer(Modifier.height(EbtDimens.GapSmall))
                                 recent.forEach { order ->
                                     EbtRow(
                                         title = order.publicId,
@@ -211,7 +214,7 @@ fun PlatformHomeScreen(
                                         meta = formatEventDate(order.createdAt),
                                         trailing = {
                                             Column(horizontalAlignment = Alignment.End) {
-                                                Text(formatMoney(order.total), style = MaterialTheme.typography.bodyMedium, color = EbtColors.Paper)
+                                                Text(formatMoney(order.total), style = MaterialTheme.typography.titleSmall, color = EbtColors.Paper)
                                                 Text(statusLabel(order.status), style = MaterialTheme.typography.labelSmall, color = EbtColors.Muted)
                                             }
                                         },
@@ -221,6 +224,7 @@ fun PlatformHomeScreen(
                             }
                         }
                     }
+                    snapshot.overview?.let { o -> item { InventoryCard(o) } }
                 }
             }
         }
@@ -231,25 +235,38 @@ fun PlatformHomeScreen(
 private fun OverviewCard(state: PlatformHomeUiState, onRetry: () -> Unit, onOpenClients: () -> Unit) {
     val overview = state.overview
     val error = state.overviewError
+    if (overview != null) {
+        EbtCifraPrincipal(
+            label = "Venta de hoy",
+            value = formatMoneyCorto(overview.revenueToday),
+            modifier = Modifier.padding(horizontal = EbtDimens.Gutter),
+            datos = listOfNotNull(
+                "Órdenes" to formatInt(overview.ordersToday),
+                overview.activeEvents?.let { "Eventos activos" to formatInt(it) },
+                overview.activeHolds?.let { "En proceso de pago" to formatInt(it) },
+            ),
+        )
+        return
+    }
     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-        EbtSectionHeader("Hoy", "Resumen operativo del cliente")
-        Spacer(Modifier.height(EbtDimens.Gap))
+        EbtSectionHeader("Hoy")
         when {
-            overview != null -> KpiGrid(overviewKpis(overview))
             error != null -> {
                 PlatformCardFailure(error, "el resumen de la plataforma", onRetry)
-                if (needsClient(error)) {
-                    Spacer(Modifier.height(EbtDimens.GapSmall))
-                    Text(
-                        "Este resumen se calcula por cliente y tu cuenta no tiene uno fijo.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = EbtColors.Faint,
-                    )
-                    EbtTextButton("Ver clientes", onOpenClients)
-                }
+                if (needsClient(error)) EbtTextButton("Ver clientes", onOpenClients)
             }
-            else -> PlatformCardEmpty("La API no devolvió cifras para este resumen.")
+            else -> PlatformCardEmpty("Todavía no hay cifras para mostrar.")
         }
+    }
+}
+
+/** Lo que casi no cambia de un dia a otro: va al final, en una sola tarjeta. */
+@Composable
+private fun InventoryCard(overview: PlatformOverview) {
+    EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
+        EbtSectionHeader("La plataforma")
+        Spacer(Modifier.height(EbtDimens.GapSmall))
+        KpiGrid(overviewKpis(overview))
     }
 }
 
@@ -263,7 +280,7 @@ private fun ExecutiveCard(
     val executive = state.executive
     val error = state.executiveError
     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-        EbtSectionHeader("Resumen ejecutivo", clientName?.let { "$it · mes en curso" } ?: "Mes en curso")
+        EbtSectionHeader("Este mes", clientName)
         Spacer(Modifier.height(EbtDimens.Gap))
         when {
             executive != null && executive.hasNumbers() -> KpiGrid(executiveKpis(executive))
@@ -287,7 +304,7 @@ private fun AlertsCard(state: PlatformHomeUiState, onRetry: () -> Unit) {
     val error = state.alertsError
     val shown = state.alerts.take(6)
     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-        EbtSectionHeader("Alertas", "Calculadas por la API sobre el periodo en curso")
+        EbtSectionHeader("Alertas", "Lo que conviene atender este mes")
         when {
             shown.isNotEmpty() -> {
                 shown.forEach { alert ->
@@ -334,39 +351,30 @@ private fun AlertsCard(state: PlatformHomeUiState, onRetry: () -> Unit) {
 
 @Composable
 private fun ChannelsCard(channels: List<ChannelSlice>) {
+    val total = channels.sumOf { it.revenue ?: 0.0 }
     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-        EbtSectionHeader("Ventas de hoy por canal", "Órdenes completadas del día")
-        Spacer(Modifier.height(EbtDimens.GapSmall))
-        channels.forEach { slice ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    channelLabel(slice.channel),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = EbtColors.Paper,
-                    modifier = Modifier.weight(1f),
-                )
-                Text("${formatInt(slice.orders)} órd.", style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
-                Spacer(Modifier.width(EbtDimens.Gap))
-                Text(formatMoney(slice.revenue), style = MaterialTheme.typography.bodyMedium, color = EbtColors.Paper)
-            }
+        EbtSectionHeader("Venta de hoy por canal")
+        channels.sortedByDescending { it.revenue ?: 0.0 }.forEach { slice ->
+            EbtBarra(
+                nombre = channelLabel(slice.channel),
+                valor = formatMoneyCorto(slice.revenue),
+                ratio = if (total > 0) (slice.revenue ?: 0.0) / total else 0.0,
+                detalle = "${formatInt(slice.orders)} órdenes",
+            )
         }
     }
 }
 
 internal fun overviewKpis(o: PlatformOverview): List<Kpi> = buildList {
-    add(Kpi("Órdenes hoy", formatInt(o.ordersToday)))
-    add(Kpi("Ingresos hoy", formatMoney(o.revenueToday)))
     add(Kpi("Eventos", formatInt(o.totalEvents), o.activeEvents?.let { "$it programados" }))
     add(Kpi("Recintos", formatInt(o.totalVenues)))
     add(Kpi("Usuarios", formatInt(o.totalUsers)))
     add(Kpi("Terminales", formatInt(o.terminals)))
-    val holds = o.activeHolds
-    if (holds != null) add(Kpi("Apartados activos", formatInt(holds)))
     val flags = o.fraudFlags
     if (flags != null) {
         add(
             Kpi(
-                label = "Señales de fraude",
+                label = "Alertas de fraude",
                 value = formatInt(flags),
                 hint = if (flags > 0) "Abiertas" else "Sin abiertas",
                 tone = if (flags > 0) EbtTone.Danger else EbtTone.Success,
@@ -377,21 +385,21 @@ internal fun overviewKpis(o: PlatformOverview): List<Kpi> = buildList {
 
 internal fun executiveKpis(e: ExecutiveMetrics): List<Kpi> = buildList {
     val revenue = e.revenue
-    if (revenue != null) add(Kpi("Ingresos", formatMoney(revenue)))
+    if (revenue != null) add(Kpi("Ingresos", formatMoneyCorto(revenue)))
     val net = e.netRevenue
-    if (net != null) add(Kpi("Ingresos netos", formatMoney(net)))
+    if (net != null) add(Kpi("Ingresos netos", formatMoneyCorto(net)))
     val orders = e.ordersCount
     if (orders != null) add(Kpi("Órdenes", formatInt(orders)))
     val tickets = e.ticketsSold
     if (tickets != null) add(Kpi("Boletos vendidos", formatInt(tickets)))
     val avg = e.avgTicket
-    if (avg != null) add(Kpi("Boleto promedio", formatMoney(avg)))
+    if (avg != null) add(Kpi("Boleto promedio", formatMoneyCorto(avg)))
     val capacity = e.capacity
     if (capacity != null) add(Kpi("Aforo", formatInt(capacity)))
     val occupancy = e.occupancyRate
     if (occupancy != null) add(Kpi("Ocupación", formatPercent(occupancy)))
     val refunds = e.refunds
-    if (refunds != null) add(Kpi("Reembolsos", formatMoney(refunds), tone = EbtTone.Warning))
+    if (refunds != null) add(Kpi("Reembolsos", formatMoneyCorto(refunds), tone = EbtTone.Warning))
 }
 
 /**

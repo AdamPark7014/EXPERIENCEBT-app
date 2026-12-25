@@ -178,7 +178,6 @@ fun PlatformClientDetailScreen(
     onOpenEvent: (String) -> Unit,
     onOpenOrders: () -> Unit,
     onBack: () -> Unit,
-    onHome: () -> Unit,
 ) {
     val context = LocalContext.current
     val auth = remember(context) { AuthRepository.get(context) }
@@ -199,7 +198,6 @@ fun PlatformClientDetailScreen(
         context = "Cliente de la plataforma",
         showBack = true,
         onBack = onBack,
-        onHome = onHome,
     ) { padding ->
         when {
             client == null && state.loading -> EbtLoading("Cargando el cliente…", Modifier.padding(padding))
@@ -254,7 +252,7 @@ fun PlatformClientDetailScreen(
                             Spacer(Modifier.height(EbtDimens.GapSmall))
                             val hosts = client.hostList
                             if (hosts.isEmpty()) {
-                                PlatformCardEmpty("La API no devolvió hosts para este cliente.")
+                                PlatformCardEmpty("Este cliente todavía no tiene direcciones web.")
                             } else {
                                 hosts.forEach { (label, host) ->
                                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {

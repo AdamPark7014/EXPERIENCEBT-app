@@ -1,6 +1,7 @@
 // API de mentira para tomar capturas de la app del equipo en CI. Solo datos inventados: ninguna cuenta, llave ni cliente
 // real. Responde con las mismas formas que la API de verdad para que la app recorra su código de siempre.
 //   node api-falsa.mjs [puerto]      (el emulador la ve en http://10.0.2.2:4000/api/v1/)
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 
 const PUERTO = Number(process.argv[2] || 4000);
@@ -31,12 +32,12 @@ const hosts = (slug) => ({
   admin: 'admin.ejemplo.test', access: `acceso-${slug}.ejemplo.test`, publicUrl: `https://${slug}.ejemplo.test`,
 });
 const EVENTOS = [
-  { id: 'ev-feria', slug: 'feria-puebla-2027', title: 'Feria de Puebla 2027', status: 'LIVE', dias: 122, venue: { id: 've-expo', name: 'Centro Expositor de Puebla', city: 'Puebla' }, org: ORGS[0], total: 12000, sold: 7430, held: 86, min: 60, max: 450 },
-  { id: 'ev-noche', slug: 'noche-de-bandas', title: 'Noche de bandas en la explanada', status: 'LIVE', dias: 18, venue: { id: 've-expl', name: 'Explanada', city: 'Puebla' }, org: ORGS[1], total: 3200, sold: 2964, held: 24, min: 350, max: 900 },
-  { id: 'ev-risas', slug: 'gran-circo-de-risas', title: 'Gran circo de risas', status: 'DRAFT', dias: 47, venue: { id: 've-carpa', name: 'Carpa principal', city: 'Cholula' }, org: ORGS[2], total: 900, sold: 0, held: 0, min: 120, max: 280 },
+  { id: 'ev-feria', foto: 'feria-1', slug: 'feria-puebla-2027', title: 'Feria de Puebla 2027', status: 'LIVE', dias: 122, venue: { id: 've-expo', name: 'Centro Expositor de Puebla', city: 'Puebla' }, org: ORGS[0], total: 12000, sold: 7430, held: 86, min: 60, max: 450 },
+  { id: 'ev-noche', foto: 'concierto-1', slug: 'noche-de-bandas', title: 'Noche de bandas en la explanada', status: 'LIVE', dias: 18, venue: { id: 've-expl', name: 'Explanada', city: 'Puebla' }, org: ORGS[1], total: 3200, sold: 2964, held: 24, min: 350, max: 900 },
+  { id: 'ev-risas', foto: 'circo-1', slug: 'gran-circo-de-risas', title: 'Gran circo de risas', status: 'DRAFT', dias: 47, venue: { id: 've-carpa', name: 'Carpa principal', city: 'Cholula' }, org: ORGS[2], total: 900, sold: 0, held: 0, min: 120, max: 280 },
 ];
 const evento = (id) => EVENTOS.find((e) => e.id === id) || EVENTOS[0];
-const tarjeta = (e) => ({ id: e.id, slug: e.slug, title: e.title, status: e.status, startsAt: fecha(e.dias), endsAt: fecha(e.dias + 1, 6), image: null, venue: e.venue, organization: e.org, station: null, permissions: TODOS, hosts: hosts(e.org.slug) });
+const tarjeta = (e) => ({ id: e.id, slug: e.slug, title: e.title, status: e.status, startsAt: fecha(e.dias), endsAt: fecha(e.dias + 1, 6), image: `/muestra/${e.foto}.webp`, venue: e.venue, organization: e.org, station: null, permissions: TODOS, hosts: hosts(e.org.slug) });
 
 const USUARIO = { id: 'us-prueba', email: 'equipo@ejemplo.test', firstName: 'Mariana', lastName: 'Torres', role: 'SUPER_ADMIN', organizationId: null };
 const bootstrap = () => ({
@@ -100,7 +101,7 @@ const ritmo = () => ({
 });
 const serie = (metrica) => {
   const dinero = /revenue/i.test(metrica);
-  return { series: [{ label: dinero ? 'Ingresos' : 'Boletos', unit: dinero ? 'currency' : 'count', points: Array.from({ length: 14 }, (_, i) => ({ bucket: fecha(i - 13, 6), value: Math.round((dinero ? 41000 : 130) * (1 + Math.sin(i / 2) * 0.4 + i / 20)) })) }] };
+  return { series: [{ label: dinero ? 'Ingresos' : 'Boletos', unit: dinero ? 'mxn' : 'count', points: Array.from({ length: 14 }, (_, i) => ({ bucket: fecha(i - 13, 6), value: Math.round((dinero ? 41000 : 130) * (1 + Math.sin(i / 2) * 0.4 + i / 20)) })) }] };
 };
 
 const enVivo = () => ({
@@ -193,6 +194,11 @@ createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   const ruta = url.pathname.replace(/^\/api\/v1\//, '');
   req.resume();
+  const foto = url.pathname.match(/^\/muestra\/([a-z]+-\d)\.webp$/);
+  if (foto) {
+    res.writeHead(200, { 'content-type': 'image/webp' });
+    return res.end(readFileSync(new URL(`../../web/public/auto-banco/${foto[1]}.webp`, import.meta.url)));
+  }
   for (const [metodo, patron, responder] of RUTAS) {
     const m = metodo === req.method && ruta.match(patron);
     if (!m) continue;

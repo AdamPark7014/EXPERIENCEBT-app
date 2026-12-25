@@ -71,7 +71,7 @@ struct PlatformReportsScreen: View {
     private var executiveCard: some View {
         let label = Self.periods.first { $0.days == days }?.label
         return EbtCard {
-            EbtSectionHeader("Resumen ejecutivo", subtitle: label)
+            EbtSectionHeader("Este mes", subtitle: label)
                 .padding(.bottom, EbtDimens.gapSmall)
             if let error = executive.error {
                 PlatformCardFailure(error: error, what: "el resumen ejecutivo", onRetry: { Task { await reload() } })

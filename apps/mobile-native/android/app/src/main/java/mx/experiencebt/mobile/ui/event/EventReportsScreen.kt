@@ -1,11 +1,19 @@
 package mx.experiencebt.mobile.ui.event
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import mx.experiencebt.mobile.ui.util.formatCorto
+import mx.experiencebt.mobile.ui.util.formatMoneyCorto
+import mx.experiencebt.mobile.ui.components.EbtFilterChip
+import mx.experiencebt.mobile.ui.components.EbtPunto
+import mx.experiencebt.mobile.ui.components.EbtBarrasPorDia
+import mx.experiencebt.mobile.ui.components.EbtBarra
+import mx.experiencebt.mobile.ui.components.EbtCifraPrincipal
 import android.app.Application
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
@@ -30,17 +38,13 @@ import mx.experiencebt.mobile.core.net.isForbidden
 import mx.experiencebt.mobile.core.net.toUserMessage
 import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtChip
-import mx.experiencebt.mobile.ui.components.EbtDivider
 import mx.experiencebt.mobile.ui.components.EbtScreen
-import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
-import mx.experiencebt.mobile.ui.components.EbtSelectedButton
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatDay
 import mx.experiencebt.mobile.ui.util.formatInt
-import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.formatPercent
 import mx.experiencebt.mobile.ui.components.EbtTablero
 
@@ -151,7 +155,7 @@ fun EventReportsScreen(event: EventCard, padding: PaddingValues) {
     ) {
         val pace = ui.pace.orEmpty()
         val series = ui.series
-        val isMoney = series?.unit.equals("mxn", ignoreCase = true)
+        val isMoney = series?.unit?.lowercase() in setOf("mxn", "currency")
 
         EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { vm.refresh(event.id, orgId) }) {
             EbtTablero(
@@ -162,143 +166,88 @@ fun EventReportsScreen(event: EventCard, padding: PaddingValues) {
                 if (ui.paceMissing) {
                     item(key = "pace-vacio", ancho = true) {
                         ConsoleNote(
-                            "El ritmo de venta no incluye este evento todavía: la API lo calcula sobre los eventos con venta abierta en el periodo actual.",
+                            "El ritmo de venta aparece cuando el evento abre su venta.",
                             Modifier.padding(horizontal = EbtDimens.Gutter),
                         )
                     }
                 } else {
-                    item(key = "pace-kpis", ancho = true) {
-                        val risk = JsonMaps.str(pace, "riskLevel")
-                        KpiGrid(
-                            listOf(
-                                Kpi("Boletos vendidos", formatInt(JsonMaps.int(pace, "ticketsSold"))),
-                                Kpi(
-                                    "Ocupación",
-                                    JsonMaps.num(pace, "occupancyPercent")?.let { formatPercent(it / 100.0) } ?: "—",
-                                    JsonMaps.int(pace, "remainingCapacity")?.let { "Quedan ${formatInt(it)}" },
-                                ),
-                                Kpi("Ingreso bruto", formatMoney(JsonMaps.num(pace, "grossRevenue"), "MXN")),
-                                Kpi(
-                                    "Ritmo",
-                                    riskLabel(risk),
-                                    JsonMaps.int(pace, "daysUntilEvent")?.let { "Faltan $it días" },
-                                    riskTone(risk),
-                                ),
+                    val risk = JsonMaps.str(pace, "riskLevel")
+                    item(key = "ingreso") {
+                        EbtCifraPrincipal(
+                            label = "Ingreso bruto",
+                            value = formatMoneyCorto(JsonMaps.num(pace, "grossRevenue"), "MXN"),
+                            modifier = Modifier.padding(horizontal = EbtDimens.Gutter),
+                            datos = listOfNotNull(
+                                "Boletos" to formatInt(JsonMaps.int(pace, "ticketsSold")),
+                                "Ocupación" to (JsonMaps.num(pace, "occupancyPercent")?.let { formatPercent(it / 100.0) } ?: "—"),
+                                JsonMaps.int(pace, "daysUntilEvent")?.takeIf { it >= 0 }?.let { "Días para el evento" to formatInt(it) },
                             ),
-                            Modifier.padding(horizontal = EbtDimens.Gutter),
                         )
                     }
-                    item(key = "pace-detalle") {
+                    item(key = "ritmo") {
+                        val real = JsonMaps.num(pace, "actualPace")
+                        val esperado = JsonMaps.num(pace, "expectedPace")
                         EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                            EbtSectionHeader("Ritmo de venta", "Real contra curva esperada")
-                            DataRow("Ritmo real", JsonMaps.num(pace, "actualPace")?.let { formatPercent(it) } ?: "—")
-                            DataRow("Ritmo esperado", JsonMaps.num(pace, "expectedPace")?.let { formatPercent(it) } ?: "—")
-                            val delta = JsonMaps.num(pace, "paceDelta")
-                            DataRow(
-                                "Diferencia",
-                                delta?.let { (if (it >= 0) "+" else "") + formatPercent(it) } ?: "—",
-                            )
-                            DataRow("Capacidad", formatInt(JsonMaps.int(pace, "totalCapacity")))
+                            EbtSectionHeader("Ritmo de venta", fraseDeRitmo(JsonMaps.num(pace, "paceDelta")), trailing = { EbtChip(riskLabel(risk), riskTone(risk)) })
+                            EbtBarra("Vendido", formatPercent(real), real ?: 0.0)
+                            EbtBarra("Lo esperado a esta fecha", formatPercent(esperado), esperado ?: 0.0, color = EbtColors.Faint)
+                            JsonMaps.int(pace, "remainingCapacity")?.let {
+                                Text("Quedan ${formatInt(it)} lugares por vender", style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+                            }
                         }
                     }
                 }
 
                 item(key = "metrica", ancho = true) {
                     Row(
-                        Modifier
-                            .padding(horizontal = EbtDimens.Gutter)
-                            .horizontalScroll(rememberScrollState()),
+                        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = EbtDimens.Gutter),
                         horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall),
                     ) {
                         Metrics.forEach { option ->
-                            if (option.key == ui.metric) {
-                                EbtSelectedButton(
-                                    option.label,
-                                    { vm.selectMetric(event.id, orgId, option.key) },
-                                    enabled = !ui.seriesLoading,
-                                )
-                            } else {
-                                EbtSecondaryButton(
-                                    option.label,
-                                    { vm.selectMetric(event.id, orgId, option.key) },
-                                )
-                            }
+                            EbtFilterChip(option.label, option.key == ui.metric, { if (!ui.seriesLoading) vm.selectMetric(event.id, orgId, option.key) })
                         }
                     }
                 }
 
-                item(key = "serie-header", ancho = true) {
-                    EbtSectionHeader(
-                        series?.label ?: "Serie diaria",
-                        when {
-                            ui.seriesLoading -> "Cargando…"
-                            series == null -> null
-                            series.points.isEmpty() -> "Sin movimientos en el periodo"
-                            else -> "${series.points.size} días · total ${
-                                if (isMoney) formatMoney(series.points.sumOf { JsonMaps.num(it, "value") ?: 0.0 }, "MXN")
-                                else formatInt(series.points.sumOf { (JsonMaps.num(it, "value") ?: 0.0).toInt() })
-                            }"
-                        },
-                        Modifier.padding(horizontal = EbtDimens.Gutter),
-                    )
-                }
-
-                if (ui.seriesError != null) {
-                    item(key = "serie-error", ancho = true) {
-                        ConsoleNote(
-                            ui.seriesError.orEmpty(),
-                            Modifier.padding(horizontal = EbtDimens.Gutter),
-                            EbtTone.Danger,
+                item(key = "serie", ancho = true) {
+                    val valores = series?.points.orEmpty().map { it to (JsonMaps.num(it, "value") ?: 0.0) }
+                    val escrito = { v: Double -> if (isMoney) formatMoneyCorto(v, "MXN") else formatInt(v.toInt()) }
+                    EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
+                        EbtSectionHeader(
+                            "${Metrics.first { it.key == ui.metric }.label} por día",
+                            when {
+                                ui.seriesLoading -> "Cargando…"
+                                ui.seriesError != null -> ui.seriesError
+                                valores.isEmpty() -> "Sin movimientos en este periodo."
+                                else -> "${escrito(valores.sumOf { it.second })} en ${valores.size} días"
+                            },
                         )
-                    }
-                } else if (series != null && series.points.isEmpty()) {
-                    item(key = "serie-vacia", ancho = true) {
-                        ConsoleNote(
-                            "No hubo movimientos de esta métrica en el periodo que calcula la API.",
-                            Modifier.padding(horizontal = EbtDimens.Gutter),
-                        )
-                    }
-                } else if (series != null) {
-                    item(key = "serie") {
-                        EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                            Row(Modifier.fillMaxWidth()) {
-                                Text(
-                                    "Día",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = EbtColors.Muted,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Text(
-                                    if (isMoney) "Importe" else "Cantidad",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = EbtColors.Muted,
-                                )
-                            }
-                            EbtDivider(Modifier.padding(vertical = 6.dp))
-                            series.points.forEach { point ->
-                                val value = JsonMaps.num(point, "value") ?: 0.0
-                                DataRow(
-                                    formatDay(JsonMaps.str(point, "bucket")) ?: JsonMaps.str(point, "bucket"),
-                                    if (isMoney) formatMoney(value, "MXN") else formatInt(value.toInt()),
-                                )
-                            }
+                        if (valores.isNotEmpty() && !ui.seriesLoading) {
+                            Spacer(Modifier.height(EbtDimens.GapSmall))
+                            EbtBarrasPorDia(
+                                valores.map { (p, v) ->
+                                    val dia = JsonMaps.str(p, "bucket")
+                                    EbtPunto((formatDay(dia) ?: dia).substringBeforeLast(" 20"), v, escrito(v))
+                                },
+                                corto = { if (isMoney) "$" + formatCorto(it) else formatCorto(it) },
+                            )
                         }
                     }
                 }
 
-                item(key = "export") {
-                    ConsoleNote(
-                        if (event.can("data:export")) {
-                            "Tu cuenta puede exportar datos, pero la API móvil no expone un endpoint de exportación: el CSV se descarga desde la consola web."
-                        } else {
-                            "La exportación a CSV exige el permiso data:export, que tu cuenta no tiene en este evento."
-                        },
-                        Modifier.padding(horizontal = EbtDimens.Gutter),
-                    )
+                item(key = "export", ancho = true) {
+                    ConsoleNote("Para descargar estos datos en Excel, entra al panel web.", Modifier.padding(horizontal = EbtDimens.Gutter))
                 }
             }
         }
     }
+}
+
+private fun fraseDeRitmo(delta: Double?): String? = when {
+    delta == null -> null
+    delta >= 0.005 -> "Vas ${formatPercent(delta)} arriba de lo esperado"
+    delta <= -0.005 -> "Vas ${formatPercent(-delta)} abajo de lo esperado"
+    else -> "Vas justo como se esperaba"
 }
 
 private fun riskLabel(risk: String): String = when (risk.lowercase()) {

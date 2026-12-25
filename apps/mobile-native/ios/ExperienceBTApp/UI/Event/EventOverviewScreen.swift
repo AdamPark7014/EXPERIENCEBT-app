@@ -81,7 +81,7 @@ struct EventOverviewScreen: View {
         } else {
             EbtEmpty(
                 "Sin datos del evento",
-                body: "La API respondió sin información para este evento.",
+                body: "No pudimos cargar la información de este evento.",
                 actionLabel: "Reintentar",
                 onAction: { Task { await reload() } }
             )
@@ -223,7 +223,7 @@ struct EventOverviewScreen: View {
         if let value = metrics.netRevenue { items.append(Kpi(label: "Ingresos netos", value: EbtFormat.money(value, currency: currency))) }
         if let value = metrics.ordersCount { items.append(Kpi(label: "Órdenes", value: EbtFormat.int(value))) }
         if let value = metrics.ticketsSold { items.append(Kpi(label: "Boletos", value: EbtFormat.int(value))) }
-        if let value = metrics.avgTicket { items.append(Kpi(label: "Ticket promedio", value: EbtFormat.money(value, currency: currency))) }
+        if let value = metrics.avgTicket { items.append(Kpi(label: "Boleto promedio", value: EbtFormat.money(value, currency: currency))) }
         if let value = metrics.refunds { items.append(Kpi(label: "Reembolsos", value: EbtFormat.money(value, currency: currency), tone: .warning)) }
         if let value = metrics.capacity { items.append(Kpi(label: "Capacidad", value: EbtFormat.int(value))) }
         if let value = metrics.occupancyRate { items.append(Kpi(label: "Ocupación", value: EbtFormat.percent(value))) }

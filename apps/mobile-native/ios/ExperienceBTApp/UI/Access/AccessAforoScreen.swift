@@ -102,9 +102,9 @@ struct AccessAforoScreen: View {
     @ViewBuilder
     private var content: some View {
         if !canReadReports {
-            EbtForbidden("el aforo en vivo, que requiere permiso de reportes")
+            EbtForbidden("el aforo en vivo")
         } else if state.forbidden {
-            EbtForbidden("el aforo en vivo, que requiere permiso de reportes")
+            EbtForbidden("el aforo en vivo")
         } else if state.loading && state.data == nil {
             EbtLoading("Leyendo el aforo…")
         } else if state.offline && state.data == nil {

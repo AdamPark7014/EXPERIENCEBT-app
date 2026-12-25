@@ -238,7 +238,7 @@ struct PlatformClientDetailScreen: View {
                 EbtCard {
                     EbtSectionHeader("Dominios", subtitle: "Las direcciones de este cliente")
                     if client.hostList.isEmpty {
-                        PlatformCardEmpty("La API no devolvió hosts para este cliente.")
+                        PlatformCardEmpty("Este cliente todavía no tiene direcciones web.")
                             .padding(.top, EbtDimens.gapSmall)
                     } else {
                         ForEach(client.hostList, id: \.label) { row in

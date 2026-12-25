@@ -168,7 +168,7 @@ struct EventScheduleScreen: View {
         let salesEnd = JsonMaps.optionalStr(eventMap, "salesEndAt")
 
         if announce == nil && publish == nil && salesStart == nil && salesEnd == nil {
-            ConsoleNote("Este evento no tiene ventanas de venta configuradas. Se definen desde la consola web; la API móvil solo las muestra.")
+            ConsoleNote("Este evento no tiene fechas de venta. Se definen en el panel web.")
                 .padding(.horizontal, EbtDimens.gutter)
         } else {
             EbtCard {
@@ -230,7 +230,7 @@ struct EventScheduleScreen: View {
             EbtPrimaryButton("Reprogramar evento") { showReschedule = true }
                 .padding(.horizontal, EbtDimens.gutter)
         } else {
-            ConsoleNote("Solo puedes consultar las fechas: reprogramar exige el permiso event:write.")
+            ConsoleNote("Tu cuenta puede ver las fechas, no cambiarlas.")
                 .padding(.horizontal, EbtDimens.gutter)
         }
     }
@@ -381,7 +381,7 @@ private struct RescheduleSheet: View {
                 Text("El evento pasa de \(EbtFormat.eventDate(currentStartsAt) ?? "sin fecha") a \(newDateLabel) (\(timeZone.identifier)).")
                     .font(.subheadline)
                     .foregroundStyle(EbtColors.paper)
-                Text("La API revisa conflictos con el recinto y deja el cambio en la auditoría con el motivo que escribiste.")
+                Text("Revisamos que el recinto esté libre y guardamos el cambio con tu motivo.")
                     .font(.caption)
                     .foregroundStyle(EbtColors.muted)
                 if let error {

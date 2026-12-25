@@ -1,7 +1,13 @@
 package mx.experiencebt.mobile.ui.event
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import mx.experiencebt.mobile.ui.util.formatMoneyCorto
+import mx.experiencebt.mobile.ui.components.EbtBarra
+import mx.experiencebt.mobile.ui.components.EbtLeyenda
+import mx.experiencebt.mobile.ui.components.EbtAnillo
 import android.app.Application
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,8 +40,6 @@ import mx.experiencebt.mobile.core.net.JsonMaps
 import mx.experiencebt.mobile.core.net.isForbidden
 import mx.experiencebt.mobile.core.net.toUserMessage
 import mx.experiencebt.mobile.ui.components.EbtCard
-import mx.experiencebt.mobile.ui.components.EbtChip
-import mx.experiencebt.mobile.ui.components.EbtEmpty
 import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
@@ -44,10 +48,7 @@ import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatInt
-import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.formatPercent
-import mx.experiencebt.mobile.ui.util.statusLabel
-import mx.experiencebt.mobile.ui.util.statusTone
 import mx.experiencebt.mobile.ui.components.EbtTablero
 
 /**
@@ -151,67 +152,50 @@ fun EventChannelsScreen(event: EventCard, padding: PaddingValues) {
                 espacio = EbtDimens.Gap,
             ) {
                 item(key = "inventario") {
+                    val occ = JsonMaps.num(inventory, "occupancyPercent")
                     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                        EbtSectionHeader("Inventario del evento", "Base sobre la que se reparte")
-                        DataRow("Capacidad total", formatInt(capacity))
-                        DataRow("Vendidos", formatInt(JsonMaps.int(inventory, "sold")))
-                        DataRow("Apartados", formatInt(JsonMaps.int(inventory, "held")))
-                        DataRow("Disponibles", formatInt(JsonMaps.int(inventory, "available")))
-                        val occ = JsonMaps.num(inventory, "occupancyPercent")
-                        if (occ != null) DataRow("Ocupación", formatPercent(occ / 100.0))
+                        EbtSectionHeader("Boletos del evento", "${formatInt(capacity)} para repartir entre los canales")
+                        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            EbtAnillo((occ ?: 0.0) / 100.0, occ?.let { formatPercent(it / 100.0) } ?: "—")
+                            Column(Modifier.weight(1f).padding(start = 20.dp)) {
+                                EbtLeyenda("Vendidos", formatInt(JsonMaps.int(inventory, "sold")), EbtColors.Grafica)
+                                EbtLeyenda("Apartados", formatInt(JsonMaps.int(inventory, "held")), EbtColors.Warning)
+                                EbtLeyenda("Disponibles", formatInt(JsonMaps.int(inventory, "available")), EbtColors.BorderStrong)
+                            }
+                        }
                     }
                 }
 
-                item(key = "canales-header", ancho = true) {
-                    EbtSectionHeader(
-                        "Venta por canal",
-                        formatMoney(totalRevenue, currency) + " en total",
-                        Modifier.padding(horizontal = EbtDimens.Gutter),
-                    )
-                }
-
-                if (channels.isEmpty()) {
-                    item(key = "canales-vacio", ancho = true) {
-                        EbtEmpty(
-                            "Ningún canal ha vendido",
-                            "Cuando entren órdenes completadas aparecerá aquí el reparto por canal.",
-                        )
-                    }
-                } else {
-                    items(channels) { row ->
-                        val revenue = channelRevenue(row)
-                        val share = if (totalRevenue > 0) revenue / totalRevenue else null
-                        EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                            EbtSectionHeader(
-                                channelLabel(JsonMaps.str(row, "channel")),
-                                "${formatInt(channelOrders(row))} órdenes completadas",
-                                trailing = { EbtChip(formatMoney(revenue, currency), EbtTone.Brand) },
+                item(key = "canales") {
+                    EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
+                        EbtSectionHeader("Venta por canal", if (channels.isEmpty()) "Todavía no hay ventas" else formatMoneyCorto(totalRevenue, currency) + " en total")
+                        channels.sortedByDescending { channelRevenue(it) }.forEach { row ->
+                            val revenue = channelRevenue(row)
+                            EbtBarra(
+                                nombre = channelLabel(JsonMaps.str(row, "channel")),
+                                valor = formatMoneyCorto(revenue, currency),
+                                ratio = if (totalRevenue > 0) revenue / totalRevenue else 0.0,
+                                detalle = "${formatInt(channelOrders(row))} órdenes",
                             )
-                            if (share != null) DataRow("Participación", formatPercent(share))
                         }
                     }
                 }
 
                 if (ui.health.isNotEmpty()) {
-                    item(key = "salud-header", ancho = true) {
-                        EbtSectionHeader(
-                            "Salud de canales",
-                            "Reportada por la API",
-                            Modifier.padding(horizontal = EbtDimens.Gutter),
-                        )
-                    }
-                    items(ui.health) { h ->
+                    item(key = "salud") {
                         EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                            EbtSectionHeader(
-                                h.name ?: channelLabel(h.channel),
-                                null,
-                                trailing = {
-                                    EbtChip(statusLabel(h.status), statusTone(h.status))
-                                },
-                            )
-                            if (h.allocated != null) DataRow("Asignados", formatInt(h.allocated))
-                            if (h.sold != null) DataRow("Vendidos", formatInt(h.sold))
-                            if (h.remaining != null) DataRow("Restantes", formatInt(h.remaining))
+                            EbtSectionHeader("Boletos por canal", "Cuánto lleva vendido cada uno de lo que tiene asignado")
+                            ui.health.forEach { h ->
+                                val asignados = h.allocated ?: 0
+                                val vendidos = h.sold ?: 0
+                                val ratio = if (asignados > 0) vendidos.toDouble() / asignados else 0.0
+                                EbtBarra(
+                                    nombre = channelLabel(h.name ?: h.channel),
+                                    valor = formatPercent(ratio),
+                                    ratio = ratio,
+                                    detalle = "${formatInt(h.sold)} de ${formatInt(h.allocated)}" + (h.remaining?.let { ", quedan ${formatInt(it)}" } ?: ""),
+                                )
+                            }
                         }
                     }
                 } else if (ui.healthForbidden) {
@@ -234,7 +218,7 @@ fun EventChannelsScreen(event: EventCard, padding: PaddingValues) {
                         )
                     } else {
                         ConsoleNote(
-                            "Reasignar inventario exige el permiso event:write.",
+                            "Tu cuenta solo puede consultar los canales.",
                             Modifier.padding(horizontal = EbtDimens.Gutter),
                         )
                     }

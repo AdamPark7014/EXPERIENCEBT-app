@@ -122,7 +122,7 @@ fun EventDomainsScreen(
 
         item(key = "nota") {
             ConsoleNote(
-                "Conectar un dominio propio, cambiar el subdominio o tocar el DNS se hace desde la consola web: la API móvil solo expone estos hosts para consultarlos.",
+                "Para conectar un dominio propio o cambiar estas direcciones, entra al panel web.",
                 Modifier.padding(horizontal = EbtDimens.Gutter),
             )
         }

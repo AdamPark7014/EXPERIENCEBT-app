@@ -188,7 +188,7 @@ struct EventChannelsScreen: View {
     @ViewBuilder
     private var healthSection: some View {
         if !state.health.isEmpty {
-            EbtSectionHeader("Salud de canales", subtitle: "Reportada por la API")
+            EbtSectionHeader("Salud de canales", subtitle: "Cuánto lleva vendido cada canal de lo que tiene asignado")
                 .padding(.horizontal, EbtDimens.gutter)
             ForEach(state.health) { row in
                 EbtCard {
@@ -217,7 +217,7 @@ struct EventChannelsScreen: View {
             EbtPrimaryButton("Reasignar inventario", isEnabled: !state.working) { showAllocate = true }
                 .padding(.horizontal, EbtDimens.gutter)
         } else {
-            ConsoleNote("Reasignar inventario exige el permiso event:write.")
+            ConsoleNote("Tu cuenta solo puede consultar los canales.")
                 .padding(.horizontal, EbtDimens.gutter)
         }
     }

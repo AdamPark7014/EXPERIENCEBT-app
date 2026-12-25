@@ -1,5 +1,10 @@
 package mx.experiencebt.mobile.ui.pos
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
+import mx.experiencebt.mobile.ui.util.formatInt
+import mx.experiencebt.mobile.ui.util.formatMoneyCorto
+import mx.experiencebt.mobile.ui.components.superficie
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,9 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -310,35 +313,22 @@ private fun PickStep(state: PosSellUiState, vm: PosSellViewModel, shiftState: Po
                 max = state.maxQuantity,
             )
 
-            EbtCard {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        EbtEyebrow("Total a cobrar")
-                        Text(
-                            formatMoney(state.total),
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = EbtColors.Paper,
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            state.offer?.label.orEmpty(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = EbtColors.Muted,
-                        )
-                        Text(
-                            "${state.quantity} × ${formatMoney(state.offer?.unitTotal)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = EbtColors.Faint,
-                        )
-                    }
-                }
-            }
-
             if (!shiftState.online) {
                 EbtChip("Sin conexión · la venta se guarda y se envía al volver la red", EbtTone.Warning)
             }
-
+        },
+        pie = {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Total", style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+                    Text(formatMoney(state.total), style = MaterialTheme.typography.headlineMedium, color = EbtColors.Paper)
+                }
+                Text(
+                    "${state.quantity} × ${state.offer?.name.orEmpty()}",
+                    style = MaterialTheme.typography.bodyMedium, color = EbtColors.Muted, textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1f),
+                )
+            }
             EbtPrimaryButton(
                 text = "Cobrar ${formatMoney(state.total)}",
                 onClick = { vm.startPayment(shiftState.eventId) },
@@ -352,48 +342,38 @@ private fun PickStep(state: PosSellUiState, vm: PosSellViewModel, shiftState: Po
 @Composable
 private fun OfferCard(offer: PosOffer, selected: Boolean, soldOut: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(EbtDimens.Radius)
+    val quedan = offer.remaining
     Column(
         modifier
             .fillMaxWidth()
-            .background(if (selected) EbtColors.SurfaceHigh else EbtColors.Surface, shape)
-            .border(if (selected) 2.dp else 1.dp, if (selected) EbtColors.Silver else EbtColors.Border, shape)
-            .clickable(enabled = !soldOut, onClick = onClick)
-            .padding(EbtDimens.Gutter),
+            .superficie(shape)
+            .then(if (selected) Modifier.border(2.5.dp, EbtColors.Grafica, shape) else Modifier)
+            .selectable(selected = selected, enabled = !soldOut, role = Role.RadioButton, onClick = onClick)
+            .padding(18.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(
-                    offer.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (soldOut) EbtColors.Faint else EbtColors.Paper,
-                )
-                if (!offer.zone.isNullOrBlank()) {
-                    Text(offer.zone, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
-                }
-                if (!offer.description.isNullOrBlank()) {
-                    Text(offer.description, style = MaterialTheme.typography.bodySmall, color = EbtColors.Faint)
+                Text(offer.name, style = MaterialTheme.typography.titleLarge, color = if (soldOut) EbtColors.Faint else EbtColors.Paper)
+                listOf(offer.zone, offer.description).filter { !it.isNullOrBlank() && it != offer.name }.forEach {
+                    Text(it.orEmpty(), style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
                 }
             }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    formatMoney(offer.unitTotal, offer.currency),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (soldOut) EbtColors.Faint else EbtColors.Paper,
-                )
-                if (offer.fees > 0.0) {
-                    Text(
-                        "incluye ${formatMoney(offer.fees, offer.currency)} de cargos",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = EbtColors.Faint,
-                    )
-                }
-            }
+            Text(
+                formatMoneyCorto(offer.unitTotal, offer.currency),
+                style = MaterialTheme.typography.headlineSmall,
+                color = if (soldOut) EbtColors.Faint else EbtColors.Paper,
+            )
         }
-        Spacer(Modifier.height(EbtDimens.GapSmall))
-        when {
-            soldOut -> EbtChip("Agotado", EbtTone.Danger)
-            offer.remaining != null -> EbtChip("Quedan ${offer.remaining}", EbtTone.Neutral)
-            else -> EbtChip("Disponible", EbtTone.Success)
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            when {
+                soldOut -> EbtChip("Agotado", EbtTone.Danger)
+                quedan != null -> EbtChip(if (quedan < 50) "Últimos $quedan" else "Quedan ${formatInt(quedan)}", if (quedan < 50) EbtTone.Warning else EbtTone.Neutral)
+                else -> EbtChip("Disponible", EbtTone.Success)
+            }
+            Spacer(Modifier.weight(1f))
+            if (offer.fees > 0.0) {
+                Text("Incluye ${formatMoneyCorto(offer.fees, offer.currency)} de cargos", style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+            }
         }
     }
 }
@@ -418,8 +398,8 @@ private fun PayStep(state: PosSellUiState, vm: PosSellViewModel, shiftState: Pos
                         color = EbtColors.Muted,
                     )
                 }
-                if (state.reserved) EbtChip("Inventario apartado", EbtTone.Success)
-                else EbtChip("Sin apartado previo", EbtTone.Warning)
+                if (state.reserved) EbtChip("Lugares apartados", EbtTone.Success)
+                else EbtChip("Sin apartar", EbtTone.Warning)
             }
         }
     }
@@ -539,6 +519,8 @@ private fun PayStep(state: PosSellUiState, vm: PosSellViewModel, shiftState: Pos
                 }
             }
 
+        },
+        pie = {
             EbtPrimaryButton(
                 text = if (state.method == PosPayment.CASH && state.change != null && state.change!! > 0) {
                     "Cobrar · cambio ${formatMoney(state.change)}"

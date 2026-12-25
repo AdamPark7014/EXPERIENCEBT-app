@@ -148,7 +148,7 @@ fun EventBoxOfficesScreen(
                         )
                     } else {
                         ConsoleNote(
-                            "Para abrir la taquilla en este dispositivo hace falta el permiso order:write.",
+                            "Tu cuenta no puede vender en taquilla. Pídele acceso a quien administra el evento.",
                             Modifier.padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.GapSmall),
                         )
                     }
@@ -343,7 +343,7 @@ fun EventZReportDetailScreen(sessionId: String, padding: PaddingValues) {
 
                 item(key = "nota") {
                     ConsoleNote(
-                        "Estos importes los recalcula la API a partir de las órdenes del cajero desde que abrió el turno.",
+                        "Suma de lo que vendió el cajero desde que abrió el turno.",
                         Modifier.padding(horizontal = EbtDimens.Gutter),
                     )
                 }

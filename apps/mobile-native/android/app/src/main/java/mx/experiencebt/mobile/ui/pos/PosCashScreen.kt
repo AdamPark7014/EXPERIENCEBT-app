@@ -163,7 +163,7 @@ fun PosCashScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
         izquierda = {
             EbtSectionHeader(
                 "Turno en curso",
-                "Actualizado al último corte de datos del servidor.",
+                "Lo que debe haber en la caja ahora.",
                 trailing = {
                     EbtSecondaryButton("Actualizar", onClick = { shift.refreshSummary() })
                 },
@@ -227,7 +227,7 @@ fun PosCashScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "No aparecen en el resumen hasta que lleguen al servidor. Sincroniza antes de cerrar el turno.",
+                        "Se suman al resumen cuando se envíen. Hazlo antes de cerrar el turno.",
                         style = MaterialTheme.typography.bodySmall,
                         color = EbtColors.Muted,
                     )

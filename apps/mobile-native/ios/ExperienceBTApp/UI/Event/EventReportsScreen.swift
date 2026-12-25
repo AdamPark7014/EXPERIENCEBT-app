@@ -135,7 +135,7 @@ struct EventReportsScreen: View {
     @ViewBuilder
     private var paceSection: some View {
         if state.paceMissing {
-            ConsoleNote("El ritmo de venta no incluye este evento todavía: la API lo calcula sobre los eventos con venta abierta en el periodo actual.")
+            ConsoleNote("El ritmo de venta aparece cuando el evento abre su venta.")
                 .padding(.horizontal, EbtDimens.gutter)
         } else {
             let risk = JsonMaps.str(pace, "riskLevel")
@@ -224,7 +224,7 @@ struct EventReportsScreen: View {
             ConsoleNote(error, tone: .danger)
                 .padding(.horizontal, EbtDimens.gutter)
         } else if let series = state.series, series.points.isEmpty {
-            ConsoleNote("No hubo movimientos de esta métrica en el periodo que calcula la API.")
+            ConsoleNote("Sin movimientos en este periodo.")
                 .padding(.horizontal, EbtDimens.gutter)
         } else if let series = state.series {
             EbtCard {

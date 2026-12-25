@@ -30,6 +30,8 @@ fun EbtPaneles(
     modifier: Modifier = Modifier,
     anchoDerecha: Dp = 392.dp,
     izquierda: @Composable ColumnScope.() -> Unit,
+    /** Lo que nunca se va al bajar: el total y el boton de cobrar. */
+    pie: (@Composable ColumnScope.() -> Unit)? = null,
     derecha: @Composable ColumnScope.() -> Unit,
 ) {
     val espacio = Arrangement.spacedBy(EbtDimens.Gap)
@@ -40,18 +42,33 @@ fun EbtPaneles(
                 verticalArrangement = espacio, content = izquierda,
             )
             Box(Modifier.width(1.dp).fillMaxHeight().background(EbtColors.Border))
-            Column(
-                Modifier.width(anchoDerecha).fillMaxHeight().background(EbtColors.InkSoft).verticalScroll(rememberScrollState()).padding(EbtDimens.Gutter),
-                verticalArrangement = espacio, content = derecha,
-            )
+            Column(Modifier.width(anchoDerecha).fillMaxHeight().background(EbtColors.InkSoft)) {
+                Column(
+                    Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(EbtDimens.Gutter),
+                    verticalArrangement = espacio, content = derecha,
+                )
+                if (pie != null) Pie(pie)
+            }
         }
     } else {
-        Column(
-            modifier.fillMaxWidth().verticalScroll(rememberScrollState()).columna(720.dp).padding(EbtDimens.Gutter),
-            verticalArrangement = espacio,
-        ) {
-            izquierda()
-            derecha()
+        Column(modifier.fillMaxSize()) {
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).columna(720.dp).padding(EbtDimens.Gutter),
+                verticalArrangement = espacio,
+            ) {
+                izquierda()
+                derecha()
+            }
+            if (pie != null) Pie(pie)
         }
     }
+}
+
+@Composable
+private fun Pie(content: @Composable ColumnScope.() -> Unit) {
+    EbtDivider()
+    Column(
+        Modifier.fillMaxWidth().background(EbtColors.InkSoft).columna(720.dp).padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.Gap),
+        verticalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall), content = content,
+    )
 }

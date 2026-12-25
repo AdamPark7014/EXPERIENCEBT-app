@@ -9,6 +9,8 @@ import mx.experiencebt.mobile.R
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Shape
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -109,6 +111,12 @@ private val LocalEnTarjeta = compositionLocalOf { false }
 private val filaSuelta: Boolean
     @Composable get() = LocalAncho.current.grande && !LocalEnTarjeta.current
 
+/** Tarjeta: sombra suave en claro, filo fino en oscuro. */
+fun Modifier.superficie(shape: Shape): Modifier = (
+    if (EbtColors.oscuro) border(1.dp, EbtColors.Border, shape)
+    else shadow(3.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.07f), spotColor = Color.Black.copy(alpha = 0.12f))
+    ).clip(shape).background(EbtColors.Surface)
+
 @Composable
 fun EbtCard(
     modifier: Modifier = Modifier,
@@ -117,10 +125,7 @@ fun EbtCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(EbtDimens.Radius)
-    val base = modifier
-        .fillMaxWidth()
-        .background(EbtColors.Surface, shape)
-        .border(1.dp, EbtColors.Border, shape)
+    val base = modifier.fillMaxWidth().superficie(shape)
     val clickable = if (onClick != null) base.clickable(onClick = onClick) else base
     CompositionLocalProvider(LocalEnTarjeta provides true) {
         Column(modifier = clickable.padding(padding), content = content)
@@ -131,9 +136,9 @@ fun EbtCard(
 fun EbtSectionHeader(title: String, subtitle: String? = null, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper)
+            Text(title, style = MaterialTheme.typography.titleLarge, color = EbtColors.Paper)
             if (!subtitle.isNullOrBlank()) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted, modifier = Modifier.padding(top = 2.dp, bottom = 6.dp))
             }
         }
         trailing?.invoke()
@@ -143,11 +148,10 @@ fun EbtSectionHeader(title: String, subtitle: String? = null, modifier: Modifier
 @Composable
 fun EbtEyebrow(text: String, modifier: Modifier = Modifier) {
     Text(
-        text.uppercase(),
+        text,
         modifier = modifier,
-        style = MaterialTheme.typography.labelSmall,
-        color = EbtColors.Faint,
-        fontWeight = FontWeight.SemiBold,
+        style = MaterialTheme.typography.titleSmall,
+        color = EbtColors.Muted,
     )
 }
 
@@ -155,9 +159,18 @@ fun EbtEyebrow(text: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun EbtKpi(label: String, value: String, modifier: Modifier = Modifier, hint: String? = null, tone: EbtTone = EbtTone.Neutral) {
-    EbtCard(modifier = modifier, padding = 14.dp) {
+    // Dentro de una tarjeta la cifra va suelta: caja dentro de caja solo mete ruido.
+    if (LocalEnTarjeta.current) {
+        Column(modifier.padding(vertical = 4.dp)) { Cifra(label, value, hint, tone) }
+    } else {
+        EbtCard(modifier = modifier) { Cifra(label, value, hint, tone) }
+    }
+}
+
+@Composable
+private fun Cifra(label: String, value: String, hint: String?, tone: EbtTone) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = EbtColors.Muted)
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
         // Una cifra cortada no sirve: si no cabe, se achica hasta que entre completa.
         val base = MaterialTheme.typography.headlineSmall
         var escala by remember(value) { mutableStateOf(1f) }
@@ -171,10 +184,9 @@ fun EbtKpi(label: String, value: String, modifier: Modifier = Modifier, hint: St
             onTextLayout = { if (it.hasVisualOverflow && escala > 0.5f) escala -= 0.08f },
         )
         if (!hint.isNullOrBlank()) {
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(2.dp))
             Text(hint, style = MaterialTheme.typography.bodySmall, color = if (tone == EbtTone.Neutral) EbtColors.Faint else tone.fg())
         }
-    }
 }
 
 @Composable
@@ -227,20 +239,25 @@ fun EbtRow(
     meta: String? = null,
     icon: ImageVector? = null,
     @DrawableRes art: Int? = null,
+    /** Foto del evento a la izquierda; "" pinta el degradado de la marca. */
+    foto: String? = null,
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(EbtDimens.Radius)
     val marco = if (filaSuelta) {
-        modifier.padding(horizontal = EbtDimens.Gutter, vertical = 4.dp).clip(shape).background(EbtColors.Surface).border(1.dp, EbtColors.Border, shape)
+        modifier.padding(horizontal = EbtDimens.Gutter, vertical = 5.dp).superficie(shape)
     } else {
         modifier
     }
     val base = marco.fillMaxWidth().heightIn(min = EbtDimens.Touch)
     val m = if (onClick != null) base.clickable(onClick = onClick) else base
     Row(m.padding(horizontal = EbtDimens.Gutter, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (art != null) {
+        if (foto != null) {
+            EbtFotoEvento(foto, Modifier.size(56.dp).clip(RoundedCornerShape(EbtDimens.RadiusSmall)))
+            Spacer(Modifier.width(EbtDimens.Gap))
+        } else if (art != null) {
             Image(painterResource(art), contentDescription = null, modifier = Modifier.size(44.dp))
             Spacer(Modifier.width(EbtDimens.Gap))
         } else if (icon != null) {
@@ -251,7 +268,7 @@ fun EbtRow(
             Spacer(Modifier.width(EbtDimens.Gap))
         }
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = EbtColors.Paper, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!meta.isNullOrBlank()) Text(meta, style = MaterialTheme.typography.labelSmall, color = EbtColors.Faint)
         }
@@ -329,7 +346,7 @@ fun EbtOffline(pending: Int = 0, onRetry: (() -> Unit)? = null, modifier: Modifi
 
 @Composable
 fun EbtPrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, loading: Boolean = false) {
-    val shape = RoundedCornerShape(EbtDimens.RadiusSmall)
+    val shape = RoundedCornerShape(EbtDimens.RadiusPill)
     val activo = enabled && !loading
     Button(
         onClick = onClick,
@@ -344,7 +361,7 @@ fun EbtPrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Mod
         if (loading) {
             CircularProgressIndicator(Modifier.size(18.dp), color = EbtColors.Paper, strokeWidth = 2.dp)
         } else {
-            Text(text, fontWeight = FontWeight.SemiBold)
+            Text(text, style = MaterialTheme.typography.titleSmall)
         }
     }
 }
@@ -356,12 +373,12 @@ fun EbtSelectedButton(text: String, onClick: () -> Unit, modifier: Modifier = Mo
         onClick = onClick,
         modifier = modifier.heightIn(min = EbtDimens.Touch).semantics { selected = true },
         enabled = enabled,
-        shape = RoundedCornerShape(EbtDimens.RadiusSmall),
+        shape = RoundedCornerShape(EbtDimens.RadiusPill),
         colors = ButtonDefaults.buttonColors(
             containerColor = EbtColors.Silver, contentColor = EbtColors.Ink,
             disabledContainerColor = EbtColors.SurfaceHigh, disabledContentColor = EbtColors.Faint,
         ),
-    ) { Text(text, fontWeight = FontWeight.SemiBold) }
+    ) { Text(text, style = MaterialTheme.typography.titleSmall) }
 }
 
 @Composable
@@ -370,7 +387,7 @@ fun EbtSecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = M
         onClick = onClick,
         modifier = modifier.heightIn(min = EbtDimens.Touch),
         enabled = enabled,
-        shape = RoundedCornerShape(EbtDimens.RadiusSmall),
+        shape = RoundedCornerShape(EbtDimens.RadiusPill),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = EbtColors.Paper),
         border = androidx.compose.foundation.BorderStroke(1.dp, EbtColors.BorderStrong),
     ) {
@@ -378,7 +395,7 @@ fun EbtSecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = M
             Image(painterResource(art), contentDescription = null, modifier = Modifier.size(26.dp))
             Spacer(Modifier.width(EbtDimens.GapSmall))
         }
-        Text(text, fontWeight = FontWeight.Medium)
+        Text(text, style = MaterialTheme.typography.titleSmall)
     }
 }
 
@@ -388,15 +405,15 @@ fun EbtDangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
         onClick = onClick,
         modifier = modifier.heightIn(min = EbtDimens.Touch),
         enabled = enabled,
-        shape = RoundedCornerShape(EbtDimens.RadiusSmall),
+        shape = RoundedCornerShape(EbtDimens.RadiusPill),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = EbtColors.Danger),
         border = androidx.compose.foundation.BorderStroke(1.dp, EbtColors.Danger.copy(alpha = 0.5f)),
-    ) { Text(text, fontWeight = FontWeight.Medium) }
+    ) { Text(text, style = MaterialTheme.typography.titleSmall) }
 }
 
 @Composable
 fun EbtTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    TextButton(onClick = onClick, modifier = modifier) { Text(text, color = EbtColors.Silver) }
+    TextButton(onClick = onClick, modifier = modifier) { Text(text, style = MaterialTheme.typography.titleSmall, color = EbtColors.Silver) }
 }
 
 // --------------------------------------------------------------- formularios

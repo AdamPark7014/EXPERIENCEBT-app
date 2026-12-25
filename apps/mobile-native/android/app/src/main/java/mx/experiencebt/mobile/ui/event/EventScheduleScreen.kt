@@ -51,6 +51,7 @@ import mx.experiencebt.mobile.ui.components.EbtTextField
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
+import mx.experiencebt.mobile.ui.util.duracion
 import mx.experiencebt.mobile.ui.util.formatEventDate
 import mx.experiencebt.mobile.ui.util.parseInstant
 import mx.experiencebt.mobile.ui.util.eventStatusLabel
@@ -174,7 +175,7 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
                         DataRow("Fin", formatEventDate(JsonMaps.str(eventMap, "endsAt")) ?: "Sin definir")
                         DataRow("Apertura de puertas", formatEventDate(JsonMaps.str(eventMap, "doorsAt")) ?: "Sin definir")
                         val duration = JsonMaps.int(eventMap, "durationMinutes")
-                        DataRow("Duración", if (duration != null) "$duration minutos" else "Sin definir")
+                        DataRow("Duración", if (duration != null) duracion(duration) else "Sin definir")
                         DataRow("Zona horaria", mx.experiencebt.mobile.ui.util.timeZoneLabel(zone.id))
                         val rescheduledFrom = JsonMaps.str(eventMap, "rescheduledFrom")
                         if (rescheduledFrom.isNotBlank()) {
@@ -192,7 +193,7 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
                     val salesEnd = JsonMaps.str(eventMap, "salesEndAt")
                     if (listOf(announce, publish, salesStart, salesEnd).all { it.isBlank() }) {
                         ConsoleNote(
-                            "Este evento no tiene ventanas de venta configuradas. Se definen desde la consola web; la API móvil solo las muestra.",
+                            "Este evento no tiene fechas de venta. Se definen en el panel web.",
                             Modifier.padding(horizontal = EbtDimens.Gutter),
                         )
                     } else {
@@ -262,7 +263,7 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
                         )
                     } else {
                         ConsoleNote(
-                            "Solo puedes consultar las fechas: reprogramar exige el permiso event:write.",
+                            "Tu cuenta puede ver las fechas, no cambiarlas.",
                             Modifier.padding(horizontal = EbtDimens.Gutter),
                         )
                     }
@@ -407,7 +408,7 @@ private fun RescheduleDialog(
             )
             Spacer(Modifier.height(EbtDimens.GapSmall))
             Text(
-                "La API revisa conflictos con el recinto y deja el cambio en la auditoría con el motivo que escribiste.",
+                "Revisamos que el recinto esté libre y guardamos el cambio con tu motivo.",
                 style = MaterialTheme.typography.bodySmall,
                 color = EbtColors.Muted,
             )

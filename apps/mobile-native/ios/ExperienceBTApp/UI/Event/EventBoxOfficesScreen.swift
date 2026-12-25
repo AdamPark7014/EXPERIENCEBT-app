@@ -99,7 +99,7 @@ struct EventBoxOfficesScreen: View {
                         .padding(.horizontal, EbtDimens.gutter)
                         .padding(.vertical, EbtDimens.gapSmall)
                 } else {
-                    ConsoleNote("Para abrir la taquilla en este dispositivo hace falta el permiso order:write.")
+                    ConsoleNote("Tu cuenta no puede vender en taquilla. Pídele acceso a quien administra el evento.")
                         .padding(.horizontal, EbtDimens.gutter)
                         .padding(.vertical, EbtDimens.gapSmall)
                 }
@@ -238,7 +238,7 @@ struct EventZReportDetailScreen: View {
                 methodsCard
                 dropsSection
 
-                ConsoleNote("Estos importes los recalcula la API a partir de las órdenes del cajero desde que abrió el turno.")
+                ConsoleNote("Suma de lo que vendió el cajero desde que abrió el turno.")
                     .padding(.horizontal, EbtDimens.gutter)
             }
             .padding(.bottom, 32)

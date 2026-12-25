@@ -11,9 +11,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import mx.experiencebt.mobile.R
 
 /**
  * Marca ExperienceBT: negro, blanco y plata, con cuatro tonos semanticos para
@@ -47,6 +52,17 @@ object EbtColors {
     /** Rojo de la rendija de Casa del Terror. Solo aparece en su marca. */
     val TerrorRed = Color(0xFFB3121B)
 
+    /** Datos en graficas: un solo violeta de la marca. El alto o el largo dice cuanto, no el color. */
+    val Grafica get() = tono(0xFF5B4BE0, 0xFF8B7CF6)
+    val GraficaSuave get() = Grafica.copy(alpha = if (oscuro) 0.38f else 0.30f)
+
+    /** La cifra principal de la pantalla: indigo, violeta y rosa. Una por pantalla, letra blanca encima. */
+    val Principal = Brush.linearGradient(listOf(Color(0xFF3329B8), Color(0xFF6D28D9), Color(0xFFB0208F)))
+
+    /** Cromo del logo: la pestana activa, igual que en la app del publico. */
+    val Cromo = Brush.linearGradient(listOf(Color(0xFFF7F8FA), Color(0xFFC9CED6), Color(0xFFEDEFF2)))
+    val SobreCromo = Color(0xFF07080A)
+
     /** Accion principal: verde a azul, una por pantalla. La misma del panel y la app del publico. */
     val Cta = Brush.linearGradient(listOf(Color(0xFF0F7A43), Color(0xFF0B6B7A), Color(0xFF1D4ED8)))
 }
@@ -68,8 +84,8 @@ object EbtDimens {
     val Gutter = 16.dp
     val Gap = 12.dp
     val GapSmall = 8.dp
-    val Radius = 12.dp
-    val RadiusSmall = 8.dp
+    val Radius = 20.dp
+    val RadiusSmall = 14.dp
     val RadiusPill = 999.dp
     val Touch = 48.dp
 }
@@ -95,13 +111,37 @@ private fun scheme(): ColorScheme = (if (EbtColors.oscuro) darkColorScheme() els
     onError = EbtColors.Ink,
 )
 
+private val InterTight = FontFamily(Font(R.font.inter_tight_extrabold, FontWeight.ExtraBold))
+private val Inter = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+)
+
+private fun titular(tam: Int, alto: Int) = TextStyle(
+    fontFamily = InterTight, fontWeight = FontWeight.ExtraBold, fontSize = tam.sp, lineHeight = alto.sp, letterSpacing = (-0.02).em,
+)
+
+private fun texto(tam: Int, alto: Int, peso: FontWeight) =
+    TextStyle(fontFamily = Inter, fontWeight = peso, fontSize = tam.sp, lineHeight = alto.sp)
+
+/** La misma letra y casi la misma escala que la app del publico. Nada bajo 12. */
 private val type = Typography(
-    displaySmall = Typography().displaySmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp),
-    headlineMedium = Typography().headlineMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp),
-    headlineSmall = Typography().headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-    titleLarge = Typography().titleLarge.copy(fontWeight = FontWeight.SemiBold),
-    titleMedium = Typography().titleMedium.copy(fontWeight = FontWeight.SemiBold),
-    labelSmall = Typography().labelSmall.copy(letterSpacing = 0.8.sp),
+    displayLarge = titular(42, 46),
+    displayMedium = titular(38, 42),
+    displaySmall = titular(34, 40),
+    headlineLarge = titular(30, 36),
+    headlineMedium = titular(28, 34),
+    headlineSmall = titular(22, 28),
+    titleLarge = texto(20, 26, FontWeight.SemiBold),
+    titleMedium = texto(17, 22, FontWeight.SemiBold),
+    titleSmall = texto(15, 20, FontWeight.SemiBold),
+    bodyLarge = texto(16, 22, FontWeight.Normal),
+    bodyMedium = texto(15, 20, FontWeight.Normal),
+    bodySmall = texto(13, 18, FontWeight.Normal),
+    labelLarge = texto(15, 20, FontWeight.Medium),
+    labelMedium = texto(13, 18, FontWeight.Medium),
+    labelSmall = texto(12, 16, FontWeight.Medium),
 )
 
 private val shapes = Shapes(

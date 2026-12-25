@@ -120,3 +120,25 @@ fun auditActionLabel(action: String): String {
 }
 
 fun auditEntityLabel(type: String?): String? = type?.takeIf { it.isNotBlank() }?.let { auditNouns[it.lowercase().replace("_", "")] ?: it }
+
+/** 300 → «5 horas»; 95 → «1 h 35 min». */
+fun duracion(minutos: Int): String {
+    val h = minutos / 60
+    val m = minutos % 60
+    return when {
+        h == 0 -> "$m minutos"
+        m == 0 -> if (h == 1) "1 hora" else "$h horas"
+        else -> "$h h $m min"
+    }
+}
+
+/** Para ejes y espacios chicos: 41000 → «41 mil», 1630200 → «1.6 M». */
+fun formatCorto(n: Double): String = when {
+    n >= 999_500 -> String.format(mx, "%.1f M", n / 1_000_000)
+    n >= 10_000 -> String.format(mx, "%.0f mil", n / 1_000)
+    else -> NumberFormat.getIntegerInstance(mx).format(n)
+}
+
+/** Cifra grande sin centavos cuando son ceros: «$858,050». */
+fun formatMoneyCorto(amount: Double?, currency: String? = "MXN"): String =
+    formatMoney(amount, currency).removeSuffix(".00")

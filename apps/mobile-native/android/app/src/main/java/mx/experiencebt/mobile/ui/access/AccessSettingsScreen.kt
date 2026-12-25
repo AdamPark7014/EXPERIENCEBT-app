@@ -57,7 +57,7 @@ fun AccessSettingsScreen(vm: AccessViewModel, modifier: Modifier = Modifier) {
             item {
                 Text(
                     if (state.zoneRequired) {
-                        "Este recinto controla aforo por zona: sin zona elegida el servidor rechaza los escaneos."
+                        "Este recinto cuenta a la gente por zona. Elige la tuya para empezar a escanear."
                     } else {
                         "Este recinto no exige zona. Elegir una hace que el aforo se atribuya a esta puerta."
                     },
@@ -166,7 +166,7 @@ fun AccessSettingsScreen(vm: AccessViewModel, modifier: Modifier = Modifier) {
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Cada escaneo guardado lleva su propia clave: al reenviarlo el servidor lo reconoce y no admite dos veces el mismo boleto.",
+                        "Lo que escanees sin conexión se envía solo al volver la red, y ningún boleto entra dos veces.",
                         style = MaterialTheme.typography.bodySmall,
                         color = EbtColors.Muted,
                     )

@@ -134,7 +134,7 @@ fun PlatformEventsScreen(
                     }
                     item {
                         EbtEyebrow(
-                            "Resultados · ${filtered.size}",
+                            if (filtered.size == 1) "1 evento" else "${filtered.size} eventos",
                             Modifier.padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.Gap),
                         )
                     }
@@ -159,6 +159,7 @@ fun PlatformEventsScreen(
                         items(filtered, key = { it.id }) { ev ->
                             EbtRow(
                                 title = ev.title,
+                                foto = ev.image.orEmpty(),
                                 subtitle = listOfNotNull(formatEventDate(ev.startsAt), ev.venue?.name).joinToString(" · "),
                                 meta = ev.organization.name,
                                 trailing = { EbtChip(eventStatusLabel(ev.status), statusTone(ev.status)) },

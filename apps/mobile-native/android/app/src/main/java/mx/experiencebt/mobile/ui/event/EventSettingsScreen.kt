@@ -195,7 +195,7 @@ fun EventSettingsScreen(
 
                 item(key = "nota") {
                     ConsoleNote(
-                        "Nombre, imágenes, precios, categoría y políticas se editan en la consola web: la API móvil no expone un endpoint para modificar el evento.",
+                        "Nombre, imágenes, precios y políticas se cambian en el panel web.",
                         Modifier.padding(horizontal = EbtDimens.Gutter),
                     )
                 }

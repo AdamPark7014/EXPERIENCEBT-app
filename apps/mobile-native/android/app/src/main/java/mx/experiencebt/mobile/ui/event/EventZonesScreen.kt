@@ -264,7 +264,7 @@ fun EventZonesScreen(event: EventCard, padding: PaddingValues) {
                         )
                     } else {
                         ConsoleNote(
-                            "Crear o editar zonas exige el permiso access:manage.",
+                            "Tu cuenta puede ver las zonas, no cambiarlas.",
                             Modifier.padding(horizontal = EbtDimens.Gutter),
                         )
                     }

@@ -1,5 +1,8 @@
 package mx.experiencebt.mobile.ui.access
 
+import androidx.compose.foundation.layout.PaddingValues
+import mx.experiencebt.mobile.R
+import mx.experiencebt.mobile.ui.util.formatInt
 import androidx.compose.ui.graphics.Color
 import android.Manifest
 import android.content.Context
@@ -53,7 +56,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.delay
-import mx.experiencebt.mobile.ui.components.EbtRowDivider
 import mx.experiencebt.mobile.core.model.ScanVerdict
 import mx.experiencebt.mobile.core.scan.DIRECTION_ENTRY
 import mx.experiencebt.mobile.core.scan.DIRECTION_EXIT
@@ -152,7 +154,7 @@ fun ScanScreen(
                         selected = state.zoneId,
                         onPick = { zoneId -> vm.setZone(zoneId) },
                         title = "Elige la zona de esta puerta",
-                        body = "Este recinto controla aforo por zona: sin zona el servidor rechaza todos los escaneos.",
+                        body = "Así contamos a la gente que entra por cada puerta.",
                     )
                     camError != null -> EbtError(camError, onRetry = { cameraError = null })
                     else -> {
@@ -218,9 +220,12 @@ fun ScanScreen(
             ScanContextBar(state = state, onOpenSettings = onOpenSettings)
             EbtDivider()
             visor(Modifier.weight(1f).fillMaxWidth())
-            EbtDivider()
-            mandos()
-            CounterStrip(state)
+            // Sin zona no se puede escanear: primero la eleccion, despues los mandos.
+            if (!state.needsZone) {
+                EbtDivider()
+                mandos()
+                CounterStrip(state)
+            }
         }
 
         if (flash != null) {
@@ -263,7 +268,7 @@ private fun ScanContextBar(state: AccessUiState, onOpenSettings: () -> Unit) {
             )
         }
         EbtChip(
-            text = directionLabel(state.direction).uppercase(),
+            text = directionLabel(state.direction),
             tone = if (state.isExit) EbtTone.Info else EbtTone.Success,
         )
     }
@@ -399,9 +404,9 @@ fun ZonePicker(
 ) {
     Column(modifier.fillMaxSize()) {
         Column(Modifier.padding(EbtDimens.Gutter)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper)
+            Text(title, style = MaterialTheme.typography.headlineSmall, color = EbtColors.Paper)
             Spacer(Modifier.height(4.dp))
-            Text(body, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+            Text(body, style = MaterialTheme.typography.bodyMedium, color = EbtColors.Muted)
         }
         if (zones.isEmpty()) {
             Text(
@@ -411,17 +416,21 @@ fun ZonePicker(
                 modifier = Modifier.padding(horizontal = EbtDimens.Gutter),
             )
         } else {
-            LazyColumn(Modifier.fillMaxWidth()) {
+            LazyColumn(
+                Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(start = EbtDimens.Gutter, end = EbtDimens.Gutter, bottom = EbtDimens.Gutter),
+                verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
+            ) {
                 items(zones, key = { it.id }) { zone ->
-                    EbtRow(
-                        title = zone.name,
-                        subtitle = zone.capacity?.let { "Aforo $it" } ?: "Sin límite de aforo",
-                        onClick = { onPick(zone.id) },
-                        trailing = {
-                            if (zone.id == selected) EbtChip("Elegida", EbtTone.Success)
-                        },
-                    )
-                    EbtRowDivider()
+                    EbtCard(padding = 0.dp) {
+                        EbtRow(
+                            title = zone.name,
+                            subtitle = zone.capacity?.let { "${formatInt(it)} lugares" } ?: "Sin límite de lugares",
+                            art = R.drawable.mod_llegar,
+                            trailing = if (zone.id == selected) ({ EbtChip("Elegida", EbtTone.Success) }) else null,
+                            onClick = { onPick(zone.id) },
+                        )
+                    }
                 }
             }
         }
@@ -486,8 +495,8 @@ private fun FlashOverlay(flash: ScanFlash, onDismiss: () -> Unit) {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            directionLabel(flash.direction).uppercase(),
-            style = MaterialTheme.typography.labelMedium,
+            directionLabel(flash.direction),
+            style = MaterialTheme.typography.titleMedium,
             color = EbtColors.Ink,
         )
         val ticket = flash.ticket
@@ -515,20 +524,10 @@ private fun FlashOverlay(flash: ScanFlash, onDismiss: () -> Unit) {
         if (flash.verdict == ScanVerdict.OFFLINE_QUEUED) {
             Spacer(Modifier.height(EbtDimens.GapSmall))
             Text(
-                "Todavía no está validado: el servidor decide al sincronizar.",
+                "Todavía no está validado: se confirma al volver la red.",
                 style = MaterialTheme.typography.labelMedium,
                 color = EbtColors.Ink,
                 textAlign = TextAlign.Center,
-            )
-        }
-        val clientMs = flash.clientMs
-        if (clientMs != null) {
-            Spacer(Modifier.height(EbtDimens.Gap))
-            val server = flash.serverMs?.let { " · servidor $it ms" }.orEmpty()
-            Text(
-                "Respuesta $clientMs ms$server",
-                style = MaterialTheme.typography.labelSmall,
-                color = EbtColors.Ink,
             )
         }
     }

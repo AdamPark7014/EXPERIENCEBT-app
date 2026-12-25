@@ -143,7 +143,7 @@ struct ScanScreen: View {
                 zones: state.zones,
                 selected: state.zoneId,
                 title: "Elige la zona de esta puerta",
-                message: "Este recinto controla aforo por zona: sin zona el servidor rechaza todos los escaneos.",
+                message: "Así contamos a la gente que entra por cada puerta.",
                 onPick: { viewModel.setZone($0) }
             )
         } else if let cameraError {
@@ -334,7 +334,7 @@ struct ScanScreen: View {
                     .multilineTextAlignment(.center)
                     .padding(.top, EbtDimens.gapSmall)
                 if flash.verdict == .offlineQueued {
-                    Text("Todavía no está validado: el servidor decide al sincronizar.")
+                    Text("Todavía no está validado: se confirma al volver la red.")
                         .font(.caption.weight(.medium))
                         .foregroundStyle(EbtColors.ink)
                         .multilineTextAlignment(.center)

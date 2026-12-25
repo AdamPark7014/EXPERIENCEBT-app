@@ -50,7 +50,7 @@ struct EventDomainsScreen: View {
                     hostCard(row)
                 }
 
-                ConsoleNote("Conectar un dominio propio, cambiar el subdominio o tocar el DNS se hace desde la consola web: la API móvil solo expone estos hosts para consultarlos.")
+                ConsoleNote("Para conectar un dominio propio o cambiar estas direcciones, entra al panel web.")
                     .padding(.horizontal, EbtDimens.gutter)
             }
             .padding(.bottom, 32)

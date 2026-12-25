@@ -107,7 +107,7 @@ struct PosRootView: View {
             Button("Cancelar", role: .cancel) {}
         } message: {
             Text(state.hasShift
-                 ? "Tienes un turno abierto. Se queda abierto en el servidor y lo retomas al volver a entrar, pero el corte sigue pendiente."
+                 ? "Tienes un turno abierto. Se queda abierto y lo retomas al volver a entrar, pero el corte sigue pendiente."
                  : "Se cerrará tu sesión en este dispositivo. La terminal dada de alta se conserva.")
         }
     }

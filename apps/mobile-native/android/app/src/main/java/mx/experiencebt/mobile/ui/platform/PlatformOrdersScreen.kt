@@ -202,28 +202,28 @@ fun PlatformOrdersScreen(
                             EbtTextField(
                                 value = query,
                                 onValueChange = { query = it },
-                                label = "Buscar en las órdenes cargadas",
+                                label = "Buscar por comprador, evento o folio",
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     }
                     item {
                         EbtEyebrow(
-                            "${state.rows.size} cargadas · ${rows.size} visibles",
+                            if (rows.size == 1) "1 orden" else "${rows.size} órdenes",
                             Modifier.padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.GapSmall),
                         )
                     }
                     if (rows.isEmpty()) {
-                        item { EbtEmpty("Sin resultados", "Ninguna orden cargada coincide con “$query”.", "Limpiar", { query = "" }) }
+                        item { EbtEmpty("Sin resultados", "Ninguna orden coincide con “$query”.", "Limpiar", { query = "" }) }
                     } else {
                         items(rows, key = { it.id }) { order ->
                             EbtRow(
-                                title = order.publicId,
-                                subtitle = listOfNotNull(order.buyerName ?: order.buyerEmail, order.eventTitle).joinToString(" · "),
+                                title = order.buyerName ?: order.buyerEmail ?: "Sin datos del comprador",
+                                subtitle = listOfNotNull(order.eventTitle, order.publicId).joinToString(" · "),
                                 meta = listOfNotNull(formatEventDate(order.createdAt), channelLabel(order.channel)).joinToString(" · "),
                                 trailing = {
                                     Column(horizontalAlignment = Alignment.End) {
-                                        Text(formatMoney(order.total, order.currency), style = MaterialTheme.typography.bodyMedium, color = EbtColors.Paper)
+                                        Text(formatMoney(order.total, order.currency), style = MaterialTheme.typography.titleSmall, color = EbtColors.Paper)
                                         EbtChip(statusLabel(order.status), statusTone(order.status))
                                     }
                                 },
@@ -327,7 +327,6 @@ class PlatformOrderViewModel(app: Application) : AndroidViewModel(app) {
 fun PlatformOrderDetailScreen(
     orderId: String,
     onBack: () -> Unit,
-    onHome: () -> Unit,
 ) {
     val context = LocalContext.current
     val auth = remember(context) { AuthRepository.get(context) }
@@ -348,14 +347,13 @@ fun PlatformOrderDetailScreen(
         context = order?.eventTitle ?: "Detalle de la orden",
         showBack = true,
         onBack = onBack,
-        onHome = onHome,
     ) { padding ->
         when {
             order == null && state.loading -> EbtLoading("Cargando la orden…", Modifier.padding(padding))
             order == null && failure != null -> PlatformFailure(failure, "esta orden", { vm.load(orderId, orgId, force = true) }, Modifier.padding(padding))
             order == null -> EbtEmpty(
                 "Orden no encontrada",
-                "La API no devolvió datos para esta orden.",
+                "No encontramos los datos de esta orden.",
                 "Reintentar",
                 { vm.load(orderId, orgId, force = true) },
                 Modifier.padding(padding),

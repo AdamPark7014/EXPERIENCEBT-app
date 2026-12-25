@@ -53,7 +53,7 @@ struct AccessActivityScreen: View {
                 Text(queue.isReplaying ? "Enviando lo guardado…" : "Hay \(pending) escaneos sin enviar")
                     .font(.headline)
                     .foregroundStyle(EbtColors.paper)
-                Text("Se reenvían solos con la misma clave en cuanto vuelva la red. El servidor no admite dos veces el mismo boleto.")
+                Text("Se envían solos en cuanto vuelva la red. Ningún boleto entra dos veces.")
                     .font(.caption)
                     .foregroundStyle(EbtColors.muted)
                 EbtSecondaryButton("Reenviar ahora", isEnabled: !queue.isReplaying) {

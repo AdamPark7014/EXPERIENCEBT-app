@@ -48,7 +48,7 @@ struct AccessSettingsScreen: View {
             .padding(.vertical, 8)
 
         Text(state.zoneRequired
-             ? "Este recinto controla aforo por zona: sin zona elegida el servidor rechaza los escaneos."
+             ? "Este recinto cuenta a la gente por zona. Elige la tuya para empezar a escanear."
              : "Este recinto no exige zona. Elegir una hace que el aforo se atribuya a esta puerta.")
             .font(.caption)
             .foregroundStyle(EbtColors.muted)
@@ -192,7 +192,7 @@ struct AccessSettingsScreen: View {
             Text(syncHeadline)
                 .font(.headline)
                 .foregroundStyle(EbtColors.paper)
-            Text("Cada escaneo guardado lleva su propia clave: al reenviarlo el servidor lo reconoce y no admite dos veces el mismo boleto.")
+            Text("Lo que escanees sin conexión se envía solo al volver la red, y ningún boleto entra dos veces.")
                 .font(.caption)
                 .foregroundStyle(EbtColors.muted)
             EbtSecondaryButton("Reenviar ahora", isEnabled: pending > 0 && !queue.isReplaying) {

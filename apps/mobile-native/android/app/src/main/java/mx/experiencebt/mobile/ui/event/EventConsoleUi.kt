@@ -118,7 +118,6 @@ fun ConsolePage(
     title: String,
     context: String,
     onBack: () -> Unit,
-    onHome: (() -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     EbtModuleScaffold(
@@ -126,7 +125,6 @@ fun ConsolePage(
         context = context,
         showBack = true,
         onBack = onBack,
-        onHome = onHome,
         topExtra = { ConsoleSyncBar() },
         content = content,
     )
@@ -153,10 +151,9 @@ fun KpiGrid(items: List<Kpi>, modifier: Modifier = Modifier) {
         }
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
             items.chunked(columnas).forEach { renglon ->
-                // Todas del mismo alto, y el ultimo renglon llena el ancho salvo que quede una sola.
+                // Todas del mismo alto, y el ultimo renglon siempre llena el ancho.
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
                     renglon.forEach { k -> EbtKpi(k.label, k.value, Modifier.weight(1f).fillMaxHeight(), k.hint, k.tone) }
-                    if (renglon.size == 1) repeat(columnas - 1) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }

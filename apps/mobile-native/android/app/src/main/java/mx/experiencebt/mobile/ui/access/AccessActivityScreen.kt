@@ -77,7 +77,7 @@ fun AccessActivityScreen(vm: AccessViewModel, modifier: Modifier = Modifier) {
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "Se reenvían solos con la misma clave en cuanto vuelva la red. El servidor no admite dos veces el mismo boleto.",
+                            "Se envían solos en cuanto vuelva la red. Ningún boleto entra dos veces.",
                             style = MaterialTheme.typography.bodySmall,
                             color = EbtColors.Muted,
                         )

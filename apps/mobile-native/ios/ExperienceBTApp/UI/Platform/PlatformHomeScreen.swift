@@ -138,7 +138,7 @@ struct PlatformHomeScreen: View {
                     EbtTextButton("Ver clientes", action: onOpenClients)
                 }
             } else {
-                PlatformCardEmpty("La API no devolvió cifras para este resumen.")
+                PlatformCardEmpty("Todavía no hay cifras para mostrar.")
             }
         }
         .padding(.horizontal, EbtDimens.gutter)
@@ -148,7 +148,7 @@ struct PlatformHomeScreen: View {
     private var executiveCard: some View {
         EbtCard {
             EbtSectionHeader(
-                "Resumen ejecutivo",
+                "Este mes",
                 subtitle: clientName.map { "\($0) · mes en curso" } ?? "Mes en curso"
             )
             .padding(.bottom, EbtDimens.gap)
@@ -165,7 +165,7 @@ struct PlatformHomeScreen: View {
                         .padding(.top, EbtDimens.gapSmall)
                 }
             } else {
-                PlatformCardEmpty("El resumen ejecutivo llegó sin cifras que esta versión de la app pueda leer. Las de arriba y las alertas sí son reales.")
+                PlatformCardEmpty("Todavía no hay ventas este mes.")
             }
         }
         .padding(.horizontal, EbtDimens.gutter)
@@ -175,7 +175,7 @@ struct PlatformHomeScreen: View {
     private var alertsCard: some View {
         let shown = Array(state.alerts.prefix(6))
         return EbtCard {
-            EbtSectionHeader("Alertas", subtitle: "Calculadas por la API sobre el periodo en curso")
+            EbtSectionHeader("Alertas", subtitle: "Lo que conviene atender este mes")
             if !shown.isEmpty {
                 ForEach(shown) { alert in
                     VStack(alignment: .leading, spacing: 2) {

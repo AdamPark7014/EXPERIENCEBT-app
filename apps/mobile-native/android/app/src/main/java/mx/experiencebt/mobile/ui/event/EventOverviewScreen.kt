@@ -1,5 +1,15 @@
 package mx.experiencebt.mobile.ui.event
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.Alignment
+import mx.experiencebt.mobile.ui.theme.EbtColors
+import mx.experiencebt.mobile.ui.util.formatMoneyCorto
+import mx.experiencebt.mobile.ui.components.EbtBarra
+import mx.experiencebt.mobile.ui.components.EbtLeyenda
+import mx.experiencebt.mobile.ui.components.EbtAnillo
+import mx.experiencebt.mobile.ui.components.EbtCifraPrincipal
+import mx.experiencebt.mobile.ui.components.EbtPortada
 import mx.experiencebt.mobile.ui.components.LocalEnMenu
 import mx.experiencebt.mobile.ui.components.LocalAncho
 import android.app.Application
@@ -29,10 +39,7 @@ import mx.experiencebt.mobile.core.model.EventHub
 import mx.experiencebt.mobile.core.model.ExecutiveMetrics
 import mx.experiencebt.mobile.core.net.JsonMaps
 import mx.experiencebt.mobile.ui.components.EbtCard
-import mx.experiencebt.mobile.ui.components.EbtChip
-import mx.experiencebt.mobile.ui.components.EbtDivider
 import mx.experiencebt.mobile.ui.components.EbtEmpty
-import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
@@ -40,7 +47,6 @@ import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatEventDate
 import mx.experiencebt.mobile.ui.util.formatInt
-import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.formatPercent
 import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
@@ -131,7 +137,7 @@ fun EventOverviewScreen(
                     item(key = "sin-datos", ancho = true) {
                         EbtEmpty(
                             "Sin datos del evento",
-                            "La API respondió sin información para este evento.",
+                            "No pudimos cargar la información de este evento.",
                             "Reintentar",
                             onAction = { vm.refresh(event.id, orgId) },
                         )
@@ -154,73 +160,62 @@ fun EventOverviewScreen(
 
                 item(key = "cabecera") {
                     val status = JsonMaps.str(eventMap, "status").ifBlank { event.status }
-                    val subtitle = listOfNotNull(
-                        formatEventDate(JsonMaps.str(eventMap, "startsAt").ifBlank { event.startsAt }),
-                        JsonMaps.str(JsonMaps.map(eventMap, "venue"), "name")
-                            .ifBlank { event.venue?.name.orEmpty() }
-                            .takeIf { it.isNotBlank() },
-                    ).joinToString(" · ").takeIf { it.isNotBlank() }
-                    EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                        EbtSectionHeader(
-                            title = JsonMaps.str(eventMap, "title").ifBlank { event.title },
-                            subtitle = subtitle,
-                            trailing = { EbtChip(eventStatusLabel(status), statusTone(status)) },
-                        )
-                    }
+                    EbtPortada(
+                        url = event.image,
+                        titulo = JsonMaps.str(eventMap, "title").ifBlank { event.title },
+                        linea = listOfNotNull(
+                            formatEventDate(JsonMaps.str(eventMap, "startsAt").ifBlank { event.startsAt }),
+                            JsonMaps.str(JsonMaps.map(eventMap, "venue"), "name")
+                                .ifBlank { event.venue?.name.orEmpty() }
+                                .takeIf { it.isNotBlank() },
+                        ).joinToString(" · "),
+                        modifier = Modifier.padding(horizontal = EbtDimens.Gutter),
+                        estado = eventStatusLabel(status),
+                        tono = statusTone(status),
+                    )
                 }
 
-                item(key = "kpis", ancho = true) {
-                    KpiGrid(
-                        listOf(
-                            Kpi("Venta del evento", formatMoney(revenue, currency), "Órdenes completadas"),
-                            Kpi("Órdenes", formatInt(orders)),
-                            Kpi("Boletos vendidos", formatInt(sold)),
-                            Kpi(
-                                "Aforo",
-                                if (occupancy != null) formatPercent(occupancy / 100.0) else "—",
-                                if (capacity != null) "de ${formatInt(capacity)} lugares" else null,
-                            ),
+                item(key = "venta") {
+                    EbtCifraPrincipal(
+                        label = "Venta del evento",
+                        value = formatMoneyCorto(revenue, currency),
+                        modifier = Modifier.padding(horizontal = EbtDimens.Gutter),
+                        detalle = "Órdenes completadas en todos los canales",
+                        datos = listOfNotNull(
+                            "Órdenes" to formatInt(orders),
+                            "Boletos" to formatInt(sold),
+                            if (orders > 0) "Por orden" to formatMoneyCorto(Math.round(revenue / orders).toDouble(), currency) else null,
                         ),
-                        Modifier.padding(horizontal = EbtDimens.Gutter),
                     )
                 }
 
                 item(key = "inventario") {
                     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                        EbtSectionHeader("Inventario", "Boletos de este evento")
-                        DataRow("Capacidad total", formatInt(capacity))
-                        DataRow("Vendidos", formatInt(sold))
-                        DataRow("Apartados", formatInt(held))
-                        DataRow("Disponibles", formatInt(available))
+                        EbtSectionHeader("Aforo", capacity?.let { "${formatInt(it)} lugares en total" })
+                        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            EbtAnillo((occupancy ?: 0.0) / 100.0, occupancy?.let { formatPercent(it / 100.0) } ?: "—")
+                            Column(Modifier.weight(1f).padding(start = 20.dp)) {
+                                EbtLeyenda("Vendidos", formatInt(sold), EbtColors.Grafica)
+                                EbtLeyenda("Apartados", formatInt(held), EbtColors.Warning)
+                                EbtLeyenda("Disponibles", formatInt(available), EbtColors.BorderStrong)
+                            }
+                        }
                     }
                 }
 
                 item(key = "canales") {
-                    Column(verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
-                        EbtSectionHeader(
-                            "Venta por canal",
-                            "Órdenes completadas de este evento",
-                            Modifier.padding(horizontal = EbtDimens.Gutter),
-                        )
-                        if (channels.isEmpty()) {
-                            ConsoleNote(
-                                "Todavía no hay órdenes completadas en ningún canal para este evento.",
-                                Modifier.padding(horizontal = EbtDimens.Gutter),
+                    EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
+                        EbtSectionHeader("Venta por canal", if (channels.isEmpty()) "Todavía no hay ventas" else "Dónde compró la gente")
+                        channels.sortedByDescending { channelRevenue(it) }.forEach { row ->
+                            EbtBarra(
+                                nombre = channelLabel(JsonMaps.str(row, "channel")),
+                                valor = formatMoneyCorto(channelRevenue(row), currency),
+                                ratio = if (revenue > 0) channelRevenue(row) / revenue else 0.0,
+                                detalle = listOfNotNull(
+                                    "${formatInt(channelOrders(row))} órdenes",
+                                    if (revenue > 0) formatPercent(channelRevenue(row) / revenue) + " de la venta" else null,
+                                ).joinToString(" · "),
                             )
-                        } else {
-                            EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter), padding = 0.dp) {
-                                channels.forEachIndexed { index, row ->
-                                    if (index > 0) EbtDivider()
-                                    val name = channelLabel(JsonMaps.str(row, "channel"))
-                                    EbtRow(
-                                        title = name,
-                                        subtitle = "${formatInt(channelOrders(row))} órdenes",
-                                        trailing = {
-                                            EbtChip(formatMoney(channelRevenue(row), currency), EbtTone.Brand)
-                                        },
-                                    )
-                                }
-                            }
                         }
                     }
                 }
@@ -228,38 +223,30 @@ fun EventOverviewScreen(
                 val live = ui.live
                 val entries = live?.entriesToday
                 val exits = live?.exitsToday
-                if (live != null && (entries != null || exits != null)) {
-                    item(key = "puerta-header", ancho = true) {
-                        EbtSectionHeader(
-                            "Actividad en puerta",
-                            "Escaneos de hoy",
-                            Modifier.padding(horizontal = EbtDimens.Gutter),
-                        )
-                    }
-                    item(key = "puerta", ancho = true) {
-                        val latency = live.latency.orEmpty()
-                        val avg = JsonMaps.num(latency, "avgMsToday")
-                        KpiGrid(
-                            listOfNotNull(
-                                entries?.let { Kpi("Entradas hoy", formatInt(it), tone = EbtTone.Success) },
-                                exits?.let { Kpi("Salidas hoy", formatInt(it)) },
-                                avg?.let { Kpi("Latencia media", "${it.toInt()} ms", "Escaneos de hoy") },
-                            ),
-                            Modifier.padding(horizontal = EbtDimens.Gutter),
-                        )
+                if (entries != null || exits != null) {
+                    item(key = "puerta") {
+                        EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
+                            EbtSectionHeader("En la puerta hoy")
+                            Spacer(Modifier.height(EbtDimens.GapSmall))
+                            KpiGrid(
+                                listOfNotNull(
+                                    entries?.let { Kpi("Entradas", formatInt(it)) },
+                                    exits?.let { Kpi("Salidas", formatInt(it)) },
+                                ),
+                            )
+                        }
                     }
                 }
 
                 val execKpis = executiveKpis(ui.executive, currency)
                 if (execKpis.isNotEmpty()) {
-                    item(key = "exec-header", ancho = true) {
-                        EbtSectionHeader(
-                            "Organización",
-                            "Periodo en curso de ${event.organization.name}",
-                            Modifier.padding(horizontal = EbtDimens.Gutter),
-                        )
+                    item(key = "exec") {
+                        EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
+                            EbtSectionHeader("Este mes")
+                            Spacer(Modifier.height(EbtDimens.GapSmall))
+                            KpiGrid(execKpis)
+                        }
                     }
-                    item(key = "exec", ancho = true) { KpiGrid(execKpis, Modifier.padding(horizontal = EbtDimens.Gutter)) }
                 }
 
                 val links = listOf("orders" to "Ver órdenes", "reports" to "Ver reportes", "channels" to "Ver canales")
@@ -299,13 +286,9 @@ internal fun channelOrders(row: Map<String, Any?>): Int =
 private fun executiveKpis(m: ExecutiveMetrics?, currency: String): List<Kpi> {
     if (m == null) return emptyList()
     return listOfNotNull(
-        m.revenue?.let { Kpi("Ingresos", formatMoney(it, currency)) },
-        m.netRevenue?.let { Kpi("Ingresos netos", formatMoney(it, currency)) },
-        m.ordersCount?.let { Kpi("Órdenes", formatInt(it)) },
-        m.ticketsSold?.let { Kpi("Boletos", formatInt(it)) },
-        m.avgTicket?.let { Kpi("Ticket promedio", formatMoney(it, currency)) },
-        m.refunds?.let { Kpi("Reembolsos", formatMoney(it, currency), tone = EbtTone.Warning) },
-        m.capacity?.let { Kpi("Capacidad", formatInt(it)) },
-        m.occupancyRate?.let { Kpi("Ocupación", formatPercent(it)) },
+        m.revenue?.let { Kpi("Ingresos", formatMoneyCorto(it, currency)) },
+        m.netRevenue?.let { Kpi("Ingresos netos", formatMoneyCorto(it, currency)) },
+        m.avgTicket?.let { Kpi("Boleto promedio", formatMoneyCorto(it, currency)) },
+        m.refunds?.let { Kpi("Reembolsos", formatMoneyCorto(it, currency), tone = EbtTone.Warning) },
     )
 }

@@ -44,7 +44,7 @@ enum ModuleCatalog {
             id: "operation",
             label: "Operación",
             modules: [
-                ModuleDef("overview", "Resumen", "mod-inicio", "KPIs, aforo y actividad del evento", ["event:read"]),
+                ModuleDef("overview", "Resumen", "mod-inicio", "Ventas, aforo y actividad del evento", ["event:read"]),
                 ModuleDef("schedule", "Fechas y funciones", "mod-calendario", "Horarios, ventanas de venta y fases", ["event:read"]),
                 ModuleDef("orders", "Órdenes", "mod-ventas", "Ventas de todos los canales", ["order:read"])
             ]

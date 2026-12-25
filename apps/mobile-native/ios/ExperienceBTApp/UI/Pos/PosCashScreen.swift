@@ -72,7 +72,7 @@ struct PosCashScreen: View {
         EbtPaneles {
             EbtSectionHeader(
                 "Turno en curso",
-                subtitle: "Actualizado al último corte de datos del servidor."
+                subtitle: "Lo que debe haber en la caja ahora."
             ) {
                 EbtTextButton("Actualizar") { Task { await shift.refreshSummary() } }
             }
@@ -149,7 +149,7 @@ struct PosCashScreen: View {
             Text("\(shiftState.pending) ventas sin sincronizar")
                 .font(.headline)
                 .foregroundStyle(EbtColors.warning)
-            Text("No aparecen en el resumen hasta que lleguen al servidor. Sincroniza antes de cerrar el turno.")
+            Text("Se suman al resumen cuando se envíen. Hazlo antes de cerrar el turno.")
                 .font(.caption)
                 .foregroundStyle(EbtColors.muted)
             ForEach(shiftState.pendingSales.prefix(5)) { pending in

@@ -360,7 +360,7 @@ private struct ModulesList: View {
                         EbtRow(
                             title: module.label,
                             subtitle: module.blurb,
-                            meta: jumpOutModules.contains(module.key) ? "Abre otra pantalla" : nil,
+                            meta: jumpOutModules.contains(module.key) ? "Se abre en pantalla completa" : nil,
                             icon: module.icon,
                             action: { onOpenModule(module.key) },
                             showsChevron: true

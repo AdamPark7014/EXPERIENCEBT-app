@@ -1,5 +1,8 @@
 package mx.experiencebt.mobile.ui.event
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Alignment
+import mx.experiencebt.mobile.ui.components.EbtRowDivider
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -199,7 +202,7 @@ fun EventOrdersScreen(event: EventCard, padding: PaddingValues, onOpenOrder: (St
                     item(key = "vacio") {
                         EbtEmpty(
                             "Sin órdenes de este evento",
-                            "Se revisaron ${formatInt(ui.scanned)} órdenes de ${event.organization.name} y ninguna es de este evento. La API lista las órdenes de toda la organización, así que puede haber más en páginas siguientes.",
+                            "Se revisaron ${formatInt(ui.scanned)} órdenes de ${event.organization.name} y ninguna es de este evento. Puede haber más: sigue buscando.",
                             if (ui.endReached) "Reintentar" else "Buscar en más páginas",
                             onAction = {
                                 if (ui.endReached) vm.reload(event.slug, orgId) else vm.loadMore(event.slug, orgId)
@@ -209,38 +212,25 @@ fun EventOrdersScreen(event: EventCard, padding: PaddingValues, onOpenOrder: (St
                 } else {
                     item(key = "resumen") {
                         EbtSectionHeader(
-                            "${formatInt(ui.rows.size)} órdenes de este evento",
-                            "Revisadas ${formatInt(ui.scanned)} de la organización",
+                            if (ui.rows.size == 1) "1 orden" else "${formatInt(ui.rows.size)} órdenes",
+                            "Suman " + formatMoney(ui.rows.sumOf { it.total ?: 0.0 }, ui.rows.firstOrNull()?.currency ?: "MXN"),
                             Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 10.dp),
                         )
                     }
                     items(ui.rows, key = { it.id }) { row ->
                         EbtRow(
-                            title = row.publicId.ifBlank { row.id },
-                            subtitle = listOf(row.buyerName, row.buyerEmail)
-                                .filter { it.isNotBlank() }
-                                .joinToString(" · ")
-                                .ifBlank { "Sin datos del comprador" },
-                            meta = listOfNotNull(
-                                formatEventDate(row.createdAt),
-                                channelLabel(row.channel),
-                            ).joinToString(" · "),
+                            title = row.buyerName.ifBlank { row.buyerEmail }.ifBlank { "Sin datos del comprador" },
+                            subtitle = listOf(row.publicId.ifBlank { row.id }, channelLabel(row.channel)).joinToString(" · "),
+                            meta = formatEventDate(row.createdAt),
                             trailing = {
-                                EbtChip(statusLabel(row.status), statusTone(row.status))
+                                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text(formatMoney(row.total, row.currency), style = MaterialTheme.typography.titleSmall, color = EbtColors.Paper)
+                                    EbtChip(statusLabel(row.status), statusTone(row.status))
+                                }
                             },
                             onClick = { onOpenOrder(row.id) },
                         )
-                    }
-                    item(key = "totales") {
-                        EbtCard(Modifier.padding(EbtDimens.Gutter)) {
-                            DataRow(
-                                "Suma de las órdenes listadas",
-                                formatMoney(
-                                    ui.rows.sumOf { it.total ?: 0.0 },
-                                    ui.rows.firstOrNull()?.currency ?: "MXN",
-                                ),
-                            )
-                        }
+                        EbtRowDivider()
                     }
                 }
 
@@ -261,13 +251,6 @@ fun EventOrdersScreen(event: EventCard, padding: PaddingValues, onOpenOrder: (St
                             { vm.loadMore(event.slug, orgId) },
                             Modifier.padding(EbtDimens.Gutter).fillMaxWidth(),
                             enabled = !ui.loadingMore,
-                        )
-                    }
-                } else if (ui.rows.isNotEmpty()) {
-                    item(key = "fin") {
-                        ConsoleNote(
-                            "Fin de la lista: se revisaron todas las órdenes de la organización.",
-                            Modifier.padding(EbtDimens.Gutter),
                         )
                     }
                 }
@@ -527,7 +510,7 @@ fun EventOrderDetailScreen(event: EventCard, orderId: String, padding: PaddingVa
                         )
                     } else {
                         ConsoleNote(
-                            "Reembolsar exige el permiso payment:refund, que tu cuenta no tiene en este evento.",
+                            "Tu cuenta no puede hacer reembolsos en este evento. Pídeselo a quien lo administra.",
                             Modifier.padding(horizontal = EbtDimens.Gutter),
                         )
                     }

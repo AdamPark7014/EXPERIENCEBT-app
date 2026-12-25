@@ -103,8 +103,6 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
         }
     }
 
-    fun goHome() = goTab(PlatformRoutes.Home)
-
     fun back() {
         if (!nav.popBackStack()) onExit()
     }
@@ -188,7 +186,6 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
                     onOpenEvent = onOpenEvent,
                     onOpenOrders = { goTab(PlatformRoutes.Orders) },
                     onBack = ::back,
-                    onHome = ::goHome,
                 )
             }
 
@@ -206,7 +203,7 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
                 arguments = listOf(navArgument("orderId") { type = NavType.StringType }),
             ) { backStackEntry ->
                 val orderId = backStackEntry.arguments?.getString("orderId").orEmpty()
-                PlatformOrderDetailScreen(orderId = orderId, onBack = ::back, onHome = ::goHome)
+                PlatformOrderDetailScreen(orderId = orderId, onBack = ::back)
             }
 
             ebtComposable(PlatformRoutes.More) {
@@ -225,15 +222,15 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
             }
 
             ebtComposable(PlatformRoutes.Payouts, EbtNavStyle.Push) {
-                PlatformPayoutsScreen(onBack = ::back, onHome = ::goHome)
+                PlatformPayoutsScreen(onBack = ::back)
             }
 
             ebtComposable(PlatformRoutes.Reports, EbtNavStyle.Push) {
-                PlatformReportsScreen(onOpenEvent = onOpenEvent, onBack = ::back, onHome = ::goHome)
+                PlatformReportsScreen(onOpenEvent = onOpenEvent, onBack = ::back)
             }
 
             ebtComposable(PlatformRoutes.Audit, EbtNavStyle.Push) {
-                PlatformAuditScreen(onBack = ::back, onHome = ::goHome)
+                PlatformAuditScreen(onBack = ::back)
             }
 
             // Operadores de plataforma: las pantallas de equipo con alcance de toda

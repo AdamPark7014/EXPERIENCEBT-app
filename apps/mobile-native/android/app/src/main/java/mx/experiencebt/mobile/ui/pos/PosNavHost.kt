@@ -89,9 +89,9 @@ fun PosNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
         // Estando en una pestana distinta de Venta, "atras" vuelve a Venta antes
         // de salir: el gesto de retroceso no debe tirar al cajero fuera del turno.
         onBack = { if (state.ready && tab != PosTabs.Sell) tab = PosTabs.Sell else onExit() },
-        onHome = onExit,
         actions = {
-            IconButton(onClick = { confirmLogout = true }) {
+            // Con turno abierto la salida esta en «Más»; repetirla aqui solo da toques por error.
+            if (!state.ready) IconButton(onClick = { confirmLogout = true }) {
                 Icon(Icons.Outlined.Logout, contentDescription = "Cerrar sesión", tint = EbtColors.Muted)
             }
         },
@@ -168,7 +168,7 @@ fun PosNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
             text = {
                 androidx.compose.material3.Text(
                     if (openShift) {
-                        "Tienes un turno abierto. Se queda abierto en el servidor y lo retomas al volver a entrar, " +
+                        "Tienes un turno abierto. Se queda abierto y lo retomas al volver a entrar, " +
                             "pero el corte sigue pendiente."
                     } else {
                         "Se cerrará tu sesión en este dispositivo. La terminal dada de alta se conserva."

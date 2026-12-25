@@ -10,37 +10,46 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import mx.experiencebt.mobile.ui.theme.EbtColors
+import mx.experiencebt.mobile.ui.theme.EbtDimens
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -82,20 +91,18 @@ fun NavGraphBuilder.ebtComposable(
 
 /**
  * Chrome de toda pantalla de consola: titulo, contexto (el evento en el que
- * estas), atras, y "volver al inicio" siempre a mano. Es lo que evita que el
- * usuario se pierda al entrar a un evento: sabe donde esta y como salir.
+ * estas) y una sola salida: la flecha. Es lo que evita que el usuario se
+ * pierda al entrar a un evento: sabe donde esta y como salir.
  *
  * `bottomBar` va siempre abajo; `pestanas` (un `EbtBottomBar`) va abajo en
  * telefono y a la izquierda en tableta.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EbtModuleScaffold(
     title: String,
     context: String? = null,
     showBack: Boolean = true,
     onBack: () -> Unit = {},
-    onHome: (() -> Unit)? = null,
     actions: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     pestanas: @Composable () -> Unit = {},
@@ -109,24 +116,27 @@ fun EbtModuleScaffold(
         containerColor = EbtColors.Ink,
         topBar = {
             Column {
-                TopAppBar(
-                    title = {
-                        Column {
-                            if (!context.isNullOrBlank()) {
-                                Text(context, style = MaterialTheme.typography.labelSmall, color = EbtColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(
+                    Modifier.fillMaxWidth().background(EbtColors.Ink).statusBarsPadding().heightIn(min = 68.dp)
+                        .padding(start = if (conAtras) 8.dp else EbtDimens.Gutter, end = 8.dp, top = 6.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (conAtras) {
+                        IconButton(onClick = onBack) {
+                            Box(Modifier.size(40.dp).superficie(CircleShape), contentAlignment = Alignment.Center) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = EbtColors.Paper, modifier = Modifier.size(20.dp))
                             }
-                            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = EbtColors.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                    },
-                    navigationIcon = {
-                        if (conAtras) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = EbtColors.Paper) }
-                    },
-                    actions = {
-                        actions()
-                        if (onHome != null && !grande) IconButton(onClick = onHome) { Icon(Icons.Outlined.Home, contentDescription = "Inicio", tint = EbtColors.Muted) }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = EbtColors.Ink, titleContentColor = EbtColors.Paper),
-                )
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(title, style = MaterialTheme.typography.headlineMedium, color = EbtColors.Paper, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (!context.isNullOrBlank() && context != title) {
+                            Text(context, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    actions()
+                }
                 topExtra?.invoke()
             }
         },
@@ -161,34 +171,32 @@ fun EbtBottomBar(tabs: List<EbtTab>, isSelected: (String) -> Boolean, onSelect: 
         )
         return
     }
-    NavigationBar(containerColor = EbtColors.InkSoft, modifier = Modifier.fillMaxWidth()) {
+    // Capsula flotante con la activa en cromo: la misma barra que la app del publico.
+    Row(
+        Modifier.fillMaxWidth().background(EbtColors.Ink).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp)
+            .superficie(CircleShape).padding(6.dp).selectableGroup(),
+    ) {
         tabs.forEach { tab ->
             val selected = isSelected(tab.route)
-            NavigationBarItem(
-                selected = selected,
-                onClick = {
-                    if (!selected) {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSelect(tab.route)
+            val tinta = if (selected) EbtColors.SobreCromo else EbtColors.Muted
+            Column(
+                Modifier.weight(1f).clip(CircleShape)
+                    .then(if (selected) Modifier.background(EbtColors.Cromo).border(1.dp, Color.White.copy(alpha = 0.7f), CircleShape) else Modifier)
+                    .selectable(selected = selected, role = Role.Tab) {
+                        if (!selected) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelect(tab.route)
+                        }
                     }
-                },
-                icon = {
-                    val art = tab.art
-                    if (art != null) {
-                        Image(painterResource(art), contentDescription = tab.label, modifier = Modifier.size(28.dp), alpha = if (selected) 1f else 0.62f)
-                    } else {
-                        Icon(tab.icon, contentDescription = tab.label)
-                    }
-                },
-                label = { Text(tab.label, style = MaterialTheme.typography.labelSmall) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = EbtColors.Paper,
-                    selectedTextColor = EbtColors.Paper,
-                    indicatorColor = EbtColors.BorderStrong,
-                    unselectedIconColor = EbtColors.Muted,
-                    unselectedTextColor = EbtColors.Muted,
-                ),
-            )
+                    .heightIn(min = 54.dp).padding(vertical = 5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                val art = tab.art
+                if (art != null) Image(painterResource(art), contentDescription = null, modifier = Modifier.size(28.dp))
+                else Icon(tab.icon, contentDescription = null, tint = tinta, modifier = Modifier.size(26.dp))
+                Text(tab.label, style = MaterialTheme.typography.labelSmall, color = tinta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }

@@ -1,19 +1,16 @@
 package mx.experiencebt.mobile.ui.event
 
+import mx.experiencebt.mobile.ui.components.EbtDivider
+import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
+import mx.experiencebt.mobile.ui.components.EbtPortada
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -23,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -38,7 +34,6 @@ import mx.experiencebt.mobile.core.model.BootstrapResponse
 import mx.experiencebt.mobile.core.model.EventCard
 import mx.experiencebt.mobile.core.session.AuthRepository
 import mx.experiencebt.mobile.ui.components.EbtCard
-import mx.experiencebt.mobile.ui.components.EbtChip
 import mx.experiencebt.mobile.ui.components.EbtEmpty
 import mx.experiencebt.mobile.ui.components.EbtEyebrow
 import mx.experiencebt.mobile.ui.components.EbtNavStyle
@@ -51,7 +46,6 @@ import mx.experiencebt.mobile.ui.team.MemberDetailScreen
 import mx.experiencebt.mobile.ui.team.RoleEditorScreen
 import mx.experiencebt.mobile.ui.team.RolesScreen
 import mx.experiencebt.mobile.ui.team.TeamScreen
-import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.util.formatEventDate
 import mx.experiencebt.mobile.ui.util.eventStatusLabel
@@ -214,7 +208,7 @@ fun EventConsoleNavHost(
 
             ebtComposable(Nav.Modules) {
                 ConsolePage(
-                    title = event.title,
+                    title = "Evento",
                     context = event.organization.name,
                     onBack = onExit,
                 ) { padding ->
@@ -233,7 +227,7 @@ fun EventConsoleNavHost(
             }
 
             ebtComposable("overview", EbtNavStyle.Push) {
-                ModulePage("overview", event, ::goBack, onExit) { padding ->
+                ModulePage("overview", event, ::goBack) { padding ->
                     EventOverviewScreen(
                         event = event,
                         padding = padding,
@@ -244,13 +238,13 @@ fun EventConsoleNavHost(
             }
 
             ebtComposable("schedule", EbtNavStyle.Push) {
-                ModulePage("schedule", event, ::goBack, onExit) { padding ->
+                ModulePage("schedule", event, ::goBack) { padding ->
                     EventScheduleScreen(event = event, padding = padding)
                 }
             }
 
             ebtComposable("orders", EbtNavStyle.Push) {
-                ModulePage("orders", event, ::goBack, onExit) { padding ->
+                ModulePage("orders", event, ::goBack) { padding ->
                     EventOrdersScreen(
                         event = event,
                         padding = padding,
@@ -264,19 +258,19 @@ fun EventConsoleNavHost(
                 arguments = listOf(navArgument("orderId") { type = NavType.StringType }),
             ) { entry ->
                 val orderId = entry.arguments?.getString("orderId").orEmpty()
-                ConsolePage(title = "Orden", context = event.title, onBack = ::goBack, onHome = onExit) { padding ->
+                ConsolePage(title = "Orden", context = event.title, onBack = ::goBack) { padding ->
                     EventOrderDetailScreen(event = event, orderId = orderId, padding = padding)
                 }
             }
 
             ebtComposable("channels", EbtNavStyle.Push) {
-                ModulePage("channels", event, ::goBack, onExit) { padding ->
+                ModulePage("channels", event, ::goBack) { padding ->
                     EventChannelsScreen(event = event, padding = padding)
                 }
             }
 
             ebtComposable("boxoffices", EbtNavStyle.Push) {
-                ModulePage("boxoffices", event, ::goBack, onExit) { padding ->
+                ModulePage("boxoffices", event, ::goBack) { padding ->
                     EventBoxOfficesScreen(
                         event = event,
                         padding = padding,
@@ -292,19 +286,19 @@ fun EventConsoleNavHost(
                 arguments = listOf(navArgument("sessionId") { type = NavType.StringType }),
             ) { entry ->
                 val sessionId = entry.arguments?.getString("sessionId").orEmpty()
-                ConsolePage(title = "Corte de turno", context = event.title, onBack = ::goBack, onHome = onExit) { padding ->
+                ConsolePage(title = "Corte de turno", context = event.title, onBack = ::goBack) { padding ->
                     EventZReportDetailScreen(sessionId = sessionId, padding = padding)
                 }
             }
 
             ebtComposable("reports", EbtNavStyle.Push) {
-                ModulePage("reports", event, ::goBack, onExit) { padding ->
+                ModulePage("reports", event, ::goBack) { padding ->
                     EventReportsScreen(event = event, padding = padding)
                 }
             }
 
             ebtComposable("zones", EbtNavStyle.Push) {
-                ModulePage("zones", event, ::goBack, onExit) { padding ->
+                ModulePage("zones", event, ::goBack) { padding ->
                     EventZonesScreen(event = event, padding = padding)
                 }
             }
@@ -351,7 +345,7 @@ fun EventConsoleNavHost(
             }
 
             ebtComposable("audit", EbtNavStyle.Push) {
-                ModulePage("audit", event, ::goBack, onExit) { padding ->
+                ModulePage("audit", event, ::goBack) { padding ->
                     EventAuditScreen(event = event, padding = padding)
                 }
             }
@@ -362,12 +356,11 @@ fun EventConsoleNavHost(
                     eventStatus = event.status,
                     publicUrl = event.hosts.publicUrl,
                     onBack = ::goBack,
-                    onHome = onExit,
                 )
             }
 
             ebtComposable("domains", EbtNavStyle.Push) {
-                ModulePage("domains", event, ::goBack, onExit) { padding ->
+                ModulePage("domains", event, ::goBack) { padding ->
                     EventDomainsScreen(
                         event = event,
                         padding = padding,
@@ -377,7 +370,7 @@ fun EventConsoleNavHost(
             }
 
             ebtComposable("settings", EbtNavStyle.Push) {
-                ModulePage("settings", event, ::goBack, onExit) { padding ->
+                ModulePage("settings", event, ::goBack) { padding ->
                     EventSettingsScreen(
                         event = event,
                         padding = padding,
@@ -396,11 +389,10 @@ private fun ModulePage(
     moduleKey: String,
     event: EventCard,
     onBack: () -> Unit,
-    onHome: () -> Unit,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val label = ModuleCatalog.eventModule(moduleKey)?.label ?: event.title
-    ConsolePage(title = label, context = event.title, onBack = onBack, onHome = onHome, content = content)
+    ConsolePage(title = label, context = event.title, onBack = onBack, content = content)
 }
 
 // --------------------------------------------------------------- lista de modulos
@@ -426,38 +418,22 @@ private fun ModulesScreen(
             contentPadding = PaddingValues(bottom = 32.dp),
         ) {
             item(key = "header") {
-                EbtCard(Modifier.padding(EbtDimens.Gutter)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                event.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = EbtColors.Paper,
-                            )
-                            val line = listOfNotNull(
-                                formatEventDate(event.startsAt),
-                                event.venue?.name,
-                            ).joinToString(" · ")
-                            if (line.isNotBlank()) {
-                                Spacer(Modifier.height(4.dp))
-                                Text(line, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
-                            }
-                            if (!event.station.isNullOrBlank()) {
-                                Spacer(Modifier.height(2.dp))
-                                Text(
-                                    "Estación asignada: ${event.station}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = EbtColors.Faint,
-                                )
-                            }
-                        }
-                        EbtChip(eventStatusLabel(event.status), statusTone(event.status))
-                    }
+                Column(Modifier.padding(horizontal = EbtDimens.Gutter).padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
+                    EbtPortada(
+                        url = event.image,
+                        titulo = event.title,
+                        linea = listOfNotNull(
+                            formatEventDate(event.startsAt),
+                            event.venue?.name,
+                            event.station?.takeIf { it.isNotBlank() }?.let { "Estación $it" },
+                        ).joinToString(" · "),
+                        estado = eventStatusLabel(event.status),
+                        tono = statusTone(event.status),
+                    )
                     if (canScan || canSell) {
-                        Spacer(Modifier.height(EbtDimens.Gap))
                         Row(horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
+                            if (canSell) EbtPrimaryButton("Vender", onOpenPos, Modifier.weight(1f))
                             if (canScan) EbtSecondaryButton("Escanear", onOpenAccess, Modifier.weight(1f))
-                            if (canSell) EbtSecondaryButton("Vender", onOpenPos, Modifier.weight(1f))
                         }
                     }
                 }
@@ -476,17 +452,21 @@ private fun ModulesScreen(
                 item(key = "eyebrow-${group.id}") {
                     EbtEyebrow(
                         group.label,
-                        Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 8.dp),
+                        Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 8.dp),
                     )
                 }
-                items(group.modules, key = { "${group.id}-${it.key}" }) { module ->
-                    EbtRow(
-                        title = module.label,
-                        subtitle = module.blurb,
-                        art = module.icon,
-                        meta = if (module.key in JumpOutModules) "Abre otra pantalla" else null,
-                        onClick = { onOpenModule(module.key) },
-                    )
+                item(key = "grupo-${group.id}") {
+                    EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter), padding = 0.dp) {
+                        group.modules.forEachIndexed { i, module ->
+                            if (i > 0) EbtDivider(Modifier.padding(start = 72.dp))
+                            EbtRow(
+                                title = module.label,
+                                subtitle = module.blurb,
+                                art = module.icon,
+                                onClick = { onOpenModule(module.key) },
+                            )
+                        }
+                    }
                 }
             }
         }

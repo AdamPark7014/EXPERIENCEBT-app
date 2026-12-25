@@ -87,7 +87,7 @@ class PlatformPayoutsViewModel(app: Application) : AndroidViewModel(app) {
  * no expone, y un boton que no llega a ningun sitio no es una funcion.
  */
 @Composable
-fun PlatformPayoutsScreen(onBack: () -> Unit, onHome: () -> Unit) {
+fun PlatformPayoutsScreen(onBack: () -> Unit) {
     val vm: PlatformPayoutsViewModel = viewModel()
     val state by vm.state.collectAsState()
     val orgs by PlatformScope.orgs.collectAsState()
@@ -104,7 +104,6 @@ fun PlatformPayoutsScreen(onBack: () -> Unit, onHome: () -> Unit) {
         context = clientName ?: "Todos los clientes",
         showBack = true,
         onBack = onBack,
-        onHome = onHome,
     ) { padding ->
         when {
             data == null && state.loading -> EbtLoading("Cargando liquidaciones…", Modifier.padding(padding))
@@ -123,7 +122,7 @@ fun PlatformPayoutsScreen(onBack: () -> Unit, onHome: () -> Unit) {
                     )
                 }
             }
-            data == null -> EbtEmpty("Sin datos", "La API no devolvió liquidaciones.", "Reintentar", { vm.refresh() }, Modifier.padding(padding))
+            data == null -> EbtEmpty("Sin datos", "Todavía no hay liquidaciones para mostrar.", "Reintentar", { vm.refresh() }, Modifier.padding(padding))
             else -> EbtScreen(isRefreshing = state.refreshing, onRefresh = { vm.refresh() }) {
                 EbtTablero(
                     Modifier.padding(padding),
@@ -163,7 +162,7 @@ fun PlatformPayoutsScreen(onBack: () -> Unit, onHome: () -> Unit) {
                     }
                     item(ancho = true) {
                         EbtEyebrow(
-                            "Liquidaciones · ${data.payouts.size}",
+                            "Liquidaciones (${data.payouts.size})",
                             Modifier.padding(horizontal = EbtDimens.Gutter),
                         )
                     }
@@ -179,7 +178,7 @@ fun PlatformPayoutsScreen(onBack: () -> Unit, onHome: () -> Unit) {
                             EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
                                 EbtSectionHeader(
                                     listOfNotNull(formatDay(payout.periodStart), formatDay(payout.periodEnd))
-                                        .joinToString(" — ")
+                                        .joinToString(" al ")
                                         .ifBlank { "Periodo sin fecha" },
                                     payout.method,
                                     trailing = { EbtChip(statusLabel(payout.status), statusTone(payout.status)) },
@@ -203,7 +202,7 @@ fun PlatformPayoutsScreen(onBack: () -> Unit, onHome: () -> Unit) {
 @Composable
 private fun RowScope.HeaderCell(text: String, weight: Float) {
     Text(
-        text.uppercase(),
+        text,
         style = MaterialTheme.typography.labelSmall,
         color = EbtColors.Faint,
         modifier = Modifier.weight(weight),

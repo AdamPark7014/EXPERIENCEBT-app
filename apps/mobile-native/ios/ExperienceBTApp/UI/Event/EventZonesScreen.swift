@@ -319,7 +319,7 @@ struct EventZonesScreen: View {
             EbtPrimaryButton("Crear zona", isEnabled: !state.working) { creating = true }
                 .padding(.horizontal, EbtDimens.gutter)
         } else {
-            ConsoleNote("Crear o editar zonas exige el permiso access:manage.")
+            ConsoleNote("Tu cuenta puede ver las zonas, no cambiarlas.")
                 .padding(.horizontal, EbtDimens.gutter)
         }
     }

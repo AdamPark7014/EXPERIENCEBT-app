@@ -159,7 +159,7 @@ struct EventOrdersScreen: View {
                 if state.rows.isEmpty {
                     EbtEmpty(
                         "Sin órdenes de este evento",
-                        body: "Se revisaron \(EbtFormat.int(state.scanned)) órdenes de \(event.organization.name) y ninguna es de este evento. La API lista las órdenes de toda la organización, así que puede haber más en páginas siguientes.",
+                        body: "Se revisaron \(EbtFormat.int(state.scanned)) órdenes de \(event.organization.name) y ninguna es de este evento. Puede haber más: sigue buscando.",
                         actionLabel: state.endReached ? "Reintentar" : "Buscar en más páginas",
                         onAction: {
                             Task {
@@ -217,7 +217,7 @@ struct EventOrdersScreen: View {
                     }
                     .padding(EbtDimens.gutter)
                 } else if !state.rows.isEmpty {
-                    ConsoleNote("Fin de la lista: se revisaron todas las órdenes de la organización.")
+                    ConsoleNote("No hay más órdenes.")
                         .padding(EbtDimens.gutter)
                 }
             }
@@ -546,7 +546,7 @@ struct EventOrderDetailScreen: View {
             EbtDangerButton("Solicitar reembolso", isEnabled: !state.working) { showRefund = true }
                 .padding(.horizontal, EbtDimens.gutter)
         } else {
-            ConsoleNote("Reembolsar exige el permiso payment:refund, que tu cuenta no tiene en este evento.")
+            ConsoleNote("Tu cuenta no puede hacer reembolsos en este evento. Pídeselo a quien lo administra.")
                 .padding(.horizontal, EbtDimens.gutter)
         }
     }

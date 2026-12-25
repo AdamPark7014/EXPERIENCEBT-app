@@ -102,7 +102,7 @@ fun PlatformMoreScreen(
                         PlatformField("Rol", mx.experiencebt.mobile.ui.util.roleName(boot?.user?.role))
                         PlatformField("Organización", boot?.organization?.name ?: "Opera toda la plataforma")
                         PlatformField("Cliente activo", orgs.firstOrNull { it.id == orgId }?.name ?: "Todos")
-                        PlatformField("Versión de la API", boot?.app?.apiVersion)
+                        PlatformField("Versión del sistema", boot?.app?.apiVersion)
                         Spacer(Modifier.height(EbtDimens.Gap))
                         EbtDangerButton("Cerrar sesión", onLogout, Modifier.fillMaxWidth())
                     }

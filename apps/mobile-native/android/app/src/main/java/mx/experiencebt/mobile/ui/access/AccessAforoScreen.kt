@@ -1,7 +1,11 @@
 package mx.experiencebt.mobile.ui.access
 
+import mx.experiencebt.mobile.ui.theme.fg
+import mx.experiencebt.mobile.ui.components.EbtSectionHeader
+import mx.experiencebt.mobile.ui.components.tonoDeAforo
+import mx.experiencebt.mobile.ui.components.EbtBarra
+import mx.experiencebt.mobile.ui.components.EbtCifraPrincipal
 import android.app.Application
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -40,9 +44,7 @@ import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtChip
 import mx.experiencebt.mobile.ui.components.EbtEmpty
 import mx.experiencebt.mobile.ui.components.EbtError
-import mx.experiencebt.mobile.ui.components.EbtEyebrow
 import mx.experiencebt.mobile.ui.components.EbtForbidden
-import mx.experiencebt.mobile.ui.components.EbtKpi
 import mx.experiencebt.mobile.ui.components.EbtLoading
 import mx.experiencebt.mobile.ui.components.EbtOffline
 import mx.experiencebt.mobile.ui.components.EbtRow
@@ -54,8 +56,6 @@ import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatInt
 import mx.experiencebt.mobile.ui.util.formatPercent
 import mx.experiencebt.mobile.ui.util.formatTime
-import mx.experiencebt.mobile.ui.event.Kpi
-import mx.experiencebt.mobile.ui.event.KpiGrid
 
 private const val AFORO_REFRESH_MS = 30_000L
 
@@ -137,7 +137,7 @@ fun AccessAforoScreen(
 ) {
     if (!canReadReports) {
         EbtScreen(modifier) {
-            EbtForbidden("el aforo en vivo, que requiere permiso de reportes")
+            EbtForbidden("el aforo en vivo")
         }
         return
     }
@@ -159,7 +159,7 @@ fun AccessAforoScreen(
 
     EbtScreen(modifier, isRefreshing = state.refreshing && data != null, onRefresh = { vm.load(silent = false) }) {
         when {
-            state.forbidden -> EbtForbidden("el aforo en vivo, que requiere permiso de reportes")
+            state.forbidden -> EbtForbidden("el aforo en vivo")
             state.loading && data == null -> EbtLoading("Leyendo el aforo…")
             state.offline && data == null -> EbtOffline(pending = pending, onRetry = { vm.load(silent = false) })
             error != null && data == null -> EbtError(error, onRetry = { vm.load(silent = false) })
@@ -178,19 +178,19 @@ fun AccessAforoScreen(
 private fun AforoContent(data: AforoSnapshot, state: AforoUiState, onRetry: () -> Unit) {
     LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
-            KpiGrid(
-                listOfNotNull(
-                    Kpi("Dentro ahora", formatInt(data.insideNow), tone = EbtTone.Success),
-                    Kpi(
-                        "Rechazos hoy", formatInt(data.deniesToday),
-                        data.denyRatePercent?.let { "${formatPercent(it / 100.0)} de las decisiones" }, EbtTone.Danger,
-                    ),
-                    Kpi("Entradas hoy", formatInt(data.entriesToday)),
-                    Kpi("Salidas hoy", formatInt(data.exitsToday)),
-                    data.reentriesToday?.let { Kpi("Reingresos hoy", formatInt(it), "Boletos que salieron y volvieron a entrar") },
+            val lugares = data.zones.sumOf { it.capacity ?: 0 }
+            EbtCifraPrincipal(
+                label = "Dentro ahora",
+                value = formatInt(data.insideNow),
+                modifier = Modifier.padding(horizontal = EbtDimens.Gutter).padding(top = EbtDimens.Gap),
+                detalle = if (lugares > 0) "de ${formatInt(lugares)} lugares" else null,
+                datos = listOfNotNull(
+                    "Entradas" to formatInt(data.entriesToday),
+                    "Salidas" to formatInt(data.exitsToday),
+                    data.reentriesToday?.let { "Reingresos" to formatInt(it) },
                 ),
-                Modifier.padding(EbtDimens.Gutter),
             )
+            Spacer(Modifier.height(EbtDimens.Gap))
         }
 
         if (state.offline || state.error != null) {
@@ -213,59 +213,47 @@ private fun AforoContent(data: AforoSnapshot, state: AforoUiState, onRetry: () -
         }
 
         if (data.zones.isNotEmpty()) {
-            item { EbtEyebrow("Por zona", Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 8.dp)) }
-            items(data.zones, key = { it.id ?: it.name }) { zone ->
-                val inside = zone.inside
-                val capacity = zone.capacity
-                EbtRow(
-                    title = zone.name,
-                    subtitle = when {
-                        inside != null && capacity != null -> "${formatInt(inside)} de ${formatInt(capacity)} de aforo"
-                        inside != null -> "${formatInt(inside)} dentro"
-                        else -> "Sin lecturas todavía"
-                    },
-                    meta = listOfNotNull(
-                        zone.entries?.let { "Entradas ${formatInt(it)}" },
-                        zone.exits?.let { "Salidas ${formatInt(it)}" },
-                        zone.denies?.takeIf { it > 0 }?.let { "Rechazos ${formatInt(it)}" },
-                    ).joinToString(" · ").takeIf { it.isNotBlank() },
-                    trailing = {
-                        if (inside != null && capacity != null && capacity > 0) {
-                            val ratio = inside.toDouble() / capacity.toDouble()
-                            EbtChip(
-                                formatPercent(ratio),
-                                when {
-                                    ratio >= 1.0 -> EbtTone.Danger
-                                    ratio >= 0.85 -> EbtTone.Warning
-                                    else -> EbtTone.Success
-                                },
-                            )
-                        }
-                    },
-                )
-                EbtRowDivider()
+            item {
+                EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
+                    EbtSectionHeader("Por zona", "Qué tan llena va cada una")
+                    data.zones.forEach { zone ->
+                        val inside = zone.inside
+                        val capacity = zone.capacity?.takeIf { it > 0 }
+                        val ratio = if (inside != null && capacity != null) inside.toDouble() / capacity else null
+                        EbtBarra(
+                            nombre = zone.name,
+                            valor = ratio?.let { formatPercent(it) } ?: inside?.let { formatInt(it) } ?: "Sin lecturas",
+                            ratio = ratio ?: 0.0,
+                            detalle = listOfNotNull(
+                                if (inside != null && capacity != null) "${formatInt(inside)} de ${formatInt(capacity)} lugares" else null,
+                                zone.denies?.takeIf { it > 0 }?.let { "$it rechazos" },
+                            ).joinToString(" · "),
+                            color = tonoDeAforo(ratio ?: 0.0).fg(),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(EbtDimens.Gap))
             }
         }
 
-        if (data.latencySamples != null && data.latencySamples > 0) {
+        data.deniesToday?.let { rechazos ->
             item {
-                Spacer(Modifier.height(EbtDimens.Gap))
                 EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                    Text("Latencia de escaneo", style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "Promedio ${data.latencyAvgMs?.let { "${it.toInt()} ms" } ?: "—"} · " +
-                            "p95 ${data.latencyP95Ms?.let { "${it.toInt()} ms" } ?: "—"} · " +
-                            "${formatInt(data.latencySamples)} muestras hoy",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = EbtColors.Muted,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Rechazos de hoy", style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper)
+                            data.denyRatePercent?.let {
+                                Text("${formatPercent(it / 100.0)} de los escaneos", style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+                            }
+                        }
+                        Text(formatInt(rechazos), style = MaterialTheme.typography.headlineSmall, color = if (rechazos > 0) EbtColors.Danger else EbtColors.Paper)
+                    }
                 }
             }
         }
 
         if (data.recent.isNotEmpty()) {
-            item { EbtEyebrow("Últimos escaneos", Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 8.dp)) }
+            item { EbtSectionHeader("Últimos escaneos", modifier = Modifier.padding(horizontal = EbtDimens.Gutter).padding(top = 20.dp, bottom = 4.dp)) }
             items(data.recent, key = { it.id }) { scan ->
                 EbtRow(
                     title = scan.ticketCode ?: "Boleto sin código",
@@ -288,7 +276,7 @@ private fun AforoContent(data: AforoSnapshot, state: AforoUiState, onRetry: () -
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "Actualizado ${state.updatedAtMs?.let { formatTime(it) } ?: "—"} · se refresca solo cada 30 s",
+                    "Actualizado ${state.updatedAtMs?.let { formatTime(it) } ?: "—"}",
                     style = MaterialTheme.typography.labelSmall,
                     color = EbtColors.Faint,
                     modifier = Modifier.weight(1f),

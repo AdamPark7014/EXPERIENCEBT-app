@@ -265,7 +265,7 @@ struct PlatformMoreScreen: View {
             PlatformField("Rol", EbtFormat.roleName(auth.bootstrap?.user.role))
             PlatformField("Organización", auth.bootstrap?.organization?.name ?? "Opera toda la plataforma")
             PlatformField("Cliente activo", scope.name(of: scope.selected) ?? "Todos")
-            PlatformField("Versión de la API", auth.bootstrap?.app?.apiVersion)
+            PlatformField("Versión del sistema", auth.bootstrap?.app?.apiVersion)
             EbtDangerButton("Cerrar sesión", action: onLogout)
                 .padding(.top, EbtDimens.gap)
         }

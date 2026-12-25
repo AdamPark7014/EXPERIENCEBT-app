@@ -1,5 +1,7 @@
 package mx.experiencebt.mobile.ui.hub
 
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import mx.experiencebt.mobile.ui.components.EbtPortada
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,14 +36,12 @@ import mx.experiencebt.mobile.core.model.EventCard
 import mx.experiencebt.mobile.core.net.toUserMessage
 import mx.experiencebt.mobile.core.session.AuthRepository
 import mx.experiencebt.mobile.ui.components.EbtCard
-import mx.experiencebt.mobile.ui.components.EbtChip
 import mx.experiencebt.mobile.ui.components.EbtEmpty
 import mx.experiencebt.mobile.ui.components.EbtError
 import mx.experiencebt.mobile.ui.components.EbtEyebrow
 import mx.experiencebt.mobile.ui.components.EbtLoading
 import mx.experiencebt.mobile.ui.components.EbtMark
 import mx.experiencebt.mobile.ui.components.EbtModuleScaffold
-import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
 import mx.experiencebt.mobile.ui.theme.EbtColors
@@ -100,12 +100,13 @@ fun HubScreen(
                         item(ancho = true) {
                             EbtCard(Modifier.padding(EbtDimens.Gutter), onClick = onOpenPlatform) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    EbtMark(size = 36.dp)
+                                    EbtMark(size = 48.dp)
                                     Spacer(Modifier.width(EbtDimens.Gap))
                                     Column(Modifier.weight(1f)) {
                                         Text(Surface.PLATFORM.title, style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper)
                                         Text(Surface.PLATFORM.tagline, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
                                     }
+                                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = EbtColors.Faint)
                                 }
                             }
                         }
@@ -122,7 +123,7 @@ fun HubScreen(
                     } else {
                         item(ancho = true) {
                             EbtEyebrow(
-                                if (b.isPlatformOperator) "Todos los eventos · ${events.size}" else "Tus eventos · ${events.size}",
+                                if (b.isPlatformOperator) "Todos los eventos (${events.size})" else "Tus eventos (${events.size})",
                                 Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 8.dp),
                             )
                         }
@@ -144,17 +145,21 @@ fun HubScreen(
 @Composable
 private fun EventHubRow(ev: EventCard, showOrg: Boolean, onOpen: () -> Unit, onAccess: (() -> Unit)?, onPos: (() -> Unit)?) {
     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 6.dp), onClick = onOpen, padding = 0.dp) {
-        EbtRow(
-            title = ev.title,
-            subtitle = listOfNotNull(formatEventDate(ev.startsAt), ev.venue?.name).joinToString(" · "),
-            meta = if (showOrg) ev.organization.name else ev.station?.let { "Estación: $it" },
-            trailing = { EbtChip(eventStatusLabel(ev.status), statusTone(ev.status)) },
-            onClick = onOpen,
+        EbtPortada(
+            url = ev.image,
+            titulo = ev.title,
+            linea = listOfNotNull(
+                formatEventDate(ev.startsAt),
+                ev.venue?.name,
+                if (showOrg) null else ev.station?.let { "Estación $it" },
+            ).joinToString(" · "),
+            estado = eventStatusLabel(ev.status),
+            tono = statusTone(ev.status),
         )
         if (onAccess != null || onPos != null) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (onAccess != null) EbtSecondaryButton("Acceso", onAccess, Modifier.weight(1f), art = R.drawable.mod_accesos)
+            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (onPos != null) EbtSecondaryButton("Taquilla", onPos, Modifier.weight(1f), art = R.drawable.mod_taquilla)
+                if (onAccess != null) EbtSecondaryButton("Acceso", onAccess, Modifier.weight(1f), art = R.drawable.mod_accesos)
             }
         }
     }

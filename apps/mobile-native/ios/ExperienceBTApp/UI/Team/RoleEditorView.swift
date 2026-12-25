@@ -321,7 +321,7 @@ struct RoleEditorView: View {
                                 viewModel.askDelete()
                             }
                         } else {
-                            Text("Para borrarlo, primero cambia de rol a quien lo tenga: el servidor no deja dejar cuentas sin alcance.")
+                            Text("Para borrarlo, primero cambia de rol a quien lo tenga.")
                                 .font(.caption)
                                 .foregroundStyle(EbtColors.muted)
                         }

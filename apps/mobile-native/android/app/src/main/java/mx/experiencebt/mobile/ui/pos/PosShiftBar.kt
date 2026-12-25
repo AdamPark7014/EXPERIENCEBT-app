@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.pos
 
+import mx.experiencebt.mobile.ui.components.EbtStatusDot
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,7 +50,8 @@ fun PosShiftBar(
     }
 
     Column(modifier.fillMaxWidth()) {
-        EbtSyncBar(
+        // Todo bien es lo normal: basta un punto verde. La franja sale cuando hay algo que atender.
+        if (tone != EbtTone.Success) EbtSyncBar(
             text = text,
             tone = tone,
             onClick = if (state.pending > 0 && !state.syncing) onRetrySync else null,
@@ -57,11 +59,12 @@ fun PosShiftBar(
         Row(
             Modifier
                 .fillMaxWidth()
-                .background(EbtColors.InkSoft)
+                .background(EbtColors.Ink)
                 .padding(horizontal = EbtDimens.Gutter, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            if (tone == EbtTone.Success) EbtStatusDot(tone)
             Text(
                 shiftLine(state),
                 modifier = Modifier.weight(1f),
