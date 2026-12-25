@@ -14,13 +14,13 @@ struct PlatformPayoutsScreen: View {
     var body: some View {
         PlatformScoped(loader, what: "las liquidaciones", retry: { Task { await reload() } }) { data in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: EbtDimens.gap) {
+                EbtTablero(espacio: EbtDimens.gap, separacion: EbtDimens.gap) {
                     channels(data.byChannel)
                     EbtEyebrow("Liquidaciones · \(data.payouts.count)")
                     if data.payouts.isEmpty {
                         EbtEmpty("Sin liquidaciones", body: "Este cliente no tiene liquidaciones registradas.")
                     }
-                    ForEach(data.payouts) { payoutCard($0) }
+                    ForEach(data.payouts) { payoutCard($0).celda() }
                 }
                 .padding(.horizontal, EbtDimens.gutter)
                 .padding(.bottom, 32)

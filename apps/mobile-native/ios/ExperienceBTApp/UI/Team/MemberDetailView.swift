@@ -329,7 +329,7 @@ struct MemberDetailView: View {
         let origin = baseOrigin(of: member, catalog: catalog, roles: state.roles)
 
         return ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
+            EbtTablero {
                 MemberHeaderCard(member: member)
 
                 TeamSectionCard(
@@ -351,6 +351,7 @@ struct MemberDetailView: View {
                             .foregroundStyle(EbtColors.warning)
                     }
                 }
+                .celda()
 
                 TeamSectionCard(
                     title: "Permisos en la organización",
@@ -364,6 +365,7 @@ struct MemberDetailView: View {
                         .padding(.top, EbtDimens.gap)
                     }
                 }
+                .celda()
 
                 TeamSectionCard(
                     title: "Eventos asignados",
@@ -377,6 +379,7 @@ struct MemberDetailView: View {
                             .foregroundStyle(EbtColors.muted)
                     }
                 }
+                .celda()
 
                 ForEach(state.memberEvents) { assignment in
                     AssignmentCard(
@@ -387,6 +390,7 @@ struct MemberDetailView: View {
                         onOpen: { viewModel.openAssignment(assignment) },
                         onRemove: { viewModel.askRemoveEvent(assignment) }
                     )
+                    .celda()
                 }
 
                 if isEditable {

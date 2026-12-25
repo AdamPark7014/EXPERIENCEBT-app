@@ -67,7 +67,7 @@ struct EventSettingsScreen: View {
 
     private var content: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: EbtDimens.gap) {
+            EbtTablero(espacio: EbtDimens.gap) {
                 identityCard
                 venueCard
                 capacityCard
@@ -102,6 +102,7 @@ struct EventSettingsScreen: View {
             if let externalId = JsonMaps.optionalStr(eventMap, "externalId") { DataRow("Id externo", externalId) }
         }
         .padding(.horizontal, EbtDimens.gutter)
+        .celda()
     }
 
     private var venueCard: some View {
@@ -122,6 +123,7 @@ struct EventSettingsScreen: View {
             }
         }
         .padding(.horizontal, EbtDimens.gutter)
+        .celda()
     }
 
     private var capacityCard: some View {
@@ -139,6 +141,7 @@ struct EventSettingsScreen: View {
             DataRow("Moneda", currency)
         }
         .padding(.horizontal, EbtDimens.gutter)
+        .celda()
     }
 
     private var policiesCard: some View {
@@ -154,6 +157,7 @@ struct EventSettingsScreen: View {
             DataRow("Precio dinámico", yesNo(JsonMaps.bool(eventMap, "enableDynamic")))
         }
         .padding(.horizontal, EbtDimens.gutter)
+        .celda()
     }
 
     @ViewBuilder

@@ -107,6 +107,7 @@ struct PosMoreScreen: View {
                 logoutSection
             }
             .padding(EbtDimens.gutter)
+            .columna(860)
         }
     }
 

@@ -1,16 +1,19 @@
 package mx.experiencebt.mobile.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -22,8 +25,11 @@ interface EbtTableroScope {
 
 /**
  * Tablero de tarjetas: una columna en telefono, dos en tableta horizontal
- * (o desde tableta vertical si `desdeTableta`). Las tarjetas se acomodan en la
- * columna mas corta, asi no quedan huecos entre una alta y una baja.
+ * (o desde tableta vertical si `desdeTableta`).
+ *
+ * Cada tarjeta va a la columna mas corta, asi no quedan huecos entre una alta y
+ * una baja; una tarjeta sola entre dos renglones completos se estira. Es la
+ * misma regla que `EbtTablero.swift`.
  */
 @Composable
 fun EbtTablero(
@@ -35,12 +41,11 @@ fun EbtTablero(
 ) {
     val ancho = LocalAncho.current
     if (ancho.doble || (desdeTableta && ancho.grande)) {
-        LazyVerticalStaggeredGrid(
-            columns = StaggeredGridCells.Fixed(2),
-            modifier = modifier.fillMaxSize(),
-            contentPadding = contentPadding,
-            verticalItemSpacing = espacio,
-        ) { EnRejilla(this).content() }
+        DosColumnas(
+            Recolector().apply(content).piezas,
+            modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding),
+            espacio,
+        )
     } else {
         LazyColumn(modifier, contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(espacio)) {
             EnLista(this).content()
@@ -54,9 +59,39 @@ private class EnLista(private val s: LazyListScope) : EbtTableroScope {
         s.items(items.size, if (key != null) ({ i: Int -> key(items[i]) }) else null) { content(items[it]) }
 }
 
-private class EnRejilla(private val s: LazyStaggeredGridScope) : EbtTableroScope {
-    private fun tramo(ancho: Boolean) = if (ancho) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane
-    override fun item(key: Any?, ancho: Boolean, content: @Composable () -> Unit) = s.item(key = key, span = tramo(ancho)) { content() }
+private class Pieza(val key: Any, val ancho: Boolean, val content: @Composable () -> Unit)
+
+private class Recolector : EbtTableroScope {
+    val piezas = mutableListOf<Pieza>()
+    override fun item(key: Any?, ancho: Boolean, content: @Composable () -> Unit) {
+        piezas += Pieza(key ?: piezas.size, ancho, content)
+    }
     override fun <T> items(items: List<T>, key: ((T) -> Any)?, ancho: Boolean, content: @Composable (T) -> Unit) =
-        s.items(items.size, if (key != null) ({ i: Int -> key(items[i]) }) else null, span = { tramo(ancho) }) { content(items[it]) }
+        items.forEach { item(key?.invoke(it), ancho) { content(it) } }
+}
+
+@Composable
+private fun DosColumnas(piezas: List<Pieza>, modifier: Modifier, espacio: Dp) {
+    Layout(
+        content = { piezas.forEach { p -> key(p.key) { Column { p.content() } } } },
+        modifier = modifier,
+    ) { medibles, limites ->
+        val total = limites.maxWidth
+        val entre = espacio.roundToPx()
+        val fin = intArrayOf(0, 0) // donde termina cada columna, con su espacio
+        val marcos = medibles.mapIndexed { i, medible ->
+            val enColumna = !piezas[i].ancho &&
+                ((i > 0 && !piezas[i - 1].ancho) || (i < piezas.lastIndex && !piezas[i + 1].ancho))
+            val w = if (enColumna) total / 2 else total
+            val caja = medible.measure(Constraints(minWidth = w, maxWidth = w))
+            val columna = if (enColumna && fin[1] < fin[0]) 1 else 0
+            val y = if (enColumna) fin[columna] else maxOf(fin[0], fin[1])
+            val siguiente = if (caja.height > 0) y + caja.height + entre else y
+            if (enColumna) fin[columna] = siguiente else fin.fill(siguiente)
+            Triple(caja, columna * w, y)
+        }
+        layout(total, (maxOf(fin[0], fin[1]) - entre).coerceAtLeast(0)) {
+            marcos.forEach { (caja, x, y) -> caja.placeRelative(x, y) }
+        }
+    }
 }

@@ -205,7 +205,7 @@ struct PlatformClientDetailScreen: View {
 
     private func loaded(_ client: PlatformClient) -> some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
+            EbtTablero(espacio: EbtDimens.gap) {
                 EbtCard {
                     EbtSectionHeader(client.name, subtitle: client.slug.isEmpty ? nil : client.slug) {
                         if client.verified == true {
@@ -232,7 +232,8 @@ struct PlatformClientDetailScreen: View {
                         .padding(.top, EbtDimens.gap)
                     }
                 }
-                .padding(EbtDimens.gutter)
+                .padding(.horizontal, EbtDimens.gutter)
+                .celda()
 
                 EbtCard {
                     EbtSectionHeader("Dominios", subtitle: "Las direcciones de este cliente")
@@ -256,31 +257,33 @@ struct PlatformClientDetailScreen: View {
                     }
                 }
                 .padding(.horizontal, EbtDimens.gutter)
+                .celda()
 
                 EbtSectionHeader(
                     "Eventos",
                     subtitle: events.isEmpty ? "Sin eventos visibles" : "\(events.count) en tu vista"
                 )
                 .padding(.horizontal, EbtDimens.gutter)
-                .padding(.top, EbtDimens.gap)
-                EbtDivider()
-                    .padding(.top, EbtDimens.gapSmall)
 
                 if events.isEmpty {
                     EbtEmpty("Sin eventos", body: "Este cliente todavía no tiene eventos.")
                 } else {
-                    ForEach(events) { event in
-                        EbtRow(
-                            title: event.title,
-                            subtitle: [EbtFormat.eventDate(event.startsAt), event.venue?.name].joinedNonEmpty(),
-                            action: { onOpenEvent(event.id) }
-                        ) {
-                            EbtChip(EbtFormat.eventStatusLabel(event.status), tone: EbtFormat.statusTone(event.status))
-                        }
+                    VStack(spacing: 0) {
                         EbtDivider()
+                        ForEach(events) { event in
+                            EbtRow(
+                                title: event.title,
+                                subtitle: [EbtFormat.eventDate(event.startsAt), event.venue?.name].joinedNonEmpty(),
+                                action: { onOpenEvent(event.id) }
+                            ) {
+                                EbtChip(EbtFormat.eventStatusLabel(event.status), tone: EbtFormat.statusTone(event.status))
+                            }
+                            EbtDivider()
+                        }
                     }
                 }
             }
+            .padding(.top, EbtDimens.gutter)
             .padding(.bottom, 32)
         }
         .refreshable { await viewModel.load(force: true) }

@@ -224,7 +224,7 @@ struct EventZReportDetailScreen: View {
 
     private var content: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: EbtDimens.gap) {
+            EbtTablero(espacio: EbtDimens.gap) {
                 KpiGrid(items: [
                     Kpi(label: "Transacciones", value: EbtFormat.int(JsonMaps.int(summary, "totalTransactions"))),
                     Kpi(label: "Venta del turno", value: EbtFormat.money(JsonMaps.num(summary, "totalRevenue"))),
@@ -262,6 +262,7 @@ struct EventZReportDetailScreen: View {
             }
         }
         .padding(.horizontal, EbtDimens.gutter)
+        .celda()
     }
 
     @ViewBuilder
@@ -275,6 +276,7 @@ struct EventZReportDetailScreen: View {
                 }
             }
             .padding(.horizontal, EbtDimens.gutter)
+            .celda()
         }
     }
 
@@ -293,6 +295,7 @@ struct EventZReportDetailScreen: View {
                     }
                 }
                 .padding(.horizontal, EbtDimens.gutter)
+                .celda()
             }
         }
     }

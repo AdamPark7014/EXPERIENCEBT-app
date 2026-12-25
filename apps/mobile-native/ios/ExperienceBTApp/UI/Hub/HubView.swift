@@ -76,7 +76,7 @@ struct HubView: View {
 
     private func loaded(_ bootstrap: BootstrapResponse) -> some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: EbtDimens.gap) {
+            EbtTablero(espacio: EbtDimens.gap, desdeTableta: true) {
                 if bootstrap.isPlatformOperator {
                     platformCard
                 }
@@ -166,6 +166,7 @@ struct HubView: View {
             }
         }
         .padding(.horizontal, EbtDimens.gutter)
+        .celda()
     }
 
     private func quickAction(_ label: String, icon: String, action: @escaping () -> Void) -> some View {

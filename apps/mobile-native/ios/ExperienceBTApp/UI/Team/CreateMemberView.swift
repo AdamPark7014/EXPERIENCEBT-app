@@ -284,6 +284,7 @@ struct CreateMemberView: View {
                     }
                 }
                 .padding(EbtDimens.gutter)
+                .columna()
             }
         }
         .task(id: eventId) {
@@ -323,6 +324,7 @@ struct CreateMemberView: View {
             }
             .padding(.top, 8)
             .padding(.bottom, 32)
+            .columna()
         }
     }
 

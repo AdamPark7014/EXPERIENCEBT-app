@@ -72,6 +72,22 @@ targets:
         Release:
           CODE_SIGN_ENTITLEMENTS: Resources/ExperienceBTApp.Release.entitlements
 
+  # Recorre la app contra la API de mentira y deja una captura por pantalla
+  # (.github/workflows/mobile-ios.yml). No entra en lo que se publica.
+  CapturasUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: CapturasUITests
+    dependencies:
+      - target: ExperienceBTApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: mx.experiencebt.mobile.CapturasUITests
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: true
+        TEST_TARGET_NAME: ExperienceBTApp
+
 # XcodeGen no crea esquemas compartidos por su cuenta y `xcodebuild -scheme`
 # solo ve los compartidos. Sin este bloque la construccion falla con
 # "scheme ExperienceBTApp not found" aunque el proyecto se haya generado bien.
@@ -84,6 +100,8 @@ schemes:
       config: Debug
     test:
       config: Debug
+      targets:
+        - CapturasUITests
     profile:
       config: Release
     analyze:

@@ -95,7 +95,7 @@ struct AccessRootView: View {
         .topExtra {
             syncBar
         }
-        .bottomBar {
+        .pestanas {
             if event != nil && canScan {
                 EbtBottomBar(tabs: Self.tabs, selected: route) { route = $0 }
             }

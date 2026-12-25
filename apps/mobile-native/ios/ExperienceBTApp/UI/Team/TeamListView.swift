@@ -133,6 +133,9 @@ struct TeamListView: View {
     @ObservedObject private var network = NetworkMonitor.shared
     @Environment(\.dismiss) private var dismiss
 
+    /// En iPad la lista es un destino del menú lateral.
+    private let enMenu: Bool
+
     @State private var path: [String] = []
     @State private var showCreate = false
     @State private var showRoles = false
@@ -142,8 +145,10 @@ struct TeamListView: View {
         eventId: String?,
         onOpenMember: @escaping (String) -> Void,
         onCreate: @escaping () -> Void,
-        onOpenRoles: @escaping () -> Void
+        onOpenRoles: @escaping () -> Void,
+        enMenu: Bool = false
     ) {
+        self.enMenu = enMenu
         self.eventId = eventId
         self.onOpenMember = onOpenMember
         self.onCreate = onCreate
@@ -156,6 +161,7 @@ struct TeamListView: View {
     var body: some View {
         NavigationStack(path: $path) {
             scaffold
+                .environment(\.enMenu, enMenu)
                 .navigationDestination(for: String.self) { userId in
                     MemberDetailView(userId: userId, eventId: eventId)
                 }
@@ -214,6 +220,7 @@ struct TeamListView: View {
                     showCreate = true
                 }
                 .padding(EbtDimens.gutter)
+                .columna()
             }
         }
     }
@@ -251,7 +258,7 @@ struct TeamListView: View {
 
     private var roster: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
+            EbtTablero(desdeTableta: true) {
                 EbtTextField(
                     "Buscar por nombre o correo",
                     text: Binding(get: { viewModel.state.query }, set: { viewModel.setQuery($0) }),
@@ -276,6 +283,7 @@ struct TeamListView: View {
                             onOpenMember(member.id)
                             path.append(member.id)
                         }
+                        .celda()
                     }
                 }
             }

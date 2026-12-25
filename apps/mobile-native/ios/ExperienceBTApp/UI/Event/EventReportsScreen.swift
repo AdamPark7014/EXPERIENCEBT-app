@@ -120,7 +120,7 @@ struct EventReportsScreen: View {
 
     private var content: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: EbtDimens.gap) {
+            EbtTablero(espacio: EbtDimens.gap) {
                 paceSection
                 metricPicker
                 seriesHeader
@@ -164,6 +164,7 @@ struct EventReportsScreen: View {
                 DataRow("Capacidad", EbtFormat.int(JsonMaps.int(pace, "totalCapacity")))
             }
             .padding(.horizontal, EbtDimens.gutter)
+            .celda()
         }
     }
 
@@ -246,6 +247,7 @@ struct EventReportsScreen: View {
                 }
             }
             .padding(.horizontal, EbtDimens.gutter)
+            .celda()
         }
     }
 

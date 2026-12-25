@@ -180,6 +180,8 @@ final class PosSellViewModel: ObservableObject {
 
 struct PosSellScreen: View {
 
+    @Environment(\.ancho) private var ancho
+
     @ObservedObject var shift: PosShiftViewModel
     @StateObject private var viewModel = PosSellViewModel()
 
@@ -222,56 +224,55 @@ struct PosSellScreen: View {
     // MARK: Paso 1
 
     private var pickStep: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: EbtDimens.gap) {
-                EbtSectionHeader("Tipo de boleto", subtitle: "Toca el que va a comprar.")
-                ForEach(state.offers) { offer in
-                    let soldOut = (offer.remaining ?? 1) <= 0
-                    PosOfferCard(
-                        offer: offer,
-                        isSelected: offer.id == state.selectedId,
-                        soldOut: soldOut,
-                        onTap: { if !soldOut { viewModel.selectOffer(offer.id) } }
-                    )
-                }
-
-                EbtSectionHeader("Cantidad")
-                PosQuantityPad(
-                    quantity: state.quantity,
-                    onQuantityChange: { viewModel.setQuantity($0) },
-                    maximum: state.maxQuantity
+        EbtPaneles {
+            EbtSectionHeader("Tipo de boleto", subtitle: "Toca el que va a comprar.")
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: EbtDimens.gap, alignment: .top), count: ancho.doble ? 2 : 1), spacing: EbtDimens.gap) {
+            ForEach(state.offers) { offer in
+                let soldOut = (offer.remaining ?? 1) <= 0
+                PosOfferCard(
+                    offer: offer,
+                    isSelected: offer.id == state.selectedId,
+                    soldOut: soldOut,
+                    onTap: { if !soldOut { viewModel.selectOffer(offer.id) } }
                 )
+            }
+            }
+        } derecha: {
+            EbtSectionHeader("Cantidad")
+            PosQuantityPad(
+                quantity: state.quantity,
+                onQuantityChange: { viewModel.setQuantity($0) },
+                maximum: state.maxQuantity
+            )
 
-                EbtCard {
-                    HStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            EbtEyebrow("Total a cobrar")
-                            Text(EbtFormat.money(state.total))
-                                .font(.system(size: 30, weight: .semibold))
-                                .foregroundStyle(EbtColors.paper)
-                        }
-                        Spacer(minLength: EbtDimens.gapSmall)
-                        VStack(alignment: .trailing, spacing: 2) {
-                            Text(state.offer?.label ?? "")
-                                .font(.caption)
-                                .foregroundStyle(EbtColors.muted)
-                                .multilineTextAlignment(.trailing)
-                            Text("\(state.quantity) × \(EbtFormat.money(state.offer?.unitTotal))")
-                                .font(.caption)
-                                .foregroundStyle(EbtColors.faint)
-                        }
+            EbtCard {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        EbtEyebrow("Total a cobrar")
+                        Text(EbtFormat.money(state.total))
+                            .font(.system(size: 30, weight: .semibold))
+                            .foregroundStyle(EbtColors.paper)
+                    }
+                    Spacer(minLength: EbtDimens.gapSmall)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(state.offer?.label ?? "")
+                            .font(.caption)
+                            .foregroundStyle(EbtColors.muted)
+                            .multilineTextAlignment(.trailing)
+                        Text("\(state.quantity) × \(EbtFormat.money(state.offer?.unitTotal))")
+                            .font(.caption)
+                            .foregroundStyle(EbtColors.faint)
                     }
                 }
-
-                if !shiftState.online {
-                    EbtChip("Sin conexión · la venta se guarda y se envía al volver la red", tone: .warning)
-                }
-
-                EbtPrimaryButton("Cobrar \(EbtFormat.money(state.total))", isEnabled: state.offer != nil) {
-                    Task { await viewModel.startPayment(eventId: shiftState.eventId) }
-                }
             }
-            .padding(EbtDimens.gutter)
+
+            if !shiftState.online {
+                EbtChip("Sin conexión · la venta se guarda y se envía al volver la red", tone: .warning)
+            }
+
+            EbtPrimaryButton("Cobrar \(EbtFormat.money(state.total))", isEnabled: state.offer != nil) {
+                Task { await viewModel.startPayment(eventId: shiftState.eventId) }
+            }
         }
     }
 }
@@ -351,49 +352,49 @@ private struct PosPayStep: View {
     @ObservedObject var viewModel: PosSellViewModel
     @ObservedObject var shift: PosShiftViewModel
 
+    @Environment(\.ancho) private var ancho
     @State private var showBuyer = false
 
     private var state: PosSellUiState { viewModel.state }
     private var shiftState: PosShiftUiState { shift.state }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: EbtDimens.gap) {
-                header
-                EbtSectionHeader("Forma de pago")
-                methods
-                methodPanel
-                buyerCard
-                if !shiftState.online {
-                    EbtChip("Sin conexión · se cobra y se envía al volver la red", tone: .warning)
-                }
-                if let error = state.payError {
-                    EbtCard {
-                        Text("No se pudo cobrar")
-                            .font(.headline)
-                            .foregroundStyle(EbtColors.danger)
-                        Text(error)
-                            .font(.caption)
-                            .foregroundStyle(EbtColors.muted)
-                    }
-                }
-                EbtPrimaryButton(
-                    payLabel,
-                    isEnabled: state.canPay && shiftState.ready,
-                    isLoading: state.submitting
-                ) {
-                    Task {
-                        await viewModel.confirm(
-                            eventId: shiftState.eventId,
-                            terminalId: shiftState.terminal?.id ?? "",
-                            sessionId: shiftState.shift?.id ?? ""
-                        )
-                    }
-                }
-                EbtTextButton("Cancelar y volver") { viewModel.backToPick() }
-                    .frame(maxWidth: .infinity)
+        EbtPaneles {
+            if !ancho.doble { header }
+            EbtSectionHeader("Forma de pago")
+            methods
+            methodPanel
+        } derecha: {
+            if ancho.doble { header }
+            buyerCard
+            if !shiftState.online {
+                EbtChip("Sin conexión · se cobra y se envía al volver la red", tone: .warning)
             }
-            .padding(EbtDimens.gutter)
+            if let error = state.payError {
+                EbtCard {
+                    Text("No se pudo cobrar")
+                        .font(.headline)
+                        .foregroundStyle(EbtColors.danger)
+                    Text(error)
+                        .font(.caption)
+                        .foregroundStyle(EbtColors.muted)
+                }
+            }
+            EbtPrimaryButton(
+                payLabel,
+                isEnabled: state.canPay && shiftState.ready,
+                isLoading: state.submitting
+            ) {
+                Task {
+                    await viewModel.confirm(
+                        eventId: shiftState.eventId,
+                        terminalId: shiftState.terminal?.id ?? "",
+                        sessionId: shiftState.shift?.id ?? ""
+                    )
+                }
+            }
+            EbtTextButton("Cancelar y volver") { viewModel.backToPick() }
+                .frame(maxWidth: .infinity)
         }
     }
 
@@ -624,20 +625,18 @@ private struct PosDoneStep: View {
 
     var body: some View {
         if let sale = viewModel.state.sale {
-            ScrollView {
-                VStack(alignment: .leading, spacing: EbtDimens.gap) {
-                    summaryCard(sale)
-                    if !sale.tickets.isEmpty { ticketsCard(sale) }
-                    if let printMessage { printCard(printMessage) }
-                    EbtPrimaryButton(
-                        printed ? "Imprimir otra copia" : "Imprimir recibo",
-                        isLoading: printing
-                    ) {
-                        Task { await sendToPrinter(sale) }
-                    }
-                    EbtSecondaryButton("Nueva venta") { viewModel.newSale() }
+            EbtPaneles {
+                summaryCard(sale)
+                if !sale.tickets.isEmpty { ticketsCard(sale) }
+            } derecha: {
+                if let printMessage { printCard(printMessage) }
+                EbtPrimaryButton(
+                    printed ? "Imprimir otra copia" : "Imprimir recibo",
+                    isLoading: printing
+                ) {
+                    Task { await sendToPrinter(sale) }
                 }
-                .padding(EbtDimens.gutter)
+                EbtSecondaryButton("Nueva venta") { viewModel.newSale() }
             }
             .task(id: sale.issuedAt) {
                 await shift.refreshSummary()

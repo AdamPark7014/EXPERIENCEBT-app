@@ -139,29 +139,22 @@ struct AccessAforoScreen: View {
     }
 
     private func kpis(_ data: AforoSnapshot) -> some View {
-        VStack(spacing: EbtDimens.gapSmall) {
-            HStack(spacing: EbtDimens.gapSmall) {
-                EbtKpi(label: "Dentro ahora", value: EbtFormat.int(data.insideNow), tone: .success)
-                EbtKpi(
-                    label: "Rechazos hoy",
-                    value: EbtFormat.int(data.deniesToday),
-                    hint: data.denyRatePercent.map { "\(EbtFormat.percent($0 / 100)) de las decisiones" },
-                    tone: .danger
-                )
-            }
-            HStack(spacing: EbtDimens.gapSmall) {
-                EbtKpi(label: "Entradas hoy", value: EbtFormat.int(data.entriesToday))
-                EbtKpi(label: "Salidas hoy", value: EbtFormat.int(data.exitsToday))
-            }
-            if data.reentriesToday != nil {
-                EbtKpi(
-                    label: "Reingresos hoy",
-                    value: EbtFormat.int(data.reentriesToday),
-                    hint: "Boletos que salieron y volvieron a entrar"
-                )
-            }
+        var items = [
+            Kpi(label: "Dentro ahora", value: EbtFormat.int(data.insideNow), tone: .success),
+            Kpi(
+                label: "Rechazos hoy",
+                value: EbtFormat.int(data.deniesToday),
+                hint: data.denyRatePercent.map { "\(EbtFormat.percent($0 / 100)) de las decisiones" },
+                tone: .danger
+            ),
+            Kpi(label: "Entradas hoy", value: EbtFormat.int(data.entriesToday)),
+            Kpi(label: "Salidas hoy", value: EbtFormat.int(data.exitsToday))
+        ]
+        if let reentries = data.reentriesToday {
+            items.append(Kpi(label: "Reingresos hoy", value: EbtFormat.int(reentries), hint: "Boletos que salieron y volvieron a entrar"))
         }
-        .padding(EbtDimens.gutter)
+        return KpiGrid(items: items)
+            .padding(EbtDimens.gutter)
     }
 
     private var staleNote: some View {

@@ -119,7 +119,7 @@ struct EventScheduleScreen: View {
 
     private var content: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: EbtDimens.gap) {
+            EbtTablero(espacio: EbtDimens.gap) {
                 datesCard
                 windowsSection
                 phasesSection
@@ -157,6 +157,7 @@ struct EventScheduleScreen: View {
             }
         }
         .padding(.horizontal, EbtDimens.gutter)
+        .celda()
     }
 
     @ViewBuilder
@@ -178,6 +179,7 @@ struct EventScheduleScreen: View {
                 DataRow("Cierre de venta", EbtFormat.eventDate(salesEnd) ?? "Sin definir")
             }
             .padding(.horizontal, EbtDimens.gutter)
+            .celda()
         }
     }
 
@@ -217,6 +219,7 @@ struct EventScheduleScreen: View {
                     }
                 }
                 .padding(.horizontal, EbtDimens.gutter)
+                .celda()
             }
         }
     }

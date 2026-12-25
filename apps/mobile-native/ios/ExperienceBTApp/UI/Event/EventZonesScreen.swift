@@ -226,7 +226,7 @@ struct EventZonesScreen: View {
 
     private var content: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: EbtDimens.gap) {
+            EbtTablero(espacio: EbtDimens.gap) {
                 liveSection
 
                 EbtSectionHeader("Zonas del recinto", subtitle: event.venue?.name ?? "Puertas y capacidades")
@@ -310,6 +310,7 @@ struct EventZonesScreen: View {
             }
         }
         .padding(.horizontal, EbtDimens.gutter)
+        .celda()
     }
 
     @ViewBuilder

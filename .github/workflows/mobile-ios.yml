@@ -18,11 +18,13 @@ on:
   push:
     paths:
       - 'apps/mobile-native/ios/**'
+      - 'apps/mobile-native/capturas/**'
       - 'scripts/mobile/ios-static-check.py'
       - '.github/workflows/mobile-ios.yml'
   pull_request:
     paths:
       - 'apps/mobile-native/ios/**'
+      - 'apps/mobile-native/capturas/**'
       - 'scripts/mobile/ios-static-check.py'
       - '.github/workflows/mobile-ios.yml'
 
@@ -110,3 +112,69 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             DEVELOPMENT_TEAM=""
+
+  # Cada pantalla de la app del equipo, con datos inventados (apps/mobile-native/capturas/api-falsa.mjs).
+  capturas:
+    name: Capturas en el simulador (${{ matrix.equipo }})
+    needs: estructura
+    runs-on: macos-15
+    timeout-minutes: 60
+    permissions:
+      contents: write # solo para dejar las capturas en un borrador de release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - equipo: iphone
+            modelo: iPhone-16-Pro
+          - equipo: ipad
+            modelo: iPad-Pro-11-inch-M4-8GB
+    env:
+      IOS_DIR: apps/mobile-native/ios
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Generar proyecto
+        working-directory: ${{ env.IOS_DIR }}
+        run: |
+          set -euo pipefail
+          # Solo en esta corrida: deja hablar por http con la API de mentira de esta misma maquina.
+          /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' Resources/Info.plist
+          xcodegen generate
+      - name: API de prueba
+        run: nohup node apps/mobile-native/capturas/api-falsa.mjs 4000 > api-falsa.log 2>&1 &
+      - name: Recorrido con capturas
+        working-directory: ${{ env.IOS_DIR }}
+        run: |
+          set -euo pipefail
+          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']];print(r[-1]['identifier'])")
+          UDID=$(xcrun simctl create equipo "com.apple.CoreSimulator.SimDeviceType.${{ matrix.modelo }}" "$RT")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          mkdir -p capturas
+          TEST_RUNNER_CAPTURAS_DIR="$PWD/capturas" xcodebuild test \
+            -project ExperienceBTApp.xcodeproj \
+            -scheme ExperienceBTApp \
+            -destination "id=$UDID" \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM=""
+      - name: Rutas sin datos de prueba
+        if: always()
+        run: cat api-falsa.log; cat "$IOS_DIR/capturas/pendientes.txt" || true
+      - name: Capturas al borrador «capturas-app»
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAR: equipo-${{ matrix.equipo }}.tar
+        run: |
+          set -euo pipefail
+          [ -n "$(ls "$IOS_DIR/capturas" 2>/dev/null)" ] || exit 0
+          tar -cf "$TAR" -C "$IOS_DIR/capturas" .
+          buscar() { gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[] | select(.draft and .name=="capturas-app")][0].id // empty'; }
+          ID=$(buscar)
+          [ -n "$ID" ] || ID=$(gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name=capturas-app -f name=capturas-app -F draft=true --jq .id)
+          gh api "repos/$GITHUB_REPOSITORY/releases/$ID/assets?per_page=100" --jq '.[] | select(.name==env.TAR) | .id' \
+            | xargs -I{} gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/{}"
+          curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/x-tar' --data-binary "@$TAR" \
+            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$ID/assets?name=$TAR" > /dev/null

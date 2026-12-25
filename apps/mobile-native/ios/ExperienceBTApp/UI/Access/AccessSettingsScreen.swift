@@ -30,6 +30,7 @@ struct AccessSettingsScreen: View {
                     syncSection
                 }
                 .padding(.bottom, 32)
+                .columna()
             }
         }
         .task { pending = OfflineQueue.shared.pendingCount }

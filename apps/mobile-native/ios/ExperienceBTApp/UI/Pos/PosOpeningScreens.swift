@@ -64,6 +64,7 @@ struct PosTerminalSetupScreen: View {
                     .foregroundStyle(EbtColors.faint)
             }
             .padding(EbtDimens.gutter)
+            .columna(560)
         }
     }
 
@@ -146,6 +147,7 @@ struct PosOpenShiftScreen: View {
                     .frame(maxWidth: .infinity)
             }
             .padding(EbtDimens.gutter)
+            .columna(560)
         }
     }
 

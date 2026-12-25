@@ -14,10 +14,13 @@ struct RootView: View {
     @State private var showSessionExpired = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            OfflineBanner()
-            content
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        GeometryReader { geo in
+            VStack(spacing: 0) {
+                OfflineBanner()
+                content
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .environment(\.ancho, .de(geo.size.width))
         }
         .background(EbtColors.ink)
         .onReceive(NotificationCenter.default.publisher(for: SessionEvents.expired)) { _ in

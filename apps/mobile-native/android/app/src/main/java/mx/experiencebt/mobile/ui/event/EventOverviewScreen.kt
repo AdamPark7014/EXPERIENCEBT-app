@@ -191,34 +191,31 @@ fun EventOverviewScreen(
                     }
                 }
 
-                item(key = "canales-header", ancho = true) {
-                    EbtSectionHeader(
-                        "Venta por canal",
-                        "Órdenes completadas de este evento",
-                        Modifier.padding(horizontal = EbtDimens.Gutter),
-                    )
-                }
-
-                if (channels.isEmpty()) {
-                    item(key = "canales-vacio", ancho = true) {
-                        ConsoleNote(
-                            "Todavía no hay órdenes completadas en ningún canal para este evento.",
+                item(key = "canales") {
+                    Column(verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
+                        EbtSectionHeader(
+                            "Venta por canal",
+                            "Órdenes completadas de este evento",
                             Modifier.padding(horizontal = EbtDimens.Gutter),
                         )
-                    }
-                } else {
-                    item(key = "canales") {
-                        EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter), padding = 0.dp) {
-                            channels.forEachIndexed { index, row ->
-                                if (index > 0) EbtDivider()
-                                val name = channelLabel(JsonMaps.str(row, "channel"))
-                                EbtRow(
-                                    title = name,
-                                    subtitle = "${formatInt(channelOrders(row))} órdenes",
-                                    trailing = {
-                                        EbtChip(formatMoney(channelRevenue(row), currency), EbtTone.Brand)
-                                    },
-                                )
+                        if (channels.isEmpty()) {
+                            ConsoleNote(
+                                "Todavía no hay órdenes completadas en ningún canal para este evento.",
+                                Modifier.padding(horizontal = EbtDimens.Gutter),
+                            )
+                        } else {
+                            EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter), padding = 0.dp) {
+                                channels.forEachIndexed { index, row ->
+                                    if (index > 0) EbtDivider()
+                                    val name = channelLabel(JsonMaps.str(row, "channel"))
+                                    EbtRow(
+                                        title = name,
+                                        subtitle = "${formatInt(channelOrders(row))} órdenes",
+                                        trailing = {
+                                            EbtChip(formatMoney(channelRevenue(row), currency), EbtTone.Brand)
+                                        },
+                                    )
+                                }
                             }
                         }
                     }

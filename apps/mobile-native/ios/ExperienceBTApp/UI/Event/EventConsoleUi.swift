@@ -133,31 +133,19 @@ struct Kpi: Identifiable, Equatable, Sendable {
     var id: String { label }
 }
 
+/// Rejilla de cifras: dos por renglón en iPhone, hasta cuatro en iPad.
 struct KpiGrid: View {
 
     let items: [Kpi]
 
     var body: some View {
         if !items.isEmpty {
-            VStack(spacing: EbtDimens.gap) {
-                ForEach(Array(rows.enumerated()), id: \.offset) { _, pair in
-                    HStack(spacing: EbtDimens.gap) {
-                        ForEach(pair) { kpi in
-                            EbtKpi(label: kpi.label, value: kpi.value, hint: kpi.hint, tone: kpi.tone)
-                        }
-                        if pair.count == 1 {
-                            Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
-                        }
-                    }
+            RejillaCifras {
+                ForEach(items) { kpi in
+                    EbtKpi(label: kpi.label, value: kpi.value, hint: kpi.hint, tone: kpi.tone)
                 }
             }
             .frame(maxWidth: .infinity)
-        }
-    }
-
-    private var rows: [[Kpi]] {
-        stride(from: 0, to: items.count, by: 2).map { index in
-            Array(items[index..<min(index + 2, items.count)])
         }
     }
 }

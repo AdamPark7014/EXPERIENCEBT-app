@@ -231,6 +231,7 @@ struct RoleEditorView: View {
                     }
                 }
                 .padding(EbtDimens.gutter)
+                .columna()
             }
         }
         .task(id: roleId) {
@@ -329,6 +330,7 @@ struct RoleEditorView: View {
             }
             .padding(.top, 8)
             .padding(.bottom, 32)
+            .columna()
         }
     }
 

@@ -103,7 +103,7 @@ struct EventOverviewScreen: View {
         let occupancy = JsonMaps.num(inventory, "occupancyPercent")
 
         return ScrollView {
-            LazyVStack(alignment: .leading, spacing: EbtDimens.gap) {
+            EbtTablero(espacio: EbtDimens.gap) {
                 header(eventMap)
 
                 KpiGrid(items: [
@@ -126,27 +126,31 @@ struct EventOverviewScreen: View {
                     DataRow("Disponibles", EbtFormat.int(JsonMaps.int(inventory, "available")))
                 }
                 .padding(.horizontal, EbtDimens.gutter)
+                .celda()
 
-                EbtSectionHeader("Venta por canal", subtitle: "Órdenes completadas de este evento")
-                    .padding(.horizontal, EbtDimens.gutter)
-
-                if channels.isEmpty {
-                    ConsoleNote("Todavía no hay órdenes completadas en ningún canal para este evento.")
+                VStack(alignment: .leading, spacing: EbtDimens.gap) {
+                    EbtSectionHeader("Venta por canal", subtitle: "Órdenes completadas de este evento")
                         .padding(.horizontal, EbtDimens.gutter)
-                } else {
-                    EbtCard(padding: 0) {
-                        ForEach(Array(channels.enumerated()), id: \.offset) { index, row in
-                            if index > 0 { EbtDivider() }
-                            EbtRow(
-                                title: channelLabel(JsonMaps.str(row, "channel")),
-                                subtitle: "\(EbtFormat.int(channelOrders(row))) órdenes"
-                            ) {
-                                EbtChip(EbtFormat.money(channelRevenue(row), currency: currency), tone: .brand)
+
+                    if channels.isEmpty {
+                        ConsoleNote("Todavía no hay órdenes completadas en ningún canal para este evento.")
+                            .padding(.horizontal, EbtDimens.gutter)
+                    } else {
+                        EbtCard(padding: 0) {
+                            ForEach(Array(channels.enumerated()), id: \.offset) { index, row in
+                                if index > 0 { EbtDivider() }
+                                EbtRow(
+                                    title: channelLabel(JsonMaps.str(row, "channel")),
+                                    subtitle: "\(EbtFormat.int(channelOrders(row))) órdenes"
+                                ) {
+                                    EbtChip(EbtFormat.money(channelRevenue(row), currency: currency), tone: .brand)
+                                }
                             }
                         }
+                        .padding(.horizontal, EbtDimens.gutter)
                     }
-                    .padding(.horizontal, EbtDimens.gutter)
                 }
+                .celda()
 
                 doorSection
                 executiveSection(currency: currency)
@@ -171,6 +175,7 @@ struct EventOverviewScreen: View {
             }
         }
         .padding(.horizontal, EbtDimens.gutter)
+        .celda()
     }
 
     @ViewBuilder

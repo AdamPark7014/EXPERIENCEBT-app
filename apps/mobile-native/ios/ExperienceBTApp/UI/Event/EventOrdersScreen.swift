@@ -336,7 +336,7 @@ struct EventOrderDetailScreen: View {
 
     private var content: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: EbtDimens.gap) {
+            EbtTablero(espacio: EbtDimens.gap) {
                 headerCard
                 buyerCard
                 amountsCard
@@ -378,6 +378,7 @@ struct EventOrderDetailScreen: View {
             }
         }
         .padding(.horizontal, EbtDimens.gutter)
+        .celda()
     }
 
     private var buyerCard: some View {
@@ -394,6 +395,7 @@ struct EventOrderDetailScreen: View {
             }
         }
         .padding(.horizontal, EbtDimens.gutter)
+        .celda()
     }
 
     private var amountsCard: some View {
@@ -408,6 +410,7 @@ struct EventOrderDetailScreen: View {
             DataRow("Total", EbtFormat.money(JsonMaps.num(order, "totalAmount"), currency: currency))
         }
         .padding(.horizontal, EbtDimens.gutter)
+        .celda()
     }
 
     @ViewBuilder
@@ -435,6 +438,7 @@ struct EventOrderDetailScreen: View {
                 }
             }
             .padding(.horizontal, EbtDimens.gutter)
+            .celda()
         }
     }
 
@@ -463,6 +467,7 @@ struct EventOrderDetailScreen: View {
                     }
                 }
                 .padding(.horizontal, EbtDimens.gutter)
+                .celda()
             }
         }
     }
@@ -510,6 +515,7 @@ struct EventOrderDetailScreen: View {
                     }
                 }
                 .padding(.horizontal, EbtDimens.gutter)
+                .celda()
             }
         }
     }
@@ -530,6 +536,7 @@ struct EventOrderDetailScreen: View {
                 }
             }
             .padding(.horizontal, EbtDimens.gutter)
+            .celda()
         }
     }
 

@@ -263,11 +263,11 @@ struct PlatformOrderDetailScreen: View {
 
     private func detail(_ order: OrderDetailView) -> some View {
         ScrollView {
-            VStack(spacing: EbtDimens.gap) {
-                summary(order)
-                buyer(order)
-                payment(order)
-                refunds(order)
+            EbtTablero(espacio: EbtDimens.gap, separacion: EbtDimens.gap) {
+                summary(order).celda()
+                buyer(order).celda()
+                payment(order).celda()
+                refunds(order).celda()
             }
             .padding(EbtDimens.gutter)
             .padding(.bottom, 32)

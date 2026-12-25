@@ -1,0 +1,163 @@
+import XCTest
+
+/// Recorre la app del equipo como cualquiera, contra `capturas/api-falsa.mjs`, y
+/// guarda una captura por pantalla en `CAPTURAS_DIR`. No comprueba diseño: lo
+/// que no encuentra lo apunta en `pendientes.txt` y sigue.
+final class Capturas: XCTestCase {
+
+    private let app = XCUIApplication()
+    private var prefijo = ""
+    private var pendientes: [String] = []
+    private var carpeta: URL {
+        URL(fileURLWithPath: ProcessInfo.processInfo.environment["CAPTURAS_DIR"] ?? NSTemporaryDirectory())
+    }
+    private var esTableta: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    override func tearDown() {
+        let texto = pendientes.isEmpty ? "ninguno" : pendientes.joined(separator: "\n")
+        try? texto.write(to: carpeta.appendingPathComponent("pendientes.txt"), atomically: true, encoding: .utf8)
+        super.tearDown()
+    }
+
+    func testRecorrido() {
+        continueAfterFailure = true
+        if esTableta { XCUIDevice.shared.orientation = .landscapeLeft }
+        prefijo = esTableta ? "h-" : ""
+        app.launchEnvironment["EBT_API_BASE_URL"] = "http://127.0.0.1:4000/api/v1/"
+        app.launch()
+        entrar()
+
+        plataforma()
+        evento()
+        puerta()
+        taquilla()
+
+        guard esTableta else { return }
+        // La misma tableta, de pie: la taquilla queda abierta.
+        XCUIDevice.shared.orientation = .portrait
+        prefijo = "v-"
+        foto("taquilla-venta")
+        tocar("Volver"); foto("mis-eventos")
+        tocar("Feria de Puebla"); foto("evento-resumen")
+        tocar("Órdenes"); foto("evento-ordenes")
+    }
+
+    // MARK: Tramos
+
+    private func entrar() {
+        let correo = app.textFields.firstMatch
+        XCTAssertTrue(correo.waitForExistence(timeout: 40), "no salió la pantalla de acceso")
+        foto("acceso")
+        correo.tap()
+        correo.typeText("equipo@ejemplo.test")
+        let clave = app.secureTextFields.firstMatch
+        clave.tap()
+        clave.typeText("prueba-ci\n")
+        // iOS ofrece guardar la contraseña encima de la app.
+        for texto in ["Not Now", "Ahora no"] {
+            let boton = app.buttons[texto]
+            if boton.waitForExistence(timeout: 3) { boton.tap(); break }
+        }
+        XCTAssertTrue(app.buttons["Clientes"].waitForExistence(timeout: 40), "no entró a la consola")
+    }
+
+    private func plataforma() {
+        foto("plataforma-inicio")
+        app.swipeUp(); foto("plataforma-inicio-abajo", espera: 1)
+        tocar("Eventos"); foto("plataforma-eventos")
+        tocar("Clientes"); foto("plataforma-clientes")
+        if tocar("Feria de Puebla") { foto("plataforma-cliente"); tocar("Volver") }
+        tocar("Órdenes"); foto("plataforma-ordenes")
+        if tocar("EBT-") { foto("plataforma-orden"); tocar("Volver") }
+        if !esTableta { tocar("Más"); foto("plataforma-mas") }
+        for (modulo, nombre) in [("Liquidaciones", "liquidaciones"), ("Reportes", "reportes"), ("Auditoría", "auditoria"), ("Operadores", "operadores")]
+        where tocar(modulo) {
+            foto("plataforma-\(nombre)")
+            if !esTableta { tocar("Volver") }
+        }
+        if esTableta {
+            tocar("Tu cuenta"); foto("plataforma-cuenta")
+            tocar("Mis eventos")
+        } else {
+            tocar("Inicio"); tocar("Volver")
+        }
+        foto("mis-eventos")
+    }
+
+    private func evento() {
+        guard tocar("Feria de Puebla") else { return }
+        if !esTableta { tocar("Volver"); foto("evento-menu") }
+        let modulos = [
+            ("Resumen", "resumen"), ("Fechas y funciones", "fechas"), ("Órdenes", "ordenes"), ("Canales", "canales"),
+            ("Taquillas", "taquillas"), ("Reportes", "reportes"), ("Zonas y aforo", "zonas"), ("Usuarios y permisos", "equipo"),
+            ("Roles personalizados", "roles"), ("Auditoría", "auditoria"), ("Página pública", "pagina"), ("Dominio", "dominio"),
+            ("Configuración", "configuracion")
+        ]
+        for (modulo, nombre) in modulos where tocar(modulo) {
+            foto("evento-\(nombre)")
+            if nombre == "ordenes", tocar("EBT-") { foto("evento-orden"); tocar("Volver") }
+            if !esTableta { tocar("Volver") }
+        }
+        tocar(esTableta ? "Salir del evento" : "Volver")
+    }
+
+    private func puerta() {
+        guard tocar("Acceso") else { return }
+        let permitir = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons
+        for texto in ["Allow", "OK", "Permitir"] where permitir[texto].waitForExistence(timeout: 2) {
+            permitir[texto].tap()
+            break
+        }
+        foto("accesos-escanear")
+        for (pestana, nombre) in [("Actividad", "actividad"), ("Aforo", "aforo"), ("Ajustes", "ajustes")] where tocar(pestana) {
+            foto("accesos-\(nombre)")
+        }
+        tocar("Volver"); tocar("Volver")
+    }
+
+    private func taquilla() {
+        guard tocar("Taquilla") else { return }
+        foto("taquilla-alta")
+        let ubicacion = app.textFields.element(boundBy: 1)
+        if ubicacion.waitForExistence(timeout: 5) {
+            ubicacion.tap()
+            ubicacion.typeText("Entrada norte\n")
+            foto("taquilla-fondo")
+        }
+        tocar("Abrir turno con")
+        guard app.buttons["Caja"].waitForExistence(timeout: 15) else {
+            pendientes.append("la taquilla no abrió turno")
+            return
+        }
+        foto("taquilla-venta")
+        if tocar("Cobrar $") { foto("taquilla-cobro"); tocar("Cancelar y volver") }
+        for (pestana, nombre) in [("Boletos", "boletos"), ("Caja", "caja"), ("Más", "mas"), ("Venta", "venta-2")] where tocar(pestana) {
+            foto("taquilla-\(nombre)")
+        }
+    }
+
+    // MARK: Piezas
+
+    /// Toca el botón con ese nombre o, si no hay, el primero que empiece así: las
+    /// filas se anuncian con todo su texto. Baja un poco si no está a la vista.
+    @discardableResult
+    private func tocar(_ nombre: String) -> Bool {
+        let exacto = app.buttons[nombre].firstMatch
+        let parecido = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", nombre)).firstMatch
+        for intento in 0..<4 {
+            for boton in [exacto, parecido] where boton.waitForExistence(timeout: intento == 0 ? 4 : 0.5) && boton.isHittable {
+                boton.tap()
+                return true
+            }
+            app.swipeUp()
+        }
+        pendientes.append("\(prefijo)no encontré «\(nombre)»")
+        return false
+    }
+
+    private func foto(_ nombre: String, espera: TimeInterval = 2.5) {
+        Thread.sleep(forTimeInterval: espera)
+        let archivo = carpeta.appendingPathComponent("\(prefijo)\(nombre).png")
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: archivo)
+    }
+}

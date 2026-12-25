@@ -30,7 +30,10 @@ struct EventWorkspaceView: View {
 
     @ObservedObject private var auth = AuthRepository.shared
 
+    @Environment(\.ancho) private var ancho
     @State private var path: [EventRoute] = []
+    /// En iPad, el módulo abierto desde el menú lateral.
+    @State private var modulo: String?
     @State private var showTeam = false
     @State private var showRoles = false
     @State private var load = LoadState(loading: false)
@@ -68,12 +71,26 @@ struct EventWorkspaceView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            root
-                .navigationDestination(for: EventRoute.self) { route in
-                    destination(route)
+        ZStack {
+            if ancho.grande, let event, let activo = moduloActivo {
+                HStack(spacing: 0) {
+                    EbtMenuLateral(
+                        grupos: groups.map(EbtMenuGrupo.init),
+                        activo: activo,
+                        amplio: ancho.doble,
+                        titulo: event.title,
+                        subtitulo: event.organization.name,
+                        salirLabel: "Salir del evento",
+                        onSalir: onExit,
+                        onSelect: openModule
+                    )
+                    conMenu(activo, event: event)
                 }
+            } else {
+                pila { root }
+            }
         }
+        .onChange(of: ancho.grande) { _, _ in path = [] }
         // Equipo y roles traen su propia pila: van encima, no dentro de esta.
         .fullScreenCover(isPresented: $showTeam) {
             TeamListView(eventId: eventId, onOpenMember: { _ in }, onCreate: {}, onOpenRoles: {})
@@ -84,6 +101,35 @@ struct EventWorkspaceView: View {
         .task(id: eventId) {
             if auth.bootstrap == nil { await reloadBootstrap() }
             applyInitialModule()
+        }
+    }
+
+    /// En iPad los módulos están en el menú lateral: se entra directo al primero.
+    private var moduloActivo: String? {
+        modulo ?? groups.flatMap(\.modules).map(\.key).first { !jumpOutModules.contains($0) }
+    }
+
+    private func pila<Raiz: View>(@ViewBuilder _ raiz: () -> Raiz) -> some View {
+        NavigationStack(path: $path) {
+            raiz()
+                .navigationDestination(for: EventRoute.self) { route in
+                    destination(route)
+                }
+        }
+    }
+
+    @ViewBuilder
+    private func conMenu(_ activo: String, event: EventCard) -> some View {
+        switch activo {
+        case "team":
+            TeamListView(eventId: eventId, onOpenMember: { _ in }, onCreate: {}, onOpenRoles: {}, enMenu: true)
+        case "roles":
+            RolesView(enMenu: true) { _ in }
+        default:
+            pila {
+                moduleView(key: activo, event: event)
+                    .environment(\.enMenu, true)
+            }
         }
     }
 
@@ -246,6 +292,9 @@ struct EventWorkspaceView: View {
             onOpenAccess()
         } else if key == "pos" {
             onOpenPos()
+        } else if ancho.grande, visibleKeys.contains(key) {
+            path = []
+            modulo = key
         } else if key == "team", visibleKeys.contains(key) {
             showTeam = true
         } else if key == "roles" {

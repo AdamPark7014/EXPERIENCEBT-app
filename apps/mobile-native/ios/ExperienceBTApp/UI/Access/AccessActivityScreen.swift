@@ -33,25 +33,17 @@ struct AccessActivityScreen: View {
     }
 
     private var counters: some View {
-        VStack(spacing: EbtDimens.gapSmall) {
-            HStack(spacing: EbtDimens.gapSmall) {
-                EbtKpi(label: "Admitidos", value: String(state.counters.admitted), tone: .success)
-                EbtKpi(label: "Denegados", value: String(state.counters.denied), tone: .danger)
-            }
-            HStack(spacing: EbtDimens.gapSmall) {
-                EbtKpi(
-                    label: "Duplicados",
-                    value: String(state.counters.duplicates),
-                    hint: "Lecturas repetidas del mismo código"
-                )
-                EbtKpi(
-                    label: "En cola",
-                    value: String(state.counters.queued),
-                    hint: pending > 0 ? "\(pending) sin enviar" : "Todo enviado",
-                    tone: pending > 0 ? .warning : .neutral
-                )
-            }
-        }
+        KpiGrid(items: [
+            Kpi(label: "Admitidos", value: String(state.counters.admitted), tone: .success),
+            Kpi(label: "Denegados", value: String(state.counters.denied), tone: .danger),
+            Kpi(label: "Duplicados", value: String(state.counters.duplicates), hint: "Lecturas repetidas del mismo código"),
+            Kpi(
+                label: "En cola",
+                value: String(state.counters.queued),
+                hint: pending > 0 ? "\(pending) sin enviar" : "Todo enviado",
+                tone: pending > 0 ? .warning : .neutral
+            )
+        ])
         .padding(EbtDimens.gutter)
     }
 

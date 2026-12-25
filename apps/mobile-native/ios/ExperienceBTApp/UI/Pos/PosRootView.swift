@@ -89,7 +89,7 @@ struct PosRootView: View {
                 PosShiftBar(state: state) { Task { await shift.retrySync() } }
             }
         }
-        .bottomBar {
+        .pestanas {
             if state.ready {
                 EbtBottomBar(tabs: Self.tabs, selected: tab) { tab = $0 }
             }

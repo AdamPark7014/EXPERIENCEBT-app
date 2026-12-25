@@ -34,7 +34,7 @@ struct EventDomainsScreen: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: EbtDimens.gap) {
+            EbtTablero(espacio: EbtDimens.gap) {
                 EbtSectionHeader(
                     "Dominios de \(event.organization.name)",
                     subtitle: "Los hosts que ya resuelven para este cliente"
@@ -82,5 +82,6 @@ struct EventDomainsScreen: View {
             .padding(.top, EbtDimens.gapSmall)
         }
         .padding(.horizontal, EbtDimens.gutter)
+        .celda()
     }
 }

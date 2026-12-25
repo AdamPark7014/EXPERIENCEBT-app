@@ -51,6 +51,8 @@ final class PosCashViewModel: ObservableObject {
 /// medias.
 struct PosCashScreen: View {
 
+    @Environment(\.ancho) private var ancho
+
     @ObservedObject var shift: PosShiftViewModel
     @StateObject private var viewModel = PosCashViewModel()
 
@@ -67,30 +69,29 @@ struct PosCashScreen: View {
     private var variance: Double? { countedValue.map { $0 - (summary?.expectedCash ?? 0) } }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: EbtDimens.gap) {
-                EbtSectionHeader(
-                    "Turno en curso",
-                    subtitle: "Actualizado al último corte de datos del servidor."
-                ) {
-                    EbtTextButton("Actualizar") { Task { await shift.refreshSummary() } }
-                }
-
-                if let message = state.message {
-                    EbtCard {
-                        Text(message)
-                            .font(.subheadline)
-                            .foregroundStyle(state.messageIsError ? EbtColors.danger : EbtColors.success)
-                    }
-                }
-
-                summarySection
-                if shiftState.pending > 0 { pendingSection }
-                dropSection
-                closeSection
-                historySection
+        EbtPaneles {
+            EbtSectionHeader(
+                "Turno en curso",
+                subtitle: "Actualizado al último corte de datos del servidor."
+            ) {
+                EbtTextButton("Actualizar") { Task { await shift.refreshSummary() } }
             }
-            .padding(EbtDimens.gutter)
+
+            if let message = state.message {
+                EbtCard {
+                    Text(message)
+                        .font(.subheadline)
+                        .foregroundStyle(state.messageIsError ? EbtColors.danger : EbtColors.success)
+                }
+            }
+
+            summarySection
+            if shiftState.pending > 0 { pendingSection }
+            if ancho.doble { historySection }
+        } derecha: {
+            dropSection
+            closeSection
+            if !ancho.doble { historySection }
         }
         .task(id: shiftState.organizationId) {
             await viewModel.loadReports(organizationId: shiftState.organizationId)

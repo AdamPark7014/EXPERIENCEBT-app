@@ -14,6 +14,7 @@ struct ScanScreen: View {
     @ObservedObject var viewModel: AccessViewModel
     let onOpenSettings: () -> Void
 
+    @Environment(\.ancho) private var ancho
     @State private var feedback = ScanFeedback()
     @State private var cameraError: String?
     @State private var manualOpen = false
@@ -24,16 +25,43 @@ struct ScanScreen: View {
     var body: some View {
         ZStack {
             EbtColors.ink.ignoresSafeArea()
-            VStack(spacing: 0) {
-                contextBar
-                EbtDivider()
-                ZStack {
-                    cameraArea
+            if ancho.doble {
+                // iPad acostado: la cámara a todo lo alto y los mandos a la
+                // derecha, donde cae el pulgar.
+                HStack(spacing: 0) {
+                    ZStack { cameraArea }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .clipped()
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            contextBar
+                            EbtDivider()
+                            controls
+                            EbtDivider()
+                            KpiGrid(items: [
+                                Kpi(label: "Admitidos", value: String(state.counters.admitted), tone: .success),
+                                Kpi(label: "Denegados", value: String(state.counters.denied), tone: .danger),
+                                Kpi(label: "Duplicados", value: String(state.counters.duplicates)),
+                                Kpi(label: "En cola", value: String(state.counters.queued), tone: .warning)
+                            ])
+                            .padding(EbtDimens.gutter)
+                        }
+                    }
+                    .frame(width: 360)
+                    .background(EbtColors.inkSoft)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                EbtDivider()
-                controls
-                counterStrip
+            } else {
+                VStack(spacing: 0) {
+                    contextBar
+                    EbtDivider()
+                    ZStack {
+                        cameraArea
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    EbtDivider()
+                    controls
+                    counterStrip
+                }
             }
             if let flash = state.flash {
                 flashOverlay(flash)

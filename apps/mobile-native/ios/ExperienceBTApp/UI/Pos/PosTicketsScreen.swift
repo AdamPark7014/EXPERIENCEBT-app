@@ -180,6 +180,7 @@ struct PosTicketsScreen: View {
                 results
             }
             .padding(EbtDimens.gutter)
+            .columna(860)
         }
     }
 

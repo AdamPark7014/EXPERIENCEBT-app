@@ -96,7 +96,7 @@ struct PlatformHomeScreen: View {
 
     private var board: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: EbtDimens.gap) {
+            EbtTablero(espacio: EbtDimens.gap) {
                 if !scope.orgs.isEmpty {
                     PlatformScopeBar(orgs: scope.orgs, selected: scope.selected) { scope.select($0) }
                         .padding(.top, 4)
@@ -142,6 +142,7 @@ struct PlatformHomeScreen: View {
             }
         }
         .padding(.horizontal, EbtDimens.gutter)
+        .celda()
     }
 
     private var executiveCard: some View {
@@ -168,6 +169,7 @@ struct PlatformHomeScreen: View {
             }
         }
         .padding(.horizontal, EbtDimens.gutter)
+        .celda()
     }
 
     private var alertsCard: some View {
@@ -216,6 +218,7 @@ struct PlatformHomeScreen: View {
             }
         }
         .padding(.horizontal, EbtDimens.gutter)
+        .celda()
     }
 
     @ViewBuilder
@@ -241,66 +244,73 @@ struct PlatformHomeScreen: View {
                 }
             }
             .padding(.horizontal, EbtDimens.gutter)
+            .celda()
         }
     }
 
     @ViewBuilder
     private var upcomingSection: some View {
         let upcoming = upcomingEvents(events)
-        EbtSectionHeader(
-            "Próximos eventos",
-            subtitle: upcoming.isEmpty ? "Ninguno con fecha futura" : "Los \(upcoming.count) más cercanos"
-        )
-        .padding(.horizontal, EbtDimens.gutter)
-
-        if upcoming.isEmpty {
-            EbtCard {
-                PlatformCardEmpty(
-                    events.isEmpty
-                        ? "Todavía no hay eventos en la plataforma."
-                        : "Todos los eventos visibles ya ocurrieron o no tienen fecha."
-                )
-            }
+        VStack(alignment: .leading, spacing: EbtDimens.gap) {
+            EbtSectionHeader(
+                "Próximos eventos",
+                subtitle: upcoming.isEmpty ? "Ninguno con fecha futura" : "Los \(upcoming.count) más cercanos"
+            )
             .padding(.horizontal, EbtDimens.gutter)
-        } else {
-            ForEach(upcoming) { event in
-                EbtRow(
-                    title: event.title,
-                    subtitle: [EbtFormat.eventDate(event.startsAt), event.venue?.name].joinedNonEmpty(),
-                    meta: event.organization.name,
-                    action: { onOpenEvent(event.id) }
-                ) {
-                    EbtChip(EbtFormat.eventStatusLabel(event.status), tone: EbtFormat.statusTone(event.status))
+
+            if upcoming.isEmpty {
+                EbtCard {
+                    PlatformCardEmpty(
+                        events.isEmpty
+                            ? "Todavía no hay eventos en la plataforma."
+                            : "Todos los eventos visibles ya ocurrieron o no tienen fecha."
+                    )
                 }
-                EbtDivider()
+                .padding(.horizontal, EbtDimens.gutter)
+            } else {
+                ForEach(upcoming) { event in
+                    EbtRow(
+                        title: event.title,
+                        subtitle: [EbtFormat.eventDate(event.startsAt), event.venue?.name].joinedNonEmpty(),
+                        meta: event.organization.name,
+                        action: { onOpenEvent(event.id) }
+                    ) {
+                        EbtChip(EbtFormat.eventStatusLabel(event.status), tone: EbtFormat.statusTone(event.status))
+                    }
+                    EbtDivider()
+                }
             }
         }
+        .celda()
     }
 
     @ViewBuilder
     private var recentOrdersSection: some View {
         let recent = state.overview?.recentOrders ?? []
         if !recent.isEmpty {
-            EbtSectionHeader("Últimas órdenes", subtitle: "Las más recientes del cliente")
-                .padding(.horizontal, EbtDimens.gutter)
-            ForEach(recent) { order in
-                EbtRow(
-                    title: order.publicId,
-                    subtitle: [order.eventTitle, platformChannelLabel(order.channel)].joinedNonEmpty(),
-                    meta: EbtFormat.eventDate(order.createdAt),
-                    action: { onOpenOrder(order.publicId) }
-                ) {
-                    VStack(alignment: .trailing, spacing: 1) {
-                        Text(EbtFormat.money(order.total))
-                            .font(.subheadline)
-                            .foregroundStyle(EbtColors.paper)
-                        Text(EbtFormat.statusLabel(order.status))
-                            .font(.caption2)
-                            .foregroundStyle(EbtColors.muted)
+            VStack(alignment: .leading, spacing: EbtDimens.gap) {
+                EbtSectionHeader("Últimas órdenes", subtitle: "Las más recientes del cliente")
+                    .padding(.horizontal, EbtDimens.gutter)
+                ForEach(recent) { order in
+                    EbtRow(
+                        title: order.publicId,
+                        subtitle: [order.eventTitle, platformChannelLabel(order.channel)].joinedNonEmpty(),
+                        meta: EbtFormat.eventDate(order.createdAt),
+                        action: { onOpenOrder(order.publicId) }
+                    ) {
+                        VStack(alignment: .trailing, spacing: 1) {
+                            Text(EbtFormat.money(order.total))
+                                .font(.subheadline)
+                                .foregroundStyle(EbtColors.paper)
+                            Text(EbtFormat.statusLabel(order.status))
+                                .font(.caption2)
+                                .foregroundStyle(EbtColors.muted)
+                        }
                     }
+                    EbtDivider()
                 }
-                EbtDivider()
             }
+            .celda()
         }
     }
 }

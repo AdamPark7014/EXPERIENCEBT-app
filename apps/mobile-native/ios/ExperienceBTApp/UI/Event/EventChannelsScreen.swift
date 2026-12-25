@@ -124,7 +124,7 @@ struct EventChannelsScreen: View {
         let totalRevenue = channels.reduce(0.0) { $0 + channelRevenue($1) }
 
         return ScrollView {
-            LazyVStack(alignment: .leading, spacing: EbtDimens.gap) {
+            EbtTablero(espacio: EbtDimens.gap) {
                 inventoryCard
 
                 EbtSectionHeader("Venta por canal", subtitle: "\(EbtFormat.money(totalRevenue, currency: currency)) en total")
@@ -164,6 +164,7 @@ struct EventChannelsScreen: View {
             }
         }
         .padding(.horizontal, EbtDimens.gutter)
+        .celda()
     }
 
     private func channelCard(_ row: JsonObject, totalRevenue: Double) -> some View {
@@ -181,6 +182,7 @@ struct EventChannelsScreen: View {
             }
         }
         .padding(.horizontal, EbtDimens.gutter)
+        .celda()
     }
 
     @ViewBuilder
@@ -198,6 +200,7 @@ struct EventChannelsScreen: View {
                     if let remaining = row.remaining { DataRow("Restantes", EbtFormat.int(remaining)) }
                 }
                 .padding(.horizontal, EbtDimens.gutter)
+                .celda()
             }
         } else if state.healthForbidden {
             ConsoleNote(

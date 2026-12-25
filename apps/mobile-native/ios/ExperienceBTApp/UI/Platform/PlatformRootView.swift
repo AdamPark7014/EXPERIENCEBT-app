@@ -22,6 +22,7 @@ struct PlatformRootView: View {
     @ObservedObject private var auth = AuthRepository.shared
     @ObservedObject private var scope = PlatformScope.shared
 
+    @Environment(\.ancho) private var ancho
     @State private var tab = "home"
     @State private var path: [PlatformRoute] = []
     @State private var showTeam = false
@@ -44,22 +45,52 @@ struct PlatformRootView: View {
         EbtTab(route: "more", label: "Más", icon: "ellipsis")
     ]
 
-    private var title: String { Self.tabs.first { $0.route == tab }?.label ?? "Inicio" }
+    private static let menu = ModuleCatalog.platformGroups.map(EbtMenuGrupo.init)
+
+    private var title: String {
+        if ancho.grande {
+            return ModuleCatalog.platformModule(tab)?.label ?? "Tu cuenta"
+        }
+        return Self.tabs.first { $0.route == tab }?.label ?? "Inicio"
+    }
+
+    /// «client/…» y «order/…» siguen siendo Clientes y Órdenes en el menú.
+    private var lugar: String {
+        switch path.last {
+        case .client: return "clients"
+        case .order: return "orders"
+        default: return tab
+        }
+    }
+
     private var clientName: String { scope.name(of: scope.selected) ?? "Todos los clientes" }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            EbtModuleScaffold(
-                title: title,
-                context: clientName,
-                onBack: { if tab == "home" { onExit() } else { tab = "home" } }
-            ) {
-                tabContent
+        HStack(spacing: 0) {
+            if ancho.grande {
+                // El mismo menú lateral que el panel web, con todos los módulos a la vista.
+                EbtMenuLateral(
+                    grupos: Self.menu,
+                    activo: lugar,
+                    amplio: ancho.doble,
+                    subtitulo: "Administración",
+                    salirLabel: "Mis eventos",
+                    onSalir: onExit,
+                    pie: [EbtMenuItem(key: "more", label: "Tu cuenta", icon: "person.crop.circle")]
+                ) { key in
+                    path = []
+                    tab = key
+                }
             }
-            .bottomBar {
-                EbtBottomBar(tabs: Self.tabs, selected: tab) { tab = $0 }
+            if ancho.grande && tab == "team" {
+                TeamListView(eventId: nil, onOpenMember: { _ in }, onCreate: {}, onOpenRoles: {}, enMenu: true)
+            } else {
+                pila
             }
-            .navigationDestination(for: PlatformRoute.self) { destination($0) }
+        }
+        .onChange(of: ancho.grande) { _, grande in
+            // Al encoger la ventana vuelven las cinco pestañas.
+            if !grande && !Self.tabs.contains(where: { $0.route == tab }) { tab = "more" }
         }
         // El equipo trae su propia pila: va encima, no dentro de esta.
         .fullScreenCover(isPresented: $showTeam) {
@@ -73,6 +104,25 @@ struct PlatformRootView: View {
         }
     }
 
+    private var pila: some View {
+        NavigationStack(path: $path) {
+            EbtModuleScaffold(
+                title: title,
+                context: clientName,
+                onBack: { if tab == "home" { onExit() } else { tab = "home" } }
+            ) {
+                tabContent
+            }
+            .pestanas {
+                if !ancho.grande {
+                    EbtBottomBar(tabs: Self.tabs, selected: tab) { tab = $0 }
+                }
+            }
+            .environment(\.enMenu, ancho.grande)
+            .navigationDestination(for: PlatformRoute.self) { destination($0) }
+        }
+    }
+
     @ViewBuilder
     private var tabContent: some View {
         switch tab {
@@ -82,6 +132,12 @@ struct PlatformRootView: View {
             PlatformClientsScreen(onOpenClient: { path.append(.client($0)) })
         case "orders":
             PlatformOrdersScreen(onOpenOrder: { path.append(.order($0)) })
+        case "payouts":
+            PlatformPayoutsScreen()
+        case "reports":
+            PlatformReportsScreen(onOpenEvent: onOpenEvent)
+        case "audit":
+            PlatformAuditScreen()
         case "more":
             PlatformMoreScreen(
                 onOpen: openModule,
@@ -158,6 +214,8 @@ struct PlatformRootView: View {
 /// Lo que no cabe en las pestañas, y la sesión.
 struct PlatformMoreScreen: View {
 
+    @Environment(\.ancho) private var ancho
+
     let onOpen: (String) -> Void
     let onLogout: () -> Void
 
@@ -168,7 +226,9 @@ struct PlatformMoreScreen: View {
     private static let inTabs: Set<String> = ["home", "events", "clients", "orders"]
 
     private var groups: [ModuleGroup] {
-        ModuleCatalog.platformGroups.compactMap { group in
+        // Con el menú lateral esos módulos ya están a la vista: aquí queda la cuenta.
+        if ancho.grande { return [] }
+        return ModuleCatalog.platformGroups.compactMap { group in
             let modules = group.modules.filter { !Self.inTabs.contains($0.key) }
             return modules.isEmpty ? nil : ModuleGroup(id: group.id, label: group.label, modules: modules)
         }
@@ -195,6 +255,7 @@ struct PlatformMoreScreen: View {
                     .padding(EbtDimens.gutter)
             }
             .padding(.bottom, 32)
+            .columna()
         }
     }
 

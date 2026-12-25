@@ -39,7 +39,7 @@ struct PlatformReportsScreen: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: EbtDimens.gap) {
+            EbtTablero(espacio: EbtDimens.gap) {
                 if !scope.orgs.isEmpty {
                     PlatformScopeBar(orgs: scope.orgs, selected: scope.selected) { scope.select($0) }
                 }

@@ -88,7 +88,11 @@ struct RolesView: View {
 
     @State private var path: [RoleEditorTarget] = []
 
-    init(onEdit: @escaping (String?) -> Void) {
+    /// En iPad la lista es un destino del menú lateral.
+    private let enMenu: Bool
+
+    init(enMenu: Bool = false, onEdit: @escaping (String?) -> Void) {
+        self.enMenu = enMenu
         self.onEdit = onEdit
     }
 
@@ -98,6 +102,7 @@ struct RolesView: View {
     var body: some View {
         NavigationStack(path: $path) {
             scaffold
+                .environment(\.enMenu, enMenu)
                 .navigationDestination(for: RoleEditorTarget.self) { target in
                     RoleEditorView(roleId: target.roleId)
                         .onDisappear {
@@ -132,6 +137,7 @@ struct RolesView: View {
             if state.canWrite {
                 EbtPrimaryButton("Nuevo rol", isEnabled: canCreate) { open(nil) }
                     .padding(EbtDimens.gutter)
+                    .columna()
             }
         }
     }
