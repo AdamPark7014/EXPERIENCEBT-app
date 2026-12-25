@@ -194,10 +194,10 @@ namespace Ebt
                 var reloj = Stopwatch.StartNew();
                 while (!p.HasExited)
                 {
-                    double w;
-                    // Con permisos de administrador Windows puede no decir cuánto va: entonces se estima con el tiempo.
-                    if (Leer(p, out var bytes)) w = bytes / BytesDelPaquete;
-                    else w = 1 - Math.Exp(-reloj.Elapsed.TotalSeconds / 12);
+                    // El paquete pasa sus primeros segundos revisando la computadora sin escribir nada: esa parte avanza con el
+                    // tiempo y el resto con lo que de verdad se escribe. Con permisos de administrador Windows puede no decirlo.
+                    var t = reloj.Elapsed.TotalSeconds;
+                    var w = Leer(p, out var bytes) ? 0.35 * (1 - Math.Exp(-t / 6)) + 0.65 * Math.Min(1, bytes / BytesDelPaquete) : 1 - Math.Exp(-t / 12);
                     avance(Math.Min(0.99, w));
                     await Task.Delay(80);
                 }

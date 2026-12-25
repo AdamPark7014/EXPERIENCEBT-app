@@ -94,6 +94,7 @@ function ponerModo(nuevo) {
 
 function reintentar() {
   clearTimeout(reintento);
+  if (!pagina) return;
   void pagina.webContents.loadURL(destino || inicio()).catch(() => undefined);
 }
 
@@ -189,7 +190,17 @@ function crearVentana(puerto) {
   });
 
   destino = inicio();
-  reintentar();
+  void quitarCopiaSinConexion(pagina.webContents.session).then(reintentar);
+}
+
+/**
+ * Las páginas guardan una copia para abrir sin internet (sw.js). En la aplicación estorba: taparía el aviso de «sin
+ * internet» con una página vieja, y la del panel cierra la página de golpe al volver a abrir (Chromium 156 rechaza su
+ * búsqueda en la copia). Aquí el aviso y el regreso los pone la aplicación, así que no se instala y se borra la que haya.
+ */
+async function quitarCopiaSinConexion(sesion) {
+  sesion.webRequest.onBeforeRequest({ urls: ['https://*/sw.js', 'http://*/sw.js'] }, (_d, cb) => cb({ cancel: true }));
+  await sesion.clearStorageData({ storages: ['serviceworkers', 'cachestorage'] }).catch((e) => registro(`copia sin conexión: ${e.message}`));
 }
 
 function hayVentaAbierta() {

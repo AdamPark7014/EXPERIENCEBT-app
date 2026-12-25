@@ -107,7 +107,7 @@ try {
   paso('una dirección de impresora mal escrita se avisa en su lugar');
 
   // Sin internet: se bloquea solo esta aplicación y se vuelve a cargar.
-  await pagina.js(`navigator.serviceWorker?.getRegistrations().then((l) => Promise.all(l.map((x) => x.unregister())))`);
+  assert.equal(await pagina.js(`navigator.serviceWorker.getRegistrations().then((l) => l.length)`), 0, 'la copia sin conexión taparía el aviso');
   ps(`New-NetFirewallRule -DisplayName EBT-CORTE -Direction Outbound -Program '${exe}' -RemoteAddress Internet -Action Block | Out-Null`);
   await pagina.cdp('Network.clearBrowserCache');
   await barra.js(`document.querySelector('[data-accion=recargar]').click()`);
