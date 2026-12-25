@@ -4,18 +4,18 @@ import {
   atraccionesSinRepetir,
   contrastRatio,
   eventDays,
-  eventSaleMode,
   leerEncuadre,
   perksForOffer,
-  readSeatMap,
   repartirHistoria,
   repartirPreguntas,
   repartirReglas,
-  saleZonesFromMap,
+  saleZonesSinMapa,
   yaDicho,
   type AutoScene,
   type PageImageRef,
+  type SaleZoneOffer,
   type StorefrontPage,
+  type ZonaDelMapa,
 } from '@boletera/shared';
 import { formatPrice } from '@/lib/event-config';
 import type { EventListItem } from '@/lib/storefront-types';
@@ -23,7 +23,7 @@ import { scheduleLabel, showtimesLabel, type PublicStorefront } from '@/lib/tena
 import { aLas, aTodoLoAncho, ajusta, detallesDeZona, diaLargo, esDeNoche, esFoto, horaDeInicio, renglones, preguntasDeDatos, textoDelEvento } from './arte';
 import { AutoRoot, autoScene, autoWordmark } from './AutoRoot';
 import { bancoAncho, bancoDePortada, esCartel, esDelBanco, foto, SIZES, type Shot } from './photo';
-import { SeatMapSection, type SeatMapSectionEvent } from './SeatMapSection';
+import { SeatMapSection } from './SeatMapSection';
 import s from './Portada.module.scss';
 
 /**
@@ -42,6 +42,15 @@ export const FORMA: Record<AutoScene, Forma> = {
   concierto: 'escenario',
   teatro: 'escenario',
   gala: 'escenario',
+};
+
+/** Lo que la portada lee del evento: `GET /discovery/events/:slug?lite=1`, sin el mapa de asientos. */
+export type EventoDePortada = {
+  id?: string;
+  saleMode?: string;
+  saleZones?: ZonaDelMapa[];
+  offers?: SaleZoneOffer[] | null;
+  sale?: { canPurchase?: boolean } | null;
 };
 
 type Texto = { name: string; text: string };
@@ -78,8 +87,8 @@ export function Portada({
   sf: PublicStorefront;
   page: StorefrontPage;
   salesOpen: boolean;
-  /** Evento tal cual `GET /discovery/events/:slug`: si vende por mapa, sale el recinto en 3D. */
-  seatEvent?: SeatMapSectionEvent | null;
+  /** Si vende por mapa, sale el recinto en 3D. */
+  seatEvent?: EventoDePortada | null;
   /** Liga de vista previa del borrador: el menú la conserva al cambiar de ruta. */
   preview?: string | null;
   /** Los demás eventos que vende el mismo cliente, cada uno con su próxima fecha. */
@@ -87,9 +96,12 @@ export function Portada({
 }) {
   const { facts } = sf;
   const offers = facts.offers.filter((o) => o.available);
-  const mapa = seatEvent && eventSaleMode({ metadata: seatEvent.metadata, seatMap: seatEvent.seatMap }) === 'map' ? readSeatMap(seatEvent.seatMap?.snapshotData) : null;
-  const hasMap = Boolean(mapa);
-  const zonas = mapa ? saleZonesFromMap(mapa, seatEvent!.offers ?? []).filter((z) => !z.soldOut) : [];
+  // Solo lo que usa la sección: esto viaja dentro de la página.
+  const delMapa = seatEvent?.saleMode === 'map' ? (seatEvent.saleZones ?? []) : [];
+  const susBoletos = (seatEvent?.offers ?? []).map(({ id, zone, name, basePrice, remainingQuantity, isAvailable }) => ({ id, zone, name, basePrice, remainingQuantity, isAvailable }));
+  const enVenta = saleZonesSinMapa(delMapa, susBoletos);
+  const hasMap = enVenta.length > 0;
+  const zonas = enVenta.filter((z) => !z.soldOut);
   const precios = zonas.length ? zonas.map((z) => z.price) : offers.map((o) => o.price);
   const desde = precios.length ? Math.min(...precios) : null;
   const varios = new Set(precios).size > 1;
@@ -175,10 +187,12 @@ export function Portada({
   if (programa) bloques.push(<Fechas key={programa.id} p={programa} sf={sf} />);
   const boletos = seccion(page, 'tickets');
   bloques.push(
-    hasMap && seatEvent ? (
+    hasMap ? (
       <div key="mapa" className={s.recinto}>
         <SeatMapSection
-          event={seatEvent}
+          zonas={delMapa}
+          offers={susBoletos}
+          rutaMapa={`/discovery/events/${encodeURIComponent(facts.eventSlug ?? '')}${sf.preview && preview ? `?preview=${encodeURIComponent(preview)}` : ''}`}
           title={boletos?.title && /zona|lugar/i.test(boletos.title) ? boletos.title : 'Elige tu zona'}
           intro="Toca una zona y mira cómo se ve el escenario desde ahí antes de comprar."
           accent={sf.papeles?.bloque ?? sf.brand.primary}

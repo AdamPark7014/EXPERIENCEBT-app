@@ -51,6 +51,9 @@ export interface SaleZone {
   href: string;
 }
 
+/** Lo que la tienda necesita para listar las zonas sin bajar el mapa: `saleZones` de `GET /discovery/events/:slug`. */
+export type ZonaDelMapa = Pick<SaleZone, 'zone' | 'offerId' | 'name' | 'color' | 'kind'>;
+
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
@@ -170,6 +173,33 @@ function toNumber(v: string | number): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+/** Lo que cambia con la venta: precio, cupo y liga. */
+function ventaDe(offer: SaleZoneOffer, basePath?: string): Pick<SaleZone, 'price' | 'remaining' | 'soldOut' | 'href'> {
+  const remaining =
+    typeof offer.remainingQuantity === 'number' ? Math.max(0, offer.remainingQuantity) : null;
+  return {
+    price: toNumber(offer.basePrice),
+    remaining,
+    soldOut: offer.isAvailable === false || remaining === 0,
+    href: zoneHref(offer.zone, basePath),
+  };
+}
+
+/**
+ * Las mismas zonas de {@link saleZonesFromMap} cuando el mapa todavía no se baja: nombre, color, precio y cupo ya son
+ * los buenos; el dibujo (`outline`, `center`) llega con el mapa.
+ */
+export function saleZonesSinMapa(
+  zonas: readonly ZonaDelMapa[],
+  offers: readonly SaleZoneOffer[],
+  opts: { basePath?: string } = {},
+): SaleZone[] {
+  return zonas.flatMap((z) => {
+    const offer = offers.find((o) => o.id === z.offerId);
+    return offer ? [{ ...z, ...ventaDe(offer, opts.basePath), drawn: 0, center: { x: 0, y: 0 }, outline: [], outlines: [] }] : [];
+  });
+}
+
 /**
  * Zonas vendibles: cada sección del mapa con su boleto. Las secciones sin
  * boleto no se venden (se omiten); usa {@link validateEventSeatMap} para
@@ -198,22 +228,17 @@ export function saleZonesFromMap(
       prev.drawn += drawn;
       continue;
     }
-    const remaining =
-      typeof offer.remainingQuantity === 'number' ? Math.max(0, offer.remainingQuantity) : null;
     zones.set(offer.id, {
       zone: offer.zone,
       offerId: offer.id,
       name: offer.name?.trim() || section.name,
       color: section.color,
       kind: map.venue?.plantilla?.id === 'salon' && seatPts.length ? 'tables' : sectionKind(section),
-      price: toNumber(offer.basePrice),
-      remaining,
-      soldOut: offer.isAvailable === false || remaining === 0,
+      ...ventaDe(offer, opts.basePath),
       drawn,
       center: { x: 0, y: 0 },
       outline,
       outlines: [outline],
-      href: zoneHref(offer.zone, opts.basePath),
       _pts: [...pts],
     });
   }

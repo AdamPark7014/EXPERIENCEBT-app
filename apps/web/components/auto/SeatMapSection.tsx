@@ -3,18 +3,21 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  eventSaleMode,
   readSeatMap,
   saleZonesFromMap,
+  saleZonesSinMapa,
   type SaleZone,
   type SaleZoneOffer,
+  type SeatMapData,
+  type ZonaDelMapa,
 } from '@boletera/shared';
 import type { EventZoneStageProps, Venue3DCameraHandle } from '@boletera/venue-stage';
+import { api } from '@/lib/api';
 import { ZonePlan } from '../seatmap/ZonePlan';
 import { ELEGIR_LUGAR } from './BarraRutas';
 import styles from './SeatMapSection.module.scss';
 
-/** Lo que la sección lee del evento (`GET /discovery/events/:slug`). */
+/** Evento con su mapa completo (`GET /discovery/events/:slug`). */
 export interface SeatMapSectionEvent {
   metadata?: unknown;
   seatMap?: { snapshotData?: unknown } | null;
@@ -23,7 +26,11 @@ export interface SeatMapSectionEvent {
 }
 
 export interface SeatMapSectionProps {
-  event: SeatMapSectionEvent;
+  /** Zonas del mapa (`saleZones` de la API) y sus boletos: la lista sale completa con la página. */
+  zonas: readonly ZonaDelMapa[];
+  offers: readonly SaleZoneOffer[];
+  /** De dónde se baja el mapa con sus asientos (hasta 3 MB): solo al acercarse la sección. */
+  rutaMapa: string;
   /** Ancla de la sección (para el menú de la página). */
   id?: string;
   title?: string;
@@ -68,7 +75,9 @@ const enTelefono = () => window.matchMedia('(max-width: 759px)').matches;
  * escena. Si el evento vende solo por acceso general (la Feria) o no tiene mapa, no dibuja nada.
  */
 export function SeatMapSection({
-  event,
+  zonas,
+  offers,
+  rutaMapa,
   id = 'mapa',
   title = 'Elige desde dónde lo vives',
   intro = 'Toca una zona y siéntate ahí antes de comprar.',
@@ -79,12 +88,12 @@ export function SeatMapSection({
   detalles,
 }: SeatMapSectionProps) {
   const router = useRouter();
-  const map = useMemo(() => readSeatMap(event.seatMap?.snapshotData), [event.seatMap]);
+  const [map, setMap] = useState<SeatMapData | null>(null);
+  const [sinMapa, setSinMapa] = useState(false);
   const zones = useMemo(
-    () => (map ? saleZonesFromMap(map, event.offers ?? [], { basePath }) : []),
-    [map, event.offers, basePath],
+    () => (map ? saleZonesFromMap(map, offers, { basePath }) : saleZonesSinMapa(zonas, offers, { basePath })),
+    [map, zonas, offers, basePath],
   );
-  const mode = eventSaleMode({ metadata: event.metadata, seatMap: event.seatMap });
 
   const [view, setView] = useState<'3d' | 'plano'>('plano');
   const [can3d, setCan3d] = useState(false);
@@ -149,7 +158,7 @@ export function SeatMapSection({
     if (enTelefono()) setFromZone(true);
   }, []);
 
-  // La escena pesa: se baja cuando la sección está por entrar a la pantalla.
+  // El mapa y la escena pesan: se bajan cuando la sección está por entrar a la pantalla.
   useEffect(() => {
     const el = boxRef.current;
     if (!el || near) return;
@@ -165,6 +174,22 @@ export function SeatMapSection({
     io.observe(el);
     return () => io.disconnect();
   }, [near]);
+
+  useEffect(() => {
+    if (!near || map || sinMapa) return;
+    let alive = true;
+    api<SeatMapSectionEvent>(rutaMapa)
+      .then((e) => {
+        if (!alive) return;
+        const leido = readSeatMap(e.seatMap?.snapshotData);
+        if (leido) setMap(leido);
+        else setSinMapa(true);
+      })
+      .catch(() => alive && setSinMapa(true));
+    return () => {
+      alive = false;
+    };
+  }, [near, map, sinMapa, rutaMapa]);
 
   useEffect(() => {
     if (view !== '3d' || !near || Stage || failed) return;
@@ -189,7 +214,7 @@ export function SeatMapSection({
     return () => el.removeEventListener('wheel', rueda, { capture: true });
   }, [amplia]);
 
-  if (mode !== 'map' || !map || !zones.length) return null;
+  if (!zones.length) return null;
 
   const ordered = [...zones].sort((a, b) => b.price - a.price);
   const libres = ordered.filter((z) => !z.soldOut);
@@ -230,8 +255,9 @@ export function SeatMapSection({
   };
 
   const show3d = view === '3d' && can3d && !failed;
+  const Escena = show3d && map ? Stage : null;
   const vistaPrevia = telefono && !amplia;
-  const seatView = Boolean(show3d && Stage && pickedZone && fromZone);
+  const seatView = Boolean(Escena && pickedZone && fromZone);
 
   return (
     <section id={id} className={styles.section} aria-labelledby={`${id}-h`}>
@@ -258,14 +284,16 @@ export function SeatMapSection({
                 elegir(z.zone);
               }}
             >
-              <ZonePlan
-                map={map}
-                zones={zones}
-                activeZone={active ?? pickedZone?.zone ?? null}
-                onHoverZone={setActive}
-                className={show3d && Stage ? styles.hidden : styles.plan}
-              />
-              {show3d && Stage ? (
+              {map && !show3d ? (
+                <ZonePlan
+                  map={map}
+                  zones={zones}
+                  activeZone={active ?? pickedZone?.zone ?? null}
+                  onHoverZone={setActive}
+                  className={styles.plan}
+                />
+              ) : null}
+              {Escena && map ? (
                 <div
                   className={styles.scene}
                   data-sentado={seatView || undefined}
@@ -275,7 +303,7 @@ export function SeatMapSection({
                   aria-label={vistaPrevia ? `Vista del escenario desde ${pickedZone?.name ?? 'tu lugar'}` : 'Recinto en 3D. Flechas izquierda y derecha giran, más y menos acercan y alejan, cero regresa a la vista inicial. Las zonas y sus precios están en la lista de al lado.'}
                   onKeyDown={onSceneKey}
                 >
-                  <Stage
+                  <Escena
                     map={map}
                     zones={zones}
                     accent={accent}
@@ -289,7 +317,7 @@ export function SeatMapSection({
                   />
                 </div>
               ) : null}
-              {show3d && Stage && !seatView ? (
+              {Escena && !seatView ? (
                 <div className={styles.controls} role="toolbar" aria-label="Mover la vista del recinto">
                   <button type="button" aria-label="Girar a la izquierda" title="Girar a la izquierda" onClick={() => cam((c) => c.rotate(-STEP))}>
                     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -321,7 +349,7 @@ export function SeatMapSection({
                   Así se ve desde {pickedZone!.name}
                 </p>
               ) : null}
-              {show3d && Stage && moved && !seatView ? (
+              {Escena && moved && !seatView ? (
                 <button
                   type="button"
                   className={styles.home}
@@ -337,9 +365,16 @@ export function SeatMapSection({
                   Vista inicial
                 </button>
               ) : null}
-              {show3d && !Stage ? (
+              {sinMapa ? (
                 <p className={styles.loading} role="status">
-                  Cargando el recinto en 3D…
+                  No pudimos cargar el recinto. Puedes elegir tu zona en la lista.
+                  <button type="button" onClick={() => setSinMapa(false)}>
+                    Reintentar
+                  </button>
+                </p>
+              ) : !map || (show3d && !Stage) ? (
+                <p className={styles.loading} role="status">
+                  {show3d ? 'Cargando el recinto en 3D…' : 'Cargando el plano…'}
                 </p>
               ) : null}
             {can3d ? (
@@ -352,7 +387,7 @@ export function SeatMapSection({
                 </button>
               </div>
             ) : null}
-            {!amplia && show3d && Stage ? (
+            {!amplia && Escena ? (
               // Teléfono: la tarjeta es un solo botón; así el dedo que baja la página no se atora en la escena.
               // Con el plano no hace falta: ahí cada zona ya se toca, y el botón las tapaba.
               <button type="button" className={styles.abrirTarjeta} onClick={() => elegir(pickedZone?.zone ?? ordered[0].zone)}>
@@ -432,8 +467,9 @@ export function SeatMapSection({
                 </a>
               </div>
             ) : null}
-            {pickedZone && show3d && Stage ? (
-              <button type="button" className={styles.pickBack} onClick={() => setFromZone((v) => !v)}>
+            {/* Desde antes de que llegue la escena, apagado: si apareciera después, empujaría la lista. */}
+            {pickedZone && show3d ? (
+              <button type="button" className={styles.pickBack} disabled={!Escena} onClick={() => setFromZone((v) => !v)}>
                 {fromZone ? 'Ver todo el recinto' : `Ver desde ${pickedZone.name}`}
               </button>
             ) : null}

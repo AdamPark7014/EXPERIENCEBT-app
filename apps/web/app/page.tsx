@@ -4,9 +4,8 @@ import { finalUnitPrices } from '@/lib/final-prices';
 import { headers } from 'next/headers';
 import { AttractionIcon } from '@/components/AttractionIcon';
 import { HeroVideo } from '@/components/HeroVideo';
-import { Portada } from '@/components/auto/Portada';
+import { Portada, type EventoDePortada } from '@/components/auto/Portada';
 import { SinFicha } from '@/components/auto/SinFicha';
-import type { SeatMapSectionEvent } from '@/components/auto/SeatMapSection';
 import { ApiError, api, apiCachedSafe, REVALIDATE } from '@/lib/api';
 import { FeriaHome } from '@/components/feria/FeriaHome';
 import { separarEventos } from '@/lib/boletos-eventos';
@@ -95,11 +94,11 @@ export default async function Home({
     if (sf) {
       const pagos = onlineSalesOpen(await fetchPaymentConfig());
       let sinPublicar = false;
-      // El mapa del recinto (si el evento vende por zonas); sin mapa o si falla, la portada sigue igual.
+      // Las zonas del recinto (si el evento vende por mapa), sin sus asientos; sin mapa o si falla, la portada sigue igual.
       // En vista previa el evento puede seguir en borrador: la API solo lo enseña con la misma liga (?preview=).
       const seatEvent = sf.facts.eventSlug
-        ? await api<SeatMapSectionEvent>(
-            `/discovery/events/${sf.facts.eventSlug}${sf.preview && preview ? `?preview=${encodeURIComponent(preview)}` : ''}`,
+        ? await api<EventoDePortada>(
+            `/discovery/events/${sf.facts.eventSlug}?lite=1${sf.preview && preview ? `&preview=${encodeURIComponent(preview)}` : ''}`,
           ).catch((e: unknown) => {
             sinPublicar = e instanceof ApiError && e.status === 404;
             return null;
@@ -472,11 +471,11 @@ function Check() {
  */
 async function withFinalPrices(
   sf: PublicStorefront,
-  seatEvent: SeatMapSectionEvent | null,
-): Promise<{ sf: PublicStorefront; seatEvent: SeatMapSectionEvent | null }> {
+  seatEvent: EventoDePortada | null,
+): Promise<{ sf: PublicStorefront; seatEvent: EventoDePortada | null }> {
   const offers = seatEvent?.offers ?? [];
   const finals = await finalUnitPrices(
-    (seatEvent as { id?: string } | null)?.id,
+    seatEvent?.id,
     offers.map((o) => o.id),
   );
   if (!seatEvent || !finals.size) return { sf, seatEvent };

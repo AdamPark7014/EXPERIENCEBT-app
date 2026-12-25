@@ -10,6 +10,17 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 17:04 UTC (claude-code, nube): portada sin el mapa de asientos; sin desplegar
+- La portada de eventos con recinto pide `?lite=1`; el mapa (0.7 a 2.6 MB) lo baja el navegador una sola vez, a 600 px de la
+  sección. HTML de 44–46 KB con 25 mil lugares. La API manda `saleZones` (zona, boleto, nombre, color, tipo): la lista de zonas,
+  precios y «Comprar» salen con la página. Orden de subida: API antes que tienda (con la API vieja saldrían los boletos sin recinto).
+- Si el mapa no baja: aviso con «Reintentar» y la lista sigue vendiendo. «Ver desde…» sale apagado hasta que llega la escena; la
+  página ya no brinca (salto acumulado 0.001 a 1440 px). El plano ya no se dibuja escondido debajo del 3D.
+- Probado con la tienda compilada y API de muestra a 1440 y 390 px; pruebas de discovery (27) en verde. Sin probar con la API real,
+  sin capataz.
+- «Clásico Nacional — Azteca» enseña un teatro por su dato de prueba: `seed-lib/mega-stadium.ts` pone un escenario (no `field`) y
+  encima las tribunas. Los estadios que arma la plataforma (plantilla `estadio`) sí salen con cancha. No se tocó el sembrador.
+
 ## 25-12-2026 16:35 UTC (claude-code, nube): la tienda aguanta muchas visitas; sin desplegar
 - Falla vista en local: el servidor de la tienda consulta la API desde una sola IP y `tenant/storefront-page` admite 600 por
   minuto; con unas 85 visitas a la portada por minuto la API respondía 429 y la tienda perdía marca y boletos. El compose de

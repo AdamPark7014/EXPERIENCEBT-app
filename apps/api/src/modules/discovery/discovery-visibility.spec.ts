@@ -169,6 +169,7 @@ describe('DiscoveryService.getBySlug: ?lite=1', () => {
     const lite = await service.getBySlug('feria', ['org-a'], { includeSeatMap: false });
     await service.getBySlug('feria', ['org-a'], { includeSeatMap: false });
     expect(lite.mapZones).toEqual(['vip']);
+    expect(lite.saleZones).toEqual([expect.objectContaining({ zone: 'vip', offerId: 'vip', name: 'vip', kind: 'seated' })]);
     expect(prisma.eventSeatMap.findUnique).toHaveBeenCalledTimes(1);
     const full = await service.getBySlug('feria', ['org-a']);
     expect(full).toHaveProperty('seatMap', seatMap);

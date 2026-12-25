@@ -405,6 +405,7 @@ export class DiscoveryService {
     const outline = await this.mapOutline(event.seatMap, fullMap?.snapshotData);
     const saleMode = eventSaleMode({ metadata: event.metadata, seatMap: { snapshotData: outline } });
     const hasSeatMap = Boolean(outline);
+    const zonas = outline ? saleZonesFromMap(outline, event.offers.map((o) => ({ ...o, basePrice: Number(o.basePrice) }))) : [];
     const { seatMap: _ref, salePhases, ...rest } = (await heredarArte(this.prisma, [event]))[0]!;
     return {
       ...rest,
@@ -421,7 +422,9 @@ export class DiscoveryService {
       /** Hay mapa publicado y legible (aunque se haya omitido `seatMap` con `?lite=1`). */
       hasSeatMap,
       /** `Offer.zone` de los accesos que aparecen en el mapa: la tienda ofrece «Ver desde aquí» sin bajar el mapa. */
-      mapZones: outline ? saleZonesFromMap(outline, rest.offers.map((o) => ({ ...o, basePrice: Number(o.basePrice) }))).map((z) => z.zone) : [],
+      mapZones: zonas.map((z) => z.zone),
+      /** Las mismas zonas con su nombre, color y tipo: la portada las lista completas antes de bajar el mapa. */
+      saleZones: zonas.map(({ zone, offerId, name, color, kind }) => ({ zone, offerId, name, color, kind })),
       /** Lo público de Ventas → Venta y compra (SEO, píxeles, textos legales, tope por compra). */
       storefront: publicSaleSettings(event.metadata),
     };

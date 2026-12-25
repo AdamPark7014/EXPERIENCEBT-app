@@ -136,12 +136,6 @@ $lado: '(min-width: 1000px), (min-width: 760px) and (max-height: 520px)';
   }
 }
 
-.hidden {
-  position: absolute;
-  inset: 0;
-  visibility: hidden;
-}
-
 .scene,
 .sceneInner {
   position: absolute;
@@ -376,6 +370,11 @@ $lado: '(min-width: 1000px), (min-width: 760px) and (max-height: 520px)';
   &:hover {
     background: color-mix(in srgb, var(--auto-deep-ink, #fff) 24%, transparent);
   }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
 }
 
 .pickGo {
@@ -404,6 +403,42 @@ $lado: '(min-width: 1000px), (min-width: 760px) and (max-height: 520px)';
   border-radius: 999px;
   font-size: 14px;
   background: color-mix(in srgb, var(--auto-deep, #000) 70%, transparent);
+  @media #{$lado} {
+    left: max(clamp(20px, 5vw, 88px), (100vw - 2000px) / 2);
+    bottom: 40px;
+  }
+  // El mapa no bajó: se dice y se puede volver a pedir.
+  &:has(button) {
+    right: 20px;
+    max-width: 420px;
+    padding: 16px;
+    border-radius: 12px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  button {
+    display: block;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+    &:hover {
+      text-decoration-thickness: 3px;
+    }
+    &:active {
+      opacity: 0.7;
+    }
+    &:focus-visible {
+      outline: 3px solid var(--auto-action);
+      outline-offset: 2px;
+    }
+  }
 }
 
 // 3D o plano: arriba, lejos de los mandos y del rótulo de la vista.
