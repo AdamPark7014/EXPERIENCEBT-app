@@ -277,7 +277,7 @@ struct PlatformHomeScreen: View {
                     ) {
                         EbtChip(EbtFormat.eventStatusLabel(event.status), tone: EbtFormat.statusTone(event.status))
                     }
-                    EbtDivider()
+                    EbtRowDivider()
                 }
             }
         }
@@ -307,7 +307,7 @@ struct PlatformHomeScreen: View {
                                 .foregroundStyle(EbtColors.muted)
                         }
                     }
-                    EbtDivider()
+                    EbtRowDivider()
                 }
             }
             .celda()

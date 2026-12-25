@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import mx.experiencebt.mobile.ui.components.EbtFilterChip
 import mx.experiencebt.mobile.core.model.ExecutiveMetrics
 import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtChip
@@ -159,11 +160,7 @@ fun PlatformReportsScreen(onOpenEvent: (String) -> Unit, onBack: () -> Unit, onH
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 REPORT_RANGES.forEach { (days, label) ->
-                                    EbtChip(
-                                        label,
-                                        if (state.days == days) EbtTone.Brand else EbtTone.Neutral,
-                                        Modifier.clickable { vm.load(orgId, days, force = true) },
-                                    )
+                                    EbtFilterChip(label, state.days == days, { vm.load(orgId, days, force = true) })
                                 }
                             }
                         }

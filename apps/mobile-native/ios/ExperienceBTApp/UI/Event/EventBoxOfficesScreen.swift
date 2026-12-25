@@ -124,7 +124,7 @@ struct EventBoxOfficesScreen: View {
                 } else {
                     ForEach(Array(state.rows.enumerated()), id: \.offset) { _, row in
                         reportRow(row)
-                        EbtDivider()
+                        EbtRowDivider()
                     }
                 }
 

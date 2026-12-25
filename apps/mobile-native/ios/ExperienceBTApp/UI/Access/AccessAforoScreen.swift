@@ -189,7 +189,7 @@ struct AccessAforoScreen: View {
                         EbtChip(EbtFormat.percent(ratio), tone: occupancyTone(ratio))
                     }
                 }
-                EbtDivider()
+                EbtRowDivider()
             }
         }
     }
@@ -259,7 +259,7 @@ struct AccessAforoScreen: View {
                         tone: scan.success ? .success : .danger
                     )
                 }
-                EbtDivider()
+                EbtRowDivider()
             }
         }
     }

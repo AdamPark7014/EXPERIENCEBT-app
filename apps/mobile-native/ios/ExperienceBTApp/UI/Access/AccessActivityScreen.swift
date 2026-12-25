@@ -79,7 +79,7 @@ struct AccessActivityScreen: View {
                 ) {
                     EbtChip("Rechazado", tone: .danger)
                 }
-                EbtDivider()
+                EbtRowDivider()
             }
         }
     }
@@ -104,7 +104,7 @@ struct AccessActivityScreen: View {
                 ) {
                     EbtChip(entry.verdict.chip, tone: entry.verdict.tone)
                 }
-                EbtDivider()
+                EbtRowDivider()
             }
             Text("Se guardan las últimas 200 lecturas de esta sesión. El historial completo está en los reportes del evento.")
                 .font(.caption2)

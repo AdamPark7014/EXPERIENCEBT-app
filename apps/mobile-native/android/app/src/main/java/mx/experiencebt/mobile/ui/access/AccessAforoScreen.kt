@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import mx.experiencebt.mobile.ui.components.EbtRowDivider
 import mx.experiencebt.mobile.core.net.isForbidden
 import mx.experiencebt.mobile.core.net.isOffline
 import mx.experiencebt.mobile.core.net.toUserMessage
@@ -37,7 +38,6 @@ import mx.experiencebt.mobile.core.scan.AforoSnapshot
 import mx.experiencebt.mobile.core.scan.DIRECTION_EXIT
 import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtChip
-import mx.experiencebt.mobile.ui.components.EbtDivider
 import mx.experiencebt.mobile.ui.components.EbtEmpty
 import mx.experiencebt.mobile.ui.components.EbtError
 import mx.experiencebt.mobile.ui.components.EbtEyebrow
@@ -243,7 +243,7 @@ private fun AforoContent(data: AforoSnapshot, state: AforoUiState, onRetry: () -
                         }
                     },
                 )
-                EbtDivider()
+                EbtRowDivider()
             }
         }
 
@@ -278,7 +278,7 @@ private fun AforoContent(data: AforoSnapshot, state: AforoUiState, onRetry: () -
                         )
                     },
                 )
-                EbtDivider()
+                EbtRowDivider()
             }
         }
 

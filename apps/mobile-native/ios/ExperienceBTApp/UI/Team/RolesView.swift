@@ -176,7 +176,7 @@ struct RolesView: View {
                     ) {
                         EbtChip(usersLabel(role.usersCount), tone: role.usersCount == 0 ? .neutral : .info)
                     }
-                    EbtDivider()
+                    EbtRowDivider()
                 }
             }
             .padding(.bottom, 24)

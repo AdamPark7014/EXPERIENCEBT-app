@@ -80,7 +80,7 @@ struct AccessSettingsScreen: View {
                         EbtChip("Elegida", tone: .success)
                     }
                 }
-                EbtDivider()
+                EbtRowDivider()
             }
             EbtSecondaryButton("Actualizar zonas") {
                 Task { await viewModel.reload() }

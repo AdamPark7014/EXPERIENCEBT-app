@@ -96,9 +96,11 @@ struct RejillaCifras: Layout {
         let (columnas, w, altos) = renglones(bounds.width, subviews)
         var y = bounds.minY
         for (renglon, alto) in altos.enumerated() {
-            for columna in 0..<columnas {
+            // El último renglón llena el ancho, salvo que quede una sola.
+            let quedan = min(columnas, subviews.count - renglon * columnas)
+            let w = quedan > 1 ? (bounds.width - espacio * CGFloat(quedan - 1)) / CGFloat(quedan) : w
+            for columna in 0..<quedan {
                 let indice = renglon * columnas + columna
-                guard indice < subviews.count else { break }
                 subviews[indice].place(
                     at: CGPoint(x: bounds.minX + CGFloat(columna) * (w + espacio), y: y),
                     proposal: ProposedViewSize(width: w, height: alto)

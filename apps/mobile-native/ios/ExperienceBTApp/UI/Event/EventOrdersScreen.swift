@@ -188,7 +188,7 @@ struct EventOrdersScreen: View {
                         ) {
                             EbtChip(EbtFormat.statusLabel(row.status), tone: EbtFormat.statusTone(row.status))
                         }
-                        EbtDivider()
+                        EbtRowDivider()
                     }
 
                     EbtCard {

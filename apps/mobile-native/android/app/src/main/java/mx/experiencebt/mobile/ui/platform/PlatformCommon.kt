@@ -1,6 +1,7 @@
 package mx.experiencebt.mobile.ui.platform
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,11 +19,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import mx.experiencebt.mobile.ui.components.EbtFilterChip
 import mx.experiencebt.mobile.core.model.ExecutiveMetrics
 import mx.experiencebt.mobile.core.net.isForbidden
 import mx.experiencebt.mobile.core.net.isOffline
 import mx.experiencebt.mobile.core.net.toUserMessage
-import mx.experiencebt.mobile.ui.components.EbtChip
 import mx.experiencebt.mobile.ui.components.EbtError
 import mx.experiencebt.mobile.ui.components.EbtEyebrow
 import mx.experiencebt.mobile.ui.components.EbtForbidden
@@ -53,9 +54,10 @@ internal fun KpiGrid(items: List<Kpi>, modifier: Modifier = Modifier) {
         }
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
             items.chunked(columnas).forEach { renglon ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
-                    renglon.forEach { k -> EbtKpi(k.label, k.value, Modifier.weight(1f), k.hint, k.tone) }
-                    repeat(columnas - renglon.size) { Spacer(Modifier.weight(1f)) }
+                // Todas del mismo alto, y el ultimo renglon llena el ancho salvo que quede una sola.
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
+                    renglon.forEach { k -> EbtKpi(k.label, k.value, Modifier.weight(1f).fillMaxHeight(), k.hint, k.tone) }
+                    if (renglon.size == 1) repeat(columnas - 1) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
@@ -129,11 +131,7 @@ internal fun PlatformScopeBar(
 
 @Composable
 private fun ScopeChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    EbtChip(
-        text = text,
-        tone = if (selected) EbtTone.Brand else EbtTone.Neutral,
-        modifier = Modifier.clickable(onClick = onClick),
-    )
+    EbtFilterChip(text, selected, onClick)
 }
 
 /** Fila etiqueta / valor de las pantallas de detalle. */

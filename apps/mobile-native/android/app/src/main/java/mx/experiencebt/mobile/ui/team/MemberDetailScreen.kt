@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import mx.experiencebt.mobile.ui.components.EbtRowDivider
 import mx.experiencebt.mobile.core.model.EventCard
 import mx.experiencebt.mobile.core.model.MemberEvent
 import mx.experiencebt.mobile.core.model.PermissionCatalog
@@ -643,7 +644,7 @@ private fun MemberDialogs(state: MemberDetailUiState, vm: MemberDetailViewModel)
                             subtitle = formatEventDate(event.startsAt),
                             onClick = { vm.openNewAssignment(event) },
                         )
-                        EbtDivider()
+                        EbtRowDivider()
                     }
                 }
             }

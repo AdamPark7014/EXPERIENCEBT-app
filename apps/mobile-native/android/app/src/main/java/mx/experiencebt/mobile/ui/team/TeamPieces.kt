@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import mx.experiencebt.mobile.ui.components.EbtFilterChip
 import mx.experiencebt.mobile.core.model.OrgRef
 import mx.experiencebt.mobile.core.model.PermissionCatalog
 import mx.experiencebt.mobile.core.team.PermissionOrigin
@@ -95,13 +96,7 @@ fun TeamStateHost(
 
 @Composable
 fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(EbtDimens.RadiusPill))
-            .clickable(onClick = onClick),
-    ) {
-        EbtChip(text, if (selected) EbtTone.Brand else EbtTone.Neutral)
-    }
+    EbtFilterChip(text, selected, onClick, modifier)
 }
 
 /** Selector de organizacion: solo aparece cuando el usuario alcanza varias. */

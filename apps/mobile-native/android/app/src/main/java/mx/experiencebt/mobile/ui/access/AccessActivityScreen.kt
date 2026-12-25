@@ -17,11 +17,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import mx.experiencebt.mobile.ui.components.EbtRowDivider
 import mx.experiencebt.mobile.core.offline.OfflineQueue
 import mx.experiencebt.mobile.core.scan.ScanQueueSync
 import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtChip
-import mx.experiencebt.mobile.ui.components.EbtDivider
 import mx.experiencebt.mobile.ui.components.EbtEmpty
 import mx.experiencebt.mobile.ui.components.EbtEyebrow
 import mx.experiencebt.mobile.ui.components.EbtKpi
@@ -101,7 +101,7 @@ fun AccessActivityScreen(vm: AccessViewModel, modifier: Modifier = Modifier) {
                         meta = formatTime(row.atEpochMs),
                         trailing = { EbtChip("Rechazado", EbtTone.Danger) },
                     )
-                    EbtDivider()
+                    EbtRowDivider()
                 }
             }
 
@@ -122,7 +122,7 @@ fun AccessActivityScreen(vm: AccessViewModel, modifier: Modifier = Modifier) {
                         meta = "${formatTime(entry.atEpochMs)} · ${directionLabel(entry.direction)}",
                         trailing = { EbtChip(entry.verdict.chip(), entry.verdict.tone()) },
                     )
-                    EbtDivider()
+                    EbtRowDivider()
                 }
             }
 

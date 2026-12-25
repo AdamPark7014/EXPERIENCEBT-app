@@ -548,7 +548,7 @@ struct MemberDetailView: View {
                         action: { viewModel.openNewAssignment(event) },
                         showsChevron: true
                     )
-                    EbtDivider()
+                    EbtRowDivider()
                 }
             }
         }

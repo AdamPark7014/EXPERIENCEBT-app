@@ -148,7 +148,7 @@ struct PlatformClientsScreen: View {
                                 EbtChip("Verificado", tone: .success)
                             }
                         }
-                        EbtDivider()
+                        EbtRowDivider()
                     }
                 }
             }
@@ -269,7 +269,7 @@ struct PlatformClientDetailScreen: View {
                     EbtEmpty("Sin eventos", body: "Este cliente todavía no tiene eventos.")
                 } else {
                     VStack(spacing: 0) {
-                        EbtDivider()
+                        EbtRowDivider()
                         ForEach(events) { event in
                             EbtRow(
                                 title: event.title,
@@ -278,7 +278,7 @@ struct PlatformClientDetailScreen: View {
                             ) {
                                 EbtChip(EbtFormat.eventStatusLabel(event.status), tone: EbtFormat.statusTone(event.status))
                             }
-                            EbtDivider()
+                            EbtRowDivider()
                         }
                     }
                 }

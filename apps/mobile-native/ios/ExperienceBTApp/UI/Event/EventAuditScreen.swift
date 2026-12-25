@@ -122,7 +122,7 @@ struct EventAuditScreen: View {
                             subtitle: entityLine(row),
                             meta: metaLine(row)
                         )
-                        EbtDivider()
+                        EbtRowDivider()
                     }
                 }
 

@@ -90,12 +90,7 @@ struct PlatformScopeBar: View {
     }
 
     private func scopeChip(_ text: String, isSelected: Bool, onTap: @escaping () -> Void) -> some View {
-        Button(action: onTap) {
-            EbtChip(text, tone: isSelected ? .brand : .neutral)
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        EbtFilterChip(text, isSelected: isSelected, action: onTap)
     }
 }
 

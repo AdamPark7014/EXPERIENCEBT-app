@@ -44,7 +44,7 @@ struct PlatformAuditScreen: View {
                         .padding(EbtDimens.gutter)
                     ForEach(scope.orgs) { org in
                         EbtRow(title: org.name, icon: "mod-clientes", action: { scope.select(org.id) })
-                        EbtDivider()
+                        EbtRowDivider()
                     }
                 }
             }
@@ -60,7 +60,7 @@ struct PlatformAuditScreen: View {
                 } else {
                     ForEach(entries) { entry in
                         row(entry)
-                        EbtDivider()
+                        EbtRowDivider()
                     }
                     PlatformMoreFooter(hasMore: hasMore, loading: loadingMore, error: moreError) {
                         Task { await more(after: entries.last?.id) }

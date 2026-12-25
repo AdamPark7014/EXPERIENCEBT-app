@@ -31,10 +31,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import mx.experiencebt.mobile.ui.components.EbtRowDivider
 import mx.experiencebt.mobile.core.session.AuthRepository
 import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtChip
-import mx.experiencebt.mobile.ui.components.EbtDivider
 import mx.experiencebt.mobile.ui.components.EbtEmpty
 import mx.experiencebt.mobile.ui.components.EbtEyebrow
 import mx.experiencebt.mobile.ui.components.EbtLoading
@@ -272,7 +272,7 @@ fun PlatformClientDetailScreen(
                             Modifier.padding(horizontal = EbtDimens.Gutter),
                         )
                         Spacer(Modifier.height(EbtDimens.GapSmall))
-                        EbtDivider()
+                        EbtRowDivider()
                     }
                     if (events.isEmpty()) {
                         item(ancho = true) { EbtEmpty("Sin eventos", "Este cliente todavía no tiene eventos.") }

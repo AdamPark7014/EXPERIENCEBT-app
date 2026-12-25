@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.delay
+import mx.experiencebt.mobile.ui.components.EbtRowDivider
 import mx.experiencebt.mobile.core.model.ScanVerdict
 import mx.experiencebt.mobile.core.scan.DIRECTION_ENTRY
 import mx.experiencebt.mobile.core.scan.DIRECTION_EXIT
@@ -420,7 +421,7 @@ fun ZonePicker(
                             if (zone.id == selected) EbtChip("Elegida", EbtTone.Success)
                         },
                     )
-                    EbtDivider()
+                    EbtRowDivider()
                 }
             }
         }

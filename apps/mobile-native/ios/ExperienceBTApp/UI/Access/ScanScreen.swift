@@ -396,7 +396,7 @@ struct ZonePicker: View {
                                 EbtChip("Elegida", tone: .success)
                             }
                         }
-                        EbtDivider()
+                        EbtRowDivider()
                     }
                 }
             }

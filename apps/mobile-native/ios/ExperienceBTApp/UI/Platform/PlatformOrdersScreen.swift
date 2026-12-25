@@ -150,7 +150,7 @@ struct PlatformOrdersScreen: View {
                     }
                     ForEach(rows) { row in
                         orderRow(row)
-                        EbtDivider()
+                        EbtRowDivider()
                     }
                     PlatformMoreFooter(hasMore: page.hasMore, loading: loadingMore, error: moreError) {
                         Task { await more(after: page) }

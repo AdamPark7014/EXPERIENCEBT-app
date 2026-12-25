@@ -95,7 +95,7 @@ struct PlatformEventsScreen: View {
                         ) {
                             EbtChip(EbtFormat.eventStatusLabel(event.status), tone: EbtFormat.statusTone(event.status))
                         }
-                        EbtDivider()
+                        EbtRowDivider()
                     }
                 }
             }
@@ -110,24 +110,11 @@ struct PlatformEventsScreen: View {
                 .padding(.horizontal, EbtDimens.gutter)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: EbtDimens.gapSmall) {
-                    Button {
-                        status = nil
-                    } label: {
-                        EbtChip("Todos", tone: status == nil ? .brand : .neutral)
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
+                    EbtFilterChip("Todos", isSelected: status == nil) { status = nil }
                     ForEach(statuses, id: \.self) { value in
-                        Button {
+                        EbtFilterChip(EbtFormat.eventStatusLabel(value), isSelected: status == value) {
                             status = (status == value) ? nil : value
-                        } label: {
-                            EbtChip(
-                                EbtFormat.eventStatusLabel(value),
-                                tone: status == value ? .brand : EbtFormat.statusTone(value)
-                            )
-                            .contentShape(Capsule())
                         }
-                        .buttonStyle(.plain)
                     }
                 }
                 .padding(.horizontal, EbtDimens.gutter)

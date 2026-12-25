@@ -118,7 +118,7 @@ struct SimpleListView: View {
                 } else {
                     ForEach(filtered) { row in
                         rowView(row)
-                        EbtDivider().padding(.leading, EbtDimens.gutter)
+                        EbtRowDivider()
                     }
                 }
             }

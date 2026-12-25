@@ -47,12 +47,7 @@ struct ChoiceChip: View {
     let onTap: () -> Void
 
     var body: some View {
-        Button(action: onTap) {
-            EbtChip(text, tone: isSelected ? .brand : .neutral)
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        EbtFilterChip(text, isSelected: isSelected, action: onTap)
     }
 }
 

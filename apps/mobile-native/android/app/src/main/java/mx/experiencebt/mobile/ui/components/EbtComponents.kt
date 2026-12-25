@@ -1,5 +1,10 @@
 package mx.experiencebt.mobile.ui.components
 
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.CompositionLocalProvider
 import mx.experiencebt.mobile.R
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -97,6 +102,13 @@ fun EbtScreen(
     }
 }
 
+/** Dentro de una tarjeta las filas van juntas, separadas por una linea. */
+private val LocalEnTarjeta = compositionLocalOf { false }
+
+/** En tableta una fila suelta de orilla a orilla se pierde: cada una lleva su propia tarjeta. */
+private val filaSuelta: Boolean
+    @Composable get() = LocalAncho.current.grande && !LocalEnTarjeta.current
+
 @Composable
 fun EbtCard(
     modifier: Modifier = Modifier,
@@ -110,7 +122,9 @@ fun EbtCard(
         .background(EbtColors.Surface, shape)
         .border(1.dp, EbtColors.Border, shape)
     val clickable = if (onClick != null) base.clickable(onClick = onClick) else base
-    Column(modifier = clickable.padding(padding), content = content)
+    CompositionLocalProvider(LocalEnTarjeta provides true) {
+        Column(modifier = clickable.padding(padding), content = content)
+    }
 }
 
 @Composable
@@ -176,6 +190,30 @@ fun EbtChip(text: String, tone: EbtTone = EbtTone.Neutral, modifier: Modifier = 
     )
 }
 
+/** Filtro de una fila de opciones. El elegido va lleno en plata: se tiene que ver de lejos cual esta puesto. */
+@Composable
+fun EbtFilterChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(EbtDimens.RadiusPill)
+    Box(
+        modifier
+            .minimumInteractiveComponentSize()
+            .heightIn(min = 34.dp)
+            .clip(shape)
+            .background(if (selected) EbtColors.Silver else EbtColors.Surface)
+            .border(1.dp, if (selected) EbtColors.Silver else EbtColors.BorderStrong, shape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) EbtColors.Ink else EbtColors.Paper,
+            maxLines = 1,
+        )
+    }
+}
+
 @Composable
 fun EbtStatusDot(tone: EbtTone, modifier: Modifier = Modifier) {
     Box(modifier.size(8.dp).background(tone.fg(), CircleShape))
@@ -193,7 +231,13 @@ fun EbtRow(
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    val base = modifier.fillMaxWidth().heightIn(min = EbtDimens.Touch)
+    val shape = RoundedCornerShape(EbtDimens.Radius)
+    val marco = if (filaSuelta) {
+        modifier.padding(horizontal = EbtDimens.Gutter, vertical = 4.dp).clip(shape).background(EbtColors.Surface).border(1.dp, EbtColors.Border, shape)
+    } else {
+        modifier
+    }
+    val base = marco.fillMaxWidth().heightIn(min = EbtDimens.Touch)
     val m = if (onClick != null) base.clickable(onClick = onClick) else base
     Row(m.padding(horizontal = EbtDimens.Gutter, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (art != null) {
@@ -218,6 +262,12 @@ fun EbtRow(
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = EbtColors.Faint)
         }
     }
+}
+
+/** Linea entre dos `EbtRow`. En tableta no hace falta: cada fila ya es una tarjeta. */
+@Composable
+fun EbtRowDivider() {
+    if (!filaSuelta) EbtDivider()
 }
 
 @Composable

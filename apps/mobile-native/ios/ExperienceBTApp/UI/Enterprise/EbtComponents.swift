@@ -29,13 +29,26 @@ struct EbtScreen<Content: View>: View {
     }
 }
 
+private struct LlaveEnTarjeta: EnvironmentKey { static let defaultValue = false }
+
+extension EnvironmentValues {
+    /// Dentro de una tarjeta las filas van juntas, separadas por una línea.
+    var enTarjeta: Bool {
+        get { self[LlaveEnTarjeta.self] }
+        set { self[LlaveEnTarjeta.self] = newValue }
+    }
+}
+
 struct EbtCard<Content: View>: View {
+    /// Ocupa todo el alto que le ofrezcan: cifras parejas en un mismo renglón.
+    private var llena = false
     private let padding: CGFloat
     private let action: (() -> Void)?
     private let content: Content
 
-    init(padding: CGFloat = EbtDimens.gutter, action: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
+    init(padding: CGFloat = EbtDimens.gutter, llena: Bool = false, action: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
         self.padding = padding
+        self.llena = llena
         self.action = action
         self.content = content()
     }
@@ -44,8 +57,9 @@ struct EbtCard<Content: View>: View {
         VStack(alignment: .leading, spacing: EbtDimens.gapSmall) {
             content
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .environment(\.enTarjeta, true)
         .padding(padding)
+        .frame(maxWidth: .infinity, maxHeight: llena ? .infinity : nil, alignment: .topLeading)
         .background(EbtColors.surface)
         .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous))
         .overlay(
@@ -129,7 +143,7 @@ struct EbtKpi: View {
     }
 
     var body: some View {
-        EbtCard(padding: 14) {
+        EbtCard(padding: 14, llena: true) {
             Text(label)
                 .font(.caption)
                 .foregroundStyle(EbtColors.muted)
@@ -164,6 +178,38 @@ struct EbtChip: View {
             .padding(.vertical, 4)
             .background(tone.bg)
             .clipShape(Capsule())
+    }
+}
+
+/// Filtro de una fila de opciones. El elegido va lleno en plata: se tiene que
+/// ver de lejos cuál está puesto.
+struct EbtFilterChip: View {
+    private let text: String
+    private let isSelected: Bool
+    private let action: () -> Void
+
+    init(_ text: String, isSelected: Bool, action: @escaping () -> Void) {
+        self.text = text
+        self.isSelected = isSelected
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(text)
+                .font(.subheadline.weight(.medium))
+                .lineLimit(1)
+                .foregroundStyle(isSelected ? EbtColors.ink : EbtColors.paper)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 34)
+                .background(isSelected ? EbtColors.silver : EbtColors.surface)
+                .clipShape(Capsule())
+                .overlay(Capsule().stroke(isSelected ? EbtColors.silver : EbtColors.borderStrong, lineWidth: 1))
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 }
 
@@ -206,6 +252,9 @@ struct EbtModuleIcon: View {
 
 /// Fila de lista con titulo, subtitulo, meta y galon. Toca toda la fila.
 struct EbtRow<Trailing: View>: View {
+    @Environment(\.ancho) private var ancho
+    @Environment(\.enTarjeta) private var enTarjeta
+
     private let title: String
     private let subtitle: String?
     private let meta: String?
@@ -287,6 +336,24 @@ struct EbtRow<Trailing: View>: View {
     }
 
     var body: some View {
+        if ancho.grande && !enTarjeta {
+            // En iPad una fila suelta de orilla a orilla se pierde: cada una lleva su tarjeta.
+            contenido
+                .background(EbtColors.surface)
+                .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous)
+                        .stroke(EbtColors.border, lineWidth: 1)
+                )
+                .padding(.horizontal, EbtDimens.gutter)
+                .padding(.vertical, 4)
+        } else {
+            contenido
+        }
+    }
+
+    @ViewBuilder
+    private var contenido: some View {
         if let action {
             Button(action: action) { row }
                 .buttonStyle(.plain)
@@ -313,6 +380,16 @@ extension EbtRow where Trailing == EmptyView {
             action: action,
             showsChevron: showsChevron
         ) { EmptyView() }
+    }
+}
+
+/// Línea entre dos `EbtRow`. En iPad no hace falta: cada fila ya es una tarjeta.
+struct EbtRowDivider: View {
+    @Environment(\.ancho) private var ancho
+    @Environment(\.enTarjeta) private var enTarjeta
+
+    var body: some View {
+        if !ancho.grande || enTarjeta { EbtDivider() }
     }
 }
 

@@ -1,6 +1,5 @@
 package mx.experiencebt.mobile.ui.platform
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import mx.experiencebt.mobile.ui.components.EbtFilterChip
 import mx.experiencebt.mobile.core.model.EventCard
 import mx.experiencebt.mobile.core.session.AuthRepository
 import mx.experiencebt.mobile.ui.components.EbtChip
@@ -37,7 +37,6 @@ import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtTextField
 import mx.experiencebt.mobile.ui.theme.EbtDimens
-import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatEventDate
 import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
@@ -119,17 +118,9 @@ fun PlatformEventsScreen(
                                     horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    EbtChip(
-                                        "Todos",
-                                        if (status == null) EbtTone.Brand else EbtTone.Neutral,
-                                        Modifier.clickable { status = null },
-                                    )
+                                    EbtFilterChip("Todos", status == null, { status = null })
                                     statuses.forEach { s ->
-                                        EbtChip(
-                                            eventStatusLabel(s),
-                                            if (status == s) EbtTone.Brand else statusTone(s),
-                                            Modifier.clickable { status = if (status == s) null else s },
-                                        )
+                                        EbtFilterChip(eventStatusLabel(s), status == s, { status = if (status == s) null else s })
                                     }
                                 }
                             }

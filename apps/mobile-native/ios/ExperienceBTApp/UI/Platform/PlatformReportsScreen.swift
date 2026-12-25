@@ -61,15 +61,7 @@ struct PlatformReportsScreen: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: EbtDimens.gapSmall) {
                 ForEach(Self.periods) { period in
-                    Button {
-                        days = period.days
-                    } label: {
-                        EbtChip(period.label, tone: days == period.days ? .brand : .neutral)
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(days == period.days ? [.isSelected] : [])
+                    EbtFilterChip(period.label, isSelected: days == period.days) { days = period.days }
                 }
             }
             .padding(.horizontal, EbtDimens.gutter)
@@ -111,7 +103,7 @@ struct PlatformReportsScreen: View {
             }
             ForEach(rows) { row in
                 paceRow(row)
-                EbtDivider()
+                EbtRowDivider()
             }
         } else {
             EbtLoading("Cargando el ritmo de venta…")

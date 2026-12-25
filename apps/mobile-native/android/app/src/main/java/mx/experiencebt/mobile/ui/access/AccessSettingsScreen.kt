@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import mx.experiencebt.mobile.ui.components.EbtRowDivider
 import mx.experiencebt.mobile.core.offline.OfflineQueue
 import mx.experiencebt.mobile.core.scan.DIRECTION_ENTRY
 import mx.experiencebt.mobile.core.scan.DIRECTION_EXIT
@@ -87,7 +88,7 @@ fun AccessSettingsScreen(vm: AccessViewModel, modifier: Modifier = Modifier) {
                         onClick = { vm.setZone(zone.id) },
                         trailing = { if (zone.id == state.zoneId) EbtChip("Elegida", EbtTone.Success) },
                     )
-                    EbtDivider()
+                    EbtRowDivider()
                 }
                 item {
                     Spacer(Modifier.height(EbtDimens.GapSmall))
