@@ -351,7 +351,7 @@ struct PlatformAccountingScreen: View {
 
     private func pesos(_ amount: Double) -> String { EbtFormat.moneyCorto(amount.rounded()) }
 
-    private func compras(_ count: Int) -> String { "\(EbtFormat.int(count)) \(count == 1 ? "compra" : "compras")" }
+    private func compras(_ count: Int) -> String { "\(EbtFormat.int(count))\u{00A0}\(count == 1 ? "compra" : "compras")" }
 
     // MARK: Pasos
 

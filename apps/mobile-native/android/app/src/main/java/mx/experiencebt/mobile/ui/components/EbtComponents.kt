@@ -62,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
@@ -268,7 +269,9 @@ fun EbtRow(
             Spacer(Modifier.width(EbtDimens.Gap))
         }
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // Con letra grande caben menos palabras por renglon: uno mas evita cortar el nombre.
+            val renglones = if (LocalDensity.current.fontScale > 1.15f) 3 else 2
+            Text(title, style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper, maxLines = renglones, overflow = TextOverflow.Ellipsis)
             if (!subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!meta.isNullOrBlank()) Text(meta, style = MaterialTheme.typography.labelSmall, color = EbtColors.Faint)
         }

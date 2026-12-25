@@ -207,7 +207,7 @@ private const val EVENTOS_A_LA_VISTA = 4
 private const val COBROS_A_LA_VISTA = 10
 
 private fun pesos(n: Double): String = formatMoneyCorto(Math.round(n).toDouble())
-private fun compras(n: Int): String = "${formatInt(n)} ${if (n == 1) "compra" else "compras"}"
+private fun compras(n: Int): String = "${formatInt(n)}\u00A0${if (n == 1) "compra" else "compras"}"
 
 /**
  * Contabilidad en tres niveles, igual que el panel: todos los clientes con sus

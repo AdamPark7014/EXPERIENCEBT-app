@@ -337,7 +337,7 @@ struct EbtRow<Trailing: View>: View {
                         .lineLimit(1)
                 }
             }
-            Spacer(minLength: EbtDimens.gapSmall)
+            .frame(maxWidth: .infinity, alignment: .leading)
             trailing
             if wantsChevron {
                 Image(systemName: "chevron.right")
