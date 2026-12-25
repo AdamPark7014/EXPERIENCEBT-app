@@ -10,6 +10,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 23:09–23:20 UTC (claude-code, PC de Adam): tienda 78ce13bd en producción
+
+- Adam escogió «Subir y publicar Payasos» en la tarjeta (23:08 UTC). Solo se cambió `ebt-web`; API, panel, taquilla, worker, base y `.env` sin tocar, sin respaldos.
+- En vivo 23:17 UTC: `25da7cb2e3de` (corrida 51862080060 de GitHub, sha256 comprobado). Regreso: `experiencebt-feria-web:antes-78ce13bd` (`441ca7098157`); **no borrarla**.
+- **Comprobado:** contenedor sano, `/healthz` 200, 200 en Feria, Payasos y Noche (portada y `/boletos`), sin errores en el registro, sin fotos rotas ni desborde a 1536 y 390. Payasos y Noche dicen «Muy pronto a la venta». El «Ver boletos» que queda en Noche es del evento «Prueba de pago de $1».
+- No se corrió el capataz antes de subir; la última nota de estas páginas está en la entrada de 13:10. Servidor: 8.2 GB libres (89 %).
+- **Falta:** publicar Payasos desde el panel (lo hace el hilo del proyecto).
+
 ## 25-12-2026 22:45 UTC (claude-code, nube): apps con los módulos de cada puesto, altas con IA y barra sin «Más» de sobra; sin publicar
 - **Adam** (22:09 a 22:19 UTC): el administrador veía «Mis boletos»; faltaban el arte con IA, las cuentas por evento y los recintos dentro de la app; «Más» repetía módulos que ya cabían abajo.
 - App del público: una cuenta de trabajo abre sus módulos (el código de `apps/mobile-native`, compilado dentro). Con un solo evento entra directo a ellos. La sesión la renueva solo la app del público y la presta (`EquipoPuente`).

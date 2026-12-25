@@ -6,6 +6,10 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 25-12-2026 23:09–23:20 UTC (claude-code, PC de Adam): tienda 78ce13bd en producción
+
+- En vivo: tienda `78ce13bd` (`25da7cb2e3de`). Regreso: `experiencebt-feria-web:antes-78ce13bd`; no borrarla. Falta publicar Payasos desde el panel. Detalle en la bitácora.
+
 ## 25-12-2026 22:15 UTC en adelante (claude, nube): arte adjunto con IA al crear cliente y evento; sin desplegar
 
 - En main, **sin desplegar**; sin migración. API antes que panel. Falta probar con la IA real. Detalle en la bitácora.
