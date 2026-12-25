@@ -122,6 +122,15 @@ interface EventsApi {
     @POST("admin/platform/venue-catalog/{id}/chat")
     suspend fun venueCatalogChat(@Path("id") id: String, @Body body: Map<String, @JvmSuppressWildcards Any?>): ResponseBody
 
+    /** Contabilidad: totales, clientes con sus eventos y cobros. Solo plataforma. */
+    @GET("admin/platform/ledger")
+    suspend fun ledger(
+        @Query("from") from: String,
+        @Query("organizationId") organizationId: String? = null,
+        @Query("eventId") eventId: String? = null,
+        @Query("limit") limit: Int = 80,
+    ): ResponseBody
+
     @GET("admin/payouts")
     suspend fun payouts(@Query("organizationId") organizationId: String? = null): ResponseBody
 
