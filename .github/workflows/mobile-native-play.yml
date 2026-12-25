@@ -5,9 +5,8 @@ name: Android · Google Play · app del equipo
 # Usa la misma llave de SUBIDA que la app publica: Play guarda aparte la llave de
 # firma de cada app, asi que compartir la de subida es valido y evita otro secreto.
 #
-# La PRIMERA vez la app se crea a mano en Play Console y su primer .aab se sube a
-# mano (se baja del artefacto): la API no puede crear apps. La cuenta de servicio
-# necesita permiso sobre esta app.
+# La app ya existe en Play Console (creada el 25-12-2026) y la cuenta de servicio
+# tiene acceso. Mientras siga en borrador, el envio va con estado `draft`.
 #
 # SOLO `workflow_dispatch`: nunca agregar push ni pull_request, el material de
 # firma quedaria al alcance de cualquier PR.
@@ -33,6 +32,11 @@ on:
         type: choice
         options: [internal, alpha, beta]
         default: internal
+      estado:
+        description: 'draft la primera vez (Play lo exige mientras la app sea borrador; se lanza desde Play Console); luego completed'
+        type: choice
+        options: [draft, completed]
+        default: draft
 
 concurrency:
   group: mobile-native-play
@@ -167,7 +171,7 @@ jobs:
           releaseFiles: ${{ env.ANDROID_DIR }}/app/build/outputs/bundle/release/app-release.aab
           mappingFile: ${{ env.ANDROID_DIR }}/app/build/outputs/mapping/release/mapping.txt
           track: ${{ inputs.pista }}
-          status: completed
+          status: ${{ inputs.estado }}
           releaseName: ${{ inputs.version_name }} (${{ env.VERSION_CODE }})
 
       - name: Borrar el material de firma

@@ -25,6 +25,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - `inferScene` recibe la sede: si el evento no dice nada y es en un teatro u ópera, la escena es «teatro». Subir API y tienda juntas (shared).
 - Pendiente: la vista general del 3D empieza junto a un muro (cámara de `venue-stage`), sin tocar.
 
+## 25-12-2026 17:59–19:46 UTC (claude, nube): app del equipo dada de alta en las dos tiendas; sin publicar
+
+- Adam eligió «Publicar para probar» (las dos apps, después de subir el servidor) y «Sí, hazlo tú» para el alta.
+- **Creada** «ExperienceBT Equipo» en Play Console (`mx.experiencebt.mobile`) y en App Store Connect (`mx.experiencebt.mobile.ExperienceBTApp`, app 6852210594). En el teléfono se llama «EBT Equipo».
+- **Flujos:** `mobile-ios-testflight.yml` (firma manual, como la pública) y `mobile-native-play.yml` (nuevo). Ensayo sin subir: pasó en los dos (59b4200).
+- **Falta:** el «súbelo» del servidor (lo lleva el hilo de panel y tienda); luego lanzar los cuatro flujos de tienda y agregar probadores de la app del equipo.
+
 ## 25-12-2026 17:55 UTC (claude-code, nube): correcciones de la quinta medición (11 anchos); sin desplegar
 - Tienda: títulos de carrito y pago iguales a Boletos (32/40/44 px), pie con tope de 1440 px y sin tamaños de letra de más,
   pase de 393 px en un teléfono de 360, asientos de la orden en orden numérico (3 antes que 4 y que 10).
