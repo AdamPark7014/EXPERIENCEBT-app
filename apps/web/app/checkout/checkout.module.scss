@@ -14,7 +14,8 @@
 }
 
 .page {
-  max-width: 64rem;
+  // Mismo ancho que el carrito: al pasar de uno a otro nada cambia de columna.
+  max-width: 68rem;
   margin: 0 auto;
   padding: 1.5rem clamp(1rem, 3vw, 2rem) 3rem;
 }
@@ -609,6 +610,6 @@
 /* Monitores de 2560 px o más: la compra no queda como columna angosta al centro. */
 @media (min-width: 2200px) {
   .page {
-    max-width: 80rem;
+    max-width: 84rem;
   }
 }

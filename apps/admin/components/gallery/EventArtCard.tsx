@@ -29,7 +29,10 @@ export function EventArtCard({ event, showClient = false, priority = false }: Pr
       {/* «Cromo y escenario» (19-12-2026): el arte a sangre y los datos encima, sobre una sombra. */}
       <div className={styles.art}>
         {art ? (
-          // eslint-disable-next-line @next/next/no-img-element
+          <>
+          {/* El cartel va completo: recortado perdía su título. El mismo cartel, difuminado, llena lo que sobra. */}
+          <span className={styles.artBack} style={{ backgroundImage: `url(${JSON.stringify(art)})` }} aria-hidden="true" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             className={styles.artImg}
             src={art}
@@ -40,6 +43,7 @@ export function EventArtCard({ event, showClient = false, priority = false }: Pr
             decoding="async"
             onError={() => setArtFailed(true)}
           />
+          </>
         ) : (
           <div className={styles.artEmpty} aria-hidden="true">
             {org?.logoUrl ? (

@@ -594,3 +594,10 @@
   margin-top: var(--space-4);
   margin-bottom: var(--space-5);
 }
+
+/* Monitores de 2560 px o más: la orden usa el mismo ancho que carrito y pago. */
+@media (min-width: 2200px) {
+  .shell {
+    --shell-narrow: 84rem;
+  }
+}

@@ -218,9 +218,8 @@ export function PlatformHome() {
 
         <section className={`${styles.card} ${styles.recent}`} aria-labelledby="recent-heading">
           <header className={styles.cardHead}>
-            <h2 id="recent-heading">
-              Últimas compras <span className={styles.liveTag}>En vivo</span>
-            </h2>
+            {/* «En vivo» ya está en la barra de arriba. */}
+            <h2 id="recent-heading">Últimas compras</h2>
             <Link href="/accounting" className={styles.more}>
               Ver todas
             </Link>

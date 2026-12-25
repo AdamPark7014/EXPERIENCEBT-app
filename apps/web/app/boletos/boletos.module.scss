@@ -337,7 +337,7 @@
 
 /* Monitores 2K y ultrawide: más ancho útil para que la compra no quede como columna angosta. */
 @media (min-width: 2200px) {
-  :global(html[data-brand='feria']) .root {
+  .root {
     --shell-max: 1440px;
   }
 }

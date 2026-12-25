@@ -171,7 +171,6 @@ function OrdersOperationsCenter() {
       header: 'Referencia',
       width: 176,
       minWidth: 164,
-      sortValue: (row) => row.publicId,
       render: (row) => (
         <div className={styles.refCell}>
           {/* Folio corto (los de la tienda son UUID de 36 caracteres y se encimaban); el completo en el título. */}

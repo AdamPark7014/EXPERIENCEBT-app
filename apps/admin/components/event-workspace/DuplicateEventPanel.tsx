@@ -72,6 +72,7 @@ export function DuplicateEventPanel({
         <div className={styles.row}>
           <Input
             label="Nombre del nuevo evento"
+            autoComplete="off"
             value={newTitle}
             maxLength={200}
             onChange={(e) => setNewTitle(e.target.value)}
@@ -80,6 +81,7 @@ export function DuplicateEventPanel({
           <Input
             type="datetime-local"
             label="Inicia"
+            autoComplete="off"
             value={when}
             error={error}
             onChange={(e) => setWhen(e.target.value)}

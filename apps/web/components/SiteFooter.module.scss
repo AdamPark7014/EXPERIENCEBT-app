@@ -250,7 +250,11 @@ $accent: var(--accent, #ff6a13);
   }
 }
 
-/* Carrito, pago y orden: el pie se alinea con la compra; a 1440 px quedaba más ancho que todo lo de arriba. */
+/* Carrito, pago y orden: el pie arranca en la misma columna que la compra. */
 :global(body:has([data-embudo])) .pie {
-  padding-inline: max(clamp(20px, 5vw, 88px), (100% - 1280px) / 2);
+  padding-inline: max(clamp(1rem, 3vw, 2rem), (100% - 64rem) / 2);
+
+  @media (min-width: 2200px) {
+    padding-inline: max(2rem, (100% - 80rem) / 2);
+  }
 }

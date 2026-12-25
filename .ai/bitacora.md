@@ -10,6 +10,12 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 18:50 UTC (claude-code, nube): correcciones de la sexta medición; sin desplegar
+- Sexta medición: panel 9.5 a 10 y tienda 9.2 a 9.9 en 11 anchos. Portada 7.2 con fotos propias y página publicada, 4.8 sin publicar,
+  2.7 con datos de prueba (la corrige el hilo de páginas de evento).
+- Tarjetas de evento con el cartel completo sobre su propio fondo difuminado (antes recortaban el título). Pase de 385 px a 360 y
+  número de orden sin salirse en computadora. Carrito, pago, orden y pie comparten columna. Contabilidad sin «−$0.00» en gratuitos.
+
 ## 25-12-2026 17:55 UTC (claude-code, nube): correcciones de la quinta medición (11 anchos); sin desplegar
 - Tienda: títulos de carrito y pago iguales a Boletos (32/40/44 px), pie con tope de 1440 px y sin tamaños de letra de más,
   pase de 393 px en un teléfono de 360, asientos de la orden en orden numérico (3 antes que 4 y que 10).

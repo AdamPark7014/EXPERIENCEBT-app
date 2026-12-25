@@ -268,7 +268,7 @@ export default function AccountingPage() {
                       </span>
                       <span className={styles.moveMoney}>
                         <b className={m.status === 'REFUNDED' ? styles.refunded : undefined}>
-                          {m.status === 'REFUNDED' ? '−' : ''}
+                          {m.status === 'REFUNDED' && m.total > 0 ? '−' : ''}
                           {money(m.total, 2)}
                         </b>
                         <small>margen {money(m.serviceFees + m.commission, 2)}</small>
