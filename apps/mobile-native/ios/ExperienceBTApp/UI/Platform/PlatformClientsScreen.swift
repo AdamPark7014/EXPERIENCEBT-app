@@ -50,6 +50,7 @@ struct PlatformClientsScreen: View {
 
     @StateObject private var viewModel = PlatformClientsViewModel()
     @ObservedObject private var auth = AuthRepository.shared
+    @ObservedObject private var scope = PlatformScope.shared
 
     @State private var query = ""
     @FocusState private var searchFocused: Bool
@@ -75,6 +76,11 @@ struct PlatformClientsScreen: View {
     var body: some View {
         content
             .task { await viewModel.load() }
+            // Un cliente recién dado de alta entra al alcance antes que a esta lista.
+            .onChange(of: scope.orgs) { _, orgs in
+                guard !state.loading, orgs.contains(where: { org in !state.clients.contains { $0.id == org.id } }) else { return }
+                Task { await viewModel.load(force: true) }
+            }
     }
 
     @ViewBuilder
@@ -165,6 +171,7 @@ struct PlatformClientDetailScreen: View {
 
     let organizationId: String
     let onOpenEvent: (String) -> Void
+    let onNewEvent: () -> Void
     let onOpenOrders: () -> Void
 
     @StateObject private var viewModel = PlatformClientsViewModel()
@@ -263,7 +270,9 @@ struct PlatformClientDetailScreen: View {
                 EbtSectionHeader(
                     "Eventos",
                     subtitle: events.isEmpty ? "Sin eventos visibles" : "\(events.count) en tu vista"
-                )
+                ) {
+                    EbtNuevo(que: "Nuevo evento", action: onNewEvent)
+                }
                 .padding(.horizontal, EbtDimens.gutter)
 
                 if events.isEmpty {

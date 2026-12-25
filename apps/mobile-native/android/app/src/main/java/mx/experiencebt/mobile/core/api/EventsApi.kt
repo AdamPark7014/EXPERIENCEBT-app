@@ -3,6 +3,7 @@ package mx.experiencebt.mobile.core.api
 import mx.experiencebt.mobile.core.model.ChannelHealth
 import mx.experiencebt.mobile.core.model.EventHub
 import mx.experiencebt.mobile.core.model.EventSchedule
+import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -121,6 +122,47 @@ interface EventsApi {
 
     @POST("admin/platform/venue-catalog/{id}/chat")
     suspend fun venueCatalogChat(@Path("id") id: String, @Body body: Map<String, @JvmSuppressWildcards Any?>): ResponseBody
+
+    @GET("admin/platform/venue-catalog")
+    suspend fun buscarRecintos(@Query("q") q: String): ResponseBody
+
+    /** Recintos que este cliente ya uso. */
+    @GET("admin/platform/clients/{id}/venues")
+    suspend fun recintosDeCliente(@Path("id") id: String): ResponseBody
+
+    // Alta de clientes y eventos con arte. Los cuerpos van ya en JSON: llevan imagenes y mapas anidados.
+
+    /** Lee carteles, fotos y logos. No guarda nada. Tarda: `ApiClient` le da mas tiempo. */
+    @POST("ai-studio/arte/interpretar")
+    suspend fun interpretarArte(@Body body: RequestBody): ResponseBody
+
+    @POST("ai-studio/arte/evento")
+    suspend fun arteDeEvento(@Body body: RequestBody): ResponseBody
+
+    @POST("ai-studio/storefront/{id}/photos")
+    suspend fun fotoDeCliente(@Path("id") id: String, @Body body: RequestBody): ResponseBody
+
+    @POST("ai-studio/domains/{id}/provision")
+    suspend fun abrirDominio(@Path("id") id: String, @Body body: RequestBody): ResponseBody
+
+    @POST("admin/platform/clients")
+    suspend fun crearCliente(@Body body: RequestBody): ResponseBody
+
+    @PATCH("admin/platform/clients/{id}")
+    suspend fun cambiarCliente(@Path("id") id: String, @Body body: RequestBody): ResponseBody
+
+    @POST("admin/platform/clients/{id}/assets")
+    suspend fun imagenDeCliente(@Path("id") id: String, @Body body: RequestBody): ResponseBody
+
+    /** Tres logotipos que arma la plataforma con el nombre y los colores. */
+    @GET("admin/platform/clients/{id}/logotipo")
+    suspend fun logotipos(@Path("id") id: String): ResponseBody
+
+    @PUT("admin/platform/clients/{id}/logotipo")
+    suspend fun ponerLogotipo(@Path("id") id: String, @Body body: RequestBody): ResponseBody
+
+    @POST("admin/platform/clients/{id}/events")
+    suspend fun crearEventoDeCliente(@Path("id") id: String, @Body body: RequestBody): ResponseBody
 
     /** Contabilidad: totales, clientes con sus eventos y cobros. Solo plataforma. */
     @GET("admin/platform/ledger")

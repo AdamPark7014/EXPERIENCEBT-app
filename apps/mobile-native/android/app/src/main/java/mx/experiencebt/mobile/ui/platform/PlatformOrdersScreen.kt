@@ -138,7 +138,6 @@ class PlatformOrdersViewModel(app: Application) : AndroidViewModel(app) {
 fun PlatformOrdersScreen(
     onOpenOrder: (String) -> Unit,
     onBack: () -> Unit,
-    bottomBar: @Composable () -> Unit,
 ) {
     val vm: PlatformOrdersViewModel = viewModel()
     val state by vm.state.collectAsState()
@@ -163,7 +162,6 @@ fun PlatformOrdersScreen(
         context = clientName ?: "Todos los clientes",
         showBack = true,
         onBack = onBack,
-        bottomBar = bottomBar,
     ) { padding ->
         when {
             state.loading && state.rows.isEmpty() -> EbtLoading("Cargando órdenes…", Modifier.padding(padding))

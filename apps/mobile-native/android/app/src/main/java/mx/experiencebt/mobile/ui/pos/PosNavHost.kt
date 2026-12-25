@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.Logout
-import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.PointOfSale
 import androidx.compose.material3.AlertDialog
@@ -73,7 +73,7 @@ fun PosNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
             EbtTab(PosTabs.Sell, "Venta", Icons.Outlined.PointOfSale, R.drawable.mod_taquilla),
             EbtTab(PosTabs.Tickets, "Boletos", Icons.Outlined.ConfirmationNumber, R.drawable.mod_boletos),
             EbtTab(PosTabs.Cash, "Caja", Icons.Outlined.Payments, R.drawable.mod_cortes),
-            EbtTab(PosTabs.More, "Más", Icons.Outlined.MoreHoriz),
+            EbtTab(PosTabs.More, "Ajustes", Icons.Outlined.Settings, R.drawable.mod_ajustes),
         )
     }
 
@@ -90,7 +90,7 @@ fun PosNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
         // de salir: el gesto de retroceso no debe tirar al cajero fuera del turno.
         onBack = { if (state.ready && tab != PosTabs.Sell) tab = PosTabs.Sell else onExit() },
         actions = {
-            // Con turno abierto la salida esta en «Más»; repetirla aqui solo da toques por error.
+            // Con turno abierto la salida esta en «Ajustes»; repetirla aqui solo da toques por error.
             if (!state.ready) IconButton(onClick = { confirmLogout = true }) {
                 Icon(Icons.Outlined.Logout, contentDescription = "Cerrar sesión", tint = EbtColors.Muted)
             }

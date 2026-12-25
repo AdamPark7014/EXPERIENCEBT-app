@@ -118,7 +118,6 @@ fun PlatformHomeScreen(
     onOpenOrder: (String) -> Unit,
     onOpenClients: () -> Unit,
     onExit: () -> Unit,
-    bottomBar: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val auth = remember(context) { AuthRepository.get(context) }
@@ -141,7 +140,6 @@ fun PlatformHomeScreen(
         context = clientName ?: boot?.user?.displayName,
         showBack = true,
         onBack = onExit,
-        bottomBar = bottomBar,
         topExtra = {
             if (!online) {
                 EbtSyncBar("Sin conexión. Estás viendo la última carga.", EbtTone.Warning, onClick = { vm.refresh() })

@@ -63,6 +63,72 @@ struct PlatformRepository: Sendable {
         return detail
     }
 
+    func buscarRecintos(_ q: String) async throws -> [VenueSuggestion] {
+        let data = try await ApiClient.shared.get("admin/platform/venue-catalog", query: ["q": q])
+        return JsonMaps.toList(data).compactMap { VenueSuggestion($0, delCatalogo: true) }
+    }
+
+    /// Recintos que este cliente ya usó.
+    func recintosDeCliente(_ orgId: String) async throws -> [VenueSuggestion] {
+        let data = try await ApiClient.shared.get("admin/platform/clients/\(orgId)/venues")
+        return JsonMaps.toList(data).compactMap { VenueSuggestion($0, delCatalogo: false) }
+    }
+
+    // MARK: Altas de clientes y eventos
+
+    /// Lee carteles, fotos y logos. No guarda nada.
+    func interpretarArte(_ body: JsonObject) async throws -> LecturaArte {
+        LecturaArte(try await enviar("ai-studio/arte/interpretar", body))
+    }
+
+    func crearCliente(_ body: JsonObject) async throws -> JsonObject { try await enviar("admin/platform/clients", body) }
+
+    func crearEvento(_ orgId: String, _ body: JsonObject) async throws -> JsonObject {
+        try await enviar("admin/platform/clients/\(orgId)/events", body)
+    }
+
+    func cambiarCliente(_ orgId: String, _ body: JsonObject) async throws {
+        _ = try await ApiClient.shared.patch("admin/platform/clients/\(orgId)", body: body)
+    }
+
+    func abrirDominio(_ orgId: String) async throws {
+        _ = try await enviar(
+            "ai-studio/domains/\(orgId)/provision",
+            ["surfaces": .array([.string("storefront")]), "mode": .string("event_end"), "graceDays": .number(7)]
+        )
+    }
+
+    /// `kind`: "logo" o "cover".
+    func imagenDeCliente(_ orgId: String, kind: String, dataUrl: String) async throws {
+        _ = try await enviar("admin/platform/clients/\(orgId)/assets", ["kind": .string(kind), "dataUrl": .string(dataUrl)])
+    }
+
+    func fotoDeCliente(_ orgId: String, dataUrl: String) async throws {
+        _ = try await enviar("ai-studio/storefront/\(orgId)/photos", ["dataUrl": .string(dataUrl)])
+    }
+
+    func arteDeEvento(_ eventIds: [String], dataUrl: String, tipo: String) async throws {
+        _ = try await enviar(
+            "ai-studio/arte/evento",
+            ["eventIds": .array(eventIds.map { .string($0) }), "dataUrl": .string(dataUrl), "tipo": .string(tipo)]
+        )
+    }
+
+    /// El logotipo que propuso la IA; sin él, el primero que arma la plataforma.
+    /// También si el servidor no lo acepta: la receta lleva el nombre escrito, y
+    /// la persona pudo cambiarlo después.
+    func ponerLogotipo(_ orgId: String, receta: JsonObject?) async throws {
+        let ruta = "admin/platform/clients/\(orgId)/logotipo"
+        if let receta, (try? await ApiClient.shared.put(ruta, body: ["receta": AnyJSON.object(receta)])) != nil { return }
+        let opciones = JsonMaps.toObject(try await ApiClient.shared.get(ruta))
+        guard let primera = JsonMaps.list(opciones, "propuestas").first else { throw URLError(.cannotParseResponse) }
+        _ = try await ApiClient.shared.put(ruta, body: ["receta": AnyJSON.object(primera)])
+    }
+
+    private func enviar(_ ruta: String, _ body: JsonObject) async throws -> JsonObject {
+        JsonMaps.toObject(try await ApiClient.shared.post(ruta, body: body))
+    }
+
     // MARK: Órdenes
 
     /// `admin/orders` pagina por cursor y no dice si quedan más: se infiere de

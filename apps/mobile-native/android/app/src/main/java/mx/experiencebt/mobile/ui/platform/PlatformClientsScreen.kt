@@ -95,8 +95,8 @@ class PlatformClientsViewModel(app: Application) : AndroidViewModel(app) {
 @Composable
 fun PlatformClientsScreen(
     onOpenClient: (String) -> Unit,
+    onNewClient: () -> Unit,
     onBack: () -> Unit,
-    bottomBar: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val auth = remember(context) { AuthRepository.get(context) }
@@ -105,7 +105,9 @@ fun PlatformClientsScreen(
     val state by vm.state.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
 
-    LaunchedEffect(Unit) { vm.load() }
+    // Un cliente recien dado de alta tiene que salir en la lista al volver.
+    val conocidos by PlatformScope.orgs.collectAsState()
+    LaunchedEffect(conocidos) { vm.load(force = state.clients.isNotEmpty() && conocidos.any { o -> state.clients.none { it.id == o.id } }) }
 
     val eventsByOrg = remember(boot) { boot?.events.orEmpty().groupingBy { it.organization.id }.eachCount() }
     val needle = query.trim().lowercase()
@@ -120,7 +122,7 @@ fun PlatformClientsScreen(
         context = if (state.clients.isEmpty()) null else "Quienes venden con ExperienceBT",
         showBack = true,
         onBack = onBack,
-        bottomBar = bottomBar,
+        actions = { EbtNuevo("Nuevo cliente", onNewClient) },
     ) { padding ->
         when {
             state.loading && state.clients.isEmpty() -> EbtLoading("Cargando clientes…", Modifier.padding(padding))
@@ -178,6 +180,7 @@ fun PlatformClientsScreen(
 fun PlatformClientDetailScreen(
     organizationId: String,
     onOpenEvent: (String) -> Unit,
+    onNewEvent: () -> Unit,
     onOpenOrders: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -269,6 +272,7 @@ fun PlatformClientDetailScreen(
                             "Eventos",
                             if (events.isEmpty()) "Sin eventos visibles" else "${events.size} en tu vista",
                             Modifier.padding(horizontal = EbtDimens.Gutter),
+                            trailing = { EbtNuevo("Nuevo evento", onNewEvent) },
                         )
                     }
                     if (events.isEmpty()) {

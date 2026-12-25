@@ -79,39 +79,78 @@ final class Capturas: XCTestCase {
     private func plataforma() {
         foto("plataforma-inicio")
         app.swipeUp(); foto("plataforma-inicio-abajo", espera: 1)
-        tocar("Eventos"); foto("plataforma-eventos")
-        tocar("Clientes"); foto("plataforma-clientes")
-        if tocar("Feria de Puebla") { foto("plataforma-cliente"); tocar("Volver") }
-        tocar("Órdenes"); foto("plataforma-ordenes")
-        if tocar("EBT-") { foto("plataforma-orden"); tocar("Volver") }
-        if !esTableta { tocar("Más"); foto("plataforma-mas") }
-        if tocar("Recintos") {
+        irA("Eventos") { foto("plataforma-eventos") }
+        irA("Clientes") {
+            foto("plataforma-clientes")
+            if tocar("Feria de Puebla") { foto("plataforma-cliente"); tocar("Volver") }
+            altas()
+        }
+        irA("Recintos") {
             foto("plataforma-recintos")
             // El simulador dibuja el 3D sin tarjeta de video: tarda más que en un teléfono.
             if tocar("Arena de muestra") { foto("plataforma-recinto-3d", espera: 40); tocar("Volver") }
-            if !esTableta { tocar("Volver") }
         }
-        if tocar("Cuentas") {
+        if !esTableta { tocar("Más"); foto("plataforma-mas") }
+        irA("Órdenes") {
+            foto("plataforma-ordenes")
+            if tocar("EBT-") { foto("plataforma-orden"); tocar("Volver") }
+        }
+        irA("Cuentas") {
             foto("plataforma-cuentas")
             if tocar("Producciones Ágora") {
                 foto("plataforma-cuentas-cliente")
                 if tocar("Noche de Rock en la Explanada") { foto("plataforma-cuentas-evento"); tocar("Producciones Ágora") }
                 tocar("Todos los clientes")
             }
-            if !esTableta { tocar("Volver") }
         }
-        for (modulo, nombre) in [("Liquidaciones", "liquidaciones"), ("Reportes", "reportes"), ("Auditoría", "auditoria"), ("Operadores", "operadores")]
-        where tocar(modulo) {
-            foto("plataforma-\(nombre)")
-            if !esTableta { tocar("Volver") }
+        for (modulo, nombre) in [("Liquidaciones", "liquidaciones"), ("Reportes", "reportes"), ("Auditoría", "auditoria"), ("Operadores", "operadores")] {
+            irA(modulo) { foto("plataforma-\(nombre)") }
         }
         if esTableta {
             tocar("Tu cuenta"); foto("plataforma-cuenta")
             tocar("Mis eventos")
         } else {
-            tocar("Inicio"); tocar("Volver")
+            tocar("Inicio")
+            tocar("Tu cuenta"); foto("plataforma-cuenta"); tocar("Volver")
+            tocar("Volver")
         }
         foto("mis-eventos")
+    }
+
+    /// Nuevo cliente con el cartel de muestra (lo pone `simctl addmedia`) y, con el mismo arte, su evento.
+    private func altas() {
+        guard tocar("Nuevo cliente") else { return }
+        foto("plataforma-cliente-nuevo")
+        if tocar("Fotos") {
+            let imagen = app.scrollViews.otherElements.images.firstMatch
+            if imagen.waitForExistence(timeout: 15) { imagen.tap() } else { pendientes.append("no salió el selector de fotos") }
+            for texto in ["Add", "Añadir", "Agregar"] where app.buttons[texto].waitForExistence(timeout: 2) {
+                app.buttons[texto].tap()
+                break
+            }
+        }
+        if !app.buttons["Deshacer"].waitForExistence(timeout: 20) { pendientes.append("la IA no llenó el formulario") }
+        foto("plataforma-cliente-nuevo-ia")
+        app.swipeUp(); foto("plataforma-cliente-nuevo-ia-abajo", espera: 1)
+        if tocar("Dar de alta") {
+            foto("plataforma-cliente-nuevo-listo")
+            if tocar("Dar de alta su evento") {
+                foto("plataforma-evento-nuevo-ia", espera: 4)
+                for n in 2...4 { app.swipeUp(); foto("plataforma-evento-nuevo-ia-\(n)", espera: 1) }
+            }
+        }
+        tocar("Volver")
+    }
+
+    /// Abre un módulo: de la barra o del menú lateral si está a la vista; si no, desde «Más», y al terminar vuelve ahí.
+    private func irA(_ modulo: String, _ hacer: () -> Void) {
+        let directo = app.buttons[modulo].firstMatch
+        if esTableta || (directo.waitForExistence(timeout: 2) && directo.isHittable) {
+            if tocar(modulo) { hacer() }
+            return
+        }
+        tocar("Más")
+        if tocar(modulo) { hacer(); tocar("Volver") }
     }
 
     private func evento() {
@@ -161,7 +200,7 @@ final class Capturas: XCTestCase {
         }
         foto("taquilla-venta")
         if tocar("Cobrar $") { foto("taquilla-cobro"); tocar("Cancelar") }
-        for (pestana, nombre) in [("Boletos", "boletos"), ("Caja", "caja"), ("Más", "mas"), ("Venta", "venta-2")] where tocar(pestana) {
+        for (pestana, nombre) in [("Boletos", "boletos"), ("Caja", "caja"), ("Ajustes", "ajustes"), ("Venta", "venta-2")] where tocar(pestana) {
             foto("taquilla-\(nombre)")
         }
     }

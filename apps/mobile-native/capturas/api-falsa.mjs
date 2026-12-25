@@ -93,6 +93,22 @@ const recinto = (id) => {
   return { venue, mapData: MAPA, zones: [...zonas.values()], capacity: venue.totalCapacity, draft: null, vista3D: { mapData: MAPA, hecho: 'Vista de muestra', uso: null } };
 };
 
+const lecturaDeArte = () => ({
+  mode: 'ai', aviso: null,
+  marca: {
+    suggestion: { displayName: 'Producciones Ágora', wordmark: 'ÁGORA', primaryColor: '#120a1f', secondaryColor: '#f6f1ff', accentColor: '#f26b3a', description: 'Conciertos al aire libre en Puebla.' },
+    logotipo: { modelo: 'muestra' },
+  },
+  lectura: {
+    archivos: ['cartel'],
+    evento: {
+      title: 'Noche de Rock en la Explanada', description: 'Tres bandas en vivo al aire libre.', category: 'MUSIC', date: fecha(60).slice(0, 10), showtimes: ['20:00'], durationMinutes: 180,
+      venueName: 'Explanada', address: null, city: 'Puebla', state: 'Puebla', tickets: [{ name: 'General', price: 350 }, { name: 'VIP', price: 900 }],
+    },
+    contacto: { organizador: 'Producciones Ágora', correo: 'hola@ejemplo.test', sitio: null }, avisos: [],
+  },
+});
+
 const NOMBRES = ['Lucía Hernández', 'Jorge Méndez', 'Ana Sofía Ruiz', 'Carlos Ibarra', 'Fernanda Vega', 'Raúl Castillo', 'Paola Jiménez', 'Diego Luna'];
 const CANALES = ['WEB', 'TAQUILLA', 'WEB', 'WEB', 'ADMIN', 'TAQUILLA', 'WEB', 'WEB'];
 const ESTADOS = ['COMPLETED', 'COMPLETED', 'PENDING', 'COMPLETED', 'REFUNDED', 'COMPLETED', 'FAILED', 'COMPLETED'];
@@ -222,7 +238,12 @@ const RUTAS = [
   })],
   ['GET', /^admin\/platform\/ledger$/, cuentas],
   ['GET', /^admin\/platform\/clients$/, () => ORGS.map((o, i) => ({ organization: { ...o, email: `contacto${i + 1}@ejemplo.test`, country: 'MX', verified: i < 2, createdAt: fecha(-90 + i * 20) }, hosts: hosts(o.slug) }))],
-  ['GET', /^admin\/platform\/venue-catalog$/, () => RECINTOS],
+  // Altas: la IA «lee» siempre el cartel de muestra (capturas/cartel.jpg).
+  ['POST', /^ai-studio\/arte\/interpretar$/, lecturaDeArte],
+  ['POST', /^admin\/platform\/clients$/, () => ({ organization: { id: 'org-nuevo', name: 'Producciones Ágora', slug: 'producciones-agora' }, invite: null })],
+  ['GET', /^admin\/platform\/clients\/[^/]+\/venues$/, () => RECINTOS.slice(0, 2)],
+  ['POST', /^admin\/platform\/clients\/[^/]+\/events$/, () => ({ venueId: 've-expl', events: [{ id: 'ev-noche', slug: 'noche-de-rock', startsAt: fecha(60), time: '20:00' }] })],
+  ['GET', /^admin\/platform\/venue-catalog$/, (_, q) => RECINTOS.filter((r) => r.name.toLowerCase().includes((q.get('q') ?? '').toLowerCase()))],
   ['GET', /^admin\/platform\/venue-catalog\/([^/]+)$/, (m) => recinto(m[1])],
   ['GET', /^admin\/payouts$/, () => ({
     byChannel: [{ channel: 'WEB', currency: 'MXN', _sum: { totalAmount: 684200, commissionAmount: 34210 }, _count: 1912 }, { channel: 'TAQUILLA', currency: 'MXN', _sum: { totalAmount: 173850, commissionAmount: 5215 }, _count: 611 }],

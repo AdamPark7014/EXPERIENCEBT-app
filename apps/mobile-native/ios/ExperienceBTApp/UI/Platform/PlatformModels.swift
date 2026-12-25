@@ -109,6 +109,8 @@ struct PlatformClient: Identifiable, Equatable, Sendable {
     let manager: String?
     let admin: String?
     let access: String?
+    /// Color de su marca; negro si todavía no tiene.
+    let primaryColor: String?
 
     init?(_ row: JsonObject) {
         let org = JsonMaps.object(row, "organization")
@@ -126,6 +128,7 @@ struct PlatformClient: Identifiable, Equatable, Sendable {
         manager = JsonMaps.optionalStr(hosts, "manager")
         admin = JsonMaps.optionalStr(hosts, "admin")
         access = JsonMaps.optionalStr(hosts, "access")
+        primaryColor = JsonMaps.optionalStr(JsonMaps.object(org, "tenantTheme"), "primaryColor")
     }
 
     var hostList: [(label: String, host: String)] {

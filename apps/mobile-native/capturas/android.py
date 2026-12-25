@@ -149,30 +149,64 @@ if not esperar('Clientes', 'Más', 'Tu cuenta', segundos=40):
 # Consola de plataforma
 foto('plataforma-inicio')
 deslizar(); foto('plataforma-inicio-abajo', 1)
-tocar('Eventos'); foto('plataforma-eventos')
-tocar('Clientes'); foto('plataforma-clientes')
+
+
+def ir_a(modulo):
+    """Abre un módulo: de la barra o del menú lateral si está a la vista; si no, desde «Más». Dice si hay que volver."""
+    if TABLETA or any(n[0] == modulo and n[2] > ALTO * .85 for n in pantalla()):
+        return tocar(modulo) and 'directo'
+    tocar('Más')
+    return tocar(modulo, bajar=2) and 'desde más'
+
+
+def salir(como):
+    if como == 'desde más':
+        atras()
+
+
+ir_a('Eventos'); foto('plataforma-eventos')
+ir_a('Clientes'); foto('plataforma-clientes')
 if tocar('Feria de Puebla'):
     foto('plataforma-cliente'); atras()
-tocar('Órdenes'); foto('plataforma-ordenes')
-if tocar_que_empiece('EBT-'):
-    foto('plataforma-orden'); atras()
-tocar('Tu cuenta' if TABLETA else 'Más'); foto('plataforma-mas')
-for modulo, nombre in (('Liquidaciones', 'liquidaciones'), ('Reportes', 'reportes'), ('Auditoría', 'auditoria'), ('Operadores', 'operadores')):
-    if tocar(modulo, bajar=2):
-        foto(f'plataforma-{nombre}')
-        if not TABLETA:  # en tableta el menú sigue a la vista
-            atras()
 
+
+def adjuntar():
+    """El cartel de muestra, por el selector de archivos del sistema."""
+    if not tocar('Archivos o PDF'):
+        return
+    tocar('cartel-muestra.jpg')
+    if not esperar('Deshacer', segundos=20):
+        fallos.append('la IA no llenó el formulario')
+
+
+adb('push', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cartel.jpg'), '/sdcard/Download/cartel-muestra.jpg')
+sh('content call --uri content://media --method scan_volume --arg external_primary')
+if tocar('Nuevo cliente'):
+    foto('plataforma-cliente-nuevo'); adjuntar(); foto('plataforma-cliente-nuevo-ia')
+    deslizar(); foto('plataforma-cliente-nuevo-ia-abajo', 1)
+    if tocar('Dar de alta', bajar=4):
+        foto('plataforma-cliente-nuevo-listo')
+        if tocar('Dar de alta su evento'):
+            foto('plataforma-evento-nuevo-ia', 3)
+            for n in (2, 3, 4):
+                deslizar(); foto(f'plataforma-evento-nuevo-ia-{n}', 1)
+    atras()
 # Recintos: la lista y uno en 3D (en un emulador sin tarjeta gráfica tarda)
-if tocar('Recintos', bajar=2):
+como = ir_a('Recintos')
+if como:
     foto('plataforma-recintos')
     if tocar('Arena de muestra', bajar=2):
         foto('plataforma-recinto-3d', 45); atras()
-    if not TABLETA:
-        atras()
-
+    salir(como)
+if not TABLETA:
+    tocar('Más'); foto('plataforma-mas')
+como = ir_a('Órdenes'); foto('plataforma-ordenes')
+if tocar_que_empiece('EBT-'):
+    foto('plataforma-orden'); atras()
+salir(como)
 # Cuentas: todos los clientes, uno, y uno de sus eventos
-if tocar('Cuentas', bajar=2):
+como = ir_a('Cuentas')
+if como:
     foto('plataforma-cuentas')
     deslizar(); foto('plataforma-cuentas-abajo', 1)
     if tocar('Producciones Ágora', bajar=3):
@@ -180,8 +214,14 @@ if tocar('Cuentas', bajar=2):
         if tocar('Noche de Rock en la Explanada', bajar=3):
             foto('plataforma-cuentas-evento'); atras()
         atras()
-    if not TABLETA:
-        atras()
+    salir(como)
+for modulo, nombre in (('Liquidaciones', 'liquidaciones'), ('Reportes', 'reportes'), ('Auditoría', 'auditoria'), ('Operadores', 'operadores')):
+    como = ir_a(modulo)
+    if como:
+        foto(f'plataforma-{nombre}'); salir(como)
+if not TABLETA:
+    tocar('Inicio')
+tocar('Tu cuenta'); foto('plataforma-cuenta'); atras()
 
 # Consola de un evento: cada módulo por su liga
 liga('eventos'); foto('mis-eventos')
@@ -211,7 +251,7 @@ if any(n[0] == 'Caja' for n in pantalla()):
     tocar('Venta'); foto('taquilla-venta')
     if tocar_que_empiece('Cobrar $'):
         foto('taquilla-cobro'); tocar('Cancelar', bajar=1)
-    for t, n in (('Boletos', 'boletos'), ('Caja', 'caja'), ('Más', 'mas')):
+    for t, n in (('Boletos', 'boletos'), ('Caja', 'caja'), ('Ajustes', 'ajustes')):
         tocar(t); foto(f'taquilla-{n}')
 else:
     fallos.append('la taquilla no abrió turno')

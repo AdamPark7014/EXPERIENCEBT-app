@@ -149,6 +149,7 @@ jobs:
           UDID=$(xcrun simctl create equipo "com.apple.CoreSimulator.SimDeviceType.${{ matrix.modelo }}" "$RT")
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl addmedia "$UDID" "$GITHUB_WORKSPACE/apps/mobile-native/capturas/cartel.jpg"
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           mkdir -p capturas
           trap 'ls capturas/h-*.png > /dev/null 2>&1 && sips -r 270 capturas/h-*.png > /dev/null || true' EXIT

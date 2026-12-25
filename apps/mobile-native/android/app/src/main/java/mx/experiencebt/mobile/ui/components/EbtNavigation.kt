@@ -38,6 +38,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -56,6 +60,24 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 
 private const val AnimMs = 220
+
+/** Barra de abajo de la consola en la que esta la pantalla. La pone el NavHost en cada modulo de primer nivel. */
+val LocalBarra = compositionLocalOf<(@Composable () -> Unit)?> { null }
+
+/** La persona que entro, para el circulo de arriba a la derecha: su cuenta no vive en «Más». */
+data class EbtCuenta(val nombre: String, val abrir: () -> Unit)
+
+val LocalCuenta = compositionLocalOf<EbtCuenta?> { null }
+
+/** Cuantos lugares caben en la barra a este ancho (dp): 5 en un telefono normal, 6 en uno grande. La cuenta del panel web (`bottom-bar-fit.ts`). */
+fun lugaresDeBarra(ancho: Int): Int {
+    val orilla = if (ancho <= 400) 16 else 8
+    return maxOf(2, (ancho - orilla * 2 + 8) / (58 + 8))
+}
+
+/** Si todos caben van todos y no hay «Más»; si no, «Más» toma el ultimo lugar y lleva solo los que no cupieron, en el mismo orden. */
+fun <T> repartirBarra(items: List<T>, lugares: Int): Pair<List<T>, List<T>> =
+    if (items.size <= lugares) items to emptyList() else items.take(lugares - 1) to items.drop(lugares - 1)
 
 enum class EbtNavStyle { Tab, Push, Modal }
 
@@ -136,13 +158,18 @@ fun EbtModuleScaffold(
                         }
                     }
                     actions()
+                    val cuenta = LocalCuenta.current
+                    if (cuenta != null && !grande) CirculoCuenta(cuenta)
                 }
                 topExtra?.invoke()
             }
         },
         bottomBar = {
             bottomBar()
-            if (!grande) pestanas()
+            if (!grande) {
+                pestanas()
+                LocalBarra.current?.invoke()
+            }
         },
         content = content,
     ) }
@@ -155,8 +182,18 @@ fun EbtModuleScaffold(
     }
 }
 
+@Composable
+private fun CirculoCuenta(cuenta: EbtCuenta) {
+    val iniciales = cuenta.nombre.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }
+    IconButton(onClick = cuenta.abrir) {
+        Box(Modifier.size(40.dp).superficie(CircleShape).semantics { contentDescription = "Tu cuenta" }, contentAlignment = Alignment.Center) {
+            Text(iniciales.ifEmpty { "·" }, style = MaterialTheme.typography.labelLarge, color = EbtColors.Paper, modifier = Modifier.clearAndSetSemantics {})
+        }
+    }
+}
+
 /** `art`: icono 3D del modulo. Sin el (la pestana «Más») queda el de linea. */
-data class EbtTab(val route: String, val label: String, val icon: ImageVector, @DrawableRes val art: Int? = null)
+data class EbtTab(val route: String, val label: String, val icon: ImageVector? = null, @DrawableRes val art: Int? = null)
 
 @Composable
 fun EbtBottomBar(tabs: List<EbtTab>, isSelected: (String) -> Boolean, onSelect: (String) -> Unit) {
@@ -194,7 +231,7 @@ fun EbtBottomBar(tabs: List<EbtTab>, isSelected: (String) -> Boolean, onSelect: 
             ) {
                 val art = tab.art
                 if (art != null) Image(painterResource(art), contentDescription = null, modifier = Modifier.size(28.dp))
-                else Icon(tab.icon, contentDescription = null, tint = tinta, modifier = Modifier.size(26.dp))
+                else if (tab.icon != null) Icon(tab.icon, contentDescription = null, tint = tinta, modifier = Modifier.size(26.dp))
                 Text(tab.label, style = MaterialTheme.typography.labelSmall, color = tinta, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

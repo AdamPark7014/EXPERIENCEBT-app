@@ -41,7 +41,7 @@ struct PosRootView: View {
         EbtTab(route: PosTabs.sell, label: "Venta", icon: "mod-taquilla"),
         EbtTab(route: PosTabs.tickets, label: "Boletos", icon: "mod-boletos"),
         EbtTab(route: PosTabs.cash, label: "Caja", icon: "mod-cortes"),
-        EbtTab(route: PosTabs.more, label: "Más", icon: "ellipsis")
+        EbtTab(route: PosTabs.more, label: "Ajustes", icon: "mod-ajustes")
     ]
 
     private var state: PosShiftUiState { shift.state }
@@ -70,7 +70,7 @@ struct PosRootView: View {
             content
         }
         .actions {
-            // Con el turno abierto, cerrar sesión vive en «Más»: aquí se tocaba sin querer.
+            // Con el turno abierto, cerrar sesión vive en «Ajustes»: aquí se tocaba sin querer.
             if !state.ready {
                 Button {
                     confirmLogout = true

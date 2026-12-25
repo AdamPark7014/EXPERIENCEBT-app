@@ -68,6 +68,8 @@ data class PlatformClient(
     val manager: String?,
     val admin: String?,
     val access: String?,
+    /** Color de su marca; negro si todavia no tiene. */
+    val primaryColor: String? = null,
 ) {
     val hostList: List<Pair<String, String>>
         get() = listOfNotNull(
@@ -257,6 +259,7 @@ internal fun parseClients(rows: List<Map<String, Any?>>): List<PlatformClient> =
             manager = text(hosts, "manager"),
             admin = text(hosts, "admin"),
             access = text(hosts, "access"),
+            primaryColor = text(JsonMaps.map(org, "tenantTheme"), "primaryColor"),
         )
     }
 

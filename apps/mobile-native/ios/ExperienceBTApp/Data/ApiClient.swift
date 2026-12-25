@@ -22,7 +22,7 @@ final class ApiClient: @unchecked Sendable {
         baseURL = ApiUrls.baseURL
         let configuration = URLSessionConfiguration.default
         configuration.timeoutIntervalForRequest = 25
-        configuration.timeoutIntervalForResource = 60
+        configuration.timeoutIntervalForResource = 120
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         session = URLSession(configuration: configuration)
     }
@@ -165,6 +165,8 @@ final class ApiClient: @unchecked Sendable {
 
         var request = URLRequest(url: url)
         request.httpMethod = method
+        // La IA que lee el arte tarda más que cualquier otra llamada.
+        if cleanPath.hasSuffix("arte/interpretar") { request.timeoutInterval = 90 }
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(Self.clientPlatform, forHTTPHeaderField: Self.clientPlatformHeader)
         request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")

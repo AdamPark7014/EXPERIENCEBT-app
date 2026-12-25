@@ -1,5 +1,35 @@
 import SwiftUI
 
+/// La persona que entró: el círculo de arriba a la derecha. Su cuenta no vive en «Más».
+struct EbtCuenta {
+    let nombre: String
+    let abrir: () -> Void
+}
+
+private struct LlaveCuenta: EnvironmentKey { static var defaultValue: EbtCuenta? { nil } }
+
+extension EnvironmentValues {
+    var cuenta: EbtCuenta? {
+        get { self[LlaveCuenta.self] }
+        set { self[LlaveCuenta.self] = newValue }
+    }
+}
+
+/// Reparto de la barra de abajo. La misma cuenta que el panel web (`bottom-bar-fit.ts`) y que Android.
+enum EbtBarraInferior {
+    /// 5 lugares en un iPhone normal, 6 en uno grande.
+    static func lugares(_ ancho: CGFloat) -> Int {
+        let orilla: CGFloat = ancho <= 400 ? 16 : 8
+        return max(2, Int((ancho - orilla * 2 + 8) / (58 + 8)))
+    }
+
+    /// Si todos caben van todos y no hay «Más»; si no, «Más» toma el último lugar y lleva solo los que no cupieron.
+    static func repartir<T>(_ items: [T], lugares: Int) -> (barra: [T], mas: [T]) {
+        if items.count <= lugares { return (items, []) }
+        return (Array(items.prefix(lugares - 1)), Array(items.dropFirst(lugares - 1)))
+    }
+}
+
 /// Marco de toda pantalla: titulo grande, contexto debajo (el evento en el que
 /// estas) y una sola salida, atras. Espejo de `EbtModuleScaffold` de Android.
 ///
@@ -25,6 +55,7 @@ struct EbtModuleScaffold<Content: View>: View {
 
     @Environment(\.ancho) private var ancho
     @Environment(\.enMenu) private var enMenu
+    @Environment(\.cuenta) private var cuenta
 
     init(
         title: String,
@@ -86,6 +117,22 @@ struct EbtModuleScaffold<Content: View>: View {
     /// En un destino del menú lateral ya se ve dónde estás y cómo salir.
     private var conAtras: Bool { showBack && onBack != nil && !(ancho.grande && enMenu) }
 
+    private func circulo(_ cuenta: EbtCuenta) -> some View {
+        let iniciales = cuenta.nombre.split(separator: " ").prefix(2).compactMap(\.first).map { String($0).uppercased() }.joined()
+        return Button(action: cuenta.abrir) {
+            Text(iniciales.isEmpty ? "·" : iniciales)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(EbtColors.paper)
+                .frame(width: 44, height: 44)
+                .superficie(Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .padding(.trailing, 8)
+        .accessibilityLabel("Tu cuenta")
+    }
+
     private var header: some View {
         HStack(spacing: EbtDimens.gap) {
             if conAtras, let onBack {
@@ -116,6 +163,7 @@ struct EbtModuleScaffold<Content: View>: View {
             }
             Spacer(minLength: EbtDimens.gapSmall)
             if let actionsView { actionsView }
+            if let cuenta, !ancho.grande { circulo(cuenta) }
         }
         .padding(.leading, EbtDimens.gutter)
         .padding(.trailing, EbtDimens.gapSmall)

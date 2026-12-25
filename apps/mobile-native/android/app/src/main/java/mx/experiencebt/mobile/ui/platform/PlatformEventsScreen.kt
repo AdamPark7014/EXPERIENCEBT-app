@@ -50,8 +50,8 @@ import mx.experiencebt.mobile.ui.util.statusTone
 @Composable
 fun PlatformEventsScreen(
     onOpenEvent: (String) -> Unit,
+    onNewEvent: () -> Unit,
     onBack: () -> Unit,
-    bottomBar: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val auth = remember(context) { AuthRepository.get(context) }
@@ -86,7 +86,7 @@ fun PlatformEventsScreen(
         context = "${events.size} en la plataforma",
         showBack = true,
         onBack = onBack,
-        bottomBar = bottomBar,
+        actions = { EbtNuevo("Nuevo evento", onNewEvent) },
     ) { padding ->
         val failure = error
         when {

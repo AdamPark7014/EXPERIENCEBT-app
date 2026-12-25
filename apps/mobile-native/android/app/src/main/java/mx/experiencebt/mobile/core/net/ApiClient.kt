@@ -60,7 +60,9 @@ object ApiClient {
                 .header(CLIENT_PLATFORM_HEADER, CLIENT_PLATFORM)
                 .header("X-Device-Model", deviceModel)
                 .header("X-Correlation-Id", UUID.randomUUID().toString())
-            chain.proceed(builder.build())
+            // La IA que lee el arte tarda mas que cualquier otra llamada.
+            val lectura = chain.request().url.encodedPath.endsWith("arte/interpretar")
+            (if (lectura) chain.withReadTimeout(90, TimeUnit.SECONDS) else chain).proceed(builder.build())
         }
 
     private val logging = HttpLoggingInterceptor().apply {

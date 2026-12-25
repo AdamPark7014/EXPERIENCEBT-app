@@ -2,25 +2,28 @@ package mx.experiencebt.mobile.ui.platform
 
 import android.net.Uri
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Business
-import androidx.compose.material.icons.outlined.Dashboard
-import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import mx.experiencebt.mobile.R
 import mx.experiencebt.mobile.core.session.AuthRepository
 import mx.experiencebt.mobile.ui.components.EbtBottomBar
+import mx.experiencebt.mobile.ui.components.EbtCuenta
+import mx.experiencebt.mobile.ui.components.LocalBarra
+import mx.experiencebt.mobile.ui.components.LocalCuenta
+import mx.experiencebt.mobile.ui.components.lugaresDeBarra
+import mx.experiencebt.mobile.ui.components.repartirBarra
 import mx.experiencebt.mobile.ui.components.EbtNavStyle
 import mx.experiencebt.mobile.ui.components.EbtTab
 import mx.experiencebt.mobile.ui.components.ebtComposable
@@ -39,8 +42,8 @@ import androidx.compose.material.icons.outlined.AccountCircle
 
 /**
  * Consola de plataforma: lo que ve quien opera ExperienceBT entera y no un
- * cliente. Cinco pestanas —Inicio, Eventos, Clientes, Ordenes y Mas— sobre un
- * NavHost propio, para que entrar a un detalle no saque de la consola.
+ * cliente. En telefono, los modulos que caben van en la barra de abajo y «Más»
+ * lleva solo los demas; en tableta van todos en el menu lateral. NavHost propio, para que entrar a un detalle no saque de la consola.
  *
  * Detalle que condiciona todo: salvo la lista de clientes, cada endpoint de esta
  * consola calcula por cliente. Por eso el cliente activo (`PlatformScope`) es
@@ -55,6 +58,7 @@ object PlatformRoutes {
     const val Orders = "orders"
     const val OrderDetail = "order/{orderId}"
     const val More = "more"
+    const val Account = "account"
     const val Venues = "venues"
     const val VenueDetail = "venue/{venueId}?nombre={nombre}"
     const val Accounting = "accounting"
@@ -68,6 +72,11 @@ object PlatformRoutes {
     const val Role = "team/role/{roleId}"
     const val RoleNew = "team/role-new"
 
+    /** Fuera de «client/{orgId}», que si no se la queda. */
+    const val ClientNew = "client-new"
+    const val EventNew = "event-new?org={org}"
+
+    fun eventNew(orgId: String?) = "event-new?org=${Uri.encode(orgId.orEmpty())}"
     fun client(orgId: String) = "client/${Uri.encode(orgId)}"
     fun order(orderId: String) = "order/${Uri.encode(orderId)}"
     fun venue(id: String, nombre: String) = "venue/${Uri.encode(id)}?nombre=${Uri.encode(nombre)}"
@@ -91,13 +100,15 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
         PlatformScope.seed(boot?.events.orEmpty())
     }
 
-    val tabs = listOf(
-        EbtTab(PlatformRoutes.Home, "Inicio", Icons.Outlined.Dashboard, R.drawable.mod_inicio),
-        EbtTab(PlatformRoutes.Events, "Eventos", Icons.Outlined.Event, R.drawable.mod_eventos),
-        EbtTab(PlatformRoutes.Clients, "Clientes", Icons.Outlined.Business, R.drawable.mod_clientes),
-        EbtTab(PlatformRoutes.Orders, "Órdenes", Icons.Outlined.Receipt, R.drawable.mod_ventas),
-        EbtTab(PlatformRoutes.More, "Más", Icons.Outlined.MoreHoriz),
-    )
+    val grande = LocalAncho.current.grande
+    val ancho = LocalConfiguration.current.screenWidthDp
+    val (enBarra, enMas) = remember(ancho) {
+        repartirBarra(ModuleCatalog.platformGroups.flatMap { it.modules }, lugaresDeBarra(ancho))
+    }
+    val tabs = remember(enBarra) {
+        enBarra.map { EbtTab(it.key, it.label, art = it.icon) } +
+            if (enMas.isEmpty()) emptyList() else listOf(EbtTab(PlatformRoutes.More, "Más", Icons.Outlined.MoreHoriz))
+    }
 
     fun goTab(route: String) {
         nav.navigate(route) {
@@ -111,9 +122,26 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
         if (!nav.popBackStack()) onExit()
     }
 
-    val grande = LocalAncho.current.grande
     val bottomBar: @Composable () -> Unit = {
-        if (!grande) EbtBottomBar(tabs = tabs, isSelected = { it == currentRoute }, onSelect = ::goTab)
+        EbtBottomBar(tabs = tabs, isSelected = { it == currentRoute }, onSelect = ::goTab)
+    }
+    val cuenta = EbtCuenta(boot?.user?.displayName.orEmpty()) { nav.navigate(PlatformRoutes.Account) { launchSingleTop = true } }
+
+    /** Un modulo de primer nivel: con la barra de abajo si le toco lugar, y siempre con la cuenta arriba. */
+    fun NavGraphBuilder.modulo(route: String, content: @Composable () -> Unit) {
+        val fijo = tabs.any { it.route == route }
+        ebtComposable(route, if (fijo || grande) EbtNavStyle.Tab else EbtNavStyle.Push) {
+            CompositionLocalProvider(LocalBarra provides bottomBar.takeIf { fijo }, LocalCuenta provides cuenta) { content() }
+        }
+    }
+    fun abrirModulo(route: String) = if (tabs.any { it.route == route }) goTab(route) else nav.navigate(route) { launchSingleTop = true }
+
+    fun abrir(route: String) = nav.navigate(route) { launchSingleTop = true }
+    /** Un alta terminada no se deja atras: «volver» no debe regresar al formulario ya enviado. */
+    fun relevar(route: String) {
+        nav.popBackStack()
+        if (nav.currentDestination?.route == PlatformRoutes.ClientDetail) nav.popBackStack()
+        abrir(route)
     }
 
     // Tableta: el mismo menu lateral que el panel web, con todos los modulos a la vista.
@@ -122,7 +150,8 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
     }
     val lugar = when {
         currentRoute == null -> null
-        currentRoute.startsWith("client/") -> PlatformRoutes.Clients
+        currentRoute.startsWith("client/") || currentRoute == PlatformRoutes.ClientNew -> PlatformRoutes.Clients
+        currentRoute.startsWith("event-new") -> PlatformRoutes.Events
         currentRoute.startsWith("order/") -> PlatformRoutes.Orders
         currentRoute.startsWith("venue/") -> PlatformRoutes.Venues
         currentRoute.startsWith("team/") -> PlatformRoutes.Team
@@ -148,35 +177,55 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
                 subtitulo = "Administración",
                 onSalir = onExit,
                 salirLabel = "Mis eventos",
-                pie = listOf(EbtMenuItem(PlatformRoutes.More, "Tu cuenta", icon = Icons.Outlined.AccountCircle)),
+                pie = listOf(EbtMenuItem(PlatformRoutes.Account, "Tu cuenta", icon = Icons.Outlined.AccountCircle)),
             )
         },
     ) {
         NavHost(navController = nav, startDestination = PlatformRoutes.Home) {
 
-            ebtComposable(PlatformRoutes.Home) {
+            modulo(PlatformRoutes.Home) {
                 PlatformHomeScreen(
                     onOpenEvent = onOpenEvent,
                     onOpenOrder = { orderId -> nav.navigate(PlatformRoutes.order(orderId)) { launchSingleTop = true } },
-                    onOpenClients = { goTab(PlatformRoutes.Clients) },
+                    onOpenClients = { abrirModulo(PlatformRoutes.Clients) },
                     onExit = onExit,
-                    bottomBar = bottomBar,
                 )
             }
 
-            ebtComposable(PlatformRoutes.Events) {
+            modulo(PlatformRoutes.Events) {
                 PlatformEventsScreen(
                     onOpenEvent = onOpenEvent,
+                    onNewEvent = { abrir(PlatformRoutes.eventNew(PlatformScope.selected.value)) },
                     onBack = ::back,
-                    bottomBar = bottomBar,
                 )
             }
 
-            ebtComposable(PlatformRoutes.Clients) {
+            modulo(PlatformRoutes.Clients) {
                 PlatformClientsScreen(
                     onOpenClient = { orgId -> nav.navigate(PlatformRoutes.client(orgId)) { launchSingleTop = true } },
+                    onNewClient = { abrir(PlatformRoutes.ClientNew) },
                     onBack = ::back,
-                    bottomBar = bottomBar,
+                )
+            }
+
+            ebtComposable(PlatformRoutes.ClientNew, EbtNavStyle.Push) {
+                PlatformNewClientScreen(
+                    onNewEvent = { orgId -> relevar(PlatformRoutes.eventNew(orgId)) },
+                    onOpenClient = { orgId -> relevar(PlatformRoutes.client(orgId)) },
+                    onBack = ::back,
+                )
+            }
+
+            ebtComposable(
+                PlatformRoutes.EventNew,
+                EbtNavStyle.Push,
+                arguments = listOf(navArgument("org") { type = NavType.StringType; defaultValue = "" }),
+            ) { backStackEntry ->
+                PlatformNewEventScreen(
+                    organizationId = backStackEntry.arguments?.getString("org")?.ifBlank { null },
+                    onOpenEvent = { id -> back(); onOpenEvent(id) },
+                    onOpenClient = { orgId -> relevar(PlatformRoutes.client(orgId)) },
+                    onBack = ::back,
                 )
             }
 
@@ -189,16 +238,16 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
                 PlatformClientDetailScreen(
                     organizationId = orgId,
                     onOpenEvent = onOpenEvent,
-                    onOpenOrders = { goTab(PlatformRoutes.Orders) },
+                    onNewEvent = { abrir(PlatformRoutes.eventNew(orgId)) },
+                    onOpenOrders = { abrirModulo(PlatformRoutes.Orders) },
                     onBack = ::back,
                 )
             }
 
-            ebtComposable(PlatformRoutes.Orders) {
+            modulo(PlatformRoutes.Orders) {
                 PlatformOrdersScreen(
                     onOpenOrder = { orderId -> nav.navigate(PlatformRoutes.order(orderId)) { launchSingleTop = true } },
                     onBack = ::back,
-                    bottomBar = bottomBar,
                 )
             }
 
@@ -211,24 +260,21 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
                 PlatformOrderDetailScreen(orderId = orderId, onBack = ::back)
             }
 
-            ebtComposable(PlatformRoutes.More) {
-                PlatformMoreScreen(
-                    onOpenVenues = { nav.navigate(PlatformRoutes.Venues) { launchSingleTop = true } },
-                    onOpenAccounting = { nav.navigate(PlatformRoutes.Accounting) { launchSingleTop = true } },
-                    onOpenPayouts = { nav.navigate(PlatformRoutes.Payouts) { launchSingleTop = true } },
-                    onOpenReports = { nav.navigate(PlatformRoutes.Reports) { launchSingleTop = true } },
-                    onOpenAudit = { nav.navigate(PlatformRoutes.Audit) { launchSingleTop = true } },
-                    onOpenTeam = { nav.navigate(PlatformRoutes.Team) { launchSingleTop = true } },
+            modulo(PlatformRoutes.More) {
+                PlatformMoreScreen(modulos = enMas, onOpen = ::abrirModulo, onBack = ::back)
+            }
+
+            ebtComposable(PlatformRoutes.Account, if (grande) EbtNavStyle.Tab else EbtNavStyle.Push) {
+                PlatformAccountScreen(
                     onBack = ::back,
                     onLogout = {
                         PlatformScope.reset()
                         onLogout()
                     },
-                    bottomBar = bottomBar,
                 )
             }
 
-            ebtComposable(PlatformRoutes.Venues, EbtNavStyle.Push) {
+            modulo(PlatformRoutes.Venues) {
                 PlatformVenuesScreen(
                     onOpenVenue = { v -> nav.navigate(PlatformRoutes.venue(v.id, v.name)) { launchSingleTop = true } },
                     onBack = ::back,
@@ -250,25 +296,25 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
                 )
             }
 
-            ebtComposable(PlatformRoutes.Accounting, EbtNavStyle.Push) {
+            modulo(PlatformRoutes.Accounting) {
                 PlatformAccountingScreen(onBack = ::back)
             }
 
-            ebtComposable(PlatformRoutes.Payouts, EbtNavStyle.Push) {
+            modulo(PlatformRoutes.Payouts) {
                 PlatformPayoutsScreen(onBack = ::back)
             }
 
-            ebtComposable(PlatformRoutes.Reports, EbtNavStyle.Push) {
+            modulo(PlatformRoutes.Reports) {
                 PlatformReportsScreen(onOpenEvent = onOpenEvent, onBack = ::back)
             }
 
-            ebtComposable(PlatformRoutes.Audit, EbtNavStyle.Push) {
+            modulo(PlatformRoutes.Audit) {
                 PlatformAuditScreen(onBack = ::back)
             }
 
             // Operadores de plataforma: las pantallas de equipo con alcance de toda
             // la organizacion (`eventId = null`).
-            ebtComposable(PlatformRoutes.Team, EbtNavStyle.Push) {
+            modulo(PlatformRoutes.Team) {
                 TeamScreen(
                     eventId = null,
                     onBack = ::back,
