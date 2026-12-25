@@ -104,6 +104,7 @@ struct PosMoreScreen: View {
                 terminalSection
                 accountSection
                 EbtSecondaryButton("Salir de taquilla", action: onExit)
+                EbtVerPublico()
                 logoutSection
             }
             .padding(EbtDimens.gutter)

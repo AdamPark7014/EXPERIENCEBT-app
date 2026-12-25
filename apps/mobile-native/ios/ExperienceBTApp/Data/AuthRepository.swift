@@ -54,6 +54,23 @@ final class AuthRepository: ObservableObject {
         await TokenRefresher.shared.refreshIfExpiringSoon()
     }
 
+    /// Sesión que presta la app de boletos: sin refresh, porque lo renueva ella.
+    @MainActor
+    func prestar(_ acceso: EquipoAcceso, correo: String, rol: String) {
+        SessionStore.shared.save(
+            EbtSession(
+                accessToken: acceso.token,
+                refreshToken: nil,
+                expiresAtEpochMs: acceso.vence.timeIntervalSince1970 * 1000,
+                userId: bootstrap?.user.id ?? "",
+                email: correo,
+                role: rol,
+                organizationId: bootstrap?.organization?.id
+            )
+        )
+        isSignedIn = true
+    }
+
     // MARK: Salida
 
     @MainActor

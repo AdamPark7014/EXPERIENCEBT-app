@@ -1,0 +1,24 @@
+{
+  "images": [
+    {
+      "idiom": "universal",
+      "scale": "3x",
+      "filename": "cortes-claro.png"
+    },
+    {
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ],
+      "idiom": "universal",
+      "scale": "3x",
+      "filename": "cortes-oscuro.png"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

@@ -98,6 +98,14 @@ final class SessionStore: @unchecked Sendable {
         )
     }
 
+    /// Token nuevo de la app de boletos: cambia el acceso y conserva de quién es.
+    func renovarPrestado(_ acceso: EquipoAcceso) {
+        guard var actual = session else { return }
+        actual.accessToken = acceso.token
+        actual.expiresAtEpochMs = acceso.vence.timeIntervalSince1970 * 1000
+        save(actual)
+    }
+
     func clear() {
         lock.lock()
         cached = nil

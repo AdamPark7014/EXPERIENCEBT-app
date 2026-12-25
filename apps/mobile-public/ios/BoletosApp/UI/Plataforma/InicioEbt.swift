@@ -33,8 +33,8 @@ struct InicioEbt: View {
                     let pila = ancho.grande ? AnyLayout(HStackLayout(alignment: .top, spacing: Medida.l)) : AnyLayout(VStackLayout(spacing: Medida.l))
                     pila {
                         if trabajo, let puesto = modelo.cuenta?.puesto {
-                            Button { modelo.pestana = .cuenta } label: {
-                                CarteraFilaCompra(modulo: "equipo", titulo: "Tu trabajo", detalle: puesto.nombre) { FlechaFila() }
+                            Button { modelo.verComoPublico = false } label: {
+                                CarteraFilaCompra(modulo: "equipo", titulo: "Volver a mi trabajo", detalle: puesto.nombre) { FlechaFila() }
                             }
                             .buttonStyle(PresionFila())
                             .tarjeta(radio: Medida.radioPase)

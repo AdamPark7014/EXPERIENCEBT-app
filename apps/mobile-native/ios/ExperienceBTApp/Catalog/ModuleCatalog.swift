@@ -96,7 +96,8 @@ enum ModuleCatalog {
             modules: [
                 ModuleDef("home", "Inicio", "mod-inicio", "Todos los eventos, todos los clientes"),
                 ModuleDef("clients", "Clientes", "mod-clientes", "Organizaciones y sus dominios"),
-                ModuleDef("events", "Eventos", "mod-eventos", "Todos los eventos de la plataforma")
+                ModuleDef("events", "Eventos", "mod-eventos", "Todos los eventos de la plataforma"),
+                ModuleDef("venues", "Recintos", "mod-llegar", "Planos y vista en 3D de cada lugar")
             ]
         ),
         ModuleGroup(

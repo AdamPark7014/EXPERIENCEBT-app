@@ -40,10 +40,41 @@ const evento = (id) => EVENTOS.find((e) => e.id === id) || EVENTOS[0];
 const tarjeta = (e) => ({ id: e.id, slug: e.slug, title: e.title, status: e.status, startsAt: fecha(e.dias), endsAt: fecha(e.dias + 1, 6), image: `/muestra/${e.foto}.webp`, venue: e.venue, organization: e.org, station: null, permissions: TODOS, hosts: hosts(e.org.slug) });
 
 const USUARIO = { id: 'us-prueba', email: 'equipo@ejemplo.test', firstName: 'Mariana', lastName: 'Torres', role: 'SUPER_ADMIN', organizationId: null };
-const bootstrap = () => ({
-  user: { ...USUARIO, eventScoped: false }, permissions: TODOS, isPlatformOperator: true, organization: null,
-  events: EVENTOS.map(tarjeta), app: { apiVersion: 'prueba', minSupportedVersion: '1.0.0' },
-});
+// Lo que cada puesto puede (apps/api/src/modules/auth/role-permissions.ts). La sesión «prueba-TAQUILLA» entra como taquilla.
+const PUESTOS = {
+  SCANNER: ['event:read', 'ticket:scan'],
+  TAQUILLA: ['event:read', 'order:read', 'order:write', 'payment:read', 'ticket:scan'],
+  VENUE_MANAGER: ['analytics:read', 'event:read', 'ticket:scan', 'venue:manage'],
+  PROMOTER: ['analytics:read', 'data:export', 'event:read', 'order:read', 'payment:read'],
+  ADMIN: TODOS,
+};
+const bootstrap = (_, __, sesion) => {
+  const puesto = sesion.replace(/^prueba-/, '');
+  const permisos = PUESTOS[puesto];
+  const app = { apiVersion: 'prueba', minSupportedVersion: '1.0.0' };
+  if (!permisos) return { user: { ...USUARIO, eventScoped: false }, permissions: TODOS, isPlatformOperator: true, organization: null, events: EVENTOS.map(tarjeta), app };
+  const estacion = { SCANNER: 'Puerta norte', TAQUILLA: 'Taquilla 1' }[puesto] ?? null;
+  return {
+    user: { ...USUARIO, role: puesto, organizationId: ORGS[0].id, eventScoped: Boolean(estacion) }, permissions: permisos, isPlatformOperator: false, organization: ORGS[0],
+    events: EVENTOS.filter((e) => e.org === ORGS[0]).map((e) => ({ ...tarjeta(e), station: estacion, permissions: permisos })), app,
+  };
+};
+
+// Recintos: el mapa de muestra de la app de boletos, con el 3D ya armado.
+const MAPA = JSON.parse(readFileSync(new URL('../../mobile-public/recinto/muestra.json', import.meta.url)));
+const RECINTOS = [['ve-expo', 'Centro Expositor de Puebla', 'Puebla', 'Puebla', 12000], ['ve-arena', 'Arena de muestra', 'Monterrey', 'Nuevo León', 8400], ['ve-teatro', 'Teatro de muestra', 'Cholula', 'Puebla', 1250], ['ve-expl', 'Explanada', 'Puebla', 'Puebla', 3200]]
+  .map(([id, name, city, state, totalCapacity]) => ({ id, name, address: null, city, state, totalCapacity }));
+const recinto = (id) => {
+  const zonas = new Map();
+  for (const s of MAPA.sections) {
+    const k = s.slug.replace(/~\d+$/, '');
+    const z = zonas.get(k) ?? { slug: k, name: s.name, kind: s.seats?.length ? 'seated' : 'standing', capacity: 0, color: s.color, level: 0 };
+    z.capacity += s.capacity ?? s.seats?.length ?? 0;
+    zonas.set(k, z);
+  }
+  const venue = RECINTOS.find((v) => v.id === id) ?? RECINTOS[0];
+  return { venue, mapData: MAPA, zones: [...zonas.values()], capacity: venue.totalCapacity, draft: null, vista3D: { mapData: MAPA, hecho: 'Vista de muestra', uso: null } };
+};
 
 const NOMBRES = ['Lucía Hernández', 'Jorge Méndez', 'Ana Sofía Ruiz', 'Carlos Ibarra', 'Fernanda Vega', 'Raúl Castillo', 'Paola Jiménez', 'Diego Luna'];
 const CANALES = ['WEB', 'TAQUILLA', 'WEB', 'WEB', 'ADMIN', 'TAQUILLA', 'WEB', 'WEB'];
@@ -173,6 +204,8 @@ const RUTAS = [
     recentOrders: ORDENES.slice(0, 5).map((o) => ({ ...o, eventTitle: o.event.title })),
   })],
   ['GET', /^admin\/platform\/clients$/, () => ORGS.map((o, i) => ({ organization: { ...o, email: `contacto${i + 1}@ejemplo.test`, country: 'MX', verified: i < 2, createdAt: fecha(-90 + i * 20) }, hosts: hosts(o.slug) }))],
+  ['GET', /^admin\/platform\/venue-catalog$/, () => RECINTOS],
+  ['GET', /^admin\/platform\/venue-catalog\/([^/]+)$/, (m) => recinto(m[1])],
   ['GET', /^admin\/payouts$/, () => ({
     byChannel: [{ channel: 'WEB', currency: 'MXN', _sum: { totalAmount: 684200, commissionAmount: 34210 }, _count: 1912 }, { channel: 'TAQUILLA', currency: 'MXN', _sum: { totalAmount: 173850, commissionAmount: 5215 }, _count: 611 }],
     payouts: [['PENDING', 412300, null], ['PAID', 298640, fecha(-6)], ['PAID', 187900, fecha(-13)]].map(([status, gross, processedAt], i) => ({ id: `pa-${i}`, periodStart: fecha(-7 * (i + 1)), periodEnd: fecha(-7 * i), grossRevenue: gross, commission: Math.round(gross * 0.05), netAmount: Math.round(gross * 0.95), status, method: 'SPEI', referenceId: processedAt ? `PRUEBA-${i}` : null, processedAt, createdAt: fecha(-7 * i) })),
@@ -199,11 +232,12 @@ createServer((req, res) => {
     res.writeHead(200, { 'content-type': 'image/webp' });
     return res.end(readFileSync(new URL(`../../web/public/auto-banco/${foto[1]}.webp`, import.meta.url)));
   }
+  const sesion = (req.headers.authorization ?? '').replace(/^Bearer /, '');
   for (const [metodo, patron, responder] of RUTAS) {
     const m = metodo === req.method && ruta.match(patron);
     if (!m) continue;
     res.writeHead(200, { 'content-type': 'application/json' });
-    return res.end(JSON.stringify(responder(m, url.searchParams)));
+    return res.end(JSON.stringify(responder(m, url.searchParams, sesion)));
   }
   // Una ruta sin respuesta deja una pantalla de error en la captura: aquí se ve cuál fue.
   console.log(`SIN RESPUESTA ${req.method} ${ruta}`);

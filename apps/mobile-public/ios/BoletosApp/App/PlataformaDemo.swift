@@ -124,16 +124,10 @@ enum PlataformaDemo {
 
     /// `mobile/bootstrap` de muestra: la plataforma ve los cuatro eventos; un cliente, el suyo.
     static func trabajo(_ p: Puesto) -> Trabajo {
-        let permisos: [String] = switch p {
-        case .acceso: ["event:read", "ticket:scan"]
-        case .taquilla: ["event:read", "order:read", "order:write", "payment:read", "ticket:scan"]
-        case .recinto: ["analytics:read", "event:read", "ticket:scan", "venue:manage"]
-        default: ["analytics:read", "event:read", "order:read", "ticket:scan"]
-        }
         let suyos = p == .plataforma ? fichas : fichas.filter { $0.host == hostRock }
-        var o: [String: Any] = ["permissions": permisos]
+        var o: [String: Any] = [:]
         if p != .plataforma {
-            o["organization"] = ["name": "Noche de Rock", "hosts": ["boxoffice": "taquilla." + hostRock]] as [String: Any]
+            o["organization"] = ["name": "Noche de Rock"]
         }
         o["events"] = suyos.map { f -> [String: Any] in
             var e = base(f)
@@ -147,7 +141,7 @@ enum PlataformaDemo {
 }
 
 extension Modelo {
-    /// `-pestana buscar|cartera|cuenta`, `-pantalla cuenta-{rol}|entrar|evento|evento-feria|tu-dia|comprar|comprar-mapa…`,
+    /// `-pestana buscar|cartera|cuenta`, `-pantalla cuenta-{rol}|trabajo-{rol}|entrar|evento|evento-feria|tu-dia|comprar|comprar-mapa…`,
     /// `-boleto YES`, `-vacio YES`: sin red y sin escribir nada al disco.
     func prepararPlataformaDemo(_ d: UserDefaults) {
         demoCliente = true
@@ -202,8 +196,15 @@ extension Modelo {
             let puesto = Puesto(clave: String(p.dropFirst("cuenta-".count)))
             cuenta = PlataformaDemo.sesion(puesto)
             if puesto.trabaja { trabajo = PlataformaDemo.trabajo(puesto) }
+            verComoPublico = true
             pestana = .cuenta
+        // Los módulos del puesto, contra la API de prueba (`EBT_API_BASE_URL`).
+        case let p where p.hasPrefix("trabajo-"):
+            let puesto = Puesto(clave: String(p.dropFirst("trabajo-".count)))
+            accesoCuenta = ("prueba-\(puesto.rawValue)", .now.addingTimeInterval(86_400))
+            cuenta = PlataformaDemo.sesion(puesto)
         case "inicio-equipo":
+            verComoPublico = true
             cuenta = PlataformaDemo.sesion(.organizador)
             trabajo = PlataformaDemo.trabajo(.organizador)
         default:

@@ -47,6 +47,11 @@ actor TokenRefresher {
     }
 
     private static func performRefresh() async -> String? {
+        if let renovar = EquipoPuente.renovar {
+            guard let acceso = await renovar() else { return nil }
+            SessionStore.shared.renovarPrestado(acceso)
+            return acceso.token
+        }
         guard let session = SessionStore.shared.session,
               let refreshToken = session.refreshToken,
               !refreshToken.isEmpty else {

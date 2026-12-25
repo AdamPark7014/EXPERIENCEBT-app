@@ -10,6 +10,9 @@ ID_APP=mx.experiencebt.boletos
 RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']];print(r[-1]['identifier'])")
 mkdir -p capturas
 PUESTOS="customer artist scanner taquilla venue_manager promoter admin super_admin"
+# Las cuentas del equipo abren sus módulos (API de prueba en el puerto 4000).
+TRABAJOS="scanner taquilla venue_manager promoter admin super_admin"
+export SIMCTL_CHILD_EBT_API_BASE_URL=http://127.0.0.1:4000/api/v1/
 
 encender() {
   UDID=$(xcrun simctl create "cap-$1" "com.apple.CoreSimulator.SimDeviceType.$1" "$RT")
@@ -52,6 +55,7 @@ tableta() {
   for P in evento evento-feria cuenta-customer cuenta-admin cuenta-super_admin entrar detalle-compra tu-dia comprar; do
     tomar "$P$suf" -pantalla "$P" -apariencia "$ap" $GIRO
   done
+  for P in $TRABAJOS; do tomar "trabajo-$P$suf" -pantalla "trabajo-$P" -apariencia "$ap" $GIRO; done
   ESPERA=40
   for P in comprar-mapa comprar-zona comprar-lugares comprar-pagar; do
     tomar "$P$suf" -cliente demo -inicio cartelera -evento gala-de-primavera -pantalla "$P" -apariencia "$ap" $GIRO
@@ -81,6 +85,7 @@ pre=""
 encender iPhone-16-Pro
 principales
 for P in $PUESTOS; do tomar "puesto-$P" -pantalla "cuenta-$P"; done
+for P in $TRABAJOS; do tomar "trabajo-$P" -pantalla "trabajo-$P"; done
 for P in entrar recuperar detalle-compra evento-feria tu-dia aviso-activo comprar; do tomar "$P" -pantalla "$P"; done
 tomar boleto -boleto YES
 tomar inicio-oscuro -apariencia oscuro
@@ -88,6 +93,7 @@ tomar buscar-oscuro -pestana buscar -apariencia oscuro
 tomar cartera-oscuro -pestana cartera -apariencia oscuro
 tomar cuenta-oscuro -pestana cuenta -apariencia oscuro
 tomar evento-oscuro -pantalla evento -apariencia oscuro
+for P in taquilla super_admin; do tomar "trabajo-$P-oscuro" -pantalla "trabajo-$P" -apariencia oscuro; done
 for P in customer taquilla promoter super_admin; do tomar "puesto-$P-oscuro" -pantalla "cuenta-$P" -apariencia oscuro; done
 
 pre="cliente-"

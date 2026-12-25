@@ -76,13 +76,17 @@ final class AppState: ObservableObject {
     }
 
     /// La sesion ya no vale: limpieza local y al login.
+    @MainActor
     func goLogin() {
         AuthRepository.shared.dropSession()
+        if let salir = EquipoPuente.salir { return salir() }
         route = .login
     }
 
     @MainActor
     func logout() async {
+        // Dentro de la app de boletos la sesión es suya: ella la cierra en el servidor.
+        if EquipoPuente.salir != nil { return goLogin() }
         await AuthRepository.shared.logout()
         route = .login
     }

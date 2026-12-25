@@ -53,6 +53,8 @@
          noche, y el negro es la marca en todas las superficies del producto. -->
     <key>NSCameraUsageDescription</key>
     <string>ExperienceBT usa la cámara para escanear boletos en la puerta.</string>
+    <key>NSFaceIDUsageDescription</key>
+    <string>ExperienceBT usa Face ID para proteger tu sesión de trabajo cuando dejas la app.</string>
     <key>NSBluetoothAlwaysUsageDescription</key>
     <string>ExperienceBT usa Bluetooth para imprimir recibos en la impresora de taquilla.</string>
     <!-- La API va por HTTPS. La excepción es solo para apuntar el simulador a

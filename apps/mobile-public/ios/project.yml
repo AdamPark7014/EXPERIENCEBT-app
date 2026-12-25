@@ -33,6 +33,9 @@ targetTemplates:
   Boletos:
     type: application
     platform: iOS
+    # Los módulos de trabajo (plataforma, evento, taquilla, acceso): una cuenta del equipo los abre aquí mismo.
+    dependencies:
+      - target: EquipoKit
     sources:
       - path: BoletosApp
       - path: Resources/Assets.xcassets
@@ -70,10 +73,28 @@ targetTemplates:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: ""
           # Recinto y carteles de muestra: solo para las capturas.
           EXCLUDED_SOURCE_FILE_NAMES: muestra.json Demo.xcassets
+          # El perfil va solo en la app: una biblioteca estática no lleva perfil y Xcode falla si se le pasa.
+          PROVISIONING_PROFILE_SPECIFIER: $(EBT_PERFIL)
           DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
           VALIDATE_PRODUCT: true
 
 targets:
+  # El mismo código de la app del equipo (apps/mobile-native/ios), sin su punto de entrada. Un solo lugar que mantener.
+  EquipoKit:
+    type: library.static
+    platform: iOS
+    sources:
+      - path: ../../mobile-native/ios/ExperienceBTApp
+        excludes:
+          - App/ExperienceBTApp.swift
+    settings:
+      base:
+        PRODUCT_NAME: EquipoKit
+        PRODUCT_BUNDLE_IDENTIFIER: mx.experiencebt.equipokit
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_EMIT_LOC_STRINGS: false
+        SKIP_INSTALL: true
+
   # App ExperienceBT (bundle mx.experiencebt.boletos): el nombre del target y del scheme no cambian, los usan
   # mobile-public.yml (capturas) y mobile-public-testflight.yml.
   BoletosApp:

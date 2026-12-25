@@ -7,6 +7,8 @@ on:
   push:
     paths:
       - 'apps/mobile-public/ios/**'
+      - 'apps/mobile-native/ios/ExperienceBTApp/**'
+      - 'apps/mobile-native/capturas/**'
       - '.github/workflows/mobile-public-ios.yml'
   workflow_dispatch:
 
@@ -64,11 +66,19 @@ jobs:
             -derivedDataPath build/dd-feria \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM=""
 
+      # Los módulos de trabajo piden datos: los inventados de siempre, según el puesto.
+      - name: API de prueba
+        run: nohup node apps/mobile-native/capturas/api-falsa.mjs 4000 > api-falsa.log 2>&1 &
+
       - name: Capturas en el simulador
         working-directory: ${{ env.IOS_DIR }}
         run: |
           set -euo pipefail
           bash capturas-ci.sh "$(find build/dd/Build/Products -name 'ExperienceBT.app' -maxdepth 3 | head -1)" ${{ matrix.equipo }}
+
+      - name: Rutas sin datos de prueba
+        if: always()
+        run: cat api-falsa.log || true
 
       - uses: actions/upload-artifact@v4
         if: always()

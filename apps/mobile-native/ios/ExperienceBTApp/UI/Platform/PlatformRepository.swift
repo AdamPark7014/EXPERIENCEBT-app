@@ -40,6 +40,29 @@ struct PlatformRepository: Sendable {
         try await EventsApi.clients().compactMap(PlatformClient.init)
     }
 
+    // MARK: Recintos
+
+    func venues() async throws -> [VenueRow] {
+        let data = try await ApiClient.shared.get("admin/platform/venue-catalog", query: ["take": "200"])
+        let rows = (try JSONSerialization.jsonObject(with: data)) as? [[String: Any]] ?? []
+        return rows.compactMap(VenueRow.init).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    func venue(_ id: String) async throws -> VenueDetail {
+        try Self.venueDetail(await ApiClient.shared.get("admin/platform/venue-catalog/\(id)"))
+    }
+
+    /// El servidor entiende la frase y arma la vista con el plano guardado.
+    func buildVenue3D(_ id: String) async throws -> VenueDetail {
+        let body: [String: AnyJSON] = ["message": .string("Hazme este mapa en 3D realista"), "history": .array([])]
+        return try Self.venueDetail(await ApiClient.shared.post("admin/platform/venue-catalog/\(id)/chat", body: body))
+    }
+
+    private static func venueDetail(_ data: Data) throws -> VenueDetail {
+        guard let detail = VenueDetail(data) else { throw URLError(.cannotParseResponse) }
+        return detail
+    }
+
     // MARK: Órdenes
 
     /// `admin/orders` pagina por cursor y no dice si quedan más: se infiere de

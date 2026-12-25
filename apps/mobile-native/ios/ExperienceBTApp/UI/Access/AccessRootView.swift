@@ -80,6 +80,16 @@ struct AccessRootView: View {
             content
         }
         .actions {
+            if let verPublico = EquipoPuente.verPublico {
+                Button(action: verPublico) {
+                    Image(systemName: "ticket")
+                        .foregroundStyle(EbtColors.muted)
+                        .frame(width: 40, height: 40)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Ver como comprador")
+            }
             Button {
                 confirmLogout = true
             } label: {

@@ -1,4 +1,5 @@
 import BackgroundTasks
+import EquipoKit
 import SwiftUI
 import UserNotifications
 
@@ -34,10 +35,12 @@ struct BoletosApp: App {
                 .onOpenURL { url in
                     // Enlace del correo de compra: guarda el boleto y lo abre.
                     if let id = modelo.agregarDesdeEnlace(url.absoluteString) {
+                        modelo.verComoPublico = true
                         modelo.pestana = .cartera
                         modelo.boletoAbierto = id
                     } else if let evento = Cartera.leerEnlaceEvento(url.absoluteString) {
                         // `https://{host}/events/{slug}` de un host de la lista blanca: su detalle.
+                        modelo.verComoPublico = true
                         modelo.abrirEvento(host: evento.host, slug: evento.slug)
                     }
                 }
@@ -70,7 +73,14 @@ struct Raiz: View {
         @Bindable var m = modelo
         let p = modelo.paleta(oscuro: esquema == .dark)
         return Group {
-            if modelo.plataforma {
+            if modelo.enTrabajo, let s = modelo.cuenta {
+                // Una cuenta del equipo abre directo los módulos de su puesto; sus boletos quedan a un toque.
+                EquipoVista(correo: s.correo, rol: s.puesto.rawValue,
+                            renovar: { [modelo] in await modelo.accesoEquipo() },
+                            verPublico: { modelo.verComoPublico = true },
+                            salir: { modelo.salirCuenta() })
+                    .id("\(s.correo)|\(s.puesto.rawValue)")
+            } else if modelo.plataforma {
                 HStack(spacing: 0) {
                     // En la compra manda el paso en curso: el menú estorbaría.
                     if ancho.grande, modelo.rutas.last != .comprar { RielPlataforma(pendientes: pendientes) }
@@ -89,7 +99,7 @@ struct Raiz: View {
         .background(p.fondo.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // En el detalle de un evento y en su compra manda la barra de «Comprar»: la de pestañas la tapaba.
-            if !enDetalle {
+            if !enDetalle, !modelo.enTrabajo {
                 if modelo.plataforma {
                     if !ancho.grande { BarraPlataforma(pestana: $m.pestana, pendientes: pendientes) }
                 } else {
@@ -113,10 +123,12 @@ struct Raiz: View {
         .onAppear {
             DelegadoAvisos.compartido.alAbrirBoletos = { [modelo] in
                 modelo.boletoAbierto = nil
+                modelo.verComoPublico = true
                 modelo.pestana = .cartera
             }
             DelegadoAvisos.compartido.alAbrir = { [modelo] evento in
                 modelo.boletoAbierto = nil
+                modelo.verComoPublico = true
                 if modelo.plataforma {
                     if let evento { modelo.abrirEvento(host: evento.host, slug: evento.slug) } else { modelo.pestana = .inicio }
                     return

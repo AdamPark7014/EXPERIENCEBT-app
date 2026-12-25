@@ -85,6 +85,12 @@ final class Capturas: XCTestCase {
         tocar("Órdenes"); foto("plataforma-ordenes")
         if tocar("EBT-") { foto("plataforma-orden"); tocar("Volver") }
         if !esTableta { tocar("Más"); foto("plataforma-mas") }
+        if tocar("Recintos") {
+            foto("plataforma-recintos")
+            // El simulador dibuja el 3D sin tarjeta de video: tarda más que en un teléfono.
+            if tocar("Arena de muestra") { foto("plataforma-recinto-3d", espera: 40); tocar("Volver") }
+            if !esTableta { tocar("Volver") }
+        }
         for (modulo, nombre) in [("Liquidaciones", "liquidaciones"), ("Reportes", "reportes"), ("Auditoría", "auditoria"), ("Operadores", "operadores")]
         where tocar(modulo) {
             foto("plataforma-\(nombre)")

@@ -63,6 +63,10 @@ final class Modelo {
     var filtroBuscar: String?
     /// Lo asignado a una cuenta de trabajo.
     var trabajo: Trabajo?
+    /// Una cuenta del equipo mirando la cartelera y sus boletos. No se guarda: al abrir la app manda su trabajo.
+    var verComoPublico = false
+    /// Se ven los módulos del puesto en lugar de la app del comprador.
+    var enTrabajo: Bool { plataforma && !verComoPublico && cuenta?.puesto.trabaja == true }
     var modoInicio: ModoInicio = .evento
     var cartelera: EstadoCartelera = .cargando
     /// Host del evento que está en `carga` (la compra, el apartado, la orden y la fila van por ese host).

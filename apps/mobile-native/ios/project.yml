@@ -45,6 +45,9 @@ targets:
       - path: Resources/Fonts
       - path: Resources/PrivacyInfo.xcprivacy
         buildPhase: resources
+      # El recinto 3D: el mismo archivo que lleva la app de boletos.
+      - path: ../../mobile-public/recinto/recinto.html
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: mx.experiencebt.mobile.ExperienceBTApp

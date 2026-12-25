@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// Cuenta de la app ExperienceBT. Cada tipo de cuenta ve lo suyo: el comprador, sus boletos; una cuenta de trabajo, su
-/// puesto, sus eventos y las secciones del panel que su puesto abre. Igual que `PantallaCuentaEbt.kt`.
+/// puesto, sus eventos y el regreso a sus módulos. Igual que `PantallaCuentaEbt.kt`.
 struct Cuenta: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.ancho) private var ancho
@@ -83,7 +83,7 @@ private struct CuentaSinSesion: View {
         VStack(alignment: .leading, spacing: 0) {
             Spacer(minLength: 110)
             Text("Tus boletos, en cualquier teléfono").font(Tipo.heroe(27)).tracking(Tipo.apretado(27)).foregroundStyle(Color.white)
-            Text("Entra con la cuenta de siempre. Si trabajas en un evento, aquí ves también lo de tu puesto.")
+            Text("Entra con la cuenta de siempre. Si trabajas en un evento, se abren las herramientas de tu puesto.")
                 .font(Tipo.secundario()).foregroundStyle(Color(hex: 0xDDE1E6)).padding(.top, Medida.xs).padding(.bottom, Medida.l)
             BotonPrimario(texto: "Entrar o crear cuenta") { modelo.cuentaAbierta = true }
         }
@@ -275,17 +275,15 @@ private struct Personales: View {
     }
 }
 
-/// Una cuenta de trabajo: su puesto, sus eventos y las secciones del panel que su puesto abre.
+/// Una cuenta de trabajo mirando la app como comprador: quién es, sus eventos y cómo volver a sus módulos.
 private struct CuentaTrabajo: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.ancho) private var ancho
     @Environment(\.paleta) private var p
-    @Environment(\.openURL) private var abrir
     let sesion: Sesion
 
     private var puesto: Puesto { sesion.puesto }
     private var eventos: [EventoTrabajo] { modelo.trabajo?.vigentes() ?? [] }
-    private var herramientas: [Herramienta] { puesto.herramientas.filter { modelo.trabajo?.puede($0) ?? true } }
 
     private var cifras: [(String, String)] {
         var r: [(String, String)] = []
@@ -315,31 +313,12 @@ private struct CuentaTrabajo: View {
                     }
                     .tarjeta(radio: Medida.radioPase)
                 }
-                // Un puesto con una sola sección no necesita mosaico: su botón ya es esa sección.
-                if herramientas.count > 1 {
-                    MosaicoAccesos(accesos: herramientas.map { h in AccesoRapido(titulo: h.titulo, modulo: h.modulo) { abrir(h.url) } })
-                }
-                principal
+                BotonPrimario(texto: "Volver a mi trabajo") { modelo.verComoPublico = false }
             }
             if !ancho.doble {
                 TituloCuenta("Lo personal")
                 Personales(sesion: sesion, conBoletos: true)
             }
-        }
-    }
-
-    @ViewBuilder private var principal: some View {
-        if puesto == .taquilla, let taquilla = modelo.trabajo?.taquilla {
-            VStack(spacing: Medida.s) {
-                BotonPrimario(texto: "Empezar a vender") { abrir(taquilla) }
-                if herramientas.contains(.escanear) { BotonTonal(texto: "Escanear boletos") { abrir(Herramienta.escanear.url) } }
-            }
-        } else if herramientas == [.escanear] {
-            BotonPrimario(texto: "Escanear boletos") { abrir(Herramienta.escanear.url) }
-        } else if !herramientas.isEmpty {
-            BotonPrimario(texto: "Abrir el panel") { abrir(Herramienta.panel) }
-        } else {
-            Text("Tu puesto no tiene secciones abiertas. Pídelas a quien administra tu equipo.").font(Tipo.cuerpo()).foregroundStyle(p.apagado)
         }
     }
 

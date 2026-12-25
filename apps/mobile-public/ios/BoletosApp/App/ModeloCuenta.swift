@@ -1,3 +1,4 @@
+import EquipoKit
 import Foundation
 
 /// Cuenta entre teléfonos (ola 3 §3.1). Las cuentas son de toda la plataforma: se habla con el host de la app.
@@ -9,6 +10,7 @@ extension Modelo {
         guard let s = Sesion.deApi(r) else { throw ApiError(status: -1, mensaje: "La respuesta del servidor no se pudo leer.") }
         if let a = r["accessToken"] as? String, !a.isEmpty { accesoCuenta = (a, Self.vence(r)) }
         BovedaSesion.guardar(s)
+        verComoPublico = false
         cuenta = s
         await sincronizarCuenta()
     }
@@ -71,6 +73,8 @@ extension Modelo {
         accesoCuenta = nil
         cuenta = nil
         trabajo = nil
+        verComoPublico = false
+        EquipoSesion.olvidar()
         buzon = BuzonTransferencias()
     }
 
@@ -126,6 +130,12 @@ extension Modelo {
         } catch {
             // Sin red: se intenta en la siguiente apertura.
         }
+    }
+
+    /// El permiso que usan los módulos de trabajo. El refresh se queda aquí: dos dueños lo quemarían.
+    func accesoEquipo() async -> EquipoAcceso? {
+        guard let token = await accesoVigente() else { return nil }
+        return EquipoAcceso(token: token, vence: accesoCuenta?.vence ?? .now.addingTimeInterval(600))
     }
 
     /// Access vigente; si venció se renueva con el refresh (que rota: una sola renovación a la vez). Refresh

@@ -7,6 +7,8 @@ enum PlatformRoute: Hashable {
     case payouts
     case reports
     case audit
+    case venues
+    case venue(String, String)
 }
 
 /// Consola de plataforma: lo que ve quien opera ExperienceBT entera y no un
@@ -59,6 +61,7 @@ struct PlatformRootView: View {
         switch path.last {
         case .client: return "clients"
         case .order: return "orders"
+        case .venue: return "venues"
         default: return tab
         }
     }
@@ -132,6 +135,8 @@ struct PlatformRootView: View {
             PlatformClientsScreen(onOpenClient: { path.append(.client($0)) })
         case "orders":
             PlatformOrdersScreen(onOpenOrder: { path.append(.order($0)) })
+        case "venues":
+            PlatformVenuesScreen(onOpenVenue: { path.append(.venue($0.id, $0.name)) })
         case "payouts":
             PlatformPayoutsScreen()
         case "reports":
@@ -161,6 +166,7 @@ struct PlatformRootView: View {
         case "payouts": path.append(.payouts)
         case "reports": path.append(.reports)
         case "audit": path.append(.audit)
+        case "venues": path.append(.venues)
         case "team": showTeam = true
         default: break
         }
@@ -188,6 +194,12 @@ struct PlatformRootView: View {
             page("Reportes", context: clientName) { PlatformReportsScreen(onOpenEvent: onOpenEvent) }
         case .audit:
             page("Auditoría", context: clientName) { PlatformAuditScreen() }
+        case .venues:
+            page("Recintos", context: "Los que usan todos los clientes") {
+                PlatformVenuesScreen(onOpenVenue: { path.append(.venue($0.id, $0.name)) })
+            }
+        case .venue(let id, let name):
+            page(name, context: "Recintos") { PlatformVenueDetailScreen(venueId: id) }
         }
     }
 
@@ -270,6 +282,8 @@ struct PlatformMoreScreen: View {
             PlatformField("Organización", auth.bootstrap?.organization?.name ?? "Opera toda la plataforma")
             PlatformField("Cliente activo", scope.name(of: scope.selected) ?? "Todos")
             PlatformField("Versión del sistema", auth.bootstrap?.app?.apiVersion)
+            EbtVerPublico()
+                .padding(.top, EbtDimens.gap)
             EbtDangerButton("Cerrar sesión", action: onLogout)
                 .padding(.top, EbtDimens.gap)
         }

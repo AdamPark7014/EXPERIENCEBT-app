@@ -46,6 +46,18 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- Módulos de trabajo (EquipoKit): solo los ve una cuenta del equipo. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Para imprimir en la impresora de taquilla si tu cuenta es del equipo de un evento.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Para escanear boletos en la puerta si tu cuenta es del equipo de un evento.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Para proteger tu sesión de trabajo cuando dejas la app.</string>
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
 	<string>Para agregar a tu calendario el día que abre la venta de boletos.</string>
 	<key>UIAppFonts</key>
