@@ -171,6 +171,18 @@ if tocar('Recintos', bajar=2):
     if not TABLETA:
         atras()
 
+# Cuentas: todos los clientes, uno, y uno de sus eventos
+if tocar('Cuentas', bajar=2):
+    foto('plataforma-cuentas')
+    deslizar(); foto('plataforma-cuentas-abajo', 1)
+    if tocar('Producciones Ágora', bajar=3):
+        foto('plataforma-cuentas-cliente')
+        if tocar('Noche de Rock en la Explanada', bajar=3):
+            foto('plataforma-cuentas-evento'); atras()
+        atras()
+    if not TABLETA:
+        atras()
+
 # Consola de un evento: cada módulo por su liga
 liga('eventos'); foto('mis-eventos')
 for m in ('overview', 'schedule', 'orders', 'channels', 'boxoffices', 'reports', 'zones', 'team', 'roles', 'audit', 'public', 'domains', 'settings'):

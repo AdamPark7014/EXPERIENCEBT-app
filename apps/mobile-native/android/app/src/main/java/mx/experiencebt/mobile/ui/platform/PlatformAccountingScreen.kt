@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,6 +46,7 @@ import mx.experiencebt.mobile.ui.components.EbtEmpty
 import mx.experiencebt.mobile.ui.components.EbtEyebrow
 import mx.experiencebt.mobile.ui.components.EbtFilterChip
 import mx.experiencebt.mobile.ui.components.EbtLoading
+import mx.experiencebt.mobile.ui.components.LocalEnMenu
 import mx.experiencebt.mobile.ui.components.EbtModuleScaffold
 import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtScreen
@@ -237,7 +239,8 @@ fun PlatformAccountingScreen(onBack: (() -> Unit)? = null) {
 
     BackHandler(enabled = clientId != null) { subir() }
 
-    EbtModuleScaffold(
+    // En tableta el menu lateral quita la flecha; dentro de un cliente si hace falta para volver.
+    CompositionLocalProvider(LocalEnMenu provides (LocalEnMenu.current && clientId == null)) { EbtModuleScaffold(
         title = when {
             eventId != null -> eventName ?: "Evento"
             clientId != null -> clientName ?: "Cliente"
@@ -269,7 +272,7 @@ fun PlatformAccountingScreen(onBack: (() -> Unit)? = null) {
                 }
             }
         }
-    }
+    } }
 }
 
 @Composable

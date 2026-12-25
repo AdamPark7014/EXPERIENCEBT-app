@@ -57,6 +57,7 @@ object PlatformRoutes {
     const val More = "more"
     const val Venues = "venues"
     const val VenueDetail = "venue/{venueId}?nombre={nombre}"
+    const val Accounting = "accounting"
     const val Payouts = "payouts"
     const val Reports = "reports"
     const val Audit = "audit"
@@ -213,6 +214,7 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
             ebtComposable(PlatformRoutes.More) {
                 PlatformMoreScreen(
                     onOpenVenues = { nav.navigate(PlatformRoutes.Venues) { launchSingleTop = true } },
+                    onOpenAccounting = { nav.navigate(PlatformRoutes.Accounting) { launchSingleTop = true } },
                     onOpenPayouts = { nav.navigate(PlatformRoutes.Payouts) { launchSingleTop = true } },
                     onOpenReports = { nav.navigate(PlatformRoutes.Reports) { launchSingleTop = true } },
                     onOpenAudit = { nav.navigate(PlatformRoutes.Audit) { launchSingleTop = true } },
@@ -246,6 +248,10 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
                     nombre = backStackEntry.arguments?.getString("nombre").orEmpty(),
                     onBack = ::back,
                 )
+            }
+
+            ebtComposable(PlatformRoutes.Accounting, EbtNavStyle.Push) {
+                PlatformAccountingScreen(onBack = ::back)
             }
 
             ebtComposable(PlatformRoutes.Payouts, EbtNavStyle.Push) {

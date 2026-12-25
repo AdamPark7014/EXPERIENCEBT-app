@@ -84,6 +84,7 @@ object ModuleCatalog {
             "cross", "Operación de todos los clientes",
             listOf(
                 ModuleDef("orders", "Órdenes", R.drawable.mod_ventas, "Ventas globales"),
+                ModuleDef("accounting", "Cuentas", R.drawable.mod_pago, "Por cliente y por evento"),
                 ModuleDef("payouts", "Liquidaciones", R.drawable.mod_pago, "Pagos a organizadores"),
                 ModuleDef("reports", "Reportes", R.drawable.mod_reportes, "Ventas, ocupación y cortes"),
             ),

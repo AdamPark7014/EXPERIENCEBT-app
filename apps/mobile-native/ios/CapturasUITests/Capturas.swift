@@ -91,6 +91,15 @@ final class Capturas: XCTestCase {
             if tocar("Arena de muestra") { foto("plataforma-recinto-3d", espera: 40); tocar("Volver") }
             if !esTableta { tocar("Volver") }
         }
+        if tocar("Cuentas") {
+            foto("plataforma-cuentas")
+            if tocar("Producciones Ágora") {
+                foto("plataforma-cuentas-cliente")
+                if tocar("Noche de Rock en la Explanada") { foto("plataforma-cuentas-evento"); tocar("Producciones Ágora") }
+                tocar("Todos los clientes")
+            }
+            if !esTableta { tocar("Volver") }
+        }
         for (modulo, nombre) in [("Liquidaciones", "liquidaciones"), ("Reportes", "reportes"), ("Auditoría", "auditoria"), ("Operadores", "operadores")]
         where tocar(modulo) {
             foto("plataforma-\(nombre)")

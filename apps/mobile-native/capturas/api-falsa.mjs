@@ -62,6 +62,23 @@ const bootstrap = (_, __, sesion) => {
 
 // Recintos: el mapa de muestra de la app de boletos, con el 3D ya armado.
 const MAPA = JSON.parse(readFileSync(new URL('../../mobile-public/recinto/muestra.json', import.meta.url)));
+// Cuentas inventadas; se recortan al cliente o al evento que se pide, como en la API.
+const CUENTAS = JSON.parse(readFileSync(new URL('cuentas.json', import.meta.url)));
+function cuentas(_, q) {
+  const org = q.get('organizationId'), ev = q.get('eventId');
+  if (!org) return CUENTAS;
+  const cliente = CUENTAS.clients.find((c) => c.organizationId === org) ?? CUENTAS.clients[0];
+  const eventos = cliente.events.filter((e) => !ev || e.eventId === ev);
+  const de = ev ? eventos[0] : cliente;
+  const { orders, gross, serviceFees, commission, margin, net, refunds, refundCount } = de;
+  return {
+    ...CUENTAS,
+    scope: { organization: { id: org, name: cliente.name }, event: ev ? { id: ev, title: de.title } : null },
+    totals: { orders, collected: de.total, gross, serviceFees, commission, margin, net, owedToClients: cliente.balance, refunds, refundCount },
+    clients: [{ ...cliente, events: eventos }],
+    movements: CUENTAS.movements.filter((m) => m.organization?.id === org && (!ev || m.event?.id === ev)),
+  };
+}
 const RECINTOS = [['ve-expo', 'Centro Expositor de Puebla', 'Puebla', 'Puebla', 12000], ['ve-arena', 'Arena de muestra', 'Monterrey', 'Nuevo León', 8400], ['ve-teatro', 'Teatro de muestra', 'Cholula', 'Puebla', 1250], ['ve-expl', 'Explanada', 'Puebla', 'Puebla', 3200]]
   .map(([id, name, city, state, totalCapacity]) => ({ id, name, address: null, city, state, totalCapacity }));
 const recinto = (id) => {
@@ -203,6 +220,7 @@ const RUTAS = [
     channelBreakdown: [{ channel: 'WEB', orders: 131, revenue: 71300 }, { channel: 'TAQUILLA', orders: 49, revenue: 25120 }, { channel: 'ADMIN', orders: 4, revenue: 0 }],
     recentOrders: ORDENES.slice(0, 5).map((o) => ({ ...o, eventTitle: o.event.title })),
   })],
+  ['GET', /^admin\/platform\/ledger$/, cuentas],
   ['GET', /^admin\/platform\/clients$/, () => ORGS.map((o, i) => ({ organization: { ...o, email: `contacto${i + 1}@ejemplo.test`, country: 'MX', verified: i < 2, createdAt: fecha(-90 + i * 20) }, hosts: hosts(o.slug) }))],
   ['GET', /^admin\/platform\/venue-catalog$/, () => RECINTOS],
   ['GET', /^admin\/platform\/venue-catalog\/([^/]+)$/, (m) => recinto(m[1])],

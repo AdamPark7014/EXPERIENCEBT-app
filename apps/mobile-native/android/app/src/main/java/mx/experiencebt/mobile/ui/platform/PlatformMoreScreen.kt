@@ -39,6 +39,7 @@ import mx.experiencebt.mobile.ui.components.columna
 @Composable
 fun PlatformMoreScreen(
     onOpenVenues: () -> Unit,
+    onOpenAccounting: () -> Unit,
     onOpenPayouts: () -> Unit,
     onOpenReports: () -> Unit,
     onOpenAudit: () -> Unit,
@@ -53,7 +54,7 @@ fun PlatformMoreScreen(
     val orgs by PlatformScope.orgs.collectAsState()
     val orgId by PlatformScope.selected.collectAsState()
 
-    val extra = setOf("venues", "payouts", "reports", "audit", "team")
+    val extra = setOf("venues", "accounting", "payouts", "reports", "audit", "team")
     // Con el menu lateral esos modulos ya estan a la vista: aqui queda la cuenta.
     val grande = LocalAncho.current.grande
     val groups = if (grande) emptyList() else ModuleCatalog.platformGroups
@@ -91,6 +92,7 @@ fun PlatformMoreScreen(
                                     onClick = {
                                         when (module.key) {
                                             "venues" -> onOpenVenues()
+                                            "accounting" -> onOpenAccounting()
                                             "payouts" -> onOpenPayouts()
                                             "reports" -> onOpenReports()
                                             "audit" -> onOpenAudit()

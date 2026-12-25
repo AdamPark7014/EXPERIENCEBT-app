@@ -4,6 +4,7 @@ import SwiftUI
 enum PlatformRoute: Hashable {
     case client(String)
     case order(String)
+    case accounting
     case payouts
     case reports
     case audit
@@ -137,6 +138,8 @@ struct PlatformRootView: View {
             PlatformOrdersScreen(onOpenOrder: { path.append(.order($0)) })
         case "venues":
             PlatformVenuesScreen(onOpenVenue: { path.append(.venue($0.id, $0.name)) })
+        case "accounting":
+            PlatformAccountingScreen()
         case "payouts":
             PlatformPayoutsScreen()
         case "reports":
@@ -163,6 +166,7 @@ struct PlatformRootView: View {
 
     private func openModule(_ key: String) {
         switch key {
+        case "accounting": path.append(.accounting)
         case "payouts": path.append(.payouts)
         case "reports": path.append(.reports)
         case "audit": path.append(.audit)
@@ -188,6 +192,8 @@ struct PlatformRootView: View {
             }
         case .order(let id):
             page("Orden", context: clientName) { PlatformOrderDetailScreen(orderId: id) }
+        case .accounting:
+            page("Cuentas", context: "Por cliente y por evento") { PlatformAccountingScreen() }
         case .payouts:
             page("Liquidaciones", context: clientName) { PlatformPayoutsScreen() }
         case .reports:

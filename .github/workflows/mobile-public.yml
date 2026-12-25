@@ -11,7 +11,7 @@ on:
       - 'apps/mobile-public/android/**'
       # Los módulos de trabajo son el código de la app del equipo.
       - 'apps/mobile-native/android/app/src/main/**'
-      - 'apps/mobile-native/capturas/api-falsa.mjs'
+      - 'apps/mobile-native/capturas/**'
   workflow_dispatch:
 
 concurrency:
