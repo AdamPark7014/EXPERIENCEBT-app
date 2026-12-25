@@ -19,13 +19,34 @@ sin_avisos() {
     sleep 1
   fi
 }
+# Con pantalla de tableta el emulador de CI a veces se cae: se vuelve a encender y se sigue donde iba.
+MEDIDA=""
+medida() { MEDIDA=$1; adb shell wm size "$1"; adb shell wm density "$2"; DENSIDAD=$2; }
+revivir() {
+  [ "$(adb get-state 2>/dev/null)" = device ] && return 0
+  echo "El emulador se cayó: se enciende otra vez"
+  "$ANDROID_HOME/emulator/emulator" -avd test -port 5554 -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 4096 > /dev/null 2>&1 &
+  timeout 240 adb wait-for-device || return 1
+  for _ in $(seq 60); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
+  sleep 5
+  adb shell settings put global hide_error_dialogs 1 || true
+  [ -n "$MEDIDA" ] && medida "$MEDIDA" "$DENSIDAD"
+  sleep 3
+}
 tomar() {
   nombre=$1; shift
+  revivir
   adb shell am force-stop "$PKG"
   adb shell am start -W -n "$ACT" "$@" > /dev/null
   sleep "${ESPERA:-8}"
   sin_avisos
   adb exec-out screencap -p > "$DIR/capturas/$pre$nombre.png"
+  if [ ! -s "$DIR/capturas/$pre$nombre.png" ]; then
+    revivir
+    adb shell am start -W -n "$ACT" "$@" > /dev/null; sleep "${ESPERA:-8}"
+    adb exec-out screencap -p > "$DIR/capturas/$pre$nombre.png"
+  fi
+  [ -s "$DIR/capturas/$pre$nombre.png" ] || { echo "sin captura: $pre$nombre"; rm -f "$DIR/capturas/$pre$nombre.png"; }
 }
 # Las cuatro pestañas, el evento con el color de su cliente y el boleto.
 principales() {
@@ -85,7 +106,8 @@ mapas() {
 tableta() {
   ap=$1; suf=""; [ "$ap" = oscuro ] && suf="-oscuro"
   tomar "inicio$suf" -e apariencia "$ap"
-  adb shell input swipe 700 1000 700 250 600; sleep 2; adb exec-out screencap -p > "$DIR/capturas/${pre}inicio-abajo$suf.png"
+  adb shell input swipe 700 820 700 200 600; sleep 2
+  adb exec-out screencap -p > "$DIR/capturas/${pre}inicio-abajo$suf.png"; [ -s "$DIR/capturas/${pre}inicio-abajo$suf.png" ] || rm -f "$DIR/capturas/${pre}inicio-abajo$suf.png"
   tomar "cartera$suf" -e apariencia "$ap" -e pestana cartera
   tomar "boleto$suf" -e apariencia "$ap" --ez boleto true
   for p in buscar cuenta evento evento-feria cuenta-comprador cuenta-administrador cuenta-plataforma \
@@ -117,10 +139,10 @@ case "$PARTE" in
     puestos oscuro; nuevas oscuro; mapas oscuro; ronda9 oscuro
     ;;
   tableta)
-    # 1920×1200 a 240 dpi = 1280×800 dp (con 1600×2560 el emulador de CI se caía). Horizontal primero: es como se usa.
-    adb shell wm size 1920x1200; adb shell wm density 240
+    # 1600×1000 a 200 dpi = 1280×800 dp (con más pixeles el emulador de CI se caía). Horizontal primero: es como se usa.
+    medida 1600x1000 200
     pre="tableta-h-"; tableta claro; tableta oscuro
-    adb shell wm size 1200x1920
+    medida 1000x1600 200
     pre="tableta-v-"; tableta claro
     ;;
   letra)

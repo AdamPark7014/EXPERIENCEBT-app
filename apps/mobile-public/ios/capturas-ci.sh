@@ -59,6 +59,8 @@ tableta() {
   ESPERA=6
 }
 if [ "$EQUIPO" = ipad ]; then
+  # Solo en esta copia para capturas: a pantalla completa el sistema sí deja que la app pida ponerse acostada.
+  /usr/libexec/PlistBuddy -c 'Add :UIRequiresFullScreen bool true' "$APP/Info.plist"
   encender "$(xcrun simctl list devicetypes -j | python3 -c "import json,sys;print([d['identifier'].split('.')[-1] for d in json.load(sys.stdin)['devicetypes'] if 'iPad-Air-11' in d['identifier']][-1])")"
   GIRO=""; pre="ipad-v-"; tableta claro
   # El simulador guarda la captura acostada: se endereza.

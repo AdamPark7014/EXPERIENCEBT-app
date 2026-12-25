@@ -40,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -255,9 +256,18 @@ private fun Destacados(lista: List<EventoResumen>, abrir: (EventoResumen) -> Uni
     val p = LocalPaleta.current
     val ancho = LocalAncho.current
     val paginas = rememberPagerState { lista.size }
+    // En tableta el contenido lleva 12 dp de aire a cada lado: el carrusel lo cruza para que el siguiente cartel llegue a la orilla.
+    val aire = if (ancho.grande) 12.dp else 0.dp
+    val hastaLaOrilla = Modifier.layout { medible, limites ->
+        val extra = aire.roundToPx()
+        val pieza = medible.measure(limites.copy(minWidth = limites.maxWidth + extra * 2, maxWidth = limites.maxWidth + extra * 2))
+        layout(limites.maxWidth, pieza.height) { pieza.place(-extra, 0) }
+    }
     Column {
         HorizontalPager(
-            paginas, contentPadding = PaddingValues(start = Medidas.margen, end = if (lista.size > 1) (if (ancho.grande) 84.dp else 36.dp) else Medidas.margen), pageSpacing = Medidas.m,
+            paginas, hastaLaOrilla,
+            contentPadding = PaddingValues(start = Medidas.margen + aire, end = if (lista.size > 1) (if (ancho.grande) 84.dp else 36.dp) else Medidas.margen + aire),
+            pageSpacing = Medidas.m,
         ) { i -> Destacado(lista[i]) { abrir(lista[i]) } }
         if (lista.size > 1) {
             Row(Modifier.fillMaxWidth().padding(top = Medidas.m).clearAndSetSemantics { }, horizontalArrangement = Arrangement.Center) {

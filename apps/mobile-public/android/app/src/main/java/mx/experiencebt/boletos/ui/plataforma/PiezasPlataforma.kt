@@ -148,13 +148,17 @@ internal fun RielPlataforma(activo: Lugar, ancho: Ancho, elegir: (Lugar) -> Unit
                 val icono = @Composable {
                     Box {
                         Icon(if (si) l.iconoActivo else l.icono, null, Modifier.padding(horizontal = 10.dp).size(24.dp), tint = tinta)
-                        if (n > 0) Globo(n, Modifier.align(Alignment.TopEnd))
+                        if (n > 0 && !amplio) Globo(n, Modifier.align(Alignment.TopEnd))
                     }
                 }
                 if (amplio) {
                     Row(placa.heightIn(min = 52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         icono()
-                        TopeLetra(1.2f) { Text(l.titulo, style = MaterialTheme.typography.titleMedium, color = if (si) TintaCromo else p.texto, maxLines = 1) }
+                        Box(Modifier.weight(1f)) {
+                            TopeLetra(1.2f) { Text(l.titulo, style = MaterialTheme.typography.titleMedium, color = if (si) TintaCromo else p.texto, maxLines = 1) }
+                        }
+                        // Con el nombre al lado, el contador va al final del renglón: sobre el ícono tapaba la primera letra.
+                        if (n > 0) Globo(n, Modifier.padding(end = 10.dp))
                     }
                 } else {
                     Column(

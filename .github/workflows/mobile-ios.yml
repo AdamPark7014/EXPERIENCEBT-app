@@ -138,8 +138,6 @@ jobs:
         working-directory: ${{ env.IOS_DIR }}
         run: |
           set -euo pipefail
-          # Solo en esta corrida: deja hablar por http con la API de mentira de esta misma maquina.
-          /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' Resources/Info.plist
           xcodegen generate
       - name: API de prueba
         run: nohup node apps/mobile-native/capturas/api-falsa.mjs 4000 > api-falsa.log 2>&1 &

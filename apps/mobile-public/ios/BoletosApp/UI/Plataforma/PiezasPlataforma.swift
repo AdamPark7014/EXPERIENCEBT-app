@@ -142,9 +142,12 @@ struct RielPlataforma: View {
             pila {
                 Image(systemName: activa ? t.iconoActivo : t.icono).font(.system(size: 20, weight: .semibold))
                     .frame(width: 44, height: 28)
-                    .overlay(alignment: .topTrailing) { if n > 0 { Globo(n: n).offset(x: 2, y: -6) } }
+                    .overlay(alignment: .topTrailing) { if n > 0, !amplio { Globo(n: n).offset(x: 2, y: -6) } }
                 Text(t.titulo).font(amplio ? Tipo.renglon() : Tipo.pestana(activa)).lineLimit(1).minimumScaleFactor(0.8)
-                if amplio { Spacer(minLength: 0) }
+                if amplio {
+                    Spacer(minLength: 0)
+                    if n > 0 { Globo(n: n).padding(.trailing, 12) }
+                }
             }
             .foregroundStyle(activa ? tintaCromo : (amplio ? p.texto : p.apagado))
             .frame(maxWidth: .infinity, minHeight: amplio ? 52 : 64)
