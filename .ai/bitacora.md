@@ -10,6 +10,17 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 05:14–10:20 UTC (claude, nube): las dos apps hechas para tableta; sin publicar
+
+- Adam: «armarla también para tabletas… que la UX esté súper homologada y estandarizada… como se ve en escritorio» y capturas. Ícono negro que llena la burbuja: aprobado, sale con la siguiente versión.
+- **App del público y del equipo, Android e iPad:** menú lateral (con nombre desde 960), cuadrícula y dos columnas; el teléfono queda igual. La del equipo sigue el tema claro u oscuro del aparato.
+- **Fallas encontradas con las capturas y corregidas:** en una tableta Android acostada la app del público se abría como franja de teléfono (`screenOrientation` del manifiesto; ahora se decide en `MainActivity`);
+  el botón del plano quedaba debajo de la hoja de zonas; el resumen ejecutivo de la app del equipo en iPhone salía sin cifras (la API las manda en `kpis.<nombre>.value`); la salida del menú se iba al bajar.
+- **Capturas (borrador «capturas-app»):** público `android-tableta` (el emulador solo aguanta con `swangle_indirect`), `android-tableta-b` (pixel_tablet, comprueba que llena la pantalla), `ipad` (gira con `CapturasUITests/Girar.swift`);
+  equipo `equipo-ipad` y `equipo-iphone` (`CapturasUITests/Capturas.swift`, `EBT_TEMA=oscuro` solo en Debug).
+- Láminas en archivos del proyecto `maquetas-apps/tableta-1225/`. Sin probar en tableta real. Falta: ver la del equipo en iPad en oscuro y de pie (2a040cf) y el «súbelo» de Adam para publicar.
+- Referencias: panel de escritorio. Web: solo íconos. API: no aplica. Android e iOS: hecho, sin publicar.
+
 ## 25-12-2026 07:55–09:06 UTC (claude-code, PC de Adam): tercera ronda de las páginas, 9.2 a 9.7; sin desplegar
 
 - Encargo del asistente del proyecto (no de Adam), sobre «trata de llegar a 10…» y «Sí, muy poco contenido» de Adam: tercera ronda, sin desplegar y sin cuarta.
