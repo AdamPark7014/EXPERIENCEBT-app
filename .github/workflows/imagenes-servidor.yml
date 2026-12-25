@@ -1,0 +1,90 @@
+name: Servidor · armar imágenes
+
+# Arma las imágenes de API, panel, taquilla y tienda sin usar Docker en la PC. Solo a mano y solo desde main.
+# No despliega nada: deja un archivo por imagen durante un día; se baja con `gh run download` y se carga con `docker load`.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: imagenes-servidor
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  armar:
+    name: ${{ matrix.app }}
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: api
+            imagen: experiencebt-api
+          - app: admin
+            imagen: experiencebt-admin
+            puerto: 3001
+            ruta: /login
+          - app: taquilla
+            imagen: experiencebt-taquilla
+            puerto: 3002
+            ruta: /login
+          - app: web
+            imagen: experiencebt-feria-web
+            puerto: 3000
+            ruta: /healthz
+    env:
+      BASE: https://feriapuebla.experiencebt.com.mx
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Armar
+        id: armar
+        run: |
+          TAG="${{ matrix.imagen }}:${GITHUB_SHA::8}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          case "${{ matrix.app }}" in
+            api) set -- ;;
+            admin) set -- --build-arg "NEXT_PUBLIC_ADMIN_API_URL=$BASE/api/v1" ;;
+            taquilla) set -- --build-arg "NEXT_PUBLIC_API_URL=$BASE/api/v1" ;;
+            web) set -- --build-arg "NEXT_PUBLIC_API_URL=$BASE/api/v1" --build-arg "NEXT_PUBLIC_WEB_URL=$BASE" ;;
+          esac
+          sh docker/build.sh "docker/${{ matrix.app }}.Dockerfile" "$TAG" "$@"
+
+      - name: Probar que arranca
+        run: |
+          TAG="${{ steps.armar.outputs.tag }}"
+          if [ "${{ matrix.app }}" = api ]; then
+            docker run --rm --entrypoint node "$TAG" -e "
+              require('bcrypt').hashSync('prueba', 4);
+              const { PrismaClient } = require('@prisma/client'); new PrismaClient({ datasourceUrl: 'postgresql://x:x@localhost:5/x' });
+              require('fs').accessSync('dist/main.js'); console.log('ok');"
+          else
+            docker run -d --name prueba -p 8099:${{ matrix.puerto }} "$TAG"
+            for i in $(seq 1 30); do
+              curl -fsS -o /dev/null "http://127.0.0.1:8099${{ matrix.ruta }}" && exit 0
+              sleep 2
+            done
+            docker logs prueba; exit 1
+          fi
+
+      - name: Guardar
+        run: |
+          docker image inspect "${{ steps.armar.outputs.tag }}" --format '{{.Id}} {{.Size}}'
+          docker save "${{ steps.armar.outputs.tag }}" | gzip -6 > "${{ matrix.app }}.tar.gz"
+          sha256sum "${{ matrix.app }}.tar.gz" | tee "${{ matrix.app }}.sha256"
+          ls -l "${{ matrix.app }}.tar.gz"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: imagen-${{ matrix.app }}
+          path: |
+            ${{ matrix.app }}.tar.gz
+            ${{ matrix.app }}.sha256
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
