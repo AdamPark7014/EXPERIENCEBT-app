@@ -9,17 +9,19 @@
 
       <!-- Escenario: la impresora que saca el boleto. Siempre negro, como el ícono. -->
       <Grid Background="#000" ClipToBounds="True">
-        <Canvas x:Name="Luces" IsHitTestVisible="False">
-          <Path Data="M60,-40 L-160,620 L150,620 Z" Fill="{DynamicResource HazA}"/>
-          <Path Data="M340,-40 L250,620 L570,620 Z" Fill="{DynamicResource HazB}"/>
-          <Ellipse Width="560" Height="300" Canvas.Left="-250" Canvas.Top="420" Fill="{DynamicResource PisoA}"/>
-          <Ellipse Width="560" Height="300" Canvas.Left="90" Canvas.Top="430" Fill="{DynamicResource PisoB}"/>
+        <!-- Luces de concierto. Difuminadas una sola vez y guardadas como imagen: no cuestan al animar el boleto. -->
+        <Canvas IsHitTestVisible="False">
+          <Canvas><Canvas.Effect><BlurEffect Radius="34" RenderingBias="Quality"/></Canvas.Effect><Canvas.CacheMode><BitmapCache/></Canvas.CacheMode>
+            <Path Data="M34,-60 L92,-60 L330,470 L60,470 Z" Fill="{DynamicResource HazA}"/>
+            <Path Data="M366,-60 L308,-60 L70,470 L340,470 Z" Fill="{DynamicResource HazB}"/>
+          </Canvas>
+          <Ellipse Width="420" Height="150" Canvas.Left="-110" Canvas.Top="376" Fill="{DynamicResource PisoA}"/>
+          <Ellipse Width="420" Height="150" Canvas.Left="90" Canvas.Top="376" Fill="{DynamicResource PisoB}"/>
         </Canvas>
         <!-- El boleto se recorta en la ranura: lo de arriba sigue adentro de la impresora. -->
-        <Canvas Width="400" Height="446" VerticalAlignment="Bottom" ClipToBounds="True">
+        <Canvas x:Name="Escena" Width="400" Height="322" VerticalAlignment="Top" Margin="0,130,0,0" ClipToBounds="True">
           <Canvas x:Name="Papel" Canvas.Left="62" Canvas.Top="34" Width="276" Height="246" RenderTransformOrigin="0.5,0">
             <Canvas.RenderTransform><TransformGroup><RotateTransform x:Name="Giro"/><TranslateTransform x:Name="Salida"/></TransformGroup></Canvas.RenderTransform>
-            <Canvas.LayoutTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Canvas.LayoutTransform>
             <Canvas><Canvas.RenderTransform><TransformGroup><TranslateTransform X="-6" Y="-8"/><ScaleTransform ScaleX="7.667" ScaleY="7.667"/></TransformGroup></Canvas.RenderTransform>
               <Path Data="{StaticResource Boleto}" Fill="{StaticResource Cromo}"/>
               <Path Data="{StaticResource Boleto}"><Path.Fill>
@@ -32,16 +34,21 @@
               </GeometryGroup></Path.Data></Path>
             </Canvas>
           </Canvas>
-          <Rectangle Width="320" Height="26" Canvas.Left="40" Canvas.Top="0"><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#E6000000"/><GradientStop Offset="1" Color="#00000000"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
+          <Rectangle x:Name="Sombra" Width="296" Height="26" Canvas.Left="52" Canvas.Top="0" Opacity="0"><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#E6000000"/><GradientStop Offset="1" Color="#00000000"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
         </Canvas>
+        <!-- El piso brillante lo refleja, también mientras se imprime. -->
+        <Rectangle Width="400" Height="124" VerticalAlignment="Bottom">
+          <Rectangle.Fill><VisualBrush Visual="{Binding ElementName=Escena}" ViewboxUnits="Absolute" Viewbox="0,198,400,124" ViewportUnits="RelativeToBoundingBox" Viewport="0,0,1,1" Stretch="Fill">
+            <VisualBrush.RelativeTransform><ScaleTransform ScaleY="-1" CenterY="0.5"/></VisualBrush.RelativeTransform></VisualBrush></Rectangle.Fill>
+          <Rectangle.OpacityMask><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#66000000"/><GradientStop Offset="0.85" Color="#00000000"/></LinearGradientBrush></Rectangle.OpacityMask>
+          <Rectangle.Effect><BlurEffect Radius="5"/></Rectangle.Effect>
+        </Rectangle>
         <Grid Width="328" Height="18" VerticalAlignment="Top" Margin="0,116,0,0">
           <Border CornerRadius="9"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#4A4E57"/><GradientStop Offset="0.45" Color="#22242A"/><GradientStop Offset="1" Color="#0E0F12"/></LinearGradientBrush></Border.Background></Border>
           <Border CornerRadius="3" Height="5" Margin="16,0" Background="#000"/>
           <Border x:Name="LuzRanura" CornerRadius="2" Height="3" Margin="16,0" Background="{DynamicResource Color}" Opacity="0"/>
         </Grid>
-        <StackPanel Margin="36,40,0,0" VerticalAlignment="Top" HorizontalAlignment="Center">
-          <TextBlock Text="ExperienceBT" FontFamily="{StaticResource LetraFuerte}" FontSize="22" Foreground="#F4F4F6" Margin="-36,0,0,0"/>
-        </StackPanel>
+        <TextBlock Text="ExperienceBT" FontFamily="{StaticResource LetraFuerte}" FontSize="22" Foreground="#F4F4F6" HorizontalAlignment="Center" Margin="0,40,0,0"/>
       </Grid>
 
       <Grid Grid.Column="1" Margin="48,0,44,40">
@@ -82,13 +89,13 @@
               <RadioButton x:Name="Todos" Style="{StaticResource Tarjeta}" Margin="5,0" Checked="AlCambiarQuien"><StackPanel><TextBlock Text="Todos" Style="{StaticResource Rotulo}"/><TextBlock Text="Pide un administrador." Style="{StaticResource Nota}"/></StackPanel></RadioButton>
             </UniformGrid>
             <TextBlock Text="Carpeta" Style="{StaticResource Rotulo}" Margin="0,26,0,10"/>
-            <Border x:Name="CajaCarpeta" CornerRadius="14" Background="{DynamicResource Plano}" BorderThickness="2" BorderBrush="Transparent">
+            <Border x:Name="CajaCarpeta" CornerRadius="14" Background="{DynamicResource Plano}" BorderThickness="2" BorderBrush="{DynamicResource Plano}">
               <DockPanel>
-                <Button DockPanel.Dock="Right" Style="{StaticResource Secundario}" Height="46" Padding="18,0" Content="Cambiar" Click="AlCambiarCarpeta"/>
-                <TextBox x:Name="Carpeta" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource Texto}" CaretBrush="{DynamicResource Texto}" FontSize="15" Padding="12,0" VerticalContentAlignment="Center" Height="46" AutomationProperties.Name="Carpeta" TextChanged="AlEscribirCarpeta"/>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Secundario}" Height="54" Padding="18,0" Content="Cambiar" Click="AlCambiarCarpeta"/>
+                <TextBox x:Name="Carpeta" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource Texto}" CaretBrush="{DynamicResource Texto}" FontSize="14.5" Padding="12,6" TextWrapping="Wrap" VerticalContentAlignment="Center" Height="54" AutomationProperties.Name="Carpeta" TextChanged="AlEscribirCarpeta"/>
               </DockPanel>
             </Border>
-            <TextBlock x:Name="AvisoCarpeta" Style="{StaticResource Nota}" Margin="2,8,0,0" MinHeight="40"/>
+            <TextBlock x:Name="AvisoCarpeta" Style="{StaticResource Nota}" Margin="0,8,0,0" MinHeight="40"/>
           </StackPanel>
           <DockPanel Grid.Row="1" LastChildFill="False">
             <Button x:Name="BotonInstalarOpciones" Style="{StaticResource Principal}" MinWidth="190" Content="Instalar" Click="AlInstalar"/>

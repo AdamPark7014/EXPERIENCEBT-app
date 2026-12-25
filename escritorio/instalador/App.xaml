@@ -66,7 +66,7 @@
     <Style x:Key="Tarjeta" TargetType="RadioButton">
       <Setter Property="Foreground" Value="{DynamicResource Texto}"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
-        <Border x:Name="Caja" CornerRadius="14" Background="{DynamicResource Plano}" BorderBrush="Transparent" BorderThickness="2" Padding="16,13">
+        <Border x:Name="Caja" CornerRadius="14" Background="{DynamicResource Plano}" BorderBrush="{DynamicResource Plano}" BorderThickness="2" Padding="16,13">
           <DockPanel>
             <Grid Width="20" Height="20" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="10,2,0,0">
               <Ellipse x:Name="Aro" Stroke="{DynamicResource Suave}" StrokeThickness="2"/>

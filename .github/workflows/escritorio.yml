@@ -92,8 +92,10 @@ jobs:
       - name: Actualizar sola a una versión más nueva
         timeout-minutes: 10
         shell: pwsh
+        env:
+          EBT_PRUEBA_VERSION: 99.0.0
         run: |
-          npx electron-builder --config construir.js --win --x64 --publish never -c.extraMetadata.version=99.0.0 -c.directories.output=nueva > capturas\3-armar-nueva.log 2>&1
+          npx electron-builder --config construir.js --win --x64 --publish never > capturas\3-armar-nueva.log 2>&1
           if ($LASTEXITCODE) { Get-Content capturas\3-armar-nueva.log -Tail 30; exit 1 }
           node pruebas/actualizar.mjs $env:EBT_PRODUCTO (Get-Content capturas\instalada.txt -Raw -Encoding utf8) nueva 99.0.0 "$PWD\capturas" *>&1 | Tee-Object capturas\3-actualizar.log
           exit $LASTEXITCODE

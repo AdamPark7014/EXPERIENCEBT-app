@@ -41,7 +41,7 @@ namespace Ebt
         // Lo que pesa ya instalada, con holgura para el paquete temporal.
         const long EspacioMinimo = 750L * 1024 * 1024;
         // Lo que escribe el paquete en disco de principio a fin; medido en Windows 11. Solo mueve la barra.
-        const double BytesDelPaquete = 640e6;
+        const double BytesDelPaquete = 890e6;
 
         static Version Tres(Version v) => new Version(v.Major, v.Minor, Math.Max(0, v.Build));
 
@@ -112,7 +112,7 @@ namespace Ebt
             }
             catch (Exception)
             {
-                error = @"Escribe una carpeta de esta computadora, por ejemplo C:\ExperienceBT";
+                error = @"Escribe la carpeta completa, como C:\ExperienceBT";
                 return null;
             }
             // Al actualizar se vacía la carpeta: siempre una propia, nunca una con cosas de la persona.
@@ -183,7 +183,7 @@ namespace Ebt
             }
             catch (Win32Exception e) when (e.NativeErrorCode == 1223)
             {
-                throw new Aviso("Falta el permiso de Windows", "Para hacerlo en todos los usuarios, Windows pide el permiso de un administrador. Intenta de nuevo y toca «Sí», o elige «Solo para mí» en Opciones.");
+                throw new Aviso("Falta el permiso de Windows", "Cuando es para todos, Windows pide el permiso de un administrador. Intenta de nuevo y toca «Sí», o regresa y elige «Solo yo» en Opciones.");
             }
             catch (Win32Exception e)
             {

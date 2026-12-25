@@ -6,6 +6,7 @@ const { PRODUCTOS } = require('./src/productos');
 
 const clave = process.env.EBT_PRODUCTO;
 const producto = PRODUCTOS[clave];
+const nueva = process.env.EBT_PRUEBA_VERSION;
 if (!producto) throw new Error('Falta EBT_PRODUCTO: taquilla o administracion');
 
 /** @type {import('electron-builder').Configuration} */
@@ -14,8 +15,9 @@ module.exports = {
   productName: producto.nombre,
   copyright: `© ${new Date().getFullYear()} ExperienceBT`,
   // Nombre propio por producto: de aquí sale la carpeta de datos, y las dos conviven en la misma computadora.
-  extraMetadata: { name: `experiencebt-${clave}`, ebtProducto: clave },
-  directories: { output: `salida/${clave}`, buildResources: 'recursos' },
+  // EBT_PRUEBA_VERSION arma aparte una versión más nueva, solo para probar la actualización.
+  extraMetadata: { name: `experiencebt-${clave}`, ebtProducto: clave, ...(nueva && { version: nueva }) },
+  directories: { output: nueva ? 'nueva' : `salida/${clave}`, buildResources: 'recursos' },
   files: ['src/**/*', `recursos/${clave}.ico`, 'recursos/marca.svg', 'package.json'],
   // PowerShell no puede leer dentro del paquete: el programa de impresión va suelto.
   extraResources: [

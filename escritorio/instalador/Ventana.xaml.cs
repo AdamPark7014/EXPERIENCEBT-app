@@ -148,8 +148,12 @@ namespace Ebt
             BorrarDatos.Visibility = Visibility.Collapsed;
             si = alSi;
             no = alNo;
+            var borra = trazo == TrazoQuitar;
+            MensajeSi.Resources.Remove("Color");
+            if (borra) MensajeSi.Resources["Color"] = new SolidColorBrush(C("#C9353B"));
             Mostrar(Mensaje);
-            MensajeSi.Focus();
+            // Enter nunca borra nada por accidente.
+            (borra ? MensajeNo : MensajeSi).Focus();
         }
 
         void AlOpciones(object s, RoutedEventArgs e) { Mostrar(Opciones); RevisarCarpeta(); }
@@ -193,8 +197,7 @@ namespace Ebt
             var ruta = Motor.RevisarCarpeta(Carpeta.Text, Todos.IsChecked == true, out var error);
             AvisoCarpeta.Text = error ?? (string.Equals(ruta, Carpeta.Text.Trim(), StringComparison.OrdinalIgnoreCase) ? "Ocupa 320 MB." : "Quedará en " + ruta);
             AvisoCarpeta.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, error == null ? "Suave" : "Error");
-            CajaCarpeta.BorderBrush = Brushes.Transparent;
-            if (error != null) CajaCarpeta.SetResourceReference(System.Windows.Controls.Border.BorderBrushProperty, "Error");
+            CajaCarpeta.SetResourceReference(System.Windows.Controls.Border.BorderBrushProperty, error == null ? "Plano" : "Error");
             BotonInstalarOpciones.IsEnabled = error == null;
             BotonInstalarOpciones.Opacity = error == null ? 1 : 0.45;
             return ruta;
@@ -242,7 +245,7 @@ namespace Ebt
             meta = visible = 0;
             Paso(0, sale);
             Mostrar(Avance);
-            LuzRanura.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(300)));
+            Encender(true);
             // El boleto entra a la impresora y sale al ritmo real de la instalación. Al quitar, es al revés.
             if (sale) await Mover(0, 420);
             boletoSale = sale;
@@ -254,7 +257,7 @@ namespace Ebt
                 while (visible < 0.999) await Task.Delay(30);
                 await Task.Delay(movimiento ? 350 : 0);
                 Terminar();
-                if (sale) Destello(0);
+                if (sale) Cortar();
                 alFinal();
             }
             catch (Aviso a)
@@ -274,7 +277,14 @@ namespace Ebt
         void Terminar()
         {
             trabajando = boletoSigue = false;
-            LuzRanura.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(500)));
+            Encender(false);
+        }
+
+        void Encender(bool si)
+        {
+            var a = new DoubleAnimation(si ? 1 : 0, TimeSpan.FromMilliseconds(movimiento ? 350 : 0));
+            LuzRanura.BeginAnimation(OpacityProperty, a);
+            Sombra.BeginAnimation(OpacityProperty, a);
         }
 
         bool boletoSigue, boletoSale;
@@ -312,6 +322,8 @@ namespace Ebt
         void IrA(double v)
         {
             Salida.BeginAnimation(TranslateTransform.YProperty, null);
+            Giro.BeginAnimation(RotateTransform.AngleProperty, null);
+            Giro.Angle = 0;
             Salida.Y = -AltoBoleto * (1 - v);
         }
 
@@ -323,6 +335,23 @@ namespace Ebt
                 await Task.Delay(ms);
             }
             IrA(v);
+        }
+
+        /// <summary>Terminó de imprimirse: se corta, cae un poco y queda de lado.</summary>
+        void Cortar()
+        {
+            const double angulo = -7, cae = 12;
+            if (movimiento)
+            {
+                var suelta = new BackEase { Amplitude = 0.9, EasingMode = EasingMode.EaseOut };
+                var dura = TimeSpan.FromMilliseconds(620);
+                Giro.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, angulo, dura) { EasingFunction = suelta });
+                Salida.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, cae, dura) { EasingFunction = suelta });
+                Destello(0.35);
+                return;
+            }
+            Giro.Angle = angulo;
+            Salida.Y = cae;
         }
 
         void Destello(double espera)
@@ -363,13 +392,13 @@ namespace Ebt
             switch (cual)
             {
                 case "bienvenida": Inicio(); break;
-                case "actualizar": previa = new Instalada { Version = new Version(0, 9, 4), Carpeta = Motor.CarpetaInicial(false) }; Inicio(); previa = null; break;
+                case "actualizar": IrA(1); previa = new Instalada { Version = new Version(0, 9, 4), Carpeta = Motor.CarpetaInicial(false) }; Inicio(); previa = null; break;
                 case "opciones": Inicio(); Mostrar(Opciones); RevisarCarpeta(); break;
                 case "opciones-error": Mostrar(Opciones); Carpeta.Text = "mis cosas"; RevisarCarpeta(); break;
-                case "avance": AvanceTitulo.Text = "Instalando"; ConsejoTexto.Text = textosConsejo[1]; Consejo.Visibility = Visibility.Visible; LuzRanura.Opacity = 1; boletoSale = true; Mostrar(Avance); UpdateLayout(); Pintar(0.62); break;
-                case "listo": LuzRanura.Opacity = 0; IrA(1); Decir(TrazoListo, true, "Todo listo", Taquilla ? "Abre tu turno con tu cuenta de cajero. La encuentras en el escritorio y en el menú Inicio." : "Entra con tu correo de trabajo. La encuentras en el escritorio y en el menú Inicio.", "Abrir " + Motor.Corto, null, "Cerrar", null); break;
+                case "avance": AvanceTitulo.Text = "Instalando"; ConsejoTexto.Text = textosConsejo[1]; Consejo.Visibility = Visibility.Visible; Encender(true); boletoSale = true; Mostrar(Avance); UpdateLayout(); Pintar(0.62); break;
+                case "listo": Encender(false); IrA(1); Cortar(); Decir(TrazoListo, true, "Todo listo", Taquilla ? "Abre tu turno con tu cuenta de cajero. La encuentras en el escritorio y en el menú Inicio." : "Entra con tu correo de trabajo. La encuentras en el escritorio y en el menú Inicio.", "Abrir " + Motor.Corto, null, "Cerrar", null); break;
                 case "abierta": PedirCerrar(null, null); break;
-                case "error": Decir(TrazoOjo, false, "Falta el permiso de Windows", "Para hacerlo en todos los usuarios, Windows pide el permiso de un administrador. Intenta de nuevo y toca «Sí», o elige «Solo para mí» en Opciones.", "Intentar de nuevo", null, "Regresar", null); break;
+                case "error": Decir(TrazoOjo, false, "Falta el permiso de Windows", "Cuando es para todos, Windows pide el permiso de un administrador. Intenta de nuevo y toca «Sí», o regresa y elige «Solo yo» en Opciones.", "Intentar de nuevo", null, "Regresar", null); break;
                 case "quitar": previa = new Instalada(); PreguntarQuitar(); previa = null; break;
             }
         }
