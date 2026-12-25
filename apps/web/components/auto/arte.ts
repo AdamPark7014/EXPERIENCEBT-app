@@ -59,22 +59,26 @@ export function fechaLarga(facts: PublicStorefront['facts']): string {
 /** Ancho medio de una letra de cada par, en partes del tamaño de letra. */
 const LETRA: Record<StorefrontPage['theme']['fontPair'], number> = { festiva: 0.71, elegante: 0.53, moderna: 0.57, urbana: 0.47, editorial: 0.58 };
 
+/** Largo de una palabra en letras medias: la M y la W ocupan casi dos, y sin contarlas «Muñecas» salía cortada. */
+const largoDe = (p: string): number => [...p].reduce((n, c) => n + (/[MW]/.test(c) ? 1.9 : /[mw]/.test(c) ? 1.6 : 1), 0);
+
 /**
  * Tamaño más grande con que un título cabe en su caja, en centésimas del ancho de la pantalla: prueba de uno a cinco
  * renglones y se queda con el que más llena. Ninguna palabra se parte.
  */
 export function ajusta(texto: string, par: StorefrontPage['theme']['fontPair'], caja: { ancho: number; max: number; alto: number }): number {
   const w = LETRA[par];
-  const palabras = texto.trim().split(/\s+/);
+  const palabras = texto.trim().split(/\s+/).map(largoDe);
+  const total = palabras.reduce((a, b) => a + b + 1, -1);
   let mejor = 0;
-  for (let largo = Math.max(...palabras.map((p) => p.length)); largo <= Math.max(texto.length, 1); largo++) {
+  for (let largo = Math.max(1, ...palabras); largo < Math.max(total, 1) + 1; largo++) {
     let n = 1;
     let va = 0;
     for (const p of palabras) {
-      if (va && va + 1 + p.length > largo) {
+      if (va && va + 1 + p > largo) {
         n++;
-        va = p.length;
-      } else va += (va ? 1 : 0) + p.length;
+        va = p;
+      } else va += (va ? 1 : 0) + p;
     }
     mejor = Math.max(mejor, Math.min(caja.max, caja.ancho / (w * largo), caja.alto / (n * 1.02)));
   }

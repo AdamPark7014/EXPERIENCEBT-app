@@ -21,7 +21,7 @@ export type AutoRouteKey = (typeof AUTO_ROUTES)[number]['key'];
 
 /** Escena ilustrada: la que eligió la IA o, en páginas de antes, la que se deduce del evento. */
 export function autoScene(sf: PublicStorefront, page: StorefrontPage): AutoScene {
-  return page.theme.scene ?? inferScene(sf.facts.eventName, [page.hero.titleLight, page.hero.titleBold, page.hero.intro].join(' '));
+  return page.theme.scene ?? inferScene(sf.facts.eventName, [page.hero.titleLight, page.hero.titleBold, page.hero.intro].join(' '), sf.facts.venue?.name);
 }
 
 /** Nombre del menú cuando no hay logo: corto, completo y sin MAYÚSCULAS largas (`mayusculas-largas`). */

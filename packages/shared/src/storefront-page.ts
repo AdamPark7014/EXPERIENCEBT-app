@@ -103,10 +103,11 @@ const SCENE_RES = SCENE_WORDS.map(([scene, re]) => [scene, new RegExp(`(?<!\\p{L
 
 /**
  * Escena según lo que dice el evento; «fiesta» si nada coincide. El nombre pesa más que el texto de apoyo:
- * un festival que además recibe niños sigue siendo un concierto, no un circo.
+ * un festival que además recibe niños sigue siendo un concierto, no un circo. La sede solo desempata cuando el evento no
+ * dice nada: lo que se da en un teatro es teatro. Un estadio o un foro no dicen qué hay adentro.
  */
-export function inferScene(name: string, detail = ''): AutoScene {
-  let best: AutoScene = 'fiesta';
+export function inferScene(name: string, detail = '', sede = ''): AutoScene {
+  let best: AutoScene = /(?<!\p{L})(?:teatro|[oó]pera)(?!\p{L})/iu.test(sede) ? 'teatro' : 'fiesta';
   let top = 0;
   for (const [scene, re] of SCENE_RES) {
     const score = (name.match(re)?.length ?? 0) * 4 + (detail.match(re)?.length ?? 0);

@@ -142,7 +142,10 @@ export function Portada({
   const momentos = armarMomentos(page, img);
   // Una frase sin foto propia abre el collage, si el banco tiene con qué hablar de este evento.
   const collage = momentos.find((m) => m.tipo === 'frase' && !m.foto);
-  const fotosCollage = libres.length >= 3 ? libres.splice(0, 3) : collage && banco.length >= (sinFotos ? 5 : 3) ? ordenarCollage(banco).map((f) => tomar((x) => x === f)!) : [];
+  // Las fotos del cliente que nadie más usa salen todas (hasta seis): con tres o más, el collage va primero.
+  const faltan = momentos.filter((m) => !m.foto && m !== collage).length;
+  const propias = Math.min(6, Math.max(libres.length - faltan, libres.length >= 3 ? 3 : 0));
+  const fotosCollage = propias > 0 ? libres.splice(0, propias) : collage && banco.length >= (sinFotos ? 5 : 3) ? ordenarCollage(banco).map((f) => tomar((x) => x === f)!) : [];
   for (const m of momentos) if (!m.foto && m !== collage) m.foto = libres.shift() ?? tomar((x) => bancoAncho(x.src));
   if (forma === 'escenario') {
     // Un concierto abre con la foto más grande, no con la lista.
@@ -540,7 +543,7 @@ export function Bloque({ m, molde, lado, collage }: { m: Momento; molde: Molde; 
 export function Collage({ id = 'fotos', title, lead, fotos }: { id?: string; title: string; lead: string; fotos: Shot[] }) {
   const ilustrativas = fotos.every((f) => esDelBanco(f.src));
   return (
-    <section id={id} className={s.collage} aria-labelledby={`${id}-h`}>
+    <section id={id} className={s.collage} data-fotos={fotos.length} aria-labelledby={`${id}-h`}>
       {fotos.map((f) => (
         // eslint-disable-next-line @next/next/no-img-element
         <img key={f.src} {...foto(f.src)} sizes={SIZES.full} alt={f.alt} width={1600} height={1067} loading="lazy" decoding="async" />

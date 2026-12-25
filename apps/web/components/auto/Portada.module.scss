@@ -1029,6 +1029,28 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     background: var(--c-fuerte);
     color: var(--c-en-fuerte);
   }
+  // Con una o dos fotos del cliente, a todo el ancho; de la cuarta en adelante, una fila más abajo.
+  &[data-fotos='1'] > img {
+    grid-area: 1 / 1 / 7 / 13;
+  }
+  &[data-fotos='1'] > div {
+    grid-area: 7 / 1 / 9 / 13;
+  }
+  &[data-fotos='2'] > img:nth-of-type(2) {
+    grid-area: 1 / 8 / 8 / 13;
+  }
+  > img:nth-of-type(n + 4) {
+    grid-row: 8 / span 4;
+  }
+  &[data-fotos='4'] > img:nth-of-type(4) {
+    grid-column: 1 / 13;
+  }
+  &[data-fotos='5'] > img:nth-of-type(n + 4) {
+    grid-column-end: span 6;
+  }
+  &[data-fotos='6'] > img:nth-of-type(n + 4) {
+    grid-column-end: span 4;
+  }
   h2,
   h2[data-largo] {
     font-size: var(--f6);
@@ -1050,6 +1072,24 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     }
     > div {
       grid-area: 8 / 1 / 11 / 13;
+    }
+    &[data-fotos='1'] > img {
+      grid-area: 1 / 1 / 5 / 13;
+    }
+    &[data-fotos='1'] > div {
+      grid-area: 5 / 1 / 8 / 13;
+    }
+    &[data-fotos='2'] > img:nth-of-type(2) {
+      grid-area: 5 / 1 / 8 / 13;
+    }
+    > img:nth-of-type(n + 4) {
+      grid-row: auto / span 3;
+    }
+    &[data-fotos='6'] > img:nth-of-type(4) {
+      grid-column: 1 / 13;
+    }
+    &[data-fotos='6'] > img:nth-of-type(n + 5) {
+      grid-column-end: span 6;
     }
   }
 }
@@ -1662,6 +1702,8 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
 }
 
 [data-forma='cartel'] .final {
+  // El recuadro ya trae su propio aire.
+  padding-block: calc(var(--aire) * 0.6);
   background: var(--c-luz);
   > div {
     align-items: center;
@@ -1706,7 +1748,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
 }
 
 // ---------------------------------------------------------------- monitores de más de 2100 px
-// Las fotos del cliente traen 1920 px: ahí ya no crecen, se quedan al centro sobre el color de su sección.
+// Las fotos del cliente traen de 1800 a 1920 px: ahí ya no crecen, se quedan al centro sobre el color de su sección.
 // Desde que el contenido llega a su tope, el texto de los bloques se alinea con el resto de la página.
 @media (min-width: 1600px) {
   .bloque,
@@ -1723,14 +1765,14 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
 }
 @media (min-width: 2100px) {
   .plena figure {
-    width: 2100px;
+    width: 1800px;
     margin-inline: auto;
   }
   .escenario > img,
   .banda figure,
   [data-forma='escenario'] .llegar[data-foto] figure {
     inset: 0 auto 0 50%;
-    width: 2100px;
+    width: 1800px;
     translate: -50% 0;
     mask: linear-gradient(90deg, #0000, #000 14%, #000 86%, #0000);
   }

@@ -1,4 +1,4 @@
-import { eventDays, inferScene, leerEncuadre, limpiarFicha, papelesDeColor, perksForOffer, propuestasDeLogo, sinDiasDeMas, type PapelesDeColor, type RecetaLogo, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
+import { eventDays, inferScene, leerEncuadre, limpiarFicha, llenaPortada, papelesDeColor, perksForOffer, propuestasDeLogo, sinDiasDeMas, type PapelesDeColor, type RecetaLogo, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
 import { buyerIpHeaders, SERVER_API_BASE } from './api';
 import { memoriaCorta } from './memoria-corta';
 import type { StorefrontSaleSettings } from './storefront-types';
@@ -96,7 +96,7 @@ function conColores(sf: PublicStorefront): PublicStorefront {
   const fotos = Object.keys(sf.assets)
     .sort((a, b) => Number(b === portada) - Number(a === portada))
     .map((k) => leerEncuadre(sf.assets[k]).tonos ?? []);
-  const scene = theme?.scene ?? inferScene(sf.facts.eventName);
+  const scene = theme?.scene ?? escenaDe(sf.facts);
   const papeles = papelesDeColor(sf.brand, fotos, scene, theme?.surface ?? 'claro');
   // Sin logo del cliente ni uno escogido en el panel, sale solo el primero que propone la plataforma.
   const logotipo =
@@ -143,11 +143,19 @@ export function showtimesLabel(times: string[]): string {
   return items.length === 1 ? items[0] : `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`;
 }
 
+/** Sin ficha, la escena sale del nombre del evento y de quien lo presenta; si no dicen nada, de la sede. */
+const escenaDe = (f: PublicStorefront['facts']) => inferScene(`${f.eventName} ${f.orgName}`, '', f.venue?.name);
+
 /** Ficha básica (sin IA) para un subdominio recién dado de alta: nunca enseña la marca de otro evento. */
 export function basicPage(sf: PublicStorefront): StorefrontPage {
   const { facts } = sf;
-  const hasCover = Boolean(sf.assets.cover);
-  const photo = (n: number, alt: string) => (sf.assets[`photo:${n}`] ? { asset: `photo:${n}`, alt } : null);
+  // Las fotos del cliente, en su orden. Sin cartel, abre la primera que aguanta ir a todo lo ancho.
+  const fotos = Object.keys(sf.assets)
+    .filter((k) => k.startsWith('photo:'))
+    .sort((a, b) => Number(a.slice(6)) - Number(b.slice(6)));
+  const deEncuadre = (k: string) => leerEncuadre(sf.assets[k]);
+  const abre = sf.assets.cover ? 'cover' : (fotos.find((k) => deEncuadre(k).tipo !== 'cartel' && llenaPortada(deEncuadre(k))) ?? fotos[0]);
+  const segunda = fotos.find((k) => k !== abre && deEncuadre(k).tipo !== 'cartel');
   const times = showtimesLabel(facts.showtimes ?? []);
   const many = (facts.showtimes ?? []).length > 1;
   const tickets = facts.offers.filter((o) => o.available).length;
@@ -160,7 +168,7 @@ export function basicPage(sf: PublicStorefront): StorefrontPage {
   ].filter((x): x is NonNullable<typeof x> => Boolean(x));
   return {
     version: 1,
-    theme: { fontPair: 'moderna', surface: 'claro', hero: 'cartel', motif: 'confeti', scene: inferScene(`${facts.eventName} ${facts.orgName}`) },
+    theme: { fontPair: 'moderna', surface: 'claro', hero: 'cartel', motif: 'confeti', scene: escenaDe(facts) },
     hero: {
       kicker: 'Boletos oficiales',
       titleLight: '',
@@ -168,7 +176,7 @@ export function basicPage(sf: PublicStorefront): StorefrontPage {
       intro: 'Compra en línea con pago seguro y entra con el código QR desde tu celular.',
       secondaryLabel: 'Ver detalles',
       secondaryTarget: 'detalles',
-      image: hasCover ? { asset: 'cover', alt: `Cartel de ${facts.eventName}` } : null,
+      image: abre ? { asset: abre, alt: abre === 'cover' ? `Cartel de ${facts.eventName}` : `Ambiente de ${facts.eventName}` } : null,
     },
     // Respaldo sin IA (Adam, 14-12-2026: la página de respaldo se veía «chafa» con tres bloques): con lo
     // que la base sabe y verdades de la boletera alcanza para una página completa, con foto o ilustración.
@@ -181,7 +189,7 @@ export function basicPage(sf: PublicStorefront): StorefrontPage {
         title: 'Antes de ir',
         accent: 'ir',
         flip: false,
-        image: photo(0, `Ambiente de ${facts.eventName}`),
+        image: segunda ? { asset: segunda, alt: `Foto de ${facts.eventName}` } : null,
         facts: know.slice(0, 4),
       },
       { type: 'tickets', id: 'boletos', navLabel: 'Boletos', title: 'Tu entrada', perks: ['Acceso con QR', 'Boleto digital en tu correo'], upcoming: [] },

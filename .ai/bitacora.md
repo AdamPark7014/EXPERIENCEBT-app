@@ -16,6 +16,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Tarjetas de evento con el cartel completo sobre su propio fondo difuminado (antes recortaban el título). Pase de 385 px a 360 y
   número de orden sin salirse en computadora. Carrito, pago, orden y pie comparten columna. Contabilidad sin «−$0.00» en gratuitos.
 
+## 25-12-2026 19:10 UTC (claude-code, nube): portada, segunda tanda de correcciones de la medición; sin desplegar
+- Sin página publicada la portada abre con la primera foto del cliente que aguanta ir a todo lo ancho (`basicPage`); antes solo miraba `cover`.
+- Títulos medidos contando el ancho de M y W (`largoDe` en `arte.ts`): «Casa de Muñecas» y «Mamma Mia» caben en las 5 letras a 360 y 430 px;
+  se salían hasta 33 %.
+- Recinto: la escena termina 24 px antes del panel de zonas en todos los anchos; nada se lee detrás de los precios.
+- Fotos del cliente que nadie usa: salen de 1 a 6 en el collage (antes tres o ninguna). Fotos a sangre con tope de 1800 px desde 2100.
+- `inferScene` recibe la sede: si el evento no dice nada y es en un teatro u ópera, la escena es «teatro». Subir API y tienda juntas (shared).
+- Pendiente: la vista general del 3D empieza junto a un muro (cámara de `venue-stage`), sin tocar.
+
 ## 25-12-2026 17:55 UTC (claude-code, nube): correcciones de la quinta medición (11 anchos); sin desplegar
 - Tienda: títulos de carrito y pago iguales a Boletos (32/40/44 px), pie con tope de 1440 px y sin tamaños de letra de más,
   pase de 393 px en un teléfono de 360, asientos de la orden en orden numérico (3 antes que 4 y que 10).

@@ -11,4 +11,12 @@ describe('inferScene', () => {
   ])('%s → %s', (name, detail, scene) => {
     expect(inferScene(name, detail)).toBe(scene);
   });
+  it.each([
+    ['Casa de Muñecas', 'Teatro Degollado', 'teatro'],
+    ['Noche de Rock', 'Teatro Metropólitan', 'concierto'],
+    ['Aniversario', 'Foro Sol', 'fiesta'],
+    ['Aniversario', 'Plaza de Toros', 'fiesta'],
+  ])('%s en %s → %s', (name, sede, scene) => {
+    expect(inferScene(name, '', sede)).toBe(scene);
+  });
 });
