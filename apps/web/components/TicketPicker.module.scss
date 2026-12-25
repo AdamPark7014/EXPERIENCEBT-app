@@ -163,7 +163,7 @@
     border-radius: 50%;
     background: color-mix(in srgb, var(--pz-pumpkin) 12%, transparent);
     color: var(--pz-bone);
-    font-size: 1.3rem;
+    font-size: 1.25rem;
     line-height: 1;
     cursor: pointer;
     transition: background 0.15s ease;
@@ -183,7 +183,7 @@
   span {
     min-width: 2.2rem;
     text-align: center;
-    font-size: 1.15rem;
+    font-size: 1.25rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--pz-bone);
@@ -229,7 +229,7 @@
   h2 {
     margin: 0 0 var(--space-4);
     font-family: var(--font-heading), sans-serif;
-    font-size: 1.3rem;
+    font-size: 1.25rem;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--pz-bone);

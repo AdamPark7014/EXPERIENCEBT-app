@@ -130,7 +130,7 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
               <PumpkinMark size={30} aria-hidden="true" />
             </span>
           )}
-          <span className={styles.brandText}>{brand.toUpperCase()}</span>
+          <span className={styles.brandText}>{brand}</span>
         </Link>
 
         <nav id="menu-principal" aria-label="Menú principal" className={`${styles.nav} ${open ? styles.navOpen : ''}`}>

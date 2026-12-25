@@ -267,3 +267,10 @@
   text-transform: uppercase;
   color: var(--haunt-mute);
 }
+
+/* Lo elegido también responde al pasar el cursor. */
+.dateBtnOn:hover,
+.hourBtnOn:hover {
+  border-color: var(--haunt-on);
+  background: color-mix(in srgb, var(--haunt-on) 86%, var(--haunt-on-text));
+}

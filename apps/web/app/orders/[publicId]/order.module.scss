@@ -1,7 +1,8 @@
 @use '../../../styles/media' as m;
 
 .shell {
-  min-height: 100%;
+  // El pie espera abajo mientras llega la orden: antes se pintaba a media pantalla y saltaba.
+  min-height: 100vh;
   color: var(--ink-950);
   background:
     radial-gradient(100% 55% at 50% -12%, color-mix(in srgb, var(--accent, #ff6a13) 6%, transparent), transparent 58%),
