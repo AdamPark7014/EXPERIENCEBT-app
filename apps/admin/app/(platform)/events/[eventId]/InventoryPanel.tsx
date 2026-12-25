@@ -168,6 +168,7 @@ export function InventoryPanel({
             size="sm"
           />
         ) : (
+          <>
           <div className={styles.tableWrap} role="region" aria-label="Zonas del evento">
             <table className={styles.table}>
               <thead>
@@ -175,9 +176,9 @@ export function InventoryPanel({
                   <th scope="col">Zona</th>
                   <th scope="col">Vendidos</th>
                   <th scope="col">Quedan</th>
-                  <th scope="col" className={styles.wideOnly}>Libre</th>
-                  <th scope="col" className={styles.wideOnly}>Ritmo</th>
-                  <th scope="col" className={styles.wideOnly}>Se agota en</th>
+                  <th scope="col">Libre</th>
+                  <th scope="col">Ritmo</th>
+                  <th scope="col">Se agota en</th>
                 </tr>
               </thead>
               <tbody>
@@ -186,7 +187,7 @@ export function InventoryPanel({
                     <td>{zone.tierName || zone.zone}</td>
                     <td>{formatCount(zone.soldQuantity)}</td>
                     <td>{formatCount(zone.remainingQuantity)}</td>
-                    <td className={styles.wideOnly}>
+                    <td>
                       <Badge
                         tone={
                           zone.availabilityPercent < 15
@@ -201,8 +202,8 @@ export function InventoryPanel({
                         {formatPercentPoints(zone.availabilityPercent)}
                       </Badge>
                     </td>
-                    <td className={styles.wideOnly}>{zone.sellThroughVelocity.toLocaleString('es-MX', { maximumFractionDigits: 2 })} al día</td>
-                    <td className={styles.wideOnly}>
+                    <td>{zone.sellThroughVelocity.toLocaleString('es-MX', { maximumFractionDigits: 2 })} al día</td>
+                    <td>
                       {zone.daysToSellOut == null
                         ? '—'
                         : `${formatCount(Math.round(zone.daysToSellOut))} días`}
@@ -212,6 +213,26 @@ export function InventoryPanel({
               </tbody>
             </table>
           </div>
+          <ul className={styles.zoneRows} aria-label="Zonas">
+            {zones.map((zone) => (
+              <li key={zone.offerId}>
+                <div>
+                  <strong>{zone.tierName || zone.zone}</strong>
+                  <span>
+                    {formatCount(zone.soldQuantity)} vendidos · quedan {formatCount(zone.remainingQuantity)}
+                  </span>
+                </div>
+                <Badge
+                  tone={zone.availabilityPercent < 15 ? 'danger' : zone.availabilityPercent < 40 ? 'warning' : 'success'}
+                  variant="soft"
+                  size="sm"
+                >
+                  {formatPercentPoints(zone.availabilityPercent)} libre
+                </Badge>
+              </li>
+            ))}
+          </ul>
+          </>
         )}
       </Card>
 
@@ -267,6 +288,7 @@ export function InventoryPanel({
           <div className={styles.mapFrame}>
             <Venue3DViewer
               mode="orbit"
+              hud={{ badge: false }}
               seats={seatsFor3d}
               currency="MXN"
               stage={normalizedVenueMap?.venue?.stage}

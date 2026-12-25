@@ -204,8 +204,8 @@ export function SaleSettingsPanel({ eventId }: { eventId: string }) {
               inputMode="numeric"
               min={1}
               max={SALE_SETTINGS_LIMITS.maxTickets}
-              label="Por correo, en todo el evento"
-              hint="Frena a revendedores con varias compras."
+              label="Por persona, en todo el evento"
+              hint="Cuenta todas las compras hechas con el mismo correo."
               value={draft.maxPerEmail}
               error={errorOf('maxPerEmail')}
               onChange={(e) => set('maxPerEmail', e.target.value)}

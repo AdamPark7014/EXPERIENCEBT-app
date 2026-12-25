@@ -104,7 +104,8 @@ export function CompsPanel({ eventId, offers }: { eventId: string; offers: Offer
           </label>
           <Input
             label="Motivo"
-            hint="Queda en cada orden: prensa, patrocinador, staff…"
+            autoComplete="off"
+            hint="Queda en cada orden: prensa, patrocinador o personal."
             value={reason}
             maxLength={80}
             onChange={(e) => setReason(e.target.value)}

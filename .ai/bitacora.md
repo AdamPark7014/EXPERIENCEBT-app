@@ -29,7 +29,10 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Nota del capataz sobre f95bd7b (PC de Adam, 390 y 1440 px): taquilla 10 en Eventos, Buscar y Ajustes, Corte 6.1; compra Boletos 5.0, resto 8.2 a 9.4; panel de 1.6 (Configuración del evento en teléfono) a 9.9. Lo que más bajaba: botones de menos de 44 px, campos con borde muy tenue, controles pegados y demasiados tamaños de letra. Reporte: `C:\dev\datos\capataz\ebt-medir-1225-REPORTE.md`.
 - Corregido en e47abd2 a 65f54ac: `--bl-field-border` para todo campo del panel, 44 px y 8 px de separación en teléfono, escalas de letra cortas, errores de la API en español (`common/mensajes-es.ts`), aviso de carrito dentro de `/boletos`.
 - **Fallas encontradas:** desde ExperienceBT, «Zonas y mapa» de un evento ajeno decía «Todavía no hay zonas» (pedía las del cliente de quien mira); el mapa 3D quedaba en negro si fallaba un CDN de fuentes (ahora usa la fuente propia en `/fonts/escena`).
-- Pendiente: segunda medición del capataz en la PC de Adam y luego su «súbelo» (junto con los precios).
+- **Segunda medición (f7f0fff, 390 y 1440 px):** 16 de 48 pantallas en 10 automático (antes ninguna); lo más bajo, sin falsos positivos: Orden terminada 6.9, Zonas/Fechas/Precios 7.5 a 7.7, Venta por zona 8.0. Reporte `ebt-medir-1225b-REPORTE.md`.
+- **Tercera ronda (13:20 UTC):** título de 26 px en todas las pantallas del evento, zonas en lista en teléfono, rejilla de 4 px en los controles de `packages/ui`, mapa 3D con letra de 12 px o más, cifras de Contabilidad con enlace, formas de pago en renglones en taquilla, orden terminada sin brinco del pie y destello del QR más tenue para que lea bien.
+- La subida puede juntar también las páginas de evento y logotipos del otro hilo (b8da1cd, 6441588): avisarle antes de armar imágenes.
+- Pendiente: tercera medición (11 anchos) y luego su «súbelo» (junto con los precios).
 
 ## 25-12-2026 10:20–11:35 UTC (claude, nube): panel, taquilla y compra rehechos por rondas; sin desplegar, midiendo con el capataz
 

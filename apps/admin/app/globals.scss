@@ -346,12 +346,6 @@ main :is(h1, h2) {
 main h1 {
   font-size: 1.625rem !important;
 }
-@media (max-width: 640px) {
-  /* La portada compacta del evento (pestañas fuera del Resumen) es contexto, no el título de la página. */
-  main header[data-compact='true'] h1 {
-    font-size: 1.125rem !important;
-  }
-}
 
 /* Capataz ronda 9: botones y enlaces cambiaban de golpe. Transición corta por defecto, con especificidad
    cero para que cualquier transición propia de un módulo la reemplace. */

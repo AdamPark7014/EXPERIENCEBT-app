@@ -116,6 +116,7 @@ export default function AccountingPage() {
           <div className={styles.kpis}>
             <KpiCard
               label="Cobrado"
+              href="#movimientos"
               value={moneyShort(t.collected)}
               hint={`${count(t.orders)} ${t.orders === 1 ? 'compra' : 'compras'}`}
               icon={<ShellIcon name="payments" size={16} />}
@@ -123,6 +124,7 @@ export default function AccountingPage() {
             />
             <KpiCard
               label="Nuestro margen"
+              href="#reparto"
               value={moneyShort(t.margin)}
               hint="Cargo por servicio + comisión"
               icon={<ShellIcon name="analytics" size={16} />}
@@ -130,6 +132,7 @@ export default function AccountingPage() {
             />
             <KpiCard
               label="Por liquidar"
+              href="#por-cliente"
               value={moneyShort(t.owedToClients)}
               hint="A clientes, menos lo ya pagado"
               icon={<ShellIcon name="payouts" size={16} />}
@@ -137,6 +140,7 @@ export default function AccountingPage() {
             />
             <KpiCard
               label="Reembolsos"
+              href="/orders"
               value={moneyShort(t.refunds)}
               hint={`${count(t.refundCount)} en el periodo`}
               icon={<ShellIcon name="resale" size={16} />}

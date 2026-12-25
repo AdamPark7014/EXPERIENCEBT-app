@@ -462,12 +462,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
         />
 
         {data.phases.length === 0 ? (
-          <EmptyState
-            title="Una sola venta para todos"
-            description="Agrega una etapa si quieres preventa o precio de última hora."
-            illustration="inbox"
-            size="sm"
-          />
+          <p className={styles.hint}>Hoy hay una sola venta, igual para todos.</p>
         ) : (
           <ul className={styles.phaseList} aria-label="Etapas de venta">
             {data.phases.map((phase) => {
@@ -693,7 +688,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
                 disabled={busy}
                 onClick={() => setCancelOpen(true)}
               >
-                Cancelar el evento…
+                Cancelar el evento
               </Button>
             </div>
           </>

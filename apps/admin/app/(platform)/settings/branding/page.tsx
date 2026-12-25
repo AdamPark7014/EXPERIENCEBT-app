@@ -544,8 +544,8 @@ export default function BrandingSettingsPage() {
               <Input autoComplete="off"
                 id={`${formId}-subdomain`}
                 label="Dirección de tu página"
-                leading={<span aria-hidden="true">https://</span>}
-                trailing={<span aria-hidden="true">.experiencebt.com.mx</span>}
+                hint={`${draft.subdomain || 'tu-marca'}.experiencebt.com.mx`}
+                spellCheck={false}
                 value={draft.subdomain}
                 error={errors.subdomain}
                 requiredMark

@@ -53,6 +53,15 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+
+  @media (max-width: 640px) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+#aforo-evento {
+  text-wrap: balance;
 }
 
 .eventChip {
@@ -431,4 +440,12 @@
 
 .eventChip:active {
   transform: scale(0.98);
+}
+
+@media (max-width: 640px) {
+  .eventChip {
+    padding: 8px 12px;
+    border-radius: 16px;
+    text-wrap: balance;
+  }
 }

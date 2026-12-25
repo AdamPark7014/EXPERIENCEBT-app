@@ -15,10 +15,10 @@ const MAX_LOGO_DATA_BYTES = 180_000;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const STOREFRONT_FONT =
-  '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
+  'inherit';
 
 export const TICKET_DISPLAY_FONT =
-  '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
+  'inherit';
 
 export type BrandDraft = {
   displayName: string;

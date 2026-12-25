@@ -434,6 +434,23 @@
     }
   }
 
+  /* Estado, fecha y recinto en un solo renglón desde que se pinta: al llegar el dato ya no baja el contenido. */
+  @media (min-width: 1024px) {
+    .meta {
+      flex-wrap: nowrap;
+    }
+
+    .metaItem,
+    .status {
+      flex: none;
+    }
+
+    .metaItem:last-child {
+      flex: 0 1 auto;
+      min-width: 0;
+    }
+  }
+
   .art {
     width: 38%;
   }
