@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Button,
@@ -10,7 +10,11 @@ import {
   ProgressSteps,
 } from '@boletera/ui';
 import { createScheduledEvent } from '@/lib/scheduling-api';
+import { ArteConIa } from '@/components/ai-studio/ArteConIa';
+import { useArteIa, type Interpretacion } from '@/components/ai-studio/use-arte-ia';
+import { http } from '@/lib/http';
 import { useVenues } from '@/lib/queries';
+import { useAiStudioStatus } from '@/lib/queries/ai-studio';
 import { useToast } from '@/components/Toast/ToastProvider';
 import styles from './nuevo.module.scss';
 
@@ -50,6 +54,58 @@ export default function NuevoEventoPage() {
   const [durationMinutes, setDurationMinutes] = useState('90');
   const [publish, setPublish] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  // El arte llena lo que siga vacío; el horario y el precio se comparan con lo que traía el formulario.
+  const aiReady = Boolean(useAiStudioStatus().data?.ai.configured);
+  const inicial = useRef({ startLocal, basePrice, durationMinutes });
+  const deshacer = useRef<(() => void) | null>(null);
+  const [llenado, setLlenado] = useState<string[]>([]);
+  const arte = useArteIa({ nombre: title, marca: false, alLeer: aplicarArte });
+
+  function aplicarArte(r: Interpretacion) {
+    const e = r.lectura?.evento;
+    if (!e) return;
+    const antes = { title, description, venueId, startLocal, basePrice, durationMinutes };
+    const dicho: string[] = [];
+    if (e.title && !title.trim()) {
+      setTitle(e.title);
+      dicho.push('título');
+    }
+    if (e.description && !description.trim()) {
+      setDescription(e.description);
+      dicho.push('descripción');
+    }
+    const limpio = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const sede = e.venueName ? venues.find((v) => limpio(v.name) === limpio(e.venueName)) : undefined;
+    if (sede && !venueId) {
+      setVenueId(sede.id);
+      dicho.push('recinto');
+    }
+    if (e.date && startLocal === inicial.current.startLocal) {
+      setStartLocal(`${e.date}T${e.showtimes[0] ?? '20:00'}`);
+      dicho.push(e.showtimes.length ? 'día y hora' : 'día');
+    }
+    if (e.tickets.length && basePrice === inicial.current.basePrice) {
+      setBasePrice(String(Math.min(...e.tickets.map((t) => t.price))));
+      dicho.push('precio base');
+    }
+    if (e.durationMinutes && durationMinutes === inicial.current.durationMinutes) {
+      setDurationMinutes(String(e.durationMinutes));
+      dicho.push('duración');
+    }
+    if (!dicho.length) return;
+    deshacer.current ??= () => {
+      setTitle(antes.title);
+      setDescription(antes.description);
+      setVenueId(antes.venueId);
+      setStartLocal(antes.startLocal);
+      setBasePrice(antes.basePrice);
+      setDurationMinutes(antes.durationMinutes);
+      setLlenado([]);
+      deshacer.current = null;
+    };
+    setLlenado((previo) => [...new Set([...previo, ...dicho])]);
+  }
 
   const selectedVenue = useMemo(
     () => venues.find((v) => v.id === venueId) ?? null,
@@ -100,6 +156,16 @@ export default function NuevoEventoPage() {
         },
         publish,
       });
+      if (arte.portada) {
+        try {
+          await http('/ai-studio/arte/evento', {
+            method: 'POST',
+            body: { eventIds: [created.event.id], dataUrl: arte.portada.dataUrl, tipo: arte.portada.tipo === 'cartel' ? 'cartel' : 'foto' },
+          });
+        } catch {
+          toast.error('El evento sí se creó, pero su arte no se guardó.');
+        }
+      }
       toast.success(publish ? 'Evento creado y publicado' : 'Borrador de evento creado');
       router.push(`/events/${created.event.id}/hub?tab=schedule`);
     } catch (error) {
@@ -172,6 +238,21 @@ export default function NuevoEventoPage() {
 
       <form className={styles.form} onSubmit={onSubmit}>
         {step === 'datos' ? (
+          <ArteConIa
+            arte={arte}
+            titulo="Empieza con el arte del evento"
+            ayuda={
+              aiReady
+                ? 'Sube el cartel o fotos. La IA llena los datos con lo que diga el arte.'
+                : 'Sube el cartel o una foto. Queda como imagen del evento.'
+            }
+            llenado={llenado}
+            onDeshacer={() => deshacer.current?.()}
+            conIa={aiReady}
+            disabled={saving}
+          />
+        ) : null}
+        {step === 'datos' ? (
           <section className={styles.panel} aria-labelledby="step-datos">
             <h2 id="step-datos">1 · Datos del evento</h2>
             <p className={styles.lead}>Nombre visible en taquilla y en la web de compra.</p>
@@ -182,7 +263,6 @@ export default function NuevoEventoPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Por ejemplo: Feria de Puebla 2027"
-                autoFocus
               />
               <label className={styles.field}>
                 <span className={styles.label}>

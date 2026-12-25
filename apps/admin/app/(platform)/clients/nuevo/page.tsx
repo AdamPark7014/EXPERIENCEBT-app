@@ -1,12 +1,14 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent } from 'react';
+import { useCallback, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { iconoSvg, inferScene, isPlatformRole, papelesDeColor, propuestasDeLogo, sanearReceta, type RecetaLogo } from '@boletera/shared';
 import { Badge, Button, EmptyState, Input, PageHeader } from '@boletera/ui';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { DomainPurchase } from '@/components/ai-studio/DomainManager';
-import { downscaleToDataUrl, extractPalette, logoCompletoDataUrl } from '@/components/ai-studio/image-tools';
+import { ArteConIa } from '@/components/ai-studio/ArteConIa';
+import { logoCompletoDataUrl } from '@/components/ai-studio/image-tools';
+import { dejarArteParaEvento, useArteIa, type Interpretacion } from '@/components/ai-studio/use-arte-ia';
 import { mismoLogo, SelectorLogo } from '@/components/ai-studio/SelectorLogo';
 import { http } from '@/lib/http';
 import { useAiStudioStatus, useAnalyzeBrand, type DomainInfo, type DomainMode } from '@/lib/queries/ai-studio';
@@ -33,7 +35,7 @@ const DEFAULT_ROOT = 'experiencebt.com.mx';
 /** Login universal: todos entran por admin; la marca del evento sale de su sesión, ya dentro del panel. */
 const PANEL_HOST = 'admin.experiencebt.com.mx';
 type SaleMode = 'subdomain' | 'own' | 'buy';
-const STEPS = ['Cliente y promotor', 'Marca y arte', 'Subdominio'] as const;
+const STEPS = ['Cliente y promotor', 'Marca', 'Subdominio'] as const;
 const HEX = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 const SLUG = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 
@@ -168,17 +170,23 @@ export default function NuevoClienteWizardPage() {
 
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<WizardForm>(EMPTY_FORM);
-  const [cover, setCover] = useState<Art>(null);
   // Logo que subió el cliente: si hay, es el que se usa. Si no, uno de los que arma la plataforma con su nombre y colores.
   const [logo, setLogo] = useState<Art>(null);
   const [receta, setReceta] = useState<RecetaLogo | null>(null);
   const [recetaIa, setRecetaIa] = useState<RecetaLogo | null>(null);
-  const [coverPalette, setCoverPalette] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<CreatePlatformClientResult | null>(null);
   const [followUps, setFollowUps] = useState<FollowUp[]>([]);
   const [domain, setDomain] = useState<DomainInfo | null>(null);
-  const coverRef = useRef<HTMLInputElement>(null);
+  // Lo que puso la IA: se puede deshacer, y otra lectura solo cambia lo que la persona no haya tocado.
+  const formRef = useRef(form);
+  formRef.current = form;
+  const puestoPorIa = useRef<Partial<WizardForm>>({});
+  const antesDeIa = useRef<WizardForm | null>(null);
+  const [llenado, setLlenado] = useState<string[]>([]);
+  const arte = useArteIa({ nombre: form.name, alLeer: aplicarArte });
+  // Logo adjunto con el arte, mientras no se elija uno de los armados.
+  const [logoIgnorado, setLogoIgnorado] = useState<string | null>(null);
   // Pasos en los que ya se intentó avanzar: ahí los errores se enseñan en su campo.
   const [tried, setTried] = useState<number[]>([]);
 
@@ -189,6 +197,10 @@ export default function NuevoClienteWizardPage() {
     setStep(Math.min(Math.max(d.step ?? 0, 0), 2));
   }, []);
   const draft = useFormDraft<Draft>(result ? null : 'cliente-nuevo', snapshot, { empty: EMPTY_DRAFT, onRestore: applyDraft });
+
+  const cover: Art = arte.portada ? { dataUrl: arte.portada.dataUrl, name: arte.portada.nombre } : null;
+  const logoFinal: Art =
+    logo ?? (arte.logo && arte.logo.id !== logoIgnorado ? { dataUrl: arte.logo.logoUrl, name: arte.logo.nombre } : null);
 
   const nombreLogo = form.name.trim() || 'Tu evento';
   const papelesLogo = useMemo(
@@ -277,33 +289,87 @@ export default function NuevoClienteWizardPage() {
     }
   }
 
-  async function onPickArt(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    try {
-      const [dataUrl, palette] = await Promise.all([downscaleToDataUrl(file, 1600), extractPalette(file)]);
-      setCover({ dataUrl, name: file.name });
-      setCoverPalette(palette);
-      // Con IA encendida, el arte se lee solo: colores, textos y cuál logotipo del catálogo le queda.
-      if (aiReady) void readBrand({ dataUrl, palette });
-    } catch (error) {
-      toast.error(errorText(error));
+  /** Pone en el formulario lo que la IA leyó del arte, sin pisar lo que ya escribió la persona. */
+  function aplicarArte(r: Interpretacion) {
+    const actual = formRef.current;
+    const ia = puestoPorIa.current;
+    const libre = (k: keyof WizardForm) => {
+      const v = actual[k];
+      return typeof v !== 'string' || !v.trim() || v === EMPTY_FORM[k] || v === ia[k];
+    };
+    const cambios: Partial<WizardForm> = {};
+    const dicho: string[] = [];
+    const s = r.marca?.suggestion;
+    const conIa = r.mode === 'ai';
+    const nombre = r.lectura?.contacto.organizador || (conIa ? s?.displayName : '') || r.lectura?.evento.title || '';
+    if (nombre && libre('name')) {
+      cambios.name = nombre;
+      dicho.push('nombre');
+      if (libre('slug') || actual.slug === slugify(actual.name)) {
+        cambios.slug = slugify(nombre);
+        dicho.push('subdominio');
+      }
     }
+    const correo = r.lectura?.contacto.correo;
+    if (correo && libre('email')) {
+      cambios.email = correo;
+      dicho.push('correo');
+    }
+    const sitio = r.lectura?.contacto.sitio;
+    if (sitio && libre('sourceUrl')) {
+      cambios.sourceUrl = sitio;
+      dicho.push('página del cliente');
+    }
+    if (s && libre('primaryColor') && libre('secondaryColor') && libre('accentColor')) {
+      Object.assign(cambios, { primaryColor: s.primaryColor, secondaryColor: s.secondaryColor, accentColor: s.accentColor });
+      dicho.push('colores');
+    }
+    if (s && conIa) {
+      if (s.wordmark && libre('wordmark')) {
+        cambios.wordmark = s.wordmark;
+        dicho.push('nombre en pantalla');
+      }
+      if (s.description && libre('tagline')) {
+        cambios.tagline = s.description;
+        dicho.push('frase');
+      }
+    }
+    if (r.marca?.logotipo) {
+      setRecetaIa(r.marca.logotipo);
+      setReceta(r.marca.logotipo);
+      dicho.push('logotipo');
+    }
+    antesDeIa.current ??= actual;
+    puestoPorIa.current = { ...ia, ...cambios };
+    setLlenado((previo) => [...new Set([...previo, ...dicho])]);
+    patch(cambios);
   }
 
-  /** Colores y textos desde el arte (con IA si está encendida) o desde el link del evento. */
-  async function readBrand(fresh?: { dataUrl: string; palette: string[] }) {
+  /** Regresa los campos que llenó la IA a como estaban; lo escrito después por la persona se queda. */
+  function deshacerIa() {
+    const antes = antesDeIa.current;
+    if (!antes) return;
+    const ia = puestoPorIa.current;
+    const regreso: Partial<WizardForm> = {};
+    for (const k of Object.keys(ia) as (keyof WizardForm)[]) {
+      if (formRef.current[k] === ia[k]) Object.assign(regreso, { [k]: antes[k] });
+    }
+    patch(regreso);
+    setRecetaIa(null);
+    setReceta(null);
+    olvidarIa();
+  }
+
+  function olvidarIa() {
+    antesDeIa.current = null;
+    puestoPorIa.current = {};
+    setLlenado([]);
+  }
+
+  /** Colores y textos desde la página o red social del cliente. */
+  async function readSite() {
     try {
-      const coverUrl = fresh?.dataUrl ?? cover?.dataUrl;
-      const palette = fresh?.palette ?? coverPalette;
-      const sent = aiReady ? (coverUrl ?? logo?.dataUrl) : undefined;
-      const res = await analyze.mutateAsync({
-        url: form.sourceUrl.trim() || undefined,
-        imageDataUrl: sent,
-        imagePalette: palette.length ? palette : undefined,
-        nameHint: form.name.trim() || undefined,
-      });
+      const res = await analyze.mutateAsync({ url: form.sourceUrl.trim(), nameHint: form.name.trim() || undefined });
       const s = res.suggestion;
       patch({
         primaryColor: s.primaryColor,
@@ -316,9 +382,9 @@ export default function NuevoClienteWizardPage() {
         setRecetaIa(res.logotipo);
         setReceta(res.logotipo);
       }
-      toast.success(res.mode === 'ai' ? 'La IA propuso colores, textos y logotipo. Revísalos.' : 'Colores tomados del arte.');
+      toast.success(res.mode === 'ai' ? 'La IA leyó la página. Revisa colores y textos.' : 'Colores tomados de la página.');
     } catch (error) {
-      toast.error(errorText(error) || 'No se pudo leer la marca.');
+      toast.error(errorText(error) || 'No se pudo leer la página.');
     }
   }
 
@@ -378,7 +444,7 @@ export default function NuevoClienteWizardPage() {
       );
 
       const orgId = created.organization.id;
-      if (!logo) {
+      if (!logoFinal) {
         try {
           await http(`/admin/platform/clients/${orgId}/logotipo`, { method: 'PUT', body: { receta: recetaLogo } });
           steps.push({ label: 'Logotipo', state: 'ok' });
@@ -387,7 +453,7 @@ export default function NuevoClienteWizardPage() {
         }
       }
       for (const [kind, art, label] of [
-        ...(logo ? [['logo', logo, 'Logotipo'] as const] : []),
+        ...(logoFinal ? [['logo', logoFinal, 'Logotipo'] as const] : []),
         ['cover', cover, 'Arte del cliente'] as const,
       ]) {
         if (!art) {
@@ -404,6 +470,27 @@ export default function NuevoClienteWizardPage() {
           steps.push({ label, state: 'error', detail: errorText(error) });
         }
       }
+
+      // Las demás imágenes van a las fotos de su página, que es de donde la IA toma el arte al armarla.
+      const fotos = arte.artes.filter((a) => a.tipo !== 'logo' && a.id !== arte.portada?.id);
+      if (fotos.length) {
+        let bien = 0;
+        let falla = '';
+        for (const f of fotos) {
+          try {
+            await http(`/ai-studio/storefront/${orgId}/photos`, { method: 'POST', body: { dataUrl: f.dataUrl } });
+            bien += 1;
+          } catch (error) {
+            falla = errorText(error);
+          }
+        }
+        steps.push({
+          label: 'Fotos para su página',
+          state: falla ? 'error' : 'ok',
+          detail: falla ? `Se guardaron ${bien} de ${fotos.length}. ${falla}` : `${bien} ${bien === 1 ? 'guardada' : 'guardadas'}.`,
+        });
+      }
+      dejarArteParaEvento(orgId, arte.artes, arte.resultado);
 
       if (form.autoDomain) {
         try {
@@ -516,6 +603,7 @@ export default function NuevoClienteWizardPage() {
                 setForm(EMPTY_FORM);
                 setStep(0);
                 setTried([]);
+                olvidarIa();
                 draft.clear();
               }}
             >
@@ -556,6 +644,22 @@ export default function NuevoClienteWizardPage() {
       {step < 3 ? (
         <form className={styles.layout} onSubmit={(e) => void onCreate(e)}>
           <div className={styles.card}>
+            {step < 2 ? (
+              <ArteConIa
+                arte={arte}
+                titulo={step === 0 ? 'Empieza con su arte' : 'Arte del cliente'}
+                ayuda={
+                  aiReady
+                    ? 'Sube carteles, fotos o su logo. La IA los lee y llena nombre, colores, logotipo y textos.'
+                    : 'Sube carteles, fotos o su logo. De ahí salen los colores de su marca.'
+                }
+                llenado={llenado}
+                onDeshacer={deshacerIa}
+                conIa={aiReady}
+                avisosDelEvento={false}
+                disabled={busy}
+              />
+            ) : null}
             {step === 0 && (
               <div className={styles.grid}>
                 <header className={styles.head}>
@@ -652,32 +756,18 @@ export default function NuevoClienteWizardPage() {
             {step === 1 && (
               <div className={styles.grid}>
                 <header className={styles.head}>
-                  <h2>Marca y arte</h2>
-                  <p>Sube el cartel del cliente. Su panel y su página de venta toman estos colores.</p>
+                  <h2>Marca</h2>
+                  <p>Su panel y su página de venta toman estos colores y este logotipo.</p>
                 </header>
-                <div className={styles.row}>
-                  <div>
-                    <span className={styles.label}>Arte (cartel o portada)</span>
-                    <button type="button" className={styles.drop} onClick={() => coverRef.current?.click()}>
-                      {cover ? <img src={cover.dataUrl} alt="Arte del cliente" /> : <span>Subir imagen</span>}
-                    </button>
-                    <input
-                      ref={coverRef}
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      hidden
-                      onChange={(e) => void onPickArt(e)}
-                    />
-                  </div>
-                </div>
                 <SelectorLogo
                   opciones={opcionesLogo}
                   papeles={papelesLogo}
                   elegida={recetaLogo}
-                  subido={logo?.dataUrl ?? null}
+                  subido={logoFinal?.dataUrl ?? null}
                   onElegir={(r) => {
                     setReceta(r);
                     setLogo(null);
+                    setLogoIgnorado(arte.logo?.id ?? null);
                   }}
                   onSubir={(f) => void onPickLogo(f)}
                 />
@@ -695,10 +785,10 @@ export default function NuevoClienteWizardPage() {
                     type="button"
                     variant="outline"
                     loading={analyze.isPending}
-                    disabled={!cover && !logo && !form.sourceUrl.trim()}
-                    onClick={() => void readBrand()}
+                    disabled={!form.sourceUrl.trim()}
+                    onClick={() => void readSite()}
                   >
-                    Sacar colores del arte
+                    Leer su página
                   </Button>
                   <Badge tone={aiReady ? 'success' : 'neutral'} variant="soft" size="sm">
                     {aiReady ? 'Con IA' : 'Lectura automática'}
@@ -943,7 +1033,7 @@ export default function NuevoClienteWizardPage() {
               <div className={styles.lpArt}>
                 <div className={styles.lpBrand}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={logo?.dataUrl ?? `data:image/svg+xml,${encodeURIComponent(iconoSvg(recetaLogo, papelesLogo))}`} alt="" />
+                  <img src={logoFinal?.dataUrl ?? `data:image/svg+xml,${encodeURIComponent(iconoSvg(recetaLogo, papelesLogo))}`} alt="" />
                   <strong>{(form.wordmark || form.name || 'Tu marca').toUpperCase()}</strong>
                 </div>
                 <div>
@@ -1073,9 +1163,11 @@ export default function NuevoClienteWizardPage() {
                 onClick={() => {
                   setResult(null);
                   setForm(EMPTY_FORM);
-                  setCover(null);
+                  arte.vaciar();
+                  olvidarIa();
+                  setReceta(null);
+                  setRecetaIa(null);
                   setLogo(null);
-                  setCoverPalette([]);
                   setFollowUps([]);
                   setDomain(null);
                   setStep(0);

@@ -11,17 +11,20 @@ import { TenantScopeService } from '../tenant/tenant-scope.service';
 import {
   AjustarArteDto,
   AnalyzeBrandDto,
+  ArteDeEventoDto,
   CustomDomainDto,
   DomainLifecycleDto,
   DomainNameDto,
   EditPageDto,
   GenerateMapDto,
   GeneratePageDto,
+  InterpretarArteDto,
   PagePhotoDto,
   ProvisionDomainsDto,
   RegisterDomainDto,
   RestorePageDto,
 } from './ai-studio.dto';
+import { AltaArteService } from './alta/alta-arte.service';
 import { BrandStudioService } from './brand/brand-studio.service';
 import { DomainAutomationService } from './domains/domain-automation.service';
 import { LlmClientService } from './llm/llm-client.service';
@@ -40,6 +43,7 @@ export class AiStudioController {
     private readonly domains: DomainAutomationService,
     private readonly tenantScope: TenantScopeService,
     private readonly pageStudio: PageStudioService,
+    private readonly alta: AltaArteService,
   ) {}
 
   @Get('status')
@@ -71,6 +75,27 @@ export class AiStudioController {
   @ApiOperation({ summary: 'Identidad visual desde el link o una imagen del evento (no guarda)' })
   analyzeBrand(@Body() body: AnalyzeBrandDto) {
     return this.brand.analyze(body);
+  }
+
+  // ---------------------------------------------------------------- arte adjunto en las altas
+
+  @Post('arte/interpretar')
+  // Cada llamada gasta IA de pago: tope por persona e IP para que nadie la queme a ráfagas.
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER')
+  @Permissions('event:write')
+  @ApiOperation({ summary: 'Lee carteles, fotos y logos adjuntos: marca, datos del evento y qué es cada archivo (no guarda)' })
+  interpretarArte(@Body() body: InterpretarArteDto) {
+    return this.alta.interpretar(body);
+  }
+
+  @Post('arte/evento')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER')
+  @Permissions('event:write')
+  @ApiOperation({ summary: 'Pone el cartel o la foto de un evento y de sus demás funciones' })
+  arteDeEvento(@Body() body: ArteDeEventoDto) {
+    return this.alta.ponerArteDeEvento(body);
   }
 
   // ---------------------------------------------------------------- página de venta (sólo plataforma)

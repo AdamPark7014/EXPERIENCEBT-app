@@ -90,6 +90,8 @@ export class BrandStudioService {
   async analyze(input: {
     url?: string;
     imageDataUrl?: string;
+    /** Varias imágenes del mismo branding (alta con arte adjunto). */
+    imageDataUrls?: string[];
     /** Paleta que el navegador ya sacó de la imagen (funciona sin IA). */
     imagePalette?: string[];
     nameHint?: string;
@@ -101,7 +103,8 @@ export class BrandStudioService {
     /** Logotipo que la IA escogió del catálogo, ya revisado (null sin IA o si se salió del catálogo). */
     logotipo?: RecetaLogo | null;
   }> {
-    if (!input.url && !input.imageDataUrl && !input.imagePalette?.length) {
+    const adjuntas = [...(input.imageDataUrl ? [input.imageDataUrl] : []), ...(input.imageDataUrls ?? [])];
+    if (!input.url && !adjuntas.length && !input.imagePalette?.length) {
       throw new BadRequestException('Pega el link de la página del evento o sube una imagen de su branding.');
     }
 
@@ -115,7 +118,7 @@ export class BrandStudioService {
 
     try {
       const images = [
-        ...(input.imageDataUrl ? [{ dataUrl: input.imageDataUrl }] : []),
+        ...adjuntas.map((dataUrl) => ({ dataUrl })),
         ...(signals?.ogImage?.startsWith('https://') ? [{ url: signals.ogImage }] : []),
       ];
       const ai = await this.llm.json<AiBrand>({
@@ -147,7 +150,8 @@ export class BrandStudioService {
         mode: 'ai',
         suggestion: mergeSuggestion(heuristic, ai),
         signals,
-        logotipo: sanearReceta(ai.logotipo, input.nameHint || heuristic.displayName),
+        // Sin nombre escrito todavía, vale el que la IA leyó en el arte.
+        logotipo: sanearReceta(ai.logotipo, input.nameHint || mergeSuggestion(heuristic, ai).displayName),
       };
     } catch (err) {
       const aiError = (err as Error).message;

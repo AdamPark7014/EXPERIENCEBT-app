@@ -1,6 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsBoolean,
   IsIn,
@@ -64,6 +65,52 @@ export class AnalyzeBrandDto {
   @IsString()
   @MaxLength(120)
   nameHint?: string;
+}
+
+/** Arte adjunto al dar de alta un cliente o un evento. Entre todas caben en el cuerpo de 1 MB. */
+export class InterpretarArteDto {
+  @ApiPropertyOptional({ type: [String], description: 'De 1 a 4 imágenes como data URL (PNG, JPG o WebP), ya reducidas' })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(4)
+  @IsString({ each: true })
+  @MaxLength(MAX_IMAGE, { each: true })
+  @Matches(IMAGE_DATA_URL, { each: true })
+  images!: string[];
+
+  @ApiPropertyOptional({ type: [String], description: 'Colores medidos en las imágenes (#rrggbb)' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(12)
+  @Matches(/^#[0-9a-fA-F]{6}$/, { each: true })
+  palette?: string[];
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  nameHint?: string;
+
+  @ApiPropertyOptional({ description: 'false: solo los datos del evento, sin colores ni logotipo' })
+  @IsOptional()
+  @IsBoolean()
+  marca?: boolean;
+}
+
+export class ArteDeEventoDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(12)
+  @Matches(/^[A-Za-z0-9_-]{6,64}$/, { each: true })
+  eventIds!: string[];
+
+  @IsString()
+  @MaxLength(MAX_IMAGE)
+  @Matches(/^data:image\/(png|jpeg|jpg|webp);base64,/)
+  dataUrl!: string;
+
+  @IsIn(['cartel', 'foto'])
+  tipo!: 'cartel' | 'foto';
 }
 
 const SURFACES = ['storefront', 'boxoffice', 'manager', 'admin', 'access'] as const;

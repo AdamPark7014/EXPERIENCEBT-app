@@ -5,6 +5,8 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Input, PageHeader } from '@boletera/ui';
+import { ArteConIa } from '@/components/ai-studio/ArteConIa';
+import { arteParaEvento, olvidarArteDeEvento, useArteIa, type Interpretacion } from '@/components/ai-studio/use-arte-ia';
 import { useToast } from '@/components/Toast/ToastProvider';
 import {
   duplicateTicketNames,
@@ -14,6 +16,7 @@ import {
 } from '@/lib/event-form-checks';
 import { http } from '@/lib/http';
 import { queryKeys } from '@/lib/query-keys';
+import { useAiStudioStatus } from '@/lib/queries/ai-studio';
 import { usePlatformClient } from '@/lib/queries/platform-clients';
 import { draftAge, useFormDraft } from '@/lib/use-form-draft';
 import styles from './evento.module.scss';
@@ -55,6 +58,8 @@ const EMPTY: Draft = {
   state: 'Puebla',
   tickets: [{ name: 'General', price: '', quantity: '' }],
 };
+/** Colores con los que nace un cliente sin arte: todavía no tiene marca propia. */
+const COLORES_BASE = ['#0a0a0a', '#171717'];
 const count = new Intl.NumberFormat('es-MX');
 const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
 type Created = { venueId: string; events: { id: string; slug: string; startsAt: string; time: string }[] };
@@ -130,6 +135,130 @@ export default function NewClientEventPage() {
     setTickets(Array.isArray(d.tickets) && d.tickets.length ? d.tickets : EMPTY.tickets);
     venueTyped.current = Boolean(d.venueName);
   };
+  // Arte del evento: la IA llena lo que viene escrito en el cartel sin pisar lo que ya capturó la persona.
+  const aiReady = Boolean(useAiStudioStatus().data?.ai.configured);
+  const actual = useRef(snapshot);
+  actual.current = snapshot;
+  const puestoPorIa = useRef<Partial<Draft>>({});
+  const antesDeIa = useRef<Draft | null>(null);
+  const [llenado, setLlenado] = useState<string[]>([]);
+  // `null`: la persona no ha elegido; se propone según si el cliente ya tiene marca propia.
+  const [ponerMarca, setPonerMarca] = useState<boolean | null>(null);
+  // El arte viene del alta del cliente y ya quedó guardado en su ficha.
+  const [yaGuardado, setYaGuardado] = useState<string[]>([]);
+  const aplicarArte = (r: Interpretacion) => {
+    const l = r.lectura;
+    if (!l) return;
+    const d = actual.current;
+    const ia = puestoPorIa.current;
+    const igual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+    const libre = (k: keyof Draft) => igual(d[k], EMPTY[k]) || igual(d[k], ia[k]);
+    const cambios: Partial<Draft> = {};
+    const dicho: string[] = [];
+    const poner = <K extends keyof Draft>(k: K, valor: Draft[K] | '' | null | undefined, nombre?: string) => {
+      if (!valor || !libre(k)) return;
+      cambios[k] = valor;
+      if (nombre) dicho.push(nombre);
+    };
+    const e = l.evento;
+    poner('title', e.title, 'nombre');
+    if (e.category !== 'OTHER' && CATEGORIES.some((c) => c.value === e.category)) poner('category', e.category, 'tipo de evento');
+    poner('description', e.description, 'descripción');
+    poner('date', e.date, 'día');
+    poner('times', e.showtimes.length ? e.showtimes : null, 'funciones');
+    poner('duration', e.durationMinutes ? String(e.durationMinutes) : null, 'duración');
+    if (e.venueName && libre('venueName')) {
+      cambios.venueName = e.venueName;
+      dicho.push('recinto');
+      poner('address', e.address);
+      // Ciudad y estado van juntos: «Mérida, Puebla» es peor que un estado vacío.
+      if (e.city && libre('city') && libre('state')) Object.assign(cambios, { city: e.city, state: e.state });
+      // Si ese recinto está en el catálogo, sale abajo con su plano listo para elegir.
+      setCatalogQuery(e.venueName);
+    }
+    poner('tickets', e.tickets.length ? e.tickets.map((t) => ({ name: t.name, price: String(t.price), quantity: '' })) : null, 'boletos y precios');
+    antesDeIa.current ??= d;
+    puestoPorIa.current = { ...ia, ...cambios };
+    setLlenado((previo) => [...new Set([...previo, ...dicho])]);
+    if (Object.keys(cambios).length) applyDraft({ ...d, ...cambios });
+  };
+  const olvidarIa = () => {
+    antesDeIa.current = null;
+    puestoPorIa.current = {};
+    setLlenado([]);
+  };
+  const deshacerIa = () => {
+    const antes = antesDeIa.current;
+    if (!antes) return;
+    const ia = puestoPorIa.current;
+    const regreso = { ...actual.current };
+    for (const k of Object.keys(ia) as (keyof Draft)[]) {
+      if (JSON.stringify(regreso[k]) === JSON.stringify(ia[k])) Object.assign(regreso, { [k]: antes[k] });
+    }
+    applyDraft(regreso);
+    setCatalogQuery('');
+    olvidarIa();
+  };
+  const arte = useArteIa({ nombre: title, alLeer: aplicarArte });
+  const { retomar } = arte;
+  useEffect(() => {
+    if (!orgId) return;
+    // Un tic después: primero se recupera el borrador, si había.
+    const t = window.setTimeout(() => {
+      const previo = arteParaEvento(orgId);
+      if (!previo) return;
+      setYaGuardado(previo.artes.map((a) => a.id));
+      retomar(previo.artes, previo.resultado);
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [orgId, retomar]);
+
+  const marcaIa = arte.artes.length ? arte.resultado?.marca?.suggestion : undefined;
+  const tema = client.data?.organization.tenantTheme;
+  const sinMarcaPropia = Boolean(tema && COLORES_BASE.includes((tema.primaryColor ?? '').toLowerCase()));
+  // Si el arte viene del alta del cliente, su marca ya salió de ahí.
+  const ofrecerMarca = Boolean(marcaIa && tema && !yaGuardado.length);
+  const usarMarca = ofrecerMarca && (ponerMarca ?? sinMarcaPropia);
+
+  /** Guarda el arte una vez creado el evento. Regresa lo que no se pudo, para decirlo sin perder el evento. */
+  async function guardarArte(eventIds: string[]): Promise<string[]> {
+    const fallas: string[] = [];
+    const intenta = async (que: string, tarea: () => Promise<unknown>) => {
+      try {
+        await tarea();
+      } catch {
+        fallas.push(que);
+      }
+    };
+    const { portada, logo } = arte;
+    if (portada) {
+      await intenta('el arte del evento', () =>
+        http('/ai-studio/arte/evento', {
+          method: 'POST',
+          body: { eventIds, dataUrl: portada.dataUrl, tipo: portada.tipo === 'cartel' ? 'cartel' : 'foto' },
+        }),
+      );
+    }
+    // Las imágenes también van a la ficha del cliente: de ahí toma la IA el arte para armar su página.
+    for (const a of arte.artes.filter((x) => x.tipo !== 'logo' && !yaGuardado.includes(x.id))) {
+      await intenta(a.nombre, () => http(`/ai-studio/storefront/${orgId}/photos`, { method: 'POST', body: { dataUrl: a.dataUrl } }));
+    }
+    if (usarMarca && marcaIa) {
+      await intenta('los colores', () =>
+        http(`/admin/platform/clients/${orgId}`, {
+          method: 'PATCH',
+          body: { primaryColor: marcaIa.primaryColor, secondaryColor: marcaIa.secondaryColor, accentColor: marcaIa.accentColor },
+        }),
+      );
+      if (logo) {
+        await intenta('el logotipo', () =>
+          http(`/admin/platform/clients/${orgId}/assets`, { method: 'POST', body: { kind: 'logo', dataUrl: logo.logoUrl } }),
+        );
+      }
+    }
+    return fallas;
+  }
+
   const draft = useFormDraft<Draft>(orgId ? `evento:${orgId}` : null, snapshot, { empty: EMPTY, onRestore: applyDraft });
 
   // Recintos que este cliente ya usó: un toque los llena, sin capturarlos dos veces.
@@ -236,8 +365,15 @@ export default function NewClientEventPage() {
           tickets: tickets.map((t) => ({ name: t.name.trim(), price: Number(t.price), quantity: Math.round(Number(t.quantity)) })),
         },
       });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.events.all });
       draft.clear();
+      const fallas = arte.artes.length ? await guardarArte(created.events.map((e) => e.id)) : [];
+      olvidarArteDeEvento();
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.events.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.platformClients.all }),
+        queryClient.invalidateQueries({ queryKey: ['ai-studio', 'storefront', orgId] }),
+      ]);
+      if (fallas.length) toast.error(`El evento sí se creó, pero no se guardó: ${fallas.join(', ')}. Súbelo en la ficha del cliente.`);
       const n = created.events.length;
       toast.success(n > 1 ? `Evento creado con ${n} funciones (en borrador)` : 'Evento creado (en borrador)');
       // Siguiente paso: la página de venta (si el cliente aún no tiene una publicada, el aviso lo ofrece arriba).
@@ -264,7 +400,7 @@ export default function NewClientEventPage() {
         <div className={styles.restored} role="status">
           <span>
             <b>Recuperamos lo que habías escrito</b>
-            <small>Se guardó solo {draftAge(draft.restoredAt)} en este navegador.</small>
+            <small>Se guardó solo {draftAge(draft.restoredAt)} en este navegador. Las imágenes no se guardan: adjúntalas de nuevo.</small>
           </span>
           <span className={styles.restoredActions}>
             <button
@@ -274,6 +410,7 @@ export default function NewClientEventPage() {
                 applyDraft(EMPTY);
                 venueTyped.current = false;
                 setTried(false);
+                olvidarIa();
                 draft.clear();
               }}
             >
@@ -288,12 +425,40 @@ export default function NewClientEventPage() {
 
       <div className={styles.layout}>
       <form ref={formRef} className={styles.form} onSubmit={onSubmit} noValidate>
+        <ArteConIa
+          arte={arte}
+          titulo="Empieza con el arte del evento"
+          ayuda={
+            aiReady
+              ? 'Sube el cartel, fotos o el logo. La IA llena nombre, fecha, recinto y precios con lo que diga el arte.'
+              : 'Sube el cartel, fotos o el logo. Quedan guardados en el evento y en la página del cliente.'
+          }
+          llenado={llenado}
+          onDeshacer={deshacerIa}
+          conIa={aiReady}
+          disabled={busy}
+        />
+        {ofrecerMarca && marcaIa ? (
+          <label className={styles.marca}>
+            <input type="checkbox" checked={usarMarca} onChange={(e) => setPonerMarca(e.target.checked)} />
+            <span>
+              <b>Usar estos colores{arte.logo ? ' y este logotipo' : ''} en la marca de {clientName}</b>
+              <small>Cambia su panel y la página de todos sus eventos.</small>
+            </span>
+            <span className={styles.muestras} aria-hidden="true">
+              {[marcaIa.primaryColor, marcaIa.secondaryColor, marcaIa.accentColor].map((c, i) => (
+                <i key={i} style={{ background: c }} />
+              ))}
+            </span>
+          </label>
+        ) : null}
+
         <section className={styles.panel} aria-labelledby="ev-que">
           <h2 id="ev-que">
             <span className={styles.stepNo} aria-hidden="true">1</span>
             Evento
           </h2>
-          <Input label="Nombre" requiredMark value={title} onChange={(e) => setTitle(e.target.value)} error={show('title')} placeholder="Show de magia para toda la familia" name="event-title" autoComplete="off" autoFocus />
+          <Input label="Nombre" requiredMark value={title} onChange={(e) => setTitle(e.target.value)} error={show('title')} placeholder="Show de magia para toda la familia" name="event-title" autoComplete="off" />
           <label className={styles.field}>
             <span className={styles.label}>Tipo de evento</span>
             <select className={styles.select} value={category} onChange={(e) => setCategory(e.target.value)}>
@@ -512,6 +677,10 @@ export default function NewClientEventPage() {
       <aside className={styles.preview} aria-label="Vista previa del boleto">
         <p className={styles.previewLabel}>Así queda</p>
         <div className={styles.ticket}>
+          {arte.portada ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className={styles.ticketArte} src={arte.portada.dataUrl} alt="Arte del evento" />
+          ) : null}
           <div className={styles.ticketTop}>
             <span className={styles.ticketOrg}>{clientName}</span>
             <strong className={styles.ticketTitle} data-empty={!title.trim()}>

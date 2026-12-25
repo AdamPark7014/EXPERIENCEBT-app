@@ -753,3 +753,14 @@
 .steps em {
   font-style: normal;
 }
+
+// En teléfono, una liga larga o un código no ensanchan la tarjeta.
+.card > *,
+.access > * {
+  min-width: 0;
+}
+
+.access code {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

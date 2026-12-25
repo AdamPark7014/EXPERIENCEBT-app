@@ -4,6 +4,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { TenantModule } from '../tenant/tenant.module';
 import { VenueLayoutModule } from '../venue-layout/venue-layout.module';
 import { AiStudioController } from './ai-studio.controller';
+import { AltaArteService } from './alta/alta-arte.service';
 import { BrandStudioService } from './brand/brand-studio.service';
 import { DomainAutomationService } from './domains/domain-automation.service';
 import { LlmClientService } from './llm/llm-client.service';
@@ -19,7 +20,7 @@ import { PageStudioService } from './page/page-studio.service';
 @Module({
   imports: [PrismaModule, AuthModule, TenantModule, VenueLayoutModule],
   controllers: [AiStudioController, EventMapController],
-  providers: [LlmClientService, MapStudioService, EventMapStudioService, BrandStudioService, DomainAutomationService, PageStudioService],
+  providers: [LlmClientService, AltaArteService, MapStudioService, EventMapStudioService, BrandStudioService, DomainAutomationService, PageStudioService],
   exports: [LlmClientService, DomainAutomationService],
 })
 export class AiStudioModule {}
