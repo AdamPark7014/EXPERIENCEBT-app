@@ -31,6 +31,11 @@ function llenar(lista) {
   $('etiquetas').value = etiquetas;
   verRed();
   if (!lista.ok) aviso('aviso-termica', lista.error, 'error');
+  else if (lista.buscado) {
+    const falta = todas.length ? 'No se reconoció ninguna. Elígela de la lista.' : 'Windows no tiene impresoras instaladas.';
+    if (termica.modo === 'auto' && !lista.termica) aviso('aviso-termica', falta);
+    if (!etiquetas && !lista.etiquetas) aviso('aviso-etiquetas', 'No está conectada en esta computadora.');
+  }
 }
 
 const verRed = () => { $('campo-red').hidden = $('termica').value !== 'red'; };
@@ -91,5 +96,5 @@ void (async () => {
   $('iniciar').checked = d.iniciarConWindows;
   $('completa').checked = guardados.pantallaCompleta;
   llenar({ ok: true, todas: [] });
-  llenar(await window.ebt.impresoras());
+  llenar({ ...(await window.ebt.impresoras()), buscado: true });
 })();
