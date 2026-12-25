@@ -10,6 +10,12 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 20:40 UTC (claude-code, nube): última revisión y petición de subida; sin desplegar
+- Capataz sobre 699a15b, solo 360 a 1180 px (se cerró Docker en la PC): Órdenes, /boletos, carrito, pago y orden con asientos 10; Eventos 9.9,
+  Contabilidad 9.7, Inicio 9.6. La portada corregida no tiene nota nueva.
+- Revisado en la nube, sin nota: portada en 11 anchos con y sin fotos propias; panel de 1366 a 3440; taquilla y compra hasta 2560. Nada se corta ni se sale.
+- Se pidió a Adam el sí para subir todo junto (precios, rediseño, páginas) como excepción al 10. Orden: API con migración, panel, taquilla, tienda, apps.
+
 ## 25-12-2026 18:50 UTC (claude-code, nube): correcciones de la sexta medición; sin desplegar
 - Sexta medición: panel 9.5 a 10 y tienda 9.2 a 9.9 en 11 anchos. Portada 7.2 con fotos propias y página publicada, 4.8 sin publicar,
   2.7 con datos de prueba (la corrige el hilo de páginas de evento).

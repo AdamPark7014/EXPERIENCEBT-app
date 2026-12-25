@@ -6,6 +6,10 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 25-12-2026 20:40 UTC (claude-code, nube): todo listo en main, esperando el sí de Adam; sin desplegar
+
+- Candidato: main 9f33669 o posterior. Notas, orden y pendientes en la bitácora.
+
 ## 25-12-2026 13:10–15:31 UTC (claude-code, PC de Adam): páginas de evento, segunda vuelta; sin desplegar
 
 Código en main (19452aa2), sin desplegar. Detalle, notas del capataz y pendientes en `.ai/bitacora.md`. Archivos: `apps/web/components/auto/*`, `packages/shared/src/{ficha-limpia,paleta-evento,banco-fotos}.ts`, `page-prompt.ts`.
