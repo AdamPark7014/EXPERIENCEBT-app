@@ -10,6 +10,18 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 16:35 UTC (claude-code, nube): la tienda aguanta muchas visitas; sin desplegar
+- Falla vista en local: el servidor de la tienda consulta la API desde una sola IP y `tenant/storefront-page` admite 600 por
+  minuto; con unas 85 visitas a la portada por minuto la API respondía 429 y la tienda perdía marca y boletos. El compose de
+  producción usa la misma ruta interna, así que le aplica (no se probó en producción).
+- `apps/web/lib/memoria-corta.ts`: ficha del cliente con memoria de 5 s, una sola consulta para visitas simultáneas y respaldo
+  de 10 min si la API falla. `buyerIpHeaders` en `lib/api.ts`: la API cuenta el límite por comprador (solo la última IP de
+  X-Forwarded-For). No usarlo en lecturas con caché.
+- `/boletos` pasó de 3.2 MB a 29 KB en un recinto de 25 mil: pide el evento con `?lite=1` y baja el mapa solo al tocar «Ver desde
+  aquí». La API agrega `mapZones` y con `lite` ya no lee los asientos de la base. Subir API antes que tienda.
+- Prueba local, 12 a la vez, una IP por visita: 1,500 visitas sin 429 ni páginas sin boletos; mediana de 1.4 s a 0.4 s con lo ligero.
+- Pendiente: la portada también manda el mapa completo (hilo de páginas de evento); la app Android puede pedir `?lite=1`.
+
 ## 25-12-2026 15:49 UTC (claude-code, nube): otros eventos en la portada; sin desplegar
 - La portada de un cliente con varios eventos lleva, antes del cierre, la sección «Otros eventos» (hasta cuatro, con su próxima
   fecha y sede) ligada a `/boletos?evento=<slug>`. Con un solo evento no cambia nada. Cierra el pendiente del repaso de compra.

@@ -97,9 +97,29 @@ async function forwardHostHeaders(
   }
 }
 
+/**
+ * IP del comprador para las consultas que el servidor de la tienda hace en su nombre. Sin ella la API ve a todos
+ * los compradores como una sola dirección (el servidor) y comparten un solo límite de consultas por minuto.
+ * Solo la última entrada: es la que escribió nuestro proxy; las anteriores las puede inventar quien visita.
+ * No usar en lecturas con caché: los encabezados son parte de la llave y habría una copia por comprador.
+ */
+export async function buyerIpHeaders(): Promise<Record<string, string>> {
+  if (typeof window !== 'undefined') return {};
+  try {
+    const { headers: incoming } = await import('next/headers');
+    const ip = (await incoming()).get('x-forwarded-for')?.split(',').pop()?.trim();
+    return ip ? { 'x-forwarded-for': ip } : {};
+  } catch {
+    return {}; // fuera de una petición de Next
+  }
+}
+
 async function request<T>(path: string, init: RequestInit): Promise<T> {
   const headers = new Headers(init.headers);
   await forwardHostHeaders(headers);
+  if (init.cache === 'no-store') {
+    for (const [name, value] of Object.entries(await buyerIpHeaders())) headers.set(name, value);
+  }
 
   let res: Response;
   try {

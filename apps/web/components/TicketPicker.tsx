@@ -3,7 +3,7 @@
 import { newIdempotencyKey } from '@/lib/checkout-guards';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { API_BASE } from '@/lib/api';
+import { api, API_BASE } from '@/lib/api';
 import { queueHeaders } from '@/lib/queue';
 import { EVENT, formatPrice } from '@/lib/event-config';
 import { releaseHoldIds, useCartStore, type CartOfferLine } from '@/lib/cart-store';
@@ -12,7 +12,6 @@ import {
   type GatewayConfig,
   type HoldResponse,
 } from '@/lib/storefront-types';
-import { readSeatMap, saleZonesFromMap } from '@boletera/shared';
 import type { SeatMapSectionEvent } from './auto/SeatMapSection';
 import { ZoneViewSheet } from './auto/ZoneViewSheet';
 import styles from './TicketPicker.module.scss';
@@ -51,7 +50,7 @@ type Props = {
   venueName?: string;
   venueCity?: string;
   /** Mapa del evento: cada acceso con zona en el mapa ofrece «Ver desde aquí». */
-  zoneView?: { event: SeatMapSectionEvent; accent?: string | null; sign?: string | null; poster?: string | null } | null;
+  zoneView?: { zones: string[]; accent?: string | null; sign?: string | null; poster?: string | null } | null;
 };
 
 type HoldApiResponse = HoldResponse & { message?: string };
@@ -83,13 +82,29 @@ export function TicketPicker({
 }: Props) {
   const router = useRouter();
   // Zonas que existen en el mapa publicado: solo esas se pueden «ver desde aquí».
-  const mapZones = useMemo(() => {
-    const map = readSeatMap(zoneView?.event.seatMap?.snapshotData);
-    if (!map) return new Set<string>();
-    return new Set(saleZonesFromMap(map, zoneView?.event.offers ?? []).map((z) => z.zone));
-  }, [zoneView]);
+  const mapZones = useMemo(() => new Set(zoneView?.zones ?? []), [zoneView]);
+  // El mapa trae cada asiento: se baja la primera vez que alguien toca «Ver desde aquí», no con la página.
+  const [mapEvent, setMapEvent] = useState<SeatMapSectionEvent | null>(null);
+  const [openingZone, setOpeningZone] = useState<string | null>(null);
+  const [viewError, setViewError] = useState<string | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
   const addToCart = useCartStore((s) => s.addItem);
+
+  async function openView(zone: string) {
+    setViewError(null);
+    if (!mapEvent) {
+      setOpeningZone(zone);
+      try {
+        setMapEvent(await api<SeatMapSectionEvent>(`/discovery/events/${eventSlug}`));
+      } catch {
+        setViewError(zone);
+        return;
+      } finally {
+        setOpeningZone(null);
+      }
+    }
+    setViewing(zone);
+  }
 
   const preselected = useMemo(() => {
     if (!initialZone) return null;
@@ -309,13 +324,24 @@ export function TicketPicker({
                   </>
                 )}
                 {tier.zone && mapZones.has(tier.zone) ? (
-                  <button type="button" className={styles.viewFrom} onClick={() => setViewing(tier.zone!)}>
+                  <button
+                    type="button"
+                    className={styles.viewFrom}
+                    onClick={() => void openView(tier.zone!)}
+                    disabled={openingZone !== null}
+                    aria-busy={openingZone === tier.zone}
+                  >
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
                       <circle cx="12" cy="12" r="3" />
                     </svg>
-                    Ver desde aquí
+                    {openingZone === tier.zone ? 'Abriendo…' : 'Ver desde aquí'}
                   </button>
+                ) : null}
+                {viewError && viewError === tier.zone ? (
+                  <p className={styles.viewError} role="alert">
+                    No pudimos abrir la vista. Puedes comprar sin ella o intentarlo de nuevo.
+                  </p>
                 ) : null}
               </div>
             </li>
@@ -323,9 +349,9 @@ export function TicketPicker({
         })}
       </ul>
 
-      {viewing && zoneView ? (
+      {viewing && zoneView && mapEvent ? (
         <ZoneViewSheet
-          event={zoneView.event}
+          event={mapEvent}
           zone={viewing}
           accent={zoneView.accent}
           sign={zoneView.sign}

@@ -5,8 +5,10 @@ import {
   publicSaleSettings,
   readSeatMap,
   resolveSaleStatus,
+  saleZonesFromMap,
   saleBlockReason,
   saleSettingsFromMetadata,
+  type SeatMapData,
 } from '@boletera/shared';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { isStaffRole } from '../auth/staff-roles';
@@ -384,7 +386,8 @@ export class DiscoveryService {
           select: { id: true, name: true, slug: true, logoUrl: true, bannerUrl: true, verified: true },
         },
         offers: { where: { isAvailable: true }, orderBy: OFFER_ORDER },
-        seatMap: true,
+        // Sin los asientos: un recinto grande pesa 3 MB y `?lite=1` no los usa.
+        seatMap: { select: { id: true, publishedAt: true } },
         salePhases: PRICE_PHASE_SELECT,
         series: { select: { id: true, name: true, kind: true } },
       },
@@ -397,16 +400,19 @@ export class DiscoveryService {
       // Mismo 404 que un slug inexistente: no se confirma que el borrador exista.
       throw new NotFoundException('Event not found');
     }
-    const saleMode = eventSaleMode(event);
-    const hasSeatMap = Boolean(readSeatMap(event.seatMap?.snapshotData));
-    const { seatMap, salePhases, ...rest } = (await heredarArte(this.prisma, [event]))[0]!;
+    const lite = options.includeSeatMap === false;
+    const fullMap = lite || !event.seatMap ? null : await this.prisma.eventSeatMap.findUnique({ where: { id: event.seatMap.id } });
+    const outline = await this.mapOutline(event.seatMap, fullMap?.snapshotData);
+    const saleMode = eventSaleMode({ metadata: event.metadata, seatMap: { snapshotData: outline } });
+    const hasSeatMap = Boolean(outline);
+    const { seatMap: _ref, salePhases, ...rest } = (await heredarArte(this.prisma, [event]))[0]!;
     return {
       ...rest,
       // Sin el código: es el secreto que abre la preventa.
       salePhases: salePhases.map(({ code, ...phase }) => ({ ...phase, requiresCode: Boolean(code) })),
       // `basePrice` es lo que se cobra hoy en línea. El precio en efectivo es de taquilla.
       offers: rest.offers.map(({ cashPrice: _cash, ...o }) => ({ ...o, basePrice: unitPrice(event, o, { now }).unit })),
-      ...(options.includeSeatMap === false ? {} : { seatMap }),
+      ...(lite ? {} : { seatMap: fullMap }),
       posterAspect: this.posterAspectOf(event.metadata),
       sale: this.saleStateOf(event, now),
       queueEnabled: parseQueueConfig(event.metadata).enabled,
@@ -414,9 +420,32 @@ export class DiscoveryService {
       saleMode,
       /** Hay mapa publicado y legible (aunque se haya omitido `seatMap` con `?lite=1`). */
       hasSeatMap,
+      /** `Offer.zone` de los accesos que aparecen en el mapa: la tienda ofrece «Ver desde aquí» sin bajar el mapa. */
+      mapZones: outline ? saleZonesFromMap(outline, rest.offers.map((o) => ({ ...o, basePrice: Number(o.basePrice) }))).map((z) => z.zone) : [],
       /** Lo público de Ventas → Venta y compra (SEO, píxeles, textos legales, tope por compra). */
       storefront: publicSaleSettings(event.metadata),
     };
+  }
+
+  /** Mapa sin sus miles de asientos (uno por sección), por id y fecha de publicación. */
+  private readonly outlines = new Map<string, { version: number; outline: SeatMapData | null }>();
+
+  private async mapOutline(
+    ref: { id: string; publishedAt: Date } | null,
+    snapshot?: unknown,
+  ): Promise<SeatMapData | null> {
+    if (!ref) return null;
+    const version = ref.publishedAt.getTime();
+    const hit = this.outlines.get(ref.id);
+    if (hit && hit.version === version) return hit.outline;
+    const raw =
+      snapshot ??
+      (await this.prisma.eventSeatMap.findUnique({ where: { id: ref.id }, select: { snapshotData: true } }))?.snapshotData;
+    const map = readSeatMap(raw);
+    const outline = map && { ...map, sections: map.sections.map((s) => ({ ...s, seats: s.seats.slice(0, 1) })) };
+    if (this.outlines.size >= 500) this.outlines.clear();
+    this.outlines.set(ref.id, { version, outline });
+    return outline;
   }
 
   /** Campos por boleto y tope por compra para el checkout; acepta id o slug del evento. */

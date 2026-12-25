@@ -41,7 +41,7 @@ export async function storeSalesOpen(eventSlug: string | null | undefined): Prom
   const [cfg, puede] = await Promise.all([
     fetchPaymentConfig(),
     eventSlug
-      ? api<{ sale?: { canPurchase?: boolean } | null }>(`/discovery/events/${eventSlug}`)
+      ? api<{ sale?: { canPurchase?: boolean } | null }>(`/discovery/events/${eventSlug}?lite=1`)
           .then((e) => e.sale?.canPurchase !== false)
           .catch((e: unknown) => !(e instanceof ApiError && e.status === 404))
       : Promise.resolve(true),

@@ -30,9 +30,13 @@ function eventRow(overrides: Record<string, unknown> = {}) {
 }
 
 function setup(event: Record<string, unknown> | null, orgSettings: unknown = {}) {
+  // Como en la base: el evento trae solo la referencia del mapa; los asientos se piden aparte.
+  const seatMap = event?.seatMap ?? null;
+  const row = seatMap ? { ...event, seatMap: { id: 'map-1', publishedAt: PAST } } : event;
   const prisma = {
+    eventSeatMap: { findUnique: jest.fn().mockResolvedValue(seatMap) },
     event: {
-      findFirst: jest.fn().mockResolvedValue(event),
+      findFirst: jest.fn().mockResolvedValue(row),
       findMany: jest.fn().mockResolvedValue([]),
     },
     organization: {
@@ -154,6 +158,20 @@ describe('DiscoveryService.getBySlug: ?lite=1', () => {
     expect(lite).not.toHaveProperty('seatMap');
     expect(lite.saleMode).toBe('map');
     expect(lite.hasSeatMap).toBe(true);
+  });
+
+  it('dice qué accesos salen en el mapa y no vuelve a leer los asientos en cada visita', async () => {
+    const seatMap = {
+      snapshotData: { sections: [{ slug: 'vip', name: 'VIP', seats: [{ id: 's1', x: 1, y: 1 }, { id: 's2', x: 2, y: 1 }] }] },
+    };
+    const offers = ['vip', 'general'].map((zone) => ({ id: zone, name: zone, zone, basePrice: '50', remainingQuantity: 3, isAvailable: true }));
+    const { service, prisma } = setup(eventRow({ seatMap, offers }));
+    const lite = await service.getBySlug('feria', ['org-a'], { includeSeatMap: false });
+    await service.getBySlug('feria', ['org-a'], { includeSeatMap: false });
+    expect(lite.mapZones).toEqual(['vip']);
+    expect(prisma.eventSeatMap.findUnique).toHaveBeenCalledTimes(1);
+    const full = await service.getBySlug('feria', ['org-a']);
+    expect(full).toHaveProperty('seatMap', seatMap);
   });
 });
 

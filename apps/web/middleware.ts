@@ -24,6 +24,8 @@ async function storefrontOffline(hostname: string, slug: string): Promise<boolea
   const hit = offlineCache.get(slug);
   if (hit && Date.now() - hit.at < OFFLINE_TTL_MS) return hit.offline;
   let offline = hit?.offline ?? false;
+  // Mientras se consulta, las demás visitas usan lo último sabido: una sola consulta cada 30 s.
+  if (hit) hit.at = Date.now();
   // Primero la API por la red interna de Docker; si no, por el host público.
   const bases = [process.env.STOREFRONT_STATUS_API || 'http://ebt-api:4000/api/v1', `https://${hostname}/api/v1`];
   for (const base of bases) {

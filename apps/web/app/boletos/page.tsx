@@ -52,8 +52,8 @@ type EventHit = {
   venue?: { name?: string | null; city?: string | null } | null;
   image?: string | null;
   bannerImage?: string | null;
-  metadata?: unknown;
-  seatMap?: { snapshotData?: unknown } | null;
+  /** Accesos que salen en el mapa. El mapa (hasta 3 MB) se baja solo al tocar «Ver desde aquí». */
+  mapZones?: string[];
   offers?: OfferHit[];
   sale?: { canPurchase?: boolean; state?: string; nextChangeAt?: string | null };
   series?: { id: string } | null;
@@ -141,9 +141,9 @@ export default async function BoletosPage({
 
   try {
     event = pedido
-      ? await api<EventHit>(`/discovery/events/${pedido}`).catch(() => null)
+      ? await api<EventHit>(`/discovery/events/${pedido}?lite=1`).catch(() => null)
       : null;
-    event ??= await api<EventHit>(`/discovery/events/${eventConfig.slug}`);
+    event ??= await api<EventHit>(`/discovery/events/${eventConfig.slug}?lite=1`);
   } catch (e) {
     loadError = true;
     sinPublicar = e instanceof ApiError && e.status === 404;
@@ -342,9 +342,9 @@ export default async function BoletosPage({
             initialZone={zona}
             initialQuantity={cantidad}
             zoneView={
-              event!.seatMap
+              event!.mapZones?.length
                 ? {
-                    event: { metadata: event!.metadata, seatMap: event!.seatMap, offers: event!.offers ?? [] },
+                    zones: event!.mapZones,
                     sign: event!.title ?? null,
                     poster: (event!.bannerImage || event!.image)?.split('#')[0] || null,
                   }

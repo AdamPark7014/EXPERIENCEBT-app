@@ -566,7 +566,14 @@
 }
 
 // «Ver desde aquí»: abre la vista desde la zona. Secundario, en contorno, bajo el precio.
+.viewError {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
 .viewFrom {
+  min-width: 9.75rem;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -581,6 +588,11 @@
   border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
   border-radius: 999px;
   cursor: pointer;
+
+  &:disabled {
+    cursor: progress;
+    opacity: 0.7;
+  }
 
   svg {
     width: 18px;

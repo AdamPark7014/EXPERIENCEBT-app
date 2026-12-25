@@ -1,5 +1,6 @@
 import { eventDays, inferScene, leerEncuadre, limpiarFicha, papelesDeColor, perksForOffer, propuestasDeLogo, sinDiasDeMas, type PapelesDeColor, type RecetaLogo, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
-import { SERVER_API_BASE } from './api';
+import { buyerIpHeaders, SERVER_API_BASE } from './api';
+import { memoriaCorta } from './memoria-corta';
 import type { StorefrontSaleSettings } from './storefront-types';
 import { resolveEventConfig, type EventConfig } from './event-config';
 
@@ -48,25 +49,36 @@ export function hasBuiltInHome(tenantSlug: string | null | undefined): boolean {
   );
 }
 
-/** Lee la ficha pública o el borrador con `preview`. Sin caché: trae los precios de las zonas. */
+/** 5 s: el precio nuevo se ve casi al momento y el cobro siempre lo confirma la API. */
+const fichaPublica = memoriaCorta<PublicStorefront | null>({ frescoMs: 5_000, respaldoMs: 10 * 60_000 });
+
+/** Lee la ficha pública (memoria de 5 s) o el borrador con `preview` (siempre recién leído). */
 export async function loadTenantStorefront(
   tenantSlug: string,
   preview?: string | null,
 ): Promise<PublicStorefront | null> {
-  const qs = new URLSearchParams({ slug: tenantSlug });
-  if (preview) qs.set('preview', preview);
   try {
-    const res = await fetch(`${SERVER_API_BASE}/tenant/storefront-page?${qs.toString()}`, {
-      cache: 'no-store',
-      signal: AbortSignal.timeout(4000),
-    });
-    if (!res.ok) return null;
-    const sf = (await res.json()) as PublicStorefront;
-    // Las fichas ya guardadas también salen sin horas cortadas ni relleno.
-    return conColores(sf.page ? { ...sf, page: sinDiasDeMas(limpiarFicha(sf.page), eventDays(sf.facts.startsAt, sf.facts.endsAt).length) } : sf);
+    if (preview) return await pedirFicha(tenantSlug, preview);
+    return await fichaPublica(tenantSlug, () => pedirFicha(tenantSlug));
   } catch {
     return null;
   }
+}
+
+/** null = el cliente no existe. Un rechazo por exceso, un error o el silencio de la API lanza. */
+async function pedirFicha(tenantSlug: string, preview?: string): Promise<PublicStorefront | null> {
+  const qs = new URLSearchParams({ slug: tenantSlug });
+  if (preview) qs.set('preview', preview);
+  const res = await fetch(`${SERVER_API_BASE}/tenant/storefront-page?${qs.toString()}`, {
+    cache: 'no-store',
+    headers: await buyerIpHeaders(),
+    signal: AbortSignal.timeout(4000),
+  });
+  if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) return null;
+  if (!res.ok) throw new Error(`storefront-page ${res.status}`);
+  const sf = (await res.json()) as PublicStorefront;
+  // Las fichas ya guardadas también salen sin horas cortadas ni relleno.
+  return conColores(sf.page ? { ...sf, page: sinDiasDeMas(limpiarFicha(sf.page), eventDays(sf.facts.startsAt, sf.facts.endsAt).length) } : sf);
 }
 
 /** «15:00» en un texto de la ficha → «3 p. m.», como el resto de la página. */
