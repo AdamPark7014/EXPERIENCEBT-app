@@ -58,14 +58,30 @@ jobs:
       - name: Armar el instalador
         run: npm run instalador
       # Cada paso deja su registro junto a las capturas: los agentes en la nube no alcanzan los registros de Actions.
-      - name: Instalar con el asistente
-        timeout-minutes: 6
+      - name: Dibujar todas las pantallas del instalador
+        timeout-minutes: 4
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force capturas | Out-Null
           try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { Write-Host $_ }
-          $instalador = (Get-ChildItem salida\$env:EBT_PRODUCTO\*Instalador*.exe | Select-Object -First 1).FullName
-          powershell -NoProfile -ExecutionPolicy Bypass -File pruebas\asistente.ps1 -Instalador $instalador -Carpeta "$PWD\capturas" -Clave $env:EBT_PRODUCTO -Nombre '${{ matrix.exe }}' *>&1 | Tee-Object capturas\1-instalar.log
+          $i = (Get-Item salida\$env:EBT_PRODUCTO\*Instalador.exe).FullName
+          powershell -NoProfile -ExecutionPolicy Bypass -File pruebas\ventana.ps1 -Accion muestras -Instalador $i -Carpeta "$PWD\capturas" -Nombre '${{ matrix.exe }}' *>&1 | Tee-Object capturas\0-muestras.log
+          exit $LASTEXITCODE
+      # Administración parte de la 1.0.0, la primera que se entregó; Taquilla, de una computadora sin nada.
+      - name: Poner antes la versión 1.0.0
+        if: matrix.producto == 'administracion'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download escritorio-borrador -p 'ExperienceBT-Administracion-Instalador-1.0.0.exe' -D previa
+          Start-Process previa\ExperienceBT-Administracion-Instalador-1.0.0.exe -ArgumentList '/S' -Wait
+      - name: Instalar con la ventana
+        timeout-minutes: 6
+        shell: pwsh
+        run: |
+          $i = (Get-Item salida\$env:EBT_PRODUCTO\*Instalador.exe).FullName
+          powershell -NoProfile -ExecutionPolicy Bypass -File pruebas\ventana.ps1 -Accion instalar -Instalador $i -Carpeta "$PWD\capturas" -Nombre '${{ matrix.exe }}' *>&1 | Tee-Object capturas\1-instalar.log
           exit $LASTEXITCODE
       - name: Probar la aplicación instalada
         timeout-minutes: 6
@@ -73,17 +89,20 @@ jobs:
         run: |
           node pruebas/instalado.mjs $env:EBT_PRODUCTO (Get-Content capturas\instalada.txt -Raw -Encoding utf8) "$PWD\capturas" *>&1 | Tee-Object capturas\2-probar.log
           exit $LASTEXITCODE
-      - name: Desinstalar
+      - name: Actualizar sola a una versión más nueva
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          npx electron-builder --config construir.js --win --x64 --publish never -c.extraMetadata.version=99.0.0 -c.directories.output=nueva > capturas\3-armar-nueva.log 2>&1
+          if ($LASTEXITCODE) { Get-Content capturas\3-armar-nueva.log -Tail 30; exit 1 }
+          node pruebas/actualizar.mjs $env:EBT_PRODUCTO (Get-Content capturas\instalada.txt -Raw -Encoding utf8) nueva 99.0.0 "$PWD\capturas" *>&1 | Tee-Object capturas\3-actualizar.log
+          exit $LASTEXITCODE
+      - name: Quitar con la ventana
         timeout-minutes: 6
         shell: pwsh
         run: |
-          $exe = Get-Content capturas\instalada.txt -Raw -Encoding utf8
-          $d = Get-ChildItem (Split-Path $exe) -Filter 'Uninstall*.exe' | Select-Object -First 1
-          Start-Process $d.FullName -ArgumentList '/S' -Wait
-          $fin = (Get-Date).AddSeconds(40)
-          while ((Test-Path $exe) -and (Get-Date) -lt $fin) { Start-Sleep 1 }
-          if (Test-Path $exe) { throw 'No se desinstaló' }
-          'Desinstalada sin dejar la aplicación' | Tee-Object capturas\3-desinstalar.log
+          powershell -NoProfile -ExecutionPolicy Bypass -File pruebas\ventana.ps1 -Accion quitar -Carpeta "$PWD\capturas" -Nombre '${{ matrix.exe }}' *>&1 | Tee-Object capturas\4-quitar.log
+          exit $LASTEXITCODE
       # Borrador de release: no es público y se pisa en cada corrida. De ahí se revisan capturas e instaladores.
       - name: Dejar capturas e instalador en el borrador
         if: always()
@@ -104,7 +123,6 @@ jobs:
             escritorio/salida/${{ matrix.producto }}/*.exe
             escritorio/salida/${{ matrix.producto }}/*.blockmap
             escritorio/salida/${{ matrix.producto }}/*.yml
-            !escritorio/salida/${{ matrix.producto }}/builder-*
           if-no-files-found: error
           compression-level: 0
           retention-days: 30

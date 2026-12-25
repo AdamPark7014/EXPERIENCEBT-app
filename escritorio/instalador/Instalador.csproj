@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- La ventana de instalación. .NET Framework 4.8 ya viene en Windows 10 y 11: no hay que instalar nada antes.
+       Con -p:Carga=<paquete.exe> es el instalador; sin ella, el desinstalador que viaja dentro de la aplicación. -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
+    <Clave Condition="'$(Clave)' == ''">taquilla</Clave>
+    <Corto Condition="'$(Clave)' == 'taquilla'">Taquilla</Corto>
+    <Corto Condition="'$(Clave)' == 'administracion'">Administración</Corto>
+    <Salida Condition="'$(Carga)' == ''">Desinstalar</Salida>
+    <Salida Condition="'$(Carga)' != ''">Instalar</Salida>
+    <AssemblyName>$(Salida)</AssemblyName>
+    <RootNamespace>Ebt</RootNamespace>
+    <AssemblyTitle>ExperienceBT $(Corto)</AssemblyTitle>
+    <Product>ExperienceBT $(Corto)</Product>
+    <Company>ExperienceBT</Company>
+    <Copyright>© ExperienceBT</Copyright>
+    <ApplicationIcon>../recursos/$(Clave).ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="fuentes/*.ttf" />
+    <AssemblyMetadata Include="Clave" Value="$(Clave)" />
+    <AssemblyMetadata Include="Corto" Value="$(Corto)" />
+    <EmbeddedResource Include="$(Carga)" LogicalName="carga" Condition="'$(Carga)' != ''" />
+  </ItemGroup>
+</Project>

@@ -1,4 +1,4 @@
-; Textos propios del asistente. electron-builder pone las páginas de carpeta, avance y final.
+; Textos propios del asistente clásico: solo sale si alguien abre el paquete suelto. electron-builder pone las páginas de carpeta, avance y final.
 !macro customWelcomePage
   !define MUI_WELCOMEPAGE_TITLE "Instalar ${PRODUCT_NAME}"
   !define MUI_WELCOMEPAGE_TEXT "Este asistente deja la aplicación lista en esta computadora, con su acceso directo en el escritorio.$\r$\n$\r$\nLa impresión de boletos y gafetes ya viene incluida: no hace falta instalar otro programa.$\r$\n$\r$\nLas versiones nuevas se descargan solas.$\r$\n$\r$\nPresiona Siguiente para continuar."
@@ -12,4 +12,15 @@
 !macro customUnInstall
   ; Que no quede registrada para abrirse con Windows si se desinstala.
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${APP_ID}"
+!macroend
+
+; Al quitarla desde Windows se abre nuestra ventana, que vuelve a llamar a este desinstalador con /S.
+; Las actualizaciones siempre llegan con /S y siguen de largo.
+!macro customUnInit
+  ${IfNot} ${Silent}
+  ${AndIf} ${FileExists} "$INSTDIR\resources\Desinstalar.exe"
+    Exec '"$INSTDIR\resources\Desinstalar.exe"'
+    SetErrorLevel 0
+    Quit
+  ${EndIf}
 !macroend

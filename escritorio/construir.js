@@ -1,6 +1,6 @@
 /**
- * Configuración de los instaladores. El producto llega por la variable EBT_PRODUCTO (taquilla | administracion).
- * Uso: EBT_PRODUCTO=taquilla npm run instalador
+ * Configuración del paquete (NSIS) que instala los archivos y que bajan las actualizaciones. La persona no lo ve:
+ * la ventana bonita es instalador/, que lo lleva adentro. Los dos se arman con «npm run instalador» (armar.js).
  */
 const { PRODUCTOS } = require('./src/productos');
 
@@ -24,6 +24,8 @@ module.exports = {
       to: 'impresion',
       filter: ['server.mjs', 'print-label.ps1', 'raw-print.ps1', 'set-ql-media.ps1'],
     },
+    // La misma ventana, sin paquete adentro: es la que sale al quitar la aplicación desde Windows.
+    { from: `salida/${clave}/ventana/Desinstalar.exe`, to: 'Desinstalar.exe' },
   ],
   electronLanguages: ['es', 'es-419', 'en-US'],
   // Las actualizaciones salen de una sola publicación fija del repositorio; cada producto lee su propio archivo.
@@ -57,6 +59,6 @@ module.exports = {
     uninstallerSidebar: `recursos/${clave}-lateral.bmp`,
     installerHeader: 'recursos/encabezado.bmp',
     include: 'recursos/asistente.nsh',
-    artifactName: `ExperienceBT-${producto.corto}-Instalador-\${version}.\${ext}`,
+    artifactName: `ExperienceBT-${producto.corto}-Paquete-\${version}.\${ext}`,
   },
 };

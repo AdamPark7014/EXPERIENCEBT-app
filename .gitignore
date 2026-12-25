@@ -45,3 +45,5 @@ packages/venue-engine/.smoke-out/
 
 # Instaladores de escritorio ya armados
 escritorio/salida/
+escritorio/nueva/
+escritorio/capturas/

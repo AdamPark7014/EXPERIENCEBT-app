@@ -1,0 +1,124 @@
+<Application x:Class="Ebt.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" ShutdownMode="OnMainWindowClose">
+  <Application.Resources>
+    <FontFamily x:Key="Letra">pack://application:,,,/fuentes/#Nunito, Segoe UI</FontFamily>
+    <FontFamily x:Key="LetraMedia">pack://application:,,,/fuentes/#Nunito SemiBold, Segoe UI</FontFamily>
+    <FontFamily x:Key="LetraFuerte">pack://application:,,,/fuentes/#Nunito ExtraBold, Segoe UI</FontFamily>
+
+    <!-- El boleto de la marca (apps/corporate/public/brand/ebt-mark.svg), sin cambios. -->
+    <Geometry x:Key="Boleto">M10 8h28a4 4 0 0 1 4 4v7.5a4.5 4.5 0 0 0 0 9V36a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4v-7.5a4.5 4.5 0 0 0 0-9V12a4 4 0 0 1 4-4z</Geometry>
+    <LinearGradientBrush x:Key="Cromo" MappingMode="Absolute" StartPoint="6,8" EndPoint="42,40">
+      <GradientStop Offset="0" Color="#FFFFFF"/><GradientStop Offset="0.28" Color="#D3D8DF"/><GradientStop Offset="0.5" Color="#8F97A2"/>
+      <GradientStop Offset="0.66" Color="#F1F4F7"/><GradientStop Offset="0.86" Color="#AAB1BB"/><GradientStop Offset="1" Color="#E7EBF0"/>
+    </LinearGradientBrush>
+
+    <Style x:Key="Foco"><Setter Property="Control.Template"><Setter.Value><ControlTemplate>
+      <Rectangle RadiusX="15" RadiusY="15" Stroke="{DynamicResource Texto}" StrokeThickness="2" Margin="-4"/>
+    </ControlTemplate></Setter.Value></Setter></Style>
+
+    <Style x:Key="Principal" TargetType="Button">
+      <Setter Property="Height" Value="52"/><Setter Property="Padding" Value="32,0"/><Setter Property="Foreground" Value="White"/>
+      <Setter Property="FontFamily" Value="{StaticResource LetraFuerte}"/><Setter Property="FontSize" Value="17"/>
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Grid RenderTransformOrigin="0.5,0.5"><Grid.RenderTransform><ScaleTransform x:Name="Escala"/></Grid.RenderTransform>
+          <Border CornerRadius="14" Background="{DynamicResource Color}"/>
+          <Border x:Name="Luz" CornerRadius="14" Background="White" Opacity="0"/>
+          <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Grid>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Luz" Property="Opacity" Value="0.12"/></Trigger>
+          <Trigger Property="IsPressed" Value="True">
+            <Trigger.EnterActions><BeginStoryboard><Storyboard>
+              <DoubleAnimation Storyboard.TargetName="Escala" Storyboard.TargetProperty="ScaleX" To="0.97" Duration="0:0:0.08"/>
+              <DoubleAnimation Storyboard.TargetName="Escala" Storyboard.TargetProperty="ScaleY" To="0.97" Duration="0:0:0.08"/>
+            </Storyboard></BeginStoryboard></Trigger.EnterActions>
+            <Trigger.ExitActions><BeginStoryboard><Storyboard>
+              <DoubleAnimation Storyboard.TargetName="Escala" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.16"/>
+              <DoubleAnimation Storyboard.TargetName="Escala" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.16"/>
+            </Storyboard></BeginStoryboard></Trigger.ExitActions>
+          </Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+
+    <Style x:Key="Secundario" TargetType="Button">
+      <Setter Property="Height" Value="52"/><Setter Property="Padding" Value="22,0"/><Setter Property="Foreground" Value="{DynamicResource Texto}"/>
+      <Setter Property="FontFamily" Value="{StaticResource LetraMedia}"/><Setter Property="FontSize" Value="16"/>
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="Caja" CornerRadius="14" Background="Transparent">
+          <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Caja" Property="Background" Value="{DynamicResource Plano}"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+
+    <Style x:Key="DeVentana" TargetType="Button">
+      <Setter Property="Width" Value="36"/><Setter Property="Height" Value="36"/><Setter Property="Foreground" Value="{DynamicResource Suave}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="Caja" CornerRadius="10" Background="Transparent"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Caja" Property="Background" Value="{DynamicResource Plano}"/><Setter Property="Foreground" Value="{DynamicResource Texto}"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+
+    <!-- Opción grande: se elige tocando la tarjeta completa. -->
+    <Style x:Key="Tarjeta" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{DynamicResource Texto}"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+        <Border x:Name="Caja" CornerRadius="14" Background="{DynamicResource Plano}" BorderBrush="Transparent" BorderThickness="2" Padding="16,13">
+          <DockPanel>
+            <Grid Width="20" Height="20" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="10,2,0,0">
+              <Ellipse x:Name="Aro" Stroke="{DynamicResource Suave}" StrokeThickness="2"/>
+              <Ellipse x:Name="Lleno" Fill="{DynamicResource Color}" Visibility="Collapsed"/>
+              <Path x:Name="Palomita" Data="M5.5,10.4 L8.7,13.4 L14.4,7" Stroke="White" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed"/>
+            </Grid>
+            <ContentPresenter/>
+          </DockPanel>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsChecked" Value="True">
+            <Setter TargetName="Caja" Property="BorderBrush" Value="{DynamicResource Color}"/><Setter TargetName="Aro" Property="Visibility" Value="Collapsed"/>
+            <Setter TargetName="Lleno" Property="Visibility" Value="Visible"/><Setter TargetName="Palomita" Property="Visibility" Value="Visible"/>
+          </Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+
+    <Style x:Key="Casilla" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="{DynamicResource Texto}"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+        <DockPanel Background="Transparent">
+          <Grid Width="24" Height="24" VerticalAlignment="Top" Margin="0,0,12,0">
+            <Border x:Name="Aro" CornerRadius="7" BorderBrush="{DynamicResource Suave}" BorderThickness="2"/>
+            <Border x:Name="Lleno" CornerRadius="7" Background="{DynamicResource Color}" Visibility="Collapsed">
+              <Path Data="M6.5,12.4 L10.4,16 L17.4,8.4" Stroke="White" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Border>
+          </Grid>
+          <ContentPresenter VerticalAlignment="Center"/>
+        </DockPanel>
+        <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Lleno" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+
+    <Style x:Key="Titulo" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource LetraFuerte}"/><Setter Property="FontSize" Value="34"/><Setter Property="LineHeight" Value="38"/>
+      <Setter Property="LineStackingStrategy" Value="BlockLineHeight"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Foreground" Value="{DynamicResource Texto}"/>
+    </Style>
+    <Style x:Key="Cuerpo" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="16"/><Setter Property="LineHeight" Value="24"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Foreground" Value="{DynamicResource Suave}"/>
+    </Style>
+    <Style x:Key="Rotulo" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource LetraFuerte}"/><Setter Property="FontSize" Value="16"/><Setter Property="Foreground" Value="{DynamicResource Texto}"/>
+    </Style>
+    <Style x:Key="Nota" TargetType="TextBlock" BasedOn="{StaticResource Cuerpo}">
+      <Setter Property="FontSize" Value="14.5"/><Setter Property="LineHeight" Value="20"/>
+    </Style>
+    <Style x:Key="Mosaico" TargetType="Border">
+      <Setter Property="Width" Value="42"/><Setter Property="Height" Value="42"/><Setter Property="CornerRadius" Value="12"/><Setter Property="Margin" Value="0,0,16,0"/><Setter Property="VerticalAlignment" Value="Top"/>
+    </Style>
+    <Style x:Key="Trazo" TargetType="Path">
+      <Setter Property="Stroke" Value="White"/><Setter Property="StrokeThickness" Value="2"/><Setter Property="Width" Value="24"/><Setter Property="Height" Value="24"/>
+      <Setter Property="StrokeStartLineCap" Value="Round"/><Setter Property="StrokeEndLineCap" Value="Round"/><Setter Property="StrokeLineJoin" Value="Round"/>
+    </Style>
+  </Application.Resources>
+</Application>
