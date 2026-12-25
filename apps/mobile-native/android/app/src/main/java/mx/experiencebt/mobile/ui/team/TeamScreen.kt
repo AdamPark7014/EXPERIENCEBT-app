@@ -53,6 +53,7 @@ import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatDay
 import mx.experiencebt.mobile.ui.components.EbtTablero
+import mx.experiencebt.mobile.ui.components.columna
 
 data class TeamUiState(
     val loading: Boolean = true,
@@ -205,7 +206,7 @@ fun TeamScreen(
         },
         bottomBar = {
             if (st.canWrite) {
-                Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(EbtDimens.Gutter)) {
+                Box(Modifier.navigationBarsPadding().columna().padding(EbtDimens.Gutter)) {
                     EbtPrimaryButton(
                         text = "Nuevo usuario",
                         onClick = onCreate,

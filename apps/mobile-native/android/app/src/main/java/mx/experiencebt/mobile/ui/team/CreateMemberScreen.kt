@@ -270,7 +270,7 @@ fun CreateMemberScreen(eventId: String?, onBack: () -> Unit, onCreated: () -> Un
         topExtra = { if (!online) EbtSyncBar("Sin conexión: no se puede crear la cuenta.", EbtTone.Warning) },
         bottomBar = {
             if (catalog != null && st.canWrite) {
-                Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(EbtDimens.Gutter)) {
+                Column(Modifier.navigationBarsPadding().columna().padding(EbtDimens.Gutter)) {
                     if (!st.submitError.isNullOrBlank()) {
                         Text(
                             st.submitError.orEmpty(),

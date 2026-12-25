@@ -118,7 +118,7 @@ fun AccessNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
                 onClick = { ScanQueueSync.requestSync() },
             )
         },
-        bottomBar = {
+        pestanas = {
             if (event != null && canScan) {
                 EbtBottomBar(
                     tabs = tabs,

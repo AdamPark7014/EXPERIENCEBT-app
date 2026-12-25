@@ -84,6 +84,9 @@ fun NavGraphBuilder.ebtComposable(
  * Chrome de toda pantalla de consola: titulo, contexto (el evento en el que
  * estas), atras, y "volver al inicio" siempre a mano. Es lo que evita que el
  * usuario se pierda al entrar a un evento: sabe donde esta y como salir.
+ *
+ * `bottomBar` va siempre abajo; `pestanas` (un `EbtBottomBar`) va abajo en
+ * telefono y a la izquierda en tableta.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,6 +98,7 @@ fun EbtModuleScaffold(
     onHome: (() -> Unit)? = null,
     actions: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
+    pestanas: @Composable () -> Unit = {},
     topExtra: (@Composable () -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
@@ -126,12 +130,15 @@ fun EbtModuleScaffold(
                 topExtra?.invoke()
             }
         },
-        bottomBar = { if (!grande) bottomBar() },
+        bottomBar = {
+            bottomBar()
+            if (!grande) pestanas()
+        },
         content = content,
     ) }
-    // En tableta la barra de pestanas es un menu lateral.
+    // En tableta las pestanas son un menu lateral.
     if (grande) Row(Modifier.fillMaxSize()) {
-        bottomBar()
+        pestanas()
         Box(Modifier.weight(1f).fillMaxHeight()) { cuerpo() }
     } else {
         cuerpo()

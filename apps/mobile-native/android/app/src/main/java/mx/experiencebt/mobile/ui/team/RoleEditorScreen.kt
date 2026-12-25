@@ -226,7 +226,7 @@ fun RoleEditorScreen(roleId: String?, onBack: () -> Unit) {
         topExtra = { if (!online) EbtSyncBar("Sin conexión: solo lectura.", EbtTone.Warning) },
         bottomBar = {
             if (catalog != null && st.canWrite && !st.notFound) {
-                Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(EbtDimens.Gutter)) {
+                Column(Modifier.navigationBarsPadding().columna().padding(EbtDimens.Gutter)) {
                     if (!st.actionError.isNullOrBlank()) {
                         Text(
                             st.actionError.orEmpty(),

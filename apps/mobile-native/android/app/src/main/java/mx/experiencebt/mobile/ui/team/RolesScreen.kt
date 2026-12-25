@@ -41,6 +41,7 @@ import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSyncBar
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
+import mx.experiencebt.mobile.ui.components.columna
 
 data class RolesUiState(
     val loading: Boolean = true,
@@ -146,7 +147,7 @@ fun RolesScreen(onBack: () -> Unit, onEdit: (String?) -> Unit) {
         },
         bottomBar = {
             if (st.canWrite) {
-                Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(EbtDimens.Gutter)) {
+                Box(Modifier.navigationBarsPadding().columna().padding(EbtDimens.Gutter)) {
                     EbtPrimaryButton(
                         text = "Nuevo rol",
                         onClick = { onEdit(null) },

@@ -100,7 +100,7 @@ fun PosNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
             // nada que sincronizar ni caja que reportar.
             if (state.ready) PosShiftBar(state = state, onRetrySync = shift::retrySync)
         },
-        bottomBar = {
+        pestanas = {
             if (state.ready) {
                 EbtBottomBar(tabs = tabs, isSelected = { it == tab }, onSelect = { tab = it })
             }
