@@ -365,7 +365,6 @@ function OrdersOperationsCenter() {
       {!scoped || (!ordersQuery.isPending && !hasOrders) ? null : (
       <Section columns={allFree ? 2 : isPlatformRole(role) ? 4 : 3} gap="md" className={styles.kpiSection} aria-label="Indicadores">
         <KpiCard
-          href="/reports"
           icon={<ShellIcon name="orders" size={15} />}
           iconColor={iconColor('orders')}
           label={metrics?.kpis.completedOrders.label ?? 'Compras completadas'}
@@ -384,7 +383,6 @@ function OrdersOperationsCenter() {
         {/* Lo cobrado lleva nuestro cargo: solo lo ve ExperienceBT. El cliente tiene sus ventas en Resumen y Reportes. */}
         {allFree || !isPlatformRole(role) ? null : (
         <KpiCard
-          href="/reports"
           icon={<ShellIcon name="payouts" size={15} />}
           iconColor={iconColor('payouts')}
           label={metrics?.kpis.grossRevenue.label ?? 'Ingreso bruto'}
@@ -400,7 +398,6 @@ function OrdersOperationsCenter() {
         />
         )}
         <KpiCard
-          href="/reports"
           icon={<ShellIcon name="check" size={15} />}
           iconColor={iconColor('check')}
           label={metrics?.kpis.approvalRate.label ?? 'Tasa de aprobación'}
@@ -415,7 +412,6 @@ function OrdersOperationsCenter() {
         />
         {allFree ? null : (
         <KpiCard
-          href="/reports"
           icon={<ShellIcon name="resale" size={15} />}
           iconColor={iconColor('resale')}
           label={metrics?.kpis.refundRate.label ?? 'Tasa de reembolso'}

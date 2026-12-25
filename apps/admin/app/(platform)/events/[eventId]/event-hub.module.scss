@@ -269,6 +269,13 @@
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
+
+  // Teléfono: botones apilados, todos del mismo ancho.
+  @media (max-width: 400px) {
+    > * {
+      flex: 1 1 100%;
+    }
+  }
 }
 
 .inlineCheck {

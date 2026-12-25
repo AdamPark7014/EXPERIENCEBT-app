@@ -465,3 +465,60 @@
     padding: 0 0.25rem;
   }
 }
+
+/* Tema claro: la tarjeta es clara como el resto del panel; lo único oscuro es el cartel que subió el cliente. */
+:global(html[data-theme='light']) {
+  .card {
+    border-color: var(--bl-border);
+    background: var(--bl-elevated, #fff);
+    color: var(--bl-text-primary, #0b0c0f);
+
+    &:hover {
+      border-color: var(--bl-border-strong, #b4b9c2);
+      box-shadow: 0 8px 20px -8px rgba(11, 12, 15, 0.22);
+    }
+  }
+
+  .art {
+    background: #e9ecf0;
+    border-bottom-color: var(--bl-border);
+  }
+
+  .artEmpty {
+    background: linear-gradient(160deg, #f7f8fa, #dfe3e8);
+
+    span {
+      color: #5b626d;
+    }
+  }
+
+  .shade {
+    background: none;
+  }
+
+  .status {
+    border-color: rgba(11, 12, 15, 0.1);
+    background: rgba(255, 255, 255, 0.94);
+    color: #0b0c0f;
+  }
+
+  .title {
+    color: var(--bl-text-primary, #0b0c0f);
+  }
+
+  .client,
+  .meta,
+  .foot {
+    color: var(--bl-text-secondary, #4d535d);
+  }
+
+  .foot {
+    border-top-color: var(--bl-border);
+  }
+
+  .clientDot {
+    background: #eef0f3;
+    color: #0b0c0f;
+    box-shadow: 0 0 0 1px rgba(11, 12, 15, 0.12);
+  }
+}

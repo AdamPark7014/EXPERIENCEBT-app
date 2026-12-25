@@ -204,10 +204,10 @@ $accent: var(--accent, #ff6a13);
   align-items: start;
   justify-content: space-between;
   gap: 28px 64px;
-  padding: 56px max(clamp(20px, 5vw, 88px), (100% - 2000px) / 2);
+  padding: 56px max(clamp(20px, 5vw, 88px), (100% - 1440px) / 2);
   background: var(--pie, #14141c);
   color: #fff;
-  font-size: 17px;
+  font-size: 16px;
   p {
     display: grid;
     gap: 4px;
@@ -216,7 +216,7 @@ $accent: var(--accent, #ff6a13);
   }
   strong {
     margin-bottom: 6px;
-    font-size: 22px;
+    font-size: 20px;
   }
   nav {
     display: flex;
@@ -250,7 +250,7 @@ $accent: var(--accent, #ff6a13);
   }
 }
 
-/* Carrito, pago y orden: el pie se alinea con la compra; a 2000 px quedaba más ancho que todo lo de arriba. */
+/* Carrito, pago y orden: el pie se alinea con la compra; a 1440 px quedaba más ancho que todo lo de arriba. */
 :global(body:has([data-embudo])) .pie {
   padding-inline: max(clamp(20px, 5vw, 88px), (100% - 1280px) / 2);
 }

@@ -10,6 +10,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 17:55 UTC (claude-code, nube): correcciones de la quinta medición (11 anchos); sin desplegar
+- Tienda: títulos de carrito y pago iguales a Boletos (32/40/44 px), pie con tope de 1440 px y sin tamaños de letra de más,
+  pase de 393 px en un teléfono de 360, asientos de la orden en orden numérico (3 antes que 4 y que 10).
+- Panel: en tema claro las tarjetas de evento son claras (el cartel del cliente conserva sus colores); Inicio en tableta acomoda
+  cuatro carteles de dos en dos; Ventas sin cuatro ligas iguales a Reportes; Contabilidad sin «–$0.00» ni «p. m.» suelto.
+- La portada (2.7 con el cliente de prueba, sin fotos propias) la corrige el hilo de páginas de evento.
+
 ## 25-12-2026 17:04 UTC (claude-code, nube): portada sin el mapa de asientos; sin desplegar
 - La portada de eventos con recinto pide `?lite=1`; el mapa (0.7 a 2.6 MB) lo baja el navegador una sola vez, a 600 px de la
   sección. HTML de 44–46 KB con 25 mil lugares. La API manda `saleZones` (zona, boleto, nombre, color, tipo): la lista de zonas,

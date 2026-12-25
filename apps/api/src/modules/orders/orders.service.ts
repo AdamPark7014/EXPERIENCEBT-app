@@ -83,6 +83,16 @@ type CapabilityOrder = {
   event?: { startsAt?: Date | string | null; endsAt?: Date | string | null } | null;
 };
 
+const SEAT_COLLATOR = new Intl.Collator('es', { numeric: true });
+type SeatRef = { section: string | null; row: string | null; seatNumber: string | null };
+function bySeat(a: SeatRef, b: SeatRef): number {
+  return (
+    SEAT_COLLATOR.compare(a.section ?? '', b.section ?? '') ||
+    SEAT_COLLATOR.compare(a.row ?? '', b.row ?? '') ||
+    SEAT_COLLATOR.compare(a.seatNumber ?? '', b.seatNumber ?? '')
+  );
+}
+
 const ORDER_TTL_MS = 30 * 60 * 1000;
 /** Hold + orden pendientes con Mercado Pago (OXXO/SPEI pueden tardar horas). */
 const MP_PENDING_TTL_MS = (() => {
@@ -1187,6 +1197,8 @@ export class OrdersService {
     });
     if (!order) throw new NotFoundException('Order not found');
     this.assertTenantIfPresent(order.organizationId);
+    // Asiento 3 antes que el 4 y que el 10: la base los devuelve en cualquier orden y guarda el número como texto.
+    for (const item of order.items) item.tickets.sort(bySeat);
 
     const pendingIntent = await this.prisma.paymentIntent.findFirst({
       where: { orderId: order.id },

@@ -36,7 +36,9 @@ function Logo({ src, name }: { src: string | null; name: string }) {
 
 function when(iso: string): string {
   const d = new Date(iso);
-  return d.toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  return d.toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+    // «p. m.» no se queda solo en otro renglón.
+    .replace(/\s+([ap])\.\s?m\./, '\u00a0$1.\u00a0m.');
 }
 
 /**

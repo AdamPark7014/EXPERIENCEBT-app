@@ -90,7 +90,9 @@ export function formatEventDate(startsAt: string, endsAt?: string | null): strin
 }
 
 export function money(value: number | string | null | undefined, decimals = 0): string {
-  const n = Number(value ?? 0);
+  const raw = Number(value ?? 0);
+  // Un residuo de centavos no se escribe «–$0.00».
+  const n = Math.abs(raw) < 0.5 / 10 ** decimals ? 0 : raw;
   return n.toLocaleString('es-MX', {
     style: 'currency',
     currency: 'MXN',

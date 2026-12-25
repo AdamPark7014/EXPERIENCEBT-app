@@ -576,3 +576,18 @@
     }
   }
 }
+
+/* 360 px: sin la etiqueta «Acceso», zona, fila y asiento caben en un renglón y el pase en media pantalla. */
+@media (max-width: 379px) {
+  .passFacts dt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .qrPlate img {
+    width: 192px;
+  }
+}
