@@ -29,6 +29,8 @@ sealed class Landing {
     /** Un solo evento y un solo oficio: directo a la operacion. */
     data class Access(val eventId: String) : Landing()
     data class Pos(val eventId: String) : Landing()
+    /** Un solo evento con varios modulos: directo a sus modulos. */
+    data class Event(val eventId: String) : Landing()
     /** Varios eventos pero un solo oficio: elige evento y entra a ese oficio. */
     data class PickEventFor(val surface: Surface) : Landing()
     data object Nothing : Landing()
@@ -40,7 +42,7 @@ sealed class Landing {
  *   1. Equipo de ExperienceBT → consola de plataforma.
  *   2. SCANNER → acceso; TAQUILLA → taquilla. Con un evento, directo; con
  *      varios, primero elige.
- *   3. Cualquier otro rol con eventos → hub de eventos.
+ *   3. Cualquier otro rol: con un evento, sus modulos; con varios, hub de eventos.
  *   4. Sin eventos → pantalla "sin asignaciones" (nunca una pantalla en blanco).
  *
  * Los permisos DENTRO de cada evento no se deciden aqui: los trae cada
@@ -78,7 +80,7 @@ object SurfaceResolver {
         return when (boot.user.role) {
             "SCANNER" -> single(events.filter { it.can("ticket:scan") }, Surface.ACCESS)
             "TAQUILLA" -> single(events.filter { it.can("order:write") }, Surface.POS)
-            else -> Landing.EventsHub
+            else -> events.singleOrNull()?.let { Landing.Event(it.id) } ?: Landing.EventsHub
         }
     }
 

@@ -344,7 +344,7 @@ class PosShiftViewModel(app: Application) : AndroidViewModel(app) {
     /** Reintenta con la impresora guardada; devuelve el error si tampoco pudo. */
     private suspend fun reconnect(): String? {
         val saved = store.printer()
-            ?: return "No hay impresora conectada. Configúrala en la pestaña Más."
+            ?: return "No hay impresora conectada. Configúrala en la pestaña Ajustes."
         val connected = printer.connect(saved)
         return errorOf(connected)
     }

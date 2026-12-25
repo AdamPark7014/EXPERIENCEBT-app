@@ -108,6 +108,7 @@ fun App() {
             Landing.Platform -> Routes.Platform
             is Landing.Access -> Routes.access(l.eventId)
             is Landing.Pos -> Routes.pos(l.eventId)
+            is Landing.Event -> Routes.event(l.eventId)
             else -> Routes.Hub
         }
         nav.navigate(target) { popUpTo(Routes.Login) { inclusive = true }; launchSingleTop = true }
@@ -180,6 +181,7 @@ fun App() {
                 Landing.Platform -> nav.navigate(Routes.Platform) { launchSingleTop = true }
                 is Landing.Access -> nav.navigate(Routes.access(l.eventId)) { launchSingleTop = true }
                 is Landing.Pos -> nav.navigate(Routes.pos(l.eventId)) { launchSingleTop = true }
+                is Landing.Event -> nav.navigate(Routes.event(l.eventId)) { launchSingleTop = true }
                 else -> Unit
             }
             applyDeepLink()

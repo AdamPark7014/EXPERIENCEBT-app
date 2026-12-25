@@ -135,7 +135,7 @@ struct ArteConIa: View {
             HStack(spacing: EbtDimens.gapSmall) {
                 PhotosPicker(selection: $fotos, maxSelectionCount: ArteIa.maximo - arte.artes.count, matching: .images) {
                     Text("Fotos")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(EbtColors.paper)
                         .frame(maxWidth: .infinity, minHeight: EbtDimens.touch)
                         .overlay(Capsule().strokeBorder(EbtColors.borderStrong, lineWidth: 1))

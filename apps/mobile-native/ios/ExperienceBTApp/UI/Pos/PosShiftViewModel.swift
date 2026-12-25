@@ -353,7 +353,7 @@ final class PosShiftViewModel: ObservableObject {
     @MainActor
     private func reconnect() async -> String? {
         guard let saved = PosSessionStore.printer() else {
-            return "No hay impresora conectada. Configúrala en la pestaña Más."
+            return "No hay impresora conectada. Configúrala en la pestaña Ajustes."
         }
         return errorOf(await printer.connect(saved))
     }

@@ -10,6 +10,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 22:45 UTC (claude-code, nube): apps con los módulos de cada puesto, altas con IA y barra sin «Más» de sobra; sin publicar
+- **Adam** (22:09 a 22:19 UTC): el administrador veía «Mis boletos»; faltaban el arte con IA, las cuentas por evento y los recintos dentro de la app; «Más» repetía módulos que ya cabían abajo.
+- App del público: una cuenta de trabajo abre sus módulos (el código de `apps/mobile-native`, compilado dentro). Con un solo evento entra directo a ellos. La sesión la renueva solo la app del público y la presta (`EquipoPuente`).
+- Las dos apps: Recintos en 3D, Cuentas por cliente y evento, «Nuevo cliente» y «Nuevo evento» con hasta 4 imágenes o PDF que lee la IA (`ArteIa`, `AltaPiezas`, `PlatformNew*`). La IA solo llena lo vacío, dice qué llenó y se deshace; el cupo nunca lo pone.
+- Barra de abajo: van los módulos que caben; «Más» solo existe si algo no cupo. La cuenta está en el círculo de arriba.
+- **Sin probar:** aparatos reales y la IA real. **Orden para publicar:** API de main, luego las apps a prueba interna.
+
 ## 25-12-2026 22:15 UTC en adelante (claude, nube): arte adjunto con IA al crear cliente y evento; SIN desplegar
 - **Adam** (22:11 UTC): al crear promotor o evento debe poder adjuntar archivos y que la IA genere el branding, en web, web móvil y app. Antes solo existía en el paso 2 de «Nuevo cliente»; en eventos no había nada.
 - Panel: bloque «Empieza con su arte» al inicio de «Nuevo cliente», «Nuevo evento» y «Crear evento» del promotor. Hasta 4 archivos (imágenes, SVG o PDF). La IA llena

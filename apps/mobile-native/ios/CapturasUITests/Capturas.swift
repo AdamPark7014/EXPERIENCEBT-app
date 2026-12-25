@@ -122,8 +122,15 @@ final class Capturas: XCTestCase {
         guard tocar("Nuevo cliente") else { return }
         foto("plataforma-cliente-nuevo")
         if tocar("Fotos") {
-            let imagen = app.scrollViews.otherElements.images.firstMatch
-            if imagen.waitForExistence(timeout: 15) { imagen.tap() } else { pendientes.append("no salió el selector de fotos") }
+            let fotos = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo' OR label BEGINSWITH 'Foto'"))
+            _ = fotos.firstMatch.waitForExistence(timeout: 15)
+            foto("selector-de-fotos", espera: 2)
+            // La más reciente es el cartel; un ícono de la app también cuenta como imagen, así que solo sirve la que se puede tocar.
+            if let imagen = fotos.allElementsBoundByIndex.first(where: { $0.isHittable && $0.frame.width > 60 }) {
+                imagen.tap()
+            } else {
+                pendientes.append("no salió el selector de fotos: \(app.images.allElementsBoundByIndex.prefix(12).map { "\($0.label) \($0.frame)" })")
+            }
             for texto in ["Add", "Añadir", "Agregar"] where app.buttons[texto].waitForExistence(timeout: 2) {
                 app.buttons[texto].tap()
                 break

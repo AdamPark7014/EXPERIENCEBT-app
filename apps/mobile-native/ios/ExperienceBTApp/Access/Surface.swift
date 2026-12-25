@@ -51,6 +51,8 @@ enum Landing: Equatable, Sendable {
     /// Un solo evento y un solo oficio: directo a la operacion.
     case access(eventId: String)
     case pos(eventId: String)
+    /// Un solo evento con varios módulos: directo a sus módulos.
+    case event(eventId: String)
     /// Varios eventos pero un solo oficio: elige evento y entra a ese oficio.
     case pickEvent(surface: Surface)
     case nothing
@@ -61,7 +63,7 @@ enum Landing: Equatable, Sendable {
 ///   1. Equipo de ExperienceBT → consola de plataforma.
 ///   2. SCANNER → acceso; TAQUILLA → taquilla. Con un evento, directo; con
 ///      varios, primero elige.
-///   3. Cualquier otro rol con eventos → hub de eventos.
+///   3. Cualquier otro rol: con un evento, sus módulos; con varios, hub de eventos.
 ///   4. Sin eventos → pantalla "sin asignaciones" (nunca una pantalla en blanco).
 ///
 /// Los permisos DENTRO de cada evento no se deciden aqui: los trae cada
@@ -103,7 +105,7 @@ enum SurfaceResolver {
         case "TAQUILLA":
             return single(events.filter { $0.can("order:write") }, surface: .pos)
         default:
-            return .eventsHub
+            return events.count == 1 ? .event(eventId: events[0].id) : .eventsHub
         }
     }
 

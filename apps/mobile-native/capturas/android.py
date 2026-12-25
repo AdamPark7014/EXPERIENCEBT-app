@@ -208,12 +208,12 @@ salir(como)
 como = ir_a('Cuentas')
 if como:
     foto('plataforma-cuentas')
-    deslizar(); foto('plataforma-cuentas-abajo', 1)
     if tocar('Producciones Ágora', bajar=3):
         foto('plataforma-cuentas-cliente')
         if tocar('Noche de Rock en la Explanada', bajar=3):
             foto('plataforma-cuentas-evento'); atras()
         atras()
+    deslizar(); foto('plataforma-cuentas-abajo', 1)
     salir(como)
 for modulo, nombre in (('Liquidaciones', 'liquidaciones'), ('Reportes', 'reportes'), ('Auditoría', 'auditoria'), ('Operadores', 'operadores')):
     como = ir_a(modulo)

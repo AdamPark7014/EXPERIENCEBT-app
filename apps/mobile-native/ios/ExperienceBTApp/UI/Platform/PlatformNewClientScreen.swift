@@ -251,7 +251,7 @@ struct PlatformNewClientScreen: View {
                 if let liga = c.ligaPromotor {
                     ShareLink(item: "Tu cuenta de ExperienceBT está lista. Crea tu contraseña aquí: \(liga)") {
                         Text("Compartir acceso al promotor")
-                            .font(.subheadline.weight(.semibold))
+                            .font(.body.weight(.semibold))
                             .foregroundStyle(EbtColors.paper)
                             .frame(maxWidth: .infinity, minHeight: EbtDimens.touch)
                             .overlay(Capsule().strokeBorder(EbtColors.borderStrong, lineWidth: 1))

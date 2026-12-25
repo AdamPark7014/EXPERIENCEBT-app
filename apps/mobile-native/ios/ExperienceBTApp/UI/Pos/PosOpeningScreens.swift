@@ -59,7 +59,7 @@ struct PosTerminalSetupScreen: View {
                     }
                 }
                 EbtPrimaryButton("Dar de alta y continuar", isLoading: state.busy, action: submit)
-                Text("La terminal se registra en \(state.brandName). Si te equivocas, puedes cambiarla desde la pestaña Más.")
+                Text("La terminal se registra en \(state.brandName). Si te equivocas, puedes cambiarla desde la pestaña Ajustes.")
                     .font(.caption)
                     .foregroundStyle(EbtColors.faint)
             }

@@ -102,7 +102,7 @@ fun PosTerminalSetupScreen(
             loading = state.busy,
         )
         Text(
-            "La terminal se registra en ${state.brandName}. Si te equivocas, puedes cambiarla desde la pestaña Más.",
+            "La terminal se registra en ${state.brandName}. Si te equivocas, puedes cambiarla desde la pestaña Ajustes.",
             style = MaterialTheme.typography.bodySmall,
             color = EbtColors.Faint,
         )

@@ -45,6 +45,9 @@ final class AppState: ObservableObject {
             route = .access(eventId: eventId)
         case .pos(let eventId):
             route = .pos(eventId: eventId)
+        case .event(let eventId):
+            // Sin módulo elegido: la lista completa, no el resumen.
+            route = .event(eventId: eventId, module: "")
         case .eventsHub, .pickEvent, .nothing:
             // Con varios eventos o sin ninguno, el hub: ahí se elige, y ahí se
             // explica por qué no hay nada que elegir.
