@@ -85,6 +85,7 @@ const ES_HORA = /\d{1,2}:\d{2}|\d\s?[ap]\.?\s?m/i;
 export function limpiarInfo(info: PageInfo): PageInfo {
   return {
     ...info,
+    ...(info.story ? { story: info.story.map(sinRelleno).filter(Boolean) } : {}),
     about: info.about.map(sinRelleno).filter(Boolean),
     audience: sinRelleno(info.audience),
     program: info.program

@@ -82,8 +82,9 @@ export function mismaPregunta(a: string, b: string): boolean {
   return menor >= 2 && [...x].filter((w) => y.has(w)).length / menor > 0.6;
 }
 
-/** Preguntas en la portada cuando «Preguntas» ya trae las suyas. */
-const FAQ_PORTADA = 3;
+/** Preguntas en la portada: hasta 8; si trae menos de 6 toma de las de la ruta, que siempre conserva 4 propias. */
+const FAQ_PORTADA = { min: 6, max: 8 };
+const FAQ_RUTA = 4;
 
 /**
  * Reparte las preguntas entre la portada y su ruta: ninguna sale dos veces y ninguna se pierde. Si la ruta casi no trae
@@ -92,7 +93,9 @@ const FAQ_PORTADA = 3;
 export function repartirPreguntas<T extends { q: string }>(portada: readonly T[], ruta: readonly T[]): { portada: T[]; ruta: T[] } {
   const propias = ruta.filter((r) => !portada.some((p) => mismaPregunta(p.q, r.q)));
   if (propias.length < 3) return { portada: [...portada], ruta: [...portada, ...propias] };
-  return { portada: portada.slice(0, FAQ_PORTADA), ruta: [...propias, ...portada.slice(FAQ_PORTADA)] };
+  const casa = portada.slice(0, FAQ_PORTADA.max);
+  const sube = propias.splice(FAQ_RUTA, Math.max(0, FAQ_PORTADA.min - casa.length));
+  return { portada: [...casa, ...sube], ruta: [...propias, ...portada.slice(FAQ_PORTADA.max)] };
 }
 
 /** «Funciones a las 15:00 y a las 16:00» no agrega nada donde ya se ven las horas de la base. */

@@ -6,6 +6,7 @@ import { FONT_PAIR_VARS } from '@/lib/auto-brand-css';
 import { TrackingPixels } from '@/components/storefront/TrackingPixels';
 import { formatPrice } from '@/lib/event-config';
 import { SceneGlyph } from './AutoScenes';
+import { Filas } from './Filas';
 import { BarraCompra, BarraSobreArte, MenuRutas } from './BarraRutas';
 import styles from './AutoHome.module.scss';
 
@@ -162,6 +163,7 @@ export function AutoRoot({
         </nav>
       </BarraSobreArte>
       {children}
+      <Filas />
       <BarraCompra
         desde={precios.length ? formatPrice(Math.min(...precios)) : null}
         etiqueta={abreMapa ? 'Elegir lugar' : salesOpen ? 'Comprar' : 'Ver boletos'}

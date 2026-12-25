@@ -6,7 +6,7 @@
 // de la API (la ruta relativa no la sirve el servidor de la tienda); sin origen https queda la foto original.
 
 import type { CSSProperties } from 'react';
-import { BANCO_SIN_FOTOS, anchoDelBanco, bancoPara, leerEncuadre, posicionDe, type AutoScene } from '@boletera/shared';
+import { BANCO_SIN_FOTOS, anchoDelBanco, bancoDeApoyo, bancoPara, leerEncuadre, posicionDe, type AutoScene } from '@boletera/shared';
 
 const WIDTHS = [384, 640, 828, 1200, 1920] as const;
 
@@ -76,6 +76,8 @@ export const SIZES = {
   full: '(max-width: 759px) 200vw, 100vw',
   /** Foto recortada (object-fit: cover) en un hueco más alto que ella: pide la versión más grande. */
   cover: '(max-width: 759px) 300vw, (orientation: portrait) 230vw, 160vw',
+  /** Foto junto a una lista: nunca pasa de 720 px. */
+  columna: '(max-width: 759px) 200vw, (max-width: 1199px) 100vw, 720px',
   /** Mosaico, pila del cierre y boleto: piezas de un tercio o la mitad. */
   tile: '(max-width: 759px) 100vw, 50vw',
   /** Tarjeta con foto a sangre (`.tarjetas`): manda el alto (280, 360 y 440 px), así que el ancho que cubre es alto × 1.8. */
@@ -90,6 +92,12 @@ export type Shot = { src: string; alt: string };
  */
 export function bancoDe(scene: AutoScene, texto: string, sinFotos = false): Shot[] {
   return bancoPara(scene, texto, sinFotos ? BANCO_SIN_FOTOS : undefined).map((x) => ({ src: `/auto-banco/${x.id}.webp`, alt: `${x.ve} (imagen ilustrativa)` }));
+}
+
+/** Fotos de apoyo para las secciones que completan la página: luces y público, sin lugar ni género. */
+export function apoyoDe(banco: readonly Shot[]): Shot[] {
+  const ids = banco.map((x) => x.src.slice('/auto-banco/'.length).replace(/\.webp$/, ''));
+  return bancoDeApoyo(ids).map((x) => ({ src: `/auto-banco/${x.id}.webp`, alt: `${x.ve} (imagen ilustrativa)` }));
 }
 
 export const esDelBanco = (src: string): boolean => src.startsWith('/auto-banco/');

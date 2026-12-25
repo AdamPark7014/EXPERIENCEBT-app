@@ -16,6 +16,7 @@ export * from './ficha-limpia';
 export * from './secciones-repetidas';
 export * from './banco-fotos';
 export * from './foto-atraccion';
+export * from './contenido-portada';
 export * from './encuadre';
 export * from './event-seat-map';
 export * from './sale-settings';

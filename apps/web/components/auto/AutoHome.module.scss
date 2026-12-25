@@ -14,7 +14,7 @@ $shell-wide: 1440px;
     --sec-pad: 48px;
   }
   @media (max-width: 389px) {
-    --sec-pad: 40px;
+    --sec-pad: 28px;
   }
   // Tipografía por par (ninguna es Inter/Roboto/Arial: regla `fuente-generica`).
   --auto-display: var(--font-heading), 'Bebas Neue', Impact, sans-serif;
@@ -971,8 +971,13 @@ $shell-wide: 1440px;
     }
   }
   @media (max-width: 759px) {
+    display: flex;
+    flex-direction: column;
     > figure {
-      margin-bottom: 24px;
+      order: 1;
+      margin-top: 16px;
+      aspect-ratio: auto;
+      height: 136px;
     }
   }
   // Junto a la foto caben dos por renglón: la última, si queda sola, lo ocupa completo.
@@ -1383,6 +1388,96 @@ $shell-wide: 1440px;
   color: var(--auto-ink);
   font-size: 16px;
   line-height: 1.55;
+}
+
+// El mapa mide lo que el texto de al lado: con pocos datos dejaba media sección vacía.
+.llegada {
+  align-items: stretch;
+  @media (max-width: 759px) {
+    gap: 16px;
+  }
+}
+.llegadaMapa {
+  margin: 0;
+  display: grid;
+  align-content: stretch;
+  > .arriveMap:not(.arriveMapDrawn) {
+    @media (min-width: 760px) {
+      height: 100%;
+      min-height: 320px;
+    }
+  }
+}
+
+.avisos {
+  grid-column: 1 / -1;
+  // Teléfono: plegados en un renglón. En pantallas grandes siempre abiertos.
+  details::details-content {
+    @media (min-width: 760px) {
+      content-visibility: visible;
+      block-size: auto;
+    }
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    list-style: none;
+    cursor: pointer;
+    &::after {
+      content: '+';
+      flex: none;
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    &::-webkit-details-marker {
+      display: none;
+    }
+    h3 {
+      margin: 0;
+    }
+    @media (min-width: 760px) {
+      pointer-events: none;
+      &::after {
+        content: none;
+      }
+    }
+  }
+  details[open] > summary::after {
+    content: '−';
+    @media (min-width: 760px) {
+      content: none;
+    }
+  }
+  padding: 20px 24px;
+  border-radius: 16px;
+  border-left: 4px solid var(--auto-action);
+  background: color-mix(in srgb, var(--auto-action) 10%, var(--auto-bg));
+  h3 {
+    margin: 0 0 8px;
+    font-size: 20px;
+    line-height: 1.25;
+  }
+  ul {
+    display: grid;
+    gap: 8px 40px;
+    margin: 0;
+    padding: 0 0 0 20px;
+    @media (min-width: 960px) {
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+    }
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  @media (max-width: 759px) {
+    padding: 4px 16px;
+    ul {
+      padding-bottom: 12px;
+    }
+  }
 }
 
 // ---------------------------------------------------------------- cierre
@@ -2128,9 +2223,12 @@ $shell-wide: 1440px;
   @media (min-width: 760px) {
     height: auto;
   }
+  display: flex;
+  flex-direction: column;
   > svg {
-    height: 180px;
+    height: 200px;
     @media (min-width: 760px) {
+      flex: 1 1 240px;
       height: 240px;
     }
   }

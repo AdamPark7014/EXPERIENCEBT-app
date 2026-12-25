@@ -256,6 +256,8 @@ export type PageSection =
  * multi ruta»). La portada resume; «El evento», «Cómo llegar» y «Preguntas» cuentan lo demás.
  */
 export type PageInfo = {
+  /** Portada, «De qué se trata»: 2 o 3 párrafos cortos. Las fichas de antes no lo traen. */
+  story?: string[];
   /** «El evento»: qué es, en 1 a 3 párrafos. */
   about: string[];
   /** Para quién es (edades, tipo de público), una frase. */
@@ -277,6 +279,7 @@ export type PageInfo = {
 };
 
 export const EMPTY_PAGE_INFO: PageInfo = {
+  story: [],
   about: [],
   audience: '',
   program: [],
@@ -339,15 +342,20 @@ export const PAGE_LIMITS = {
   factWords: 7,
   /** Horario y transporte de «Cómo llegar»: una frase completa (con 7 palabras quedaba cortada a media idea). */
   arriveLineWords: 14,
-  faqMax: 5,
+  /** Preguntas de la portada: van plegadas, así que solo se ve la pregunta (Adam, 25-12-2026: «muy poco contenido»). */
+  faqMax: 8,
   faqQuestionWords: 12,
   faqAnswerWords: 40,
   noticeWords: 35,
   perkWords: 8,
-  perksMax: 4,
+  /** Con varios boletos se comparan lado a lado: cada uno trae lo suyo. */
+  perksMax: 8,
   upcomingMax: 3,
-  /** §2k-1: página de más de 700 palabras (sin menú ni pie). Se deja margen. */
-  pageWords: 720,
+  /**
+   * §2k-1: el capataz admite 700 palabras A LA VISTA (sin menú ni pie). Aquí cuentan las de la ficha que se ven (las
+   * respuestas van plegadas); el resto lo usan «De qué se trata», los boletos comparados y los pasos, que arma la tienda.
+   */
+  pageWords: 460,
   /** §2k-1: sección de más de 90 palabras sin visual. */
   sectionWordsNoVisual: 90,
   altWords: 18,
@@ -361,10 +369,14 @@ export const PAGE_LIMITS = {
   sectionsMinNoPhotos: 6,
   /** Rutas del sitio: contenido mínimo para que «El evento», «Cómo llegar» y «Preguntas» no queden vacías. */
   aboutMin: 2,
-  aboutMax: 3,
+  aboutMax: 4,
+  /** «De qué se trata» de la portada: párrafos propios, distintos de los de «El evento». */
+  storyMin: 2,
+  storyMax: 3,
+  storyWords: 40,
   /** Con su rótulo «Para quién» la tarjeta queda en 25. */
   audienceWords: 23,
-  aboutWords: 55,
+  aboutWords: 65,
   programMax: 8,
   transportMax: 4,
   rulesMax: 8,
@@ -429,8 +441,9 @@ export const STOREFRONT_INFO_JSON_SCHEMA: Record<string, unknown> = {
     info: {
       type: 'object',
       additionalProperties: false,
-      required: ['about', 'audience', 'program', 'transport', 'rules', 'faq', 'stats', 'host', 'services'],
+      required: ['story', 'about', 'audience', 'program', 'transport', 'rules', 'faq', 'stats', 'host', 'services'],
       properties: {
+        story: { type: 'array', items: S },
         about: { type: 'array', items: S },
         audience: S,
         program: { type: 'array', items: obj({ time: S, title: S, detail: S }) },
@@ -824,16 +837,16 @@ export function galleryAssets(page: Pick<StorefrontPage, 'hero' | 'sections'>, a
 }
 
 /**
- * Alto aproximado de la página en un teléfono de 390 px, medido sobre el esqueleto (AutoHome) el 13-12-2026.
+ * Alto aproximado de la página en un teléfono de 360 px, medido sobre el esqueleto (AutoHome) el 25-12-2026.
  * Sirve para que la IA no arme una página de más de 8 pantallas (regla `pagina-larga` del capataz).
  */
 export function phoneHeight(sections: PageSection[], photoCount = 0): number {
-  let h = 960 + 450; // portada (con el menú) + pie
+  // Portada, menú y pie; «De qué se trata» y «Conoce más», que la tienda pone siempre.
+  let h = 1180 + 560 + 380;
+  if (!sections.some((s) => s.type === 'schedule')) h += 400; // funciones u horario
   // Lo que la tienda agrega sola con las fotos (AutoHome): mosaico «Así se vive», foto del boleto,
-  // mapa en cómo llegar y fotos encimadas en el cierre.
+  // y fotos encimadas en el cierre. El mapa ya va contado en «Cómo llegar».
   if (photoCount >= 4 && !sections.some((s) => s.type === 'gallery')) h += 420;
-  if (photoCount >= 1 && sections.some((s) => s.type === 'tickets')) h += 150;
-  if (sections.some((s) => s.type === 'arrive')) h += 245;
   if (photoCount >= 2 && sections.some((s) => s.type === 'final')) h += 120;
   for (const s of sections) {
     switch (s.type) {
@@ -841,19 +854,19 @@ export function phoneHeight(sections: PageSection[], photoCount = 0): number {
         h += 320;
         break;
       case 'highlights':
-        h += 200 + Math.ceil(s.items.length / 2) * 270;
+        h += 500; // las tarjetas se deslizan
         break;
       case 'feature':
-        h += s.variant === 'b' && s.image ? 520 : 620;
+        h += 510;
         break;
       case 'schedule':
         h += 450;
         break;
       case 'tickets':
-        h += 600 + s.upcoming.length * 160;
+        h += 510 + 320 + s.upcoming.length * 160; // boletos comparados y compra en pasos
         break;
       case 'arrive':
-        h += 540 + s.faq.length * 60 + (s.notice ? 90 : 0);
+        h += 640 + (s.notice ? 90 : 0) + 160 + Math.max(6, s.faq.length) * 66; // con sus preguntas aparte
         break;
       case 'final':
         h += 350;
@@ -864,8 +877,7 @@ export function phoneHeight(sections: PageSection[], photoCount = 0): number {
       case 'gallery':
         h += 640;
         break;
-      case 'band':
-        h += 430;
+      case 'band': // no se ve en el teléfono
         break;
       case 'marquee':
         h += 85;
@@ -875,9 +887,30 @@ export function phoneHeight(sections: PageSection[], photoCount = 0): number {
   return h;
 }
 
+/**
+ * Secciones de apoyo que en el teléfono no salen para que la página quepa en 8 pantallas (en computadora se ven todas). Los
+ * boletos, cómo llegar, el cartel, el programa y las atracciones siempre salen; sin cartel, también un destacado.
+ */
+export function sobranEnTelefono(sections: readonly PageSection[], photoCount = 0): Set<string> {
+  const fuera = new Set<string>();
+  const budget = PAGE_LIMITS.phoneScreensMax * PAGE_LIMITS.phoneScreenPx;
+  const conCartel = sections.some((s) => s.type === 'lineup');
+  const quedan = () => sections.filter((s) => !fuera.has(s.id));
+  for (const type of ['marquee', 'stats', 'gallery', 'feature'] as const) {
+    while (phoneHeight(quedan(), photoCount) > budget) {
+      const suyas = quedan().filter((s) => s.type === type);
+      if (suyas.length <= (type === 'feature' && !conCartel ? 1 : 0)) break;
+      fuera.add(suyas[suyas.length - 1].id);
+    }
+  }
+  return fuera;
+}
+
 export function pageWordCount(page: StorefrontPage): number {
   const hero = [page.hero.kicker, page.hero.titleLight, page.hero.titleBold, page.hero.intro, page.hero.secondaryLabel];
-  return wordCount([...hero, ...page.sections.map(sectionText)].join(' '));
+  // Las respuestas van plegadas: a la vista solo está la pregunta.
+  const aLaVista = (s: PageSection) => sectionText(s.type === 'arrive' ? { ...s, faq: s.faq.map((f) => ({ q: f.q, a: '' })) } : s);
+  return wordCount([...hero, ...page.sections.map(aLaVista)].join(' '));
 }
 
 /**
@@ -1306,22 +1339,10 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
   // pedirle una corrección a la IA (cada corrección es otra llamada que se cobra).
   const photoCount = ctx.assets.filter((a) => a.startsWith('photo:')).length;
   const budget = L.phoneScreensMax * L.phoneScreenPx;
-  for (const type of ['marquee', 'band', 'stats', 'gallery', 'feature'] as const) {
-    while (phoneHeight(ordered, photoCount) > budget && ordered.length > L.sectionsMin) {
-      const at = ordered.map((s) => s.type).lastIndexOf(type);
-      if (at === -1 || (type === 'feature' && ordered.filter((s) => s.type === 'feature').length <= 1)) break;
-      // Sin fotos, feature y band son las que llevan ilustración: siempre queda al menos una.
-      if (
-        photoCount === 0 &&
-        (type === 'band' || type === 'feature') &&
-        ordered.filter((s) => s.type === 'band' || s.type === 'feature').length <= 1
-      )
-        break;
-      const [gone] = ordered.splice(at, 1);
-      fixed.push(`sections: «${gone.id}» quitada para que la página quepa en ${L.phoneScreensMax} pantallas del teléfono`);
-    }
-  }
-  const phone = phoneHeight(ordered, photoCount);
+  // Nada se quita: lo de apoyo que no quepa se guarda solo en el teléfono; en computadora sale todo.
+  const guardadas = sobranEnTelefono(ordered, photoCount);
+  if (guardadas.size) fixed.push(`sections: en el teléfono no salen ${[...guardadas].map((x) => `«${x}»`).join(', ')} para caber en ${L.phoneScreensMax} pantallas`);
+  const phone = phoneHeight(ordered.filter((x) => !guardadas.has(x.id)), photoCount);
   if (phone > L.phoneScreensMax * L.phoneScreenPx) {
     const optional = ordered.filter((s) => ['band', 'gallery', 'marquee', 'stats', 'lineup', 'feature'].includes(s.type)).map((s) => s.id);
     issues.push({
@@ -1407,6 +1428,10 @@ export function validateStorefrontPage(raw: unknown, ctx: ValidatePageContext): 
   const arr = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
   const homeFaq = new Set(ordered.flatMap((s) => (s.type === 'arrive' ? s.faq.map((f) => f.q.toLocaleLowerCase('es-MX')) : [])));
   const crudo: PageInfo = {
+    story: (Array.isArray(infoRaw.story) ? infoRaw.story : [])
+      .map((x: unknown, j: number) => text(`info.story[${j}]`, x, L.storyWords))
+      .filter(Boolean)
+      .slice(0, L.storyMax),
     about: (Array.isArray(infoRaw.about) ? infoRaw.about : [])
       .map((x: unknown, j: number) => text(`info.about[${j}]`, x, L.aboutWords))
       .filter(Boolean)
@@ -1672,7 +1697,9 @@ export function eventDays(startsAt: string | null, endsAt: string | null): strin
       new Date(iso),
     );
   const first = day(startsAt);
-  const last = endsAt ? day(endsAt) : first;
+  // Una noche que termina de madrugada (8 p. m. a 2 a. m.) es un solo día: el último cuenta si pasa de las 6 a. m.
+  const fin = endsAt ? day(new Date(new Date(endsAt).getTime() - 6 * 3600_000).toISOString()) : first;
+  const last = fin < first ? first : fin;
   const out: string[] = [];
   const d = new Date(`${first}T12:00:00Z`);
   while (out.length < 31) {

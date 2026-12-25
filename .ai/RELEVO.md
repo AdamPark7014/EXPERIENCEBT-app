@@ -6,6 +6,11 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 25-12-2026 05:05–07:50 UTC (claude-code, PC de Adam): portadas con más contenido; sin desplegar, falta volver a medir
+
+- En main, **sin desplegar y sin nota final**: la última ronda dio 8.6 en Payasos y Noche (antes 9.7) y lo corregido después no se ha medido. Otra ronda antes de subir tienda o API.
+- En vivo sigue `35a9b972`. Detalle en la bitácora.
+
 ## 25-12-2026 06:18–07:10 UTC (claude-code, nube): instalador de Windows rediseñado, 1.1.0; sin publicar
 
 - `escritorio/instalador/` es la ventana nueva; `escritorio.yml` la prueba completa en Windows. **No correr «publicar»** sin el sí de Adam. Detalle en la bitácora.

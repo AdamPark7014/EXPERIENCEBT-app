@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import {
   atraccionDe,
   atraccionesSinRepetir,
@@ -14,7 +14,10 @@ import {
   type ScheduleSection,
   type StatsSection,
   type StorefrontPage,
+  repartirHistoria,
   repartirPreguntas,
+  repartirReglas,
+  sobranEnTelefono,
   type TicketsSection,
   yaDicho,
 } from '@boletera/shared';
@@ -25,10 +28,11 @@ import { scheduleLabel, type PublicStorefront } from '@/lib/tenant-page';
 import { AutoIcon, AutoIcon3D } from './AutoIcon';
 import { AMBIENTE, Band, FeatureWide, Gallery, HighlightsList, Lineup, Marquee, MotifLayer, PapelPicado, Rays, Scatter, Wave } from './AutoExtras';
 import styles from './AutoHome.module.scss';
+import { Comparador, Historia, Horario, Pasos, Preguntas, preguntasDeDatos } from './AutoContenido';
 import { AutoRoot, autoScene, autoWordmark } from './AutoRoot';
 import { MapArt, SceneArt } from './AutoScenes';
 import { SeatMapSection, type SeatMapSectionEvent } from './SeatMapSection';
-import { bancoAncho, bancoDe, esCartel, esDelBanco, foto, fotoChica, SIZES, type Shot as FotoSuelta } from './photo';
+import { bancoAncho, apoyoDe, bancoDe, esCartel, esDelBanco, foto, fotoChica, SIZES, type Shot as FotoSuelta } from './photo';
 import { aTodoLoAncho, detallesDeZona, esFoto, fechaLarga, fotoTarjetas, medidaTitulo, renglones, textoDelEvento, type GrupoTarjetas } from './arte';
 import arte from './Arte.module.scss';
 
@@ -137,13 +141,15 @@ export function AutoHome({
     const k = ancha ? banco.findIndex((b) => bancoAncho(b.src)) : 0;
     return k === -1 ? null : (banco.splice(k, 1)[0] ?? null);
   };
+  const apoyo = apoyoDe(banco);
+  const tomarApoyo = (): FotoSuelta | null => tomar() ?? apoyo.shift() ?? null;
   const heroBanco = heroImg ? null : tomar(true);
   const heroPhoto = heroBanco ? { src: heroBanco.src, ref: { asset: 'banco', alt: heroBanco.alt } } : heroImg && !heroCartel ? heroImg : null;
   // Sin una sola foto del cliente la página arma su galería «Ambiente» con cuatro del banco, siempre como ilustrativas.
   const ambiente = sinFotos && banco.length >= 5 ? (banco.length >= 8 ? [2, 3, 4, 5] : [1, 2, 3, 4]).map((k) => banco[k]) : null;
   if (ambiente) for (const f of ambiente) banco.splice(banco.indexOf(f), 1);
   // «Conoce más» lleva tres del banco solo si con las demás alcanza para las secciones.
-  const fotosExplora = banco.length >= (sinFotos ? 8 : 4) ? [banco[0], banco[1], banco[3]] : null;
+  const fotosExplora = banco.length >= (sinFotos ? 6 : 4) ? [banco[0], banco[1], banco[3]] : null;
   if (fotosExplora) for (const f of fotosExplora) banco.splice(banco.indexOf(f), 1);
   const agrupadas = fotoTarjetas(page, img);
   const tarjetas = agrupadas && { ...agrupadas, resto: agrupadas.resto.filter((it) => !hablaDelBoleto(it.name, offers)) };
@@ -173,10 +179,27 @@ export function AutoHome({
   const fotoAtracciones = pide((x) => x.type === 'highlights' && !img(x.image)) ? tomar() : null;
   const destacado = sinFotos ? page.sections.find((x) => x.type === 'feature' && !img(x.image)) : null;
   const fotoDestacado = destacado ? tomar() : null;
-  const fotoBoleto = ticketShot ?? (hasMap ? null : tomar());
-  const fotoFunciones = pide((x) => x.type === 'schedule') ? tomar() : null;
-  // Sin foto del lugar va el plano; la del banco acompaña a las preguntas con su aviso, nunca como si fuera la sede.
-  const fotoAmbiente = arriveShot || page.sections.some((x) => x.type === 'arrive' && img(x.image)) ? null : tomar();
+  // «De qué se trata» se lleva la foto del cliente que nadie pidió; los boletos comparados pueden ir con una del banco o sin foto.
+  const historia = repartirHistoria(page, Boolean(heroPhoto || heroCartel)).portada;
+  const comparar = !hasMap && offers.length > 1;
+  const suya = historia.length && comparar ? ticketShot : null;
+  const fotoHistoria = historia.length ? (suya ?? tomar()) : null;
+  const fotoBoleto = (suya ? null : ticketShot) ?? (hasMap ? null : tomarApoyo());
+  const fotoFunciones = tomarApoyo();
+  // La del banco acompaña a las preguntas con su aviso, nunca como si fuera la sede.
+  const fotoAmbiente = tomarApoyo();
+  const fotoPasos = comparar ? null : tomarApoyo();
+  // Lo que la portada cuenta además de la ficha: sale solo si hay con qué (Adam, 25-12-2026: «muy poco contenido»).
+  const presenta = facts.orgName && facts.orgName.trim().toLocaleLowerCase('es-MX') !== facts.eventName.trim().toLocaleLowerCase('es-MX') ? facts.orgName : '';
+  const llegada = page.sections.find((x) => x.type === 'arrive');
+  const suyas = llegada?.type === 'arrive' ? llegada.faq : [];
+  const preguntas = [...suyas, ...preguntasDeDatos(sf, [...suyas, ...(page.info?.faq ?? [])]).slice(0, Math.max(0, 6 - suyas.length))];
+  const enTelefonoNo = sobranEnTelefono(page.sections, shots.length);
+  const primera = page.sections.findIndex((x) => x.type !== 'stats' && x.type !== 'marquee');
+  const liga = (ruta: string) => (preview ? `${ruta}?preview=${encodeURIComponent(preview)}` : ruta);
+  // Los fondos claros se alternan en el orden en que salen, haya o no cada sección.
+  let suave = false;
+  const otroTono = () => ((suave = !suave) ? styles.toneSoft : styles.toneBase);
   const secondaryOk =
     page.hero.secondaryLabel &&
     page.hero.secondaryTarget &&
@@ -304,11 +327,23 @@ export function AutoHome({
           />
         ) : null}
         {page.sections.flatMap((s, i) => [
-          tarjetas && i === tarjetas.en ? <Tarjetas key="tarjetas" t={tarjetas} /> : null,
+          i === primera ? (
+            <Historia
+              key="historia"
+              parrafos={historia}
+              presenta={presenta}
+              shot={fotoHistoria}
+              dibujo={<SceneArt scene={scene} crowd />}
+              tone={historia.length ? otroTono() : ''}
+              href={liga('/evento')}
+            />
+          ) : null,
+          tarjetas && i === tarjetas.en ? <Tarjetas key="tarjetas" t={tarjetas} tone={otroTono()} /> : null,
           i === autoGalleryAt ? <AutoGallery key="asi-se-vive" shots={shots} eventName={facts.eventName} /> : null,
-          (() => {
-          const tone = i % 2 === 0 ? styles.toneSoft : styles.toneBase;
+          guardar(enTelefonoNo.has(s.id), s.id, (() => {
           if (tarjetas?.ids.has(s.id)) return null;
+          // Un destacado en tono claro cuenta como fondo suave; uno del color fuerte ya separa.
+          if (s.type === 'feature' || s.type === 'band') suave = softTone[i] || (s.type === 'feature' && s.variant === 'b');
           switch (s.type) {
             case 'stats':
               return <Stats key={s.id} s={s} />;
@@ -318,10 +353,10 @@ export function AutoHome({
                   key={s.id}
                   s={s}
                   image={img(s.image) ?? (fotoAtracciones ? { src: fotoAtracciones.src, ref: { asset: 'banco', alt: fotoAtracciones.alt } } : null)}
-                  tone={tone}
+                  tone={otroTono()}
                 />
               ) : (
-                <Highlights key={s.id} s={s} tone={tone} />
+                <Highlights key={s.id} s={s} tone={otroTono()} />
               );
             case 'feature':
               return s.variant === 'b' && img(s.image) && img(s.image)?.ref.asset !== 'cover' ? (
@@ -340,22 +375,32 @@ export function AutoHome({
               return <Gallery key={s.id} s={s} photos={photos} eventName={facts.eventName} />;
             case 'band':
               // Sin foto del cliente, la franja de emoción lleva un ambiente del banco propio (no otra ilustración).
-              return <Band key={s.id} s={s} image={img(s.image) ?? (franja ? { src: franja.src, ref: { asset: 'banco', alt: franja.alt } } : null)} art={artFor(s.id)} soft={softTone[i]} className={sinFotos ? arte.sobraTelefono : ''} />;
+              return <Band key={s.id} s={s} image={img(s.image) ?? (franja ? { src: franja.src, ref: { asset: 'banco', alt: franja.alt } } : null)} art={artFor(s.id)} soft={softTone[i]} className={sinFotos || historia.length ? arte.sobraTelefono : ''} />;
             case 'marquee':
               return <Marquee key={s.id} s={s} />;
             case 'schedule':
-              return <Schedule key={s.id} s={s} facts={sf} tone={tone} shot={fotoFunciones} apoyo={sinFotos} />;
+              return <Schedule key={s.id} s={s} facts={sf} tone={otroTono()} shot={fotoFunciones} />;
             case 'tickets':
               // Con mapa, las zonas y sus precios ya están junto al recinto: repetirlos solo alarga la página.
               return [
-                ambiente ? <Gallery key="ambiente" s={AMBIENTE} photos={ambiente} eventName={facts.eventName} /> : null,
-                hasMap ? null : <Tickets key={s.id} s={s} sf={sf} salesOpen={salesOpen} shot={fotoBoleto} />,
+                ambiente ? <Gallery key="ambiente" className={arte.sobraTelefono} s={AMBIENTE} photos={ambiente} eventName={facts.eventName} /> : null,
+                pide((x) => x.type === 'schedule') ? null : <Horario key="horario" sf={sf} program={page.info?.program ?? []} shot={fotoFunciones} tone={otroTono()} />,
+                comparar ? (
+                  <Comparador key={s.id} s={s} sf={sf} salesOpen={salesOpen} shot={fotoBoleto} tone={otroTono()} />
+                ) : hasMap ? null : (
+                  <Tickets key={s.id} s={s} sf={sf} salesOpen={salesOpen} shot={fotoBoleto} />
+                ),
+                // Con boletos comparados, los pasos van en la misma sección.
+                comparar ? null : <Pasos key="compra" sf={sf} conMapa={hasMap} shot={fotoPasos} tone={otroTono()} />,
               ];
             case 'arrive':
-              return <Arrive key={s.id} s={s} sf={sf} image={img(s.image)} tone={tone} shot={arriveShot} ambiente={fotoAmbiente} />;
+              return [
+                <Arrive key={s.id} s={s} sf={sf} image={img(s.image)} tone={otroTono()} shot={arriveShot} reglas={repartirReglas(page.info?.rules ?? [], s.notice).portada} />,
+                <Preguntas key="dudas" items={preguntas} shot={fotoAmbiente} dibujo={<SceneArt scene={scene} crowd />} tone={otroTono()} href={liga('/preguntas')} />,
+              ];
             case 'final':
               return [
-                <Explore key="explora" preview={preview} tone={tone} fotos={fotosExplora} corta={sinFotos} />,
+                <Explore key="explora" preview={preview} tone={otroTono()} fotos={fotosExplora} corta={sinFotos} />,
                 (
                 <section key={s.id} id={s.id} className={`${styles.final} ${cierre ? arte.cierre : ''} ${cierre && esDelBanco(cierre.src) ? arte.cierreBanco : ''}`} aria-labelledby={`${s.id}-h`}>
                   {cierre ? (
@@ -393,7 +438,7 @@ export function AutoHome({
             default:
               return null;
           }
-          })(),
+          })()),
         ])}
         {autoGalleryAt === page.sections.length ? (
           <AutoGallery key="asi-se-vive" shots={shots} eventName={facts.eventName} />
@@ -403,16 +448,26 @@ export function AutoHome({
   );
 }
 
+/** Lo de apoyo que no cabe en el teléfono sale solo en pantallas grandes. */
+const guardar = (si: boolean, id: string, nodo: ReactNode): ReactNode =>
+  si && nodo ? (
+    <div key={`apoyo-${id}`} className={arte.sobraTelefono}>
+      {nodo}
+    </div>
+  ) : (
+    nodo
+  );
+
 /** «Lo que se vive» en fotos: una tarjeta por foto y, debajo, el resto de las atracciones en una fila corta. */
-function Tarjetas({ t }: { t: GrupoTarjetas }) {
+function Tarjetas({ t, tone }: { t: GrupoTarjetas; tone: string }) {
   return (
-    <section className={`${styles.block} ${styles.toneBase}`} aria-labelledby="se-vive-h">
+    <section className={`${styles.block} ${tone}`} aria-labelledby="se-vive-h">
       <div className={styles.shell}>
         <h2 id="se-vive-h" className={styles.h2}>
           {t.title}
         </h2>
         {t.lead ? <p className={styles.lead}>{t.lead}</p> : null}
-        <ul className={arte.tarjetas} data-count={t.tarjetas.length}>
+        <ul className={arte.tarjetas} data-count={t.tarjetas.length} data-scroll-x="">
           {t.tarjetas.map((c) => (
             <li key={c.id} id={c.id} data-cartel={esCartel(c.image.src) ? '' : undefined}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -482,12 +537,12 @@ function Explore({ preview, tone, fotos, corta }: { preview: string | null; tone
         <h2 id="explora-h" className={styles.h2}>
           Conoce más
         </h2>
-        <ul className={fotos ? `${arte.tarjetas} ${arte.rutas}` : `${arte.ligas} ${corta ? arte.ligasCortas : ''}`} data-count={items.length}>
+        <ul className={fotos ? `${arte.tarjetas} ${arte.rutas}` : `${arte.ligas} ${corta ? arte.ligasCortas : ''}`} data-count={items.length} data-scroll-x={fotos ? '' : undefined}>
           {items.map((it, i) => (
             <li key={it.href}>
               {fotos ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img {...foto(fotos[i].src)} sizes={SIZES.full} alt={fotos[i].alt} width={1600} height={1067} loading="lazy" decoding="async" />
+                <img {...foto(fotos[i].src)} sizes={SIZES.tarjeta} alt={fotos[i].alt} width={1600} height={1067} loading="lazy" decoding="async" />
               ) : null}
               <div>
                 <h3>
@@ -629,7 +684,7 @@ function AutoPoster({ sf, scene }: { sf: PublicStorefront; scene: AutoScene }) {
 const WEEKDAY = new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', weekday: 'short' });
 const MONTH = new Intl.DateTimeFormat('es-MX', { timeZone: 'UTC', month: 'long' });
 
-export function Schedule({ s, facts: sf, tone, shot, apoyo = false }: { s: ScheduleSection; facts: PublicStorefront; tone: string; shot?: { src: string; alt: string } | null; apoyo?: boolean }) {
+export function Schedule({ s, facts: sf, tone, shot }: { s: ScheduleSection; facts: PublicStorefront; tone: string; shot?: { src: string; alt: string } | null }) {
   const days = eventDays(sf.facts.startsAt, sf.facts.endsAt);
   const labels = new Map(s.entries.map((e) => [e.date, e.label]));
   // Un solo día con varias funciones: una pieza por función (antes solo se veía la última).
@@ -645,7 +700,7 @@ export function Schedule({ s, facts: sf, tone, shot, apoyo = false }: { s: Sched
     <section id={s.id} className={`${styles.block} ${tone}`} aria-labelledby={`${s.id}-h`}>
       <div className={`${styles.shell} ${pocas && shot ? styles.funciones : ''}`}>
         {pocas && shot ? (
-          <figure className={`${styles.stagePhoto} ${apoyo ? arte.sobraTelefono : ''}`}>
+          <figure className={styles.stagePhoto}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img {...foto(shot.src)} sizes={SIZES.full} alt={shot.alt} width={1600} height={900} loading="lazy" decoding="async" />
             {/ilustrativa/.test(shot.alt) ? <figcaption className={arte.ilustrativa}>Imagen ilustrativa</figcaption> : null}
@@ -787,14 +842,15 @@ function Arrive({
   image,
   tone,
   shot,
-  ambiente,
+  reglas,
 }: {
   s: ArriveSection;
   sf: PublicStorefront;
   image: { src: string; ref: PageImageRef } | null;
   tone: string;
   shot: Shot | null;
-  ambiente: { src: string; alt: string } | null;
+  /** Reglas de acceso que «Cómo llegar» deja a la portada. */
+  reglas: string[];
 }) {
   const v = sf.facts.venue;
   const mapQuery = v && v.name && !/por anunciar/i.test(v.name) ? [v.name, v.address, v.city, v.state].filter(Boolean).join(', ') : '';
@@ -804,7 +860,7 @@ function Arrive({
   const cardPhoto = conFoto ? { src: conFoto.src, alt: conFoto.ref.alt } : shot ? { src: shot.src, alt: shot.alt } : null;
   return (
     <section id={s.id} className={`${styles.block} ${tone}`} aria-labelledby={`${s.id}-h`}>
-      <div className={`${styles.shell} ${s.faq.length || s.notice ? styles.arriveGrid : ''}`}>
+      <div className={`${styles.shell} ${styles.arriveGrid} ${styles.llegada}`}>
         <div>
           <h2 id={`${s.id}-h`} className={styles.h2}>
             {s.title}
@@ -840,6 +896,8 @@ function Arrive({
               </li>
             ) : null}
           </ul>
+        </div>
+        <figure className={styles.llegadaMapa}>
           {mapHref && (cardPhoto || !image) ? (
             // Tarjeta del lugar: foto del evento con el alfiler y el enlace al mapa. Sin iframe: no pesa,
             // no atrapa el dedo en el teléfono y siempre se ve completa.
@@ -876,31 +934,18 @@ function Arrive({
               ) : null}
             </>
           )}
-        </div>
-        {s.faq.length || s.notice ? (
-          <aside className={styles.faq} aria-label="Preguntas frecuentes">
-            {ambiente ? (
-              <figure className={styles.ambiente}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img {...foto(ambiente.src)} sizes={SIZES.full} alt={ambiente.alt} width={1600} height={896} loading="lazy" decoding="async" />
-                <figcaption>Foto ilustrativa</figcaption>
-              </figure>
-            ) : null}
-            {s.faq.map((f) => (
-              <details key={f.q}>
-                <summary>{f.q}</summary>
-                <p>{f.a}</p>
-              </details>
-            ))}
-            {s.notice ? (
-              <p className={styles.notice}>
-                <span className={styles.factIcon}>
-                  <AutoIcon3D name="shield" />
-                </span>
-                <span>{s.notice}</span>
-              </p>
-            ) : null}
-          </aside>
+        </figure>
+        {s.notice || reglas.length ? (
+          <aside className={styles.avisos}>
+            <details>
+<summary><h3>Avisos importantes</h3></summary>
+            <ul>
+              {[s.notice, ...reglas].filter(Boolean).map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+</details>
+</aside>
         ) : null}
       </div>
     </section>

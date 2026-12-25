@@ -22,14 +22,36 @@ const DIA_LARGO = new Intl.DateTimeFormat('es-MX', {
   year: 'numeric',
 });
 
+/** Hora de inicio de la base cuando no hay funciones cargadas: «8 p. m.». A medianoche no se sabe: vacío. */
+export function horaDeInicio(facts: PublicStorefront['facts']): string {
+  if ((facts.showtimes ?? []).length) return showtimesLabel(facts.showtimes!.slice(0, 1));
+  if (!facts.startsAt) return '';
+  const h = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Mexico_City', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(facts.startsAt));
+  return h === '00:00' ? '' : showtimesLabel([h]);
+}
+
+/** «Viernes 17 de septiembre de 2027»; vacío si no hay fecha o dura varios días. */
+export function diaLargo(facts: PublicStorefront['facts']): string {
+  if (!facts.startsAt || eventDays(facts.startsAt, facts.endsAt).length > 1) return '';
+  const dia = DIA_LARGO.format(new Date(facts.startsAt)).replace(',', '');
+  return `${dia.charAt(0).toLocaleUpperCase('es-MX')}${dia.slice(1)}`;
+}
+
+/** «a las 8 p. m.», «a la 1 p. m.». */
+export const aLas = (hora: string): string => `${/^1(?!\d)/.test(hora) ? 'a la' : 'a las'} ${hora}`;
+
+/** ¿Empieza de las 6 p. m. en adelante? */
+export function esDeNoche(facts: PublicStorefront['facts']): boolean {
+  const h = facts.startsAt ? Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Mexico_City', hour: '2-digit', hourCycle: 'h23' }).format(new Date(facts.startsAt))) : 12;
+  return h >= 18 || h < 5;
+}
+
 /** «Lunes 30 de agosto de 2027, 3 y 4 p. m.»; con varios días, el rango corto de siempre. */
 export function fechaLarga(facts: PublicStorefront['facts']): string {
-  if (!facts.startsAt || eventDays(facts.startsAt, facts.endsAt).length > 1) {
-    return scheduleLabel(facts.startsAt, facts.endsAt, facts.showtimes);
-  }
-  const dia = DIA_LARGO.format(new Date(facts.startsAt)).replace(',', '');
-  const horas = showtimesLabel(facts.showtimes ?? []);
-  return `${dia.charAt(0).toLocaleUpperCase('es-MX')}${dia.slice(1)}${horas ? `, ${horas}` : ''}`;
+  const dia = diaLargo(facts);
+  if (!dia) return scheduleLabel(facts.startsAt, facts.endsAt, facts.showtimes);
+  const horas = showtimesLabel(facts.showtimes ?? []) || horaDeInicio(facts);
+  return `${dia}${horas ? `, ${horas}` : ''}`;
 }
 
 /**

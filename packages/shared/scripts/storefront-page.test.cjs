@@ -8,6 +8,7 @@ const {
   fitWords,
   pageWordCount,
   phoneHeight,
+  sobranEnTelefono,
   galleryAssets,
   PAGE_LIMITS,
   STOREFRONT_PAGE_JSON_SCHEMA,
@@ -195,6 +196,14 @@ describe('utilidades', () => {
     assert.equal(days.at(-1), '2027-05-09');
     assert.equal(days.length, 18);
   });
+  it('una noche que termina de madrugada es un solo día', () => {
+    // 8 p. m. a 2 a. m., hora de México.
+    assert.deepEqual(eventDays('2027-09-18T02:00:00.000Z', '2027-09-18T08:00:00.000Z'), ['2027-09-17']);
+    // Tres noches: 1, 2 y 3 de octubre, la última hasta la 1 a. m.
+    assert.equal(eventDays('2027-10-02T02:00:00.000Z', '2027-10-04T07:00:00.000Z').length, 3);
+    // De mañana y corto: el mismo día, nunca cero.
+    assert.deepEqual(eventDays('2027-06-12T15:00:00.000Z', '2027-06-12T16:00:00.000Z'), ['2027-06-12']);
+  });
   it('fitWords corta en fin de frase', () => {
     assert.equal(fitWords('Uno dos tres. Cuatro cinco seis siete', 5), 'Uno dos tres.');
   });
@@ -276,7 +285,7 @@ describe('secciones ricas (13-12-2026)', () => {
     const { issues } = validateStorefrontPage(page, ctx);
     assert.ok(issues.some((i) => i.rule === 'secciones-repetidas' && /cinta/.test(i.message)));
   });
-  it('si la página pasaría de 8 pantallas en el teléfono, quita sola lo de apoyo (sin otra llamada a la IA)', () => {
+  it('si la página pasaría de 8 pantallas en el teléfono, guarda lo de apoyo solo ahí; en computadora sale todo', () => {
     const page = rica();
     const final = page.sections.pop();
     page.sections.push(
@@ -287,9 +296,12 @@ describe('secciones ricas (13-12-2026)', () => {
     const budget = PAGE_LIMITS.phoneScreensMax * PAGE_LIMITS.phoneScreenPx;
     assert.ok(phoneHeight(page.sections, 5) > budget);
     const { page: out, issues, fixed } = validateStorefrontPage(page, ctx5);
-    assert.ok(fixed.some((f) => /quitada para que la página quepa/.test(f)));
+    assert.ok(fixed.some((f) => /en el teléfono no salen/.test(f)));
+    const fuera = sobranEnTelefono(out.sections, 5); assert.ok(fuera.size > 0 && [...fuera].every((id) => out.sections.some((x) => x.id === id)));
+    const enTelefono = out.sections.filter((s) => !fuera.has(s.id));
+    assert.ok(['tickets', 'arrive', 'final'].every((t) => enTelefono.some((s) => s.type === t)));
     // O cupo, o solo queda lo esencial y se le avisa a la IA.
-    assert.ok(phoneHeight(out.sections, 5) <= budget || issues.some((i) => i.rule === 'pagina-larga'));
+    assert.ok(phoneHeight(enTelefono, 5) <= budget || issues.some((i) => i.rule === 'pagina-larga'));
     assert.ok(out.sections.some((s) => s.type === 'tickets'));
     assert.equal(out.sections[out.sections.length - 1].type, 'final');
   });

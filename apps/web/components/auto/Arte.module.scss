@@ -535,6 +535,25 @@ figure:has(> .ilustrativa) {
     line-height: 1.4;
     text-wrap: pretty;
   }
+  // Teléfono: se deslizan con el dedo y asoma la que sigue; apiladas se llevaban pantalla y media.
+  @media (max-width: 759px) {
+    grid-auto-flow: column;
+    grid-auto-columns: calc(100% - 16px);
+    gap: 12px;
+    margin: 20px -20px 0;
+    padding: 0 20px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 20px;
+    scrollbar-width: none;
+    > li {
+      scroll-snap-align: start;
+    }
+    div {
+      padding: 20px;
+    }
+  }
 }
 
 // Par «festiva» con títulos en frase: las tarjetas llevan la misma letra que los títulos de sección.

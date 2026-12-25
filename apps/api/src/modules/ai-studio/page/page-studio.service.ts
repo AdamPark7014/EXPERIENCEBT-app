@@ -4,6 +4,7 @@ import {
   limpiarEncuadre,
   STOREFRONT_INFO_JSON_SCHEMA,
   STOREFRONT_PAGE_JSON_SCHEMA,
+  datosQueFaltan,
   eventDays,
   fitChars,
   leerEncuadre,
@@ -445,7 +446,7 @@ export class PageStudioService {
     const repaired = await this.validateAndRepair(first.data, Object.keys(assets), facts, usage, user);
     // 4) Rutas interiores en una llamada aparte (esquema chico): con la ficha la gramática no cabe.
     const { page, warnings } = await this.writeRoutes(repaired, user, null, Object.keys(assets), facts, usage, user);
-    page.pending = [...new Set([...page.pending, ...pending])];
+    page.pending = [...new Set([...page.pending, ...pending, ...datosQueFaltan(page, facts, input.instructions ?? '')])];
     return {
       id: newId(),
       page,
@@ -540,7 +541,7 @@ export class PageStudioService {
           problems ? `<problemas_del_capataz>\n${problems}\n</problemas_del_capataz>` : '',
           edit
             ? 'Devuelve solo "info". Si el cambio pedido toca estas rutas, aplícalo; lo demás se queda igual, palabra por palabra.'
-            : 'La portada ya está hecha. Escribe solo "info": el contenido de las rutas «El evento», «Cómo llegar» y «Preguntas», con más información que la portada y sin repetir sus frases.',
+            : 'La portada ya está hecha. Escribe solo "info": el contenido de las rutas «El evento», «Cómo llegar» y «Preguntas», con más información que la portada y sin repetir sus frases, y en "story" lo que la portada cuenta en «De qué se trata».',
         ]
           .filter(Boolean)
           .join('\n'),

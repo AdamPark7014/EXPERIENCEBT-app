@@ -530,6 +530,21 @@
   }
 }
 
+.listGrid {
+  // Teléfono: título, tarjetas que se deslizan y la foto al final.
+  @media (max-width: 759px) {
+    gap: 20px;
+    > div {
+      display: contents;
+    }
+    .listPhoto {
+      order: 1;
+      margin: 0;
+      aspect-ratio: 5 / 2;
+    }
+  }
+}
+
 .listPhoto {
   margin: 24px 0 0;
   overflow: clip;
@@ -570,6 +585,7 @@
     border-bottom: 1px solid var(--auto-line);
   }
   h3 {
+    text-wrap: balance;
     margin: 0;
     font-size: 20px;
     line-height: 1.25;
@@ -580,6 +596,35 @@
     font-size: 16px;
     line-height: 1.55;
     color: var(--auto-muted);
+  }
+}
+
+// Teléfono: tarjetas que se deslizan, como las de fotos; en lista se llevaban una pantalla completa.
+@media (max-width: 759px) {
+  .numbered.numbered {
+    grid-auto-flow: column;
+    grid-auto-columns: 74%;
+    gap: 12px;
+    margin: 0 -20px;
+    padding: 0 20px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 20px;
+    scrollbar-width: none;
+    li {
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      gap: 8px;
+      padding: 16px;
+      border: 1px solid var(--auto-line);
+      border-radius: 20px;
+      background: var(--auto-bg);
+      scroll-snap-align: start;
+    }
+    .num {
+      display: none;
+    }
   }
 }
 

@@ -182,7 +182,10 @@ export function bancoPara(scene: AutoScene, texto: string, minimo = 3): FotoBanc
   return [...suyas, ...neutras.filter((x) => !ids.has(x.id))];
 }
 
+/** Luces, papelitos y público a oscuras: completan una página larga cuando su escena ya no tiene más fotos. No enseñan lugar ni género. */
+export const bancoDeApoyo = (yaEstan: readonly string[]): FotoBanco[] => [GENERALES[3], GENERALES[0], GENERALES[4], GENERALES[2]].filter((x) => !yaEstan.includes(x.id));
+
 /** Ancho real de un archivo del banco (por su `id`). */
 export function anchoDelBanco(id: string): number {
-  return [...Object.values(BANCO).flat(), ...GRADAS, ...DEPORTE_NEUTRO, ...SALA, ...SALA_AMPLIA].find((x) => x.id === id)?.ancho ?? 3200;
+  return [...Object.values(BANCO).flat(), ...GRADAS, ...DEPORTE_NEUTRO, ...SALA, ...SALA_AMPLIA, ...GENERALES].find((x) => x.id === id)?.ancho ?? 3200;
 }

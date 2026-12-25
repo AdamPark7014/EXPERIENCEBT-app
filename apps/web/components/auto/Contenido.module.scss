@@ -1,0 +1,346 @@
+// Secciones de contenido de la portada (25-12-2026). Mismos colores, letras y aire que AutoHome.module.scss.
+
+.historia,
+.dudas {
+  display: grid;
+  gap: 16px;
+  @media (min-width: 760px) {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 32px;
+    align-items: center;
+  }
+  @media (min-width: 960px) {
+    gap: 64px;
+    align-items: center;
+  }
+}
+
+.dudas {
+  @media (min-width: 760px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    align-items: stretch;
+  }
+}
+
+.entrada,
+.parrafo {
+  margin: 0 0 16px;
+  max-width: 38rem;
+  font-size: 16px;
+  line-height: 1.6;
+  text-wrap: pretty;
+  @media (min-width: 1000px) {
+    font-size: 18px;
+  }
+}
+
+.entrada {
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 1.5;
+  @media (min-width: 1000px) {
+    font-size: 20px;
+  }
+}
+
+.presenta {
+  margin: 0 0 24px;
+  color: var(--auto-muted);
+  strong {
+    color: var(--auto-ink);
+  }
+}
+
+.foto {
+  position: relative;
+  margin: 0;
+  overflow: clip;
+  aspect-ratio: 4 / 3;
+  border: 2px solid var(--auto-line);
+  border-radius: 20px;
+  background: var(--auto-deep);
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  // Teléfono: primero el título y su texto; la foto cierra la sección.
+  @media (max-width: 759px) {
+    order: 1;
+    // 100 px de foto y 36 del aviso: más baja no se alcanza a ver qué es.
+    aspect-ratio: auto;
+    height: 136px;
+  }
+}
+
+.fotoDudas {
+  @media (min-width: 760px) {
+    aspect-ratio: auto;
+    min-height: 360px;
+  }
+}
+
+// Tarjetas en fila: lado a lado en pantallas grandes; en el teléfono se deslizan con el dedo y asoma la que sigue.
+.fila {
+  display: grid;
+  gap: 16px;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+  @media (min-width: 760px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    &[data-count='3'],
+    &[data-count='5'],
+    &[data-count='6'] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1100px) {
+    &[data-count='4'] {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 759px) {
+    grid-auto-flow: column;
+    grid-auto-columns: 74%;
+    gap: 12px;
+    margin: 20px -20px 0;
+    padding: 0 20px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 20px;
+    scrollbar-width: none;
+    > li {
+      scroll-snap-align: start;
+    }
+  }
+  > li {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 24px;
+    border: 1px solid var(--auto-line);
+    border-top: 4px solid var(--auto-support);
+    border-radius: 20px;
+    background: var(--auto-bg);
+    @media (max-width: 759px) {
+      padding: 16px;
+    }
+    > a:not([class]) {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      margin-top: auto;
+      color: var(--auto-accent-ink);
+      font-weight: 700;
+    }
+  }
+  h3 {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  p {
+    margin: 0;
+    color: var(--auto-muted);
+    font-size: 16px;
+    line-height: 1.45;
+  }
+}
+
+.hora,
+.momento,
+.precio.precio {
+  font-family: var(--auto-display);
+  font-weight: var(--auto-display-weight);
+  letter-spacing: var(--auto-display-track);
+  line-height: 1.12;
+  color: var(--auto-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.hora,
+.precio.precio {
+  font-size: 32px;
+  @media (min-width: 1000px) {
+    font-size: 40px;
+  }
+  span {
+    font-family: var(--auto-body);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--auto-muted);
+  }
+}
+
+.momento {
+  font-size: 20px;
+  color: var(--auto-accent-ink);
+}
+
+.boletos {
+  > li > a {
+    width: 100%;
+    margin-top: auto;
+  }
+  li > ul {
+    display: grid;
+    gap: 4px;
+    margin: 0 0 8px;
+    padding: 0 0 0 20px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+}
+
+.conFoto {
+  @media (min-width: 1100px) {
+    display: grid;
+    gap: 20px;
+    margin-top: 32px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    &[data-count='3'] {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+    }
+    .fila {
+      margin-top: 0;
+    }
+  }
+}
+
+.fotoBoletos {
+  position: relative;
+  margin: 20px 0 0;
+  overflow: clip;
+  height: 136px;
+  @media (min-width: 760px) {
+    height: 240px;
+  }
+  @media (min-width: 1100px) {
+    margin: 0;
+    height: auto;
+    min-height: 320px;
+  }
+  border: 2px solid var(--auto-line);
+  border-radius: 20px;
+  background: var(--auto-deep);
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.deTodos {
+  margin: 20px 0 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.sobraEnTelefono.sobraEnTelefono {
+  @media (max-width: 759px) {
+    display: none;
+  }
+}
+
+.enPasos {
+  margin: 40px 0 0;
+  font-size: 20px;
+  line-height: 1.25;
+  @media (max-width: 759px) {
+    margin-top: 24px;
+  }
+}
+
+// Tres pasos en un renglón; en el teléfono, ícono y nombre, que con eso se entiende.
+.pasos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  @media (min-width: 760px) {
+    gap: 24px;
+  }
+  li {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    @media (min-width: 1100px) {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 16px;
+    }
+  }
+  strong {
+    font-size: 16px;
+    line-height: 1.25;
+  }
+  p {
+    margin: 4px 0 0;
+    color: var(--auto-muted);
+    font-size: 16px;
+    line-height: 1.45;
+    @media (max-width: 759px) {
+      display: none;
+    }
+  }
+}
+
+// La foto de un lado y los horarios (o los pasos) del otro.
+.horario {
+  display: grid;
+  gap: 16px;
+  @media (min-width: 760px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 32px;
+    align-items: center;
+  }
+  @media (min-width: 960px) {
+    gap: 64px;
+  }
+  .pasos {
+    @media (min-width: 760px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+.fila.horas {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: visible;
+  @media (max-width: 759px) {
+    margin-inline: 0;
+    padding: 0;
+  }
+  // Un número non de tarjetas: la última ocupa el renglón completo.
+  > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+.lista {
+  margin-top: 16px;
+  @media (max-width: 759px) {
+    gap: 8px;
+  }
+}
+
+.mas {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 12px;
+  color: var(--auto-accent-ink);
+  font-weight: 700;
+}

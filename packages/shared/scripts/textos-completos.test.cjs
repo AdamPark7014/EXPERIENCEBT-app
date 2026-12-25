@@ -97,8 +97,13 @@ describe('las rutas no repiten la portada (24-12-2026)', () => {
     const portada = ['¿A qué hora empieza?', '¿Hay gradas?', '¿Dónde es el torneo?', '¿Puedo inscribir a mi equipo?'].map(q);
     const ruta = ['¿A qué hora empieza cada juego?', '¿Cuántas canchas hay?', '¿Quién arbitra los partidos?', '¿Cómo se define un empate?'].map(q);
     const r = S.repartirPreguntas(portada, ruta);
-    assert.deepEqual(r.portada, portada.slice(0, 3));
-    assert.deepEqual(r.ruta, [...ruta.slice(1), portada[3]]);
+    assert.deepEqual(r.portada, portada);
+    assert.deepEqual(r.ruta, ruta.slice(1));
+    // La portada llega a seis con las que a la ruta le sobran de cuatro, y nunca pasa de ocho.
+    const mas = ['¿Hay baños?', '¿Puedo llevar porra?', '¿Venden comida?', '¿Aceptan mascotas?'].map(q);
+    const m = S.repartirPreguntas(portada.slice(0, 3), [...ruta.slice(1), ...mas]);
+    assert.deepEqual([m.portada.length, m.ruta.length], [6, 4]);
+    assert.equal(new Set([...m.portada, ...m.ruta].map((f) => f.q)).size, 10);
     // Con casi nada propio, la ruta las enseña todas.
     assert.deepEqual(S.repartirPreguntas(portada, []), { portada, ruta: portada });
   });

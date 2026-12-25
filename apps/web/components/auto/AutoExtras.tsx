@@ -190,10 +190,10 @@ export const AMBIENTE: GallerySection = {
 };
 
 /** Mosaico de fotos: la primera en grande. */
-export function Gallery({ s, photos, eventName }: { s: GallerySection; photos: (string | { src: string; alt: string })[]; eventName: string }) {
+export function Gallery({ s, photos, eventName, className = '' }: { className?: string; s: GallerySection; photos: (string | { src: string; alt: string })[]; eventName: string }) {
   const list = photos.slice(0, 6).map((p, i) => (typeof p === 'string' ? { src: p, alt: `Ambiente de ${eventName}, foto ${i + 1}` } : p));
   return (
-    <section id={s.id} className={styles.gallery} aria-labelledby={`${s.id}-h`}>
+    <section id={s.id} className={`${styles.gallery} ${className}`} aria-labelledby={`${s.id}-h`}>
       <div className={base.shell}>
         <div className={styles.galleryHead}>
           <h2 id={`${s.id}-h`} className={base.h2}>
@@ -266,16 +266,16 @@ export function HighlightsList({ s, image, tone }: { s: HighlightsSection; image
           <h2 id={`${s.id}-h`} className={base.h2}>
             {s.title}
           </h2>
-          {s.lead ? <p className={base.lead}>{s.lead}</p> : null}
+          {s.lead ? <p className={`${base.lead} ${image ? arte.sobraTelefono : ''}`}>{s.lead}</p> : null}
           {image ? (
             <figure className={styles.listPhoto}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img {...foto(image.src)} sizes={SIZES.full} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
+              <img {...foto(image.src)} sizes={SIZES.columna} alt={image.ref.alt} width={1440} height={960} loading="lazy" decoding="async" />
               {esDelBanco(image.src) ? <figcaption className={arte.ilustrativa}>Imagen ilustrativa</figcaption> : null}
             </figure>
           ) : null}
         </div>
-        <ol className={`${styles.numbered} ${image ? '' : styles.numberedWide}`}>
+        <ol className={`${styles.numbered} ${image ? '' : styles.numberedWide}`} data-scroll-x="">
           {s.items.map((it, i) => (
             <li key={it.name}>
               <span className={styles.num}>{String(i + 1).padStart(2, '0')}</span>

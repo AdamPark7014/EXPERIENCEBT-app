@@ -10,6 +10,25 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 25-12-2026 05:05–07:50 UTC (claude-code, PC de Adam): portadas con más contenido; sin desplegar, falta volver a medir
+
+- Adam: «trata de llegar a 10 y hacerlas más profesionales, porque están muy chiquitas»; preguntado si era poco contenido o piezas chicas: «Sí, muy poco contenido.»
+  Solo plantilla general y reglas del generador. Sin IA de páginas, sin token, sin editar fichas, sin tocar el capataz ni la Feria, sin desplegar.
+- **Portada nueva** (cada bloque solo si hay datos): historia, funciones o programa con horario, boletos comparados con lo que incluye cada uno y compra en tres pasos,
+  avisos importantes, sede con mapa y hasta 8 preguntas. Lo que el cliente no dio (duración, edad, estacionamiento, elenco) sale en «Revisar antes de publicar».
+- **Tamaño en computadora, antes y después:** Payasos 8 secciones y 288 palabras → 11 y 460; Noche 6 y 240 → 9 y 452. Las 10 páginas: 6–10 y 209–330 → 9–12 y 338–475.
+  Teléfono de 360: ninguna pasa de 7.8 pantallas; ahí se guardan secciones de apoyo y los avisos van plegados.
+- **Topes:** 8 pantallas y 700 palabras visibles son del capataz (no se tocaron). Nuestros: palabras visibles de portada, preguntas, historia y el cálculo de alto (`phoneHeight`).
+- **Capataz, 2 rondas (tope del encargo):** la 1 dio 2.8–3.7. La 2: Payasos 8.6, Noche 8.6, payasos-1/2 y noche-1/2 8.6, teatro 5.8, torneo 6.9 y 8.0. Antes de este cambio
+  Payasos y Noche estaban en 9.7. Después de la ronda 2 se corrigió lo marcado (fotos muy bajas en teléfono, fotos que faltaban en teatro, tamaños de letra, ritmo, avisos),
+  revisado solo con un guion propio en 4 páginas: **la nota de lo que quedó en main no está medida.** No subir a producción sin otra ronda.
+- **Ampliar fotos de clientes (Real-ESRGAN, 8 copias locales):** no sirve como paso general. En la foto vieja de Payasos deja la piel como de cera e inventa trama en la tela; en las de Noche no se nota.
+- **Noche de Rock:** el borrador todavía dice «dos días de concierto» (es una noche). La regla que lo causaba ya está corregida, pero el texto solo cambia al volver a armarla con la IA.
+- Pruebas: compartidas 181 de 181; páginas de la API 33 de 33; tipos y estilo bien; la tienda compila. Dos pruebas viejas se cambiaron porque cambió la regla: lo de apoyo ya no se
+  borra, se guarda en teléfono; y la portada admite más de 3 preguntas. Sin probar: textos nuevos escritos por la IA de verdad y un teléfono real.
+- Subir solo la tienda pediría unos 185 MB (medido con `9c4579e6`).
+- Capataz: 8.6 en Payasos y Noche (ronda 2), sin desplegar. Referencias: ninguna aplica (plantilla propia). Web: hecho. API: hecho (generador). Android e iOS: no aplica (páginas públicas web).
+
 ## 25-12-2026 06:18–07:10 UTC (claude-code, nube): instalador de Windows rediseñado y Administración ya no se cae al reabrir; sin publicar
 
 - **Adam:** le faltaba verse «mucho más bonito, mucho más estético cada paso, cada cosa». Primero se le enseñan capturas de cada paso; se publica con su sí.

@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { atraccionDe, atraccionesSinRepetir, dicenLoMismo, EMPTY_PAGE_INFO, eventDays, fitWords, PAGE_LIMITS, repartirPreguntas, soloRepiteHoras, type AutoIcon as IconName, type PageImageRef, type PageInfo, type StorefrontPage } from '@boletera/shared';
+import { atraccionDe, atraccionesSinRepetir, dicenLoMismo, EMPTY_PAGE_INFO, eventDays, fitWords, PAGE_LIMITS, repartirHistoria, repartirPreguntas, repartirReglas, soloRepiteHoras, type AutoIcon as IconName, type PageImageRef, type PageInfo, type StorefrontPage } from '@boletera/shared';
 import { formatPrice } from '@/lib/event-config';
 import { isoDateAttr } from '@/lib/format';
 import { scheduleLabel, showtimesLabel, type PublicStorefront } from '@/lib/tenant-page';
+import { preguntasDeDatos } from './AutoContenido';
 import { AutoIcon3D } from './AutoIcon';
 import { AMBIENTE, Gallery, HighlightsList, Lineup } from './AutoExtras';
 import { Schedule, Stats } from './AutoHome';
@@ -11,7 +12,7 @@ import { AutoRoot, autoScene, type AutoRouteKey } from './AutoRoot';
 import { MapArt, SceneArt, SceneGlyph } from './AutoScenes';
 import base from './AutoHome.module.scss';
 import styles from './AutoPages.module.scss';
-import { aTodoLoAncho, esFoto, fechaLarga, renglones, textoDelEvento } from './arte';
+import { aTodoLoAncho, esDeNoche, esFoto, fechaLarga, renglones, textoDelEvento } from './arte';
 import arte from './Arte.module.scss';
 import { bancoAncho, bancoDe, esCartel, esDelBanco, foto, fotoChica, SIZES, type Shot } from './photo';
 
@@ -142,12 +143,12 @@ function Tarjetas({ items, ordered = false }: { items: { title: string; detail: 
   const conFoto = items.every((it) => it.shot);
   return (
     <>
-      <Lista className={conFoto ? `${arte.tarjetas} ${arte.rutas} ${styles.cuatro}` : arte.ligas} data-count={items.length}>
+      <Lista className={conFoto ? `${arte.tarjetas} ${arte.rutas} ${styles.cuatro}` : arte.ligas} data-count={items.length} data-scroll-x={conFoto ? '' : undefined}>
         {items.map((it) => (
           <li key={it.title}>
             {conFoto && it.shot ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img {...foto(it.shot.src)} sizes={SIZES.full} alt={it.shot.alt} width={1600} height={1067} loading="lazy" decoding="async" />
+              <img {...foto(it.shot.src)} sizes={SIZES.tarjeta} alt={it.shot.alt} width={1600} height={1067} loading="lazy" decoding="async" />
             ) : null}
             <div>
               <h3>{it.href ? <Link href={it.href}>{it.title}</Link> : it.title}</h3>
@@ -262,7 +263,8 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
   const { facts } = sf;
   const info = infoOf(page);
   const scene = autoScene(sf, page);
-  const about = info.about.length ? info.about : [page.hero.intro].filter(Boolean);
+  const propios = repartirHistoria(page, false).ruta;
+  const about = propios.length ? propios : [page.hero.intro].filter(Boolean);
   const fotos = fotosDeRuta(sf, page, 1);
   // La foto de las atracciones se aparta primero: es la suya, no una al azar.
   const deAtracciones = page.sections.find((x) => x.type === 'highlights');
@@ -450,7 +452,7 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
             return <Lineup key={s.id} s={s} dayLabel={dayLabel} />;
           case 'schedule':
             // Un solo día: el programa de abajo ya cuenta las funciones; el calendario las repetiría.
-            return program.length > 1 && eventDays(facts.startsAt, facts.endsAt).length === 1 ? null : <Schedule key={s.id} s={s} facts={sf} tone={nextTone()} />;
+            return program.length > 1 && eventDays(facts.startsAt, facts.endsAt).length === 1 ? null : <Schedule key={s.id} s={s} facts={sf} tone={nextTone()} shot={fotos.otra()} />;
           case 'gallery':
             return photos.length >= 3 ? <Gallery key={s.id} s={s} photos={photos} eventName={facts.eventName} /> : null;
           default:
@@ -462,7 +464,7 @@ export function AutoEventPage({ sf, page, salesOpen, preview = null }: Props) {
         <section className={`${base.block} ${nextTone()}`} aria-labelledby="ruta-programa-h">
           <div className={base.shell}>
             <h2 id="ruta-programa-h" className={base.h2}>
-              Así va el día
+              {esDeNoche(facts) ? 'Así va la noche' : 'Así va el día'}
             </h2>
             <div className={styles.dayGrid}>
               <ol className={styles.timeline}>
@@ -578,9 +580,10 @@ export function AutoArrivePage({ sf, page, salesOpen, preview = null }: Props) {
           detail: 'Calcula al menos 30 minutos antes de la hora de inicio para estacionarte y entrar sin prisa.',
         },
       ];
+  const suyas = repartirReglas(info.rules, a?.notice ?? '').ruta;
   const rules = [
-    ...info.rules,
-    ...BASE_RULES.filter((r) => !info.rules.some((x) => x.toLowerCase().includes('qr') && r.toLowerCase().includes('qr'))),
+    ...suyas,
+    ...BASE_RULES.filter((r) => !suyas.some((x) => x.toLowerCase().includes('qr') && r.toLowerCase().includes('qr'))),
   ].slice(0, 8);
   const times = showtimesLabel(facts.showtimes ?? []);
   // La frase del horario sale una vez: si aconseja cuándo llegar, en el paso 3; si solo repite las horas de arriba, no sale.
@@ -835,7 +838,10 @@ export function AutoFaqPage({ sf, page, salesOpen, preview = null }: Props) {
   const info = infoOf(page);
   const arrive = page.sections.find((s) => s.type === 'arrive');
   const a = arrive && arrive.type === 'arrive' ? arrive : null;
-  const eventFaq = repartirPreguntas(a?.faq ?? [], info.faq).ruta;
+  const reparto = repartirPreguntas(a?.faq ?? [], info.faq);
+  // Fecha, lugar y precio: los que la portada no alcanzó a contestar.
+  const deDatos = preguntasDeDatos(sf, [...reparto.portada, ...info.faq]).slice(Math.max(0, 6 - reparto.portada.length));
+  const eventFaq = [...reparto.ruta, ...deDatos];
   const fotos = fotosDeRuta(sf, page, 4);
   const cierre = fotos.ancha();
   // Primero las cuatro tarjetas de ayuda; lo que sobre va a las secciones.
@@ -855,9 +861,10 @@ export function AutoFaqPage({ sf, page, salesOpen, preview = null }: Props) {
           <div className={styles.faqFoto} data-id={id}>
             {shot ? <Foto shot={shot} className={styles.dayArt} sizes={SIZES.full} /> : <Dibujo sf={sf} page={page} crowd={crowd} className={styles.dayArt} />}
             <ul className={`${base.faq} ${styles.lista}`}>
-              {items.map((f) => (
+              {/* La primera abierta: la ruta se lee sin tocar nada. */}
+              {items.map((f, i) => (
                 <li key={f.q}>
-                  <details>
+                  <details open={i === 0}>
                     <summary>{f.q}</summary>
                     <p>{f.a}</p>
                   </details>
