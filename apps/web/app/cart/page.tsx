@@ -21,6 +21,7 @@ function seatSummary(item: CartItem) {
     item.lines?.flatMap((l) => l.seatLabels ?? []) ?? item.seatLabels ?? [];
   // Entrada general: el «asiento» es la misma zona repetida; ya se dice en Zonas.
   if (!labels.length || new Set(labels).size < labels.length) return null;
+  if (labels.every((label) => item.lines?.some((l) => l.offerName === label))) return null;
   const shown = labels.slice(0, 6).join(' · ');
   return labels.length > 6 ? `${shown} y ${labels.length - 6} más` : shown;
 }

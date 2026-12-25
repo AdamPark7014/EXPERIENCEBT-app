@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import { QueueGate } from '@/components/QueueGate';
+import { CartNotice } from '@/components/CartNotice';
 import { TicketPicker } from '@/components/TicketPicker';
 import { resolveEventConfigForTenant } from '@/lib/tenant-page';
 import { ApiError, api } from '@/lib/api';
@@ -240,6 +241,7 @@ export default async function BoletosPage({
       </header>
 
       <main className={styles.shell}>
+        <CartNotice />
         {!salesOpen && (showSlots || !loadError) && (
           <div className={styles.notice} role="status">
             <h2>{closedCopy.title}</h2>

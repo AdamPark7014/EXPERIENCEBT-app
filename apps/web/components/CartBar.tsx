@@ -28,7 +28,8 @@ export function CartBar() {
   const pathname = usePathname();
   const items = rawItems.map(normalizeCartItem);
   // En el carrito y el pago ya está el resumen con su reloj: la barra flotante tapaba el formulario.
-  if (!items.length || pathname?.startsWith('/checkout') || pathname?.startsWith('/cart')) return null;
+  // En la elección de boletos va como aviso arriba (CartNotice): flotando tapaba el botón de comprar.
+  if (!items.length || ['/checkout', '/cart', '/boletos'].some((p) => pathname?.startsWith(p))) return null;
   void tick;
 
   const seats = items.reduce((s, i) => s + (i.seatCount || 0), 0);

@@ -199,7 +199,7 @@ export function OrderQrCards({
           </p>
         ) : null}
       </div>
-      <ol className={styles.rail}>
+      <ol className={styles.rail} tabIndex={0} aria-label={`${total === 1 ? 'Tu pase' : `Tus ${total} pases`}`}>
         {data.passes.map((pass, i) => {
           const seat = seatLabel(pass);
           const used = pass.status === 'USED';

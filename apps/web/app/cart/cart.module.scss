@@ -98,6 +98,9 @@ $paper: var(--paper-50, #0b0709);
   line-height: 1.2;
 
   a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     color: inherit;
     text-decoration: none;
 

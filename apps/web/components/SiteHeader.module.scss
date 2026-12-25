@@ -251,7 +251,7 @@
 
   // En el teléfono cabe en un renglón junto a los botones.
   @media (max-width: 480px) {
-    font-size: 1.0625rem;
+    font-size: 1rem;
     letter-spacing: 0.06em;
   }
 }
@@ -391,7 +391,7 @@
   min-height: 44px;
   gap: 0.5rem;
   padding: 0.3125rem 0.75rem 0.3125rem 0.3125rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 500;
   color: var(--ink-700, #d5c8b8);
   background: rgba(0, 0, 0, 0.04);
