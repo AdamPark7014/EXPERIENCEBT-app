@@ -83,6 +83,14 @@ export class AdminController {
     return this.admin.listOrders(query.organizationId, query);
   }
 
+  @Get('orders/count')
+  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER', 'VENUE_MANAGER')
+  @Permissions('order:read')
+  @ApiOperation({ summary: 'Cuántas órdenes hay con esos filtros' })
+  ordersCount(@Query() query: AdminOrdersQueryDto) {
+    return this.admin.countOrders(query.organizationId, query);
+  }
+
   @Get('orders/:id')
   @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER', 'VENUE_MANAGER')
   @Permissions('order:read')

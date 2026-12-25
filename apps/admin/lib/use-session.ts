@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import {
@@ -197,10 +198,15 @@ export function useOptionalSession(): SessionContextValue | null {
   return useContext(SessionContext);
 }
 
+const noopSubscribe = () => () => undefined;
+
 export function useSession(): SessionContextValue {
   const session = useContext(SessionContext);
   if (!session) {
     throw new Error('useSession debe usarse dentro de SessionProvider');
   }
-  return session;
+  // Lo que llega del servidor se pintó sin sesión: hasta hidratar cada parte se responde «loading». Si no,
+  // la sesión ya resuelta no coincidía con ese HTML y React rehacía la página, borrando lo ya escrito.
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  return hydrated || session.status === 'loading' ? session : { ...session, status: 'loading' };
 }

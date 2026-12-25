@@ -301,26 +301,27 @@ body {
   --bl-focus: var(--bl-focus-ring, rgba(154, 161, 172, 0.6));
 }
 
-/* Serie de gráficas «Cromo y escenario»: plata a grafito en oscuro, tinta a gris en claro. Sin arcoíris. */
+/* Serie de gráficas «Cromo y escenario»: primero plata o tinta y luego tonos sobrios que se
+   distinguen entre sí (en puros grises no se sabía qué rebanada era cuál). Mismos tonos que el inicio. */
 html[data-theme='dark'] {
   --bl-viz-1: #e7ebf0;
-  --bl-viz-2: #9aa2ad;
-  --bl-viz-3: #636b76;
-  --bl-viz-4: #3d4249;
-  --bl-viz-5: #c4cad2;
-  --bl-viz-6: #7d8590;
-  --bl-viz-7: #50565f;
-  --bl-viz-8: #2c3036;
+  --bl-viz-2: #5aa9e6;
+  --bl-viz-3: #8d949e;
+  --bl-viz-4: #d9a441;
+  --bl-viz-5: #4ca77a;
+  --bl-viz-6: #8b7be0;
+  --bl-viz-7: #2ba3b8;
+  --bl-viz-8: #d9675b;
 }
 html[data-theme='light'] {
-  --bl-viz-1: #16181c;
-  --bl-viz-2: #5d6470;
-  --bl-viz-3: #9aa1ac;
-  --bl-viz-4: #c9ced6;
-  --bl-viz-5: #33373e;
-  --bl-viz-6: #7b828d;
-  --bl-viz-7: #b3b9c2;
-  --bl-viz-8: #dfe3e8;
+  --bl-viz-1: #0b0c0f;
+  --bl-viz-2: #3d8fd1;
+  --bl-viz-3: #8d949e;
+  --bl-viz-4: #b7791f;
+  --bl-viz-5: #2f855a;
+  --bl-viz-6: #6b5bd2;
+  --bl-viz-7: #0e7490;
+  --bl-viz-8: #c0392b;
 }
 
 /* Títulos de página con presencia de cartel: Space Grotesk, más grandes y apretados. */

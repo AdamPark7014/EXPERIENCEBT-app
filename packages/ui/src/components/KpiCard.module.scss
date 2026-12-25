@@ -291,6 +291,13 @@
     }
   }
 
+  .label {
+    // «COMPLETADAS» se partía en «COMPLETADA / S» en las tarjetas de medio ancho.
+    letter-spacing: 0;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
   .label,
   .hint {
     white-space: normal;

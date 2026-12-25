@@ -58,7 +58,9 @@ export class TenantContextService {
    */
   resolveOrganizationOrAll(requested?: string): string | undefined {
     const context = this.current();
-    if (context.privileged) return requested ?? context.organizationId ?? undefined;
+    // Aunque su cuenta cuelgue de un cliente (la de ExperienceBT), sin elegir uno ve a todos: antes «Todas
+    // las compras» solo traía las de su propia organización.
+    if (context.privileged) return requested;
     return this.resolveOrganization(requested);
   }
 

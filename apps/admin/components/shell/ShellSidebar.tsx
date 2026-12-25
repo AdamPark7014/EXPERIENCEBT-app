@@ -47,7 +47,6 @@ type ShellSidebarProps = {
   onCloseMobile: () => void;
   prefs: ShellPrefs;
   linkProps: LinkPropsFn;
-  onOpenCommand: () => void;
   onOpenShortcuts: () => void;
 };
 
@@ -156,7 +155,6 @@ function ShellSidebarComponent({
   onCloseMobile,
   prefs,
   linkProps,
-  onOpenCommand,
   onOpenShortcuts,
 }: ShellSidebarProps) {
   const brand = useSurfaceBrand();
@@ -287,21 +285,6 @@ function ShellSidebarComponent({
           {shellNavMode === 'event' ? 'Evento' : 'Global'}
         </div>
       ) : null}
-
-      <button
-        type="button"
-        className={styles.searchTrigger}
-        onClick={onOpenCommand}
-        aria-label={prefs.compact ? "Buscar" : undefined}
-      >
-        <ShellIcon name="search" size={16} />
-        {!prefs.compact ? (
-          <>
-            <span>Buscar…</span>
-            <kbd className={styles.kbd} aria-hidden="true">⌘K</kbd>
-          </>
-        ) : null}
-      </button>
 
       <nav
         className={styles.nav}

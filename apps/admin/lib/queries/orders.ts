@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { http } from '../http';
 import { queryKeys } from '../query-keys';
 
@@ -42,6 +42,42 @@ export function useOrders(filters: OrdersListFilters = {}) {
       const qs = search.toString();
       return http<OrderRow[]>(`/admin/orders${qs ? `?${qs}` : ''}`, { signal });
     },
+  });
+}
+
+export type OrdersSearch = { q?: string; statuses?: readonly string[]; channels?: readonly string[] };
+
+const ORDERS_PAGE = 50;
+
+function ordersSearchParams({ q, statuses, channels }: OrdersSearch) {
+  const search = new URLSearchParams();
+  if (q?.trim()) search.set('q', q.trim());
+  if (statuses?.length) search.set('status', statuses.join(','));
+  if (channels?.length) search.set('channel', channels.join(','));
+  return search;
+}
+
+/** Lista de órdenes por páginas: busca y filtra el servidor, en todas y no solo en las ya cargadas. */
+export function useOrdersPages(filters: OrdersSearch) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.orders.list({ ...filters, scope: 'pages' }),
+    initialPageParam: '',
+    queryFn: ({ signal, pageParam }) => {
+      const search = ordersSearchParams(filters);
+      search.set('limit', String(ORDERS_PAGE));
+      if (pageParam) search.set('cursor', pageParam);
+      return http<OrderRow[]>(`/admin/orders?${search}`, { signal });
+    },
+    getNextPageParam: (last) => (last.length === ORDERS_PAGE ? last[last.length - 1]?.id : undefined),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useOrdersCount(filters: OrdersSearch) {
+  return useQuery({
+    queryKey: queryKeys.orders.list({ ...filters, scope: 'count' }),
+    queryFn: ({ signal }) => http<{ total: number }>(`/admin/orders/count?${ordersSearchParams(filters)}`, { signal }),
+    placeholderData: keepPreviousData,
   });
 }
 

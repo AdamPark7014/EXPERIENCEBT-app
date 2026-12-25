@@ -15,9 +15,11 @@ import {
   EventSeriesKind,
   EventSeriesStatus,
   EventStatus,
+  OrderStatus,
   OrgType,
   PosTerminalStatus,
   Prisma,
+  SalesChannel,
   UserRole,
   type PayoutStatus,
 } from '@prisma/client';
@@ -37,6 +39,7 @@ import { NotificationService } from '../notification/notification.service';
 import { PaymentService } from '../payment/payment.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
+  AdminOrdersQueryDto,
   AdminPagedQueryDto,
   AdminSalesReportQueryDto,
   CancelOrderDto,
@@ -102,7 +105,7 @@ const EVENT_LIST_SELECT = {
   bannerImage: true,
   venue: { select: { id: true, name: true, city: true } },
   organization: { select: { id: true, name: true, slug: true, logoUrl: true } },
-  _count: { select: { orders: true, tickets: true } },
+  _count: { select: { orders: { where: { status: 'COMPLETED' } }, tickets: true } },
 } satisfies Prisma.EventSelect;
 
 const VENUE_LIST_SELECT = {
@@ -1133,16 +1136,44 @@ export class AdminService {
     return theme;
   }
 
-  async listOrders(requestedOrgId?: string, query: AdminPagedQueryDto & { eventId?: string } = {}) {
+  /** Filtros de la lista de órdenes: los mismos para la página y para el total. */
+  private ordersWhere(requestedOrgId: string | undefined, query: AdminOrdersQueryDto): Prisma.OrderWhereInput {
     // Solo lectura: el superadmin sin cliente elegido ve las órdenes de todos.
     const organizationId = this.tenant.resolveOrganizationOrAll(requestedOrgId);
-    const limit = this.pageSize(query.limit);
     const allowed = this.tenant.allowedEventIds();
+    const pick = <T extends string>(raw: string | undefined, valid: Record<string, T>): T[] =>
+      (raw ?? '').split(',').filter((v): v is T => Object.values(valid).includes(v as T));
+    const statuses = pick(query.status, OrderStatus);
+    const channels = pick(query.channel, SalesChannel);
+    // El folio de taquilla se imprime como RCP- y los primeros 8 caracteres de la orden.
+    const q = query.q?.trim().replace(/^RCP-/i, '');
+    const contains = q ? { contains: q, mode: 'insensitive' as const } : undefined;
+    return {
+      ...(organizationId ? { organizationId } : {}),
+      ...(query.eventId ? { eventId: query.eventId } : allowed ? { eventId: { in: [...allowed] } } : {}),
+      ...(statuses.length ? { status: { in: statuses } } : {}),
+      ...(channels.length ? { channel: { in: channels } } : {}),
+      ...(contains
+        ? {
+            OR: [
+              { publicId: contains },
+              { buyerName: contains },
+              { buyerEmail: contains },
+              { event: { title: contains } },
+            ],
+          }
+        : {}),
+    };
+  }
+
+  async countOrders(requestedOrgId?: string, query: AdminOrdersQueryDto = {}) {
+    return { total: await this.prisma.order.count({ where: this.ordersWhere(requestedOrgId, query) }) };
+  }
+
+  async listOrders(requestedOrgId?: string, query: AdminOrdersQueryDto = {}) {
+    const limit = this.pageSize(query.limit);
     return this.prisma.order.findMany({
-      where: {
-        ...(organizationId ? { organizationId } : {}),
-        ...(query.eventId ? { eventId: query.eventId } : allowed ? { eventId: { in: allowed } } : {}),
-      },
+      where: this.ordersWhere(requestedOrgId, query),
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit,
       ...(query.cursor ? { skip: 1, cursor: { id: query.cursor } } : {}),

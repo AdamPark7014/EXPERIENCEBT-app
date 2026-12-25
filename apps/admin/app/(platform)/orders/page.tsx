@@ -23,7 +23,8 @@ import { Section } from '@boletera/ui/src/components/Section';
 import { SegmentedControl } from '@boletera/ui/src/components/SegmentedControl';
 import {
   useCancelOrder,
-  useOrders,
+  useOrdersCount,
+  useOrdersPages,
   useResendOrderEmail,
   type OrderRow,
 } from '@/lib/queries/orders';
@@ -47,7 +48,6 @@ import {
   kpiDeltaRatio,
   metricsRangeIso,
   money,
-  orderMatchesQuery,
 } from './_lib/format';
 import type { MetricsRangeKey } from './_lib/types';
 import { useOrdersUrlState } from './_lib/use-orders-url-state';
@@ -95,6 +95,16 @@ function downloadOrdersCsv(rows: readonly OrderRow[]) {
 
 type BulkIntent = 'resend' | 'cancel' | null;
 
+/** Cada estado con su color de siempre: en la escala de grises de la serie no se distinguían. */
+const STATUS_COLOR: Record<string, string> = {
+  COMPLETED: '#16a34a',
+  PENDING: '#d97706',
+  CANCELLED: '#94a3b8',
+  REFUNDED: '#7c3aed',
+  PARTIALLY_REFUNDED: '#2563eb',
+  FAILED: '#dc2626',
+};
+
 function OrdersOperationsCenter() {
   const router = useRouter();
   const toast = useToast();
@@ -102,12 +112,14 @@ function OrdersOperationsCenter() {
   const deferredQ = useDeferredValue(url.q);
 
   const metricsRange = metricsRangeIso(url.range);
-  const ordersQuery = useOrders({});
+  const search = { q: deferredQ, statuses: url.statuses, channels: url.channels };
+  const ordersQuery = useOrdersPages(search);
+  const countQuery = useOrdersCount(search);
   const { organizationId: sessionOrgId, role } = useSession();
   // Promotor de solo lectura: sin selección ni acciones masivas que el servidor le negaría.
   const readOnly = role === 'PROMOTER';
   // Sin cliente en la sesión (consola de ExperienceBT) las métricas no tienen a quién medir: solo la lista.
-  const scoped = Boolean(sessionOrgId);
+  const scoped = Boolean(sessionOrgId) && role !== 'SUPER_ADMIN';
   const metricsQuery = useOrdersMetrics(metricsRange, { enabled: scoped });
   const cancelMutation = useCancelOrder();
   const resendMutation = useResendOrderEmail();
@@ -116,18 +128,14 @@ function OrdersOperationsCenter() {
   const [bulkIntent, setBulkIntent] = useState<BulkIntent>(null);
   const [pending, startTransition] = useTransition();
 
-  const orders = ordersQuery.data ?? [];
-
-  const filtered = orders.filter((order) => {
-    if (url.statuses.length && !url.statuses.includes(order.status)) return false;
-    if (url.channels.length && !url.channels.includes(order.channel)) return false;
-    return orderMatchesQuery(order, deferredQ);
-  });
+  const orders = ordersQuery.data?.pages.flat() ?? [];
+  const total = countQuery.data?.total ?? orders.length;
+  const hasActiveFilters = Boolean(url.q) || url.statuses.length > 0 || url.channels.length > 0;
 
   const exceptions = collectExceptions(orders);
   // Eventos gratuitos (registro sin cobro): no se muestran cobros, pagos ni reembolsos que siempre valen cero.
   const allFree = orders.length > 0 && orders.every((o) => Number(o.totalAmount) === 0);
-  const hasOrders = orders.length > 0;
+  const hasOrders = orders.length > 0 || hasActiveFilters;
 
   const selectedOrders = orders.filter((order) => selectedKeys.includes(order.id));
   const canBulkResend =
@@ -143,7 +151,6 @@ function OrdersOperationsCenter() {
       options: Object.entries(STATUS_META).map(([value, meta]) => ({
         value,
         label: meta.label,
-        count: orders.filter((o) => o.status === value).length,
       })),
     },
     {
@@ -153,7 +160,6 @@ function OrdersOperationsCenter() {
       options: Object.entries(CHANNEL_LABELS).map(([value, label]) => ({
         value,
         label,
-        count: orders.filter((o) => o.channel === value).length,
       })),
     },
   ];
@@ -182,14 +188,14 @@ function OrdersOperationsCenter() {
     {
       key: 'event',
       header: 'Evento',
-      width: 200,
+      width: 220,
       sortValue: (row) => row.event.title,
       render: (row) => <span className={styles.eventTitle} title={row.event.title}>{row.event.title}</span>,
     },
     {
       key: 'buyer',
       header: 'Comprador',
-      width: 200,
+      width: 250,
       sortValue: (row) => row.buyerName || row.buyerEmail,
       render: (row) => (
         <div className={styles.buyerCell}>
@@ -259,6 +265,7 @@ function OrdersOperationsCenter() {
       // La API puede mandar la clave cruda (COMPLETED): siempre en español.
       label: STATUS_META[row.key as keyof typeof STATUS_META]?.label ?? row.label,
       value: row.value,
+      color: STATUS_COLOR[row.key],
     })) ?? [];
   const methodSlices =
     metrics?.paymentMethodBreakdown?.rows?.map((row) => ({
@@ -268,8 +275,6 @@ function OrdersOperationsCenter() {
     })) ?? [];
 
   const busy = cancelMutation.isPending || resendMutation.isPending || pending;
-  const hasActiveFilters =
-    Boolean(url.q) || url.statuses.length > 0 || url.channels.length > 0;
 
   async function runBulk() {
     if (!bulkIntent || selectedOrders.length === 0) return;
@@ -280,8 +285,8 @@ function OrdersOperationsCenter() {
           await Promise.all(ids.map((id) => resendMutation.mutateAsync(id)));
           toast.success(
             ids.length === 1
-              ? 'Email reenviado'
-              : `${ids.length} emails reenviados`,
+              ? 'Correo reenviado'
+              : `${ids.length} correos reenviados`,
           );
         } else {
           await Promise.all(ids.map((id) => cancelMutation.mutateAsync(id)));
@@ -311,8 +316,8 @@ function OrdersOperationsCenter() {
           <Button
             variant="secondary"
             size="md"
-            disabled={filtered.length === 0}
-            onClick={() => downloadOrdersCsv(filtered)}
+            disabled={orders.length === 0}
+            onClick={() => downloadOrdersCsv(orders)}
           >
             Exportar CSV
           </Button>
@@ -321,6 +326,7 @@ function OrdersOperationsCenter() {
             size="md"
             onClick={() => {
               void ordersQuery.refetch();
+              void countQuery.refetch();
               void metricsQuery.refetch();
             }}
           >
@@ -525,7 +531,7 @@ function OrdersOperationsCenter() {
 
       <Section
         title="Órdenes"
-        description={`${filtered.length} de ${orders.length} visibles`}
+        description={`Mostrando ${orders.length.toLocaleString('es-MX')} de ${total.toLocaleString('es-MX')}`}
         className={styles.tableSection}
         actions={
           selectedKeys.length > 0 ? (
@@ -559,7 +565,7 @@ function OrdersOperationsCenter() {
         <DataTable
           label="Listado de órdenes"
           columns={visibleColumns}
-          data={filtered}
+          data={orders}
           rowKey={(row) => row.id}
           selectable={!readOnly}
           selectedKeys={selectedKeys}
@@ -574,19 +580,19 @@ function OrdersOperationsCenter() {
           }
           onRetry={() => void ordersQuery.refetch()}
           onRowClick={(row) => router.push(`/orders/${row.id}`)}
-          maxHeight={520}
+          maxHeight={100_000}
           rowHeight={56}
-          virtualizeFrom={40}
+          virtualizeFrom={Number.POSITIVE_INFINITY}
           density="default"
           empty={
             <EmptyState
-              title={orders.length === 0 ? 'Sin órdenes' : 'Sin resultados'}
+              title={hasActiveFilters ? 'Sin resultados' : 'Sin órdenes'}
               description={
-                orders.length === 0
-                  ? 'Cuando se registren compras aparecerán aquí en tiempo casi real.'
-                  : 'Prueba otro criterio de búsqueda o limpia los filtros de la URL.'
+                !hasActiveFilters
+                  ? 'Las compras aparecen aquí en cuanto se hacen.'
+                  : 'Prueba con otra palabra o quita los filtros.'
               }
-              illustration={orders.length === 0 ? 'inbox' : 'search'}
+              illustration={hasActiveFilters ? 'search' : 'inbox'}
               action={
                 hasActiveFilters ? (
                   <Button
@@ -604,9 +610,9 @@ function OrdersOperationsCenter() {
             />
           }
         />
-        {filtered.length > 0 ? (
+        {orders.length > 0 ? (
           <ul className={styles.mobileList} aria-label="Órdenes">
-            {filtered.slice(0, 60).map((row) => (
+            {orders.map((row) => (
               <li key={row.id}>
                 <Link href={`/orders/${row.id}`} className={styles.mobileCard}>
                   <span className={styles.mobileTop}>
@@ -625,6 +631,18 @@ function OrdersOperationsCenter() {
             ))}
           </ul>
         ) : null}
+        {ordersQuery.hasNextPage ? (
+          <div className={styles.loadMore}>
+            <Button
+              variant="secondary"
+              size="md"
+              disabled={ordersQuery.isFetchingNextPage}
+              onClick={() => void ordersQuery.fetchNextPage()}
+            >
+              {ordersQuery.isFetchingNextPage ? 'Cargando…' : 'Ver más órdenes'}
+            </Button>
+          </div>
+        ) : null}
       </Section>
 
       <ConfirmActionModal
@@ -636,8 +654,8 @@ function OrdersOperationsCenter() {
         }
         description={
           bulkIntent === 'cancel'
-            ? `Se cancelarán ${selectedOrders.length} orden(es) en estado pendiente o fallido. Esta acción no se puede deshacer desde aquí.`
-            : `Se encolará confirmación + PDF a ${selectedOrders.length} comprador(es). Si el mail no está configurado, esas órdenes fallarán con error claro.`
+            ? `Se cancelarán ${selectedOrders.length} órdenes que no se pagaron. No se puede deshacer.`
+            : `Cada comprador recibe otra vez el correo con sus boletos (${selectedOrders.length} en total).`
         }
         confirmLabel={bulkIntent === 'cancel' ? 'Cancelar órdenes' : 'Reenviar boletos'}
         tone={bulkIntent === 'cancel' ? 'danger' : 'primary'}

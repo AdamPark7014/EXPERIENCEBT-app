@@ -506,17 +506,20 @@ export function EventOverview({ eventId }: { eventId: string }) {
               </div>
             </>
           ) : null}
-          {r.refunds.orders > 0 ? (
-            <div>
-              <dt>Reembolsado ({count(r.refunds.orders)})</dt>
-              <dd>−{money(r.refunds.amount, 2)}</dd>
-            </div>
-          ) : null}
           <div className={styles.ledgerStrong}>
             <dt>{internal ? 'Neto al cliente' : 'Te corresponde'}</dt>
             <dd>{money(r.totals.net, 2)}</dd>
           </div>
         </dl>
+        {/* La venta ya excluye lo reembolsado: puesto como resta, la cuenta no cuadraba con el total. */}
+        {!internal || r.refunds.orders > 0 ? (
+          <p className={styles.ledgerNote}>
+            {internal ? '' : 'Ya con la comisión de tu contrato descontada. '}
+            {r.refunds.orders > 0
+              ? `Aparte se ${r.refunds.orders === 1 ? 'reembolsó 1 compra' : `reembolsaron ${count(r.refunds.orders)} compras`} por ${money(r.refunds.amount, 2)}, que no cuentan en esta venta.`
+              : ''}
+          </p>
+        ) : null}
       </section>
       )}
     </div>

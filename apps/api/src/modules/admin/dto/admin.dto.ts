@@ -74,6 +74,24 @@ export class AdminOrdersQueryDto extends AdminPagedQueryDto {
   @IsString()
   @Matches(IDENTIFIER)
   eventId?: string;
+
+  @ApiPropertyOptional({ description: 'Folio, nombre o correo del comprador, o nombre del evento.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  q?: string;
+
+  @ApiPropertyOptional({ description: 'Estados separados por coma.' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Z_]+(,[A-Z_]+)*$/)
+  status?: string;
+
+  @ApiPropertyOptional({ description: 'Canales separados por coma.' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Z_]+(,[A-Z_]+)*$/)
+  channel?: string;
 }
 
 export class AdminLedgerQueryDto {

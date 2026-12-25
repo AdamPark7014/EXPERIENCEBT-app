@@ -918,7 +918,7 @@ export class EventManagementService {
       where,
       include: {
         venue: { select: { id: true, name: true, slug: true } },
-        _count: { select: { tickets: true, orders: true } },
+        _count: { select: { tickets: true, orders: { where: { status: 'COMPLETED' } } } },
       },
       orderBy: [{ startsAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
@@ -955,7 +955,7 @@ export class EventManagementService {
         venue: { select: { id: true, name: true, slug: true } },
         offers: true,
         seatMap: true,
-        _count: { select: { tickets: true, orders: true } },
+        _count: { select: { tickets: true, orders: { where: { status: 'COMPLETED' } } } },
       },
     });
     if (!event) {
@@ -965,7 +965,12 @@ export class EventManagementService {
 
     const [sold, held, channelOrders] = await Promise.all([
       this.prisma.ticket.count({
-        where: { eventId: event.id, status: 'SOLD', event: { organizationId } },
+        // El boleto que ya entró (USED) sigue vendido: contando solo SOLD, la ocupación bajaba al abrir puertas.
+        where: {
+          eventId: event.id,
+          status: { in: ['SOLD', 'USED', 'TRANSFERRED'] },
+          event: { organizationId },
+        },
       }),
       this.prisma.ticket.count({
         where: { eventId: event.id, status: 'HELD', event: { organizationId } },

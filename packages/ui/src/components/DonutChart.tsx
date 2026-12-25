@@ -74,7 +74,7 @@ export function DonutChart({
 
   const table = useMemo(
     () => ({
-      columns: ['Categoria', 'Valor', 'Participacion'],
+      columns: ['Categoría', 'Valor', 'Participación'],
       rows: usable.map((slice) => [
         slice.label,
         formatValue(slice.value),
@@ -136,7 +136,7 @@ export function DonutChart({
                           title: slice.label,
                           rows: [
                             { label: 'Valor', value: formatValue(slice.value), color },
-                            { label: 'Participacion', value: formatPercent(share) },
+                            { label: 'Participación', value: formatPercent(share) },
                           ],
                         });
                       }}
@@ -149,7 +149,17 @@ export function DonutChart({
                 })
               )}
 
-              <text className={styles.centerValue} x={cx0} y={centerLabel ? cy0 - 4 : cy0}>
+              {/* El centro se ajusta al hueco: un importe largo se encimaba con el anillo. */}
+              <text
+                className={styles.centerValue}
+                x={cx0}
+                y={centerLabel ? cy0 - 4 : cy0}
+                style={
+                  center == null
+                    ? { fontSize: Math.min(20, (inner * 1.7) / (formatValue(total).length * 0.6)) }
+                    : undefined
+                }
+              >
                 {center ?? formatValue(total)}
               </text>
               {centerLabel ? (

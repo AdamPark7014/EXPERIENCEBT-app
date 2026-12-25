@@ -20,9 +20,9 @@ export const STATUS_META: Record<OrderStatus, StatusMeta> = {
 export const CHANNEL_LABELS: Record<SalesChannel, string> = {
   WEB: 'Web',
   TAQUILLA: 'Taquilla',
-  POS: 'POS',
-  API: 'API',
-  ADMIN: 'Admin',
+  POS: 'Terminal',
+  API: 'Socios',
+  ADMIN: 'Panel',
   RESALE: 'Reventa',
 };
 
@@ -124,17 +124,6 @@ export function metricsRangeIso(range: MetricsRangeKey): { from: string; to: str
   return { from: from.toISOString(), to: to.toISOString() };
 }
 
-export function orderMatchesQuery(order: OrderRowLike, needle: string): boolean {
-  if (!needle) return true;
-  const q = needle.toLowerCase();
-  return (
-    order.publicId.toLowerCase().includes(q) ||
-    (order.buyerName?.toLowerCase().includes(q) ?? false) ||
-    (order.buyerEmail?.toLowerCase().includes(q) ?? false) ||
-    order.event.title.toLowerCase().includes(q)
-  );
-}
-
 export function collectExceptions(orders: readonly OrderRowLike[]): OrderException[] {
   const now = Date.now();
   const out: OrderException[] = [];
@@ -211,3 +200,14 @@ export function flattenTickets(order: OrderDetailView) {
 }
 
 export type { OrderRowLike };
+
+export function orderMatchesQuery(order: OrderRowLike, needle: string): boolean {
+  if (!needle) return true;
+  const q = needle.toLowerCase();
+  return (
+    order.publicId.toLowerCase().includes(q) ||
+    (order.buyerName?.toLowerCase().includes(q) ?? false) ||
+    (order.buyerEmail?.toLowerCase().includes(q) ?? false) ||
+    order.event.title.toLowerCase().includes(q)
+  );
+}

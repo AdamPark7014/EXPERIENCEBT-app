@@ -238,7 +238,8 @@ export class ChannelManagementService {
       }),
       this.prisma.order.groupBy({
         by: ['channel'],
-        where: { eventId, organizationId: event.organizationId },
+        // Solo lo cobrado: contando canceladas y fallidas, este ingreso no cuadraba con el resumen del evento.
+        where: { eventId, organizationId: event.organizationId, status: 'COMPLETED' },
         _count: true,
         _sum: { totalAmount: true },
       }),
