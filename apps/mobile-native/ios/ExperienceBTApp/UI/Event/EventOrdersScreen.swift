@@ -367,7 +367,7 @@ struct EventOrderDetailScreen: View {
             if let refunded = EbtFormat.eventDate(JsonMaps.optionalStr(order, "refundedAt")) {
                 DataRow("Reembolsada", refunded)
             }
-            if let cashier = JsonMaps.optionalStr(order, "cashierId") {
+            if let cashier = JsonMaps.optionalStr(order, "cashierName") {
                 DataRow("Cajero", cashier)
             }
         }

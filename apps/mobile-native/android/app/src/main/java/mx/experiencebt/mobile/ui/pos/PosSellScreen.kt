@@ -535,24 +535,27 @@ private fun PayStep(state: PosSellUiState, vm: PosSellViewModel, shiftState: Pos
 
         },
         pie = {
-            EbtPrimaryButton(
-                text = if (state.method == PosPayment.CASH && state.change != null && state.change!! > 0) {
-                    "Cobrar · cambio ${formatMoney(state.change)}"
-                } else {
-                    "Cobrar ${formatMoney(state.total)}"
-                },
-                onClick = {
-                    vm.confirm(
-                        eventId = shiftState.eventId,
-                        terminalId = shiftState.terminal?.id.orEmpty(),
-                        sessionId = shiftState.shift?.id.orEmpty(),
-                    )
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = state.canPay && shiftState.ready,
-                loading = state.submitting,
-            )
-            EbtTextButton("Cancelar y volver", onClick = vm::backToPick, modifier = Modifier.fillMaxWidth())
+            // En un renglón: en teléfonos chicos el teclado necesita ese alto.
+            Row(horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall), verticalAlignment = Alignment.CenterVertically) {
+                EbtSecondaryButton("Cancelar", onClick = vm::backToPick)
+                EbtPrimaryButton(
+                    text = if (state.method == PosPayment.CASH && state.change != null && state.change!! > 0) {
+                        "Cobrar · cambio ${formatMoney(state.change)}"
+                    } else {
+                        "Cobrar ${formatMoney(state.total)}"
+                    },
+                    onClick = {
+                        vm.confirm(
+                            eventId = shiftState.eventId,
+                            terminalId = shiftState.terminal?.id.orEmpty(),
+                            sessionId = shiftState.shift?.id.orEmpty(),
+                        )
+                    },
+                    modifier = Modifier.weight(1f),
+                    enabled = state.canPay && shiftState.ready,
+                    loading = state.submitting,
+                )
+            }
         },
     )
 }

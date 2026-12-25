@@ -395,21 +395,24 @@ private struct PosPayStep: View {
                 }
             }
         } pie: {
-            EbtPrimaryButton(
-                payLabel,
-                isEnabled: state.canPay && shiftState.ready,
-                isLoading: state.submitting
-            ) {
-                Task {
-                    await viewModel.confirm(
-                        eventId: shiftState.eventId,
-                        terminalId: shiftState.terminal?.id ?? "",
-                        sessionId: shiftState.shift?.id ?? ""
-                    )
+            // En un renglón: en teléfonos chicos el teclado necesita ese alto.
+            HStack(spacing: EbtDimens.gapSmall) {
+                EbtSecondaryButton("Cancelar") { viewModel.backToPick() }
+                    .frame(width: 124)
+                EbtPrimaryButton(
+                    payLabel,
+                    isEnabled: state.canPay && shiftState.ready,
+                    isLoading: state.submitting
+                ) {
+                    Task {
+                        await viewModel.confirm(
+                            eventId: shiftState.eventId,
+                            terminalId: shiftState.terminal?.id ?? "",
+                            sessionId: shiftState.shift?.id ?? ""
+                        )
+                    }
                 }
             }
-            EbtTextButton("Cancelar y volver") { viewModel.backToPick() }
-                .frame(maxWidth: .infinity)
         }
     }
 

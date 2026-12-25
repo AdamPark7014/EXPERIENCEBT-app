@@ -435,11 +435,20 @@ export class SessionService {
       },
     });
 
+    const cashiers = await this.prisma.user.findMany({
+      where: { id: { in: [...new Set(sessions.map((session) => session.cashierId))] } },
+      select: { id: true, firstName: true, lastName: true },
+    });
+    const cashierById = new Map(
+      cashiers.map((user) => [user.id, `${user.firstName} ${user.lastName}`.trim()]),
+    );
+
     return sessions.map((session) => ({
       sessionId: session.id,
       terminalId: session.terminalId,
       terminalName: nameById.get(session.terminalId),
       cashierId: session.cashierId,
+      cashierName: cashierById.get(session.cashierId) || null,
       endedAt: session.endedAt,
       report: session.metadata,
     }));

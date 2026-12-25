@@ -98,6 +98,7 @@ export type ZReportRow = {
   terminalId: string;
   terminalName: string | undefined;
   cashierId: string;
+  cashierName: string | null;
   endedAt: Date | null;
   report: Prisma.JsonValue;
 };

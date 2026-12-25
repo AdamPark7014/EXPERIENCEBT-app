@@ -153,18 +153,28 @@ struct EventBoxOfficesScreen: View {
         let sessionId = JsonMaps.str(row, "sessionId")
         let variance = JsonMaps.num(report, "variance")
         let terminal = JsonMaps.str(row, "terminalName")
-        let cashier = JsonMaps.str(row, "cashierId")
 
         return EbtRow(
             title: terminal.isEmpty ? "Terminal sin nombre" : terminal,
-            subtitle: "Cajero \(cashier.isEmpty ? "sin identificar" : cashier)",
+            subtitle: JsonMaps.optionalStr(row, "cashierName"),
             meta: EbtFormat.eventDate(JsonMaps.optionalStr(row, "endedAt")) ?? "Sin fecha de cierre",
+            icon: "mod-taquilla",
             action: sessionId.isEmpty ? nil : { onOpenSession(sessionId) }
         ) {
-            EbtChip(
-                EbtFormat.money(JsonMaps.num(report, "totalRevenue")),
-                tone: (variance != nil && variance != 0) ? .warning : .brand
-            )
+            VStack(alignment: .trailing, spacing: 4) {
+                Text(EbtFormat.moneyCorto(JsonMaps.num(report, "totalRevenue")))
+                    .font(.headline)
+                    .foregroundStyle(EbtColors.paper)
+                if let variance {
+                    if variance < 0 {
+                        EbtChip("Faltan \(EbtFormat.moneyCorto(-variance))", tone: .danger)
+                    } else if variance > 0 {
+                        EbtChip("Sobran \(EbtFormat.moneyCorto(variance))", tone: .info)
+                    } else {
+                        EbtChip("Cuadrado", tone: .success)
+                    }
+                }
+            }
         }
     }
 }

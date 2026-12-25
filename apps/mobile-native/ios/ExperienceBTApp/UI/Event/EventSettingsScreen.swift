@@ -161,17 +161,22 @@ struct EventSettingsScreen: View {
     @ViewBuilder
     private var shortcuts: some View {
         let links = [
-            ("schedule", "Fechas y funciones"),
-            ("channels", "Canales e inventario"),
-            ("zones", "Zonas de acceso"),
-            ("domains", "Dominios")
+            ("schedule", "Fechas y funciones", "mod-calendario"),
+            ("channels", "Canales e inventario", "mod-compartir"),
+            ("zones", "Zonas de acceso", "mod-llegar"),
+            ("domains", "Dominios", "mod-buscar")
         ].filter { visibleModules.contains($0.0) }
 
         if !links.isEmpty {
             VStack(alignment: .leading, spacing: EbtDimens.gapSmall) {
                 EbtSectionHeader("Se cambia desde la app")
-                ForEach(links, id: \.0) { key, label in
-                    EbtSecondaryButton(label) { onOpenModule(key) }
+                EbtCard(padding: 0) {
+                    VStack(spacing: 0) {
+                        ForEach(links, id: \.0) { key, label, icon in
+                            if key != links.first?.0 { EbtDivider().padding(.leading, 72) }
+                            EbtRow(title: label, icon: icon, action: { onOpenModule(key) })
+                        }
+                    }
                 }
             }
             .padding(.horizontal, EbtDimens.gutter)

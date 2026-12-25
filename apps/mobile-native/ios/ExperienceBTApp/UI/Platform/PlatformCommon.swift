@@ -186,6 +186,7 @@ func platformChannelLabel(_ channel: String?) -> String {
     case "WEB", "ONLINE": return "Web"
     case "TAQUILLA", "BOXOFFICE", "POS": return "Taquilla"
     case "PHONE": return "Teléfono"
+    case "ADMIN": return "Administración"
     case "PARTNER": return "Socio"
     case "COMP", "CORTESIA": return "Cortesía"
     default: return prettifyKey(raw)

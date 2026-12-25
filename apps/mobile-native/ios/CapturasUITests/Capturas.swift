@@ -145,7 +145,7 @@ final class Capturas: XCTestCase {
             return
         }
         foto("taquilla-venta")
-        if tocar("Cobrar $") { foto("taquilla-cobro"); tocar("Cancelar y volver") }
+        if tocar("Cobrar $") { foto("taquilla-cobro"); tocar("Cancelar") }
         for (pestana, nombre) in [("Boletos", "boletos"), ("Caja", "caja"), ("Más", "mas"), ("Venta", "venta-2")] where tocar(pestana) {
             foto("taquilla-\(nombre)")
         }

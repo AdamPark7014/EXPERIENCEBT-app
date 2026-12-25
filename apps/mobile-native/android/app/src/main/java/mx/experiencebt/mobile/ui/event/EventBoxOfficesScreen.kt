@@ -1,5 +1,14 @@
 package mx.experiencebt.mobile.ui.event
 
+import mx.experiencebt.mobile.ui.theme.EbtColors
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Column
+import mx.experiencebt.mobile.ui.util.formatMoneyCorto
+import mx.experiencebt.mobile.R
 import androidx.compose.foundation.layout.widthIn
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
@@ -184,14 +193,21 @@ fun EventBoxOfficesScreen(
                         val sessionId = JsonMaps.str(row, "sessionId")
                         val variance = JsonMaps.num(report, "variance")
                         EbtRow(
+                            art = R.drawable.mod_taquilla,
                             title = JsonMaps.str(row, "terminalName").ifBlank { "Terminal sin nombre" },
-                            subtitle = "Cajero ${JsonMaps.str(row, "cashierId").ifBlank { "sin identificar" }}",
+                            subtitle = JsonMaps.str(row, "cashierName"),
                             meta = formatEventDate(JsonMaps.str(row, "endedAt")) ?: "Sin fecha de cierre",
                             trailing = {
-                                EbtChip(
-                                    formatMoney(JsonMaps.num(report, "totalRevenue"), "MXN"),
-                                    if (variance != null && variance != 0.0) EbtTone.Warning else EbtTone.Brand,
-                                )
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(formatMoneyCorto(JsonMaps.num(report, "totalRevenue")), style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper)
+                                    Spacer(Modifier.height(4.dp))
+                                    when {
+                                        variance == null -> Unit
+                                        variance < 0 -> EbtChip("Faltan ${formatMoneyCorto(-variance)}", EbtTone.Danger)
+                                        variance > 0 -> EbtChip("Sobran ${formatMoneyCorto(variance)}", EbtTone.Info)
+                                        else -> EbtChip("Cuadrado", EbtTone.Success)
+                                    }
+                                }
                             },
                             onClick = if (sessionId.isNotBlank()) ({ onOpenSession(sessionId) }) else null,
                         )

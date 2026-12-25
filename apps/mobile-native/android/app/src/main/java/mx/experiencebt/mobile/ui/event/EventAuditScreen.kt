@@ -151,10 +151,10 @@ fun EventAuditScreen(event: EventCard, padding: PaddingValues) {
                     ) {
                         if (onlyThisEvent) {
                             EbtSecondaryButton("Todas", { onlyThisEvent = false }, Modifier.weight(1f))
-                            EbtSelectedButton("Solo este evento", { onlyThisEvent = true }, Modifier.weight(1f))
+                            EbtSelectedButton("Este evento", { onlyThisEvent = true }, Modifier.weight(1f))
                         } else {
                             EbtSelectedButton("Todas", { onlyThisEvent = false }, Modifier.weight(1f))
-                            EbtSecondaryButton("Solo este evento", { onlyThisEvent = true }, Modifier.weight(1f))
+                            EbtSecondaryButton("Este evento", { onlyThisEvent = true }, Modifier.weight(1f))
                         }
                     }
                 }

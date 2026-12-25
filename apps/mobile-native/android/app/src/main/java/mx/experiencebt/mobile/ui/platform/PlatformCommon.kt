@@ -208,6 +208,7 @@ internal fun channelLabel(channel: String?): String {
         "WEB", "ONLINE" -> "Web"
         "TAQUILLA", "BOXOFFICE", "POS" -> "Taquilla"
         "PHONE" -> "Teléfono"
+        "ADMIN" -> "Administración"
         "PARTNER" -> "Socio"
         "COMP", "CORTESIA" -> "Cortesía"
         else -> raw.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }

@@ -1,5 +1,8 @@
 package mx.experiencebt.mobile.ui.event
 
+import mx.experiencebt.mobile.ui.components.EbtRow
+import mx.experiencebt.mobile.ui.components.EbtDivider
+import mx.experiencebt.mobile.R
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -174,10 +177,10 @@ fun EventSettingsScreen(
 
                 item(key = "atajos") {
                     val links = buildList {
-                        if (visibleModules.contains("schedule")) add("schedule" to "Fechas y funciones")
-                        if (visibleModules.contains("channels")) add("channels" to "Canales e inventario")
-                        if (visibleModules.contains("zones")) add("zones" to "Zonas de acceso")
-                        if (visibleModules.contains("domains")) add("domains" to "Dominios")
+                        if (visibleModules.contains("schedule")) add(Triple("schedule", "Fechas y funciones", R.drawable.mod_calendario))
+                        if (visibleModules.contains("channels")) add(Triple("channels", "Canales e inventario", R.drawable.mod_compartir))
+                        if (visibleModules.contains("zones")) add(Triple("zones", "Zonas de acceso", R.drawable.mod_llegar))
+                        if (visibleModules.contains("domains")) add(Triple("domains", "Dominios", R.drawable.mod_buscar))
                     }
                     if (links.isNotEmpty()) {
                         Column(
@@ -185,8 +188,11 @@ fun EventSettingsScreen(
                             verticalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall),
                         ) {
                             EbtSectionHeader("Se cambia desde la app")
-                            links.forEach { (key, label) ->
-                                EbtSecondaryButton(label, { onOpenModule(key) }, Modifier.fillMaxWidth())
+                            EbtCard(padding = 0.dp) {
+                                links.forEachIndexed { i, (key, label, art) ->
+                                    if (i > 0) EbtDivider(Modifier.padding(start = 72.dp))
+                                    EbtRow(title = label, art = art, onClick = { onOpenModule(key) })
+                                }
                             }
                         }
                     }

@@ -359,7 +359,7 @@ fun EventOrderDetailScreen(event: EventCard, orderId: String, padding: PaddingVa
                         if (completed != null) DataRow("Completada", completed)
                         val refundedAt = formatEventDate(JsonMaps.str(order, "refundedAt"))
                         if (refundedAt != null) DataRow("Reembolsada", refundedAt)
-                        val cashier = JsonMaps.str(order, "cashierId")
+                        val cashier = JsonMaps.str(order, "cashierName")
                         if (cashier.isNotBlank()) DataRow("Cajero", cashier)
                     }
                 }

@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.team
 
+import mx.experiencebt.mobile.R
 import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -186,6 +187,7 @@ fun RolesScreen(onBack: () -> Unit, onEdit: (String?) -> Unit) {
                                 title = role.name,
                                 subtitle = role.description,
                                 meta = if (role.permissions.size == 1) "1 permiso" else "${role.permissions.size} permisos",
+                                art = R.drawable.mod_escudo,
                                 onClick = { onEdit(role.id) },
                                 trailing = {
                                     EbtChip(

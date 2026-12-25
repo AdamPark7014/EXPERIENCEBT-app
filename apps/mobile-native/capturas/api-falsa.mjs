@@ -144,7 +144,7 @@ const turno = () => ({
   cashDrops: [{ amount: 5000, note: 'Retiro a caja fuerte', at: hace(60) }],
   recentSales: ORDENES.slice(0, 4).map((o) => ({ orderId: o.id, publicId: o.publicId, eventTitle: o.event.title, total: o.totalAmount, paymentMethod: o.paymentMethod, quantity: o.ticketsCount, createdAt: o.createdAt })),
 });
-const CORTES = [['Taquilla 1', 'Karla Peña', 0], ['Taquilla 2', 'Iván Rosas', -50], ['Taquilla 1', 'Karla Peña', 20]].map(([terminalName, cashierId, variance], i) => ({ sessionId: `tu-${i + 2}`, terminalName, cashierId, endedAt: fecha(-1 - i, 23), report: { totalRevenue: 24310 - i * 3100, totalTransactions: 52 - i * 6, closingCashCounted: 9800 - i * 700, variance } }));
+const CORTES = [['Taquilla 1', 'Karla Peña', 0], ['Taquilla 2', 'Iván Rosas', -50], ['Taquilla 1', 'Karla Peña', 20]].map(([terminalName, cashierName, variance], i) => ({ sessionId: `tu-${i + 2}`, terminalName, cashierName, endedAt: fecha(-1 - i, 23), report: { totalRevenue: 24310 - i * 3100, totalTransactions: 52 - i * 6, closingCashCounted: 9800 - i * 700, variance } }));
 
 const RUTAS = [
   ['POST', /^auth\/(login|refresh)$/, () => ({ accessToken: 'prueba', refreshToken: 'prueba', expiresIn: 86400, user: { ...USUARIO, permissions: TODOS } })],

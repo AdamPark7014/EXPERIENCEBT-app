@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.event
 
+import androidx.compose.foundation.layout.offset
 import mx.experiencebt.mobile.ui.components.EbtTextButton
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
@@ -242,7 +243,7 @@ fun EventZonesScreen(event: EventCard, padding: PaddingValues) {
                             if (gates.isNotEmpty()) DataRow("Puertas", gates.joinToString(", "))
                             if (scans != null) DataRow("Escaneos registrados", formatInt(scans))
                             if (canManage) {
-                                EbtTextButton("Editar capacidad", { if (!ui.working) editing = zone })
+                                EbtTextButton("Editar capacidad", { if (!ui.working) editing = zone }, Modifier.offset(x = (-12).dp))
                             }
                         }
                     }

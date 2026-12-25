@@ -172,6 +172,7 @@ struct RolesView: View {
                         title: role.name,
                         subtitle: role.description,
                         meta: role.permissions.count == 1 ? "1 permiso" : "\(role.permissions.count) permisos",
+                        icon: "mod-escudo",
                         action: { open(role.id) }
                     ) {
                         EbtChip(usersLabel(role.usersCount), tone: role.usersCount == 0 ? .neutral : .info)
