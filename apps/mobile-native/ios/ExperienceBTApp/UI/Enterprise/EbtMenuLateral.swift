@@ -143,7 +143,7 @@ struct EbtMenuLateral: View {
                             .minimumScaleFactor(0.85)
                         Spacer(minLength: 0)
                     }
-                    .foregroundStyle(esActivo ? EbtColors.paper : EbtColors.silverBright)
+                    .foregroundStyle(esActivo ? EbtColors.sobreCromo : EbtColors.silverBright)
                     .padding(.horizontal, 10)
                     .frame(minHeight: 48)
                 } else {
@@ -154,14 +154,14 @@ struct EbtMenuLateral: View {
                             .lineLimit(2)
                             .multilineTextAlignment(.center)
                     }
-                    .foregroundStyle(esActivo ? EbtColors.paper : EbtColors.muted)
+                    .foregroundStyle(esActivo ? EbtColors.sobreCromo : EbtColors.muted)
                     .padding(.horizontal, 2)
                     .padding(.vertical, 8)
                     .frame(maxWidth: .infinity, minHeight: 64)
                 }
             }
-            .background(esActivo ? EbtColors.borderStrong : Color.clear)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(esActivo ? AnyShapeStyle(EbtColors.cromo) : AnyShapeStyle(Color.clear))
+            .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -65,22 +65,24 @@ struct PosRootView: View {
                 } else {
                     onExit()
                 }
-            },
-            onHome: onExit
+            }
         ) {
             content
         }
         .actions {
-            Button {
-                confirmLogout = true
-            } label: {
-                Image(systemName: "rectangle.portrait.and.arrow.right")
-                    .foregroundStyle(EbtColors.muted)
-                    .frame(width: 40, height: 40)
-                    .contentShape(Rectangle())
+            // Con el turno abierto, cerrar sesión vive en «Más»: aquí se tocaba sin querer.
+            if !state.ready {
+                Button {
+                    confirmLogout = true
+                } label: {
+                    Image(systemName: "rectangle.portrait.and.arrow.right")
+                        .foregroundStyle(EbtColors.muted)
+                        .frame(width: 40, height: 40)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Cerrar sesión")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Cerrar sesión")
         }
         .topExtra {
             // La cinta de turno solo tiene sentido con turno abierto; antes no

@@ -200,11 +200,7 @@ struct PlatformRootView: View {
         return EbtModuleScaffold(
             title: title,
             context: context,
-            onBack: { if !path.isEmpty { path.removeLast() } },
-            onHome: {
-                path = []
-                tab = "home"
-            }
+            onBack: { if !path.isEmpty { path.removeLast() } }
         ) {
             body
         }

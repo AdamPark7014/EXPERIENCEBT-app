@@ -103,7 +103,6 @@ struct ConsolePage<Content: View>: View {
     let title: String
     let context: String
     let onBack: () -> Void
-    var onHome: (() -> Void)?
     @ViewBuilder let content: () -> Content
 
     var body: some View {
@@ -111,8 +110,7 @@ struct ConsolePage<Content: View>: View {
             title: title,
             context: context,
             showBack: true,
-            onBack: onBack,
-            onHome: onHome
+            onBack: onBack
         ) {
             content()
         }

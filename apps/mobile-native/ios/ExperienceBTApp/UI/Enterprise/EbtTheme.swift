@@ -31,6 +31,31 @@ enum EbtColors {
         colors: [Color(ebtHex: 0x0F7A43), Color(ebtHex: 0x0B6B7A), Color(ebtHex: 0x1D4ED8)],
         startPoint: .topLeading, endPoint: .bottomTrailing
     )
+
+    /// Las graficas van en un solo violeta: los colores de estado quedan para el estado.
+    static let grafica = Color(claro: 0x5B4BE0, oscuro: 0x8B7CF6)
+    static let graficaSuave = grafica.opacity(0.34)
+
+    /// La cifra principal de cada pantalla.
+    static let principal = LinearGradient(
+        colors: [Color(ebtHex: 0x3329B8), Color(ebtHex: 0x6D28D9), Color(ebtHex: 0xB0208F)],
+        startPoint: .topLeading, endPoint: .bottomTrailing
+    )
+
+    /// Cromo del logo: la pestana activa, igual que en la app del publico.
+    static let cromo = LinearGradient(
+        colors: [Color(ebtHex: 0xF7F8FA), Color(ebtHex: 0xC9CED6), Color(ebtHex: 0xEDEFF2)],
+        startPoint: .topLeading, endPoint: .bottomTrailing
+    )
+    static let sobreCromo = Color(ebtHex: 0x07080A)
+}
+
+/// Titulos y cifras grandes en la letra de la marca; lo demas, en la del sistema.
+enum EbtTipo {
+    private static let titular = "InterTight-ExtraBold"
+    static let pantalla = Font.custom(titular, size: 28, relativeTo: .title)
+    static let heroe = Font.custom(titular, size: 42, relativeTo: .largeTitle)
+    static let cifra = Font.custom(titular, size: 22, relativeTo: .title2)
 }
 
 enum EbtTone: Sendable {
@@ -54,8 +79,8 @@ enum EbtDimens {
     static let gutter: CGFloat = 16
     static let gap: CGFloat = 12
     static let gapSmall: CGFloat = 8
-    static let radius: CGFloat = 12
-    static let radiusSmall: CGFloat = 8
+    static let radius: CGFloat = 20
+    static let radiusSmall: CGFloat = 14
     static let radiusPill: CGFloat = 999
     /// Alto minimo de cualquier cosa que se toque. En puerta se opera con
     /// guantes y mirando a la gente, no a la pantalla.
@@ -83,7 +108,29 @@ extension Color {
     }
 }
 
+private struct Superficie<F: InsettableShape>: ViewModifier {
+    @Environment(\.colorScheme) private var tema
+    let forma: F
+
+    func body(content: Content) -> some View {
+        content
+            .clipShape(forma)
+            .background {
+                forma.fill(EbtColors.surface)
+                    .shadow(color: .black.opacity(tema == .dark ? 0 : 0.08), radius: 8, y: 3)
+            }
+            .overlay { if tema == .dark { forma.strokeBorder(EbtColors.border, lineWidth: 1) } }
+    }
+}
+
 extension View {
+    /// Tarjeta: sombra suave en claro; en oscuro, donde la sombra no se ve, una linea.
+    func superficie<F: InsettableShape>(_ forma: F) -> some View { modifier(Superficie(forma: forma)) }
+
+    func superficie() -> some View {
+        superficie(RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous))
+    }
+
     /// Fondo y esquema de la app. Se aplica una sola vez en la raiz.
     func ebtTheme() -> some View {
         self

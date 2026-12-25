@@ -98,7 +98,7 @@ struct EventReportsScreen: View {
     private var state: ReportsUiState { viewModel.state }
     private var organizationId: String { event.organization.id }
     private var pace: JsonObject { state.pace ?? [:] }
-    private var isMoney: Bool { (state.series?.unit ?? "").caseInsensitiveCompare("mxn") == .orderedSame }
+    private var isMoney: Bool { ["mxn", "currency"].contains((state.series?.unit ?? "").lowercased()) }
 
     var body: some View {
         ConsoleStateHost(
@@ -123,9 +123,9 @@ struct EventReportsScreen: View {
             EbtTablero(espacio: EbtDimens.gap) {
                 paceSection
                 metricPicker
-                seriesHeader
-                seriesBody
-                exportNote
+                seriesCard
+                ConsoleNote("Para descargar estos datos en Excel, entra al panel web.")
+                    .padding(.horizontal, EbtDimens.gutter)
             }
             .padding(.bottom, 32)
         }
@@ -139,145 +139,96 @@ struct EventReportsScreen: View {
                 .padding(.horizontal, EbtDimens.gutter)
         } else {
             let risk = JsonMaps.str(pace, "riskLevel")
-            KpiGrid(items: [
-                Kpi(label: "Boletos vendidos", value: EbtFormat.int(JsonMaps.int(pace, "ticketsSold"))),
-                Kpi(
-                    label: "Ocupación",
-                    value: JsonMaps.num(pace, "occupancyPercent").map { EbtFormat.percent($0 / 100) } ?? "—",
-                    hint: JsonMaps.int(pace, "remainingCapacity").map { "Quedan \(EbtFormat.int($0))" }
-                ),
-                Kpi(label: "Ingreso bruto", value: EbtFormat.money(JsonMaps.num(pace, "grossRevenue"))),
-                Kpi(
-                    label: "Ritmo",
-                    value: riskLabel(risk),
-                    hint: JsonMaps.int(pace, "daysUntilEvent").map { "Faltan \($0) días" },
-                    tone: riskTone(risk)
-                )
-            ])
+            EbtCifraPrincipal(
+                label: "Ingreso bruto",
+                value: EbtFormat.moneyCorto(JsonMaps.num(pace, "grossRevenue")),
+                datos: [
+                    EbtDato("Boletos", EbtFormat.int(JsonMaps.int(pace, "ticketsSold"))),
+                    EbtDato("Ocupación", JsonMaps.num(pace, "occupancyPercent").map { EbtFormat.percent($0 / 100) } ?? "—"),
+                    diasQueFaltan.map { EbtDato("Días para el evento", EbtFormat.int($0)) }
+                ]
+            )
             .padding(.horizontal, EbtDimens.gutter)
+            .celda()
 
             EbtCard {
-                EbtSectionHeader("Ritmo de venta", subtitle: "Real contra curva esperada")
-                DataRow("Ritmo real", JsonMaps.num(pace, "actualPace").map { EbtFormat.percent($0) } ?? "—")
-                DataRow("Ritmo esperado", JsonMaps.num(pace, "expectedPace").map { EbtFormat.percent($0) } ?? "—")
-                DataRow("Diferencia", deltaLabel)
-                DataRow("Capacidad", EbtFormat.int(JsonMaps.int(pace, "totalCapacity")))
+                let real = JsonMaps.num(pace, "actualPace")
+                let esperado = JsonMaps.num(pace, "expectedPace")
+                EbtSectionHeader("Ritmo de venta", subtitle: fraseDeRitmo) {
+                    EbtChip(platformRiskLabel(risk), tone: platformRiskTone(risk))
+                }
+                EbtBarra(nombre: "Vendido", valor: EbtFormat.percent(real), ratio: real ?? 0)
+                EbtBarra(nombre: "Lo esperado a esta fecha", valor: EbtFormat.percent(esperado), ratio: esperado ?? 0, color: EbtColors.faint)
+                if let quedan = JsonMaps.int(pace, "remainingCapacity") {
+                    Text("Quedan \(EbtFormat.int(quedan)) lugares por vender")
+                        .font(.footnote)
+                        .foregroundStyle(EbtColors.muted)
+                }
             }
             .padding(.horizontal, EbtDimens.gutter)
             .celda()
         }
     }
 
-    private var deltaLabel: String {
-        guard let delta = JsonMaps.num(pace, "paceDelta") else { return "—" }
-        return (delta >= 0 ? "+" : "") + EbtFormat.percent(delta)
+    private var diasQueFaltan: Int? { JsonMaps.int(pace, "daysUntilEvent").flatMap { $0 >= 0 ? $0 : nil } }
+
+    private var fraseDeRitmo: String? {
+        guard let delta = JsonMaps.num(pace, "paceDelta") else { return nil }
+        if delta >= 0.005 { return "Vas \(EbtFormat.percent(delta)) arriba de lo esperado" }
+        if delta <= -0.005 { return "Vas \(EbtFormat.percent(-delta)) abajo de lo esperado" }
+        return "Vas justo como se esperaba"
     }
 
     private var metricPicker: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: EbtDimens.gapSmall) {
                 ForEach(reportMetrics) { option in
-                    Button {
+                    EbtFilterChip(option.label, isSelected: option.key == state.metric) {
+                        guard !state.seriesLoading else { return }
                         Task {
-                            await viewModel.selectMetric(
-                                eventId: event.id,
-                                organizationId: organizationId,
-                                metric: option.key
-                            )
+                            await viewModel.selectMetric(eventId: event.id, organizationId: organizationId, metric: option.key)
                         }
-                    } label: {
-                        Text(option.label)
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(option.key == state.metric ? EbtColors.ink : EbtColors.paper)
-                            .padding(.horizontal, 16)
-                            .frame(minHeight: 40)
-                            .background(option.key == state.metric ? EbtColors.silver : EbtColors.surfaceHigh)
-                            .clipShape(Capsule())
-                            .contentShape(Capsule())
                     }
-                    .buttonStyle(.plain)
-                    .disabled(state.seriesLoading)
-                    .accessibilityAddTraits(option.key == state.metric ? [.isSelected] : [])
                 }
             }
             .padding(.horizontal, EbtDimens.gutter)
         }
     }
 
-    private var seriesHeader: some View {
-        EbtSectionHeader(state.series?.label ?? "Serie diaria", subtitle: seriesSubtitle)
-            .padding(.horizontal, EbtDimens.gutter)
-    }
-
-    private var seriesSubtitle: String? {
-        if state.seriesLoading { return "Cargando…" }
-        guard let series = state.series else { return nil }
-        if series.points.isEmpty { return "Sin movimientos en el periodo" }
-        let total = series.points.reduce(0.0) { $0 + (JsonMaps.num($1, "value") ?? 0) }
-        let formatted = isMoney ? EbtFormat.money(total) : EbtFormat.int(Int(total))
-        return "\(series.points.count) días · total \(formatted)"
-    }
-
-    @ViewBuilder
-    private var seriesBody: some View {
-        if let error = state.seriesError {
-            ConsoleNote(error, tone: .danger)
-                .padding(.horizontal, EbtDimens.gutter)
-        } else if let series = state.series, series.points.isEmpty {
-            ConsoleNote("Sin movimientos en este periodo.")
-                .padding(.horizontal, EbtDimens.gutter)
-        } else if let series = state.series {
-            EbtCard {
-                HStack {
-                    Text("Día")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(EbtColors.muted)
-                    Spacer(minLength: 0)
-                    Text(isMoney ? "Importe" : "Cantidad")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(EbtColors.muted)
-                }
-                EbtDivider().padding(.vertical, 6)
-                ForEach(Array(series.points.enumerated()), id: \.offset) { _, point in
-                    let value = JsonMaps.num(point, "value") ?? 0
-                    DataRow(
-                        EbtFormat.day(JsonMaps.optionalStr(point, "bucket")) ?? JsonMaps.str(point, "bucket"),
-                        isMoney ? EbtFormat.money(value) : EbtFormat.int(Int(value))
-                    )
-                }
-            }
-            .padding(.horizontal, EbtDimens.gutter)
-            .celda()
+    private var seriesCard: some View {
+        let puntos = (state.series?.points ?? []).map { punto -> EbtPunto in
+            let valor = JsonMaps.num(punto, "value") ?? 0
+            let dia = JsonMaps.str(punto, "bucket")
+            return EbtPunto(eje: diaCorto(dia), valor: valor, texto: escrito(valor))
         }
-    }
-
-    private var exportNote: some View {
-        ConsoleNote(
-            event.can("data:export")
-                ? "Tu cuenta puede exportar datos, pero la API móvil no expone un endpoint de exportación: el CSV se descarga desde la consola web."
-                : "La exportación a CSV exige el permiso data:export, que tu cuenta no tiene en este evento."
-        )
+        return EbtCard {
+            EbtSectionHeader(
+                "\(reportMetrics.first { $0.key == state.metric }?.label ?? "Ventas") por día",
+                subtitle: lineaDeSerie(puntos)
+            )
+            if !puntos.isEmpty && !state.seriesLoading {
+                EbtBarrasPorDia(puntos: puntos) { isMoney ? "$" + EbtFormat.corto($0) : EbtFormat.corto($0) }
+                    .id(state.metric)
+                    .padding(.top, 4)
+            }
+        }
         .padding(.horizontal, EbtDimens.gutter)
     }
 
-    private func riskLabel(_ risk: String) -> String {
-        switch risk.lowercased() {
-        case "on_track": return "En ritmo"
-        case "watch": return "Vigilar"
-        case "at_risk": return "En riesgo"
-        case "critical": return "Crítico"
-        case "": return "—"
-        default: return prettifyKey(risk)
-        }
+    private func escrito(_ valor: Double) -> String {
+        isMoney ? EbtFormat.moneyCorto(valor) : EbtFormat.int(Int(valor))
     }
 
-    private func riskTone(_ risk: String) -> EbtTone {
-        switch risk.lowercased() {
-        case "on_track": return .success
-        case "watch": return .info
-        case "at_risk": return .warning
-        case "critical": return .danger
-        default: return .neutral
-        }
+    /// «9 dic 2026» → «9 dic»: el año no cambia dentro de la gráfica.
+    private func diaCorto(_ iso: String) -> String {
+        guard let dia = EbtFormat.day(iso) else { return iso }
+        return dia.components(separatedBy: " ").prefix(2).joined(separator: " ")
+    }
+
+    private func lineaDeSerie(_ puntos: [EbtPunto]) -> String? {
+        if state.seriesLoading { return "Cargando…" }
+        if let error = state.seriesError { return error }
+        if puntos.isEmpty { return "Sin movimientos en este periodo." }
+        return "\(escrito(puntos.reduce(0) { $0 + $1.valor })) en \(puntos.count) días"
     }
 }

@@ -93,12 +93,12 @@ struct RejillaCifras: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let (columnas, w, altos) = renglones(bounds.width, subviews)
+        let (columnas, altos) = renglones(bounds.width, subviews)
         var y = bounds.minY
         for (renglon, alto) in altos.enumerated() {
-            // El último renglón llena el ancho, salvo que quede una sola.
+            // El último renglón llena el ancho.
             let quedan = min(columnas, subviews.count - renglon * columnas)
-            let w = quedan > 1 ? (bounds.width - espacio * CGFloat(quedan - 1)) / CGFloat(quedan) : w
+            let w = (bounds.width - espacio * CGFloat(quedan - 1)) / CGFloat(quedan)
             for columna in 0..<quedan {
                 let indice = renglon * columnas + columna
                 subviews[indice].place(
@@ -110,7 +110,7 @@ struct RejillaCifras: Layout {
         }
     }
 
-    private func renglones(_ ancho: CGFloat, _ subviews: Subviews) -> (columnas: Int, w: CGFloat, altos: [CGFloat]) {
+    private func renglones(_ ancho: CGFloat, _ subviews: Subviews) -> (columnas: Int, altos: [CGFloat]) {
         let n = subviews.count
         let columnas: Int
         if ancho < 560 {
@@ -126,37 +126,56 @@ struct RejillaCifras: Layout {
                 .map { $0.sizeThatFits(ProposedViewSize(width: w, height: nil)).height }
                 .max() ?? 0
         }
-        return (columnas, w, altos)
+        return (columnas, altos)
     }
 }
 
 /// Pantalla de trabajo en dos paneles: a la izquierda se elige, a la derecha se
-/// confirma. Cada panel se desplaza por su cuenta, así el botón de cobrar no se
-/// pierde al bajar. En iPhone y iPad vertical van uno debajo del otro.
-struct EbtPaneles<Izquierda: View, Derecha: View>: View {
+/// confirma. El `pie` nunca se va al bajar: el total y el botón de cobrar. En
+/// iPhone y iPad vertical los paneles van uno debajo del otro.
+struct EbtPaneles<Izquierda: View, Derecha: View, Pie: View>: View {
     @Environment(\.ancho) private var ancho
 
     @ViewBuilder let izquierda: Izquierda
     @ViewBuilder let derecha: Derecha
+    @ViewBuilder let pie: Pie
 
     var body: some View {
         if ancho.doble {
             HStack(spacing: 0) {
                 panel { izquierda }
                 Rectangle().fill(EbtColors.border).frame(width: 1)
-                panel { derecha }
-                    .frame(width: 392)
-                    .background(EbtColors.inkSoft)
+                VStack(spacing: 0) {
+                    panel { derecha }
+                    barraPie
+                }
+                .frame(width: 392)
+                .background(EbtColors.inkSoft)
             }
         } else {
-            ScrollView {
-                VStack(alignment: .leading, spacing: EbtDimens.gap) {
-                    izquierda
-                    derecha
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: EbtDimens.gap) {
+                        izquierda
+                        derecha
+                    }
+                    .padding(EbtDimens.gutter)
+                    .columna()
                 }
-                .padding(EbtDimens.gutter)
-                .columna()
+                barraPie
             }
+        }
+    }
+
+    @ViewBuilder
+    private var barraPie: some View {
+        if Pie.self != EmptyView.self {
+            EbtDivider()
+            VStack(spacing: EbtDimens.gapSmall) { pie }
+                .padding(.horizontal, EbtDimens.gutter)
+                .padding(.vertical, EbtDimens.gap)
+                .columna()
+                .background(EbtColors.inkSoft)
         }
     }
 
@@ -165,5 +184,11 @@ struct EbtPaneles<Izquierda: View, Derecha: View>: View {
             VStack(alignment: .leading, spacing: EbtDimens.gap) { content() }
                 .padding(EbtDimens.gutter)
         }
+    }
+}
+
+extension EbtPaneles where Pie == EmptyView {
+    init(@ViewBuilder izquierda: () -> Izquierda, @ViewBuilder derecha: () -> Derecha) {
+        self.init(izquierda: izquierda, derecha: derecha, pie: { EmptyView() })
     }
 }

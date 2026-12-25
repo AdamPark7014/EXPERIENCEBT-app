@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -177,10 +178,7 @@ fun PlatformReportsScreen(onOpenEvent: (String) -> Unit, onBack: () -> Unit) {
                                         )
                                     }
                                 }
-                                else -> PlatformCardEmpty(
-                                    "El resumen ejecutivo llegó sin cifras que esta versión de la app pueda leer. " +
-                                        "La tabla de ritmo de venta sí trae datos reales.",
-                                )
+                                else -> PlatformCardEmpty("Todavía no hay ventas en este periodo.")
                             }
                         }
                     }

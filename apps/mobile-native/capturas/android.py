@@ -95,7 +95,7 @@ def foto(nombre, espera=2.0):
 
 
 def tocar_que_empiece(prefijo):
-    nodo = next((n for n in reversed(pantalla()) if n[0].startswith(prefijo)), None)
+    nodo = next((n for n in reversed(pantalla()) if n[0].startswith(prefijo) or prefijo == 'EBT-' and prefijo in n[0]), None)
     if nodo:
         sh(f'input tap {nodo[1]} {nodo[2]}')
         time.sleep(1.5)
@@ -154,7 +154,7 @@ tocar('Clientes'); foto('plataforma-clientes')
 if tocar('Feria de Puebla'):
     foto('plataforma-cliente'); atras()
 tocar('Órdenes'); foto('plataforma-ordenes')
-if tocar('EBT-1179', bajar=1):
+if tocar_que_empiece('EBT-'):
     foto('plataforma-orden'); atras()
 tocar('Tu cuenta' if TABLETA else 'Más'); foto('plataforma-mas')
 for modulo, nombre in (('Liquidaciones', 'liquidaciones'), ('Reportes', 'reportes'), ('Auditoría', 'auditoria'), ('Operadores', 'operadores')):

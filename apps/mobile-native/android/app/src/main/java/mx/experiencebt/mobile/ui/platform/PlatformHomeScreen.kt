@@ -291,10 +291,7 @@ private fun ExecutiveCard(
                     EbtTextButton("Elegir cliente", onOpenClients)
                 }
             }
-            else -> PlatformCardEmpty(
-                "El resumen ejecutivo llegó sin cifras que esta versión de la app pueda leer. " +
-                    "Las de arriba y las alertas sí son reales.",
-            )
+            else -> PlatformCardEmpty("Todavía no hay ventas en este periodo.")
         }
     }
 }

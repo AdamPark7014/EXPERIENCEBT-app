@@ -71,7 +71,7 @@ struct PlatformReportsScreen: View {
     private var executiveCard: some View {
         let label = Self.periods.first { $0.days == days }?.label
         return EbtCard {
-            EbtSectionHeader("Este mes", subtitle: label)
+            EbtSectionHeader("Resumen", subtitle: label)
                 .padding(.bottom, EbtDimens.gapSmall)
             if let error = executive.error {
                 PlatformCardFailure(error: error, what: "el resumen ejecutivo", onRetry: { Task { await reload() } })
@@ -103,7 +103,6 @@ struct PlatformReportsScreen: View {
             }
             ForEach(rows) { row in
                 paceRow(row)
-                EbtRowDivider()
             }
         } else {
             EbtLoading("Cargando el ritmo de venta…")
@@ -111,22 +110,30 @@ struct PlatformReportsScreen: View {
     }
 
     private func paceRow(_ row: SalesPaceRow) -> some View {
-        let sold = "\(EbtFormat.int(row.sold)) de \(EbtFormat.int(row.capacity)) boletos"
-        let occupancy = EbtFormat.percent(row.occupancyPercent.map { $0 / 100 })
         let left: String? = row.daysUntilEvent.map { $0 >= 0 ? "faltan \($0) días" : "ya ocurrió" }
-        return EbtRow(
-            title: row.title,
-            subtitle: "\(sold) · \(occupancy)",
-            meta: [EbtFormat.eventDate(row.startsAt), left].joinedNonEmpty(),
-            action: { onOpenEvent(row.eventId) }
-        ) {
-            VStack(alignment: .trailing, spacing: 4) {
-                Text(EbtFormat.money(row.grossRevenue))
-                    .font(.subheadline)
-                    .foregroundStyle(EbtColors.paper)
+        return EbtCard(action: { onOpenEvent(row.eventId) }) {
+            HStack(alignment: .top, spacing: EbtDimens.gapSmall) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(row.title)
+                        .font(.headline)
+                        .foregroundStyle(EbtColors.paper)
+                    Text([EbtFormat.eventDate(row.startsAt), left].joinedNonEmpty() ?? "")
+                        .font(.footnote)
+                        .foregroundStyle(EbtColors.muted)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
                 EbtChip(platformRiskLabel(row.riskLevel), tone: platformRiskTone(row.riskLevel))
             }
+            EbtBarra(
+                nombre: EbtFormat.moneyCorto(row.grossRevenue),
+                valor: EbtFormat.percent(row.occupancyPercent.map { $0 / 100 }),
+                ratio: (row.occupancyPercent ?? 0) / 100,
+                detalle: "\(EbtFormat.int(row.sold)) de \(EbtFormat.int(row.capacity)) boletos"
+            )
         }
+        .padding(.horizontal, EbtDimens.gutter)
+        .celda()
     }
 
     @MainActor

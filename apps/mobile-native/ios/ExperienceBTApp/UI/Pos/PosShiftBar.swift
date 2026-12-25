@@ -11,8 +11,10 @@ struct PosShiftBar: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            EbtSyncBar(text, tone: tone, action: canRetry ? onRetrySync : nil)
+            // Todo bien es lo normal: basta un punto verde. La franja sale cuando hay algo que atender.
+            if tone != .success { EbtSyncBar(text, tone: tone, action: canRetry ? onRetrySync : nil) }
             HStack(spacing: 8) {
+                if tone == .success { EbtStatusDot(.success) }
                 Text(shiftLine)
                     .font(.caption.weight(.medium))
                     .foregroundStyle(EbtColors.muted)
@@ -27,7 +29,7 @@ struct PosShiftBar: View {
             .padding(.horizontal, EbtDimens.gutter)
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity)
-            .background(EbtColors.inkSoft)
+            .background(EbtColors.ink)
         }
     }
 

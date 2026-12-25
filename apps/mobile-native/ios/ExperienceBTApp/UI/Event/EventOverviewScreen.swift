@@ -100,58 +100,38 @@ struct EventOverviewScreen: View {
         let currency = currencyRaw.isEmpty ? "MXN" : currencyRaw
         let revenue = channels.reduce(0.0) { $0 + channelRevenue($1) }
         let orders = channels.reduce(0) { $0 + channelOrders($1) }
+        let porOrden: Double? = orders > 0 ? (revenue / Double(orders)).rounded() : nil
         let capacity = JsonMaps.int(inventory, "total")
         let sold = JsonMaps.int(inventory, "sold")
-        let occupancy = JsonMaps.num(inventory, "occupancyPercent")
 
         return ScrollView {
             EbtTablero(espacio: EbtDimens.gap) {
                 header(eventMap)
 
-                KpiGrid(items: [
-                    Kpi(label: "Venta del evento", value: EbtFormat.money(revenue, currency: currency), hint: "Órdenes completadas"),
-                    Kpi(label: "Órdenes", value: EbtFormat.int(orders)),
-                    Kpi(label: "Boletos vendidos", value: EbtFormat.int(sold)),
-                    Kpi(
-                        label: "Aforo",
-                        value: occupancy.map { EbtFormat.percent($0 / 100) } ?? "—",
-                        hint: capacity.map { "de \(EbtFormat.int($0)) lugares" }
-                    )
-                ])
-                .padding(.horizontal, EbtDimens.gutter)
-
-                EbtCard {
-                    EbtSectionHeader("Inventario", subtitle: "Boletos de este evento")
-                    DataRow("Capacidad total", EbtFormat.int(capacity))
-                    DataRow("Vendidos", EbtFormat.int(sold))
-                    DataRow("Apartados", EbtFormat.int(JsonMaps.int(inventory, "held")))
-                    DataRow("Disponibles", EbtFormat.int(JsonMaps.int(inventory, "available")))
-                }
+                EbtCifraPrincipal(
+                    label: "Venta del evento",
+                    value: EbtFormat.moneyCorto(revenue, currency: currency),
+                    detalle: "Órdenes completadas en todos los canales",
+                    datos: [
+                        EbtDato("Órdenes", EbtFormat.int(orders)),
+                        EbtDato("Boletos", EbtFormat.int(sold)),
+                        porOrden.map { EbtDato("Por orden", EbtFormat.moneyCorto($0, currency: currency)) }
+                    ]
+                )
                 .padding(.horizontal, EbtDimens.gutter)
                 .celda()
 
-                VStack(alignment: .leading, spacing: EbtDimens.gap) {
-                    EbtSectionHeader("Venta por canal", subtitle: "Órdenes completadas de este evento")
-                        .padding(.horizontal, EbtDimens.gutter)
+                EbtTarjetaAforo(titulo: "Aforo", linea: capacity.map { "\(EbtFormat.int($0)) lugares en total" }, inventario: inventory)
+                    .padding(.horizontal, EbtDimens.gutter)
+                    .celda()
 
-                    if channels.isEmpty {
-                        ConsoleNote("Todavía no hay órdenes completadas en ningún canal para este evento.")
-                            .padding(.horizontal, EbtDimens.gutter)
-                    } else {
-                        EbtCard(padding: 0) {
-                            ForEach(Array(channels.enumerated()), id: \.offset) { index, row in
-                                if index > 0 { EbtDivider() }
-                                EbtRow(
-                                    title: channelLabel(JsonMaps.str(row, "channel")),
-                                    subtitle: "\(EbtFormat.int(channelOrders(row))) órdenes"
-                                ) {
-                                    EbtChip(EbtFormat.money(channelRevenue(row), currency: currency), tone: .brand)
-                                }
-                            }
-                        }
-                        .padding(.horizontal, EbtDimens.gutter)
+                EbtCard {
+                    EbtSectionHeader("Venta por canal", subtitle: channels.isEmpty ? "Todavía no hay ventas" : "Dónde compró la gente")
+                    ForEach(Array(channels.sorted { channelRevenue($0) > channelRevenue($1) }.enumerated()), id: \.offset) { _, row in
+                        canal(row, total: revenue, currency: currency)
                     }
                 }
+                .padding(.horizontal, EbtDimens.gutter)
                 .celda()
 
                 doorSection
@@ -169,38 +149,45 @@ struct EventOverviewScreen: View {
         let title = JsonMaps.str(eventMap, "title")
         let startsAt = JsonMaps.optionalStr(eventMap, "startsAt") ?? event.startsAt
         let venueName = JsonMaps.optionalStr(JsonMaps.object(eventMap, "venue"), "name") ?? event.venue?.name
-        let subtitle = [EbtFormat.eventDate(startsAt), venueName].joinedNonEmpty()
 
-        return EbtCard {
-            EbtSectionHeader(title.isEmpty ? event.title : title, subtitle: subtitle) {
-                EbtChip(EbtFormat.eventStatusLabel(status), tone: EbtFormat.statusTone(status))
-            }
-        }
+        return EbtPortada(
+            url: event.image,
+            titulo: title.isEmpty ? event.title : title,
+            linea: [EbtFormat.eventDate(startsAt), venueName].joinedNonEmpty(),
+            estado: EbtFormat.eventStatusLabel(status),
+            tono: EbtFormat.statusTone(status)
+        )
         .padding(.horizontal, EbtDimens.gutter)
         .celda()
+    }
+
+    private func canal(_ row: JsonObject, total: Double, currency: String) -> some View {
+        let venta = channelRevenue(row)
+        let parte = total > 0 ? venta / total : 0
+        return EbtBarra(
+            nombre: channelLabel(JsonMaps.str(row, "channel")),
+            valor: EbtFormat.moneyCorto(venta, currency: currency),
+            ratio: parte,
+            detalle: "\(EbtFormat.int(channelOrders(row))) órdenes" + (total > 0 ? " · \(EbtFormat.percent(parte)) de la venta" : "")
+        )
     }
 
     @ViewBuilder
     private var doorSection: some View {
         if let live = state.live, live.entriesToday != nil || live.exitsToday != nil {
-            EbtSectionHeader("Actividad en puerta", subtitle: "Escaneos de hoy")
-                .padding(.horizontal, EbtDimens.gutter)
-            KpiGrid(items: doorKpis(live))
-                .padding(.horizontal, EbtDimens.gutter)
+            EbtCard {
+                EbtSectionHeader("En la puerta hoy")
+                KpiGrid(items: doorKpis(live))
+            }
+            .padding(.horizontal, EbtDimens.gutter)
+            .celda()
         }
     }
 
     private func doorKpis(_ live: AforoSnapshot) -> [Kpi] {
         var items: [Kpi] = []
-        if let entries = live.entriesToday {
-            items.append(Kpi(label: "Entradas hoy", value: EbtFormat.int(entries), tone: .success))
-        }
-        if let exits = live.exitsToday {
-            items.append(Kpi(label: "Salidas hoy", value: EbtFormat.int(exits)))
-        }
-        if let avg = live.latencyAvgMs {
-            items.append(Kpi(label: "Latencia media", value: "\(Int(avg)) ms", hint: "Escaneos de hoy"))
-        }
+        if let entries = live.entriesToday { items.append(Kpi(label: "Entradas", value: EbtFormat.int(entries))) }
+        if let exits = live.exitsToday { items.append(Kpi(label: "Salidas", value: EbtFormat.int(exits))) }
         return items
     }
 
@@ -208,25 +195,23 @@ struct EventOverviewScreen: View {
     private func executiveSection(currency: String) -> some View {
         let kpis = executiveKpis(state.executive, currency: currency)
         if !kpis.isEmpty {
-            EbtSectionHeader("Organización", subtitle: "Periodo en curso de \(event.organization.name)")
-                .padding(.horizontal, EbtDimens.gutter)
-            KpiGrid(items: kpis)
-                .padding(.horizontal, EbtDimens.gutter)
+            EbtCard {
+                EbtSectionHeader("Este mes")
+                KpiGrid(items: kpis)
+            }
+            .padding(.horizontal, EbtDimens.gutter)
+            .celda()
         }
     }
 
-    /// Se pinta únicamente lo que traiga valor: cero KPI inventados.
+    /// Se pinta únicamente lo que traiga valor: cero cifras inventadas.
     private func executiveKpis(_ metrics: ExecutiveMetrics?, currency: String) -> [Kpi] {
         guard let metrics else { return [] }
         var items: [Kpi] = []
-        if let value = metrics.revenue { items.append(Kpi(label: "Ingresos", value: EbtFormat.money(value, currency: currency))) }
-        if let value = metrics.netRevenue { items.append(Kpi(label: "Ingresos netos", value: EbtFormat.money(value, currency: currency))) }
-        if let value = metrics.ordersCount { items.append(Kpi(label: "Órdenes", value: EbtFormat.int(value))) }
-        if let value = metrics.ticketsSold { items.append(Kpi(label: "Boletos", value: EbtFormat.int(value))) }
-        if let value = metrics.avgTicket { items.append(Kpi(label: "Boleto promedio", value: EbtFormat.money(value, currency: currency))) }
-        if let value = metrics.refunds { items.append(Kpi(label: "Reembolsos", value: EbtFormat.money(value, currency: currency), tone: .warning)) }
-        if let value = metrics.capacity { items.append(Kpi(label: "Capacidad", value: EbtFormat.int(value))) }
-        if let value = metrics.occupancyRate { items.append(Kpi(label: "Ocupación", value: EbtFormat.percent(value))) }
+        if let value = metrics.revenue { items.append(Kpi(label: "Ingresos", value: EbtFormat.moneyCorto(value, currency: currency))) }
+        if let value = metrics.netRevenue { items.append(Kpi(label: "Ingresos netos", value: EbtFormat.moneyCorto(value, currency: currency))) }
+        if let value = metrics.avgTicket { items.append(Kpi(label: "Boleto promedio", value: EbtFormat.moneyCorto(value, currency: currency))) }
+        if let value = metrics.refunds { items.append(Kpi(label: "Reembolsos", value: EbtFormat.moneyCorto(value, currency: currency), tone: .warning)) }
         return items
     }
 

@@ -75,8 +75,7 @@ struct AccessRootView: View {
                 } else {
                     route = AccessRoutes.scan
                 }
-            },
-            onHome: onExit
+            }
         ) {
             content
         }

@@ -173,34 +173,32 @@ struct EventOrdersScreen: View {
                     )
                 } else {
                     EbtSectionHeader(
-                        "\(EbtFormat.int(state.rows.count)) órdenes de este evento",
-                        subtitle: "Revisadas \(EbtFormat.int(state.scanned)) de la organización"
+                        state.rows.count == 1 ? "1 orden" : "\(EbtFormat.int(state.rows.count)) órdenes",
+                        subtitle: "Suman " + EbtFormat.money(
+                            state.rows.reduce(0.0) { $0 + ($1.total ?? 0) },
+                            currency: state.rows.first?.currency ?? "MXN"
+                        )
                     )
                     .padding(.horizontal, EbtDimens.gutter)
                     .padding(.vertical, 10)
 
                     ForEach(state.rows) { row in
                         EbtRow(
-                            title: row.publicId.isEmpty ? row.id : row.publicId,
-                            subtitle: buyerLine(row),
-                            meta: [EbtFormat.eventDate(row.createdAt), channelLabel(row.channel)].joinedNonEmpty(),
+                            title: buyerLine(row),
+                            subtitle: [row.publicId.isEmpty ? row.id : row.publicId, channelLabel(row.channel)].joinedNonEmpty(),
+                            meta: EbtFormat.eventDate(row.createdAt),
                             action: { onOpenOrder(row.id) }
                         ) {
-                            EbtChip(EbtFormat.statusLabel(row.status), tone: EbtFormat.statusTone(row.status))
+                            VStack(alignment: .trailing, spacing: 5) {
+                                Text(EbtFormat.money(row.total, currency: row.currency))
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(EbtColors.paper)
+                                EbtChip(EbtFormat.statusLabel(row.status), tone: EbtFormat.statusTone(row.status))
+                            }
                         }
                         EbtRowDivider()
                     }
 
-                    EbtCard {
-                        DataRow(
-                            "Suma de las órdenes listadas",
-                            EbtFormat.money(
-                                state.rows.reduce(0.0) { $0 + ($1.total ?? 0) },
-                                currency: state.rows.first?.currency ?? "MXN"
-                            )
-                        )
-                    }
-                    .padding(EbtDimens.gutter)
                 }
 
                 if let moreError = state.moreError {
@@ -216,9 +214,6 @@ struct EventOrdersScreen: View {
                         Task { await viewModel.loadMore(eventSlug: event.slug, organizationId: organizationId) }
                     }
                     .padding(EbtDimens.gutter)
-                } else if !state.rows.isEmpty {
-                    ConsoleNote("No hay más órdenes.")
-                        .padding(EbtDimens.gutter)
                 }
             }
             .padding(.bottom, 32)
@@ -227,8 +222,7 @@ struct EventOrdersScreen: View {
     }
 
     private func buyerLine(_ row: OrderRowUi) -> String {
-        let parts = [row.buyerName, row.buyerEmail].filter { !$0.isEmpty }
-        return parts.isEmpty ? "Sin datos del comprador" : parts.joined(separator: " · ")
+        [row.buyerName, row.buyerEmail].first { !$0.isEmpty } ?? "Sin datos del comprador"
     }
 }
 

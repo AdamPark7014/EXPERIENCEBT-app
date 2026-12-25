@@ -136,14 +136,14 @@ struct PlatformOrdersScreen: View {
                 if all.isEmpty {
                     EbtEmpty("Sin órdenes", body: "Este cliente todavía no tiene ventas registradas.")
                 } else {
-                    EbtTextField("Buscar en las órdenes cargadas", text: $query, submitLabel: .search)
+                    EbtTextField("Buscar por comprador, evento o folio", text: $query, submitLabel: .search)
                         .padding(.horizontal, EbtDimens.gutter)
-                    EbtEyebrow("\(all.count) cargadas · \(rows.count) visibles")
+                    EbtEyebrow(rows.count == 1 ? "1 orden" : "\(rows.count) órdenes")
                         .padding(EbtDimens.gutter)
                     if rows.isEmpty {
                         EbtEmpty(
                             "Sin resultados",
-                            body: "Ninguna orden cargada coincide con «\(query)».",
+                            body: "Ninguna orden coincide con «\(query)».",
                             actionLabel: "Limpiar",
                             onAction: { query = "" }
                         )
@@ -164,14 +164,14 @@ struct PlatformOrdersScreen: View {
 
     private func orderRow(_ row: OrderRowView) -> some View {
         EbtRow(
-            title: row.publicId,
-            subtitle: [row.buyerName ?? row.buyerEmail, row.eventTitle].joinedNonEmpty(),
+            title: row.buyerName ?? row.buyerEmail ?? "Sin datos del comprador",
+            subtitle: [row.eventTitle, row.publicId].joinedNonEmpty(),
             meta: [EbtFormat.eventDate(row.createdAt), platformChannelLabel(row.channel)].joinedNonEmpty(),
             action: { onOpenOrder(row.id) }
         ) {
             VStack(alignment: .trailing, spacing: 4) {
                 Text(EbtFormat.money(row.total, currency: row.currency))
-                    .font(.subheadline)
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(EbtColors.paper)
                 EbtChip(EbtFormat.statusLabel(row.status), tone: EbtFormat.statusTone(row.status))
             }

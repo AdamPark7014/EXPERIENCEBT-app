@@ -99,8 +99,8 @@ struct HubView: View {
                 } else {
                     EbtEyebrow(
                         bootstrap.isPlatformOperator
-                            ? "Todos los eventos · \(bootstrap.events.count)"
-                            : "Tus eventos · \(bootstrap.events.count)"
+                            ? "Todos los eventos (\(bootstrap.events.count))"
+                            : "Tus eventos (\(bootstrap.events.count))"
                     )
                     .padding(.horizontal, EbtDimens.gutter)
 
@@ -118,7 +118,7 @@ struct HubView: View {
     private var platformCard: some View {
         EbtCard(action: onOpenPlatform) {
             HStack(spacing: EbtDimens.gap) {
-                EbtMark(size: 36)
+                EbtMark(size: 48)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Surface.platform.title)
                         .font(.headline)
@@ -139,51 +139,35 @@ struct HubView: View {
     private func eventCard(_ event: EventCard, showOrganization: Bool) -> some View {
         let canScan = event.can("ticket:scan")
         let canSell = event.can("order:write")
+        let linea = [
+            EbtFormat.eventDate(event.startsAt),
+            event.venue?.name,
+            showOrganization ? nil : event.station.map { "Estación \($0)" }
+        ].joinedNonEmpty()
         return EbtCard(padding: 0) {
-            EbtRow(
-                title: event.title,
-                subtitle: [EbtFormat.eventDate(event.startsAt), event.venue?.name].joinedNonEmpty(),
-                meta: showOrganization
-                    ? event.organization.name
-                    : event.station.map { "Estación: \($0)" },
-                action: { onOpenEvent(event.id) },
-                showsChevron: true
-            ) {
-                EbtChip(EbtFormat.eventStatusLabel(event.status), tone: EbtFormat.statusTone(event.status))
+            Button { onOpenEvent(event.id) } label: {
+                EbtPortada(
+                    url: event.image,
+                    titulo: event.title,
+                    linea: linea,
+                    estado: EbtFormat.eventStatusLabel(event.status),
+                    tono: EbtFormat.statusTone(event.status)
+                )
             }
+            .buttonStyle(.plain)
 
             if canScan || canSell {
                 HStack(spacing: EbtDimens.gapSmall) {
-                    if canScan {
-                        quickAction("Acceso", icon: "mod-accesos") { onOpenAccess(event.id) }
-                    }
-                    if canSell {
-                        quickAction("Taquilla", icon: "mod-taquilla") { onOpenPos(event.id) }
-                    }
+                    if canSell { EbtSecondaryButton("Taquilla", icon: "mod-taquilla") { onOpenPos(event.id) } }
+                    if canScan { EbtSecondaryButton("Acceso", icon: "mod-accesos") { onOpenAccess(event.id) } }
                 }
                 .padding(.horizontal, 12)
+                .padding(.top, 4)
                 .padding(.bottom, 12)
             }
         }
         .padding(.horizontal, EbtDimens.gutter)
         .celda()
-    }
-
-    private func quickAction(_ label: String, icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                EbtModuleIcon(icon, size: 26)
-                Text(label)
-            }
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(EbtColors.paper)
-            .frame(maxWidth: .infinity, minHeight: 40)
-            .overlay(
-                RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous)
-                    .stroke(EbtColors.borderStrong, lineWidth: 1)
-            )
-        }
-        .buttonStyle(.plain)
     }
 
     @MainActor

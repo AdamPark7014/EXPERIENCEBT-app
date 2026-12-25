@@ -60,12 +60,8 @@ struct EbtCard<Content: View>: View {
         .environment(\.enTarjeta, true)
         .padding(padding)
         .frame(maxWidth: .infinity, maxHeight: llena ? .infinity : nil, alignment: .topLeading)
-        .background(EbtColors.surface)
-        .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous)
-                .stroke(EbtColors.border, lineWidth: 1)
-        )
+        .superficie()
+        .contentShape(RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous))
     }
 
     var body: some View {
@@ -93,11 +89,11 @@ struct EbtSectionHeader<Trailing: View>: View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.headline)
+                    .font(.title3.weight(.bold))
                     .foregroundStyle(EbtColors.paper)
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(EbtColors.muted)
                 }
             }
@@ -120,10 +116,9 @@ struct EbtEyebrow: View {
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(text.uppercased())
-            .font(.caption2.weight(.semibold))
-            .kerning(0.8)
-            .foregroundStyle(EbtColors.faint)
+        Text(text)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(EbtColors.muted)
     }
 }
 
@@ -142,22 +137,34 @@ struct EbtKpi: View {
         self.tone = tone
     }
 
+    @Environment(\.enTarjeta) private var enTarjeta
+
     var body: some View {
-        EbtCard(padding: 14, llena: true) {
+        // Dentro de una tarjeta la cifra va suelta: caja dentro de caja solo mete ruido.
+        if enTarjeta {
+            VStack(alignment: .leading, spacing: 3) { cifra }
+                .padding(.vertical, 4)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+        } else {
+            EbtCard(llena: true) { cifra }
+        }
+    }
+
+    @ViewBuilder
+    private var cifra: some View {
             Text(label)
-                .font(.caption)
+                .font(.footnote.weight(.medium))
                 .foregroundStyle(EbtColors.muted)
             Text(value)
-                .font(.title3.weight(.semibold))
+                .font(EbtTipo.cifra)
                 .foregroundStyle(EbtColors.paper)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.6)
             if let hint, !hint.isEmpty {
                 Text(hint)
-                    .font(.caption2)
+                    .font(.caption)
                     .foregroundStyle(tone == .neutral ? EbtColors.faint : tone.fg)
             }
-        }
     }
 }
 
@@ -259,6 +266,7 @@ struct EbtRow<Trailing: View>: View {
     private let subtitle: String?
     private let meta: String?
     private let icon: String?
+    private let foto: String?
     private let action: (() -> Void)?
     private let showsChevron: Bool?
     private let trailing: Trailing
@@ -268,6 +276,8 @@ struct EbtRow<Trailing: View>: View {
         subtitle: String? = nil,
         meta: String? = nil,
         icon: String? = nil,
+        /// Foto del evento a la izquierda; "" pinta el degradado de la marca.
+        foto: String? = nil,
         action: (() -> Void)? = nil,
         showsChevron: Bool? = nil,
         @ViewBuilder trailing: () -> Trailing
@@ -276,6 +286,7 @@ struct EbtRow<Trailing: View>: View {
         self.subtitle = subtitle
         self.meta = meta
         self.icon = icon
+        self.foto = foto
         self.action = action
         self.showsChevron = showsChevron
         self.trailing = trailing()
@@ -291,7 +302,11 @@ struct EbtRow<Trailing: View>: View {
 
     private var row: some View {
         HStack(spacing: EbtDimens.gap) {
-            if let icon {
+            if let foto {
+                EbtFotoEvento(url: foto)
+                    .frame(width: 56, height: 56)
+                    .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
+            } else if let icon {
                 if icon.hasPrefix("mod-") {
                     EbtModuleIcon(icon, size: 44)
                 } else {
@@ -305,18 +320,20 @@ struct EbtRow<Trailing: View>: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.body)
+                    .font(.headline)
                     .foregroundStyle(EbtColors.paper)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(.caption)
+                        .font(.footnote)
+                        .multilineTextAlignment(.leading)
                         .foregroundStyle(EbtColors.muted)
                         .lineLimit(2)
                 }
                 if let meta, !meta.isEmpty {
                     Text(meta)
-                        .font(.caption2)
+                        .font(.caption)
                         .foregroundStyle(EbtColors.faint)
                         .lineLimit(1)
                 }
@@ -339,14 +356,9 @@ struct EbtRow<Trailing: View>: View {
         if ancho.grande && !enTarjeta {
             // En iPad una fila suelta de orilla a orilla se pierde: cada una lleva su tarjeta.
             contenido
-                .background(EbtColors.surface)
-                .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous)
-                        .stroke(EbtColors.border, lineWidth: 1)
-                )
+                .superficie()
                 .padding(.horizontal, EbtDimens.gutter)
-                .padding(.vertical, 4)
+                .padding(.vertical, 5)
         } else {
             contenido
         }
@@ -369,6 +381,8 @@ extension EbtRow where Trailing == EmptyView {
         subtitle: String? = nil,
         meta: String? = nil,
         icon: String? = nil,
+        /// Foto del evento a la izquierda; "" pinta el degradado de la marca.
+        foto: String? = nil,
         action: (() -> Void)? = nil,
         showsChevron: Bool? = nil
     ) {
@@ -377,6 +391,7 @@ extension EbtRow where Trailing == EmptyView {
             subtitle: subtitle,
             meta: meta,
             icon: icon,
+            foto: foto,
             action: action,
             showsChevron: showsChevron
         ) { EmptyView() }
@@ -578,7 +593,7 @@ struct EbtPrimaryButton: View {
             .frame(maxWidth: .infinity, minHeight: EbtDimens.touch)
             .foregroundStyle(isEnabled && !isLoading ? Color.white : EbtColors.faint)
             .background(isEnabled && !isLoading ? AnyShapeStyle(EbtColors.cta) : AnyShapeStyle(EbtColors.surfaceHigh))
-            .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
+            .clipShape(Capsule())
         }
         .buttonStyle(.plain)
         .disabled(!isEnabled || isLoading)
@@ -603,7 +618,7 @@ struct EbtSelectedButton: View {
                 .frame(maxWidth: .infinity, minHeight: EbtDimens.touch)
                 .foregroundStyle(EbtColors.ink)
                 .background(EbtColors.silver)
-                .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
+                .clipShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(.isSelected)
@@ -612,26 +627,29 @@ struct EbtSelectedButton: View {
 
 struct EbtSecondaryButton: View {
     private let text: String
+    private let icon: String?
     private let isEnabled: Bool
     private let action: () -> Void
 
-    init(_ text: String, isEnabled: Bool = true, action: @escaping () -> Void) {
+    init(_ text: String, icon: String? = nil, isEnabled: Bool = true, action: @escaping () -> Void) {
         self.text = text
+        self.icon = icon
         self.isEnabled = isEnabled
         self.action = action
     }
 
     var body: some View {
         Button(action: action) {
-            Text(text)
-                .font(.body.weight(.medium))
+            HStack(spacing: EbtDimens.gapSmall) {
+                if let icon { EbtModuleIcon(icon, size: 26) }
+                Text(text)
+            }
+                .font(.body.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: EbtDimens.touch)
                 .foregroundStyle(isEnabled ? EbtColors.paper : EbtColors.faint)
                 .padding(.horizontal, EbtDimens.gutter)
-                .overlay(
-                    RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous)
-                        .stroke(EbtColors.borderStrong, lineWidth: 1)
-                )
+                .overlay(Capsule().strokeBorder(EbtColors.borderStrong, lineWidth: 1))
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .disabled(!isEnabled)
@@ -656,10 +674,8 @@ struct EbtDangerButton: View {
                 .frame(maxWidth: .infinity, minHeight: EbtDimens.touch)
                 .foregroundStyle(isEnabled ? EbtColors.danger : EbtColors.faint)
                 .padding(.horizontal, EbtDimens.gutter)
-                .overlay(
-                    RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous)
-                        .stroke(EbtColors.danger.opacity(0.5), lineWidth: 1)
-                )
+                .overlay(Capsule().strokeBorder(EbtColors.danger.opacity(0.5), lineWidth: 1))
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .disabled(!isEnabled)

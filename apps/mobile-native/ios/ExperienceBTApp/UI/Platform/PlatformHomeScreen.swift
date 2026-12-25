@@ -108,48 +108,62 @@ struct PlatformHomeScreen: View {
                 }
                 overviewCard
                 executiveCard
-                alertsCard
                 channelsCard
+                alertsCard
                 upcomingSection
                 recentOrdersSection
+                if let overview = state.overview {
+                    EbtCard {
+                        EbtSectionHeader("La plataforma")
+                        KpiGrid(items: overviewKpis(overview))
+                    }
+                    .padding(.horizontal, EbtDimens.gutter)
+                    .celda()
+                }
             }
             .padding(.bottom, 32)
         }
         .refreshable { await viewModel.refresh() }
     }
 
+    @ViewBuilder
     private var overviewCard: some View {
-        EbtCard {
-            EbtSectionHeader("Hoy", subtitle: "Resumen operativo del cliente")
-                .padding(.bottom, EbtDimens.gap)
-            if let overview = state.overview {
-                KpiGrid(items: overviewKpis(overview))
-            } else if let error = state.overviewError {
-                Text(error)
-                    .font(.caption)
-                    .foregroundStyle(EbtColors.muted)
-                EbtSecondaryButton("Reintentar") { Task { await viewModel.refresh() } }
-                    .padding(.top, EbtDimens.gapSmall)
-                if state.overviewNeedsClient {
-                    Text("Este resumen se calcula por cliente y tu cuenta no tiene uno fijo.")
-                        .font(.caption)
-                        .foregroundStyle(EbtColors.faint)
+        if let overview = state.overview {
+            EbtCifraPrincipal(
+                label: "Venta de hoy",
+                value: EbtFormat.moneyCorto(overview.revenueToday),
+                datos: [
+                    EbtDato("Órdenes", EbtFormat.int(overview.ordersToday)),
+                    overview.activeEvents.map { EbtDato("Eventos activos", EbtFormat.int($0)) },
+                    overview.activeHolds.map { EbtDato("En proceso de pago", EbtFormat.int($0)) }
+                ]
+            )
+            .padding(.horizontal, EbtDimens.gutter)
+            .celda()
+        } else {
+            EbtCard {
+                EbtSectionHeader("Hoy")
+                if let error = state.overviewError {
+                    Text(error)
+                        .font(.footnote)
+                        .foregroundStyle(EbtColors.muted)
+                    EbtSecondaryButton("Reintentar") { Task { await viewModel.refresh() } }
                         .padding(.top, EbtDimens.gapSmall)
-                    EbtTextButton("Ver clientes", action: onOpenClients)
+                    if state.overviewNeedsClient { EbtTextButton("Ver clientes", action: onOpenClients) }
+                } else {
+                    PlatformCardEmpty("Todavía no hay cifras para mostrar.")
                 }
-            } else {
-                PlatformCardEmpty("Todavía no hay cifras para mostrar.")
             }
+            .padding(.horizontal, EbtDimens.gutter)
+            .celda()
         }
-        .padding(.horizontal, EbtDimens.gutter)
-        .celda()
     }
 
     private var executiveCard: some View {
         EbtCard {
             EbtSectionHeader(
                 "Este mes",
-                subtitle: clientName.map { "\($0) · mes en curso" } ?? "Mes en curso"
+                subtitle: clientName
             )
             .padding(.bottom, EbtDimens.gap)
             if let executive = state.executive, executive.hasNumbers {
@@ -225,22 +239,16 @@ struct PlatformHomeScreen: View {
     private var channelsCard: some View {
         let channels = state.overview?.channels ?? []
         if !channels.isEmpty {
+            let total = channels.reduce(0) { $0 + ($1.revenue ?? 0) }
             EbtCard {
-                EbtSectionHeader("Ventas de hoy por canal", subtitle: "Órdenes completadas del día")
-                ForEach(channels) { slice in
-                    HStack(spacing: EbtDimens.gap) {
-                        Text(platformChannelLabel(slice.channel))
-                            .font(.subheadline)
-                            .foregroundStyle(EbtColors.paper)
-                        Spacer(minLength: 0)
-                        Text("\(EbtFormat.int(slice.orders)) órd.")
-                            .font(.caption)
-                            .foregroundStyle(EbtColors.muted)
-                        Text(EbtFormat.money(slice.revenue))
-                            .font(.subheadline)
-                            .foregroundStyle(EbtColors.paper)
-                    }
-                    .padding(.vertical, 6)
+                EbtSectionHeader("Venta de hoy por canal")
+                ForEach(channels.sorted { ($0.revenue ?? 0) > ($1.revenue ?? 0) }) { slice in
+                    EbtBarra(
+                        nombre: platformChannelLabel(slice.channel),
+                        valor: EbtFormat.moneyCorto(slice.revenue),
+                        ratio: total > 0 ? (slice.revenue ?? 0) / total : 0,
+                        detalle: "\(EbtFormat.int(slice.orders)) órdenes"
+                    )
                 }
             }
             .padding(.horizontal, EbtDimens.gutter)
@@ -272,7 +280,7 @@ struct PlatformHomeScreen: View {
                     EbtRow(
                         title: event.title,
                         subtitle: [EbtFormat.eventDate(event.startsAt), event.venue?.name].joinedNonEmpty(),
-                        meta: event.organization.name,
+                        foto: event.image ?? "",
                         action: { onOpenEvent(event.id) }
                     ) {
                         EbtChip(EbtFormat.eventStatusLabel(event.status), tone: EbtFormat.statusTone(event.status))
@@ -289,7 +297,7 @@ struct PlatformHomeScreen: View {
         let recent = state.overview?.recentOrders ?? []
         if !recent.isEmpty {
             VStack(alignment: .leading, spacing: EbtDimens.gap) {
-                EbtSectionHeader("Últimas órdenes", subtitle: "Las más recientes del cliente")
+                EbtSectionHeader("Últimas órdenes")
                     .padding(.horizontal, EbtDimens.gutter)
                 ForEach(recent) { order in
                     EbtRow(
@@ -300,7 +308,7 @@ struct PlatformHomeScreen: View {
                     ) {
                         VStack(alignment: .trailing, spacing: 1) {
                             Text(EbtFormat.money(order.total))
-                                .font(.subheadline)
+                                .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(EbtColors.paper)
                             Text(EbtFormat.statusLabel(order.status))
                                 .font(.caption2)

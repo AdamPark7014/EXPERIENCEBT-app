@@ -36,8 +36,10 @@ struct ScanScreen: View {
                         VStack(spacing: 0) {
                             contextBar
                             EbtDivider()
-                            controls
-                            EbtDivider()
+                            if !state.needsZone {
+                                controls
+                                EbtDivider()
+                            }
                             KpiGrid(items: [
                                 Kpi(label: "Admitidos", value: String(state.counters.admitted), tone: .success),
                                 Kpi(label: "Denegados", value: String(state.counters.denied), tone: .danger),
@@ -58,9 +60,12 @@ struct ScanScreen: View {
                         cameraArea
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    EbtDivider()
-                    controls
-                    counterStrip
+                    // Sin zona no se puede escanear: primero la elección, después los mandos.
+                    if !state.needsZone {
+                        EbtDivider()
+                        controls
+                        counterStrip
+                    }
                 }
             }
             if let flash = state.flash {
@@ -113,7 +118,7 @@ struct ScanScreen: View {
                 }
                 Spacer(minLength: EbtDimens.gapSmall)
                 EbtChip(
-                    accessDirectionLabel(state.direction).uppercased(),
+                    accessDirectionLabel(state.direction),
                     tone: state.isExit ? .info : .success
                 )
             }
@@ -310,8 +315,8 @@ struct ScanScreen: View {
                     .font(.system(size: 34, weight: .bold))
                     .foregroundStyle(EbtColors.ink)
                     .multilineTextAlignment(.center)
-                Text(accessDirectionLabel(flash.direction).uppercased())
-                    .font(.caption.weight(.semibold))
+                Text(accessDirectionLabel(flash.direction))
+                    .font(.headline)
                     .foregroundStyle(EbtColors.ink)
                 if let ticket = flash.ticket {
                     if let code = ticket.code {
@@ -339,12 +344,6 @@ struct ScanScreen: View {
                         .foregroundStyle(EbtColors.ink)
                         .multilineTextAlignment(.center)
                 }
-                if let clientMs = flash.clientMs {
-                    Text("Respuesta \(clientMs) ms" + (flash.serverMs.map { " · servidor \($0) ms" } ?? ""))
-                        .font(.caption2)
-                        .foregroundStyle(EbtColors.ink)
-                        .padding(.top, EbtDimens.gapSmall)
-                }
             }
             .padding(28)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -371,10 +370,10 @@ struct ZonePicker: View {
             LazyVStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
-                        .font(.headline)
+                        .font(.title3.weight(.bold))
                         .foregroundStyle(EbtColors.paper)
                     Text(message)
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(EbtColors.muted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -387,16 +386,21 @@ struct ZonePicker: View {
                         .padding(.horizontal, EbtDimens.gutter)
                 } else {
                     ForEach(zones) { zone in
-                        EbtRow(
-                            title: zone.name,
-                            subtitle: zone.capacity.map { "Aforo \(EbtFormat.int($0))" } ?? "Sin límite de aforo",
-                            action: { onPick(zone.id) }
-                        ) {
-                            if zone.id == selected {
-                                EbtChip("Elegida", tone: .success)
+                        EbtCard(padding: 0) {
+                            EbtRow(
+                                title: zone.name,
+                                subtitle: zone.capacity.map { "\(EbtFormat.int($0)) lugares" } ?? "Sin límite de lugares",
+                                icon: "mod-accesos",
+                                action: { onPick(zone.id) },
+                                showsChevron: zone.id != selected
+                            ) {
+                                if zone.id == selected {
+                                    EbtChip("Elegida", tone: .success)
+                                }
                             }
                         }
-                        EbtRowDivider()
+                        .padding(.horizontal, EbtDimens.gutter)
+                        .padding(.bottom, EbtDimens.gap)
                     }
                 }
             }

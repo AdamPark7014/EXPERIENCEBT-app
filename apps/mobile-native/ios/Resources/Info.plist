@@ -62,6 +62,10 @@
         <key>NSAllowsLocalNetworking</key>
         <true/>
     </dict>
+    <key>UIAppFonts</key>
+    <array>
+        <string>InterTight-ExtraBold.ttf</string>
+    </array>
     <key>ITSAppUsesNonExemptEncryption</key>
     <false/>
     <key>CFBundleURLTypes</key>

@@ -126,10 +126,10 @@ struct AccessAforoScreen: View {
     private func loaded(_ data: AforoSnapshot) -> some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                kpis(data)
+                principal(data)
                 if state.offline || state.error != nil { staleNote }
                 if !data.zones.isEmpty { zoneSection(data.zones) }
-                if let samples = data.latencySamples, samples > 0 { latencyCard(data, samples: samples) }
+                if let rechazos = data.deniesToday { rechazosCard(rechazos, data) }
                 if !data.recent.isEmpty { recentSection(data.recent) }
                 footer
             }
@@ -138,23 +138,20 @@ struct AccessAforoScreen: View {
         .refreshable { await viewModel.load(silent: false) }
     }
 
-    private func kpis(_ data: AforoSnapshot) -> some View {
-        var items = [
-            Kpi(label: "Dentro ahora", value: EbtFormat.int(data.insideNow), tone: .success),
-            Kpi(
-                label: "Rechazos hoy",
-                value: EbtFormat.int(data.deniesToday),
-                hint: data.denyRatePercent.map { "\(EbtFormat.percent($0 / 100)) de las decisiones" },
-                tone: .danger
-            ),
-            Kpi(label: "Entradas hoy", value: EbtFormat.int(data.entriesToday)),
-            Kpi(label: "Salidas hoy", value: EbtFormat.int(data.exitsToday))
-        ]
-        if let reentries = data.reentriesToday {
-            items.append(Kpi(label: "Reingresos hoy", value: EbtFormat.int(reentries), hint: "Boletos que salieron y volvieron a entrar"))
-        }
-        return KpiGrid(items: items)
-            .padding(EbtDimens.gutter)
+    private func principal(_ data: AforoSnapshot) -> some View {
+        let lugares = data.zones.reduce(0) { $0 + ($1.capacity ?? 0) }
+        return EbtCifraPrincipal(
+            label: "Dentro ahora",
+            value: EbtFormat.int(data.insideNow),
+            detalle: lugares > 0 ? "de \(EbtFormat.int(lugares)) lugares" : nil,
+            datos: [
+                EbtDato("Entradas", EbtFormat.int(data.entriesToday)),
+                EbtDato("Salidas", EbtFormat.int(data.exitsToday)),
+                data.reentriesToday.map { EbtDato("Reingresos", EbtFormat.int($0)) }
+            ]
+        )
+        .padding(.horizontal, EbtDimens.gutter)
+        .padding(.vertical, EbtDimens.gap)
     }
 
     private var staleNote: some View {
@@ -175,41 +172,30 @@ struct AccessAforoScreen: View {
     }
 
     private func zoneSection(_ zones: [AforoZone]) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            EbtEyebrow("Por zona")
-                .padding(.horizontal, EbtDimens.gutter)
-                .padding(.vertical, 8)
+        EbtCard {
+            EbtSectionHeader("Por zona", subtitle: "Qué tan llena va cada una")
             ForEach(zones) { zone in
-                EbtRow(
-                    title: zone.name,
-                    subtitle: zoneSubtitle(zone),
-                    meta: zoneMeta(zone)
-                ) {
-                    if let ratio = zoneRatio(zone) {
-                        EbtChip(EbtFormat.percent(ratio), tone: occupancyTone(ratio))
-                    }
-                }
-                EbtRowDivider()
+                let ratio = zoneRatio(zone)
+                EbtBarra(
+                    nombre: zone.name,
+                    valor: ratio.map { EbtFormat.percent($0) } ?? zone.inside.map { EbtFormat.int($0) } ?? "Sin lecturas",
+                    ratio: ratio ?? 0,
+                    detalle: zoneDetail(zone),
+                    color: tonoDeAforo(ratio ?? 0).fg
+                )
             }
         }
+        .padding(.horizontal, EbtDimens.gutter)
+        .padding(.bottom, EbtDimens.gap)
     }
 
-    private func zoneSubtitle(_ zone: AforoZone) -> String {
-        if let inside = zone.inside, let capacity = zone.capacity {
-            return "\(EbtFormat.int(inside)) de \(EbtFormat.int(capacity)) de aforo"
+    private func zoneDetail(_ zone: AforoZone) -> String? {
+        var partes: [String?] = []
+        if let inside = zone.inside, let capacity = zone.capacity, capacity > 0 {
+            partes.append("\(EbtFormat.int(inside)) de \(EbtFormat.int(capacity)) lugares")
         }
-        if let inside = zone.inside {
-            return "\(EbtFormat.int(inside)) dentro"
-        }
-        return "Sin lecturas todavía"
-    }
-
-    private func zoneMeta(_ zone: AforoZone) -> String? {
-        [
-            zone.entries.map { "Entradas \(EbtFormat.int($0))" },
-            zone.exits.map { "Salidas \(EbtFormat.int($0))" },
-            zone.denies.flatMap { $0 > 0 ? "Rechazos \(EbtFormat.int($0))" : nil }
-        ].joinedNonEmpty()
+        if let denies = zone.denies, denies > 0 { partes.append("\(EbtFormat.int(denies)) rechazos") }
+        return partes.joinedNonEmpty()
     }
 
     private func zoneRatio(_ zone: AforoZone) -> Double? {
@@ -217,36 +203,34 @@ struct AccessAforoScreen: View {
         return Double(inside) / Double(capacity)
     }
 
-    private func occupancyTone(_ ratio: Double) -> EbtTone {
-        if ratio >= 1 { return .danger }
-        if ratio >= 0.85 { return .warning }
-        return .success
-    }
-
-    private func latencyCard(_ data: AforoSnapshot, samples: Int) -> some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: EbtDimens.gap)
-            EbtCard {
-                Text("Latencia de escaneo")
-                    .font(.headline)
-                    .foregroundStyle(EbtColors.paper)
-                Text(
-                    "Promedio \(data.latencyAvgMs.map { "\(Int($0)) ms" } ?? "—") · "
-                    + "p95 \(data.latencyP95Ms.map { "\(Int($0)) ms" } ?? "—") · "
-                    + "\(EbtFormat.int(samples)) muestras hoy"
-                )
-                .font(.caption)
-                .foregroundStyle(EbtColors.muted)
+    private func rechazosCard(_ rechazos: Int, _ data: AforoSnapshot) -> some View {
+        EbtCard {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Rechazos de hoy")
+                        .font(.headline)
+                        .foregroundStyle(EbtColors.paper)
+                    if let parte = data.denyRatePercent {
+                        Text("\(EbtFormat.percent(parte / 100)) de los escaneos")
+                            .font(.footnote)
+                            .foregroundStyle(EbtColors.muted)
+                    }
+                }
+                Spacer(minLength: 0)
+                Text(EbtFormat.int(rechazos))
+                    .font(EbtTipo.cifra)
+                    .foregroundStyle(rechazos > 0 ? EbtColors.danger : EbtColors.paper)
             }
-            .padding(.horizontal, EbtDimens.gutter)
         }
+        .padding(.horizontal, EbtDimens.gutter)
     }
 
     private func recentSection(_ rows: [AforoScanRow]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            EbtEyebrow("Últimos escaneos")
+            EbtSectionHeader("Últimos escaneos")
                 .padding(.horizontal, EbtDimens.gutter)
-                .padding(.vertical, 8)
+                .padding(.top, 20)
+                .padding(.bottom, 4)
             ForEach(rows) { scan in
                 EbtRow(
                     title: scan.ticketCode ?? "Boleto sin código",
@@ -266,7 +250,7 @@ struct AccessAforoScreen: View {
 
     private var footer: some View {
         HStack(spacing: EbtDimens.gapSmall) {
-            Text("Actualizado \(state.updatedAt.map(EbtFormat.time) ?? "—") · se refresca solo cada 30 s")
+            Text("Actualizado \(state.updatedAt.map(EbtFormat.time) ?? "—")")
                 .font(.caption2)
                 .foregroundStyle(EbtColors.faint)
             Spacer(minLength: 0)

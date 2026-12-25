@@ -66,7 +66,7 @@ struct PlatformEventsScreen: View {
                         .padding(.top, EbtDimens.gap)
                 }
 
-                EbtEyebrow("Resultados · \(filtered.count)")
+                EbtEyebrow(filtered.count == 1 ? "1 evento" : "\(filtered.count) eventos")
                     .padding(.horizontal, EbtDimens.gutter)
                     .padding(.vertical, EbtDimens.gap)
 
@@ -91,6 +91,7 @@ struct PlatformEventsScreen: View {
                             title: event.title,
                             subtitle: [EbtFormat.eventDate(event.startsAt), event.venue?.name].joinedNonEmpty(),
                             meta: event.organization.name,
+                            foto: event.image ?? "",
                             action: { onOpenEvent(event.id) }
                         ) {
                             EbtChip(EbtFormat.eventStatusLabel(event.status), tone: EbtFormat.statusTone(event.status))

@@ -237,8 +237,6 @@ func filterEvents(_ events: [EventCard], query: String, status: String?, organiz
 
 func overviewKpis(_ overview: PlatformOverview) -> [Kpi] {
     var items: [Kpi] = [
-        Kpi(label: "Órdenes hoy", value: EbtFormat.int(overview.ordersToday)),
-        Kpi(label: "Ingresos hoy", value: EbtFormat.money(overview.revenueToday)),
         Kpi(
             label: "Eventos",
             value: EbtFormat.int(overview.totalEvents),
@@ -248,9 +246,6 @@ func overviewKpis(_ overview: PlatformOverview) -> [Kpi] {
         Kpi(label: "Usuarios", value: EbtFormat.int(overview.totalUsers)),
         Kpi(label: "Terminales", value: EbtFormat.int(overview.terminals))
     ]
-    if let holds = overview.activeHolds {
-        items.append(Kpi(label: "Apartados activos", value: EbtFormat.int(holds)))
-    }
     if let flags = overview.fraudFlags {
         items.append(
             Kpi(
@@ -266,15 +261,15 @@ func overviewKpis(_ overview: PlatformOverview) -> [Kpi] {
 
 func platformExecutiveKpis(_ metrics: ExecutiveMetrics) -> [Kpi] {
     var items: [Kpi] = []
-    if let value = metrics.revenue { items.append(Kpi(label: "Ingresos", value: EbtFormat.money(value))) }
-    if let value = metrics.netRevenue { items.append(Kpi(label: "Ingresos netos", value: EbtFormat.money(value))) }
+    if let value = metrics.revenue { items.append(Kpi(label: "Ingresos", value: EbtFormat.moneyCorto(value))) }
+    if let value = metrics.netRevenue { items.append(Kpi(label: "Ingresos netos", value: EbtFormat.moneyCorto(value))) }
     if let value = metrics.ordersCount { items.append(Kpi(label: "Órdenes", value: EbtFormat.int(value))) }
     if let value = metrics.ticketsSold { items.append(Kpi(label: "Boletos vendidos", value: EbtFormat.int(value))) }
-    if let value = metrics.avgTicket { items.append(Kpi(label: "Boleto promedio", value: EbtFormat.money(value))) }
+    if let value = metrics.avgTicket { items.append(Kpi(label: "Boleto promedio", value: EbtFormat.moneyCorto(value))) }
     if let value = metrics.capacity { items.append(Kpi(label: "Aforo", value: EbtFormat.int(value))) }
     if let value = metrics.occupancyRate { items.append(Kpi(label: "Ocupación", value: EbtFormat.percent(value))) }
     if let value = metrics.refunds {
-        items.append(Kpi(label: "Reembolsos", value: EbtFormat.money(value), tone: .warning))
+        items.append(Kpi(label: "Reembolsos", value: EbtFormat.moneyCorto(value), tone: .warning))
     }
     return items
 }

@@ -139,7 +139,7 @@ struct EventWorkspaceView: View {
     private var root: some View {
         if let event {
             ConsolePage(
-                title: event.title,
+                title: "Evento",
                 context: event.organization.name,
                 onBack: onExit
             ) {
@@ -185,11 +185,11 @@ struct EventWorkspaceView: View {
             case .module(let key):
                 moduleView(key: key, event: event)
             case .orderDetail(let orderId):
-                ConsolePage(title: "Orden", context: event.title, onBack: goBack, onHome: onExit) {
+                ConsolePage(title: "Orden", context: event.title, onBack: goBack) {
                     EventOrderDetailScreen(event: event, orderId: orderId)
                 }
             case .zReport(let sessionId):
-                ConsolePage(title: "Corte de turno", context: event.title, onBack: goBack, onHome: onExit) {
+                ConsolePage(title: "Corte de turno", context: event.title, onBack: goBack) {
                     EventZReportDetailScreen(sessionId: sessionId)
                 }
             }
@@ -241,8 +241,7 @@ struct EventWorkspaceView: View {
                 eventTitle: event.title,
                 eventStatus: event.status,
                 publicUrl: event.hosts.publicUrl,
-                onBack: goBack,
-                onHome: onExit
+                onBack: goBack
             )
         case "domains":
             page(title, event) {
@@ -272,7 +271,7 @@ struct EventWorkspaceView: View {
         _ event: EventCard,
         @ViewBuilder content: @escaping () -> Content
     ) -> some View {
-        ConsolePage(title: title, context: event.title, onBack: goBack, onHome: onExit) {
+        ConsolePage(title: title, context: event.title, onBack: goBack) {
             content()
         }
     }
@@ -354,19 +353,23 @@ private struct ModulesList: View {
                 }
                 ForEach(groups) { group in
                     EbtEyebrow(group.label)
-                        .padding(.horizontal, EbtDimens.gutter)
-                        .padding(.vertical, 8)
-                    ForEach(group.modules) { module in
-                        EbtRow(
-                            title: module.label,
-                            subtitle: module.blurb,
-                            meta: jumpOutModules.contains(module.key) ? "Se abre en pantalla completa" : nil,
-                            icon: module.icon,
-                            action: { onOpenModule(module.key) },
-                            showsChevron: true
-                        )
-                        EbtDivider()
+                        .padding(.horizontal, 20)
+                        .padding(.top, 18)
+                        .padding(.bottom, 8)
+                    EbtCard(padding: 0) {
+                        VStack(spacing: 0) {
+                            ForEach(Array(group.modules.enumerated()), id: \.element.id) { indice, module in
+                                if indice > 0 { EbtDivider().padding(.leading, 72) }
+                                EbtRow(
+                                    title: module.label,
+                                    subtitle: module.blurb,
+                                    icon: module.icon,
+                                    action: { onOpenModule(module.key) }
+                                )
+                            }
+                        }
                     }
+                    .padding(.horizontal, EbtDimens.gutter)
                 }
             }
             .padding(.bottom, 32)
@@ -375,38 +378,26 @@ private struct ModulesList: View {
     }
 
     private var header: some View {
-        EbtCard {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(event.title)
-                        .font(.headline)
-                        .foregroundStyle(EbtColors.paper)
-                    if let line = [EbtFormat.eventDate(event.startsAt), event.venue?.name].joinedNonEmpty() {
-                        Text(line)
-                            .font(.caption)
-                            .foregroundStyle(EbtColors.muted)
-                    }
-                    if let station = event.station, !station.isEmpty {
-                        Text("Estación asignada: \(station)")
-                            .font(.caption2)
-                            .foregroundStyle(EbtColors.faint)
-                    }
-                }
-                Spacer(minLength: EbtDimens.gapSmall)
-                EbtChip(EbtFormat.eventStatusLabel(event.status), tone: EbtFormat.statusTone(event.status))
-            }
+        VStack(spacing: EbtDimens.gap) {
+            EbtPortada(
+                url: event.image,
+                titulo: event.title,
+                linea: [
+                    EbtFormat.eventDate(event.startsAt),
+                    event.venue?.name,
+                    event.station.flatMap { $0.isEmpty ? nil : "Estación \($0)" }
+                ].joinedNonEmpty(),
+                estado: EbtFormat.eventStatusLabel(event.status),
+                tono: EbtFormat.statusTone(event.status)
+            )
             if canScan || canSell {
                 HStack(spacing: EbtDimens.gapSmall) {
-                    if canScan {
-                        EbtSecondaryButton("Escanear", action: onOpenAccess)
-                    }
-                    if canSell {
-                        EbtSecondaryButton("Vender", action: onOpenPos)
-                    }
+                    if canSell { EbtPrimaryButton("Vender", action: onOpenPos) }
+                    if canScan { EbtSecondaryButton("Escanear", action: onOpenAccess) }
                 }
-                .padding(.top, EbtDimens.gap)
             }
         }
-        .padding(EbtDimens.gutter)
+        .padding(.horizontal, EbtDimens.gutter)
+        .padding(.bottom, 6)
     }
 }

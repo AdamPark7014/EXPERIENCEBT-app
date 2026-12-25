@@ -125,21 +125,26 @@ struct EventChannelsScreen: View {
 
         return ScrollView {
             EbtTablero(espacio: EbtDimens.gap) {
-                inventoryCard
-
-                EbtSectionHeader("Venta por canal", subtitle: "\(EbtFormat.money(totalRevenue, currency: currency)) en total")
+                EbtTarjetaAforo(titulo: "Boletos del evento", linea: "\(EbtFormat.int(capacity)) para repartir entre los canales", inventario: inventory)
                     .padding(.horizontal, EbtDimens.gutter)
+                    .celda()
 
-                if channels.isEmpty {
-                    EbtEmpty(
-                        "Ningún canal ha vendido",
-                        body: "Cuando entren órdenes completadas aparecerá aquí el reparto por canal."
+                EbtCard {
+                    EbtSectionHeader(
+                        "Venta por canal",
+                        subtitle: channels.isEmpty ? "Todavía no hay ventas" : "\(EbtFormat.moneyCorto(totalRevenue, currency: currency)) en total"
                     )
-                } else {
-                    ForEach(Array(channels.enumerated()), id: \.offset) { _, row in
-                        channelCard(row, totalRevenue: totalRevenue)
+                    ForEach(Array(channels.sorted { channelRevenue($0) > channelRevenue($1) }.enumerated()), id: \.offset) { _, row in
+                        EbtBarra(
+                            nombre: channelLabel(JsonMaps.str(row, "channel")),
+                            valor: EbtFormat.moneyCorto(channelRevenue(row), currency: currency),
+                            ratio: totalRevenue > 0 ? channelRevenue(row) / totalRevenue : 0,
+                            detalle: "\(EbtFormat.int(channelOrders(row))) órdenes"
+                        )
                     }
                 }
+                .padding(.horizontal, EbtDimens.gutter)
+                .celda()
 
                 healthSection
                 actionsSection
@@ -152,56 +157,15 @@ struct EventChannelsScreen: View {
         .refreshable { await viewModel.load(eventId: event.id, initial: false) }
     }
 
-    private var inventoryCard: some View {
-        EbtCard {
-            EbtSectionHeader("Inventario del evento", subtitle: "Base sobre la que se reparte")
-            DataRow("Capacidad total", EbtFormat.int(capacity))
-            DataRow("Vendidos", EbtFormat.int(JsonMaps.int(inventory, "sold")))
-            DataRow("Apartados", EbtFormat.int(JsonMaps.int(inventory, "held")))
-            DataRow("Disponibles", EbtFormat.int(JsonMaps.int(inventory, "available")))
-            if let occupancy = JsonMaps.num(inventory, "occupancyPercent") {
-                DataRow("Ocupación", EbtFormat.percent(occupancy / 100))
-            }
-        }
-        .padding(.horizontal, EbtDimens.gutter)
-        .celda()
-    }
-
-    private func channelCard(_ row: JsonObject, totalRevenue: Double) -> some View {
-        let revenue = channelRevenue(row)
-        let share = totalRevenue > 0 ? revenue / totalRevenue : nil
-        return EbtCard {
-            EbtSectionHeader(
-                channelLabel(JsonMaps.str(row, "channel")),
-                subtitle: "\(EbtFormat.int(channelOrders(row))) órdenes completadas"
-            ) {
-                EbtChip(EbtFormat.money(revenue, currency: currency), tone: .brand)
-            }
-            if let share {
-                DataRow("Participación", EbtFormat.percent(share))
-            }
-        }
-        .padding(.horizontal, EbtDimens.gutter)
-        .celda()
-    }
-
     @ViewBuilder
     private var healthSection: some View {
         if !state.health.isEmpty {
-            EbtSectionHeader("Salud de canales", subtitle: "Cuánto lleva vendido cada canal de lo que tiene asignado")
-                .padding(.horizontal, EbtDimens.gutter)
-            ForEach(state.health) { row in
-                EbtCard {
-                    EbtSectionHeader(row.name ?? channelLabel(row.channel)) {
-                        EbtChip(EbtFormat.statusLabel(row.status), tone: EbtFormat.statusTone(row.status))
-                    }
-                    if let allocated = row.allocated { DataRow("Asignados", EbtFormat.int(allocated)) }
-                    if let sold = row.sold { DataRow("Vendidos", EbtFormat.int(sold)) }
-                    if let remaining = row.remaining { DataRow("Restantes", EbtFormat.int(remaining)) }
-                }
-                .padding(.horizontal, EbtDimens.gutter)
-                .celda()
+            EbtCard {
+                EbtSectionHeader("Boletos por canal", subtitle: "Cuánto lleva vendido cada uno de lo que tiene asignado")
+                ForEach(state.health) { row in saludDeCanal(row) }
             }
+            .padding(.horizontal, EbtDimens.gutter)
+            .celda()
         } else if state.healthForbidden {
             ConsoleNote(
                 "El detalle de salud por canal necesita permisos que tu cuenta no tiene en este evento.",
@@ -209,6 +173,17 @@ struct EventChannelsScreen: View {
             )
             .padding(.horizontal, EbtDimens.gutter)
         }
+    }
+
+    private func saludDeCanal(_ row: ChannelHealth) -> some View {
+        let vendidos = row.sold ?? 0
+        let ratio = row.allocated.flatMap { $0 > 0 ? Double(vendidos) / Double($0) : nil } ?? 0
+        return EbtBarra(
+            nombre: channelLabel(row.name ?? row.channel),
+            valor: EbtFormat.percent(ratio),
+            ratio: ratio,
+            detalle: "\(EbtFormat.int(row.sold)) de \(EbtFormat.int(row.allocated))" + (row.remaining.map { ", quedan \(EbtFormat.int($0))" } ?? "")
+        )
     }
 
     @ViewBuilder

@@ -34,7 +34,6 @@ struct PublicPageView: View {
     let eventStatus: String
     let publicUrl: String
     let onBack: () -> Void
-    var onHome: (() -> Void)?
 
     @ObservedObject private var network = NetworkMonitor.shared
     @State private var showPreview = false
@@ -60,8 +59,7 @@ struct PublicPageView: View {
             title: "Página pública",
             context: eventTitle,
             showBack: true,
-            onBack: onBack,
-            onHome: onHome
+            onBack: onBack
         ) {
             content
         }

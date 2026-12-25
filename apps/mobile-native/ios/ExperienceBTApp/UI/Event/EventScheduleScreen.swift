@@ -147,7 +147,7 @@ struct EventScheduleScreen: View {
             DataRow("Inicio", EbtFormat.eventDate(startsAt) ?? "Sin definir")
             DataRow("Fin", EbtFormat.eventDate(JsonMaps.optionalStr(eventMap, "endsAt")) ?? "Sin definir")
             DataRow("Apertura de puertas", EbtFormat.eventDate(JsonMaps.optionalStr(eventMap, "doorsAt")) ?? "Sin definir")
-            DataRow("Duración", duration.map { "\($0) minutos" } ?? "Sin definir")
+            DataRow("Duración", duration.map { EbtFormat.duracion($0) } ?? "Sin definir")
             DataRow("Zona horaria", EbtFormat.timeZoneLabel(timeZone.identifier))
             if let rescheduledFrom {
                 DataRow("Fecha anterior", EbtFormat.eventDate(rescheduledFrom) ?? rescheduledFrom)

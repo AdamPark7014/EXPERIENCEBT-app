@@ -117,6 +117,26 @@ enum EbtFormat {
         return String(format: "%.0f %%", ratio * 100)
     }
 
+    /// Para ejes y espacios chicos: 41000 → «41 mil», 1630200 → «1.6 M».
+    static func corto(_ n: Double) -> String {
+        if n >= 999_500 { return String(format: "%.1f M", n / 1_000_000) }
+        if n >= 10_000 { return String(format: "%.0f mil", n / 1_000) }
+        return int(Int(n))
+    }
+
+    /// Cifra grande sin centavos cuando son ceros: «$858,050».
+    static func moneyCorto(_ amount: Double?, currency: String? = "MXN") -> String {
+        let texto = money(amount, currency: currency)
+        return texto.hasSuffix(".00") ? String(texto.dropLast(3)) : texto
+    }
+
+    static func duracion(_ minutos: Int) -> String {
+        let h = minutos / 60, m = minutos % 60
+        if h == 0 { return "\(m) minutos" }
+        if m == 0 { return h == 1 ? "1 hora" : "\(h) horas" }
+        return "\(h) h \(m) min"
+    }
+
     // MARK: Estados
 
     static func statusTone(_ status: String?) -> EbtTone {

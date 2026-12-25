@@ -42,6 +42,7 @@ targets:
     sources:
       - path: ExperienceBTApp
       - path: Resources/Assets.xcassets
+      - path: Resources/Fonts
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: mx.experiencebt.mobile.ExperienceBTApp

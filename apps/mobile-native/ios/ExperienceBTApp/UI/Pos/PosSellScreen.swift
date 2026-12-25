@@ -225,7 +225,7 @@ struct PosSellScreen: View {
 
     private var pickStep: some View {
         EbtPaneles {
-            EbtSectionHeader("Tipo de boleto", subtitle: "Toca el que va a comprar.")
+            EbtSectionHeader("Tipo de boleto", subtitle: "Toca el que va a comprar")
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: EbtDimens.gap, alignment: .top), count: ancho.doble ? 2 : 1), spacing: EbtDimens.gap) {
             ForEach(state.offers) { offer in
                 let soldOut = (offer.remaining ?? 1) <= 0
@@ -245,31 +245,27 @@ struct PosSellScreen: View {
                 maximum: state.maxQuantity
             )
 
-            EbtCard {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        EbtEyebrow("Total a cobrar")
-                        Text(EbtFormat.money(state.total))
-                            .font(.system(size: 30, weight: .semibold))
-                            .foregroundStyle(EbtColors.paper)
-                    }
-                    Spacer(minLength: EbtDimens.gapSmall)
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text(state.offer?.label ?? "")
-                            .font(.caption)
-                            .foregroundStyle(EbtColors.muted)
-                            .multilineTextAlignment(.trailing)
-                        Text("\(state.quantity) × \(EbtFormat.money(state.offer?.unitTotal))")
-                            .font(.caption)
-                            .foregroundStyle(EbtColors.faint)
-                    }
-                }
-            }
-
             if !shiftState.online {
                 EbtChip("Sin conexión · la venta se guarda y se envía al volver la red", tone: .warning)
             }
-
+        } pie: {
+            HStack {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Total")
+                        .font(.footnote)
+                        .foregroundStyle(EbtColors.muted)
+                    Text(EbtFormat.money(state.total))
+                        .font(EbtTipo.pantalla)
+                        .foregroundStyle(EbtColors.paper)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+                Spacer(minLength: EbtDimens.gapSmall)
+                Text("\(state.quantity) × \(state.offer?.name ?? "")")
+                    .font(.subheadline)
+                    .foregroundStyle(EbtColors.muted)
+                    .multilineTextAlignment(.trailing)
+            }
             EbtPrimaryButton("Cobrar \(EbtFormat.money(state.total))", isEnabled: state.offer != nil) {
                 Task { await viewModel.startPayment(eventId: shiftState.eventId) }
             }
@@ -288,49 +284,52 @@ private struct PosOfferCard: View {
 
     var body: some View {
         Button(action: onTap) {
-            VStack(alignment: .leading, spacing: EbtDimens.gapSmall) {
-                HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(offer.name)
-                            .font(.headline)
+                            .font(.title3.weight(.bold))
                             .foregroundStyle(soldOut ? EbtColors.faint : EbtColors.paper)
-                        if let zone = offer.zone, !zone.isEmpty {
-                            Text(zone)
-                                .font(.caption)
+                        ForEach(lineas, id: \.self) { linea in
+                            Text(linea)
+                                .font(.footnote)
                                 .foregroundStyle(EbtColors.muted)
                         }
-                        if let description = offer.description, !description.isEmpty {
-                            Text(description)
-                                .font(.caption)
-                                .foregroundStyle(EbtColors.faint)
-                        }
                     }
+                    .multilineTextAlignment(.leading)
                     Spacer(minLength: EbtDimens.gapSmall)
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text(EbtFormat.money(offer.unitTotal, currency: offer.currency))
-                            .font(.headline)
-                            .foregroundStyle(soldOut ? EbtColors.faint : EbtColors.paper)
-                        if offer.fees > 0 {
-                            Text("incluye \(EbtFormat.money(offer.fees, currency: offer.currency)) de cargos")
-                                .font(.caption2)
-                                .foregroundStyle(EbtColors.faint)
-                        }
+                    Text(EbtFormat.moneyCorto(offer.unitTotal, currency: offer.currency))
+                        .font(EbtTipo.cifra)
+                        .foregroundStyle(soldOut ? EbtColors.faint : EbtColors.paper)
+                }
+                HStack {
+                    availability
+                    Spacer(minLength: 0)
+                    if offer.fees > 0 {
+                        Text("Incluye \(EbtFormat.moneyCorto(offer.fees, currency: offer.currency)) de cargos")
+                            .font(.footnote)
+                            .foregroundStyle(EbtColors.muted)
                     }
                 }
-                availability
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(EbtDimens.gutter)
-            .background(isSelected ? EbtColors.surfaceHigh : EbtColors.surface)
-            .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous)
-                    .stroke(isSelected ? EbtColors.silver : EbtColors.border, lineWidth: isSelected ? 2 : 1)
-            )
+            .padding(18)
+            .superficie()
+            .overlay {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous)
+                        .strokeBorder(EbtColors.grafica, lineWidth: 2.5)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(soldOut)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+    }
+
+    private var lineas: [String] {
+        [offer.zone, offer.description].compactMap { $0 }.filter { !$0.isEmpty && $0 != offer.name }
     }
 
     @ViewBuilder
@@ -338,7 +337,7 @@ private struct PosOfferCard: View {
         if soldOut {
             EbtChip("Agotado", tone: .danger)
         } else if let remaining = offer.remaining {
-            EbtChip("Quedan \(EbtFormat.int(remaining))", tone: .neutral)
+            EbtChip(remaining < 50 ? "Últimos \(remaining)" : "Quedan \(EbtFormat.int(remaining))", tone: remaining < 50 ? .warning : .neutral)
         } else {
             EbtChip("Disponible", tone: .success)
         }
@@ -380,6 +379,7 @@ private struct PosPayStep: View {
                         .foregroundStyle(EbtColors.muted)
                 }
             }
+        } pie: {
             EbtPrimaryButton(
                 payLabel,
                 isEnabled: state.canPay && shiftState.ready,
@@ -419,7 +419,7 @@ private struct PosPayStep: View {
                 }
                 Spacer(minLength: EbtDimens.gapSmall)
                 EbtChip(
-                    state.reserved ? "Inventario apartado" : "Sin apartado previo",
+                    state.reserved ? "Lugares apartados" : "Sin apartar",
                     tone: state.reserved ? .success : .warning
                 )
             }

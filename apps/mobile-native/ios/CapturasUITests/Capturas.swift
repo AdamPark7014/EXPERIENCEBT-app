@@ -168,7 +168,7 @@ final class Capturas: XCTestCase {
     @discardableResult
     private func tocar(_ nombre: String) -> Bool {
         let exacto = app.buttons[nombre].firstMatch
-        let parecido = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", nombre)).firstMatch
+        let parecido = app.buttons.matching(NSPredicate(format: nombre == "EBT-" ? "label CONTAINS %@" : "label BEGINSWITH %@", nombre)).firstMatch
         for intento in 0..<4 {
             for boton in [exacto, parecido] where boton.waitForExistence(timeout: intento == 0 ? 4 : 0.5) && boton.isHittable {
                 boton.tap()
