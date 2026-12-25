@@ -80,6 +80,9 @@ android {
         }
     }
 
+    // El recinto en 3D: el mismo archivo que lleva la app del publico.
+    sourceSets["main"].assets.srcDir("../../../mobile-public/recinto")
+
     buildFeatures {
         compose = true
         buildConfig = true

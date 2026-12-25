@@ -46,6 +46,22 @@ class PlatformRepository {
         parseClients(JsonMaps.toList(api.clients()))
     }
 
+    // ---------------------------------------------------------------- recintos
+
+    suspend fun venues(): List<VenueRow> = withContext(Dispatchers.IO) {
+        parseVenues(api.venueCatalog().string())
+    }
+
+    suspend fun venue(id: String): VenueDetail = withContext(Dispatchers.IO) {
+        parseVenueDetail(api.venueCatalogDetail(id).string())
+    }
+
+    /** El servidor entiende la frase y arma la vista con el plano guardado. */
+    suspend fun buildVenue3D(id: String): VenueDetail = withContext(Dispatchers.IO) {
+        val body = mapOf("message" to "Hazme este mapa en 3D realista", "history" to emptyList<Any>())
+        parseVenueDetail(api.venueCatalogChat(id, body).string())
+    }
+
     // ----------------------------------------------------------------- ordenes
 
     /**

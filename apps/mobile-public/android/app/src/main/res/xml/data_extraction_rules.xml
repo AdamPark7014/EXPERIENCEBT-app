@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Los boletos guardados (enlace con token) no viajan al respaldo en la nube. -->
+<!-- Los boletos guardados (enlace con token) y las sesiones no viajan al respaldo en la nube. Una sesión copiada a otro
+     teléfono se vería como robada y la API cerraría todas. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="boletos.xml" />
+        <exclude domain="sharedpref" path="cuenta.xml" />
+        <exclude domain="sharedpref" path="acceso.xml" />
+        <exclude domain="sharedpref" path="ebt_session.xml" />
+        <exclude domain="sharedpref" path="ebt_session_fallback.xml" />
+        <exclude domain="sharedpref" path="ebt_pos.xml" />
+        <exclude domain="file" path="ebt_offline_queue.json" />
     </cloud-backup>
     <device-transfer>
         <include domain="sharedpref" path="boletos.xml" />

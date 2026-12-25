@@ -10,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -24,6 +25,7 @@ import mx.experiencebt.boletos.ui.Pestana
 import mx.experiencebt.boletos.ui.plataforma.AppPlataforma
 import mx.experiencebt.boletos.ui.theme.Apariencia
 import mx.experiencebt.boletos.ui.theme.TemaBoletos
+import mx.experiencebt.mobile.EquipoVista
 
 class BoletosApp : Application()
 
@@ -65,7 +67,18 @@ class MainActivity : ComponentActivity() {
             TemaBoletos(apariencia, modelo.acento) { mx.experiencebt.boletos.ui.components.ConAncho {
                 val pantalla = if (BuildConfig.DEMO) mx.experiencebt.boletos.ui.Demo.pantalla else null
                 val listo = { ordenPorAbrir = null; pestanaPorAbrir = null; eventoPorAbrir = null; cuentaPorAbrir = false }
-                if (modelo.marketplace) {
+                val sesion by modelo.cuenta.collectAsStateWithLifecycle()
+                val comoPublico by modelo.comoPublico.collectAsStateWithLifecycle()
+                val trabajo = sesion?.takeIf { modelo.marketplace && !comoPublico && it.puesto.trabaja }
+                if (trabajo != null) {
+                    // Una cuenta del equipo abre directo los módulos de su puesto; sus boletos quedan a un toque.
+                    key(trabajo.correo, trabajo.puesto) {
+                        EquipoVista(
+                            correo = trabajo.correo, rol = trabajo.puesto.clave, oscuro = oscuro, renovar = modelo::accesoEquipo,
+                            verPublico = { modelo.verComoPublico(true) }, salir = modelo::salirCuenta,
+                        )
+                    }
+                } else if (modelo.marketplace) {
                     AppPlataforma(modelo, ordenPorAbrir, pestanaPorAbrir, pantalla, eventoPorAbrir, cuentaPorAbrir, listo)
                 } else {
                     AppBoletos(
@@ -88,8 +101,15 @@ class MainActivity : ComponentActivity() {
         manejar(intent)
     }
 
-    /** Enlace del correo de compra: guarda el boleto y lo abre. El aviso de apertura abre Comprar. */
+    /** Lo que abre un enlace o un aviso es de comprador, aunque la cuenta sea del equipo. */
     private fun manejar(intent: Intent?) {
+        abrirDe(intent)
+        val demo = BuildConfig.DEMO && mx.experiencebt.boletos.ui.Demo.pantalla != null
+        if (!demo && (ordenPorAbrir != null || pestanaPorAbrir != null || eventoPorAbrir != null)) modelo.verComoPublico(true)
+    }
+
+    /** Enlace del correo de compra: guarda el boleto y lo abre. El aviso de apertura abre Comprar. */
+    private fun abrirDe(intent: Intent?) {
         // Capturas del capataz en CI (solo la variante DEMO): `-e pestana comprar|cartera|info`, `--ez boleto true` y `-e apariencia claro|oscuro`.
         if (BuildConfig.DEMO && intent != null) {
             pestanaPorAbrir = when (intent.getStringExtra("pestana")) {

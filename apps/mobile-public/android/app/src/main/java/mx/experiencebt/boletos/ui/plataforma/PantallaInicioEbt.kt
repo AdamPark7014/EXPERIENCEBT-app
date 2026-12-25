@@ -155,7 +155,7 @@ internal fun PantallaInicioEbt(
                     Modifier.fillMaxWidth().padding(horizontal = Medidas.margen).padding(bottom = Medidas.l),
                     horizontalArrangement = Arrangement.spacedBy(Medidas.l), verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (trabajo != null) GrupoModulos(Modifier.weight(1f)) { FilaModulo(Modulo.Equipo, "Tu trabajo", trabajo.nombre, onClick = irACuenta) }
+                    if (trabajo != null) GrupoModulos(Modifier.weight(1f)) { FilaModulo(Modulo.Equipo, "Volver a mi trabajo", trabajo.nombre) { modelo.verComoPublico(false) } }
                     if (siguiente != null) Box(Modifier.weight(1f)) {
                         ConClienteApp(modelo) { FilaCompacta(siguiente, abrir = { verBoleto(siguiente.publicId) }) }
                     }
@@ -165,7 +165,7 @@ internal fun PantallaInicioEbt(
             if (!ancho.grande) trabajo?.let { puesto ->
                 item("trabajo") {
                     GrupoModulos(Modifier.padding(horizontal = Medidas.margen).padding(bottom = Medidas.l)) {
-                        FilaModulo(Modulo.Equipo, "Tu trabajo", puesto.nombre, onClick = irACuenta)
+                        FilaModulo(Modulo.Equipo, "Volver a mi trabajo", puesto.nombre) { modelo.verComoPublico(false) }
                     }
                 }
             }

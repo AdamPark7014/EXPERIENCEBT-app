@@ -77,6 +77,7 @@ object ModuleCatalog {
                 ModuleDef("home", "Inicio", R.drawable.mod_inicio, "Todos los eventos, todos los clientes"),
                 ModuleDef("clients", "Clientes", R.drawable.mod_clientes, "Organizaciones y sus dominios"),
                 ModuleDef("events", "Eventos", R.drawable.mod_eventos, "Todos los eventos de la plataforma"),
+                ModuleDef("venues", "Recintos", R.drawable.mod_llegar, "Planos y vista en 3D de cada lugar"),
             ),
         ),
         ModuleGroup(

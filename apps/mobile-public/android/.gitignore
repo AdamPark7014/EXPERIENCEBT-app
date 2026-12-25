@@ -3,6 +3,7 @@
 /local.properties
 /build
 /app/build
+/equipo/build
 /captures
 .externalNativeBuild
 .cxx

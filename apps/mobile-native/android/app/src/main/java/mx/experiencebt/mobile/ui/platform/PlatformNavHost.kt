@@ -55,6 +55,8 @@ object PlatformRoutes {
     const val Orders = "orders"
     const val OrderDetail = "order/{orderId}"
     const val More = "more"
+    const val Venues = "venues"
+    const val VenueDetail = "venue/{venueId}?nombre={nombre}"
     const val Payouts = "payouts"
     const val Reports = "reports"
     const val Audit = "audit"
@@ -67,6 +69,7 @@ object PlatformRoutes {
 
     fun client(orgId: String) = "client/${Uri.encode(orgId)}"
     fun order(orderId: String) = "order/${Uri.encode(orderId)}"
+    fun venue(id: String, nombre: String) = "venue/${Uri.encode(id)}?nombre=${Uri.encode(nombre)}"
     fun member(userId: String) = "team/member/${Uri.encode(userId)}"
     fun role(roleId: String) = "team/role/${Uri.encode(roleId)}"
 }
@@ -120,6 +123,7 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
         currentRoute == null -> null
         currentRoute.startsWith("client/") -> PlatformRoutes.Clients
         currentRoute.startsWith("order/") -> PlatformRoutes.Orders
+        currentRoute.startsWith("venue/") -> PlatformRoutes.Venues
         currentRoute.startsWith("team/") -> PlatformRoutes.Team
         else -> currentRoute
     }
@@ -208,6 +212,7 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
 
             ebtComposable(PlatformRoutes.More) {
                 PlatformMoreScreen(
+                    onOpenVenues = { nav.navigate(PlatformRoutes.Venues) { launchSingleTop = true } },
                     onOpenPayouts = { nav.navigate(PlatformRoutes.Payouts) { launchSingleTop = true } },
                     onOpenReports = { nav.navigate(PlatformRoutes.Reports) { launchSingleTop = true } },
                     onOpenAudit = { nav.navigate(PlatformRoutes.Audit) { launchSingleTop = true } },
@@ -218,6 +223,28 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
                         onLogout()
                     },
                     bottomBar = bottomBar,
+                )
+            }
+
+            ebtComposable(PlatformRoutes.Venues, EbtNavStyle.Push) {
+                PlatformVenuesScreen(
+                    onOpenVenue = { v -> nav.navigate(PlatformRoutes.venue(v.id, v.name)) { launchSingleTop = true } },
+                    onBack = ::back,
+                )
+            }
+
+            ebtComposable(
+                PlatformRoutes.VenueDetail,
+                EbtNavStyle.Push,
+                arguments = listOf(
+                    navArgument("venueId") { type = NavType.StringType },
+                    navArgument("nombre") { type = NavType.StringType; defaultValue = "" },
+                ),
+            ) { backStackEntry ->
+                PlatformVenueDetailScreen(
+                    venueId = backStackEntry.arguments?.getString("venueId").orEmpty(),
+                    nombre = backStackEntry.arguments?.getString("nombre").orEmpty(),
+                    onBack = ::back,
                 )
             }
 

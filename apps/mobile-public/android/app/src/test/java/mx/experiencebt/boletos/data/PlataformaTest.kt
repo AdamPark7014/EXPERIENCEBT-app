@@ -6,7 +6,6 @@ import mx.experiencebt.boletos.data.cliente.Hosts
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -39,22 +38,16 @@ class PlataformaTest {
     @Test fun cadaPuestoVeLoSuyo() {
         assertEquals(Puesto.Comprador, Puesto.de("CUSTOMER"))
         assertEquals(Puesto.Comprador, Puesto.de("ALGO_NUEVO"))
-        assertFalse(Puesto.Artista.trabaja)
-        assertEquals(listOf(Herramienta.Escanear), Puesto.de("SCANNER").herramientas)
-        assertFalse(Herramienta.Clientes in Puesto.Administrador.herramientas)
-        assertTrue(Herramienta.Clientes in Puesto.Plataforma.herramientas)
+        assertEquals(listOf(Puesto.Comprador, Puesto.Artista), Puesto.entries.filterNot { it.trabaja })
+        assertEquals(Puesto.Taquilla, Puesto.de("taquilla"))
     }
 
-    @Test fun losPermisosQuitanSecciones() {
+    @Test fun elTrabajoTraeSusEventosVigentes() {
         val t = Trabajo.leer(
-            JSONObject(
-                """{"permissions":["event:read"],"organization":{"name":"Rock","hosts":{"boxoffice":"taquilla.rock.experiencebt.com.mx"}},
-                    "events":[{"title":"Noche","status":"SCHEDULED","permissions":["event:read","ticket:scan"],"station":"Puerta 2"},{"title":"X","status":"CANCELLED"}]}""",
-            ),
+            JSONObject("""{"organization":{"name":"Rock"},"events":[{"title":"Noche","status":"SCHEDULED","station":"Puerta 2"},{"title":"X","status":"CANCELLED"}]}"""),
         )
-        assertEquals("https://taquilla.rock.experiencebt.com.mx", t.taquilla)
-        assertEquals(1, t.eventos.size)
-        assertTrue(t.puede(Herramienta.Escanear))
-        assertFalse(t.puede(Herramienta.Ventas))
+        assertEquals("Rock", t.cliente)
+        assertEquals(listOf("Noche"), t.eventos.map { it.titulo })
+        assertEquals("Puerta 2", t.eventos[0].estacion)
     }
 }

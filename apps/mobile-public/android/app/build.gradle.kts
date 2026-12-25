@@ -134,6 +134,10 @@ android {
     // El recinto 3D es el mismo archivo en Android e iPhone (se hace con packages/venue-stage/embed/construir.mjs).
     sourceSets["main"].assets.srcDir("../../recinto")
 
+    packaging {
+        resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/DEPENDENCIES")
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -152,6 +156,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":equipo"))
+
     val composeBom = platform("androidx.compose:compose-bom:2025.02.00")
     implementation(composeBom)
 

@@ -14,6 +14,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import mx.experiencebt.boletos.BuildConfig
+import mx.experiencebt.mobile.EquipoAcceso
+import mx.experiencebt.mobile.EquipoSesion
 import mx.experiencebt.boletos.avisos.AvisosApertura
 import mx.experiencebt.boletos.avisos.AvisosPush
 import mx.experiencebt.boletos.data.BuzonTransferencias
@@ -366,9 +368,14 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     val estadoCuenta: StateFlow<EstadoCuenta> = _estadoCuenta
     private val _sincronizando = MutableStateFlow(false)
     val sincronizando: StateFlow<Boolean> = _sincronizando
-    private var acceso: Pair<String, Long>? = null
+    private var acceso: Pair<String, Long>? = if (BuildConfig.DEMO) Demo.acceso else null
     private val candadoSesion = Mutex()
     private var ultimaSincronia = 0L
+
+    private val _comoPublico = MutableStateFlow(BuildConfig.DEMO && Demo.comoPublico)
+    /** Una cuenta del equipo mirando la cartelera y sus boletos. No se guarda: al abrir la app manda su trabajo. */
+    val comoPublico: StateFlow<Boolean> = _comoPublico
+    fun verComoPublico(si: Boolean) { _comoPublico.value = si }
 
     private val _asignado = MutableStateFlow(if (BuildConfig.DEMO) Demo.trabajo else boveda.trabajo?.let { runCatching { Trabajo.leer(it) }.getOrNull() })
     /** Cliente y eventos asignados de una cuenta de trabajo; null en la de un comprador. */
@@ -1605,6 +1612,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                 val s = Sesion.deApi(r) ?: throw ApiError(-1, "La respuesta del servidor no se pudo leer.")
                 acceso = r.optString("accessToken").takeIf { it.isNotBlank() }?.let { it to vence(r) }
                 boveda.guardar(s)
+                _comoPublico.value = false
                 _cuenta.value = s
                 _estadoCuenta.value = EstadoCuenta.Quieta
                 sincronizarCuenta()
@@ -1662,6 +1670,8 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     }
 
     private fun cerrarLocal() {
+        if (_cuenta.value?.puesto?.trabaja == true) EquipoSesion.olvidar(getApplication<Application>())
+        _comoPublico.value = false
         boveda.borrar()
         acceso = null
         _cuenta.value = null
@@ -1808,6 +1818,12 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         if (pendientes.isEmpty()) return
         apiCuenta.ligarCompras(a, pendientes.map { it.publicId to it.token })
         boveda.ligadas = ya + pendientes.map { it.publicId }
+    }
+
+    /** El permiso que usan los módulos de trabajo. El refresh se queda aquí: dos dueños lo quemarían. */
+    suspend fun accesoEquipo(): EquipoAcceso? {
+        val token = accesoVigente() ?: return null
+        return EquipoAcceso(token, acceso?.second ?: (System.currentTimeMillis() + 600_000L))
     }
 
     /** Access vigente; si venció se renueva con el refresh (que rota). Refresh inválido: se cierra la sesión. */
@@ -1965,7 +1981,11 @@ object Demo {
 
     /** `-e pantalla cuenta-taquilla` y las demás: la cuenta de muestra de ese puesto. */
     private val puesto: mx.experiencebt.boletos.data.Puesto?
-        get() = mx.experiencebt.boletos.data.Puesto.entries.firstOrNull { "cuenta-" + it.name.lowercase() == pantalla }
+        get() = mx.experiencebt.boletos.data.Puesto.entries.firstOrNull { pantalla == "cuenta-" + it.name.lowercase() || pantalla == "trabajo-" + it.name.lowercase() }
+
+    /** `trabajo-taquilla` abre los módulos del puesto contra la API de prueba; las demás pantallas, la app del comprador. */
+    val comoPublico: Boolean get() = pantalla?.startsWith("trabajo-") != true
+    val acceso: Pair<String, Long>? get() = puesto?.takeIf { !comoPublico }?.let { "prueba-" + it.clave to System.currentTimeMillis() + 86_400_000L }
     val trabajo: Trabajo? get() = puesto?.takeIf { it.trabaja }?.let { DemoPlataforma.trabajo(it) }
 
     /** Los datos de muestra ya están puestos: no se pide nada a la red. */

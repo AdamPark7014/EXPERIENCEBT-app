@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import mx.experiencebt.mobile.EbtVerPublicoIcono
 import mx.experiencebt.mobile.R
 import mx.experiencebt.mobile.access.Surface
 import mx.experiencebt.mobile.access.SurfaceResolver
@@ -84,7 +85,7 @@ fun HubScreen(
         title = boot?.user?.displayName ?: "ExperienceBT",
         context = boot?.organization?.name ?: if (boot?.isPlatformOperator == true) "Administración de ExperienceBT" else null,
         showBack = false,
-        actions = { IconButton(onClick = onLogout) { Icon(Icons.Outlined.Logout, contentDescription = "Cerrar sesión", tint = EbtColors.Muted) } },
+        actions = { EbtVerPublicoIcono(); IconButton(onClick = onLogout) { Icon(Icons.Outlined.Logout, contentDescription = "Cerrar sesión", tint = EbtColors.Muted) } },
     ) { padding ->
         val b = boot
         when {

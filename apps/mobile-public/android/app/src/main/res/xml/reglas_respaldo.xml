@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 y anteriores: lo mismo que data_extraction_rules.xml. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="boletos.xml" />
+    <exclude domain="sharedpref" path="cuenta.xml" />
+    <exclude domain="sharedpref" path="acceso.xml" />
+    <exclude domain="sharedpref" path="ebt_session.xml" />
+    <exclude domain="sharedpref" path="ebt_session_fallback.xml" />
+    <exclude domain="sharedpref" path="ebt_pos.xml" />
+    <exclude domain="file" path="ebt_offline_queue.json" />
+</full-backup-content>

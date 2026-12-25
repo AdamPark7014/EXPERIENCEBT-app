@@ -101,18 +101,12 @@ internal object DemoPlataforma {
 
     /** `mobile/bootstrap` de muestra: la plataforma ve los cuatro eventos; un cliente, el suyo. */
     fun trabajo(p: Puesto): Trabajo {
-        val permisos = when (p) {
-            Puesto.Acceso -> listOf("event:read", "ticket:scan")
-            Puesto.Taquilla -> listOf("event:read", "order:read", "order:write", "payment:read", "ticket:scan")
-            Puesto.Recinto -> listOf("analytics:read", "event:read", "ticket:scan", "venue:manage")
-            else -> listOf("analytics:read", "event:read", "order:read", "ticket:scan")
-        }
         val suyos = if (p == Puesto.Plataforma) fichas else fichas.filter { it.host == HOST_ROCK }
         return Trabajo.leer(
-            JSONObject().put("permissions", JSONArray(permisos))
+            JSONObject()
                 .put(
                     "organization",
-                    if (p == Puesto.Plataforma) JSONObject.NULL else JSONObject().put("name", "Noche de Rock").put("hosts", JSONObject().put("boxoffice", "taquilla.$HOST_ROCK")),
+                    if (p == Puesto.Plataforma) JSONObject.NULL else JSONObject().put("name", "Noche de Rock"),
                 )
                 .put(
                     "events",

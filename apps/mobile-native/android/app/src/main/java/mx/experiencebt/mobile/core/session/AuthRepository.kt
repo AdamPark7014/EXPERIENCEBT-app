@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import mx.experiencebt.mobile.EquipoAcceso
+import mx.experiencebt.mobile.EquipoPuente
 import mx.experiencebt.mobile.core.api.AuthApi
 import mx.experiencebt.mobile.core.api.SessionApi
 import mx.experiencebt.mobile.core.model.AuthResponse
@@ -73,6 +75,12 @@ class AuthRepository private constructor(context: Context) {
         val current = store.load() ?: return null
         // Si otro hilo ya renovo mientras esperabamos, no gastamos el refresh.
         if (!current.expiresWithin(30_000)) return current.accessToken
+        // Dentro de la app de boletos el refresh es de ella: aqui solo se pide prestado.
+        EquipoPuente.renovar?.let { pedir ->
+            val acceso = runCatching { pedir() }.getOrNull() ?: return null
+            prestar(acceso, current.email, current.role)
+            return acceso.token
+        }
         val refreshToken = current.refreshToken ?: return null
         val response = runCatching {
             withContext(Dispatchers.IO) { authApi.refresh(RefreshRequest(refreshToken)) }
@@ -92,6 +100,22 @@ class AuthRepository private constructor(context: Context) {
         if (hadSession) runCatching { withContext(Dispatchers.IO) { sessionApi.logout() } }
         store.clear()
         _bootstrap.value = null
+    }
+
+    /** Entra con el permiso de la app de boletos, sin refresh propio. */
+    fun prestar(acceso: EquipoAcceso, correo: String, rol: String) {
+        val previa = store.load()
+        store.save(
+            Session(
+                accessToken = acceso.token,
+                refreshToken = null,
+                expiresAtEpochMs = acceso.venceEn,
+                userId = previa?.userId ?: correo,
+                email = correo,
+                role = rol,
+                organizationId = previa?.organizationId,
+            ),
+        )
     }
 
     /** Limpieza local cuando la API ya dijo que la sesion no vale. */

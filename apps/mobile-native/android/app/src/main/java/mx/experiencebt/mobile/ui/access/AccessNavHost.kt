@@ -27,6 +27,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.launch
+import mx.experiencebt.mobile.EbtVerPublicoIcono
 import mx.experiencebt.mobile.R
 import mx.experiencebt.mobile.core.net.toUserMessage
 import mx.experiencebt.mobile.core.offline.OfflineQueue
@@ -106,6 +107,7 @@ fun AccessNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
         context = event?.title ?: "Evento",
         onBack = { if (currentRoute != AccessRoutes.Scan) goToTab(nav, AccessRoutes.Scan) else onExit() },
         actions = {
+            EbtVerPublicoIcono()
             IconButton(onClick = { confirmLogout = true }) {
                 Icon(Icons.Outlined.Logout, contentDescription = "Cerrar sesión", tint = EbtColors.Muted)
             }

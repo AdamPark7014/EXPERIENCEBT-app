@@ -49,17 +49,6 @@ object Acciones {
         }
     }
 
-    private const val APP_EQUIPO = "mx.experiencebt.mobile"
-
-    /** La app del equipo está instalada en este teléfono. */
-    fun hayAppEquipo(ctx: Context): Boolean = ctx.packageManager.getLaunchIntentForPackage(APP_EQUIPO) != null
-
-    fun abrirAppEquipo(ctx: Context): Boolean {
-        val i = ctx.packageManager.getLaunchIntentForPackage(APP_EQUIPO) ?: return false
-        ctx.startActivity(i)
-        return true
-    }
-
     fun compartir(ctx: Context, texto: String) {
         val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto)
         ctx.startActivity(Intent.createChooser(i, null))

@@ -163,6 +163,14 @@ for modulo, nombre in (('Liquidaciones', 'liquidaciones'), ('Reportes', 'reporte
         if not TABLETA:  # en tableta el menú sigue a la vista
             atras()
 
+# Recintos: la lista y uno en 3D (en un emulador sin tarjeta gráfica tarda)
+if tocar('Recintos', bajar=2):
+    foto('plataforma-recintos')
+    if tocar('Arena de muestra', bajar=2):
+        foto('plataforma-recinto-3d', 45); atras()
+    if not TABLETA:
+        atras()
+
 # Consola de un evento: cada módulo por su liga
 liga('eventos'); foto('mis-eventos')
 for m in ('overview', 'schedule', 'orders', 'channels', 'boxoffices', 'reports', 'zones', 'team', 'roles', 'audit', 'public', 'domains', 'settings'):

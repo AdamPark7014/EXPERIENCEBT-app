@@ -67,6 +67,14 @@ puestos() {
     tomar "cuenta-$p$suf" -e apariencia "$ap" -e pantalla "cuenta-$p"
   done
 }
+# Lo que abre cada cuenta del equipo: sus módulos, contra la API de prueba (apps/mobile-native/capturas/api-falsa.mjs).
+trabajos() {
+  ap=${1:-claro}; suf=""; [ "$ap" = oscuro ] && suf="-oscuro"
+  for p in CAMERA BLUETOOTH_CONNECT BLUETOOTH_SCAN; do adb shell pm grant "$PKG" "android.permission.$p" || true; done
+  ESPERA=12
+  for p in acceso taquilla recinto organizador administrador plataforma; do tomar "trabajo-$p$suf" -e apariencia "$ap" -e pantalla "trabajo-$p"; done
+  ESPERA=8
+}
 # DEMO `-e pantalla <nombre>`: evento, su día, asistente, compra, fila, recibo, recuperar y órdenes sin accesos.
 nuevas() {
   ap=${1:-claro}; suf=""; [ "$ap" = oscuro ] && suf="-oscuro"
@@ -116,12 +124,13 @@ tableta() {
     tu-dia asistente comprar-varias detalle-compra entrar; do
     tomar "$p$suf" -e apariencia "$ap" -e pantalla "$p"
   done
+  trabajos "$ap"
   mapas "$ap"
 }
 pre=""
 case "$PARTE" in
   claro)
-    principales; puestos; nuevas; mapas; ronda9; feria
+    principales; puestos; trabajos; nuevas; mapas; ronda9; feria
     # Sin señal (modo avión) y vacío (sin boletos guardados).
     adb shell cmd connectivity airplane-mode enable || adb shell settings put global airplane_mode_on 1
     sleep 3
@@ -138,7 +147,7 @@ case "$PARTE" in
     tomar inicio-oscuro -e apariencia oscuro
     tomar cartera-oscuro -e apariencia oscuro -e pestana cartera
     for p in buscar cuenta evento; do tomar "$p-oscuro" -e apariencia oscuro -e pantalla "$p"; done
-    puestos oscuro; nuevas oscuro; mapas oscuro; ronda9 oscuro
+    puestos oscuro; trabajos oscuro; nuevas oscuro; mapas oscuro; ronda9 oscuro
     ;;
   tableta|tableta-b)
     # 1280×800 dp. Con el equipo «pixel_tablet» la pantalla ya es así; con un teléfono se le cambia la medida. Horizontal
@@ -157,14 +166,14 @@ case "$PARTE" in
     pre="tableta-v-"; tableta claro
     ;;
   letra)
-    adb shell settings put system font_scale 1.3; pre="letra13-"; principales; mapas
+    adb shell settings put system font_scale 1.3; pre="letra13-"; principales; trabajos; mapas
     ;;
   letra-grande)
     adb shell settings put system font_scale 2.0; pre="letra20-"; principales; puestos; nuevas; mapas
     ;;
   chico)
     adb shell wm size 720x1440; adb shell wm density 320
-    pre="chico-"; principales; puestos; nuevas; mapas
+    pre="chico-"; principales; puestos; trabajos; nuevas; mapas
     ;;
 esac
 adb logcat -d | grep -E "Recinto|FATAL|AndroidRuntime: java" | tail -40 || true

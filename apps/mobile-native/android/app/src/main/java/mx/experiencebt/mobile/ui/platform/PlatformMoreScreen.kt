@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.platform
 
+import mx.experiencebt.mobile.EbtVerPublico
 import mx.experiencebt.mobile.ui.components.EbtDivider
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -31,12 +32,13 @@ import mx.experiencebt.mobile.ui.components.LocalAncho
 import mx.experiencebt.mobile.ui.components.columna
 
 /**
- * Lo que no cabe en la barra: liquidaciones, reportes, auditoria, operadores y
+ * Lo que no cabe en la barra: recintos, liquidaciones, reportes, auditoria, operadores y
  * el cierre de sesion. Las tarjetas salen del catalogo de modulos, el mismo que
  * usa el panel web, para que las dos superficies no se separen con el tiempo.
  */
 @Composable
 fun PlatformMoreScreen(
+    onOpenVenues: () -> Unit,
     onOpenPayouts: () -> Unit,
     onOpenReports: () -> Unit,
     onOpenAudit: () -> Unit,
@@ -51,7 +53,7 @@ fun PlatformMoreScreen(
     val orgs by PlatformScope.orgs.collectAsState()
     val orgId by PlatformScope.selected.collectAsState()
 
-    val extra = setOf("payouts", "reports", "audit", "team")
+    val extra = setOf("venues", "payouts", "reports", "audit", "team")
     // Con el menu lateral esos modulos ya estan a la vista: aqui queda la cuenta.
     val grande = LocalAncho.current.grande
     val groups = if (grande) emptyList() else ModuleCatalog.platformGroups
@@ -88,6 +90,7 @@ fun PlatformMoreScreen(
                                     art = module.icon,
                                     onClick = {
                                         when (module.key) {
+                                            "venues" -> onOpenVenues()
                                             "payouts" -> onOpenPayouts()
                                             "reports" -> onOpenReports()
                                             "audit" -> onOpenAudit()
@@ -109,6 +112,8 @@ fun PlatformMoreScreen(
                         PlatformField("Cliente activo", orgs.firstOrNull { it.id == orgId }?.name ?: "Todos")
                         PlatformField("Versión del sistema", boot?.app?.apiVersion)
                         Spacer(Modifier.height(EbtDimens.Gap))
+                        EbtVerPublico()
+                        Spacer(Modifier.height(EbtDimens.GapSmall))
                         EbtDangerButton("Cerrar sesión", onLogout, Modifier.fillMaxWidth())
                     }
                     Spacer(Modifier.height(EbtDimens.GapSmall))

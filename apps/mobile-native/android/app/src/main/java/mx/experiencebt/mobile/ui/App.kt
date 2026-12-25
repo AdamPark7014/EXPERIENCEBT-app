@@ -20,6 +20,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import kotlinx.coroutines.launch
+import mx.experiencebt.mobile.EquipoPuente
 import mx.experiencebt.mobile.access.Landing
 import mx.experiencebt.mobile.access.SurfaceResolver
 import mx.experiencebt.mobile.core.net.SessionEvents
@@ -72,8 +73,14 @@ fun App() {
     val start = remember { if (repo.isLoggedIn()) Routes.Hub else Routes.Login }
 
     fun goLogin() {
+        // Dentro de la app de boletos no hay otro acceso: se cierra la sesion de ella.
+        EquipoPuente.salir?.let { it(); return }
         repo.dropSession()
         nav.navigate(Routes.Login) { popUpTo(0) { inclusive = true }; launchSingleTop = true }
+    }
+
+    fun salir() {
+        if (EquipoPuente.prestado) goLogin() else scope.launch { repo.logout(); goLogin() }
     }
 
     fun goHub() {
@@ -127,14 +134,14 @@ fun App() {
                     onOpenEvent = { id -> nav.navigate(Routes.event(id)) { launchSingleTop = true } },
                     onOpenAccess = { id -> nav.navigate(Routes.access(id)) { launchSingleTop = true } },
                     onOpenPos = { id -> nav.navigate(Routes.pos(id)) { launchSingleTop = true } },
-                    onLogout = { scope.launch { repo.logout(); goLogin() } },
+                    onLogout = ::salir,
                 )
             }
             ebtComposable(Routes.Platform, EbtNavStyle.Push) {
                 PlatformNavHost(
                     onOpenEvent = { id -> nav.navigate(Routes.event(id)) { launchSingleTop = true } },
                     onExit = ::goHub,
-                    onLogout = { scope.launch { repo.logout(); goLogin() } },
+                    onLogout = ::salir,
                 )
             }
             ebtComposable(
@@ -156,11 +163,11 @@ fun App() {
             }
             ebtComposable(Routes.Access, EbtNavStyle.Push, arguments = listOf(navArgument("eventId") { type = NavType.StringType })) { entry ->
                 val eventId = entry.arguments?.getString("eventId").orEmpty()
-                AccessNavHost(eventId = eventId, onExit = { if (!nav.popBackStack()) goHub() }, onLogout = { scope.launch { repo.logout(); goLogin() } })
+                AccessNavHost(eventId = eventId, onExit = { if (!nav.popBackStack()) goHub() }, onLogout = ::salir)
             }
             ebtComposable(Routes.Pos, EbtNavStyle.Push, arguments = listOf(navArgument("eventId") { type = NavType.StringType })) { entry ->
                 val eventId = entry.arguments?.getString("eventId").orEmpty()
-                PosNavHost(eventId = eventId, onExit = { if (!nav.popBackStack()) goHub() }, onLogout = { scope.launch { repo.logout(); goLogin() } })
+                PosNavHost(eventId = eventId, onExit = { if (!nav.popBackStack()) goHub() }, onLogout = ::salir)
             }
         }
     }

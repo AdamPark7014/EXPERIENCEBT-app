@@ -112,6 +112,16 @@ interface EventsApi {
     @GET("admin/platform/clients")
     suspend fun clients(): ResponseBody
 
+    /** Catalogo de recintos: la lista, sin los planos. */
+    @GET("admin/platform/venue-catalog")
+    suspend fun venueCatalog(@Query("take") take: Int = 200): ResponseBody
+
+    @GET("admin/platform/venue-catalog/{id}")
+    suspend fun venueCatalogDetail(@Path("id") id: String): ResponseBody
+
+    @POST("admin/platform/venue-catalog/{id}/chat")
+    suspend fun venueCatalogChat(@Path("id") id: String, @Body body: Map<String, @JvmSuppressWildcards Any?>): ResponseBody
+
     @GET("admin/payouts")
     suspend fun payouts(@Query("organizationId") organizationId: String? = null): ResponseBody
 

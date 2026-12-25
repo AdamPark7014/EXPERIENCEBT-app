@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.pos
 
+import mx.experiencebt.mobile.EbtVerPublico
 import mx.experiencebt.mobile.ui.components.EbtSelectedButton
 import android.app.Application
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -347,6 +348,7 @@ fun PosMoreScreen(
         }
 
         EbtSecondaryButton("Salir de taquilla", onClick = onExit, modifier = Modifier.fillMaxWidth())
+        EbtVerPublico()
 
         if (!confirmLogout) {
             EbtDangerButton("Cerrar sesión", onClick = { confirmLogout = true }, modifier = Modifier.fillMaxWidth())

@@ -50,7 +50,6 @@ import mx.experiencebt.boletos.BuildConfig
 import mx.experiencebt.boletos.R
 import mx.experiencebt.boletos.avisos.AvisosApertura
 import mx.experiencebt.boletos.data.EventoTrabajo
-import mx.experiencebt.boletos.data.Herramienta
 import mx.experiencebt.boletos.data.Puesto
 import mx.experiencebt.boletos.data.Sesion
 import mx.experiencebt.boletos.data.Trabajo
@@ -59,7 +58,6 @@ import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.ui.EstadoCuenta
 import mx.experiencebt.boletos.ui.components.BotonPrimario
 import mx.experiencebt.boletos.ui.components.BotonTexto
-import mx.experiencebt.boletos.ui.components.BotonTonal
 import mx.experiencebt.boletos.ui.components.FilaInterruptor
 import mx.experiencebt.boletos.ui.components.FilaModulo
 import mx.experiencebt.boletos.ui.components.FilasContacto
@@ -89,7 +87,7 @@ import mx.experiencebt.boletos.ui.components.LocalAncho
 
 /**
  * Cuenta. Cada tipo de cuenta ve lo suyo: sin sesión, por qué entrar; el comprador, sus boletos; una cuenta de trabajo,
- * su puesto, sus eventos y las secciones que sí puede abrir. Los boletos personales de quien trabaja van aparte.
+ * su puesto y el regreso a sus módulos (`EquipoVista`). Los boletos personales de quien trabaja van aparte.
  */
 @Composable
 internal fun PantallaCuentaEbt(modelo: AppModelo, entrar: () -> Unit, irABoletos: () -> Unit, recuperar: () -> Unit, irAGuardados: () -> Unit) {
@@ -205,7 +203,7 @@ private fun SinSesion(entrar: () -> Unit, recuperar: () -> Unit, irAGuardados: (
                 Text("Tus boletos, en cualquier teléfono", style = MaterialTheme.typography.headlineMedium, color = Color.White)
             }
             Text(
-                "Entra con la cuenta de siempre. Si trabajas en un evento, aquí ves también lo de tu puesto.",
+                "Entra con la cuenta de siempre. Si trabajas en un evento, se abren las herramientas de tu puesto.",
                 style = MaterialTheme.typography.bodyMedium, color = Color(0xFFDDE1E6), modifier = Modifier.padding(top = Medidas.xs, bottom = Medidas.l),
             )
             BotonPrimario("Entrar o crear cuenta", onClick = entrar, modifier = Modifier.fillMaxWidth())
@@ -310,29 +308,15 @@ private fun Personales(modelo: AppModelo, s: Sesion, irABoletos: (() -> Unit)?, 
     }
 }
 
-private fun moduloDe(h: Herramienta): Modulo = when (h) {
-    Herramienta.Eventos -> Modulo.Calendario
-    Herramienta.Ventas -> Modulo.Recibo
-    Herramienta.Reportes -> Modulo.Estrella
-    Herramienta.Aforo -> Modulo.Equipo
-    Herramienta.Escanear -> Modulo.Boletos
-    Herramienta.Clientes -> Modulo.Cuenta
-    Herramienta.Cuentas -> Modulo.Pago
-    Herramienta.Recintos -> Modulo.Mapa3d
-}
-
-/** Una cuenta de trabajo: su puesto, sus eventos y las secciones del panel que su puesto abre. */
+/** Una cuenta de trabajo que está viendo la app como comprador: su puesto, lo que sigue y el regreso a sus módulos. */
 @Composable
 private fun CuentaTrabajo(modelo: AppModelo, s: Sesion, irABoletos: () -> Unit) {
     val p = LocalPaleta.current
-    val ctx = LocalContext.current
     val trabajo by modelo.asignado.collectAsStateWithLifecycle()
     val sincronizando by modelo.sincronizando.collectAsStateWithLifecycle()
     val ahora = remember { Instant.now() }
     val puesto = s.puesto
     val eventos = trabajo?.vigentes(ahora).orEmpty()
-    val herramientas = puesto.herramientas.filter { h -> trabajo?.puede(h) ?: true }
-    val app = remember { Acciones.hayAppEquipo(ctx) }
     val quien = trabajo?.cliente?.takeIf { puesto != Puesto.Plataforma }
 
     Credencial(
@@ -358,25 +342,7 @@ private fun CuentaTrabajo(modelo: AppModelo, s: Sesion, irABoletos: () -> Unit) 
     if (eventos.isNotEmpty()) GrupoModulos(Modifier.padding(bottom = Medidas.l)) {
         eventos.take(3).forEachIndexed { i, e -> FilaModulo(Modulo.Calendario, e.titulo, renglonDe(e, puesto), divisor = i > 0) }
     }
-    // Un puesto con una sola sección no necesita mosaico: su botón ya es esa sección.
-    if (herramientas.size > 1) MosaicoAccesos(
-        herramientas.map { h -> AccesoRapido(h.titulo, moduloDe(h)) { Acciones.abrirWeb(ctx, h.url) } }, Modifier.padding(bottom = Medidas.l),
-    )
-    val taquilla = trabajo?.taquilla?.takeIf { puesto == Puesto.Taquilla }
-    when {
-        app -> BotonPrimario("Abrir la app del equipo", onClick = { Acciones.abrirAppEquipo(ctx) }, modifier = Modifier.fillMaxWidth())
-        taquilla != null -> {
-            BotonPrimario("Empezar a vender", onClick = { Acciones.abrirWeb(ctx, taquilla) }, modifier = Modifier.fillMaxWidth())
-            if (Herramienta.Escanear in herramientas) {
-                Spacer(Modifier.height(Medidas.s))
-                BotonTonal("Escanear boletos", onClick = { Acciones.abrirWeb(ctx, Herramienta.Escanear.url) }, modifier = Modifier.fillMaxWidth())
-            }
-        }
-        herramientas == listOf(Herramienta.Escanear) ->
-            BotonPrimario("Escanear boletos", onClick = { Acciones.abrirWeb(ctx, Herramienta.Escanear.url) }, modifier = Modifier.fillMaxWidth())
-        herramientas.isNotEmpty() -> BotonPrimario("Abrir el panel", onClick = { Acciones.abrirWeb(ctx, Herramienta.PANEL) }, modifier = Modifier.fillMaxWidth())
-        else -> Text("Tu puesto no tiene secciones abiertas. Pídelas a quien administra tu equipo.", style = MaterialTheme.typography.bodyLarge, color = p.apagado)
-    }
+    BotonPrimario("Volver a mi trabajo", onClick = { modelo.verComoPublico(false) }, modifier = Modifier.fillMaxWidth())
 
     if (!LocalAncho.current.doble) {
         Titulo("Lo personal")
