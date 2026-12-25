@@ -176,6 +176,7 @@ function crearVentana(puerto) {
       });
       if (r === 0) {
         e.preventDefault();
+        cerrando = false;
         return;
       }
     }

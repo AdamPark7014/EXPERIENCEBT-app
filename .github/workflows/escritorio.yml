@@ -89,6 +89,12 @@ jobs:
         run: |
           node pruebas/instalado.mjs $env:EBT_PRODUCTO (Get-Content capturas\instalada.txt -Raw -Encoding utf8) "$PWD\capturas" *>&1 | Tee-Object capturas\2-probar.log
           exit $LASTEXITCODE
+      - name: Diagnostico temporal
+        if: matrix.producto == 'administracion'
+        timeout-minutes: 4
+        continue-on-error: true
+        shell: pwsh
+        run: node pruebas/diagnostico.mjs $env:EBT_PRODUCTO (Get-Content capturas\instalada.txt -Raw -Encoding utf8) "$PWD\capturas" *>&1 | Tee-Object capturas\9-diagnostico.log
       - name: Actualizar sola a una versión más nueva
         timeout-minutes: 10
         shell: pwsh
