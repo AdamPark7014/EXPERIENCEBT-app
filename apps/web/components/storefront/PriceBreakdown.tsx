@@ -28,9 +28,11 @@ export function PriceBreakdown({
   const discount = Number(pricing.discount);
   const fees = Number(pricing.fees);
   const taxes = Number(pricing.taxes);
-  const rows: { label: string; value: string; tone?: 'muted' | 'discount' | 'total' }[] = [
-    { label: 'Subtotal', value: moneyExact(pricing.subtotal, currency) },
-  ];
+  const rows: { label: string; value: string; tone?: 'muted' | 'discount' | 'total' }[] = [];
+  // Sin cargos ni descuento el subtotal es el total: se dice una sola vez.
+  if (fees > 0 || taxes > 0 || discount > 0) {
+    rows.push({ label: 'Subtotal', value: moneyExact(pricing.subtotal, currency) });
+  }
   // Sólo se listan cargos que existen. Con precio final (IVA incluido, sin
   // cargo por servicio) una fila "$0.00" confunde más de lo que informa.
   if (fees > 0) {
@@ -38,8 +40,6 @@ export function PriceBreakdown({
   }
   if (taxes > 0) {
     rows.push({ label: 'Impuestos', value: moneyExact(pricing.taxes, currency), tone: 'muted' });
-  } else {
-    rows.push({ label: 'IVA', value: 'incluido en el precio', tone: 'muted' });
   }
   if (Number.isFinite(discount) && discount > 0) {
     rows.push({
@@ -76,7 +76,7 @@ export function PriceBreakdown({
         ))}
       </ul>
       <p className={styles.note}>
-        Es el total que vas a pagar: impuestos y cargos ya incluidos.
+        Impuestos y cargos incluidos.
       </p>
     </div>
   );

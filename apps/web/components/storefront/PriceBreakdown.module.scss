@@ -60,6 +60,13 @@
     font-size: var(--text-md);
     font-weight: 700;
   }
+
+  // Solo el total: sin renglones arriba no hay nada que separar.
+  &:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
 }
 
 .note {

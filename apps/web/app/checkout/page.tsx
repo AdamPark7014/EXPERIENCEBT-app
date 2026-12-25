@@ -56,7 +56,7 @@ type OrderCreationResponse = {
 
 type RequestState = 'idle' | 'loading' | 'ready' | 'error';
 
-/** Un solo camino online: Mercado Pago Checkout Pro (elige medio allá). */
+/** Un solo camino en línea: la pasarela de la tienda (el medio se elige allá). */
 const CHECKOUT_PAYMENT_METHOD = 'CARD' as const;
 
 function CheckoutForm() {
@@ -402,18 +402,35 @@ function CheckoutForm() {
   // Cada tienda cobra con su pasarela: el nombre viene de la API.
   const payName =
     gatewayInfo?.gatewayName ||
-    (gatewayInfo?.gateway === 'MERCADOPAGO' ? 'Mercado Pago' : 'la pasarela del evento');
-  const payHint = demo
-    ? 'Simulación local sin cargo real ni datos de tarjeta.'
-    : `Serás redirigido a ${payName} para completar tu pago de forma segura.`;
+    (gatewayInfo?.gateway === 'MERCADOPAGO' ? 'Mercado Pago' : 'nuestro proveedor de pagos');
   const recoverHref = TICKETS_HREF;
   const payLabel = !mpReady
     ? gatewayInfo === null
       ? 'Comprobando pago…'
       : 'Pago en línea no disponible'
-    : demo
-      ? `Simular pago${pricing ? ` ${moneyExact(pricing.total, currency)}` : ''}`
-      : `Pagar con ${payName}${pricing ? ` ${moneyExact(pricing.total, currency)}` : ''}`;
+    : `${demo ? 'Hacer pago de prueba' : 'Pagar'}${pricing ? ` ${moneyExact(pricing.total, currency)}` : ''}`;
+
+  // Sin boletos vigentes no hay nada que pagar: se explica y se da un solo camino, sin formulario.
+  if (holdExpired || !holdIds.length) {
+    return (
+      <div className={styles.shell}>
+        <SiteHeader theme="dark" />
+        <main className={styles.page}>
+          <section className={styles.empty} role="status">
+            <h1>{holdExpired ? 'Tu reserva venció' : 'Primero elige tus boletos'}</h1>
+            <p>
+              {holdExpired
+                ? 'Se acabó el tiempo y los boletos volvieron a la venta. No se te cobró nada.'
+                : 'No tienes boletos apartados para pagar.'}
+            </p>
+            <Link href={recoverHref} className={styles.emptyCta}>
+              Elegir boletos
+            </Link>
+          </section>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.shell}>
@@ -423,13 +440,6 @@ function CheckoutForm() {
 
         <header className={styles.hero}>
           <h1>Completa tu compra</h1>
-          <p>
-            {/* El modo de prueba ya lo dice el aviso del formulario y el botón: aquí no se repite. */}
-            {paymentsBlocked
-              ? `Pago en línea pendiente · ${holdIds.length} boleto${holdIds.length === 1 ? '' : 's'}`
-              : `${holdIds.length} boleto${holdIds.length === 1 ? '' : 's'}${cartItem?.eventTitle ? ` · ${cartItem.eventTitle}` : ''}`}
-            {!storedUser ? ' · Compra como invitado' : ''}
-          </p>
         </header>
 
         <HoldCountdown expiresAt={expiresAt} onExpire={handleHoldExpire} />
@@ -440,22 +450,7 @@ function CheckoutForm() {
             <Link href={recoverHref}>Volver a boletos</Link>
           </p>
         )}
-        {holdExpired && (
-          <p className={styles.error} role="alert">
-            Tu reserva expiró y los boletos se liberaron.{' '}
-            <Link href={recoverHref}>Volver a elegir boletos</Link>
-          </p>
-        )}
-        {!holdIds.length && !holdExpired && (
-          <p className={styles.error} role="alert">
-            No encontramos boletos apartados para esta compra.
-            <span className={styles.errorLinks}>
-              <Link href="/cart">Regresar al carrito</Link>
-              <Link href={recoverHref}>Elegir boletos de nuevo</Link>
-            </span>
-          </p>
-        )}
-        {fieldErrors.holds && !holdExpired && holdIds.length > 0 && (
+        {fieldErrors.holds && (
           <p className={styles.error} role="alert">
             {fieldErrors.holds}
           </p>
@@ -463,15 +458,9 @@ function CheckoutForm() {
 
         <div className={styles.layout}>
           <form className={styles.formCol} aria-label="Datos de pago" onSubmit={pay} noValidate>
-            {gatewayInfo && (
-              <p
-                className={`${styles.banorteNote} ${demo ? styles.banorteDemo : ''}`}
-                role={demo ? 'status' : undefined}
-              >
-                {gatewayInfo.buyerNote ?? gatewayInfo.settlement}
-                {gatewayInfo.accountClabeMasked
-                  ? ` · CLABE ${gatewayInfo.accountClabeMasked}`
-                  : ''}
+            {demo && (
+              <p className={`${styles.banorteNote} ${styles.banorteDemo}`} role="status">
+                Tienda en modo de prueba: no se cobra nada.
               </p>
             )}
 
@@ -491,7 +480,7 @@ function CheckoutForm() {
                 required
                 requiredMark
                 error={fieldErrors.name}
-                disabled={loading || holdExpired}
+                disabled={loading}
               />
               <Input
                 id="checkout-email"
@@ -510,8 +499,8 @@ function CheckoutForm() {
                 required
                 requiredMark
                 error={fieldErrors.email}
-                hint="Aquí enviamos tus boletos y el comprobante. No necesitas cuenta."
-                disabled={loading || holdExpired}
+                hint="Aquí te llegan los boletos. No necesitas cuenta."
+                disabled={loading}
               />
             </div>
 
@@ -520,13 +509,13 @@ function CheckoutForm() {
                 fields={buyerFields}
                 value={attendees}
                 errors={attendeeErrors}
-                disabled={loading || holdExpired}
+                disabled={loading}
                 onChange={patchAttendee}
               />
             )}
 
-            <div className={styles.promoLabel}>
-              <label htmlFor="checkout-promo">Código promocional</label>
+            <details className={styles.promo}>
+              <summary>¿Tienes un código de descuento?</summary>
               <div className={styles.promoRow}>
                 <input
                   id="checkout-promo"
@@ -536,10 +525,11 @@ function CheckoutForm() {
                     setPromoValid(false);
                     setPromoMsg(null);
                   }}
-                  placeholder="Opcional"
+                  placeholder="Escribe tu código"
+                  aria-label="Código de descuento"
                   autoComplete="off"
                   spellCheck={false}
-                  disabled={loading || holdExpired}
+                  disabled={loading}
                   aria-describedby={promoMsg ? 'checkout-promo-msg' : undefined}
                 />
                 <Button
@@ -547,10 +537,10 @@ function CheckoutForm() {
                   variant="secondary"
                   size="md"
                   onClick={validatePromo}
-                  disabled={!promo.trim() || promoLoading || loading || holdExpired}
+                  disabled={!promo.trim() || promoLoading || loading}
                   aria-busy={promoLoading}
                 >
-                  {promoLoading ? 'Validando…' : 'Validar'}
+                  {promoLoading ? 'Revisando…' : 'Aplicar'}
                 </Button>
               </div>
               {promoMsg && (
@@ -562,27 +552,16 @@ function CheckoutForm() {
                   {promoMsg}
                 </span>
               )}
-            </div>
-
-            <div className={styles.methods} role="status">
-              <strong>Pago con {payName}</strong>
-              <p className={styles.methodHint} id="checkout-method-hint">
-                {payHint}
-              </p>
-            </div>
+            </details>
 
             {error && (
               <div className={styles.errorBox} role="alert" aria-live="assertive">
                 <p>{error}</p>
-                <div className={styles.errorActions}>
-                  {!holdExpired && holdIds.length > 0 ? (
-                    <button type="submit" disabled={!canSubmit || loading}>
-                      Reintentar pago
-                    </button>
-                  ) : null}
-                  <Link href={recoverHref}>Volver a elegir boletos</Link>
-                  <Link href="/cart">Volver al carrito</Link>
-                </div>
+                {/disponible|expir|apartad|reserv/i.test(error) && (
+                  <div className={styles.errorActions}>
+                    <Link href={recoverHref}>Elegir otros boletos</Link>
+                  </div>
+                )}
               </div>
             )}
 
@@ -592,24 +571,21 @@ function CheckoutForm() {
               className={styles.pay}
               disabled={!canSubmit}
               loading={loading}
-              loadingLabel="Creando orden…"
+              loadingLabel="Un momento…"
             >
               {payLabel}
             </Button>
 
             <p className={styles.fine}>
+              {!demo && mpReady && `El pago se hace en la página segura de ${payName}. `}
               Al continuar aceptas los <Link href="/terminos">términos</Link> y el{' '}
-              <Link href="/privacidad">aviso de privacidad</Link>. No guardamos los datos de tu tarjeta.
-              {!storedUser
-                ? ' Puedes pagar sin cuenta: tus boletos llegan a tu correo.'
-                : ''}
+              <Link href="/privacidad">aviso de privacidad</Link>.
             </p>
           </form>
 
           <aside className={styles.summaryCol} aria-label="Resumen del pedido">
             {cartItem ? (
               <div className={styles.lineItems}>
-                <p className={styles.summaryKicker}>Tu pedido</p>
                 <h2>{cartItem.eventTitle}</h2>
                 {(cartItem.venueName || cartItem.startsAt) && (
                   <p className={styles.lineMeta}>
@@ -639,7 +615,6 @@ function CheckoutForm() {
               </div>
             ) : (
               <div className={styles.lineItems}>
-                <p className={styles.summaryKicker}>Tu pedido</p>
                 <h2>
                   {holdIds.length} boleto{holdIds.length === 1 ? '' : 's'}
                 </h2>
@@ -650,11 +625,8 @@ function CheckoutForm() {
             <div className={styles.summary} aria-live="polite">
               {pricingState === 'error' && (
                 <p className={styles.summaryStatus}>
-                  No pudimos cargar el desglose. El total final se confirma al crear la orden.
+                  No pudimos calcular el total. Revisa tu conexión y recarga la página.
                 </p>
-              )}
-              {pricingState === 'idle' && !pricing && (
-                <p className={styles.summaryStatus}>El desglose aparecerá al cargar el carrito.</p>
               )}
               <PriceBreakdown
                 pricing={pricing}
@@ -664,7 +636,7 @@ function CheckoutForm() {
             </div>
 
             <Link href="/cart" className={styles.backCart}>
-              ← Volver al carrito
+              ← Cambiar boletos
             </Link>
           </aside>
         </div>
@@ -680,7 +652,7 @@ export default function CheckoutPage() {
         <div className={styles.shell}>
           <SiteHeader theme="dark" />
           <main className={styles.page}>
-            <p role="status">Cargando checkout…</p>
+            <p role="status">Cargando tu compra…</p>
           </main>
         </div>
       }

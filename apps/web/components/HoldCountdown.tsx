@@ -49,19 +49,15 @@ export function HoldCountdown({
       aria-atomic="true"
       aria-label={
         expired
-          ? 'Reserva expirada'
+          ? 'Tu reserva venció'
           : left == null
             ? 'Boletos reservados'
             : `Boletos reservados, quedan ${countdownSpoken(left)}`
       }
     >
-      <span className={styles.label}>{expired ? 'Reserva expirada' : 'Boletos reservados'}</span>
+      <span className={styles.label}>{expired ? 'Tu reserva venció' : 'Apartados para ti'}</span>
       <strong className={styles.time}>{left == null ? '--:--' : countdown(left)}</strong>
-      <span className={styles.hint}>
-        {expired
-          ? 'Vuelve a elegir tus boletos'
-          : 'Completa el pago antes de que expire'}
-      </span>
+      {expired && <span className={styles.hint}>Vuelve a elegir tus boletos</span>}
     </div>
   );
 }
