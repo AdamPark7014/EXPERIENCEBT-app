@@ -3,7 +3,9 @@ import {
   Anton,
   Archivo,
   Bebas_Neue,
+  Bowlby_One,
   DM_Sans,
+  Figtree,
   Fraunces,
   Great_Vibes,
   Instrument_Sans,
@@ -52,6 +54,8 @@ const modernHeading = Outfit({
   preload: false,
 });
 const modernBody = Manrope({ subsets: ['latin'], variable: '--font-modern-body', display: 'swap', preload: false });
+const fiestaHeading = Bowlby_One({ subsets: ['latin'], variable: '--font-fiesta-heading', weight: '400', display: 'swap', preload: false });
+const fiestaBody = Figtree({ subsets: ['latin'], variable: '--font-fiesta-body', display: 'swap', preload: false });
 const urbanHeading = Anton({ subsets: ['latin'], variable: '--font-urban-heading', weight: '400', display: 'swap', preload: false });
 const urbanBody = Archivo({ subsets: ['latin'], variable: '--font-urban-body', display: 'swap', preload: false });
 const editorialHeading = Fraunces({
@@ -171,6 +175,8 @@ export default async function RootLayout({
     headingFont,
     bodyFont,
     scriptFont,
+    fiestaHeading,
+    fiestaBody,
     elegantHeading,
     elegantBody,
     modernHeading,

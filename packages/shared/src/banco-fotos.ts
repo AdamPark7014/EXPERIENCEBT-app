@@ -182,8 +182,12 @@ export function bancoPara(scene: AutoScene, texto: string, minimo = 3): FotoBanc
   return [...suyas, ...neutras.filter((x) => !ids.has(x.id))];
 }
 
-/** Luces, papelitos y público a oscuras: completan una página larga cuando su escena ya no tiene más fotos. No enseñan lugar ni género. */
-export const bancoDeApoyo = (yaEstan: readonly string[]): FotoBanco[] => [GENERALES[3], GENERALES[0], GENERALES[4], GENERALES[2]].filter((x) => !yaEstan.includes(x.id));
+/** Solo las que enseñan de qué trata el evento: acompañan a las fotos del cliente. Sin ninguna, la sección va sin foto. */
+export const bancoPropio = (scene: AutoScene, texto: string): FotoBanco[] => (BANCO[scene] ?? []).filter((x) => (!x.solo || x.solo.test(texto)) && !(x.no && x.no.test(texto)) && !NO_DICEN.has(x.id));
+
+/** Público de espaldas ante una pantalla vacía o gradas sin nada: no dicen nada del evento (Adam, 25-12-2026). */
+const NO_DICEN = new Set(['publico-1', 'publico-3', 'publico-4', 'escena-9', 'neutro-4', 'charla-1']);
+export const diceAlgo = (id: string): boolean => !NO_DICEN.has(id);
 
 /** Encuadre de las que tienen lo importante lejos del centro: en una franja baja se veía solo el poste. */
 const FOCO: Record<string, string> = { 'neutro-4': '50% 12%', 'publico-4': '50% 85%', 'escena-7': '50% 25%' };

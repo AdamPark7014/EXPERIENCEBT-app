@@ -2,16 +2,12 @@
 
 import { useCallback, useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { isPlatformRole } from '@boletera/shared';
+import { iconoSvg, inferScene, isPlatformRole, papelesDeColor, propuestasDeLogo, sanearReceta, type RecetaLogo } from '@boletera/shared';
 import { Badge, Button, EmptyState, Input, PageHeader } from '@boletera/ui';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { DomainPurchase } from '@/components/ai-studio/DomainManager';
-import {
-  cropProfileDataUrl,
-  downscaleToDataUrl,
-  extractPalette,
-  suggestProfileCrop,
-} from '@/components/ai-studio/image-tools';
+import { downscaleToDataUrl, extractPalette, logoCompletoDataUrl } from '@/components/ai-studio/image-tools';
+import { mismoLogo, SelectorLogo } from '@/components/ai-studio/SelectorLogo';
 import { http } from '@/lib/http';
 import { useAiStudioStatus, useAnalyzeBrand, type DomainInfo, type DomainMode } from '@/lib/queries/ai-studio';
 import {
@@ -173,16 +169,16 @@ export default function NuevoClienteWizardPage() {
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<WizardForm>(EMPTY_FORM);
   const [cover, setCover] = useState<Art>(null);
-  // El logo es la foto de perfil del evento: cuadrada. Si no suben uno, sale del arte.
+  // Logo que subió el cliente: si hay, es el que se usa. Si no, uno de los que arma la plataforma con su nombre y colores.
   const [logo, setLogo] = useState<Art>(null);
-  const [logoSource, setLogoSource] = useState<'manual' | 'auto' | 'ai'>('auto');
+  const [receta, setReceta] = useState<RecetaLogo | null>(null);
+  const [recetaIa, setRecetaIa] = useState<RecetaLogo | null>(null);
   const [coverPalette, setCoverPalette] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<CreatePlatformClientResult | null>(null);
   const [followUps, setFollowUps] = useState<FollowUp[]>([]);
   const [domain, setDomain] = useState<DomainInfo | null>(null);
   const coverRef = useRef<HTMLInputElement>(null);
-  const logoRef = useRef<HTMLInputElement>(null);
   // Pasos en los que ya se intentó avanzar: ahí los errores se enseñan en su campo.
   const [tried, setTried] = useState<number[]>([]);
 
@@ -193,6 +189,19 @@ export default function NuevoClienteWizardPage() {
     setStep(Math.min(Math.max(d.step ?? 0, 0), 2));
   }, []);
   const draft = useFormDraft<Draft>(result ? null : 'cliente-nuevo', snapshot, { empty: EMPTY_DRAFT, onRestore: applyDraft });
+
+  const nombreLogo = form.name.trim() || 'Tu evento';
+  const papelesLogo = useMemo(
+    () => papelesDeColor({ primary: form.primaryColor, secondary: form.secondaryColor, accent: form.accentColor }, [], inferScene(nombreLogo, form.tagline), 'claro'),
+    [form.primaryColor, form.secondaryColor, form.accentColor, nombreLogo, form.tagline],
+  );
+  const opcionesLogo = useMemo(() => {
+    const armadas = propuestasDeLogo({ nombre: nombreLogo, descripcion: form.tagline, scene: inferScene(nombreLogo, form.tagline) });
+    // La de la IA va primero, si sigue llevando el nombre que está escrito.
+    const ia = recetaIa && sanearReceta(recetaIa, nombreLogo);
+    return ia ? [ia, ...armadas.filter((r) => r.simbolo !== ia.simbolo)].slice(0, 3) : armadas;
+  }, [nombreLogo, form.tagline, recetaIa]);
+  const recetaLogo = opcionesLogo.find((r) => mismoLogo(r, receta)) ?? opcionesLogo[0];
 
   const root = form.rootDomain.trim() || DEFAULT_ROOT;
   const hosts = useMemo(() => hostsFor(form.slug, root), [form.slug, root]);
@@ -260,29 +269,24 @@ export default function NuevoClienteWizardPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  async function onPickArt(event: ChangeEvent<HTMLInputElement>, kind: 'cover' | 'logo') {
+  async function onPickLogo(file: File) {
+    try {
+      setLogo({ dataUrl: await logoCompletoDataUrl(file), name: file.name });
+    } catch (error) {
+      toast.error(errorText(error));
+    }
+  }
+
+  async function onPickArt(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
     try {
-      if (kind === 'cover') {
-        const [dataUrl, palette] = await Promise.all([downscaleToDataUrl(file, 1600), extractPalette(file)]);
-        setCover({ dataUrl, name: file.name });
-        setCoverPalette(palette);
-        if (logoSource !== 'manual') {
-          const square = await cropProfileDataUrl(dataUrl, await suggestProfileCrop(dataUrl));
-          setLogo({ dataUrl: square, name: `perfil-${file.name}` });
-          setLogoSource('auto');
-        }
-        // Con IA encendida, el arte se lee solo: colores, textos y el encuadre de la foto de perfil.
-        if (aiReady) void readBrand({ dataUrl, palette });
-      } else {
-        // Cualquier imagen sirve: se recorta sola a un cuadrado centrado en lo importante.
-        const raw = await downscaleToDataUrl(file, 1024);
-        const square = await cropProfileDataUrl(raw, await suggestProfileCrop(raw));
-        setLogo({ dataUrl: square, name: file.name });
-        setLogoSource('manual');
-      }
+      const [dataUrl, palette] = await Promise.all([downscaleToDataUrl(file, 1600), extractPalette(file)]);
+      setCover({ dataUrl, name: file.name });
+      setCoverPalette(palette);
+      // Con IA encendida, el arte se lee solo: colores, textos y cuál logotipo del catálogo le queda.
+      if (aiReady) void readBrand({ dataUrl, palette });
     } catch (error) {
       toast.error(errorText(error));
     }
@@ -308,12 +312,11 @@ export default function NuevoClienteWizardPage() {
         ...(form.wordmark.trim() ? {} : { wordmark: s.wordmark }),
         ...(form.tagline.trim() ? {} : { tagline: s.description }),
       });
-      // La IA encuadra la foto de perfil desde el arte (si no subieron una foto propia).
-      if (sent && sent === coverUrl && res.profileCrop && logoSource !== 'manual') {
-        setLogo({ dataUrl: await cropProfileDataUrl(sent, res.profileCrop), name: 'perfil-ia' });
-        setLogoSource('ai');
+      if (res.logotipo) {
+        setRecetaIa(res.logotipo);
+        setReceta(res.logotipo);
       }
-      toast.success(res.mode === 'ai' ? 'La IA propuso la marca y la foto de perfil. Revísalas.' : 'Colores tomados del arte.');
+      toast.success(res.mode === 'ai' ? 'La IA propuso colores, textos y logotipo. Revísalos.' : 'Colores tomados del arte.');
     } catch (error) {
       toast.error(errorText(error) || 'No se pudo leer la marca.');
     }
@@ -375,10 +378,18 @@ export default function NuevoClienteWizardPage() {
       );
 
       const orgId = created.organization.id;
+      if (!logo) {
+        try {
+          await http(`/admin/platform/clients/${orgId}/logotipo`, { method: 'PUT', body: { receta: recetaLogo } });
+          steps.push({ label: 'Logotipo', state: 'ok' });
+        } catch (error) {
+          steps.push({ label: 'Logotipo', state: 'error', detail: errorText(error) });
+        }
+      }
       for (const [kind, art, label] of [
-        ['logo', logo, 'Foto de perfil'],
-        ['cover', cover, 'Arte del cliente'],
-      ] as const) {
+        ...(logo ? [['logo', logo, 'Logotipo'] as const] : []),
+        ['cover', cover, 'Arte del cliente'] as const,
+      ]) {
         if (!art) {
           steps.push({ label, state: 'skipped', detail: 'No se subió imagen.' });
           continue;
@@ -642,7 +653,7 @@ export default function NuevoClienteWizardPage() {
               <div className={styles.grid}>
                 <header className={styles.head}>
                   <h2>Marca y arte</h2>
-                  <p>Sube el cartel o arte del cliente y su logo. El panel del promotor y la venta toman estos colores.</p>
+                  <p>Sube el cartel del cliente. Su panel y su página de venta toman estos colores.</p>
                 </header>
                 <div className={styles.row}>
                   <div>
@@ -655,40 +666,21 @@ export default function NuevoClienteWizardPage() {
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
                       hidden
-                      onChange={(e) => void onPickArt(e, 'cover')}
-                    />
-                  </div>
-                  <div>
-                    <span className={styles.label}>Foto de perfil</span>
-                    <button
-                      type="button"
-                      className={`${styles.drop} ${styles.dropAvatar}`}
-                      onClick={() => logoRef.current?.click()}
-                    >
-                      {logo ? (
-                        <img src={logo.dataUrl} alt="Foto de perfil del cliente" />
-                      ) : (
-                        <span>Sale sola del arte, o sube el logo</span>
-                      )}
-                    </button>
-                    {logo ? (
-                      <span className={styles.hint}>
-                        {logoSource === 'ai'
-                          ? 'La IA eligió este recorte del arte.'
-                          : logoSource === 'auto'
-                            ? 'Recortada del arte. Cámbiala si quieres.'
-                            : 'Ajustada a cuadrado.'}
-                      </span>
-                    ) : null}
-                    <input
-                      ref={logoRef}
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      hidden
-                      onChange={(e) => void onPickArt(e, 'logo')}
+                      onChange={(e) => void onPickArt(e)}
                     />
                   </div>
                 </div>
+                <SelectorLogo
+                  opciones={opcionesLogo}
+                  papeles={papelesLogo}
+                  elegida={recetaLogo}
+                  subido={logo?.dataUrl ?? null}
+                  onElegir={(r) => {
+                    setReceta(r);
+                    setLogo(null);
+                  }}
+                  onSubir={(f) => void onPickLogo(f)}
+                />
                 <Input
                  
                   label="Página o red social del cliente (opcional)"
@@ -950,7 +942,8 @@ export default function NuevoClienteWizardPage() {
             <div className={styles.loginPreview} style={previewVars}>
               <div className={styles.lpArt}>
                 <div className={styles.lpBrand}>
-                  {logo ? <img src={logo.dataUrl} alt="" /> : null}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={logo?.dataUrl ?? `data:image/svg+xml,${encodeURIComponent(iconoSvg(recetaLogo, papelesLogo))}`} alt="" />
                   <strong>{(form.wordmark || form.name || 'Tu marca').toUpperCase()}</strong>
                 </div>
                 <div>

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { AutoArrivePage } from '@/components/auto/AutoPages';
+import { RutaLlegar } from '@/components/auto/Rutas';
 import { storeSalesOpen } from '@/lib/sales';
 import { basicPage, hasBuiltInHome, loadTenantStorefront } from '@/lib/tenant-page';
 import { tenantSlug } from '@/lib/tenant-server';
@@ -32,5 +32,5 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
   const sf = await load(preview);
   if (!sf) notFound();
   const salesOpen = await storeSalesOpen(sf.facts.eventSlug);
-  return <AutoArrivePage sf={sf} page={sf.page ?? basicPage(sf)} salesOpen={salesOpen} preview={preview} />;
+  return <RutaLlegar sf={sf} page={sf.page ?? basicPage(sf)} salesOpen={salesOpen} preview={preview} />;
 }

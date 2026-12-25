@@ -6,7 +6,7 @@
 // de la API (la ruta relativa no la sirve el servidor de la tienda); sin origen https queda la foto original.
 
 import type { CSSProperties } from 'react';
-import { BANCO_SIN_FOTOS, anchoDelBanco, bancoDeApoyo, bancoPara, focoDelBanco, leerEncuadre, posicionDe, type AutoScene } from '@boletera/shared';
+import { BANCO_SIN_FOTOS, anchoDelBanco, bancoPara, bancoPropio, diceAlgo, focoDelBanco, leerEncuadre, posicionDe, type AutoScene } from '@boletera/shared';
 
 const WIDTHS = [384, 640, 828, 1200, 1920] as const;
 
@@ -56,13 +56,6 @@ export function foto(url: string): { src: string; srcSet?: string; style?: CSSPr
   return { ...base, style: { objectPosition: posicionDe(e) } };
 }
 
-/** La misma foto muy chica, para el fondo desenfocado de los monitores anchos (`.arteOrillas`). */
-export function fotoChica(url: string): string {
-  const { src } = leerEncuadre(url);
-  // Mismo camino que `srcset`: si la foto no pasa por el optimizador, va la original.
-  return photoSrcSet(src)?.split(' ')[0] ?? src;
-}
-
 /** ¿La imagen trae letras (cartel)? Entonces no se recorta ni lleva texto encima. */
 export function esCartel(url: string): boolean {
   const e = leerEncuadre(url);
@@ -96,10 +89,11 @@ export function bancoDe(scene: AutoScene, texto: string, sinFotos = false): Shot
   return bancoPara(scene, texto, sinFotos ? BANCO_SIN_FOTOS : undefined).map((x) => ({ src: `/auto-banco/${x.id}.webp`, alt: `${x.ve} (imagen ilustrativa)` }));
 }
 
-/** Fotos de apoyo para las secciones que completan la página: luces y público, sin lugar ni género. */
-export function apoyoDe(banco: readonly Shot[]): Shot[] {
-  const ids = banco.map((x) => x.src.slice('/auto-banco/'.length).replace(/\.webp$/, ''));
-  return bancoDeApoyo(ids).map((x) => ({ src: `/auto-banco/${x.id}.webp`, alt: `${x.ve} (imagen ilustrativa)` }));
+/** Las del banco para la portada: las de su tema. Las neutras entran solo si el cliente no subió fotos y su tema trae menos de tres. */
+export function bancoDePortada(scene: AutoScene, texto: string, sinFotos: boolean): Shot[] {
+  const propias = bancoPropio(scene, texto);
+  const lista = sinFotos && propias.length < 3 ? bancoPara(scene, texto, BANCO_SIN_FOTOS).filter((x) => diceAlgo(x.id)) : propias;
+  return lista.map((x) => ({ src: `/auto-banco/${x.id}.webp`, alt: `${x.ve} (imagen ilustrativa)` }));
 }
 
 export const esDelBanco = (src: string): boolean => src.startsWith('/auto-banco/');

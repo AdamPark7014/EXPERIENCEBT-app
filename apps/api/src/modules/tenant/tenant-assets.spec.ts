@@ -67,4 +67,50 @@ describe('arte del evento (tenant assets)', () => {
       data: { logoUrl: out.url, tenantTheme: { update: { logoUrl: out.url } } },
     });
   });
+
+  describe('logotipo armado', () => {
+    const receta = { simbolo: 'payaso', letra: 'festiva', lineas: ['Payasos', 'Chispitas'], fondo: 'luz' };
+    const armar = async () => {
+      process.env.TENANT_ASSETS_DIR = await mkdtemp(path.join(tmpdir(), 'ebt-assets-'));
+      const org = {
+        id: 'cmorg1234567',
+        name: 'Gran Show de Payasos Chispitas',
+        logoUrl: null as string | null,
+        settings: { storefront: { offline: false } } as Record<string, unknown>,
+        events: [],
+        tenantTheme: { primaryColor: '#d3141c', secondaryColor: '#1e40af', accentColor: '#ffc21a', logoUrl: null as string | null, displayName: null, wordmark: null, description: null },
+      };
+      const update = jest.fn(async ({ data }) => {
+        if (data.logoUrl) org.logoUrl = org.tenantTheme.logoUrl = data.logoUrl;
+        if (data.settings) org.settings = data.settings;
+        return org;
+      });
+      const prisma = { organization: { findUnique: jest.fn(async () => org), update }, $transaction: (f: (tx: unknown) => unknown) => f(prisma) };
+      return { org, svc: new TenantAssetsService(prisma as never) };
+    };
+
+    it('dibuja el PNG, conserva los demás ajustes y queda como el actual', async () => {
+      const { org, svc } = await armar();
+      expect((await svc.logotipos(org.id)).propuestas).toHaveLength(3);
+      const { url } = await svc.ponerLogotipo(org.id, receta);
+      expect(url).toMatch(/logo-[a-f0-9]{16}\.png$/);
+      expect(org.settings).toEqual({ storefront: { offline: false }, logotipo: { receta, url } });
+      expect((await svc.read(org.id, url.split('/').pop()!)).bytes.length).toBeGreaterThan(1000);
+      expect((await svc.logotipos(org.id)).actual).toEqual(receta);
+    });
+
+    it('si el cliente sube el suyo, el armado deja de valer', async () => {
+      const { org, svc } = await armar();
+      await svc.ponerLogotipo(org.id, receta);
+      await svc.save(org.id, 'logo', `data:image/png;base64,${PNG_1PX}`);
+      expect((await svc.logotipos(org.id)).actual).toBeNull();
+    });
+
+    it('rechaza lo que no es del catálogo o trae otro nombre, sin tocar el logo', async () => {
+      const { org, svc } = await armar();
+      await expect(svc.ponerLogotipo(org.id, { ...receta, simbolo: 'otro' })).rejects.toThrow(/catálogo/);
+      await expect(svc.ponerLogotipo(org.id, { ...receta, lineas: ['Marca', 'Ajena'] })).rejects.toThrow(/catálogo/);
+      expect(org.logoUrl).toBeNull();
+    });
+  });
 });

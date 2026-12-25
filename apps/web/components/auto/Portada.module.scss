@@ -1,0 +1,1610 @@
+// Portada de los eventos armados desde el panel (diseño aprobado por Adam el 25-12-2026). Los colores salen de las fotos y la
+// marca del cliente (`tokensDeColor`): aquí no hay ninguno fijo. `--u` es el 1 % del ancho, con tope en monitores.
+
+$tel: '(max-width: 759px)';
+$chico: '(max-width: 999px)';
+$acostado: '(max-height: 520px) and (orientation: landscape)';
+
+.portada {
+  --u: min(1vw, 20px);
+  --m: max(clamp(20px, 5vw, 88px), (100% - 2000px) / 2);
+  --aire: clamp(56px, 8 * var(--u), 136px);
+  --r: 10px;
+  --h2: 5.7;
+  --min: 38px;
+  --lh: 1.02;
+  background: var(--c-papel);
+  color: var(--c-tinta);
+  font-family: var(--auto-body);
+  font-size: 20px;
+  line-height: 1.5;
+  font-weight: 500;
+  @media #{$tel} {
+    font-size: 18px;
+  }
+  @media #{$acostado} {
+    --aire: 48px;
+  }
+  &[data-fuente='urbana'] {
+    --h2: 7.4;
+    --min: 46px;
+    --lh: 1.08;
+    --r: 6px;
+  }
+  &[data-fuente='elegante'],
+  &[data-fuente='editorial'] {
+    --h2: 6.6;
+    --lh: 1.04;
+    --r: 4px;
+  }
+  &[data-fuente='moderna'] {
+    --h2: 6.8;
+    --lh: 1;
+  }
+
+  h1,
+  h2,
+  h3 {
+    margin: 0;
+    font-family: var(--auto-display);
+    font-weight: var(--auto-display-weight);
+    letter-spacing: var(--auto-display-track);
+    line-height: var(--lh);
+    text-transform: none;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  h2 {
+    font-size: clamp(var(--min), calc(var(--h2) * var(--u)), 128px);
+    &[data-largo] {
+      font-size: clamp(var(--min), calc(var(--h2) * 0.8 * var(--u)), 104px);
+    }
+  }
+  p,
+  ul,
+  ol,
+  dl,
+  dd,
+  figure {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  figure {
+    position: relative;
+    overflow: hidden;
+  }
+  figure img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  section {
+    position: relative;
+  }
+  :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 3px;
+  }
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 32px;
+  border-radius: var(--r);
+  background: var(--c-fuerte);
+  color: var(--c-en-fuerte);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  text-decoration: none;
+  transition:
+    filter 160ms ease,
+    transform 160ms ease;
+  &:hover {
+    filter: brightness(0.9);
+  }
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+.liga {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  color: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 7px;
+  &:hover {
+    text-decoration-thickness: 5px;
+  }
+  &:active {
+    opacity: 0.7;
+  }
+}
+
+.apoyo {
+  max-width: 34ch;
+  font-size: 20px;
+  text-wrap: pretty;
+  @media #{$tel} {
+    font-size: 18px;
+  }
+}
+
+.ilustrativa {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1;
+  padding: 3px 10px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 74%);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+// ---------------------------------------------------------------- cabecera «cartel»: foto limpia, banda de color y pase
+.cartel {
+  background: var(--c-luz);
+  color: var(--c-en-luz);
+  > figure {
+    // Junto con el nombre y la compra tiene que caber en la primera pantalla de una laptop o un teléfono.
+    height: clamp(260px, min(43 * var(--u), 50svh), 720px);
+    @media #{$chico} {
+      height: 300px;
+    }
+    @media #{$tel} {
+      height: clamp(180px, 27svh, 290px);
+    }
+    @media #{$acostado} {
+      height: 210px;
+    }
+    .ilustrativa {
+      right: auto;
+      left: var(--m);
+    }
+  }
+  > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 430px;
+    gap: 56px;
+    align-items: start;
+    padding: 0 var(--m) 64px;
+  }
+  h1 {
+    margin-top: 44px;
+    color: var(--c-titulo-luz);
+    font-size: clamp(44px, calc(var(--t) * var(--u)), 152px);
+  }
+  // Franja de lona: remata la banda de color donde hay carpas o puestos.
+  [data-escena='circo'] > &::after,
+  [data-escena='feria'] > &::after,
+  [data-escena='sabor'] > &::after {
+    content: '';
+    display: block;
+    height: 44px;
+    margin-bottom: -24px;
+    position: relative;
+    z-index: 1;
+    background: repeating-linear-gradient(90deg, var(--c-fuerte) 0 48px, #fff 48px 96px);
+    mask:
+      radial-gradient(24px at 24px 20px, #000 98%, #0000) 0 0 / 48px 100%,
+      linear-gradient(#000 0 0) 0 0 / 100% 20px no-repeat;
+  }
+  .pase {
+    margin-top: 44px;
+  }
+  // La tarjeta va junto a la foto, nunca encima: ahí suele haber una cara. El nombre ocupa todo el ancho.
+  @media (min-width: 1000px) {
+    &:has(> figure) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      > figure {
+        grid-area: 1 / 1;
+      }
+      > div {
+        display: contents;
+      }
+      .pase {
+        grid-area: 1 / 2;
+        align-self: center;
+        width: 430px;
+        margin: 24px var(--m) 24px 44px;
+      }
+      h1 {
+        grid-area: 2 / 1 / 3 / 3;
+        margin: 32px var(--m) 48px;
+      }
+      &::after {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+  @media (max-width: 999px) {
+    > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 26px;
+      padding-bottom: 36px;
+      @media #{$tel} {
+        gap: 18px;
+      }
+    }
+    h1 {
+      margin-top: 28px;
+      font-size: clamp(36px, calc(var(--tm) * 1vw), 84px);
+      @media #{$tel} {
+        margin-top: 20px;
+      }
+    }
+    .pase {
+      margin-top: 0;
+    }
+  }
+  @media #{$acostado} {
+    &:has(> figure) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: minmax(150px, 1fr) auto;
+      height: calc(100svh - 72px);
+      min-height: 300px;
+      > figure {
+        grid-area: 1 / 1;
+        height: auto;
+      }
+      > div {
+        display: contents;
+      }
+      h1 {
+        grid-area: 2 / 1;
+        margin: 14px 16px 20px var(--m);
+        font-size: 40px;
+      }
+      .pase {
+        grid-area: 1 / 2 / 3 / 3;
+        align-self: start;
+        width: 330px;
+        margin: 10px var(--m) 10px 16px;
+        gap: 10px 16px;
+        padding: 14px;
+      }
+      &::after {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+}
+
+.cartel[data-afiche] {
+  > div {
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(36vw, 560px));
+    align-items: center;
+    padding-top: 56px;
+  }
+  h1 {
+    align-self: end;
+    margin-top: 0;
+  }
+  .afiche {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+  .pase {
+    align-self: start;
+    max-width: 480px;
+    margin-top: 0;
+  }
+  @media (max-width: 759px) {
+    > div {
+      grid-template-columns: minmax(0, 1fr);
+      padding-top: 28px;
+    }
+    .afiche {
+      grid-area: auto;
+    }
+  }
+}
+
+.afiche {
+  display: block;
+  justify-self: center;
+  width: auto;
+  max-width: 100%;
+  height: min(46 * var(--u), 760px);
+  aspect-ratio: auto 4 / 5;
+  object-fit: contain;
+  @media #{$tel} {
+    height: 420px;
+  }
+}
+
+.cartel .pase {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 16px;
+  padding: 30px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--c-en-luz);
+  box-shadow: 0 0 0 6px var(--c-en-luz);
+  .cuando strong {
+    display: block;
+    margin-bottom: 8px;
+    font-family: var(--auto-display);
+    font-weight: var(--auto-display-weight);
+    font-size: 32px;
+    line-height: 1.04;
+    text-wrap: balance;
+  }
+  .cuando span,
+  .hora {
+    font-size: 18px;
+  }
+  .precio {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-weight: 700;
+    strong {
+      font-family: var(--auto-display);
+      font-weight: var(--auto-display-weight);
+      font-size: 42px;
+      line-height: 1;
+    }
+  }
+  @media #{$tel}, #{$acostado} {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 14px 18px;
+    align-items: center;
+    padding: 18px;
+    > :not(.precio, .boton) {
+      grid-column: 1 / -1;
+    }
+    > .boton:not(.precio + .boton) {
+      grid-column: 1 / -1;
+    }
+    .cuando strong {
+      margin-bottom: 4px;
+      font-size: 24px;
+    }
+    .cuando span,
+    .hora {
+      font-size: 16px;
+    }
+    .precio {
+      display: grid;
+      gap: 6px;
+      font-size: 16px;
+      line-height: 1;
+      strong {
+        font-size: 28px;
+        line-height: 1.2;
+      }
+    }
+    .funciones a {
+      min-height: 48px;
+      font-size: 20px;
+    }
+    .boton {
+      padding: 0 16px;
+    }
+  }
+}
+
+.funciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  a {
+    display: grid;
+    place-items: center;
+    min-height: 52px;
+    border: 3px solid var(--c-en-luz);
+    border-radius: var(--r);
+    color: inherit;
+    font-size: 20px;
+    font-weight: 800;
+    text-decoration: none;
+    &:hover,
+    &:active {
+      background: var(--c-en-luz);
+      color: #fff;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- cabecera «escenario»: la foto llena la pantalla
+.escenario {
+  position: relative;
+  display: grid;
+  align-items: end;
+  height: clamp(560px, 100svh - 132px, 1180px);
+  overflow: hidden;
+  background: var(--c-noche);
+  color: #fff;
+  isolation: isolate;
+  > img {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  // Solo las orillas: arriba para el menú y abajo para el nombre. El centro de la foto queda en su color.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      color-mix(in srgb, var(--c-noche) 62%, transparent),
+      transparent 20%,
+      transparent 44%,
+      color-mix(in srgb, var(--c-noche) 95%, transparent) 94%
+    );
+  }
+  h1 {
+    padding: 0 var(--m) 32px;
+  }
+  h1 span {
+    display: block;
+    font-size: calc(var(--t) * var(--u));
+    line-height: 0.98;
+  }
+  h1 small {
+    display: block;
+    margin-top: 0.85em;
+    color: var(--c-luz);
+    font-size: clamp(28px, 3.6 * var(--u), 72px);
+    line-height: 1.1;
+  }
+  .ilustrativa {
+    top: 96px;
+    bottom: auto;
+  }
+  @media #{$chico} {
+    height: clamp(420px, 100svh - 240px, 1000px);
+  }
+  @media #{$tel} {
+    height: clamp(420px, 64svh, 680px);
+    h1 span {
+      font-size: calc(var(--tm) * 1vw);
+    }
+  }
+  @media #{$acostado} {
+    height: calc(100svh - 104px);
+    min-height: 240px;
+    h1 {
+      padding-bottom: 14px;
+    }
+    h1 span {
+      font-size: calc(var(--t) * 0.8vw);
+    }
+  }
+}
+
+// Barra de compra debajo de la foto.
+[data-forma='escenario'] [data-arte] > .pase {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto auto;
+  gap: 24px 48px;
+  align-items: center;
+  padding: 22px var(--m);
+  background: var(--c-luz);
+  color: var(--c-en-luz);
+  font-weight: 600;
+  .cuando strong {
+    display: block;
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .hora {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .precio strong {
+    margin-left: 8px;
+    font-family: var(--auto-display);
+    font-weight: var(--auto-display-weight);
+    font-size: 48px;
+    line-height: 1.05;
+  }
+  @media (max-width: 999px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px 20px;
+    .cuando {
+      grid-column: 1 / -1;
+    }
+    .hora {
+      font-size: 20px;
+    }
+    .boton {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (min-width: 760px) and (max-width: 999px) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    .boton {
+      grid-column: auto;
+    }
+  }
+  @media #{$acostado} {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    padding-block: 12px;
+    .cuando {
+      grid-column: auto;
+      font-size: 16px;
+      line-height: 1.35;
+    }
+    .cuando strong,
+    .hora {
+      font-size: 20px;
+    }
+    .precio strong {
+      font-size: 28px;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- de qué se trata
+.cinta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 40px;
+  padding: 24px var(--m) !important;
+  background: var(--c-fuerte);
+  color: var(--c-en-fuerte);
+  font-family: var(--auto-display);
+  font-size: clamp(24px, 2.4 * var(--u), 44px);
+  line-height: 1.15;
+}
+
+.historia {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: clamp(40px, 7 * var(--u), 120px);
+  align-items: end;
+  padding: var(--aire) var(--m);
+  > div {
+    display: grid;
+    justify-items: start;
+    gap: 24px;
+  }
+  .entrada {
+    font-size: clamp(28px, 3.4 * var(--u), 60px);
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
+    text-wrap: pretty;
+  }
+  dl {
+    display: grid;
+    gap: 20px;
+  }
+  dt {
+    color: var(--c-tinta-2);
+    font-size: 16px;
+  }
+  dd {
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+  // Con foto: texto a la izquierda, foto a sangre a la derecha y los datos en un renglón debajo.
+  &[data-foto] {
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    padding: 0;
+    align-items: center;
+    > div {
+      padding: var(--aire) clamp(24px, 5 * var(--u), 88px) var(--aire) var(--m);
+    }
+    .entrada {
+      font-size: clamp(28px, 2.9 * var(--u), 52px);
+    }
+    figure {
+      height: 100%;
+      min-height: min(52 * var(--u), 900px);
+    }
+    figure img {
+      position: absolute;
+      inset: 0;
+    }
+    dl {
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 24px 56px;
+      padding: 44px var(--m);
+      background: var(--c-crema);
+    }
+    dd {
+      font-size: 20px;
+      font-weight: 700;
+    }
+  }
+  @media (max-width: 999px) {
+    &,
+    &[data-foto] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    &[data-foto] figure {
+      min-height: 0;
+      height: clamp(320px, 62vw, 560px);
+    }
+    &[data-foto] dl {
+      padding-block: 32px;
+    }
+    dd {
+      font-size: 20px;
+    }
+  }
+}
+
+.cifras {
+  padding: clamp(40px, 5 * var(--u), 88px) var(--m);
+  background: var(--c-fuerte);
+  color: var(--c-en-fuerte);
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 28px 40px;
+  }
+  li {
+    font-weight: 700;
+  }
+  strong {
+    display: block;
+    font-family: var(--auto-display);
+    font-weight: var(--auto-display-weight);
+    font-size: clamp(48px, 6 * var(--u), 112px);
+    line-height: 1.05;
+  }
+  > p {
+    margin-top: 24px;
+  }
+}
+
+.elenco {
+  padding: var(--aire) var(--m);
+  background: var(--c-noche);
+  color: #fff;
+  .apoyo {
+    margin-top: 16px;
+  }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 44px;
+    margin-top: 40px;
+  }
+  li {
+    font-family: var(--auto-display);
+    font-weight: var(--auto-display-weight);
+    font-size: clamp(28px, 3 * var(--u), 56px);
+    line-height: 1.1;
+    &[data-estelar] {
+      flex-basis: 100%;
+      color: var(--c-luz);
+      font-size: clamp(48px, 8 * var(--u), 152px);
+      line-height: 1.02;
+    }
+  }
+  small {
+    display: block;
+    color: var(--c-tenue);
+    font: 500 16px/1.5 var(--auto-body);
+  }
+}
+
+// ---------------------------------------------------------------- momentos
+// Título enorme, foto a sangre y los textos en columnas.
+.plena {
+  background: var(--orilla, var(--c-noche));
+  color: #fff;
+  > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 20px 56px;
+    padding: clamp(56px, 6 * var(--u), 110px) var(--m) 32px;
+    h2 {
+      flex: 1 1 100%;
+    }
+  }
+  figure {
+    height: min(58 * var(--u), 1040px);
+  }
+  .textos {
+    padding: 48px var(--m) 72px;
+  }
+  .textos h3 {
+    color: var(--c-luz);
+  }
+  .remate {
+    padding: 32px var(--m);
+    background: var(--c-fuerte);
+    color: var(--c-en-fuerte);
+    font-size: 20px;
+    strong {
+      margin-right: 12px;
+      font-family: var(--auto-display);
+      font-weight: var(--auto-display-weight);
+      font-size: 32px;
+      line-height: 1.1;
+    }
+  }
+  @media #{$tel} {
+    figure {
+      height: 430px;
+    }
+    .textos {
+      padding-block: 36px 48px;
+    }
+    .remate strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 28px;
+    }
+  }
+}
+
+.textos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 32px 48px;
+  // Cuatro cosas van en una fila o en dos parejas, nunca tres y una suelta.
+  &[data-count='4'] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    @media (max-width: 1199px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @media #{$tel} {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  h3 {
+    margin-bottom: 12px;
+    font-size: clamp(24px, 2.2 * var(--u), 42px);
+    line-height: 1.1;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  @media #{$tel} {
+    gap: 24px;
+    h3 {
+      margin-bottom: 6px;
+    }
+  }
+}
+
+// Foto a sangre con el título abajo a la izquierda, sobre su propia sombra.
+.banda {
+  display: grid;
+  align-items: end;
+  min-height: min(56 * var(--u), 1000px);
+  background: var(--c-noche);
+  color: #fff;
+  isolation: isolate;
+  overflow: hidden;
+  figure {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+  .ilustrativa {
+    top: 16px;
+    bottom: auto;
+  }
+  // En teléfono y tablet el texto baja a su propia franja y la foto queda limpia.
+  @media #{$chico} {
+    display: block;
+    min-height: 0;
+    figure {
+      position: relative;
+      height: clamp(300px, 56vw, 520px);
+    }
+  }
+  > div {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 24px 60px;
+    align-items: end;
+    padding: 240px var(--m) 56px;
+    // La sombra va solo detrás del texto; el resto de la foto queda en su color.
+    background: linear-gradient(transparent, color-mix(in srgb, var(--c-noche) 94%, transparent) 78%);
+  }
+  .textos {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    font-size: 24px;
+    font-weight: 600;
+  }
+  .apoyo:has(+ .textos) {
+    grid-column: 1;
+  }
+  @media (max-width: 999px) {
+    > div {
+      grid-template-columns: minmax(0, 1fr);
+      padding-top: 32px;
+      padding-bottom: 48px;
+      background: none;
+    }
+    .textos {
+      font-size: 18px;
+    }
+  }
+}
+
+// Foto grande junto a un bloque del color fuerte.
+.bloque {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  figure {
+    min-height: min(50 * var(--u), 880px);
+    img {
+      position: absolute;
+      inset: 0;
+    }
+  }
+  > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    gap: 28px;
+    padding: clamp(36px, 4.4 * var(--u), 88px);
+    background: var(--c-fuerte);
+    color: var(--c-en-fuerte);
+  }
+  h2 {
+    font-size: clamp(var(--min), calc(var(--h2) * 0.76 * var(--u)), 104px);
+    &[data-largo] {
+      font-size: clamp(var(--min), calc(var(--h2) * 0.62 * var(--u)), 88px);
+    }
+  }
+  .textos {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    font-size: 20px;
+    font-weight: 600;
+    h3 {
+      margin-bottom: 2px;
+      font-size: 28px;
+    }
+  }
+  &[data-lado] {
+    grid-template-columns: 1fr 1.5fr;
+    figure {
+      order: 1;
+    }
+  }
+  @media (max-width: 999px) {
+    &,
+    &[data-lado] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    figure,
+    &[data-lado] figure {
+      order: 0;
+      min-height: clamp(320px, 60vw, 560px);
+    }
+    > div {
+      padding: 40px var(--m) 48px;
+    }
+  }
+}
+
+// Sin foto: cada texto es un renglón grande.
+.renglones {
+  padding: var(--aire) var(--m);
+  background: var(--c-crema);
+  > div {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    gap: 24px clamp(32px, 6 * var(--u), 110px);
+  }
+  .apoyo {
+    grid-column: 1;
+  }
+  .textos {
+    grid-area: 1 / 2 / 4 / 3;
+    grid-template-columns: 1fr;
+    gap: 0;
+    li {
+      padding: 24px 0;
+      border-top: 3px solid currentColor;
+    }
+  }
+  @media (max-width: 999px) {
+    > div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .textos {
+      grid-area: auto;
+    }
+  }
+}
+
+// Una frase a todo color, sin foto.
+.frase {
+  padding: var(--aire) var(--m);
+  background: var(--c-bloque);
+  color: #fff;
+  // Nunca dos franjas seguidas del mismo color.
+  .boletos[data-clase='talon'] + &,
+  & + & {
+    background: var(--c-luz);
+    color: var(--c-en-luz);
+  }
+  .boletos[data-clase='talon'] + & + & {
+    background: var(--c-bloque);
+    color: #fff;
+  }
+  > div {
+    display: grid;
+    gap: 28px;
+  }
+  h2,
+  h2[data-largo] {
+    max-width: 18ch;
+    font-size: clamp(var(--min), calc(var(--h2) * 1.2 * var(--u)), 152px);
+  }
+}
+
+.collage {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-rows: clamp(60px, 7.2 * var(--u), 132px);
+  > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    &:nth-of-type(1) {
+      grid-area: 1 / 1 / 6 / 8;
+    }
+    &:nth-of-type(2) {
+      grid-area: 1 / 8 / 4 / 13;
+    }
+    &:nth-of-type(3) {
+      grid-area: 4 / 8 / 8 / 13;
+    }
+  }
+  > div {
+    grid-area: 6 / 1 / 8 / 8;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    padding: 20px var(--m);
+    background: var(--c-fuerte);
+    color: var(--c-en-fuerte);
+  }
+  h2,
+  h2[data-largo] {
+    font-size: clamp(var(--min), calc(var(--h2) * 0.72 * var(--u)), 88px);
+  }
+  .aviso {
+    margin-top: clamp(6px, 1.2 * var(--u), 24px);
+    font-size: 16px;
+  }
+  @media #{$tel} {
+    grid-auto-rows: 64px;
+    > img:nth-of-type(1) {
+      grid-area: 1 / 1 / 5 / 13;
+    }
+    > img:nth-of-type(2) {
+      grid-area: 5 / 1 / 8 / 7;
+    }
+    > img:nth-of-type(3) {
+      grid-area: 5 / 7 / 8 / 13;
+    }
+    > div {
+      grid-area: 8 / 1 / 11 / 13;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- fechas
+.fechas {
+  padding: var(--aire) var(--m);
+  background: var(--c-luz);
+  color: var(--c-en-luz);
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 20px 56px;
+    margin-bottom: 40px;
+    h2 {
+      flex: 1 1 12ch;
+    }
+  }
+  a {
+    display: grid;
+    grid-template-columns: 2.1em minmax(0, 0.7fr) minmax(0, 1fr);
+    gap: 32px;
+    align-items: center;
+    padding: 14px 0;
+    border-top: 3px solid currentColor;
+    color: inherit;
+    text-decoration: none;
+    font-size: clamp(24px, 2.4 * var(--u), 44px);
+    font-weight: 700;
+    line-height: 1.2;
+    &:hover b {
+      text-decoration: underline;
+      text-underline-offset: 6px;
+    }
+    &:active {
+      opacity: 0.7;
+    }
+  }
+  strong {
+    font-family: var(--auto-display);
+    font-weight: var(--auto-display-weight);
+    font-size: clamp(56px, 6.6 * var(--u), 120px);
+    line-height: 1.05;
+    letter-spacing: 0;
+  }
+  a {
+    grid-template-columns: clamp(84px, 11 * var(--u), 200px) minmax(0, 0.8fr) minmax(0, 1fr);
+  }
+  small {
+    font-size: 0.8em;
+    font-weight: 500;
+  }
+  b {
+    font-weight: 800;
+  }
+  ol[data-muchas] {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0 32px;
+    a {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0 16px;
+      font-size: 18px;
+    }
+    strong {
+      font-size: 48px;
+    }
+    b {
+      grid-column: 1 / -1;
+    }
+  }
+  @media #{$tel} {
+    a {
+      grid-template-columns: 84px minmax(0, 1fr);
+      gap: 0 16px;
+      font-size: 20px;
+    }
+    strong {
+      grid-row: span 2;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- boletos
+.boletos {
+  padding: clamp(56px, 7 * var(--u), 124px) var(--m);
+  background: var(--c-bloque);
+  color: #fff;
+  > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 16px 56px;
+    margin-bottom: 48px;
+    h2 {
+      flex: 1 1 10ch;
+    }
+  }
+  h3 {
+    margin-bottom: 12px;
+    font-size: clamp(28px, 2.9 * var(--u), 56px);
+  }
+  h3 small {
+    font: 600 18px/1.2 var(--auto-body);
+  }
+  @media #{$tel} {
+    > header {
+      margin-bottom: 28px;
+    }
+  }
+}
+
+.tal strong {
+  font-family: var(--auto-display);
+  font-weight: var(--auto-display-weight);
+  font-size: clamp(38px, 4.2 * var(--u), 76px);
+  line-height: 1.05;
+}
+
+// Boleto con su talón de color.
+.boletos[data-clase='talon'] {
+  --talon: 250px;
+  > ul[data-count] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+    &[data-count='1'] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  > ul[data-count] > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--talon);
+    border-radius: 14px;
+    background: #fff;
+    color: var(--c-en-luz);
+    font-weight: 600;
+    overflow: hidden;
+    mask:
+      radial-gradient(18px at calc(100% - var(--talon)) 0, #0000 98%, #000) 0 0 / 100% 51% no-repeat,
+      radial-gradient(18px at calc(100% - var(--talon)) 100%, #0000 98%, #000) 0 100% / 100% 50% no-repeat;
+    > div {
+      padding: 36px;
+    }
+  }
+  .tal {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+    border-left: 3px dashed color-mix(in srgb, var(--c-en-luz) 40%, transparent);
+    background: var(--c-luz);
+  }
+  // El precio cabe siempre en el talón, tenga las cifras que tenga.
+  .tal strong {
+    font-size: min(clamp(38px, 4.2 * var(--u), 76px), (var(--talon) - 48px) / (var(--n) * 0.72));
+  }
+  .tal .boton {
+    padding: 0 12px;
+  }
+  @media (max-width: 1199px) {
+    --talon: 190px;
+    > ul[data-count] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media #{$tel} {
+    --talon: 136px;
+    > ul[data-count] {
+      gap: 16px;
+    }
+    > ul[data-count] > li > div {
+      padding: 22px;
+    }
+    > ul[data-count] > li > .tal {
+      padding-inline: 14px;
+    }
+    .tal .boton {
+      font-size: 16px;
+    }
+    > ul[data-count] > li p {
+      font-size: 16px;
+    }
+  }
+}
+
+// Zonas: una franja por zona, de más viva a más honda.
+.boletos[data-clase='zona'] {
+  padding-inline: 0;
+  background: var(--c-noche);
+  > header,
+  > .pasos,
+  > .luego,
+  > .pronto {
+    padding-inline: var(--m);
+  }
+  > ul[data-count] > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px 48px;
+    padding: clamp(24px, 2.6 * var(--u), 52px) var(--m);
+    background: var(--c-bloque);
+    font-size: 20px;
+    &:nth-child(3n + 2) {
+      background: var(--c-bloque-2);
+    }
+    &:nth-child(3n) {
+      background: var(--c-bloque-3);
+    }
+  }
+  h3 {
+    margin-bottom: clamp(8px, 1.1 * var(--u), 22px);
+    font-size: clamp(28px, 4.6 * var(--u), 88px);
+  }
+  .tal {
+    display: flex;
+    align-items: center;
+    gap: clamp(24px, 4 * var(--u), 72px);
+  }
+  .tal .boton {
+    background: #fff;
+    color: var(--c-noche);
+  }
+  @media #{$tel} {
+    > ul[data-count] > li {
+      grid-template-columns: minmax(0, 1fr);
+      font-size: 18px;
+    }
+    .tal {
+      justify-content: space-between;
+    }
+  }
+}
+
+.pronto {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.luego {
+  display: grid;
+  gap: 10px;
+  margin-top: 32px !important;
+}
+
+.pasos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 48px;
+  margin-top: 56px !important;
+  strong {
+    display: block;
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+  @media #{$tel} {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    margin-top: 36px !important;
+  }
+}
+
+.recinto {
+  background: var(--c-noche);
+  color: #fff;
+  .pasos {
+    margin-top: 0 !important;
+    padding: 40px var(--m) var(--aire);
+  }
+}
+
+// ---------------------------------------------------------------- de qué hora a qué hora
+.recorrido {
+  padding: var(--aire) var(--m);
+  background: var(--c-crema);
+  > div {
+    display: grid;
+    grid-template-columns: auto minmax(40px, 1fr) auto;
+    align-items: end;
+    gap: clamp(20px, 3 * var(--u), 56px);
+    margin-top: 40px;
+  }
+  > div strong {
+    display: block;
+    color: var(--c-acento-crema);
+    font-family: var(--auto-display);
+    font-weight: var(--auto-display-weight);
+    font-size: clamp(56px, 10.6 * var(--u), 200px);
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  > div p {
+    font-size: 20px;
+  }
+  > div > span {
+    height: clamp(12px, 1.4 * var(--u), 24px);
+    margin-bottom: clamp(60px, 7 * var(--u), 140px);
+    background: linear-gradient(90deg, var(--c-luz), var(--c-fuerte), var(--c-bloque));
+  }
+  > ol {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 24px 48px;
+    margin-top: 48px;
+    span {
+      display: block;
+      color: var(--c-tinta-2);
+    }
+    strong {
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+  }
+  @media #{$tel} {
+    > div {
+      grid-template-columns: 1fr 1fr;
+      > span {
+        display: none;
+      }
+      strong {
+        font-size: min(11.2vw, 72px);
+      }
+      p {
+        font-size: 18px;
+      }
+    }
+    > ol {
+      gap: 16px;
+      margin-top: 32px;
+      strong {
+        font-size: 20px;
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------- cómo llegar
+.llegar {
+  background: var(--c-papel);
+  > div {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: 22px;
+    padding: var(--aire) var(--m);
+  }
+  .sede {
+    font-size: 24px;
+    line-height: 1.35;
+    strong {
+      display: block;
+      font-size: 28px;
+      font-weight: 800;
+    }
+  }
+  .acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 32px;
+  }
+  &:not([data-foto]) {
+    background: var(--c-luz);
+    color: var(--c-en-luz);
+    .sede strong {
+      font-family: var(--auto-display);
+      font-weight: var(--auto-display-weight);
+      font-size: clamp(28px, 4 * var(--u), 72px);
+      line-height: 1.1;
+    }
+  }
+}
+
+[data-forma='cartel'] .llegar[data-foto] {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  figure {
+    min-height: min(44 * var(--u), 780px);
+  }
+  figure img {
+    position: absolute;
+    inset: 0;
+  }
+  @media (max-width: 999px) {
+    grid-template-columns: minmax(0, 1fr);
+    figure {
+      min-height: clamp(300px, 56vw, 520px);
+    }
+  }
+}
+
+[data-forma='escenario'] .llegar[data-foto] {
+  display: grid;
+  align-items: end;
+  min-height: min(56 * var(--u), 960px);
+  figure {
+    position: absolute;
+    inset: 0;
+  }
+  .ilustrativa {
+    bottom: auto;
+    top: 16px;
+  }
+  > div {
+    z-index: 1;
+    width: min(620px, 100% - 2 * var(--m));
+    margin: 56px var(--m);
+    padding: 44px;
+    border-radius: var(--r);
+    background: #fff;
+    color: var(--c-noche);
+  }
+  h2 {
+    font-size: clamp(var(--min), calc(var(--h2) * 0.6 * var(--u)), 80px);
+  }
+  @media #{$tel} {
+    display: block;
+    min-height: 0;
+    figure {
+      position: relative;
+      height: 340px;
+    }
+    // La foto va antes que la tarjeta, sin cambiar el orden de lectura.
+    display: flex;
+    flex-direction: column-reverse;
+    > div {
+      width: 100%;
+      margin: 0;
+      padding: 36px 20px 40px;
+      border-radius: 0;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- preguntas
+.dudas {
+  display: grid;
+  grid-template-columns: 1fr 1.45fr;
+  gap: clamp(32px, 6 * var(--u), 110px);
+  padding: var(--aire) var(--m);
+  background: var(--c-crema);
+  details {
+    border-top: 3px solid currentColor;
+    + details {
+      margin-top: 8px;
+    }
+  }
+  summary {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 20px 0;
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.25;
+    cursor: pointer;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &::after {
+      content: '+';
+      flex: none;
+      font-size: 32px;
+      line-height: 1;
+    }
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 6px;
+    }
+    &:active {
+      opacity: 0.7;
+    }
+  }
+  details[open] > summary::after {
+    content: '\2013';
+  }
+  details > p,
+  details > ul {
+    max-width: 62ch;
+    padding: 0 48px 26px 0;
+  }
+  details li + li {
+    margin-top: 10px;
+  }
+  .liga {
+    margin-top: 16px;
+  }
+  @media (max-width: 999px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media #{$tel} {
+    summary {
+      padding: 16px 0;
+      font-size: 20px;
+    }
+    details > p,
+    details > ul {
+      padding-right: 20px;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- cierre
+.final {
+  padding: clamp(56px, 7 * var(--u), 130px) var(--m);
+  background: var(--c-bloque);
+  color: #fff;
+  > div {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 40px;
+  }
+  h2 {
+    font-size: clamp(var(--min), calc(var(--t) * var(--u)), 220px);
+    line-height: max(var(--lh), 1.02);
+  }
+  p {
+    margin-top: clamp(28px, 3 * var(--u), 60px);
+    font-size: 24px;
+    font-weight: 600;
+  }
+  .boton {
+    flex: none;
+    min-height: 64px;
+    background: var(--c-luz);
+    color: var(--c-en-luz);
+    font-size: 24px;
+  }
+  @media (max-width: 999px) {
+    > div {
+      display: grid;
+    }
+    h2 {
+      font-size: clamp(30px, calc(var(--tm) * 1vw), 120px);
+    }
+    p {
+      font-size: 18px;
+    }
+  }
+  @media #{$acostado} {
+    h2 {
+      font-size: clamp(38px, calc(var(--t) * 1vw), 72px);
+    }
+  }
+}
+
+[data-forma='cartel'] .final {
+  padding-block: clamp(56px, 8 * var(--u), 150px);
+  background: var(--c-luz);
+  > div {
+    align-items: center;
+    padding: clamp(32px, 5 * var(--u), 84px);
+    border-radius: 14px;
+    background: var(--c-noche);
+  }
+  h2 {
+    color: var(--c-luz);
+  }
+}
+
+.portada[data-escena='circo'] .final,
+.portada[data-escena='feria'] .final,
+.portada[data-escena='sabor'] .final {
+  // Lona de la carpa, con los colores del evento.
+  background: repeating-linear-gradient(90deg, var(--c-luz) 0 200px, var(--c-fuerte) 200px 230px);
+}
+
+.portada[data-escena='deporte'] .final {
+  // Rayas de cancha.
+  background:
+    linear-gradient(90deg, transparent calc(50% - 5px), #fff calc(50% - 5px) calc(50% + 5px), transparent calc(50% + 5px)),
+    linear-gradient(#fff 0 0) 0 28px / 100% 10px no-repeat,
+    linear-gradient(#fff 0 0) 0 calc(100% - 28px) / 100% 10px no-repeat,
+    var(--c-fuerte);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton {
+    transition: none;
+    &:active {
+      transform: none;
+    }
+  }
+}

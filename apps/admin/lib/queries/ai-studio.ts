@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { SeatMapData } from '@boletera/shared';
+import type { RecetaLogo, SeatMapData } from '@boletera/shared';
 import { http } from '@/lib/http';
 
 export type AiStudioStatus = {
@@ -94,8 +94,8 @@ export function useAnalyzeBrand() {
         mode: 'ai' | 'heuristic';
         aiError?: string;
         suggestion: BrandSuggestion;
-        /** Recorte que la IA eligió de la imagen para la foto de perfil (fracciones: centro x/y, ancho w, alto h). */
-        profileCrop?: { x: number; y: number; w: number; h: number } | null;
+        /** Logotipo que la IA escogió del catálogo, ya revisado por el servidor. */
+        logotipo?: RecetaLogo | null;
       }>(
         '/ai-studio/branding/analyze',
         { method: 'POST', body: input },

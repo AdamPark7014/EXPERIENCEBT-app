@@ -18,6 +18,8 @@ export type Encuadre = {
   ancho?: number;
   alto?: number;
   cara?: number;
+  /** Tonos vivos de la foto (`rrggbb`, sin #), del que más pesa al que menos: de ellos salen los colores de la página. */
+  tonos?: string[];
 };
 
 export const ENCUADRE_BASE: Encuadre = { x: 50, y: 50, tipo: 'foto' };
@@ -45,6 +47,9 @@ export function conEncuadre(url: string, e: (Encuadre & { caras?: CaraArte[] }) 
   return `${base}#foco=${e.x},${e.y}&tipo=${e.tipo}${e.color ? `&color=${e.color}` : ''}${e.ancho && e.alto ? `&px=${e.ancho}x${e.alto}` : ''}${cara ? `&cara=${Math.round(cara)}` : ''}`;
 }
 
+/** Agrega a la URL los tonos vivos de la foto. */
+export const conTonos = (url: string, tonos: readonly string[]): string => (tonos.length ? `${url}${url.includes('#') ? '&' : '#'}tonos=${tonos.map((t) => t.replace('#', '')).join('.')}` : url);
+
 /** Separa la imagen de su encuadre. Sin fragmento: al centro y como foto (`conocido` en false). */
 export function leerEncuadre(url: string): Encuadre & { src: string; conocido: boolean } {
   const i = url.indexOf('#');
@@ -59,12 +64,14 @@ export function leerEncuadre(url: string): Encuadre & { src: string; conocido: b
   const e = limpiarEncuadre({ x, y, tipo: q.get('tipo'), color: q.get('color') });
   const px = /^(\d{1,5})x(\d{1,5})$/.exec(q.get('px') ?? '');
   const cara = pct(q.get('cara'));
+  const tonos = (q.get('tonos') ?? '').split('.').filter((t) => /^[0-9a-f]{6}$/i.test(t)).slice(0, 4);
   return {
     src: url.slice(0, i),
     conocido: e !== null,
     ...(e ?? ENCUADRE_BASE),
     ...(px && Number(px[1]) && Number(px[2]) ? { ancho: Number(px[1]), alto: Number(px[2]) } : {}),
     ...(cara ? { cara } : {}),
+    ...(tonos.length ? { tonos } : {}),
   };
 }
 

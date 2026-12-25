@@ -1,0 +1,356 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { atraccionDe, atraccionesSinRepetir, EMPTY_PAGE_INFO, eventDays, fitWords, PAGE_LIMITS, repartirHistoria, repartirPreguntas, repartirReglas, soloRepiteHoras, type PageImageRef, type PageInfo, type StorefrontPage } from '@boletera/shared';
+import { formatPrice } from '@/lib/event-config';
+import { scheduleLabel, showtimesLabel, type PublicStorefront } from '@/lib/tenant-page';
+import { AutoRoot, autoScene, type AutoRouteKey } from './AutoRoot';
+import { aLas, aTodoLoAncho, diaLargo, esDeNoche, fechaLarga, horaDeInicio, preguntasDeDatos, textoDelEvento } from './arte';
+import { bancoAncho, bancoDe, bancoDePortada, esCartel, foto, SIZES, type Shot } from './photo';
+import { Bloque, Boletos, Collage, Elenco, Fechas, Foto, Ilustrativa, medida, FORMA, seccion, Titulo } from './Portada';
+import p from './Portada.module.scss';
+import s from './Rutas.module.scss';
+
+/**
+ * Rutas interiores del sitio de un evento: «El evento», «Cómo llegar» y «Preguntas», con el mismo lenguaje de la portada
+ * (25-12-2026). La portada resume y vende; aquí va la información completa. Los textos vienen de `page.info`; si la ficha es
+ * de antes o no hay, cada ruta sale con lo que la base sabe y con las verdades de la boletera, nunca vacía.
+ */
+type Props = { sf: PublicStorefront; page: StorefrontPage; salesOpen: boolean; preview?: string | null };
+
+const infoDe = (page: StorefrontPage): PageInfo => page.info ?? EMPTY_PAGE_INFO;
+const conPreview = (href: string, preview?: string | null) => (preview ? `${href}?preview=${encodeURIComponent(preview)}` : href);
+
+/**
+ * Fotos de una ruta, cada una una sola vez. La cabecera lleva una que la portada no usó, si el cliente la tiene. Luego las
+ * del cliente y al final el banco. Los carteles no entran: traen letras y no se recortan.
+ */
+function fotosDeRuta(sf: PublicStorefront, page: StorefrontPage, ruta: number) {
+  const usadas = new Map(
+    [page.hero.image, ...page.sections.map((x) => (x as { image?: PageImageRef | null }).image ?? null)]
+      .filter((r): r is PageImageRef => Boolean(r))
+      .map((r) => [r.asset, r.alt]),
+  );
+  const propias = Object.keys(sf.assets)
+    .filter((k) => k.startsWith('photo:') && !esCartel(sf.assets[k]))
+    .sort((a, b) => Number(a.slice(6)) - Number(b.slice(6)));
+  const shot = (k: string): Shot => ({ src: sf.assets[k], alt: usadas.get(k) || `Ambiente de ${sf.facts.eventName}` });
+  const libres = propias.filter((k) => !usadas.has(k)).map(shot);
+  const delTema = bancoDePortada(autoScene(sf, page), textoDelEvento(sf, page), !propias.length && !usadas.size);
+  const todas = delTema.length ? delTema : bancoDe(autoScene(sf, page), textoDelEvento(sf, page)).slice(0, 1);
+  const banco = todas.map((_, i) => todas[(ruta - 1 + i) % todas.length]);
+  const propia = libres.filter((x) => aTodoLoAncho(x.src))[Math.min(ruta, 3) - 1];
+  if (propia) libres.splice(libres.indexOf(propia), 1);
+  const cabeza = propia ?? banco.splice(Math.max(0, banco.findIndex((b) => bancoAncho(b.src))), 1)[0];
+  const fila = [...libres, ...propias.filter((k) => usadas.has(k)).map(shot), ...banco];
+  return {
+    cabeza,
+    otra: (): Shot | null => fila.shift() ?? null,
+    /** Tres para un collage, o ninguna. */
+    tres: (): Shot[] => (fila.length >= 3 ? fila.splice(0, 3) : []),
+    usar: (src: string) => {
+      const k = fila.findIndex((f) => f.src === src);
+      if (k !== -1) fila.splice(k, 1);
+    },
+  };
+}
+
+function Marco({ sf, page, salesOpen, preview, active, shot, titulo, dato, nota, children }: Props & { active: AutoRouteKey; shot: Shot; titulo: string; dato: string; nota: string; children: ReactNode }) {
+  const scene = autoScene(sf, page);
+  const forma = FORMA[scene];
+  const par = page.theme.fontPair;
+  const precios = sf.facts.offers.filter((o) => o.available).map((o) => o.price);
+  const boton = precios.length ? `${salesOpen ? 'Comprar' : 'Ver boletos'}, ${new Set(precios).size > 1 ? 'desde ' : ''}${formatPrice(Math.min(...precios))}` : 'Ver boletos';
+  const otras = [
+    { href: '/evento', key: 'evento', title: 'El evento', detail: 'De qué se trata, programa y precios' },
+    { href: '/como-llegar', key: 'llegar', title: 'Cómo llegar', detail: 'La sede, el camino y la entrada' },
+    { href: '/preguntas', key: 'preguntas', title: 'Preguntas', detail: 'Boletos, código QR y tu compra' },
+  ].filter((x) => x.key !== active);
+  return (
+    <AutoRoot sf={sf} page={page} salesOpen={salesOpen} active={active} preview={preview}>
+      <div className={`${p.portada} ${s.ruta}`} data-forma={forma} data-escena={scene} data-fuente={par} data-luz={page.theme.surface}>
+        <section aria-label="Encabezado" className={s.cabeza}>
+          <figure>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img {...foto(shot.src)} sizes={SIZES.cover} alt={shot.alt} width={1920} height={1280} fetchPriority="high" decoding="async" />
+            <Ilustrativa shot={shot} />
+          </figure>
+          <div>
+            <h1 style={medida(titulo, par, forma === 'cartel' ? { ancho: 42, max: 8.4, alto: 22 } : { ancho: 88, max: 11, alto: 20 }, { ancho: 88, max: 18, alto: 54 })}>{titulo}</h1>
+            <p>
+              <strong>{dato}</strong> {nota ? <span>{nota}</span> : null}
+            </p>
+            <Link href="/boletos" className={p.boton} data-cta-cabecera="">{boton}</Link>
+          </div>
+        </section>
+        <main id="contenido">
+          {children}
+          <nav className={s.sigue} aria-label="Más del evento">
+            <ul>
+              {otras.map((o) => (
+                <li key={o.href}>
+                  <Link href={conPreview(o.href, preview)}>
+                    <strong>{o.title}</strong> <span>{o.detail}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </main>
+      </div>
+    </AutoRoot>
+  );
+}
+
+// ---------------------------------------------------------------- El evento
+
+export function RutaEvento({ sf, page, salesOpen, preview = null }: Props) {
+  const { facts } = sf;
+  const info = infoDe(page);
+  const forma = FORMA[autoScene(sf, page)];
+  const fotos = fotosDeRuta(sf, page, 1);
+  const propios = repartirHistoria(page, false).ruta;
+  const parrafos = propios.length ? propios : [page.hero.intro].filter(Boolean);
+  const atracciones = seccion(page, 'highlights');
+  // Con párrafos y programa propios, la ruta no vuelve a poner las atracciones: ya salieron en la portada.
+  const yaEnPortada = info.about.length > 1 && info.program.length > 1;
+  const propia = !yaEnPortada && atracciones?.image ? sf.assets[atracciones.image.asset] : undefined;
+  if (propia) fotos.usar(propia);
+  const horas = facts.showtimes ?? [];
+  const ordinal = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta'];
+  const programa = info.program.length
+    ? info.program
+    : horas.length > 1
+      ? horas.map((h, i) => ({ time: showtimesLabel([h]), title: `${ordinal[i] ?? `${i + 1}.ª`} función`, detail: 'Llega con tiempo para entrar sin prisa.' }))
+      : [];
+  // Una ficha vieja puede traer de más: se quedan las frases completas que caben; si no cierra en punto, va entero.
+  const corto = fitWords(info.audience ?? '', PAGE_LIMITS.audienceWords);
+  const publico = /[.!?]$/.test(corto) ? corto : (info.audience ?? '');
+  const organiza = facts.orgName && facts.orgName.trim().toLocaleLowerCase('es-MX') !== facts.eventName.trim().toLocaleLowerCase('es-MX') ? facts.orgName : '';
+  const datos = [
+    { dt: 'Cuándo', dd: fechaLarga(facts) },
+    facts.venue ? { dt: 'Dónde', dd: [facts.venue.name, facts.venue.city].filter(Boolean).join(', ') } : null,
+    publico ? { dt: 'Para quién', dd: publico } : null,
+    organiza && !info.host ? { dt: 'Organiza', dd: organiza } : null,
+  ].filter((x): x is { dt: string; dd: string } => Boolean(x?.dd));
+  const deHistoria = fotos.otra();
+  const dePrograma = programa.length ? fotos.otra() : null;
+  const cartel = sf.assets.cover;
+  const deQuien: Shot | null = info.host ? (cartel ? { src: cartel, alt: page.hero.image?.asset === 'cover' ? page.hero.image.alt : `Cartel de ${facts.eventName}` } : fotos.otra()) : null;
+  const deLista: Shot | null = !atracciones || yaEnPortada ? null : propia ? { src: propia, alt: atracciones.image!.alt } : fotos.otra();
+  const items = atracciones && !yaEnPortada ? atraccionesSinRepetir(atracciones.items, facts.offers.map((o) => `${o.name}: ${o.description ?? ''}`), atracciones.image ? atraccionDe(atracciones.items, atracciones.image.alt) : -1) : [];
+  const fechas = seccion(page, 'schedule');
+  const elenco = seccion(page, 'lineup');
+  const galeria = seccion(page, 'gallery');
+  const collage = fotos.tres();
+  return (
+    <Marco sf={sf} page={page} salesOpen={salesOpen} preview={preview} active="evento" shot={fotos.cabeza} titulo={facts.eventName} dato={fechaLarga(facts)} nota={facts.venue ? [facts.venue.name, facts.venue.city].filter(Boolean).join(', ') : ''}>
+      <section className={s.relato} aria-labelledby="acerca-h">
+        <div>
+          <Titulo id="acerca-h">De qué se trata</Titulo>
+          {parrafos.map((t, i) => <p key={t} data-entrada={i === 0 ? '' : undefined}>{t}</p>)}
+        </div>
+        {deHistoria ? <Foto shot={deHistoria} /> : null}
+        <dl>
+          {datos.map((d) => (
+            <div key={d.dt}>
+              <dt>{d.dt}</dt>
+              <dd>{d.dd}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      {info.stats.length >= 3 ? (
+        <section className={p.cifras} aria-label="En números">
+          <ul>{info.stats.map((it) => <li key={it.label}><strong>{it.value}</strong>{it.label}</li>)}</ul>
+        </section>
+      ) : null}
+      {elenco ? <Elenco e={elenco} /> : null}
+      {programa.length ? (
+        <section className={s.programa} data-foto={dePrograma ? '' : undefined} aria-labelledby="programa-h">
+          {dePrograma ? <Foto shot={dePrograma} /> : null}
+          <div>
+            <Titulo id="programa-h">{esDeNoche(facts) ? 'Así va la noche' : 'Así va el día'}</Titulo>
+            <ol>
+              {programa.map((x) => (
+                <li key={`${x.time}-${x.title}`}>
+                  {x.time ? <span>{x.time}</span> : null}
+                  <h3>{x.title}</h3>
+                  {x.detail ? <p>{x.detail}</p> : null}
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      ) : null}
+      {fechas && eventDays(facts.startsAt, facts.endsAt).length > 1 ? <Fechas p={fechas} sf={sf} /> : null}
+      {items.length && atracciones ? (
+        <Bloque m={{ id: atracciones.id, tipo: 'lista', title: atracciones.title, lead: atracciones.lead, items: items.map((i) => ({ name: i.name, text: i.blurb })), foto: deLista, ancho: true }} molde={deLista ? 'plena' : 'renglones'} lado={false} collage={[]} />
+      ) : null}
+      {info.host ? (
+        <section className={s.quien} data-cartel={cartel ? '' : undefined} aria-labelledby="quien-h">
+          {deQuien ? <Foto shot={deQuien} /> : null}
+          <div>
+            <p>Quién lo presenta</p>
+            <Titulo id="quien-h">{sf.brand.name || facts.orgName}</Titulo>
+            <p>{info.host}</p>
+          </div>
+        </section>
+      ) : null}
+      <Boletos t={seccion(page, 'tickets')} sf={sf} salesOpen={salesOpen} forma={forma} />
+      {collage.length ? <Collage title={galeria?.title ?? 'Así se vive'} lead={galeria?.lead ?? ''} fotos={collage} /> : null}
+    </Marco>
+  );
+}
+
+// ---------------------------------------------------------------- Cómo llegar
+
+/** Reglas ciertas en cualquier evento de la boletera: se suman a las del evento, nunca las reemplazan. */
+const REGLAS = [
+  'Muestra tu código QR desde el celular; no hace falta imprimirlo.',
+  'Cada código QR entra una sola vez: no compartas capturas de tu boleto.',
+  'Llega con tiempo: las filas crecen cerca de la hora de inicio.',
+];
+
+export function RutaLlegar({ sf, page, salesOpen, preview = null }: Props) {
+  const { facts } = sf;
+  const info = infoDe(page);
+  const a = seccion(page, 'arrive');
+  const v = facts.venue;
+  const busca = v?.name && !/por anunciar/i.test(v.name) ? [v.name, v.address, v.city, v.state].filter(Boolean).join(', ') : '';
+  const mapa = v?.mapsUrl || (busca ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(busca)}` : '');
+  const fotos = fotosDeRuta(sf, page, 2);
+  const suya = a?.image && sf.assets[a.image.asset] ? { src: sf.assets[a.image.asset], alt: a.image.alt } : null;
+  if (suya) fotos.usar(suya.src);
+  const deSede = suya ?? fotos.otra();
+  const deCamino = fotos.otra();
+  const horas = facts.showtimes ?? [];
+  const inicio = horaDeInicio(facts);
+  // La frase del horario sale una vez: si aconseja cuándo llegar, en el paso 3; si solo repite las horas, no sale.
+  const horario = a?.hours && !soloRepiteHoras(a.hours, horas) ? a.hours : '';
+  const consejo = /(?<!\p{L})(?:llega|llegar|antes)(?!\p{L})/iu.test(horario) ? horario : '';
+  const formas = info.transport.length
+    ? info.transport
+    : [
+        ...(a?.transport ? [{ title: 'El camino', detail: a.transport }] : []),
+        { title: 'Ubica la sede', detail: 'Abre el mapa desde tu celular y sigue la ruta hasta la entrada principal.' },
+        { title: 'Llega con margen', detail: 'Calcula al menos 30 minutos antes de la hora de inicio para estacionarte y entrar sin prisa.' },
+      ];
+  const suyas = repartirReglas(info.rules, a?.notice ?? '').ruta;
+  const reglas = [...suyas, ...REGLAS.filter((r) => !suyas.some((x) => /qr/i.test(x) && /qr/i.test(r))), 'Lleva el celular con batería: ahí van tus boletos.'].slice(0, 6);
+  const pasos = [
+    { title: 'Compra en línea', detail: 'Elige tu boleto y paga en este sitio, el oficial del evento.' },
+    { title: 'Recibe tu QR', detail: 'Llega a tu correo al confirmarse el pago y queda en tu cuenta.' },
+    { title: 'Llega con margen', detail: consejo || 'Calcula 30 minutos antes de la hora de inicio.' },
+    { title: 'Muestra tu QR', detail: 'Desde el celular, con el brillo arriba. Cada código entra una vez.' },
+  ];
+  return (
+    <Marco sf={sf} page={page} salesOpen={salesOpen} preview={preview} active="llegar" shot={fotos.cabeza} titulo="Cómo llegar" dato={v?.name ?? 'Sede por anunciar'} nota={v ? [v.address, v.city].filter(Boolean).join(', ') : 'En cuanto se confirme la sede la verás aquí.'}>
+      <section className={s.sede} aria-labelledby="sede-h">
+        <div>
+          <Titulo id="sede-h">{v?.name ?? 'Sede por anunciar'}</Titulo>
+          {v ? <p>{[v.address, v.city, v.state].filter((x, i, t) => x && t.indexOf(x) === i).join(', ')}</p> : null}
+          <p>
+            <strong>{scheduleLabel(facts.startsAt, facts.endsAt)}</strong> {horas.length > 1 ? `Funciones: ${showtimesLabel(horas)}` : inicio && diaLargo(facts) ? `Empieza ${aLas(inicio)}` : ''}
+          </p>
+          {horario && !consejo ? <p>{horario}</p> : null}
+          {mapa ? <a className={p.boton} data-mapa="" href={mapa} target="_blank" rel="noreferrer noopener">Abrir en el mapa</a> : null}
+        </div>
+        {deSede ? <Foto shot={deSede} /> : null}
+      </section>
+      <section className={s.pasos} aria-labelledby="pasos-h">
+        <Titulo id="pasos-h">De la compra a la puerta</Titulo>
+        <ol>
+          {pasos.map((x, i) => (
+            <li key={x.title}>
+              <span aria-hidden="true">{i + 1}</span>
+              <h3>{x.title}</h3>
+              <p>{x.detail}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <Bloque m={{ id: 'formas', tipo: 'lista', title: 'Formas de llegar', lead: '', items: formas.map((t) => ({ name: t.title, text: t.detail })), foto: deCamino, ancho: false }} molde={deCamino ? 'bloque' : 'renglones'} lado collage={[]} />
+      {info.services.length ? (
+        <section className={s.servicios} aria-labelledby="servicios-h">
+          <Titulo id="servicios-h">En la sede</Titulo>
+          <ul>
+            {info.services.map((x) => (
+              <li key={x.title}>
+                <h3>{x.title}</h3>
+                <p>{x.detail}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      <section className={s.reglas} aria-labelledby="reglas-h">
+        <Titulo id="reglas-h">Antes de entrar</Titulo>
+        <ul>{reglas.map((r) => <li key={r}>{r}</li>)}</ul>
+      </section>
+    </Marco>
+  );
+}
+
+// ---------------------------------------------------------------- Preguntas
+
+/** Preguntas de la compra: valen para cualquier evento de la boletera (no las escribe la IA). */
+const DE_COMPRA: { q: string; a: ReactNode }[] = [
+  { q: '¿Cómo recibo mis boletos?', a: 'Llegan a tu correo en cuanto se confirma el pago, con un código QR por boleto. También los ves en tu cuenta.' },
+  { q: '¿Tengo que imprimirlos?', a: 'No. Muestra el código QR desde tu celular en la entrada; súbele el brillo a la pantalla.' },
+  { q: '¿Puedo usar el mismo QR dos veces?', a: 'No. Cada código QR entra una sola vez y cambia cada 15 segundos, así que una captura de pantalla no sirve.' },
+  { q: '¿Puedo pasarle un boleto a otra persona?', a: <>Sí. Entra a <Link href="/cuenta">tu cuenta</Link>, abre la orden y transfiere el boleto a quien lo va a usar.</> },
+  { q: '¿No me llegó el correo?', a: <>Revisa la carpeta de correo no deseado. Si no está, entra a <Link href="/cuenta">tu cuenta</Link> con el mismo correo de la compra: ahí están tus boletos.</> },
+  { q: '¿Puedo comprar para varias personas a la vez?', a: 'Sí. Cada boleto trae su propio código QR: pueden entrar juntos con los tuyos o le pasas el suyo a cada quien.' },
+  { q: '¿Y si ese día no traigo mi celular?', a: 'Abre tu cuenta desde otro teléfono con el correo de la compra. Tus boletos siguen ahí, con su código QR.' },
+];
+
+export function RutaPreguntas({ sf, page, salesOpen, preview = null }: Props) {
+  const info = infoDe(page);
+  const a = seccion(page, 'arrive');
+  const reparto = repartirPreguntas(a?.faq ?? [], info.faq);
+  // Fecha, lugar y precio: los que la portada no alcanzó a contestar.
+  const deDatos = preguntasDeDatos(sf, [...reparto.portada, ...info.faq]).slice(Math.max(0, 6 - reparto.portada.length));
+  const delEvento = [...reparto.ruta, ...deDatos];
+  const fotos = fotosDeRuta(sf, page, 3);
+  const segura = fotos.otra();
+  const grupo = (id: string, titulo: string, items: { q: string; a: ReactNode }[], tono?: 'color') =>
+    items.length ? (
+      <section className={p.dudas} data-tono={tono} aria-labelledby={`${id}-h`}>
+        <Titulo id={`${id}-h`}>{titulo}</Titulo>
+        <div>
+          {items.map((f, i) => (
+            <details key={f.q} open={i === 0}>
+              <summary>{f.q}</summary>
+              <p>{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+    ) : null;
+  return (
+    <Marco sf={sf} page={page} salesOpen={salesOpen} preview={preview} active="preguntas" shot={fotos.cabeza} titulo="Preguntas frecuentes" dato={sf.facts.eventName} nota={fechaLarga(sf.facts)}>
+      {grupo('evento', 'Sobre el evento', delEvento)}
+      {grupo('compra', 'Sobre tu compra', DE_COMPRA, 'color')}
+      <Bloque
+        m={{
+          id: 'segura',
+          tipo: 'lista',
+          title: 'Compra segura',
+          lead: '',
+          items: [
+            { name: '', text: a?.notice || 'Compra solo en este sitio o en taquillas autorizadas. Cada código QR entra una sola vez.' },
+            { name: '', text: 'Tu boleto llega a tu correo en cuanto se confirma el pago y queda guardado en tu cuenta.' },
+          ],
+          foto: segura,
+          ancho: false,
+        }}
+        molde={segura ? 'bloque' : 'renglones'}
+        lado={false}
+        collage={[]}
+      />
+      <p className={s.ayuda}>
+        ¿Sigues con dudas? <Link href="/ayuda" className={p.liga}>Centro de ayuda</Link> <Link href="/recuperar" className={p.liga}>Recuperar mis boletos</Link>
+      </p>
+    </Marco>
+  );
+}

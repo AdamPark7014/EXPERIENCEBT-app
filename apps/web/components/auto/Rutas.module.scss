@@ -1,0 +1,480 @@
+// Rutas interiores: mismas letras, colores y márgenes que la portada (`Portada.module.scss` pone las variables).
+
+$tel: '(max-width: 759px)';
+$chico: '(max-width: 999px)';
+$acostado: '(max-height: 520px) and (orientation: landscape)';
+
+.ruta {
+  h3 {
+    font-size: clamp(24px, 2.2 * var(--u), 42px);
+    line-height: 1.12;
+  }
+}
+
+// ---------------------------------------------------------------- cabecera
+.cabeza {
+  display: grid;
+  > div {
+    display: grid;
+    justify-items: start;
+    align-content: center;
+    gap: 24px;
+  }
+  h1 {
+    font-size: clamp(38px, calc(var(--t) * var(--u)), 200px);
+    // Las colas de «p», «y» y «g» no tocan el renglón de abajo.
+    padding-bottom: 0.1em;
+  }
+  p strong {
+    display: block;
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.35;
+  }
+  @media #{$chico} {
+    h1 {
+      font-size: clamp(38px, calc(var(--tm) * 1vw), 104px);
+    }
+    > div {
+      gap: 16px;
+    }
+    p strong {
+      font-size: 20px;
+    }
+  }
+}
+
+[data-forma='cartel'] .cabeza {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: var(--c-luz);
+  color: var(--c-en-luz);
+  figure {
+    order: 1;
+    min-height: clamp(360px, min(36 * var(--u), 62svh), 680px);
+  }
+  figure img {
+    position: absolute;
+    inset: 0;
+  }
+  > div {
+    padding: 44px clamp(24px, 4 * var(--u), 72px) 44px var(--m);
+  }
+  h1 {
+    color: var(--c-titulo-luz);
+  }
+  // Teléfono y tableta de pie: la foto arriba, a todo lo ancho.
+  @media (max-width: 999px) and (orientation: portrait), (max-width: 759px) {
+    grid-template-columns: minmax(0, 1fr);
+    figure {
+      order: 0;
+      min-height: 0;
+      height: clamp(180px, 30svh, 300px);
+    }
+    > div {
+      padding: 24px var(--m) 36px;
+    }
+  }
+  @media #{$acostado} {
+    figure {
+      min-height: 300px;
+    }
+    > div {
+      padding-block: 20px;
+    }
+    h1 {
+      font-size: 38px;
+    }
+  }
+}
+
+// La foto va limpia arriba y el nombre debajo: así nunca cae sobre una cara.
+[data-forma='escenario'] .cabeza {
+  background: var(--c-noche);
+  color: #fff;
+  figure {
+    height: clamp(220px, 100svh - 72px - 28px - 200px - 2.3 * var(--t) * var(--u), 620px);
+  }
+  > div {
+    padding: 28px var(--m) 48px;
+  }
+  @media #{$chico} {
+    figure {
+      height: clamp(180px, 34svh, 400px);
+    }
+  }
+  @media #{$acostado} {
+    grid-template-columns: 1fr 1fr;
+    figure {
+      order: 1;
+      height: auto;
+      min-height: 300px;
+    }
+    figure img {
+      position: absolute;
+      inset: 0;
+    }
+    > div {
+      gap: 10px;
+      padding-block: 20px;
+    }
+    h1 {
+      font-size: 46px;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- el evento
+.relato {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  > div {
+    display: grid;
+    align-content: center;
+    gap: 24px;
+    padding: var(--aire) clamp(24px, 5 * var(--u), 96px) var(--aire) var(--m);
+    p {
+      max-width: 60ch;
+      text-wrap: pretty;
+    }
+    p[data-entrada] {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+  }
+  figure {
+    min-height: min(46 * var(--u), 820px);
+  }
+  figure img {
+    position: absolute;
+    inset: 0;
+  }
+  dl {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 24px 56px;
+    padding: 44px var(--m);
+    background: var(--c-luz);
+    color: var(--c-en-luz);
+  }
+  dt {
+    font-size: 16px;
+  }
+  dd {
+    font-weight: 800;
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+  @media #{$chico} {
+    grid-template-columns: minmax(0, 1fr);
+    figure {
+      min-height: clamp(300px, 56vw, 520px);
+    }
+    > div {
+      padding-right: var(--m);
+      p[data-entrada] {
+        font-size: 20px;
+      }
+    }
+  }
+}
+
+.programa {
+  background: var(--c-noche);
+  color: #fff;
+  &[data-foto] {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+  }
+  figure img {
+    position: absolute;
+    inset: 0;
+  }
+  > div {
+    padding: var(--aire) var(--m) var(--aire) clamp(24px, 5 * var(--u), 96px);
+  }
+  &:not([data-foto]) > div {
+    padding-left: var(--m);
+  }
+  ol {
+    margin-top: 32px;
+  }
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+    gap: 4px 32px;
+    align-items: baseline;
+    padding: 22px 0;
+    border-top: 3px solid var(--c-fuerte);
+    span {
+      grid-row: span 2;
+      color: var(--c-luz);
+      font-family: var(--auto-display);
+      font-weight: var(--auto-display-weight);
+      font-size: clamp(24px, 2.8 * var(--u), 52px);
+      line-height: 1.12;
+    }
+    h3:first-child,
+    h3:first-child + p {
+      grid-column: 1 / -1;
+    }
+  }
+  @media #{$chico} {
+    &[data-foto] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    figure {
+      min-height: clamp(280px, 52vw, 480px);
+    }
+    > div {
+      padding-inline: var(--m);
+    }
+  }
+  @media #{$tel} {
+    li {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 18px 0;
+      span {
+        grid-row: auto;
+      }
+    }
+  }
+}
+
+.quien {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  align-items: center;
+  background: var(--c-crema);
+  figure {
+    height: 100%;
+    min-height: min(36 * var(--u), 640px);
+  }
+  figure img {
+    position: absolute;
+    inset: 0;
+  }
+  // Un cartel trae letras: se ve completo.
+  &[data-cartel] figure img {
+    object-fit: contain;
+  }
+  > div {
+    display: grid;
+    gap: 20px;
+    padding: var(--aire) var(--m) var(--aire) clamp(24px, 5 * var(--u), 96px);
+    p {
+      max-width: 56ch;
+    }
+    p:first-child {
+      font-weight: 800;
+    }
+  }
+  @media #{$chico} {
+    grid-template-columns: minmax(0, 1fr);
+    figure {
+      min-height: clamp(280px, 56vw, 520px);
+    }
+    > div {
+      padding-inline: var(--m);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- cómo llegar
+.sede {
+  // Un solo botón lleno por pantalla: el de comprar.
+  a[data-mapa] {
+    background: transparent;
+    color: inherit;
+    box-shadow: inset 0 0 0 3px currentColor;
+  }
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  > div {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: 22px;
+    padding: var(--aire) clamp(24px, 5 * var(--u), 96px) var(--aire) var(--m);
+    strong {
+      display: block;
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+  }
+  figure {
+    min-height: min(46 * var(--u), 820px);
+  }
+  figure img {
+    position: absolute;
+    inset: 0;
+  }
+  @media #{$chico} {
+    grid-template-columns: minmax(0, 1fr);
+    > div {
+      padding-right: var(--m);
+    }
+    figure {
+      min-height: clamp(280px, 56vw, 520px);
+    }
+  }
+}
+
+.pasos {
+  padding: var(--aire) var(--m);
+  background: var(--c-luz);
+  color: var(--c-en-luz);
+  ol {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 40px;
+    margin-top: 48px;
+  }
+  span {
+    display: block;
+    margin-bottom: 12px;
+    color: var(--c-titulo-luz);
+    font-family: var(--auto-display);
+    font-weight: var(--auto-display-weight);
+    font-size: clamp(64px, 10 * var(--u), 200px);
+    line-height: 1.05;
+  }
+  h3 {
+    margin-bottom: 10px;
+  }
+  @media (max-width: 1199px) {
+    ol {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media #{$tel} {
+    ol {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+      margin-top: 28px;
+    }
+    li {
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr);
+      column-gap: 12px;
+    }
+    span {
+      grid-row: span 2;
+      margin: 0;
+      line-height: 0.95;
+    }
+    h3 {
+      margin-bottom: 4px;
+    }
+  }
+}
+
+.servicios {
+  padding: var(--aire) var(--m);
+  background: var(--c-bloque);
+  color: #fff;
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+    gap: 0 56px;
+    margin-top: 40px;
+  }
+  li {
+    padding: 24px 0;
+    border-top: 3px solid currentColor;
+  }
+  h3 {
+    margin-bottom: 8px;
+  }
+}
+
+.reglas {
+  display: grid;
+  grid-template-columns: 1fr 1.45fr;
+  gap: 32px clamp(32px, 6 * var(--u), 110px);
+  padding: var(--aire) var(--m);
+  background: var(--c-crema);
+  li {
+    padding: 20px 0;
+    border-top: 3px solid currentColor;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+  @media #{$chico} {
+    grid-template-columns: minmax(0, 1fr);
+    li {
+      font-size: 20px;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- preguntas
+.ruta section[data-tono='color'] {
+  background: var(--c-bloque);
+  color: #fff;
+}
+
+.ayuda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 32px;
+  padding: 36px var(--m) !important;
+  font-size: 24px;
+  font-weight: 700;
+  @media #{$chico} {
+    font-size: 20px;
+  }
+}
+
+// ---------------------------------------------------------------- a dónde seguir
+.sigue {
+  ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  li:nth-child(1) {
+    background: var(--c-luz);
+    color: var(--c-en-luz);
+  }
+  li:nth-child(2) {
+    background: var(--c-noche);
+    color: #fff;
+  }
+  a {
+    display: grid;
+    align-content: center;
+    gap: 12px;
+    min-height: clamp(180px, 20 * var(--u), 380px);
+    padding: 36px var(--m);
+    color: inherit;
+    text-decoration: none;
+    &:hover strong,
+    &:active strong {
+      text-decoration: underline;
+      text-decoration-thickness: 4px;
+      text-underline-offset: 10px;
+    }
+  }
+  strong {
+    font-family: var(--auto-display);
+    font-weight: var(--auto-display-weight);
+    letter-spacing: var(--auto-display-track);
+    font-size: clamp(var(--min), calc(var(--h2) * 0.8 * var(--u)), 104px);
+    line-height: 1.1;
+  }
+  @media #{$tel} {
+    ul {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    a {
+      min-height: 132px;
+      padding-block: 24px;
+      gap: 4px;
+    }
+  }
+}

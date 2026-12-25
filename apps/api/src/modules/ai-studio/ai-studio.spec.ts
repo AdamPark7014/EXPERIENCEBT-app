@@ -11,7 +11,7 @@ import {
   countColors,
   suggestBrandHeuristic,
 } from './brand/brand-extract';
-import { mergeSuggestion, sanitizeProfileCrop } from './brand/brand-studio.service';
+import { BrandStudioService, mergeSuggestion } from './brand/brand-studio.service';
 import { isPrivateAddress } from './brand/safe-fetch';
 import { buildTenantRoutesYaml, customDomainHosts, tenantHosts } from './domains/traefik-routes';
 import { computeExpiry, DomainAutomationService, normalizeDomain } from './domains/domain-automation.service';
@@ -375,16 +375,26 @@ describe('compra de dominios en GoDaddy (v3)', () => {
   });
 });
 
-describe('sanitizeProfileCrop (foto de perfil del evento)', () => {
-  it('acepta un recorte válido y lo deja dentro de la imagen', () => {
-    expect(sanitizeProfileCrop({ x: 0.25, y: 0.5, w: 0.45, h: 1 })).toEqual({ x: 0.25, y: 0.5, w: 0.45, h: 1 });
-    // Fuera de la imagen: se recorta el tamaño y se recorre el centro para que quepa.
-    expect(sanitizeProfileCrop({ x: 1.4, y: -1, w: 3, h: 0.5 })).toEqual({ x: 0.5, y: 0.25, w: 1, h: 0.5 });
+describe('logotipo que escoge la IA', () => {
+  const buena = { simbolo: 'payaso', letra: 'festiva', lineas: ['Payasos', 'Chispitas'], fondo: 'luz' };
+  const con = async (logotipo: unknown) => {
+    const llm = { isConfigured: () => true, json: jest.fn().mockResolvedValue({ logotipo }) };
+    const r = await new BrandStudioService(llm as never).analyze({ imagePalette: ['#d3141c'], nameHint: 'Gran Show de Payasos Chispitas' });
+    return { r, pedido: llm.json.mock.calls[0][0] };
+  };
+
+  it('acepta una del catálogo y le ofrece solo ese catálogo', async () => {
+    const { r, pedido } = await con(buena);
+    expect(r.mode).toBe('ai');
+    expect(r.logotipo).toEqual(buena);
+    expect(pedido.schema.properties.logotipo.properties.simbolo.enum).toContain('payaso');
+    expect(pedido.schema.properties).not.toHaveProperty('profileCrop');
   });
 
-  it('rechaza respuestas rotas de la IA', () => {
-    expect(sanitizeProfileCrop(null)).toBeNull();
-    expect(sanitizeProfileCrop({ x: 'centro', y: 0.5, w: 1, h: 1 })).toBeNull();
-    expect(sanitizeProfileCrop({ x: Number.NaN, y: 0.5, w: 1, h: 1 })).toBeNull();
+  it('descarta símbolos inventados, trazos y nombres ajenos', async () => {
+    expect((await con({ ...buena, simbolo: 'dragon' })).r.logotipo).toBeNull();
+    expect((await con({ ...buena, lineas: ['<svg onload=x>'] })).r.logotipo).toBeNull();
+    expect((await con({ ...buena, lineas: ['Circo', 'Fantasía'] })).r.logotipo).toBeNull();
+    expect((await con(undefined)).r.logotipo).toBeNull();
   });
 });

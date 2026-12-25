@@ -1,9 +1,10 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { conEncuadre, limpiarEncuadre, limpiarFicha, publicSaleSettings, type ArteLeido, type PageIssue, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
 import { PRICED_EVENT_SELECT, PRICED_OFFER_SELECT, unitPrice } from '../pricing/unit-price';
+import { conEncuadre, conTonos, limpiarEncuadre, limpiarFicha, publicSaleSettings, recetaVigente, type ArteLeido, type PageIssue, type StorefrontEventFacts, type RecetaLogo, type StorefrontPage } from '@boletera/shared';
 import { PrismaService } from '../prisma/prisma.service';
+import { TenantAssetsService } from './tenant-assets.service';
 
 /**
  * Ficha de la página de venta guardada en `Organization.settings.storefrontPage`
@@ -158,6 +159,8 @@ export type PublicStorefrontPage = {
     name: string;
     wordmark: string | null;
     logoUrl: string | null;
+    /** Logotipo armado por la plataforma, si es el que el cliente usa hoy. */
+    logotipo: RecetaLogo | null;
     primary: string;
     secondary: string;
     accent: string | null;
@@ -169,7 +172,10 @@ export type PublicStorefrontPage = {
 
 @Injectable()
 export class StorefrontPageService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly archivos?: TenantAssetsService,
+  ) {}
 
   async state(orgId: string): Promise<{ state: StorefrontPageState; bannerUrl: string | null; name: string }> {
     const org = await this.prisma.organization.findUnique({
@@ -310,11 +316,16 @@ export class StorefrontPageService {
         name: org.name,
         wordmark: t?.wordmark ?? null,
         logoUrl: t?.logoUrl ?? null,
+        logotipo: recetaVigente(org.settings, t?.logoUrl ?? null),
         primary: t?.primaryColor ?? '#1f2a5c',
         secondary: t?.secondaryColor ?? '#1f2a5c',
         accent: t?.accentColor ?? null,
       },
-      assets: pageAssets(org.bannerUrl ?? null, state),
+      assets: Object.fromEntries(
+        await Promise.all(
+          Object.entries(pageAssets(org.bannerUrl ?? null, state)).map(async ([k, url]) => [k, conTonos(url, (await this.archivos?.tonos(url)) ?? [])] as const),
+        ),
+      ),
     };
   }
 }

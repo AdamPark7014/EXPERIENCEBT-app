@@ -1,9 +1,8 @@
 // Lo que la portada a sangre y las tarjetas de fotos deciden sin IA (maqueta aprobada el 21-12-2026).
 
-import { atraccionDe, eventDays, leerEncuadre, llenaPortada, type HighlightsSection, type PageImageRef, type StorefrontPage } from '@boletera/shared';
+import { eventDays, leerEncuadre, llenaPortada, mismaPregunta, type StorefrontPage } from '@boletera/shared';
+import { formatPrice } from '@/lib/event-config';
 import { scheduleLabel, showtimesLabel, type PublicStorefront } from '@/lib/tenant-page';
-
-export type ConFoto = { src: string; ref: PageImageRef };
 
 /** Una portada (`cover`) es cartel salvo que el encuadre guardado diga que es foto. */
 export function esFoto(url: string): boolean {
@@ -54,18 +53,29 @@ export function fechaLarga(facts: PublicStorefront['facts']): string {
   return `${dia}${horas ? `, ${horas}` : ''}`;
 }
 
+/** Ancho medio de una letra de cada par, en partes del tamaño de letra. */
+const LETRA: Record<StorefrontPage['theme']['fontPair'], number> = { festiva: 0.71, elegante: 0.53, moderna: 0.57, urbana: 0.47, editorial: 0.58 };
+
 /**
- * Tamaño del título sobre el arte, en escalones de 8 px: tan grande como quepa. En el teléfono manda la palabra más
- * larga (320 px útiles); en escritorio, el renglón completo en 760 px.
+ * Tamaño más grande con que un título cabe en su caja, en centésimas del ancho de la pantalla: prueba de uno a cinco
+ * renglones y se queda con el que más llena. Ninguna palabra se parte.
  */
-export function medidaTitulo(lineas: string[]): Record<`--${string}`, string> {
-  const palabra = Math.max(1, ...lineas.flatMap((l) => l.split(/\s+/)).map((p) => p.length));
-  const renglon = Math.max(1, ...lineas.map((l) => l.length));
-  const total = lineas.join(' ').length;
-  const paso = (n: number) => Math.floor(n / 8) * 8;
-  const movil = Math.max(32, Math.min(total > 24 ? 48 : 56, paso(320 / (0.62 * palabra))));
-  const amplio = Math.max(48, Math.min(96, paso(760 / (0.58 * renglon))));
-  return { '--t-movil': `${movil}px`, '--t-medio': `${Math.max(movil, Math.min(80, amplio))}px`, '--t-amplio': `${amplio}px` };
+export function ajusta(texto: string, par: StorefrontPage['theme']['fontPair'], caja: { ancho: number; max: number; alto: number }): number {
+  const w = LETRA[par];
+  const palabras = texto.trim().split(/\s+/);
+  let mejor = 0;
+  for (let largo = Math.max(...palabras.map((p) => p.length)); largo <= Math.max(texto.length, 1); largo++) {
+    let n = 1;
+    let va = 0;
+    for (const p of palabras) {
+      if (va && va + 1 + p.length > largo) {
+        n++;
+        va = p.length;
+      } else va += (va ? 1 : 0) + p.length;
+    }
+    mejor = Math.max(mejor, Math.min(caja.max, caja.ancho / (w * largo), caja.alto / (n * 1.02)));
+  }
+  return Math.round(mejor * 100) / 100;
 }
 
 /** «VIP: acceso rápido, barra y baños propios» → la línea de esa zona junto al recinto. */
@@ -90,39 +100,23 @@ export function renglones(light: string, bold: string): string[] {
   return dos.length === 2 && Math.min(...n) === 1 && Math.max(...n) > 2 ? [dos.join(' ')] : dos;
 }
 
-export type GrupoTarjetas = {
-  /** Índice de la sección en cuyo lugar salen. */
-  en: number;
-  /** Secciones que las tarjetas ya cuentan. */
-  ids: Set<string>;
-  title: string;
-  lead: string;
-  tarjetas: { id: string; title: string; text: string; image: ConFoto }[];
-  resto: HighlightsSection['items'];
-};
-
-/**
- * Las atracciones y los destacados que traen foto se juntan en un solo renglón de tarjetas, en vez de tres secciones
- * con el mismo molde. Nada se pierde: el resto de las atracciones queda en una fila corta debajo. Con menos de dos
- * fotos la página sigue con sus secciones de siempre.
- */
-export function fotoTarjetas(page: StorefrontPage, img: (r: PageImageRef | null) => ConFoto | null): GrupoTarjetas | null {
-  const en = page.sections.findIndex((x) => x.type === 'highlights' && img(x.image));
-  const h = page.sections[en];
-  if (!h || h.type !== 'highlights') return null;
-  const primera = img(h.image)!;
-  const k = atraccionDe(h.items, primera.ref.alt);
-  // Sin atracción que se vea en ella, la foto queda junto a la lista, bajo el título de la sección: no se le pone a otra.
-  if (k === -1) return null;
-  const tarjetas = [{ id: h.id, title: h.items[k].name, text: h.items[k].blurb, image: primera }];
-  const ids = new Set([h.id]);
-  for (const x of page.sections) {
-    if (x.type !== 'feature' || tarjetas.length === 4) continue;
-    const im = img(x.image);
-    if (!im || im.ref.asset === 'cover') continue;
-    tarjetas.push({ id: x.id, title: x.title, text: x.facts.map((f) => f.text).join(' · '), image: im });
-    ids.add(x.id);
+/** Preguntas que la base contesta sola; solo las que la ficha no trae ya con otras palabras. */
+export function preguntasDeDatos(sf: PublicStorefront, ya: readonly { q: string }[]): { q: string; a: string }[] {
+  const { facts } = sf;
+  const horas = facts.showtimes ?? [];
+  const dia = diaLargo(facts);
+  const inicio = horas.length ? showtimesLabel(horas) : horaDeInicio(facts);
+  const offers = facts.offers.filter((o) => o.available);
+  const tema = (re: RegExp) => ya.some((f) => re.test(f.q));
+  const out: { q: string; a: string }[] = [];
+  if (dia && inicio && !tema(/hora|cu[aá]ndo|funci[oó]n/i)) {
+    out.push({ q: '¿Qué día es y a qué hora empieza?', a: horas.length > 1 ? `${dia}, con ${horas.length} funciones: ${inicio}` : `${dia}, ${aLas(inicio)}` });
   }
-  if (tarjetas.length < 2) return null;
-  return { en, ids, title: h.title, lead: h.lead, tarjetas, resto: h.items.filter((_, i) => i !== k) };
+  if (facts.venue && !tema(/d[oó]nde|sede|lugar/i)) {
+    out.push({ q: '¿En qué lugar es?', a: `En ${[facts.venue.name, facts.venue.address, facts.venue.city].filter(Boolean).join(', ')}.` });
+  }
+  if (offers.length && !tema(/cu[aá]nto cuesta|precio/i)) {
+    out.push({ q: '¿Cuánto cuesta entrar?', a: `${offers.map((o) => `${o.name}: ${formatPrice(o.price)}`).join('. ')}. Precios en pesos mexicanos.` });
+  }
+  return out.filter((f) => !ya.some((y) => mismaPregunta(y.q, f.q)));
 }

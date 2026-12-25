@@ -12,6 +12,7 @@ import { ShellIcon } from '@/components/shell/icons';
 import { ArteDelEvento } from '@/components/storefront/ArteDelEvento';
 import { StorefrontPagePanel } from '@/components/storefront/StorefrontPagePanel';
 import { AccountsPanel } from '@/components/platform/AccountsPanel';
+import { LogoPanel } from '@/components/platform/LogoPanel';
 import { LaunchPanel } from '@/components/platform/LaunchPanel';
 import { ServicePlanPanel } from '@/components/platform/ServicePlanPanel';
 import { AssistantPanel } from '@/components/platform/AssistantPanel';
@@ -421,6 +422,13 @@ export default function ClientDetailPage() {
           </ul>
         </section>
       </div>
+        <section className={page.panel} aria-labelledby="logotipo">
+          <div className={page.panelHead}>
+            <h2 id="logotipo">Logotipo</h2>
+            <p>Sale en el menú de su página de venta y en su panel.</p>
+          </div>
+          <LogoPanel orgId={row.organization.id} logoUrl={theme.logoUrl || row.organization.logoUrl || null} />
+        </section>
       </div>
 
       <div id="panel-contrato" role="tabpanel" aria-labelledby="tab-contrato" hidden={tab !== 'contrato'} className={styles.tabPanel}>

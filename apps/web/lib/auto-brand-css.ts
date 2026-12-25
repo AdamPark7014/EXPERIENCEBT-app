@@ -1,13 +1,13 @@
 import { autoThemeTokens, type AutoSurface, type StorefrontPage } from '@boletera/shared';
 
-/** Variables de letra de cada par (`app/layout.tsx`); «festiva» es la de siempre (Bebas + Space Grotesk). */
+/** Variables de letra de cada par (`app/layout.tsx`); «festiva» es la del cartel (Bowlby One + Figtree). */
 export const FONT_PAIR_VARS = {
   elegante: 'elegant',
   moderna: 'modern',
   urbana: 'urban',
   editorial: 'editorial',
-  festiva: null,
-} as const satisfies Record<StorefrontPage['theme']['fontPair'], string | null>;
+  festiva: 'fiesta',
+} as const satisfies Record<StorefrontPage['theme']['fontPair'], string>;
 
 /**
  * Letra de la portada en toda la tienda (compra, pago, orden, cuenta y pie). Antes solo la portada usaba el
@@ -15,8 +15,7 @@ export const FONT_PAIR_VARS = {
  */
 function fontCss(pair: StorefrontPage['theme']['fontPair']): string {
   const v = FONT_PAIR_VARS[pair];
-  if (!v) return '';
-  const weight = pair === 'urbana' ? 400 : 700;
+  const weight = pair === 'urbana' || pair === 'festiva' ? 400 : 700;
   const own = "html[data-brand='auto'] :is(h1,h2,h3):not([data-fonts] *)";
   return (
     `body:not(#ebt-auto){--font-heading:var(--font-${v}-heading);--font-body:var(--font-${v}-body)}` +
@@ -56,6 +55,7 @@ export function autoBrandCss(
   const rgb = hexTriplet(action);
 
   const vars: Record<string, string> = {
+    '--pie': brand.primary,
     '--ink-950': ink,
     '--ink-900': inkAt(88),
     '--ink-800': inkAt(72),

@@ -4,7 +4,7 @@ import { finalUnitPrices } from '@/lib/final-prices';
 import { headers } from 'next/headers';
 import { AttractionIcon } from '@/components/AttractionIcon';
 import { HeroVideo } from '@/components/HeroVideo';
-import { AutoHome } from '@/components/auto/AutoHome';
+import { Portada } from '@/components/auto/Portada';
 import { SinFicha } from '@/components/auto/SinFicha';
 import type { SeatMapSectionEvent } from '@/components/auto/SeatMapSection';
 import { ApiError, api, apiCachedSafe, REVALIDATE } from '@/lib/api';
@@ -107,7 +107,7 @@ export default async function Home({
       const salesOpen = pagos && !sinPublicar && seatEvent?.sale?.canPurchase !== false;
       const priced = await withFinalPrices(sf, seatEvent);
       return (
-        <AutoHome
+        <Portada
           sf={priced.sf}
           page={sf.page ?? basicPage(sf)}
           salesOpen={salesOpen}

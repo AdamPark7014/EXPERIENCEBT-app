@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { FONDOS_LOGO, LARGO_RENGLON, LETRAS_LOGO, sanearReceta, SIMBOLO_IDS, SIMBOLOS, type RecetaLogo } from '@boletera/shared';
 import { LlmClientService } from '../llm/llm-client.service';
 import {
   contrastRatio,
@@ -26,10 +27,12 @@ Devuelve la identidad para la página de compra, el panel y la taquilla:
 - adminSubtitle y boxofficeSubtitle: subtítulos cortos para el panel y la taquilla.
 - fontFamily: la tipografía principal si se reconoce, si no "".
 - notes: observaciones útiles para el diseñador (contraste, logo con fondo, etc.), máximo 4.
-- profileCrop: si hay imagen, el rectángulo de la PRIMERA imagen que mejor sirve como foto de perfil circular del
-  evento: el logo o el elemento más reconocible, COMPLETO (sin cortar letras, figuras ni bordes del objeto) y sin
-  incluir pedazos de otros elementos. x y y son el centro; w y h el ancho y alto; todo como fracción (0 a 1) del
-  ancho y alto de la imagen. El sistema lo centra en un círculo con margen. Sin imagen: {"x":0.5,"y":0.5,"w":1,"h":1}.`;
+- logotipo: el cliente que no trae logo lleva uno que dibuja la plataforma. Tú solo ESCOGES del catálogo:
+  simbolo (el que mejor dice de qué trata el evento), letra (festiva: circo y fiesta; elegante: teatro y gala; moderna: deporte
+  y charlas; urbana: conciertos; editorial: comida y cultura), fondo (luz: color claro y vivo; noche: oscuro; bloque: color
+  pleno; papel: blanco) y lineas: el nombre del evento en uno o dos renglones de máximo ${LARGO_RENGLON} letras, solo con palabras del
+  nombre y en su orden, sin «Gran show de», año ni ciudad. Símbolos:
+${SIMBOLO_IDS.map((id) => `  ${id} (${SIMBOLOS[id].nombre}; ${SIMBOLOS[id].escenas.join(', ')})`).join('\n')}`;
 
 const BRAND_SCHEMA: Record<string, unknown> = {
   type: 'object',
@@ -47,7 +50,7 @@ const BRAND_SCHEMA: Record<string, unknown> = {
     'boxofficeSubtitle',
     'fontFamily',
     'notes',
-    'profileCrop',
+    'logotipo',
   ],
   properties: {
     displayName: { type: 'string' },
@@ -62,35 +65,21 @@ const BRAND_SCHEMA: Record<string, unknown> = {
     boxofficeSubtitle: { type: 'string' },
     fontFamily: { type: 'string' },
     notes: { type: 'array', items: { type: 'string' } },
-    profileCrop: {
+    logotipo: {
       type: 'object',
       additionalProperties: false,
-      required: ['x', 'y', 'w', 'h'],
-      properties: { x: { type: 'number' }, y: { type: 'number' }, w: { type: 'number' }, h: { type: 'number' } },
+      required: ['simbolo', 'letra', 'lineas', 'fondo'],
+      properties: {
+        simbolo: { type: 'string', enum: [...SIMBOLO_IDS] },
+        letra: { type: 'string', enum: [...LETRAS_LOGO] },
+        lineas: { type: 'array', items: { type: 'string' } },
+        fondo: { type: 'string', enum: [...FONDOS_LOGO] },
+      },
     },
   },
 };
 
-/** Recorte para la foto de perfil, en fracciones de la imagen: centro (x, y), ancho w y alto h. */
-export type ProfileCrop = { x: number; y: number; w: number; h: number };
-
-/** Acepta el recorte de la IA solo si es un rectángulo válido; lo deja dentro de la imagen. */
-export function sanitizeProfileCrop(raw: unknown): ProfileCrop | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const { x, y, w, h } = raw as Record<string, unknown>;
-  if (![x, y, w, h].every((v) => typeof v === 'number' && Number.isFinite(v))) return null;
-  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-  const cw = clamp(w as number, 0.05, 1);
-  const ch = clamp(h as number, 0.05, 1);
-  return {
-    x: clamp(x as number, cw / 2, 1 - cw / 2),
-    y: clamp(y as number, ch / 2, 1 - ch / 2),
-    w: cw,
-    h: ch,
-  };
-}
-
-type AiBrand = Omit<BrandSuggestion, 'logoUrl' | 'faviconUrl' | 'palette'> & { profileCrop?: unknown };
+type AiBrand = Omit<BrandSuggestion, 'logoUrl' | 'faviconUrl' | 'palette'> & { logotipo?: unknown };
 
 @Injectable()
 export class BrandStudioService {
@@ -109,8 +98,8 @@ export class BrandStudioService {
     aiError?: string;
     suggestion: BrandSuggestion;
     signals: BrandSignals | null;
-    /** Recorte cuadrado que propone la IA para la foto de perfil (null sin IA o sin imagen). */
-    profileCrop?: ProfileCrop | null;
+    /** Logotipo que la IA escogió del catálogo, ya revisado (null sin IA o si se salió del catálogo). */
+    logotipo?: RecetaLogo | null;
   }> {
     if (!input.url && !input.imageDataUrl && !input.imagePalette?.length) {
       throw new BadRequestException('Pega el link de la página del evento o sube una imagen de su branding.');
@@ -158,7 +147,7 @@ export class BrandStudioService {
         mode: 'ai',
         suggestion: mergeSuggestion(heuristic, ai),
         signals,
-        profileCrop: images.length ? sanitizeProfileCrop(ai.profileCrop) : null,
+        logotipo: sanearReceta(ai.logotipo, input.nameHint || heuristic.displayName),
       };
     } catch (err) {
       const aiError = (err as Error).message;

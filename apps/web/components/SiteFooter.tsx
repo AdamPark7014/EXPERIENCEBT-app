@@ -12,6 +12,30 @@ export function SiteFooter(props?: {
   event?: EventConfig;
 }) {
   const event = props?.event ?? resolveEventConfig();
+  if (event.brand === 'auto') {
+    return (
+      <footer className={styles.pie}>
+        <p>
+          <strong>{event.name}</strong>
+          <span>
+            {event.scheduleLabel} · {event.venue.name}, {event.venue.city}
+          </span>
+          <span>Boletos oficiales · Pago seguro · Acceso con código QR</span>
+        </p>
+        <nav aria-label="Pie de página">
+          <Link href="/boletos">Comprar boletos</Link>
+          <Link href="/ayuda">Ayuda</Link>
+          <Link href="/recuperar">Recuperar mis boletos</Link>
+          <Link href="/cuenta">Mi cuenta</Link>
+          <Link href="/terminos">Términos</Link>
+          <Link href="/privacidad">Privacidad</Link>
+          <a href="https://experiencebt.com.mx" target="_blank" rel="noopener">
+            Tecnología de ExperienceBT
+          </a>
+        </nav>
+      </footer>
+    );
+  }
   return (
     <footer className={styles.footer}>
       <div className={styles.inner}>

@@ -1,4 +1,4 @@
-import { eventDays, inferScene, limpiarFicha, perksForOffer, sinDiasDeMas, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
+import { eventDays, inferScene, leerEncuadre, limpiarFicha, papelesDeColor, perksForOffer, propuestasDeLogo, sinDiasDeMas, type PapelesDeColor, type RecetaLogo, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
 import { SERVER_API_BASE } from './api';
 import type { StorefrontSaleSettings } from './storefront-types';
 import { resolveEventConfig, type EventConfig } from './event-config';
@@ -16,11 +16,15 @@ export type PublicStorefront = {
     name: string;
     wordmark: string | null;
     logoUrl: string | null;
+    /** Logotipo armado por la plataforma. Si el cliente subió el suyo, null y manda `logoUrl`. */
+    logotipo?: RecetaLogo | null;
     primary: string;
     secondary: string;
     accent: string | null;
   };
   assets: Record<string, string>;
+  /** Colores de la página, sacados de sus fotos y su marca; los pone `loadTenantStorefront`. */
+  papeles?: PapelesDeColor;
   /** Píxeles del evento principal; falta en APIs anteriores al 18-12. */
   tracking?: StorefrontSaleSettings['tracking'];
 };
@@ -57,10 +61,34 @@ export async function loadTenantStorefront(
     if (!res.ok) return null;
     const sf = (await res.json()) as PublicStorefront;
     // Las fichas ya guardadas también salen sin horas cortadas ni relleno.
-    return sf.page ? { ...sf, page: sinDiasDeMas(limpiarFicha(sf.page), eventDays(sf.facts.startsAt, sf.facts.endsAt).length) } : sf;
+    return conColores(sf.page ? { ...sf, page: sinDiasDeMas(limpiarFicha(sf.page), eventDays(sf.facts.startsAt, sf.facts.endsAt).length) } : sf);
   } catch {
     return null;
   }
+}
+
+/** «15:00» en un texto de la ficha → «3 p. m.», como el resto de la página. */
+function conHoras<T>(v: T): T {
+  if (typeof v === 'string') return v.replace(/(?<![\d:])(\d{1,2}):(\d{2})(?!\d|:|\s*[ap]\.?\s?m)(?: h(?:oras|rs)?\b)?/gi, (t, h: string, m: string) => (Number(h) < 24 && Number(m) < 60 ? showtimesLabel([`${h.padStart(2, '0')}:${m}`]) : t)).replace(/([ap]\.\s?m\.)\./g, '$1') as T;
+  if (Array.isArray(v)) return v.map(conHoras) as T;
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, conHoras(x)])) as T;
+  return v;
+}
+
+/** Los colores de sus fotos y su marca visten toda la tienda: portada, rutas, compra y pago. */
+function conColores(sf: PublicStorefront): PublicStorefront {
+  const { theme, hero } = sf.page ?? { theme: null, hero: null };
+  const portada = hero?.image?.asset;
+  const fotos = Object.keys(sf.assets)
+    .sort((a, b) => Number(b === portada) - Number(a === portada))
+    .map((k) => leerEncuadre(sf.assets[k]).tonos ?? []);
+  const scene = theme?.scene ?? inferScene(sf.facts.eventName);
+  const papeles = papelesDeColor(sf.brand, fotos, scene, theme?.surface ?? 'claro');
+  // Sin logo del cliente ni uno escogido en el panel, sale solo el primero que propone la plataforma.
+  const logotipo =
+    sf.brand.logotipo ?? (sf.brand.logoUrl ? null : propuestasDeLogo({ nombre: sf.facts.eventName, scene, letra: theme?.fontPair, oscuro: theme?.surface === 'oscuro' })[0]);
+  const page = sf.page ? { ...sf.page, hero: conHoras(sf.page.hero), sections: conHoras(sf.page.sections), info: conHoras(sf.page.info) } : null;
+  return { ...sf, page, papeles, brand: { ...sf.brand, logotipo, primary: papeles.noche, secondary: papeles.bloque, accent: papeles.fuerte } };
 }
 
 const DAY = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', day: 'numeric', month: 'short' });
@@ -93,11 +121,11 @@ export function showtimesLabel(times: string[]): string {
     .map((m) => {
       const h = Number(m[1]);
       const h12 = h % 12 === 0 ? 12 : h % 12;
-      return { text: m[2] === '00' ? `${h12}` : `${h12}:${m[2]}`, half: h < 12 ? 'a. m.' : 'p. m.' };
+      return { text: m[2] === '00' ? `${h12}` : `${h12}:${m[2]}`, half: h < 12 ? 'a.\u00a0m.' : 'p.\u00a0m.' };
     });
   if (!parts.length) return '';
   const sameHalf = parts.every((p) => p.half === parts[0].half);
-  const items = parts.map((p, i) => (sameHalf && i < parts.length - 1 ? p.text : `${p.text} ${p.half}`));
+  const items = parts.map((p, i) => (sameHalf && i < parts.length - 1 ? p.text : `${p.text}\u00a0${p.half}`));
   return items.length === 1 ? items[0] : `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`;
 }
 

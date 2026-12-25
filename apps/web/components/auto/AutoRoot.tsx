@@ -1,14 +1,14 @@
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
-import { autoThemeTokens, inferScene, type AutoScene, type StorefrontPage } from '@boletera/shared';
+import { autoThemeTokens, inferScene, papelesDeColor, tokensDeColor, type AutoScene, type StorefrontPage } from '@boletera/shared';
 import type { PublicStorefront } from '@/lib/tenant-page';
 import { FONT_PAIR_VARS } from '@/lib/auto-brand-css';
 import { TrackingPixels } from '@/components/storefront/TrackingPixels';
 import { formatPrice } from '@/lib/event-config';
-import { SceneGlyph } from './AutoScenes';
+import { Logotipo } from './Logotipo';
 import { Filas } from './Filas';
 import { BarraCompra, BarraSobreArte, MenuRutas } from './BarraRutas';
-import styles from './AutoHome.module.scss';
+import styles from './AutoRoot.module.scss';
 
 /** Rutas del sitio de un evento armado desde el panel (Adam, 14-12-2026: sitio de varias rutas, no una landing). */
 export const AUTO_ROUTES = [
@@ -83,16 +83,14 @@ export function AutoRoot({
   children: ReactNode;
 }) {
   const { brand } = sf;
-  const tokens = autoThemeTokens(
-    {
-      primary: brand.primary,
-      secondary: brand.secondary,
-      accent: brand.accent,
-    },
-    page.theme.surface,
-  );
   const wordmark = autoWordmark(sf);
   const scene = autoScene(sf, page);
+  const { surface } = page.theme;
+  const papeles = sf.papeles ?? papelesDeColor(brand, [], scene, surface);
+  const tokens = {
+    ...autoThemeTokens({ primary: brand.primary, secondary: brand.secondary, accent: brand.accent }, surface),
+    ...tokensDeColor(papeles, surface),
+  };
   // El pie y lo global usan --font-heading/--font-body: con otro par se cambian en <body> para que la
   // página entera use dos familias (regla `canon-familias`).
   const pairVars = FONT_PAIR_VARS[page.theme.fontPair];
@@ -133,18 +131,13 @@ export function AutoRoot({
       <BarraSobreArte className={styles.top} sobreArte={sobreArte}>
         <nav className={styles.nav} aria-label="Principal">
           <Link href={`/${q}`} className={styles.navBrand}>
-            {brand.logoUrl ? (
+            {brand.logotipo ? (
+              <Logotipo receta={brand.logotipo} papeles={papeles} nombre={wordmark} />
+            ) : brand.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={brand.logoUrl} alt={wordmark} className={styles.navLogo} height={44} />
             ) : (
-              <>
-                <span className={styles.navEmblem} aria-hidden="true">
-                  <SceneGlyph scene={scene} />
-                </span>
-                <span className={styles.navWord} title={wordmark}>
-                  {wordmark}
-                </span>
-              </>
+              <span className={styles.navWord}>{wordmark}</span>
             )}
           </Link>
           <ul className={styles.navLinks}>
@@ -156,7 +149,7 @@ export function AutoRoot({
               </li>
             ))}
           </ul>
-          <Link href="/boletos" className={styles.navCta} data-quiet={active === 'inicio' ? '' : undefined}>
+          <Link href="/boletos" className={styles.navCta}>
             {salesOpen ? 'Comprar boletos' : 'Boletos'}
           </Link>
           <MenuRutas nombre={wordmark} links={[{ href: `/${q}`, label: 'Inicio', current: active === 'inicio' }, ...links]} />

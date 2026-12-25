@@ -7,6 +7,8 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { iconoSvg, inferScene, paletaDePixeles, papelesDeColor, propuestasDeLogo, recetaVigente, sanearReceta, type AjusteLogo, type RecetaLogo } from '@boletera/shared';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -116,6 +118,82 @@ export class TenantAssetsService {
       await this.prisma.organization.update({ where: { id: org.id }, data: { bannerUrl: url } });
     }
     return { kind, url, bytes: bytes.length };
+  }
+
+  /** Datos del cliente con los que se arma o se revisa su logotipo. */
+  private async marca(orgId: string) {
+    if (!ORG_PATTERN.test(orgId)) throw new BadRequestException('Cliente inválido.');
+    const org = await this.prisma.organization.findUnique({
+      where: { id: orgId },
+      select: {
+        id: true,
+        name: true,
+        settings: true,
+        logoUrl: true,
+        tenantTheme: { select: { primaryColor: true, secondaryColor: true, accentColor: true, logoUrl: true, displayName: true, wordmark: true, description: true } },
+        events: { where: { status: { not: 'CANCELLED' } }, orderBy: { startsAt: 'desc' }, take: 5, select: { title: true } },
+      },
+    });
+    if (!org?.tenantTheme) throw new NotFoundException('Cliente no encontrado.');
+    const t = org.tenantTheme;
+    const nombre = t.displayName?.trim() || org.name;
+    const nombres = [...new Set([nombre, org.name, t.wordmark ?? '', ...org.events.map((e) => e.title)].filter(Boolean))];
+    const scene = inferScene(nombre, t.description ?? '');
+    const papeles = papelesDeColor({ primary: t.primaryColor, secondary: t.secondaryColor, accent: t.accentColor }, [], scene, 'claro');
+    return { org, t, nombre, nombres, scene, papeles };
+  }
+
+  /** Tres logotipos armados por la plataforma para este cliente y, si ya usa uno, cuál. */
+  async logotipos(orgId: string) {
+    const { org, t, nombre, scene, papeles } = await this.marca(orgId);
+    return {
+      actual: recetaVigente(org.settings, t.logoUrl ?? org.logoUrl),
+      propuestas: propuestasDeLogo({ nombre, descripcion: t.description ?? '', scene }),
+      papeles,
+    };
+  }
+
+  /** Pone un logotipo del catálogo. El dibujo lo hace el servidor con la receta ya revisada; nunca recibe trazos. */
+  async ponerLogotipo(orgId: string, raw: unknown): Promise<AjusteLogo> {
+    const { org, nombres, papeles } = await this.marca(orgId);
+    const receta = nombres.map((n) => sanearReceta(raw, n)).find((r): r is RecetaLogo => Boolean(r));
+    if (!receta) throw new BadRequestException('Ese logotipo no es del catálogo o no lleva el nombre del evento.');
+    const sharp = (await import('sharp')).default;
+    const png = await sharp(Buffer.from(iconoSvg(receta, papeles, 512))).png().toBuffer();
+    const { url } = await this.save(org.id, 'logo', `data:image/png;base64,${png.toString('base64')}`);
+    const ajuste: AjusteLogo = { receta, url };
+    await this.prisma.$transaction(async (tx) => {
+      const o = await tx.organization.findUnique({ where: { id: org.id }, select: { settings: true } });
+      const base = o?.settings && typeof o.settings === 'object' && !Array.isArray(o.settings) ? o.settings : {};
+      await tx.organization.update({ where: { id: org.id }, data: { settings: { ...base, logotipo: ajuste } as unknown as Prisma.InputJsonValue } });
+    });
+    return ajuste;
+  }
+
+  /** El nombre del archivo es su contenido: cada foto se mide una vez por arranque del servidor. */
+  private readonly tonosDe = new Map<string, Promise<string[]>>();
+
+  /** Tonos vivos de una imagen ya subida, medidos con código. Si no se puede leer, ninguno: la página usa su marca. */
+  tonos(url: string): Promise<string[]> {
+    const m = /\/tenant\/assets\/([^/]+)\/([^/#?]+)/.exec(url);
+    if (!m) return Promise.resolve([]);
+    const clave = `${m[1]}/${m[2]}`;
+    let t = this.tonosDe.get(clave);
+    if (!t) {
+      t = this.read(m[1], m[2])
+        .then(async ({ bytes }) => {
+          const sharp = (await import('sharp')).default;
+          const px = await sharp(bytes).flatten({ background: '#ffffff' }).toColourspace('srgb').resize(72, 72, { fit: 'fill' }).removeAlpha().raw().toBuffer();
+          return paletaDePixeles(px);
+        })
+        .catch(() => {
+          this.tonosDe.delete(clave);
+          return [];
+        });
+      if (this.tonosDe.size > 2000) this.tonosDe.clear();
+      this.tonosDe.set(clave, t);
+    }
+    return t;
   }
 
   async read(orgId: string, file: string): Promise<{ bytes: Buffer; type: string }> {
