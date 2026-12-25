@@ -1,14 +1,15 @@
 'use client';
 
-import { initialsOf, readableOn } from '@/lib/brand-color';
-
 import Link from 'next/link';
+import { Fragment } from 'react';
 import { QueryError, QueryLoading } from '@/components/QueryStates';
 import { usePlatformOverview } from '@/lib/queries/analytics';
 import { useEvents } from '@/lib/queries/events';
+import { ClientAvatar } from '@/components/gallery/ClientAvatar';
 import { EventArtCard } from '@/components/gallery/EventArtCard';
 import { eventArt, isOnSale } from '@/lib/event-art';
 import { EventHero } from '@/components/event-workspace/EventHero';
+import { ShellIcon } from '@/components/shell/icons';
 import page from '@/components/gallery/page.module.scss';
 import { usePlatformClients, type PlatformClientRow } from '@/lib/queries/platform-clients';
 import { PlatformOpsDenied, usePlatformOpsAccess } from '../_lib/platform-ops-gate';
@@ -270,30 +271,35 @@ export function PlatformHome() {
           ) : (
             <ul className={styles.list}>
               {clients.slice(0, 6).map((row) => {
-                const theme = row.organization.tenantTheme;
                 return (
-                  <li key={row.organization.id} className={styles.row}>
-                    <span
-                      className={styles.swatch}
-                      style={{ background: theme?.primaryColor ?? '#0b0c0f' }}
-                      aria-hidden="true"
+                  <li key={row.organization.id} className={styles.clientRow}>
+                    <ClientAvatar row={row} size={40} />
+                    <span className={styles.clientText}>
+                      <Link href={`/clients/${row.organization.id}`}>{row.organization.name}</Link>
+                      {/* Si no cabe, baja de renglón en un punto y no a media palabra. */}
+                      <span>
+                        {saleHost(row).split('.').map((part, i) => (
+                          <Fragment key={i}>
+                            {i > 0 ? (
+                              <>
+                                <wbr />.
+                              </>
+                            ) : null}
+                            {part}
+                          </Fragment>
+                        ))}
+                      </span>
+                    </span>
+                    <a
+                      href={`https://${saleHost(row)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={styles.clientStore}
+                      aria-label={`Abrir la página de boletos de ${row.organization.name}`}
+                      title="Abrir su página de boletos"
                     >
-                      {theme?.logoUrl ? (
-                  <img src={theme.logoUrl} alt="" />
-                ) : (
-                  <span style={{ color: readableOn(theme?.primaryColor ?? '#0b0c0f') }}>
-                    {initialsOf(row.organization.name)}
-                  </span>
-                )}
-                    </span>
-                    <span className={styles.rowText}>
-                      <Link href={`/clients/${row.organization.id}`} className={styles.rowLink}>
-                        {row.organization.name}
-                      </Link>
-                      <a href={`https://${saleHost(row)}`} target="_blank" rel="noreferrer">
-                        {saleHost(row)}
-                      </a>
-                    </span>
+                      <ShellIcon name="external" size={18} />
+                    </a>
                   </li>
                 );
               })}

@@ -14,6 +14,7 @@ import { ShellBreadcrumbs } from './ShellBreadcrumbs';
 import { ShellConnectionPill } from './ShellConnectionPill';
 import { ShellNotifications } from './ShellNotifications';
 import { ShellThemeToggle } from './ShellThemeToggle';
+import { ShellUserMenu } from './ShellUserMenu';
 import { useShellBreadcrumbs } from './use-shell-breadcrumbs';
 import styles from '@/app/(platform)/shell.module.scss';
 
@@ -26,6 +27,7 @@ type ShellTopbarProps = {
   pathname: string;
   onOpenMobile: () => void;
   onOpenCommand: () => void;
+  onOpenShortcuts: () => void;
   linkProps: LinkPropsFn;
 };
 
@@ -33,6 +35,7 @@ function ShellTopbarComponent({
   pathname,
   onOpenMobile,
   onOpenCommand,
+  onOpenShortcuts,
   linkProps,
 }: ShellTopbarProps) {
   const crumbs = useShellBreadcrumbs(pathname);
@@ -73,7 +76,10 @@ function ShellTopbarComponent({
         </button>
 
         <ShellConnectionPill />
-        <ShellThemeToggle />
+        {/* Teléfono y tableta: el tema vive en la cuenta, que va arriba porque ya no hay menú lateral que abrir. */}
+        <span className={styles.wideOnly}>
+          <ShellThemeToggle />
+        </span>
         <ShellNotifications linkProps={linkProps} />
 
         <Tooltip content="Centro de ayuda y atajos (⌘K)" placement="bottom">
@@ -86,6 +92,9 @@ function ShellTopbarComponent({
             <ShellIcon name="help" size={18} />
           </button>
         </Tooltip>
+        <span className={styles.narrowOnly}>
+          <ShellUserMenu variant="topbar" linkProps={linkProps} onOpenShortcuts={onOpenShortcuts} />
+        </span>
       </div>
     </header>
   );

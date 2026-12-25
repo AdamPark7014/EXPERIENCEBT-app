@@ -34,6 +34,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Uno subido o escogido no se toca. El automático (`settings.logotipo.auto`) se rehace al volver a publicar si cambió el evento.
 - Al arrancar, la API completa las páginas ya publicadas sin logotipo (Noche de Rock).
 - SIN desplegar: necesita subir la API (sin migraciones). La tienda puede subir antes o después.
+## 25-12-2026 22:30 UTC (claude-code, nube): barra de abajo del panel según los módulos de cada perfil; sin desplegar
+- **Adam (22:19 UTC):** si todos los módulos caben abajo, no debe salir «Más»; y «Más» lleva solo los que no cupieron.
+- Regla (`components/shell/bottom-bar-fit.ts`, con prueba): cada módulo ocupa 58 px más 8 de separación. 5 en un teléfono normal, 6 en uno de 430 px,
+  todos en tableta. Si no caben, «Más» toma el último lugar y abre solo los que faltan.
+- La cuenta (tema, cerrar sesión, configuración) pasó a la barra de arriba en teléfono y tableta: antes solo se llegaba por «Más».
+- Inicio: lista de clientes compacta, con una flecha para abrir su página. Un logotipo muy ancho ya no se corta en el círculo: salen las iniciales (`ClientMark`).
+- Probado a 360, 390 y 820 con administración, cliente y promotor, y puerta a 390. Va en la siguiente subida del panel.
 
 ## 25-12-2026 21:50 UTC (claude-code, nube): las dos apps en prueba interna (iPhone, iPad y Android)
 - **Adam** eligió «Publicar para probar» (17:59 UTC) y «Sí, hazlo tú» (19:33 UTC). Solo pruebas internas: nada publicado en las tiendas públicas.

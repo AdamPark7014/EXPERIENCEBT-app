@@ -226,6 +226,7 @@ function PlatformShellInner({ children }: PlatformShellProps) {
             pathname={pathname}
             onOpenMobile={openMobile}
             onOpenCommand={openCommand}
+            onOpenShortcuts={openShortcuts}
             linkProps={linkProps}
           />
         ) : null}
@@ -235,7 +236,7 @@ function PlatformShellInner({ children }: PlatformShellProps) {
       </div>
 
       {!scannerKiosk ? (
-        <ShellBottomBar pathname={pathname} menuOpen={mobileOpen} onOpenMenu={openMobile} />
+        <ShellBottomBar pathname={pathname} />
       ) : null}
 
       {!scannerKiosk && mobileOpen ? (

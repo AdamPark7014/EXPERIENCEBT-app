@@ -21,9 +21,11 @@ type ShellUserMenuProps = {
   onOpenShortcuts: () => void;
   /** Ya no se usa: la persona lleva sus iniciales; el logo del cliente vive en la cabecera. */
   avatarSrc?: string | null;
+  /** `topbar`: solo el círculo, para el teléfono y la tableta. */
+  variant?: 'sidebar' | 'topbar';
 };
 
-function ShellUserMenuComponent({ linkProps, onOpenShortcuts }: ShellUserMenuProps) {
+function ShellUserMenuComponent({ linkProps, onOpenShortcuts, variant = 'sidebar' }: ShellUserMenuProps) {
   const router = useRouter();
   const { user, role, signOut, revokeAll } = useSession();
   const { mode } = useAdminSurface();
@@ -32,6 +34,7 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts }: ShellUserMenuPro
     mode === 'platform'
       ? { href: '/team', label: 'Equipo y auditoría' }
       : { href: '/settings/organization', label: 'Configuración' };
+  const topbar = variant === 'topbar';
   const { preference, setPreference } = useTheme();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<'out' | 'all' | null>(null);
@@ -67,25 +70,27 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts }: ShellUserMenuPro
     <Popover
       open={open}
       onOpenChange={setOpen}
-      placement="top"
-      alignment="start"
+      placement={topbar ? 'bottom' : 'top'}
+      alignment={topbar ? 'end' : 'start'}
       width={296}
-      className={styles.userMenuRoot}
+      className={topbar ? undefined : styles.userMenuRoot}
       label="Menú de usuario"
       trigger={({ open: isOpen }) => (
         <button
           type="button"
-          className={styles.userTrigger}
+          className={topbar ? styles.userTriggerTop : styles.userTrigger}
           aria-expanded={isOpen}
           aria-haspopup="menu"
         >
           <Avatar name={displayName} size="sm" decorative />
-          <span className={styles.userTriggerMeta}>
-            <strong title={displayName}>{shortName}</strong>
-            <span>{accountRoleLabel(role)}</span>
-          </span>
-          <span className={styles.srOnly}> · Menú de cuenta</span>
-          <ShellIcon name="chevronDown" size={14} />
+          {topbar ? null : (
+            <span className={styles.userTriggerMeta}>
+              <strong title={displayName}>{shortName}</strong>
+              <span>{accountRoleLabel(role)}</span>
+            </span>
+          )}
+          <span className={styles.srOnly}>{topbar ? `Menú de cuenta de ${shortName}` : ' · Menú de cuenta'}</span>
+          {topbar ? null : <ShellIcon name="chevronDown" size={14} />}
         </button>
       )}
     >
@@ -111,18 +116,20 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts }: ShellUserMenuPro
               {settings.label}
             </Link>
           )}
-          <button
-            type="button"
-            role="menuitem"
-            className={styles.userMenuItem}
-            onClick={() => {
-              setOpen(false);
-              onOpenShortcuts();
-            }}
-          >
-            <ShellIcon name="keyboard" size={16} />
-            Atajos de teclado
-          </button>
+          {topbar ? null : (
+            <button
+              type="button"
+              role="menuitem"
+              className={styles.userMenuItem}
+              onClick={() => {
+                setOpen(false);
+                onOpenShortcuts();
+              }}
+            >
+              <ShellIcon name="keyboard" size={16} />
+              Atajos de teclado
+            </button>
+          )}
         </div>
 
         <div className={styles.userMenuSection}>

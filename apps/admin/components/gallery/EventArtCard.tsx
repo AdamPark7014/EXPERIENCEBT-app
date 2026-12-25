@@ -5,6 +5,7 @@ import { useState } from 'react';
 import type { EventRow } from '@/lib/platform-api';
 import { initialsOf } from '@/lib/brand-color';
 import { eventArt, eventPhase, eventStatusText, formatEventDate, isOnSale } from '@/lib/event-art';
+import { ClientMark } from './ClientMark';
 import styles from './gallery.module.scss';
 
 type Props = {
@@ -63,12 +64,7 @@ export function EventArtCard({ event, showClient = false, priority = false }: Pr
         {showClient && org ? (
           <span className={styles.client}>
             <span className={styles.clientDot} aria-hidden="true">
-              {org.logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={org.logoUrl} alt="" width={40} height={40} />
-              ) : (
-                initialsOf(org.name)
-              )}
+              <ClientMark src={org.logoUrl} name={org.name} />
             </span>
             {org.name}
           </span>

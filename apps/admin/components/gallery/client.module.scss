@@ -11,9 +11,16 @@
     0 0 0 4px var(--ebt-chrome-border, #9aa1ab),
     0 4px 12px rgba(11, 12, 15, 0.2);
 
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+}
+
+/* Entero, nunca recortado. Uno con transparencia va con aire sobre blanco para que no toque la orilla del círculo. */
+.mark {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+
+  &[data-transparent] {
+    padding: 14%;
+    background: #fff;
   }
 }

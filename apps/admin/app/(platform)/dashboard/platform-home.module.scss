@@ -135,30 +135,6 @@
   font-weight: 600;
 }
 
-.swatch {
-  display: inline-flex;
-  width: 2.25rem;
-  height: 2.25rem;
-  flex-shrink: 0;
-  overflow: hidden;
-  border-radius: 999px;
-  box-shadow:
-    0 0 0 2px #fff,
-    0 0 0 3px var(--bl-border, #e1e4e9),
-    0 6px 16px rgba(11, 12, 15, 0.14);
-
-  align-items: center;
-  justify-content: center;
-  font-size: 0.875rem;
-  font-weight: 700;
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-}
-
 .empty {
   margin: 0;
   padding: 1rem 0;
@@ -178,21 +154,9 @@
   }
 }
 
-.rowLink {
-  color: var(--bl-text-primary, #0b0c0f) !important;
-  font-size: 1rem !important;
-  font-weight: 700;
-  text-decoration: none !important;
-
-  &:hover {
-    text-decoration: underline !important;
-  }
-}
-
 /* Enlaces de las listas: 28 px en escritorio (WCAG 2.5.8) y 44 px al dedo. */
 .more,
-.rowText a,
-.rowLink {
+.rowText a {
   display: inline-flex;
   align-items: center;
   min-height: 28px;
@@ -200,8 +164,7 @@
 
 @media (max-width: 640px), (pointer: coarse) {
   .more,
-  .rowText a,
-  .rowLink {
+  .rowText a {
     min-height: 44px;
   }
 }
@@ -492,12 +455,6 @@
   font-weight: 500;
 }
 
-:global(html[data-theme='dark']) .swatch {
-  box-shadow:
-    0 0 0 2px #050506,
-    0 0 0 3px rgba(255, 255, 255, 0.2);
-}
-
 /* Cartelera a la venta y compras en vivo lado a lado, como una consola. */
 .stage {
   display: grid;
@@ -746,5 +703,84 @@
 @media (min-width: 641px) {
   .heroPlaceholder {
     min-height: 860px;
+  }
+}
+
+/* Clientes: todo el renglón abre al cliente; la flecha abre su página de boletos. */
+.clientRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  padding: 8px 0;
+  border-top: 1px solid var(--bl-border);
+
+  &:first-child {
+    border-top: 0;
+  }
+}
+
+.clientText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  line-height: 1.25;
+
+  a {
+    color: var(--bl-text-primary, #0b0c0f);
+    font-size: 1rem;
+    font-weight: 700;
+    text-decoration: none;
+
+    &::after {
+      position: absolute;
+      inset: 0;
+      border-radius: 12px;
+      content: '';
+    }
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: none;
+
+      &::after {
+        outline: 2px solid var(--bl-focus-ring, #3d8fd1);
+      }
+    }
+  }
+
+  span {
+    overflow-wrap: anywhere;
+    color: var(--bl-text-secondary);
+    font-size: 0.875rem;
+  }
+}
+
+.clientStore {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--bl-text-secondary);
+
+  &:hover,
+  &:active {
+    background: var(--bl-surface-hover, #e4e7ec);
+    color: var(--bl-text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--bl-focus-ring, #3d8fd1);
   }
 }

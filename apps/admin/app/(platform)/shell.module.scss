@@ -828,7 +828,8 @@
     font-size: 0.875rem;
   }
 
-  span {
+  /* Solo el texto: el círculo con la inicial también es un <span> y se descuadraba. */
+  .userMenuWho span {
     display: block;
     font-size: 0.75rem;
     color: var(--bl-text-secondary, var(--bl-text-secondary, #52525b));
@@ -1719,6 +1720,10 @@
     overflow-wrap: normal;
     white-space: nowrap;
   }
+
+  .bottomItem {
+    padding-inline: 0;
+  }
 }
 
 /* Táctil: también los botones de la barra lateral (compactar, cerrar) miden 44 px; la barra inferior deja 8 px entre destinos. */
@@ -1955,4 +1960,66 @@
 /* En claro la barra del teléfono es blanca: el tono va puro, no aclarado. */
 :global(html:not([data-theme='dark'])) .bottomItem:not([aria-current='page']) .bottomIcon {
   color: var(--icon-tone, currentColor);
+}
+
+/* ── Barra inferior: «Más» solo si no caben todos, con los que faltan (Adam, 25-12-2026) ── */
+.bottomMore {
+  position: absolute;
+  right: 8px;
+  bottom: calc(100% + 8px);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 8px;
+  width: min(320px, calc(100vw - 16px));
+  padding: 12px;
+  border: 1px solid var(--bl-border, #e1e4e9);
+  border-radius: 20px;
+  background: var(--bl-elevated, #fff);
+  box-shadow: 0 12px 32px rgba(11, 12, 15, 0.18);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.bottomItem[data-active],
+.bottomItem[aria-expanded='true'] {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  color: var(--bl-text-primary, #0b0c0f);
+}
+
+.narrowOnly {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .wideOnly {
+    display: none;
+  }
+
+  .narrowOnly {
+    display: inline-flex;
+  }
+}
+
+.userTriggerTop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+
+  &:active {
+    transform: scale(0.96);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--shell-focus);
+    outline-offset: 2px;
+  }
 }
