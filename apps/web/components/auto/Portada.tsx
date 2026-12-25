@@ -136,7 +136,7 @@ export function Portada({
   };
   const fondo = afiche ? null : (portada ?? tomar((x) => bancoAncho(x.src)));
   const deSede = img(seccion(page, 'arrive')?.image) ?? libres.splice(libres.length > 1 ? 1 : 0, libres.length > 1 ? 1 : 0)[0] ?? tomar((x) => SEDE.test(x.alt)) ?? null;
-  const deHistoria = libres.shift() ?? null;
+  const suyaHistoria = libres.shift() ?? null;
 
   // ------------------------------------------------------------ momentos y su molde
   const momentos = armarMomentos(page, img);
@@ -152,7 +152,9 @@ export function Portada({
     const k = momentos.findIndex((m) => m.foto && m.ancho && m.tipo === 'dato');
     if (k > 0) momentos.unshift(...momentos.splice(k, 1));
   }
-  const conMolde = moldes(momentos, forma, fotosCollage.length ? collage : undefined);
+  // Si al banco le sobra una foto después de repartir, «De qué se trata» no se queda en puro texto.
+  const deHistoria = suyaHistoria ?? tomar((x) => bancoAncho(x.src));
+  const conMolde = moldes(momentos, forma, fotosCollage.length ? collage : undefined, Boolean(deHistoria));
 
   // ------------------------------------------------------------ textos
   const historia = repartirHistoria(page, true).portada;
@@ -347,9 +349,10 @@ function armarMomentos(page: StorefrontPage, img: (r: PageImageRef | null) => Sh
 }
 
 /** Un molde por momento, sin repetir el de la sección anterior. */
-function moldes(momentos: Momento[], forma: Forma, collage?: Momento): { m: Momento; molde: Molde; lado: boolean }[] {
+function moldes(momentos: Momento[], forma: Forma, collage?: Momento, fotoAntes = false): { m: Momento; molde: Molde; lado: boolean }[] {
   let antes: Molde | null = null;
-  let lado = false;
+  // La foto de «De qué se trata» va a la derecha: la que sigue, a la izquierda.
+  let lado = fotoAntes;
   return momentos.map((m) => {
     const orden: Molde[] =
       m === collage
@@ -544,6 +547,10 @@ export function Bloque({ m, molde, lado, collage }: { m: Momento; molde: Molde; 
 }
 
 export function Collage({ id = 'fotos', title, lead, fotos }: { id?: string; title: string; lead: string; fotos: Shot[] }) {
+  // Una sola foto lleva el título encima: en su propia franja quedaba un bloque de color casi vacío.
+  if (fotos.length === 1 && aTodoLoAncho(fotos[0].src)) {
+    return <Bloque m={{ id, tipo: 'dato', title, lead, items: [], foto: fotos[0], ancho: true }} molde="banda" lado={false} collage={[]} />;
+  }
   const ilustrativas = fotos.every((f) => esDelBanco(f.src));
   return (
     <section id={id} className={s.collage} data-fotos={fotos.length} aria-labelledby={`${id}-h`}>
@@ -618,7 +625,7 @@ export function Boletos({ t, sf, salesOpen, forma }: { t?: Extract<StorefrontPag
       <header>
         <Titulo id={`${id}-h`}>{t?.title ?? 'Boletos'}</Titulo>
         <p className={s.apoyo}>
-          {[horas.length > 1 ? `Sirve para la función que escojas al comprar: ${conPunto(showtimesLabel(horas).replace(' y ', ' o '))}` : '', enComun].filter(Boolean).join(' ') || 'Precios en pesos mexicanos, por persona.'}
+          {[horas.length > 1 ? `Sirve para la función que escojas al comprar: ${conPunto(showtimesLabel(horas).replace(/\sy\s/, ' o '))}` : '', enComun].filter(Boolean).join(' ') || 'Precios en pesos mexicanos, por persona.'}
         </p>
       </header>
       {offers.length ? (

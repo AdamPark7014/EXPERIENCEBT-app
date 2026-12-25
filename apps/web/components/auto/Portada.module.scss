@@ -111,7 +111,11 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   font-weight: 800;
   line-height: 1.1;
   text-align: center;
+  white-space: nowrap;
   text-decoration: none;
+  @media (max-width: 420px) {
+    padding: 0 20px;
+  }
   transition:
     filter 160ms ease,
     transform 160ms ease;
@@ -1258,12 +1262,18 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   }
   @media (max-width: 1199px) {
     --talon: 190px;
+    .tal {
+      padding-inline: 22px !important;
+    }
+    .tal .boton {
+      padding: 0 6px;
+    }
     > ul[data-count] {
       grid-template-columns: minmax(0, 1fr);
     }
   }
   @media #{$tel} {
-    --talon: 136px;
+    --talon: 142px;
     > ul[data-count] {
       gap: 16px;
     }
@@ -1271,7 +1281,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
       padding: 22px;
     }
     > ul[data-count] > li > .tal {
-      padding-inline: 14px;
+      padding-inline: 14px !important;
     }
     .tal .boton {
       font-size: var(--f1);
@@ -1694,6 +1704,9 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
       font-size: clamp(30px, calc(var(--tm) * 1vw), 120px);
     }
     p {
+      font-size: var(--f2);
+    }
+    .boton {
       font-size: var(--f2);
     }
   }

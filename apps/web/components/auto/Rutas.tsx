@@ -262,12 +262,17 @@ export function RutaLlegar({ sf, page, salesOpen, preview = null }: Props) {
           ? [{ name: `Empieza ${aLas(inicio)}`, text: 'Llega 30 minutos antes para entrar sin prisa.' }]
           : [{ name: 'Media hora antes', text: 'Revisa la hora del día que elegiste y llega 30 minutos antes para entrar sin prisa.' }]
         : [];
+  // «Llega con tiempo» ya lo dice «A qué hora llegar»: aquí solo queda lo que habla del camino.
+  const soloHora = (t: { title: string; detail: string }) =>
+    /\d+ min|margen|con tiempo|temprano|con calma|sin prisa/i.test(`${t.title} ${t.detail}`) &&
+    !/\bauto|coche|cami[oó]n|autob[uú]s|taxi|estaciona|transporte|metro|\bruta|calle|avenida|bulevar|mapa|acceso|puerta/i.test(`${t.title} ${t.detail}`);
+  const delCamino = cuando.length ? info.transport.filter((t) => !soloHora(t)) : info.transport;
   const formas = info.transport.length
-    ? info.transport
+    ? delCamino.length ? delCamino : info.transport
     : [
         ...(a?.transport ? [{ title: 'El camino', detail: a.transport }] : []),
         { title: 'Ubica la sede', detail: 'Abre el mapa desde tu celular y sigue la ruta hasta la entrada principal.' },
-        { title: 'Llega con margen', detail: 'Calcula al menos 30 minutos antes de la hora de inicio para estacionarte y entrar sin prisa.' },
+        ...(cuando.length ? [] : [{ title: 'Llega con margen', detail: 'Calcula al menos 30 minutos antes de la hora de inicio para estacionarte y entrar sin prisa.' }]),
       ];
   const suyas = repartirReglas(info.rules, a?.notice ?? '').ruta;
   const reglas = [...suyas, ...REGLAS.filter((r) => !suyas.some((x) => /qr/i.test(x) && /qr/i.test(r))), 'Lleva el celular con batería: ahí van tus boletos.'].slice(0, 6);

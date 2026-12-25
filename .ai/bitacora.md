@@ -10,6 +10,11 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-25 · Medición en vivo de Payasos y Noche, y correcciones de la plantilla
+- Payasos publicada con el sí de Adam (tienda 78ce13b). Capataz en vivo, 5 anchos: Payasos 6.1, Noche 5.7; por página 6.5 a 7.6. Parte de los avisos va contra la maqueta aprobada (títulos grandes).
+- Corregido en main, SIN desplegar: botones en un renglón, «3 y 4 p. m.» sin partirse, una sola foto lleva el título encima (Noche tenía un bloque rojo vacío), «De qué se trata» toma foto del banco si sobra, «Cómo llegar» no repite la hora de llegada.
+- Sigue: portadas largas en teléfono (Adam pidió más contenido, no se quitó nada), fotos de doble resolución, espacios a 1920.
+
 ## 25-12-2026 23:09–23:20 UTC (claude-code, PC de Adam): tienda 78ce13bd en producción
 
 - Adam escogió «Subir y publicar Payasos» en la tarjeta (23:08 UTC). Solo se cambió `ebt-web`; API, panel, taquilla, worker, base y `.env` sin tocar, sin respaldos.

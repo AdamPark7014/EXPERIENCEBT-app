@@ -135,6 +135,7 @@ export function showtimesLabel(times: string[]): string {
   if (!parts.length) return '';
   const sameHalf = parts.every((p) => p.half === parts[0].half);
   const items = parts.map((p, i) => (sameHalf && i < parts.length - 1 ? p.text : `${p.text}\u00a0${p.half}`));
+  if (items.length === 2) return items.join('\u00a0y\u00a0');
   return items.length === 1 ? items[0] : `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`;
 }
 
