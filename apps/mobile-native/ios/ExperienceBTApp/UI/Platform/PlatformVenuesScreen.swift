@@ -261,9 +261,10 @@ struct PlatformVenueDetailScreen: View {
                 Recinto3DVista(escena: escena, mando: mando) { zona = $0 }
                     .accessibilityLabel("\(detail.venue.name) en 3D")
                 if mando.estado == .cargando {
+                    // Sin fondo: una capa opaca encima hace que WebKit deje de dibujar, y la escena avisa «listo» al dibujar.
                     EbtLoading("Armando el recinto en 3D…")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(EbtColors.ink)
+                        .allowsHitTesting(false)
                 } else {
                     botones
                 }

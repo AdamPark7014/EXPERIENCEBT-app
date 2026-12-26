@@ -88,7 +88,11 @@ final class Capturas: XCTestCase {
         irA("Recintos") {
             foto("plataforma-recintos")
             // El simulador dibuja el 3D sin tarjeta de video: tarda más que en un teléfono.
-            if tocar("Arena de muestra") { foto("plataforma-recinto-3d", espera: 40); tocar("Volver") }
+            if tocar("Arena de muestra") {
+                if !app.buttons["Girar a la derecha"].waitForExistence(timeout: 60) { pendientes.append("el recinto no abrió en 3D") }
+                foto("plataforma-recinto-3d", espera: 4)
+                tocar("Volver")
+            }
         }
         if !esTableta { tocar("Más"); foto("plataforma-mas") }
         irA("Órdenes") {

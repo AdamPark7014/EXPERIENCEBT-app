@@ -20,6 +20,8 @@ encender() {
   xcrun simctl bootstatus "$UDID" -b
   xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
   xcrun simctl install "$UDID" "$APP"
+  # Sin esto el permiso de la cámara que pide Acceso se queda encima de las demás capturas.
+  xcrun simctl privacy "$UDID" grant camera mx.experiencebt.boletos
 }
 
 tomar() {

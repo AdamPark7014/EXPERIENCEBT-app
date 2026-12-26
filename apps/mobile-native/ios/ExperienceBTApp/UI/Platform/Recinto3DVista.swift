@@ -34,6 +34,13 @@ struct EscenaRecinto: Sendable {
     }
 }
 
+/// Diagnóstico del 3D: solo en DEBUG, con el prefijo `recinto3d` para filtrar el registro del simulador en CI.
+private func traza(_ mensaje: @autoclosure () -> String) {
+    #if DEBUG
+    NSLog("recinto3d %@", mensaje())
+    #endif
+}
+
 @MainActor
 final class MandoRecinto: ObservableObject {
     enum Estado { case cargando, listo, falla }
@@ -80,6 +87,7 @@ struct Recinto3DVista: UIViewRepresentable {
             mando.estado = abrir == nil ? .falla : .cargando
             context.coordinator.esperar()
         }
+        traza(abrir == nil ? "recinto.html no está en el paquete" : "carga recinto.html")
         if let abrir { v.loadFileURL(abrir, allowingReadAccessTo: abrir) }
         return v
     }
@@ -119,15 +127,20 @@ struct Recinto3DVista: UIViewRepresentable {
             guard let t = m.body as? String,
                   let o = (try? JSONSerialization.jsonObject(with: Data(t.utf8))) as? [String: Any] else { return }
             switch o["t"] as? String {
-            case "puente": mando.js(llamada)
+            case "puente":
+                traza("puente; envío cargar (\(llamada.count) caracteres)")
+                mando.js(llamada)
             case "listo":
+                traza("listo")
                 espera?.cancel()
                 if mando.estado == .cargando { mando.estado = .listo }
             case "zona":
                 guard let id = o["oferta"] as? String else { return }
                 onZona(id)
                 mando.ver(id)
-            case "error": falla()
+            case "error":
+                traza("error: \(o["motivo"] as? String ?? "sin motivo")")
+                falla()
             default: break
             }
         }
@@ -145,8 +158,21 @@ struct Recinto3DVista: UIViewRepresentable {
             decisionHandler(a.request.url?.isFileURL == true ? .allow : .cancel)
         }
 
+        func webView(_ v: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            traza("didFail: \(error.localizedDescription)")
+            falla()
+        }
+
+        func webView(_ v: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            traza("didFailProvisionalNavigation: \(error.localizedDescription)")
+            falla()
+        }
+
         /// Sin memoria para el 3D: queda el plano.
-        func webViewWebContentProcessDidTerminate(_ v: WKWebView) { falla() }
+        func webViewWebContentProcessDidTerminate(_ v: WKWebView) {
+            traza("se cerró el proceso web")
+            falla()
+        }
     }
 }
 

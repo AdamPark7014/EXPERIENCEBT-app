@@ -161,7 +161,9 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM=""
       - name: Rutas sin datos de prueba
         if: always()
-        run: cat api-falsa.log; cat "$IOS_DIR/capturas/pendientes.txt" || true
+        run: |
+          cat api-falsa.log; cat "$IOS_DIR/capturas/pendientes.txt" || true
+          xcrun simctl spawn booted log show --last 40m --style compact --predicate 'eventMessage CONTAINS "recinto3d"' | tail -40 || true
       - name: Capturas al borrador «capturas-app»
         if: always()
         env:
