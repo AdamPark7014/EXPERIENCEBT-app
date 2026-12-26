@@ -21,9 +21,8 @@ import androidx.compose.ui.unit.sp
 import mx.experiencebt.mobile.R
 
 /**
- * Marca ExperienceBT: negro, blanco y plata, con cuatro tonos semanticos para
- * estados. Sigue el tema del telefono; en claro la plata se vuelve grafito para
- * que se lea. Los hex son EXACTAMENTE los de `EbtTheme.swift`.
+ * Marca ExperienceBT: tinta sobre blanco (o al revés) y cuatro tonos semanticos para
+ * estados. Lo elegido va en tinta; el unico color de accion es `Cta`.
  */
 object EbtColors {
     /** Lo fija `MainActivity` al crearse; cambiar el tema del telefono la vuelve a crear. */
@@ -31,17 +30,24 @@ object EbtColors {
 
     private fun tono(claro: Long, oscuro: Long) = Color(if (this.oscuro) oscuro else claro)
 
-    val Ink get() = tono(0xFFF2F4F7, 0xFF0A0A0C)
-    val InkSoft get() = tono(0xFFFAFBFC, 0xFF111114)
-    val Surface get() = tono(0xFFFFFFFF, 0xFF17171B)
-    val SurfaceHigh get() = tono(0xFFE8EBF0, 0xFF1F1F24)
-    val Border get() = tono(0xFFDCE0E7, 0xFF2A2A30)
-    val BorderStrong get() = tono(0xFFBFC5CF, 0xFF3A3A42)
-    val Paper get() = tono(0xFF0E1116, 0xFFF4F4F5)
-    val Muted get() = tono(0xFF4F5764, 0xFFA1A1AA)
-    val Faint get() = tono(0xFF667080, 0xFF8A8A94)
-    val Silver get() = tono(0xFF252B35, 0xFFC0C0C0)
+    /** Fondo de toda pantalla. */
+    val Ink get() = tono(0xFFFFFFFF, 0xFF0A0B0D)
+    /** Menu lateral y panel derecho en tableta. */
+    val InkSoft get() = tono(0xFFFAFBFC, 0xFF101114)
+    /** Hojas y dialogos. */
+    val Surface get() = tono(0xFFFFFFFF, 0xFF15171A)
+    /** Relleno de botones secundarios, filtros y pistas. */
+    val SurfaceHigh get() = tono(0xFFF0F1F4, 0xFF1C1E22)
+    val Border get() = tono(0xFFE4E7EB, 0xFF25282D)
+    val BorderStrong get() = tono(0xFFC6CBD3, 0xFF3C4047)
+    val Paper get() = tono(0xFF0B0C0E, 0xFFF5F6F7)
+    val Muted get() = tono(0xFF565D68, 0xFFA5AAB3)
+    val Faint get() = tono(0xFF616875, 0xFF9096A0)
+    /** Lo elegido: relleno negro en claro, blanco en oscuro. */
+    val Silver get() = Paper
     val SilverBright get() = tono(0xFF3A4150, 0xFFE4E4E7)
+    /** Acciones de texto («Cambiar», «Ver todo»). */
+    val Enlace get() = tono(0xFF1D4ED8, 0xFF8AB0FF)
 
     // Semantica: solo para estado, nunca para decorar.
     val Success get() = tono(0xFF0B7A4B, 0xFF34D399)
@@ -49,15 +55,18 @@ object EbtColors {
     val Danger get() = tono(0xFFBE2430, 0xFFF87171)
     val Info get() = tono(0xFF0A6592, 0xFF7DD3FC)
 
-    /** Rojo de la rendija de Casa del Terror. Solo aparece en su marca. */
-    val TerrorRed = Color(0xFFB3121B)
+    /** Veredicto de la puerta: relleno con letra blanca, igual de dia que de noche. */
+    val Pasa = Color(0xFF0B7A4B)
+    val NoPasa = Color(0xFFBE2430)
+    val Espera = Color(0xFF8A5A00)
+    val Sale = Color(0xFF1D4ED8)
 
-    /** Datos en graficas: un solo violeta de la marca. El alto o el largo dice cuanto, no el color. */
-    val Grafica get() = tono(0xFF5B4BE0, 0xFF8B7CF6)
-    val GraficaSuave get() = Grafica.copy(alpha = if (oscuro) 0.38f else 0.30f)
+    /** Datos en graficas: tinta. El alto o el largo dice cuanto, no el color. */
+    val Grafica get() = Paper
+    val GraficaSuave get() = Paper.copy(alpha = if (oscuro) 0.34f else 0.22f)
 
-    /** La cifra principal de la pantalla: indigo, violeta y rosa. Una por pantalla, letra blanca encima. */
-    val Principal = Brush.linearGradient(listOf(Color(0xFF3329B8), Color(0xFF6D28D9), Color(0xFFB0208F)))
+    /** Mientras carga la foto del evento, o si no tiene. */
+    val SinFoto = Brush.linearGradient(listOf(Color(0xFF15181E), Color(0xFF333A47), Color(0xFF1C2027)))
 
     /** Cromo del logo: la pestana activa, igual que en la app del publico. */
     val Cromo = Brush.linearGradient(listOf(Color(0xFFF7F8FA), Color(0xFFC9CED6), Color(0xFFEDEFF2)))
@@ -84,8 +93,8 @@ object EbtDimens {
     val Gutter = 16.dp
     val Gap = 12.dp
     val GapSmall = 8.dp
-    val Radius = 20.dp
-    val RadiusSmall = 14.dp
+    val Radius = 16.dp
+    val RadiusSmall = 12.dp
     val RadiusPill = 999.dp
     val Touch = 48.dp
 }
@@ -125,7 +134,7 @@ private fun titular(tam: Int, alto: Int) = TextStyle(
 private fun texto(tam: Int, alto: Int, peso: FontWeight) =
     TextStyle(fontFamily = Inter, fontWeight = peso, fontSize = tam.sp, lineHeight = alto.sp)
 
-/** La misma letra y casi la misma escala que la app del publico. Nada bajo 12. */
+/** La misma letra y casi la misma escala que la app del publico. Nada bajo 13. */
 private val type = Typography(
     displayLarge = titular(42, 46),
     displayMedium = titular(38, 42),
@@ -141,7 +150,7 @@ private val type = Typography(
     bodySmall = texto(13, 18, FontWeight.Normal),
     labelLarge = texto(15, 20, FontWeight.Medium),
     labelMedium = texto(13, 18, FontWeight.Medium),
-    labelSmall = texto(12, 16, FontWeight.Medium),
+    labelSmall = texto(13, 17, FontWeight.Medium),
 )
 
 private val shapes = Shapes(

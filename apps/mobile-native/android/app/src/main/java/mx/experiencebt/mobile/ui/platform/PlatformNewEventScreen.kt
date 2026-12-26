@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.platform
 
+import mx.experiencebt.mobile.ui.components.EbtIconos
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -306,7 +307,6 @@ fun PlatformNewEventScreen(organizationId: String?, onOpenEvent: (String) -> Uni
 
     EbtModuleScaffold(
         title = if (creado != null) "Evento creado" else "Nuevo evento",
-        context = vm.cliente?.name ?: "Queda en borrador hasta que abras la venta",
         onBack = { if (creado != null) onOpenClient(creado.orgId) else onBack() },
     ) { padding ->
         EbtScreen {
@@ -390,7 +390,7 @@ private fun Cuando(vm: NuevoEventoViewModel, errores: Map<String, String>) {
     Seccion("Cuándo") {
         EbtSecondaryButton(
             fechaDe(f["date"])?.format(DIA)?.replaceFirstChar { it.uppercase() } ?: "Elegir el día",
-            { eligiendoDia = true }, Modifier.fillMaxWidth(), art = mx.experiencebt.mobile.R.drawable.mod_calendario,
+            { eligiendoDia = true }, Modifier.fillMaxWidth(), icon = EbtIconos.Calendario,
         )
         ErrorDe(errores["date"])
         if (vm.funciones.isNotEmpty()) Tira {
@@ -457,7 +457,7 @@ private fun Donde(vm: NuevoEventoViewModel, errores: Map<String, String>) {
             hint = if (vm.conPlano) "Con el plano y las zonas del catálogo." else null,
         )
         vm.catalogo.forEach { r ->
-            EbtSecondaryButton(listOf(r.name, r.city).filter { it.isNotBlank() }.joinToString(", "), { vm.elegirRecinto(r) }, Modifier.fillMaxWidth(), art = mx.experiencebt.mobile.R.drawable.mod_llegar)
+            EbtSecondaryButton(listOf(r.name, r.city).filter { it.isNotBlank() }.joinToString(", "), { vm.elegirRecinto(r) }, Modifier.fillMaxWidth(), icon = EbtIconos.Lugar)
         }
         EbtTextField(f["address"], { f["address"] = it.take(240) }, "Dirección")
         Row(horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {

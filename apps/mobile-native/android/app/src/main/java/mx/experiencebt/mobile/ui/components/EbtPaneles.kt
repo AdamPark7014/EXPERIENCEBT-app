@@ -42,7 +42,7 @@ fun EbtPaneles(
                 verticalArrangement = espacio, content = izquierda,
             )
             Box(Modifier.width(1.dp).fillMaxHeight().background(EbtColors.Border))
-            Column(Modifier.width(anchoDerecha).fillMaxHeight().background(EbtColors.InkSoft)) {
+            Column(Modifier.width(anchoDerecha).fillMaxHeight()) {
                 Column(
                     Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(EbtDimens.Gutter),
                     verticalArrangement = espacio, content = derecha,
@@ -68,7 +68,7 @@ fun EbtPaneles(
 private fun Pie(content: @Composable ColumnScope.() -> Unit) {
     EbtDivider()
     Column(
-        Modifier.fillMaxWidth().background(EbtColors.InkSoft).columna(720.dp).padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.Gap),
+        Modifier.fillMaxWidth().background(EbtColors.Ink).columna(720.dp).padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.Gap),
         verticalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall), content = content,
     )
 }

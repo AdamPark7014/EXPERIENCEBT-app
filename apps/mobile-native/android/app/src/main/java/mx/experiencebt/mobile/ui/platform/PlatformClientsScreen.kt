@@ -1,7 +1,7 @@
 package mx.experiencebt.mobile.ui.platform
 
+import mx.experiencebt.mobile.ui.components.EbtIconos
 import mx.experiencebt.mobile.ui.util.paisLabel
-import mx.experiencebt.mobile.R
 import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -119,7 +119,6 @@ fun PlatformClientsScreen(
 
     EbtModuleScaffold(
         title = "Clientes",
-        context = if (state.clients.isEmpty()) null else "Quienes venden con ExperienceBT",
         showBack = true,
         onBack = onBack,
         actions = { EbtNuevo("Nuevo cliente", onNewClient) },
@@ -164,7 +163,7 @@ fun PlatformClientsScreen(
                                 title = client.name,
                                 subtitle = client.storefront ?: client.email,
                                 meta = if (count == 1) "1 evento" else "$count eventos",
-                                art = R.drawable.mod_clientes,
+                                icon = EbtIconos.Clientes,
                                 trailing = if (client.verified == true) ({ EbtChip("Verificado", EbtTone.Success) }) else null,
                                 onClick = { onOpenClient(client.id) },
                             )
@@ -200,7 +199,6 @@ fun PlatformClientDetailScreen(
 
     EbtModuleScaffold(
         title = client?.name ?: fallbackName ?: "Cliente",
-        context = "Cliente de la plataforma",
         showBack = true,
         onBack = onBack,
     ) { padding ->

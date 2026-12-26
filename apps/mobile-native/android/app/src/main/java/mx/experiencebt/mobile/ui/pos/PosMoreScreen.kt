@@ -1,7 +1,7 @@
 package mx.experiencebt.mobile.ui.pos
 
 import mx.experiencebt.mobile.EbtVerPublico
-import mx.experiencebt.mobile.ui.components.EbtSelectedButton
+import mx.experiencebt.mobile.ui.components.EbtSegmentos
 import android.app.Application
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -262,13 +262,7 @@ fun PosMoreScreen(
         EbtCard {
             EbtEyebrow("Ancho del papel")
             Spacer(Modifier.height(EbtDimens.GapSmall))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-                PaperWidth.entries.forEach { paper ->
-                    val selected = shiftState.paper == paper
-                    if (selected) EbtSelectedButton(paper.label, { shift.setPaper(paper) }, Modifier.weight(1f))
-                    else EbtSecondaryButton(paper.label, { shift.setPaper(paper) }, Modifier.weight(1f))
-                }
-            }
+            EbtSegmentos(PaperWidth.entries.map { it.name to it.label }, shiftState.paper.name, { shift.setPaper(PaperWidth.valueOf(it)) })
             Spacer(Modifier.height(EbtDimens.GapSmall))
             Text(
                 "Elige el ancho del rollo que tiene puesto tu impresora.",

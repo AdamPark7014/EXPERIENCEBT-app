@@ -152,12 +152,12 @@ fun PreciosCard(event: EventCard, evento: Map<String, Any?>, currency: String, o
     val puede = event.can("event:write") && event.can("price:write")
     var editando by remember { mutableStateOf<OfertaEvento?>(null) }
     EbtCard(modifier, padding = 0.dp) {
-        EbtSectionHeader("Precios", if (puede) "Toca un boleto para cambiarlo" else null, Modifier.padding(start = EbtDimens.Gutter, end = EbtDimens.Gutter, top = EbtDimens.Gutter, bottom = 6.dp))
+        EbtSectionHeader("Precios", if (puede) "Toca un boleto para cambiarlo" else null, Modifier.padding(top = EbtDimens.Gutter, bottom = 6.dp))
         lista.forEachIndexed { i, o ->
-            if (i > 0) EbtDivider(Modifier.padding(start = EbtDimens.Gutter))
+            if (i > 0) EbtDivider()
             Row(
                 Modifier.fillMaxWidth().heightIn(min = EbtDimens.Touch).clickable(enabled = puede) { editando = o }
-                    .padding(horizontal = EbtDimens.Gutter, vertical = 12.dp),
+                    .padding(vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
@@ -343,8 +343,8 @@ private fun FechaOpcional(etiqueta: String, fecha: Instant?, zona: ZoneId, onCha
         if (fecha != null) {
             val local = fecha.atZone(zona)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-                EbtSecondaryButton(DIA_CORTO.format(local), { verDia = true }, Modifier.weight(1.7f), compacto = true)
-                EbtSecondaryButton(HORA.format(local), { verHora = true }, Modifier.weight(1f), compacto = true)
+                EbtSecondaryButton(DIA_CORTO.format(local), { verDia = true }, Modifier.weight(1.7f))
+                EbtSecondaryButton(HORA.format(local), { verHora = true }, Modifier.weight(1f))
             }
             if (verDia) {
                 val estado = rememberDatePickerState(initialSelectedDateMillis = local.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())

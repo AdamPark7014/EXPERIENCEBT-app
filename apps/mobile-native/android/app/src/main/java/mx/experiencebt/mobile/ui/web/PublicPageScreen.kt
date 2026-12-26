@@ -81,7 +81,6 @@ fun PublicPageScreen(eventTitle: String, publicUrl: String, onBack: () -> Unit) 
 
     EbtModuleScaffold(
         title = "Página pública",
-        context = eventTitle,
         showBack = true,
         onBack = onBack,
         topExtra = {

@@ -1,9 +1,8 @@
 package mx.experiencebt.mobile.ui.access
 
-import mx.experiencebt.mobile.R
+import mx.experiencebt.mobile.ui.components.EbtIconos
 import mx.experiencebt.mobile.ui.components.EbtSwitch
 import mx.experiencebt.mobile.ui.util.formatInt
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -23,8 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import mx.experiencebt.mobile.ui.components.EbtRowDivider
 import mx.experiencebt.mobile.core.offline.OfflineQueue
-import mx.experiencebt.mobile.core.scan.DIRECTION_ENTRY
-import mx.experiencebt.mobile.core.scan.DIRECTION_EXIT
 import mx.experiencebt.mobile.core.scan.ScanQueueSync
 import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtChip
@@ -33,7 +30,7 @@ import mx.experiencebt.mobile.ui.components.EbtEyebrow
 import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
-import mx.experiencebt.mobile.ui.components.EbtSelectedButton
+import mx.experiencebt.mobile.ui.components.EbtSegmentos
 import mx.experiencebt.mobile.ui.components.EbtTextField
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
@@ -85,7 +82,7 @@ fun AccessSettingsScreen(vm: AccessViewModel, modifier: Modifier = Modifier) {
                 items(state.zones, key = { it.id }) { zone ->
                     EbtRow(
                         title = zone.name,
-                        art = R.drawable.mod_llegar,
+                        icon = EbtIconos.Lugar,
                         subtitle = zone.capacity?.let { "${formatInt(it)} lugares" } ?: "Sin límite de aforo",
                         onClick = { vm.setZone(zone.id) },
                         trailing = { if (zone.id == state.zoneId) EbtChip("Elegida", EbtTone.Success) },
@@ -117,15 +114,7 @@ fun AccessSettingsScreen(vm: AccessViewModel, modifier: Modifier = Modifier) {
             item { EbtEyebrow("Dirección", Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 8.dp)) }
             item {
                 Column(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall), modifier = Modifier.fillMaxWidth()) {
-                        if (state.isExit) {
-                            EbtSecondaryButton("Entrada", onClick = { vm.setDirection(DIRECTION_ENTRY) }, modifier = Modifier.weight(1f))
-                            EbtSelectedButton("Salida", onClick = { vm.setDirection(DIRECTION_EXIT) }, modifier = Modifier.weight(1f))
-                        } else {
-                            EbtSelectedButton("Entrada", onClick = { vm.setDirection(DIRECTION_ENTRY) }, modifier = Modifier.weight(1f))
-                            EbtSecondaryButton("Salida", onClick = { vm.setDirection(DIRECTION_EXIT) }, modifier = Modifier.weight(1f))
-                        }
-                    }
+                    EbtSegmentos(SENTIDOS, state.direction, vm::setDirection)
                     Spacer(Modifier.height(6.dp))
                     Text(
                         "La salida solo aplica a boletos que ya entraron: libera el reingreso y descuenta del aforo.",
@@ -195,7 +184,7 @@ private fun ToggleRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = EbtDimens.Gutter, vertical = 12.dp),
+            .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

@@ -1,7 +1,6 @@
 package mx.experiencebt.mobile.ui.platform
 
 import android.app.Application
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -159,7 +158,6 @@ fun PlatformOrdersScreen(
 
     EbtModuleScaffold(
         title = "Órdenes",
-        context = clientName ?: "Todos los clientes",
         showBack = true,
         onBack = onBack,
     ) { padding ->
@@ -342,7 +340,6 @@ fun PlatformOrderDetailScreen(
 
     EbtModuleScaffold(
         title = order?.publicId ?: "Orden",
-        context = order?.eventTitle ?: "Detalle de la orden",
         showBack = true,
         onBack = onBack,
     ) { padding ->

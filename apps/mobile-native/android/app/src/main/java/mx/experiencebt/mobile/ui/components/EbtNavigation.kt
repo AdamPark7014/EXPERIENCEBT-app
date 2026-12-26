@@ -8,10 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
@@ -24,14 +21,13 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBackIos
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
@@ -69,10 +64,10 @@ data class EbtCuenta(val nombre: String, val abrir: () -> Unit)
 
 val LocalCuenta = compositionLocalOf<EbtCuenta?> { null }
 
-/** Cuantos lugares caben en la barra a este ancho (dp): 5 en un telefono normal, 6 en uno grande. La cuenta del panel web (`bottom-bar-fit.ts`). */
+/** Cuantos lugares caben en la barra a este ancho (dp): a lo mas 5, que con letra grande siguen leyendose. */
 fun lugaresDeBarra(ancho: Int): Int {
     val orilla = if (ancho <= 400) 16 else 8
-    return maxOf(2, (ancho - orilla * 2 + 8) / (58 + 8))
+    return ((ancho - orilla * 2 + 8) / (58 + 8)).coerceIn(2, 5)
 }
 
 /** Si todos caben van todos y no hay «Más»; si no, «Más» toma el ultimo lugar y lleva solo los que no cupieron, en el mismo orden. */
@@ -112,9 +107,8 @@ fun NavGraphBuilder.ebtComposable(
 }
 
 /**
- * Chrome de toda pantalla de consola: titulo, contexto (el evento en el que
- * estas) y una sola salida: la flecha. Es lo que evita que el usuario se
- * pierda al entrar a un evento: sabe donde esta y como salir.
+ * Chrome de toda pantalla de consola: flecha y titulo en un renglon. `context` solo
+ * donde cambia lo que se decide (la taquilla dice de que evento es la caja).
  *
  * `bottomBar` va siempre abajo; `pestanas` (un `EbtBottomBar`) va abajo en
  * telefono y a la izquierda en tableta.
@@ -129,30 +123,31 @@ fun EbtModuleScaffold(
     bottomBar: @Composable () -> Unit = {},
     pestanas: @Composable () -> Unit = {},
     topExtra: (@Composable () -> Unit)? = null,
+    /** Pantalla completa (la camara de la puerta): sin encabezado ni barra. Solo telefono. */
+    pleno: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val grande = LocalAncho.current.grande
     // En el menu lateral ya se ve donde estas y como salir: ni flecha ni casa.
+    val sinChrome = pleno && !grande
     val conAtras = showBack && !(grande && LocalEnMenu.current)
     val cuerpo = @Composable { Scaffold(
         containerColor = EbtColors.Ink,
         topBar = {
-            Column {
+            if (!sinChrome) Column {
                 Row(
-                    Modifier.fillMaxWidth().background(EbtColors.Ink).statusBarsPadding().heightIn(min = 68.dp)
-                        .padding(start = if (conAtras) 8.dp else EbtDimens.Gutter, end = 8.dp, top = 6.dp, bottom = 8.dp),
+                    Modifier.fillMaxWidth().background(EbtColors.Ink).statusBarsPadding().heightIn(min = 56.dp)
+                        .padding(start = if (conAtras) 4.dp else EbtDimens.Gutter, end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (conAtras) {
                         IconButton(onClick = onBack) {
-                            Box(Modifier.size(40.dp).superficie(CircleShape), contentAlignment = Alignment.Center) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = EbtColors.Paper, modifier = Modifier.size(20.dp))
-                            }
+                            Icon(Icons.AutoMirrored.Outlined.ArrowBackIos, contentDescription = "Volver", tint = EbtColors.Paper, modifier = Modifier.size(20.dp))
                         }
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(4.dp))
                     }
                     Column(Modifier.weight(1f)) {
-                        Text(title, style = MaterialTheme.typography.headlineMedium, color = EbtColors.Paper, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(title, style = if (conAtras) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium, color = EbtColors.Paper, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (!context.isNullOrBlank() && context != title) {
                             Text(context, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
@@ -166,7 +161,7 @@ fun EbtModuleScaffold(
         },
         bottomBar = {
             bottomBar()
-            if (!grande) {
+            if (!grande && !sinChrome) {
                 pestanas()
                 LocalBarra.current?.invoke()
             }
@@ -186,14 +181,13 @@ fun EbtModuleScaffold(
 private fun CirculoCuenta(cuenta: EbtCuenta) {
     val iniciales = cuenta.nombre.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }
     IconButton(onClick = cuenta.abrir) {
-        Box(Modifier.size(40.dp).superficie(CircleShape).semantics { contentDescription = "Tu cuenta" }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(40.dp).background(EbtColors.SurfaceHigh, CircleShape).semantics { contentDescription = "Tu cuenta" }, contentAlignment = Alignment.Center) {
             Text(iniciales.ifEmpty { "·" }, style = MaterialTheme.typography.labelLarge, color = EbtColors.Paper, modifier = Modifier.clearAndSetSemantics {})
         }
     }
 }
 
-/** `art`: icono 3D del modulo. Sin el (la pestana «Más») queda el de linea. */
-data class EbtTab(val route: String, val label: String, val icon: ImageVector? = null, @DrawableRes val art: Int? = null)
+data class EbtTab(val route: String, val label: String, val icon: ImageVector)
 
 @Composable
 fun EbtBottomBar(tabs: List<EbtTab>, isSelected: (String) -> Boolean, onSelect: (String) -> Unit) {
@@ -201,38 +195,41 @@ fun EbtBottomBar(tabs: List<EbtTab>, isSelected: (String) -> Boolean, onSelect: 
     if (LocalAncho.current.grande) {
         // Taquilla y puerta: siempre angosto, el espacio es para vender y escanear.
         EbtMenuLateral(
-            grupos = listOf(EbtMenuGrupo(null, tabs.map { EbtMenuItem(it.route, it.label, it.art, it.icon) })),
+            grupos = listOf(EbtMenuGrupo(null, tabs.map { EbtMenuItem(it.route, it.label, it.icon) })),
             activo = tabs.firstOrNull { isSelected(it.route) }?.route,
             onSelect = { if (!isSelected(it)) onSelect(it) },
             amplio = false,
         )
         return
     }
-    // Capsula flotante con la activa en cromo: la misma barra que la app del publico.
+    // Acoplada a la orilla, con la activa en pastilla de cromo: la misma barra que la app del publico.
     Row(
-        Modifier.fillMaxWidth().background(EbtColors.Ink).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp)
-            .superficie(CircleShape).padding(6.dp).selectableGroup(),
+        Modifier.fillMaxWidth().background(EbtColors.Ink).lineaArriba().navigationBarsPadding().padding(horizontal = 4.dp).selectableGroup(),
     ) {
         tabs.forEach { tab ->
             val selected = isSelected(tab.route)
-            val tinta = if (selected) EbtColors.SobreCromo else EbtColors.Muted
             Column(
-                Modifier.weight(1f).clip(CircleShape)
-                    .then(if (selected) Modifier.background(EbtColors.Cromo).border(1.dp, Color.White.copy(alpha = 0.7f), CircleShape) else Modifier)
+                Modifier.weight(1f)
                     .selectable(selected = selected, role = Role.Tab) {
                         if (!selected) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onSelect(tab.route)
                         }
                     }
-                    .heightIn(min = 54.dp).padding(vertical = 5.dp),
+                    .heightIn(min = 60.dp).padding(top = 6.dp, bottom = 5.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                val art = tab.art
-                if (art != null) Image(painterResource(art), contentDescription = null, modifier = Modifier.size(28.dp))
-                else if (tab.icon != null) Icon(tab.icon, contentDescription = null, tint = tinta, modifier = Modifier.size(26.dp))
-                Text(tab.label, style = MaterialTheme.typography.labelSmall, color = tinta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Box(
+                    Modifier.size(width = 54.dp, height = 30.dp).clip(CircleShape).then(if (selected) Modifier.background(EbtColors.Cromo) else Modifier),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(tab.icon, contentDescription = null, tint = if (selected) EbtColors.SobreCromo else EbtColors.Muted, modifier = Modifier.size(23.dp))
+                }
+                Text(
+                    tab.label, style = MaterialTheme.typography.labelSmall, color = if (selected) EbtColors.Paper else EbtColors.Muted,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
+                )
             }
         }
     }

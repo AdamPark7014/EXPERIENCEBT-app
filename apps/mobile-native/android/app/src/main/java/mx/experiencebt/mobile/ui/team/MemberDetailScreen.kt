@@ -332,7 +332,6 @@ fun MemberDetailScreen(userId: String, eventId: String?, onBack: () -> Unit) {
 
     EbtModuleScaffold(
         title = member?.displayName ?: "Usuario",
-        context = st.organizationName,
         onBack = onBack,
         topExtra = { if (!online) EbtSyncBar("Sin conexión: solo lectura.", EbtTone.Warning) },
     ) { padding ->
@@ -533,7 +532,7 @@ private fun AssignmentRow(
 ) {
     val extras = assignment.grants.size + assignment.revokes.size
     EbtCard(
-        modifier = Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 6.dp),
+        modifier = Modifier.padding(horizontal = EbtDimens.Gutter),
         onClick = if (editable) onOpen else null,
         padding = 0.dp,
     ) {
@@ -561,7 +560,7 @@ private fun AssignmentRow(
         if (highlighted) {
             EbtEyebrow(
                 "Evento desde el que entraste",
-                Modifier.padding(start = EbtDimens.Gutter, end = EbtDimens.Gutter, bottom = 10.dp),
+                Modifier.padding(bottom = 10.dp),
             )
         }
         if (extras > 0) {
@@ -570,7 +569,7 @@ private fun AssignmentRow(
                     .joinToString(" · "),
                 style = MaterialTheme.typography.labelSmall,
                 color = EbtColors.Faint,
-                modifier = Modifier.padding(start = EbtDimens.Gutter, end = EbtDimens.Gutter, bottom = 12.dp),
+                modifier = Modifier.padding(bottom = 12.dp),
             )
         }
     }

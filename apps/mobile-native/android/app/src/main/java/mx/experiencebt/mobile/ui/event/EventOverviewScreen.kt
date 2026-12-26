@@ -10,9 +10,30 @@ import mx.experiencebt.mobile.ui.components.EbtLeyenda
 import mx.experiencebt.mobile.ui.components.EbtAnillo
 import mx.experiencebt.mobile.ui.components.EbtCifraPrincipal
 import mx.experiencebt.mobile.ui.components.EbtPortada
-import mx.experiencebt.mobile.ui.components.LocalEnMenu
-import mx.experiencebt.mobile.ui.components.LocalAncho
 import android.app.Application
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBackIos
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import mx.experiencebt.mobile.catalog.ModuleGroup
+import mx.experiencebt.mobile.core.session.Memoria
+import mx.experiencebt.mobile.ui.components.EbtAvance
+import mx.experiencebt.mobile.ui.components.EbtBotonRedondo
+import mx.experiencebt.mobile.ui.components.EbtPortadaASangre
+import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
+import mx.experiencebt.mobile.ui.components.EbtRow
+import mx.experiencebt.mobile.ui.components.EbtTendencia
+import mx.experiencebt.mobile.ui.components.EbtTextButton
+import mx.experiencebt.mobile.ui.components.lineaArriba
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -53,18 +74,17 @@ import mx.experiencebt.mobile.ui.util.statusTone
 import mx.experiencebt.mobile.ui.components.EbtTablero
 
 /**
- * Resumen del evento.
+ * El evento en una sola pantalla: lo que lleva vendido, que tan lleno va, vender, escanear y el resto de sus modulos.
  *
- * El nucleo son los datos de `events/manage/{id}/hub`, que SI vienen por evento:
- * inventario y ventas agrupadas por canal. `metrics/access/live` se pide aparte
- * y su bloque desaparece si responde 403 —un PROMOTER sin `analytics:read` no
- * puede verlo y eso no es motivo para romper la pantalla—. Lo mismo con
- * `metrics/executive`, que ademas es de toda la organizacion.
+ * Los datos de `events/manage/{id}/hub` SI vienen por evento: inventario y ventas agrupadas por canal. La tendencia
+ * (`metrics/timeseries`), la puerta (`metrics/access/live`) y el mes (`metrics/executive`) van aparte y su bloque no
+ * sale si la cuenta no puede verlos. Sin permiso para el hub, la pantalla sigue abriendo sus modulos.
  */
 
 data class OverviewUiState(
     val load: LoadState = LoadState(),
     val hub: EventHub? = null,
+    val ventas: List<Double> = emptyList(),
     val live: AccessLive? = null,
     val executive: ExecutiveMetrics? = null,
 )
@@ -75,49 +95,229 @@ class EventOverviewViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(OverviewUiState())
     val state: StateFlow<OverviewUiState> = _state.asStateFlow()
     private var bound: String? = null
+    private var carga: Job? = null
 
     fun bind(eventId: String, organizationId: String) {
         if (bound == eventId) return
         bound = eventId
-        load(eventId, organizationId, initial = true)
+        // Lo ultimo que se vio sale al instante; la red lo pone al dia.
+        val guardado = Memoria.leer<OverviewUiState>("evento:$eventId")
+        _state.value = guardado ?: OverviewUiState()
+        load(eventId, organizationId, visible = false)
     }
 
-    fun refresh(eventId: String, organizationId: String) = load(eventId, organizationId, initial = false)
+    fun refresh(eventId: String, organizationId: String) = load(eventId, organizationId, visible = true)
 
-    private fun load(eventId: String, organizationId: String, initial: Boolean) {
-        _state.update { it.copy(load = LoadState(loading = initial, refreshing = !initial)) }
-        viewModelScope.launch {
-            val hub = try {
-                repo.hub(eventId)
+    private fun load(eventId: String, organizationId: String, visible: Boolean) {
+        _state.update { it.copy(load = LoadState(loading = it.hub == null, refreshing = visible)) }
+        carga?.cancel()
+        carga = viewModelScope.launch {
+            launch { quiza { repo.timeseries(organizationId, eventId, "revenue") }?.let { r -> _state.update { it.copy(ventas = r.points.map { p -> JsonMaps.num(p, "value") ?: 0.0 }) } } }
+            launch { quiza { repo.accessLive(organizationId, eventId) }?.let { r -> _state.update { it.copy(live = r) } } }
+            launch { quiza { repo.executive(organizationId, eventId) }?.let { r -> _state.update { it.copy(executive = r) } } }
+            try {
+                val hub = repo.hub(eventId)
+                _state.update { it.copy(load = LoadState.Idle, hub = hub) }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _state.update { it.copy(load = e.toLoadState()) }
-                return@launch
             }
-            // Los dos bloques opcionales se piden despues y por separado: que
-            // falten no invalida el resumen.
-            val live = try { repo.accessLive(organizationId, eventId) } catch (e: Exception) { null }
-            val executive = try { repo.executive(organizationId, eventId) } catch (e: Exception) { null }
-            _state.update {
-                it.copy(load = LoadState.Idle, hub = hub, live = live, executive = executive)
+        }.also { trabajo ->
+            trabajo.invokeOnCompletion { causa -> if (causa == null && _state.value.hub != null) Memoria.guardar("evento:$eventId", _state.value) }
+        }
+    }
+
+    /** Un bloque que puede faltar: su fallo no rompe la pantalla. */
+    private suspend fun <T> quiza(pedir: suspend () -> T): T? = try {
+        pedir()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+}
+
+/** Lo que se pinta, ya leido del hub. */
+private class Resumen(hub: EventHub, event: EventCard) {
+    private val datos = hub.event.orEmpty()
+    private val inventario = hub.inventory.orEmpty()
+    val canales = hub.channels.orEmpty().sortedByDescending { channelRevenue(it) }
+    val moneda = JsonMaps.str(datos, "currency").ifBlank { "MXN" }
+    val ingreso = canales.sumOf { channelRevenue(it) }
+    val ordenes = canales.sumOf { channelOrders(it) }
+    val lugares = JsonMaps.int(inventario, "total")
+    val vendidos = JsonMaps.int(inventario, "sold")
+    val apartados = JsonMaps.int(inventario, "held")
+    val disponibles = JsonMaps.int(inventario, "available")
+    val ocupacion = JsonMaps.num(inventario, "occupancyPercent")?.let { it / 100.0 }
+    val estado = JsonMaps.str(datos, "status").ifBlank { event.status }
+    val titulo = JsonMaps.str(datos, "title").ifBlank { event.title }
+    val fecha = formatEventDate(JsonMaps.str(datos, "startsAt").ifBlank { event.startsAt })
+    val lugar = JsonMaps.str(JsonMaps.map(datos, "venue"), "name").ifBlank { event.venue?.name.orEmpty() }.takeIf { it.isNotBlank() }
+}
+
+/** Telefono: foto a sangre, venta, dos acciones y el resto de los modulos. */
+@Composable
+fun EventHomeScreen(
+    event: EventCard,
+    groups: List<ModuleGroup>,
+    canSell: Boolean,
+    canScan: Boolean,
+    onRefreshEvent: () -> Unit,
+    onOpenModule: (String) -> Unit,
+    onOpenAccess: () -> Unit,
+    onOpenPos: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val vm: EventOverviewViewModel = viewModel()
+    val ui by vm.state.collectAsState()
+    val orgId = event.organization.id
+    val modulos = remember(groups) { groups.flatMap { it.modules } }
+    val veResumen = modulos.any { it.key == "overview" }
+    val conAjustes = modulos.any { it.key == "settings" }
+
+    LaunchedEffect(event.id, veResumen) { if (veResumen) vm.bind(event.id, orgId) }
+
+    val r = remember(ui.hub, event) { ui.hub?.let { Resumen(it, event) } }
+
+    EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { onRefreshEvent(); if (veResumen) vm.refresh(event.id, orgId) }) {
+        LazyColumn(Modifier.fillMaxSize()) {
+            item(key = "foto") {
+                EbtPortadaASangre(
+                    url = event.image,
+                    titulo = r?.titulo ?: event.title,
+                    linea = listOfNotNull(r?.fecha ?: formatEventDate(event.startsAt), eventStatusLabel(r?.estado ?: event.status)).joinToString(" · "),
+                ) {
+                    EbtBotonRedondo(Icons.AutoMirrored.Outlined.ArrowBackIos, "Volver", onBack)
+                    Spacer(Modifier.weight(1f))
+                    if (conAjustes) EbtBotonRedondo(Icons.Outlined.Settings, "Configuración", { onOpenModule("settings") })
+                }
+                ConsoleSyncBar()
+            }
+            if (veResumen) item(key = "venta") { Venta(ui, r) { vm.refresh(event.id, orgId) } }
+            if (canScan || canSell) item(key = "acciones") {
+                Row(Modifier.padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.GapSmall), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
+                    if (canSell) EbtPrimaryButton("Vender", onOpenPos, Modifier.weight(1f))
+                    if (canScan) {
+                        if (canSell) EbtSecondaryButton("Escanear", onOpenAccess, Modifier.weight(1f))
+                        else EbtPrimaryButton("Escanear", onOpenAccess, Modifier.weight(1f))
+                    }
+                }
+            }
+            if (r?.lugares != null) item(key = "aforo") { Aforo(r) }
+            if (groups.isEmpty()) {
+                item(key = "vacio") {
+                    EbtEmpty("Sin módulos disponibles", "Tu cuenta puede ver este evento, pero no abrir sus módulos. Pídele acceso a quien lo administra.")
+                }
+            }
+            // Vender, escanear y ajustes ya estan a la vista; el resumen es esta pantalla.
+            val filas = modulos.filter { it.key !in YA_A_LA_VISTA }.sortedBy { ORDEN.indexOf(it.key).let { i -> if (i < 0) ORDEN.size else i } }
+            items(filas, key = { it.key }) { m -> EbtRow(title = m.label, icon = m.icon, onClick = { onOpenModule(m.key) }) }
+            if (r != null && r.canales.isNotEmpty()) item(key = "canales") { Canales(r, Modifier.padding(horizontal = EbtDimens.Gutter).padding(top = EbtDimens.Gutter)) }
+            item(key = "fin") {
+                Column(Modifier.padding(horizontal = EbtDimens.Gutter).navigationBarsPadding().padding(bottom = 24.dp)) {
+                    Puerta(ui.live)
+                    Mes(ui.executive, r?.moneda ?: "MXN")
+                }
             }
         }
     }
 }
 
+private val YA_A_LA_VISTA = setOf("overview", "pos", "scan", "settings")
+private val ORDEN = listOf("orders", "reports", "schedule")
+
 @Composable
-fun EventOverviewScreen(
-    event: EventCard,
-    padding: PaddingValues,
-    visibleModules: Set<String>,
-    onOpenModule: (String) -> Unit,
-) {
+private fun Venta(ui: OverviewUiState, r: Resumen?, onRetry: () -> Unit) {
+    Column(Modifier.padding(horizontal = EbtDimens.Gutter).padding(top = 6.dp)) {
+        if (r != null) {
+            EbtCifraPrincipal(
+                label = "Venta del evento",
+                value = formatMoneyCorto(r.ingreso, r.moneda),
+                detalle = listOfNotNull(r.vendidos?.let { "${formatInt(it)} boletos" }, "${formatInt(r.ordenes)} órdenes").joinToString(" · "),
+            )
+            EbtTendencia(ui.ventas, "Venta por día, últimos ${ui.ventas.size} días")
+        } else if (!ui.load.loading && !ui.load.forbidden) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (ui.load.offline) "Sin conexión. La venta se actualiza al volver la red." else "No se pudo leer la venta.",
+                    style = MaterialTheme.typography.bodyMedium, color = EbtColors.Muted, modifier = Modifier.weight(1f),
+                )
+                EbtTextButton("Reintentar", onRetry)
+            }
+        } else if (ui.load.loading) {
+            // El hueco de la cifra se reserva: al llegar no empuja los botones.
+            EbtCifraPrincipal(label = "Venta del evento", value = " ", detalle = " ")
+            Spacer(Modifier.height(64.dp))
+        }
+    }
+}
+
+@Composable
+private fun Aforo(r: Resumen) {
+    Column(Modifier.padding(horizontal = EbtDimens.Gutter).padding(top = 14.dp, bottom = 16.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Aforo", style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper, modifier = Modifier.weight(1f))
+            Text(r.ocupacion?.let { formatPercent(it) } ?: "—", style = MaterialTheme.typography.bodyLarge, color = EbtColors.Paper)
+        }
+        EbtAvance(r.ocupacion ?: 0.0, Modifier.padding(vertical = 8.dp), alto = 8.dp)
+        Text(
+            listOfNotNull("${formatInt(r.disponibles)} lugares disponibles de ${formatInt(r.lugares)}", r.apartados?.takeIf { it > 0 }?.let { "${formatInt(it)} apartados" }).joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted,
+        )
+    }
+}
+
+@Composable
+private fun Canales(r: Resumen, modifier: Modifier) {
+    Column(modifier) {
+        EbtSectionHeader("Venta por canal", if (r.canales.isEmpty()) "Todavía no hay ventas" else null)
+        r.canales.forEach { row ->
+            EbtBarra(
+                nombre = channelLabel(JsonMaps.str(row, "channel")),
+                valor = formatMoneyCorto(channelRevenue(row), r.moneda),
+                ratio = if (r.ingreso > 0) channelRevenue(row) / r.ingreso else 0.0,
+                detalle = listOfNotNull(
+                    "${formatInt(channelOrders(row))} órdenes",
+                    if (r.ingreso > 0) formatPercent(channelRevenue(row) / r.ingreso) + " de la venta" else null,
+                ).joinToString(" · "),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Puerta(live: AccessLive?) {
+    val datos = listOfNotNull(
+        live?.entriesToday?.let { Kpi("Entradas", formatInt(it)) },
+        live?.exitsToday?.let { Kpi("Salidas", formatInt(it)) },
+    )
+    if (datos.isEmpty()) return
+    EbtCard {
+        EbtSectionHeader("En la puerta hoy")
+        KpiGrid(datos)
+    }
+}
+
+@Composable
+private fun Mes(m: ExecutiveMetrics?, moneda: String) {
+    val datos = executiveKpis(m, moneda)
+    if (datos.isEmpty()) return
+    EbtCard {
+        EbtSectionHeader("Este mes")
+        KpiGrid(datos)
+    }
+}
+
+/** Tableta: tablero a dos columnas, homologado con el escritorio. Los modulos estan en el menu lateral. */
+@Composable
+fun EventOverviewScreen(event: EventCard, padding: PaddingValues) {
     val vm: EventOverviewViewModel = viewModel()
     val ui by vm.state.collectAsState()
     val orgId = event.organization.id
 
     LaunchedEffect(event.id) { vm.bind(event.id, orgId) }
-
-    val enMenu = LocalAncho.current.grande && LocalEnMenu.current
 
     ConsoleStateHost(
         state = ui.load,
@@ -126,144 +326,46 @@ fun EventOverviewScreen(
         onRetry = { vm.refresh(event.id, orgId) },
         modifier = Modifier.padding(padding),
     ) {
-        val hub = ui.hub
-        EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { vm.refresh(event.id, orgId) }) {
-            EbtTablero(
-                modifier = Modifier.padding(padding),
-                contentPadding = PaddingValues(bottom = 32.dp),
-                espacio = EbtDimens.Gap,
-            ) {
-                if (hub == null) {
-                    item(key = "sin-datos", ancho = true) {
-                        EbtEmpty(
-                            "Sin datos del evento",
-                            "No pudimos cargar la información de este evento.",
-                            "Reintentar",
-                            onAction = { vm.refresh(event.id, orgId) },
-                        )
-                    }
-                    return@EbtTablero
-                }
-
-                val eventMap = hub.event.orEmpty()
-                val inventory = hub.inventory.orEmpty()
-                val channels = hub.channels.orEmpty()
-                val currency = JsonMaps.str(eventMap, "currency").ifBlank { "MXN" }
-
-                val revenue = channels.sumOf { channelRevenue(it) }
-                val orders = channels.sumOf { channelOrders(it) }
-                val capacity = JsonMaps.int(inventory, "total")
-                val sold = JsonMaps.int(inventory, "sold")
-                val held = JsonMaps.int(inventory, "held")
-                val available = JsonMaps.int(inventory, "available")
-                val occupancy = JsonMaps.num(inventory, "occupancyPercent")
-
+        val r = remember(ui.hub, event) { ui.hub?.let { Resumen(it, event) } }
+        if (r != null) EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { vm.refresh(event.id, orgId) }) {
+            val lado = Modifier.padding(horizontal = EbtDimens.Gutter)
+            EbtTablero(modifier = Modifier.padding(padding), contentPadding = PaddingValues(bottom = 32.dp), espacio = EbtDimens.Gap) {
                 item(key = "cabecera") {
-                    val status = JsonMaps.str(eventMap, "status").ifBlank { event.status }
                     EbtPortada(
-                        url = event.image,
-                        titulo = JsonMaps.str(eventMap, "title").ifBlank { event.title },
-                        linea = listOfNotNull(
-                            formatEventDate(JsonMaps.str(eventMap, "startsAt").ifBlank { event.startsAt }),
-                            JsonMaps.str(JsonMaps.map(eventMap, "venue"), "name")
-                                .ifBlank { event.venue?.name.orEmpty() }
-                                .takeIf { it.isNotBlank() },
-                        ).joinToString(" · "),
-                        modifier = Modifier.padding(horizontal = EbtDimens.Gutter),
-                        estado = eventStatusLabel(status),
-                        tono = statusTone(status),
+                        url = event.image, titulo = r.titulo, linea = listOfNotNull(r.fecha, r.lugar).joinToString(" · "),
+                        modifier = lado, estado = eventStatusLabel(r.estado), tono = statusTone(r.estado),
                     )
                 }
-
                 item(key = "venta") {
-                    EbtCifraPrincipal(
-                        label = "Venta del evento",
-                        value = formatMoneyCorto(revenue, currency),
-                        modifier = Modifier.padding(horizontal = EbtDimens.Gutter),
-                        detalle = "Órdenes completadas en todos los canales",
-                        datos = listOfNotNull(
-                            "Órdenes" to formatInt(orders),
-                            "Boletos" to formatInt(sold),
-                            if (orders > 0) "Por orden" to formatMoneyCorto(Math.round(revenue / orders).toDouble(), currency) else null,
-                        ),
-                    )
+                    Column(lado) {
+                        EbtCifraPrincipal(
+                            label = "Venta del evento",
+                            value = formatMoneyCorto(r.ingreso, r.moneda),
+                            datos = listOfNotNull(
+                                "Órdenes" to formatInt(r.ordenes),
+                                "Boletos" to formatInt(r.vendidos),
+                                if (r.ordenes > 0) "Por orden" to formatMoneyCorto(Math.round(r.ingreso / r.ordenes).toDouble(), r.moneda) else null,
+                            ),
+                        )
+                        EbtTendencia(ui.ventas, "Venta por día, últimos ${ui.ventas.size} días", Modifier.padding(top = EbtDimens.GapSmall))
+                    }
                 }
-
                 item(key = "inventario") {
-                    EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                        EbtSectionHeader("Aforo", capacity?.let { "${formatInt(it)} lugares en total" })
+                    EbtCard(lado) {
+                        EbtSectionHeader("Aforo", r.lugares?.let { "${formatInt(it)} lugares en total" })
                         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            EbtAnillo((occupancy ?: 0.0) / 100.0, occupancy?.let { formatPercent(it / 100.0) } ?: "—")
+                            EbtAnillo(r.ocupacion ?: 0.0, r.ocupacion?.let { formatPercent(it) } ?: "—")
                             Column(Modifier.weight(1f).padding(start = 20.dp)) {
-                                EbtLeyenda("Vendidos", formatInt(sold), EbtColors.Grafica)
-                                EbtLeyenda("Apartados", formatInt(held), EbtColors.Warning)
-                                EbtLeyenda("Disponibles", formatInt(available), EbtColors.BorderStrong)
+                                EbtLeyenda("Vendidos", formatInt(r.vendidos), EbtColors.Grafica)
+                                EbtLeyenda("Apartados", formatInt(r.apartados), EbtColors.Warning)
+                                EbtLeyenda("Disponibles", formatInt(r.disponibles), EbtColors.BorderStrong)
                             }
                         }
                     }
                 }
-
-                item(key = "canales") {
-                    EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                        EbtSectionHeader("Venta por canal", if (channels.isEmpty()) "Todavía no hay ventas" else "Dónde compró la gente")
-                        channels.sortedByDescending { channelRevenue(it) }.forEach { row ->
-                            EbtBarra(
-                                nombre = channelLabel(JsonMaps.str(row, "channel")),
-                                valor = formatMoneyCorto(channelRevenue(row), currency),
-                                ratio = if (revenue > 0) channelRevenue(row) / revenue else 0.0,
-                                detalle = listOfNotNull(
-                                    "${formatInt(channelOrders(row))} órdenes",
-                                    if (revenue > 0) formatPercent(channelRevenue(row) / revenue) + " de la venta" else null,
-                                ).joinToString(" · "),
-                            )
-                        }
-                    }
-                }
-
-                val live = ui.live
-                val entries = live?.entriesToday
-                val exits = live?.exitsToday
-                if (entries != null || exits != null) {
-                    item(key = "puerta") {
-                        EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                            EbtSectionHeader("En la puerta hoy")
-                            Spacer(Modifier.height(EbtDimens.GapSmall))
-                            KpiGrid(
-                                listOfNotNull(
-                                    entries?.let { Kpi("Entradas", formatInt(it)) },
-                                    exits?.let { Kpi("Salidas", formatInt(it)) },
-                                ),
-                            )
-                        }
-                    }
-                }
-
-                val execKpis = executiveKpis(ui.executive, currency)
-                if (execKpis.isNotEmpty()) {
-                    item(key = "exec") {
-                        EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                            EbtSectionHeader("Este mes")
-                            Spacer(Modifier.height(EbtDimens.GapSmall))
-                            KpiGrid(execKpis)
-                        }
-                    }
-                }
-
-                val links = listOf("orders" to "Ver órdenes", "reports" to "Ver reportes", "channels" to "Ver canales")
-                    .filter { visibleModules.contains(it.first) }
-                // En tableta esos modulos ya estan a la vista en el menu lateral.
-                if (links.isNotEmpty() && !enMenu) {
-                    item(key = "atajos") {
-                        Column(
-                            Modifier.padding(horizontal = EbtDimens.Gutter),
-                            verticalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall),
-                        ) {
-                            links.forEach { (key, label) ->
-                                EbtSecondaryButton(label, { onOpenModule(key) }, Modifier.fillMaxWidth())
-                            }
-                        }
-                    }
-                }
+                item(key = "canales") { Canales(r, lado.lineaArriba().padding(vertical = EbtDimens.Gutter)) }
+                if (ui.live?.entriesToday != null || ui.live?.exitsToday != null) item(key = "puerta") { Box(lado) { Puerta(ui.live) } }
+                if (executiveKpis(ui.executive, r.moneda).isNotEmpty()) item(key = "exec") { Box(lado) { Mes(ui.executive, r.moneda) } }
             }
         }
     }

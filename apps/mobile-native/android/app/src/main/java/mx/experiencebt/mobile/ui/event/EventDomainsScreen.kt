@@ -1,10 +1,10 @@
 package mx.experiencebt.mobile.ui.event
 
+import mx.experiencebt.mobile.ui.components.EbtIconos
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
-import mx.experiencebt.mobile.R
 import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtDivider
 import android.widget.Toast
@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
@@ -31,7 +32,7 @@ import mx.experiencebt.mobile.ui.components.EbtTablero
  * solo se consultan y se copian.
  */
 
-private data class HostRow(val label: String, val value: String, val hint: String, val art: Int)
+private data class HostRow(val label: String, val value: String, val hint: String, val icon: ImageVector)
 
 @Composable
 fun EventDomainsScreen(
@@ -44,12 +45,12 @@ fun EventDomainsScreen(
     val hosts = event.hosts
 
     val rows = listOf(
-        HostRow("Página pública del evento", hosts.publicUrl, "Lo que ve quien compra", R.drawable.mod_pagina),
-        HostRow("Tienda", hosts.storefront, "Catálogo y compra en línea", R.drawable.mod_comprar),
-        HostRow("Taquilla", hosts.boxoffice, "Punto de venta presencial", R.drawable.mod_taquilla),
-        HostRow("Gestión", hosts.manager, "Panel del organizador", R.drawable.mod_reportes),
-        HostRow("Administración", hosts.admin, "Panel de administración", R.drawable.mod_ajustes),
-        HostRow("Control de acceso", hosts.access, "Escaneo en puerta", R.drawable.mod_accesos),
+        HostRow("Página pública del evento", hosts.publicUrl, "Lo que ve quien compra", EbtIconos.Pagina),
+        HostRow("Tienda", hosts.storefront, "Catálogo y compra en línea", EbtIconos.Vender),
+        HostRow("Taquilla", hosts.boxoffice, "Punto de venta presencial", EbtIconos.Taquilla),
+        HostRow("Gestión", hosts.manager, "Panel del organizador", EbtIconos.Reportes),
+        HostRow("Administración", hosts.admin, "Panel de administración", EbtIconos.Ajustes),
+        HostRow("Control de acceso", hosts.access, "Escaneo en puerta", EbtIconos.Escanear),
     ).filter { it.value.isNotBlank() }
 
     fun copy(label: String, value: String) {
@@ -82,12 +83,12 @@ fun EventDomainsScreen(
         item(key = "direcciones", ancho = true) {
             EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter), padding = 0.dp) {
                 rows.forEachIndexed { i, row ->
-                    if (i > 0) EbtDivider(Modifier.padding(start = 72.dp))
+                    if (i > 0) EbtDivider(Modifier.padding(start = 40.dp))
                     EbtRow(
                         title = row.label,
                         subtitle = row.value.removePrefix("https://"),
                         meta = row.hint,
-                        art = row.art,
+                        icon = row.icon,
                         trailing = {
                             IconButton(onClick = { copy(row.label, row.value) }) {
                                 Icon(Icons.Outlined.ContentCopy, contentDescription = "Copiar ${row.label}", tint = EbtColors.Muted)

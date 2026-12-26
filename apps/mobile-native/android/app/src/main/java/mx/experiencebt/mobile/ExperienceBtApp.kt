@@ -26,6 +26,7 @@ class ExperienceBtApp : Application(), ImageLoaderFactory {
                 .build()
         }
         .crossfade(true)
-        .respectCacheHeaders(true)
+        // La foto de un evento cambia de direccion cuando cambia: lo guardado sirve siempre, tambien sin red.
+        .respectCacheHeaders(false)
         .build()
 }

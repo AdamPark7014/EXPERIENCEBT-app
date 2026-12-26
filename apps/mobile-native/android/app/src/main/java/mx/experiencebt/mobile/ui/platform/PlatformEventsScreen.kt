@@ -83,7 +83,6 @@ fun PlatformEventsScreen(
 
     EbtModuleScaffold(
         title = "Eventos",
-        context = "${events.size} en la plataforma",
         showBack = true,
         onBack = onBack,
         actions = { EbtNuevo("Nuevo evento", onNewEvent) },

@@ -1,10 +1,5 @@
 package mx.experiencebt.mobile.ui.pos
 
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.selection.selectable
-import mx.experiencebt.mobile.ui.util.formatInt
-import mx.experiencebt.mobile.ui.util.formatMoneyCorto
-import mx.experiencebt.mobile.ui.components.superficie
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,10 +10,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,12 +31,20 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -43,37 +55,40 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import mx.experiencebt.mobile.core.net.isForbidden
 import mx.experiencebt.mobile.core.net.isOffline
 import mx.experiencebt.mobile.core.net.toUserMessage
+import mx.experiencebt.mobile.core.pos.PosClaveDeVenta
+import mx.experiencebt.mobile.core.pos.PosCobro
 import mx.experiencebt.mobile.core.pos.PosOffer
 import mx.experiencebt.mobile.core.pos.PosPayment
+import mx.experiencebt.mobile.core.pos.PosRecibido
 import mx.experiencebt.mobile.core.pos.PosRepository
 import mx.experiencebt.mobile.core.pos.PosSale
 import mx.experiencebt.mobile.core.pos.PosSaleRequest
-import mx.experiencebt.mobile.ui.components.EbtCard
-import mx.experiencebt.mobile.ui.components.EbtChip
-import mx.experiencebt.mobile.ui.components.EbtDivider
+import mx.experiencebt.mobile.core.pos.aCentavos
+import mx.experiencebt.mobile.core.pos.billetesPara
+import mx.experiencebt.mobile.core.session.Memoria
 import mx.experiencebt.mobile.ui.components.EbtEmpty
 import mx.experiencebt.mobile.ui.components.EbtError
-import mx.experiencebt.mobile.ui.components.EbtEyebrow
 import mx.experiencebt.mobile.ui.components.EbtForbidden
 import mx.experiencebt.mobile.ui.components.EbtLoading
 import mx.experiencebt.mobile.ui.components.EbtOffline
+import mx.experiencebt.mobile.ui.components.EbtPaneles
 import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
-import mx.experiencebt.mobile.ui.components.EbtSectionHeader
 import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
-import mx.experiencebt.mobile.ui.components.EbtTextButton
+import mx.experiencebt.mobile.ui.components.EbtSegmentos
 import mx.experiencebt.mobile.ui.components.EbtTextField
+import mx.experiencebt.mobile.ui.components.LocalAncho
+import mx.experiencebt.mobile.ui.components.lineaAbajo
+import mx.experiencebt.mobile.ui.components.lineaArriba
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
-import mx.experiencebt.mobile.ui.theme.EbtTone
-import mx.experiencebt.mobile.ui.util.formatMoney
-import mx.experiencebt.mobile.ui.components.EbtPaneles
-import mx.experiencebt.mobile.ui.components.LocalAncho
-
-enum class PosSellStep { Pick, Pay, Done }
+import mx.experiencebt.mobile.ui.util.formatInt
+import mx.experiencebt.mobile.ui.util.formatMoneyCorto
+import retrofit2.HttpException
 
 data class PosSellUiState(
     val loading: Boolean = true,
@@ -83,9 +98,8 @@ data class PosSellUiState(
     val offers: List<PosOffer> = emptyList(),
     val selectedId: String? = null,
     val quantity: Int = 1,
-    val step: PosSellStep = PosSellStep.Pick,
     val method: String = PosPayment.CASH,
-    val tendered: String = "",
+    val recibido: PosRecibido = PosRecibido.Exacto,
     val buyerName: String = "",
     val buyerEmail: String = "",
     val buyerPhone: String = "",
@@ -93,39 +107,28 @@ data class PosSellUiState(
     val cardAuthCode: String = "",
     val compReason: String = "",
     val managerPin: String = "",
-    val holdIds: List<String> = emptyList(),
-    val reserved: Boolean = false,
     val submitting: Boolean = false,
     val payError: String? = null,
+    /** La venta recien cerrada; con ella en pantalla solo se imprime o se empieza otra. */
     val sale: PosSale? = null,
 ) {
     val offer: PosOffer? get() = offers.firstOrNull { it.id == selectedId }
-    val total: Double get() = (offer?.forMethod(method)?.unitTotal ?: 0.0) * quantity
-    val tenderedValue: Double? get() = tendered.toDoubleOrNull()
-    val change: Double? get() = tenderedValue?.let { it - total }
+    val total: Long get() = aCentavos(offer?.forMethod(method)?.unitTotal ?: 0.0) * quantity
+    val cobro: PosCobro get() = PosCobro(total, method, recibido, cardLast4, cardAuthCode, managerPin)
     val maxQuantity: Int
         get() {
             val o = offer ?: return 1
             val byStock = o.remaining ?: o.maxPerOrder
             return minOf(o.maxPerOrder, byStock).coerceIn(1, 50)
         }
-    val canPay: Boolean
-        get() = when {
-            offer == null || submitting -> false
-            method == PosPayment.CASH -> (tenderedValue ?: -1.0) >= total
-            method == PosPayment.CARD -> cardLast4.length == 4 && cardAuthCode.isNotBlank()
-            method == PosPayment.COMP -> managerPin.isNotBlank()
-            else -> true
-        }
+    val canPay: Boolean get() = offer != null && !submitting && sale == null && cobro.completo
 }
 
 /**
- * La pantalla que da de comer: elegir boleto, cantidad, cobrar e imprimir.
+ * Toda la venta en una pantalla: boleto, cantidad, forma de pago y cobrar.
  *
- * El flujo es hold -> checkout -> recibo. El apartado es un intento: si no se
- * consigue, la venta continua porque el servidor vuelve a apartar al cerrar la
- * orden; lo que no se negocia es que el cobro quede registrado, con red o sin
- * ella.
+ * El cobro queda registrado con red o sin ella, y una sola vez: mientras va en
+ * camino no se puede tocar nada, y repetir uno dudoso lleva la misma clave.
  */
 class PosSellViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -134,81 +137,76 @@ class PosSellViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<PosSellUiState> = _state.asStateFlow()
 
     private var loadedEventId: String? = null
+    private val claves = PosClaveDeVenta()
 
     fun load(eventId: String, force: Boolean = false) {
         if (eventId.isBlank()) return
-        if (!force && loadedEventId == eventId && !_state.value.loading) return
+        if (!force && loadedEventId == eventId) return
         loadedEventId = eventId
-        _state.value = _state.value.copy(loading = true, error = null, forbidden = false, offline = false)
+        // Los boletos que ya se vieron salen al instante; los precios se confirman por atras.
+        val vistos = Memoria.leer<List<PosOffer>>("taquilla:$eventId").orEmpty()
+        _state.update { it.copy(loading = vistos.isEmpty(), offers = vistos, selectedId = primera(vistos, it.selectedId), error = null, forbidden = false, offline = false) }
         viewModelScope.launch {
             runCatching { repo.offers(eventId) }
-                .onSuccess { offers ->
-                    val sellable = offers.filter { it.available }
-                    _state.value = _state.value.copy(
-                        loading = false,
-                        offers = sellable,
-                        selectedId = _state.value.selectedId?.takeIf { id -> sellable.any { it.id == id } }
-                            ?: sellable.firstOrNull { (it.remaining ?: 1) > 0 }?.id,
-                        error = null,
-                    )
-                }
-                .onFailure {
-                    _state.value = _state.value.copy(
-                        loading = false,
-                        forbidden = it.isForbidden(),
-                        offline = it.isOffline(),
-                        error = if (it.isForbidden() || it.isOffline()) null else it.toUserMessage(),
-                    )
+                .onSuccess { recibir(eventId, it) }
+                .onFailure { e ->
+                    _state.update {
+                        it.copy(
+                            loading = false,
+                            forbidden = e.isForbidden(),
+                            offline = e.isOffline(),
+                            error = if (e.isForbidden() || e.isOffline()) null else e.toUserMessage(),
+                        )
+                    }
                 }
         }
     }
 
-    fun selectOffer(id: String) {
-        if (_state.value.offers.none { it.id == id }) return
-        val next = _state.value.copy(selectedId = id)
-        _state.value = next.copy(quantity = next.quantity.coerceIn(1, next.maxQuantity))
-    }
+    private fun primera(offers: List<PosOffer>, elegida: String?): String? =
+        elegida?.takeIf { id -> offers.any { it.id == id } } ?: offers.firstOrNull { (it.remaining ?: 1) > 0 }?.id
 
-    fun setQuantity(value: Int) {
-        _state.value = _state.value.copy(quantity = value.coerceIn(1, _state.value.maxQuantity))
-    }
-
-    fun setMethod(method: String) {
-        _state.value = _state.value.copy(method = method, payError = null)
-    }
-
-    fun setTendered(value: String) {
-        _state.value = _state.value.copy(tendered = value)
-    }
-
-    fun setBuyerName(value: String) { _state.value = _state.value.copy(buyerName = value) }
-    fun setBuyerEmail(value: String) { _state.value = _state.value.copy(buyerEmail = value) }
-    fun setBuyerPhone(value: String) { _state.value = _state.value.copy(buyerPhone = value) }
-    fun setCardLast4(value: String) { _state.value = _state.value.copy(cardLast4 = value.filter { it.isDigit() }.take(4)) }
-    fun setCardAuthCode(value: String) { _state.value = _state.value.copy(cardAuthCode = value.take(20)) }
-    fun setCompReason(value: String) { _state.value = _state.value.copy(compReason = value.take(120)) }
-    fun setManagerPin(value: String) { _state.value = _state.value.copy(managerPin = value.filter { it.isDigit() }.take(16)) }
-
-    /** Aparta inventario y pasa al cobro. El apartado no bloquea la venta. */
-    fun startPayment(eventId: String) {
-        val current = _state.value
-        val offer = current.offer ?: return
-        _state.value = current.copy(step = PosSellStep.Pay, payError = null, submitting = true)
-        viewModelScope.launch {
-            val holds = runCatching { repo.hold(eventId, offer.id, current.quantity) }.getOrNull().orEmpty()
-            _state.value = _state.value.copy(submitting = false, holdIds = holds, reserved = holds.isNotEmpty())
+    private fun recibir(eventId: String, todas: List<PosOffer>) {
+        val offers = todas.filter { it.available }
+        Memoria.guardar("taquilla:$eventId", offers)
+        _state.update { s ->
+            // Lo elegido no se cambia solo por otro boleto: si dejo de venderse, se vuelve a elegir.
+            val elegida = if (s.selectedId == null) primera(offers, null) else s.selectedId
+            val nuevo = s.copy(loading = false, offers = offers, selectedId = elegida, error = null, offline = false)
+            val conCupo = nuevo.copy(quantity = nuevo.quantity.coerceIn(1, nuevo.maxQuantity))
+            if (conCupo.total == s.total) conCupo else conCupo.copy(recibido = PosRecibido.Exacto)
         }
     }
 
-    fun backToPick() {
-        _state.value = _state.value.copy(step = PosSellStep.Pick, payError = null, holdIds = emptyList(), reserved = false)
+    /** Nada se mueve mientras un cobro va en camino. */
+    private fun editar(cambio: (PosSellUiState) -> PosSellUiState) {
+        _state.update { if (it.submitting) it else cambio(it) }
     }
+
+    fun selectOffer(id: String) = editar { s ->
+        if (s.offers.none { it.id == id }) return@editar s
+        val next = s.copy(selectedId = id, recibido = PosRecibido.Exacto, payError = null)
+        next.copy(quantity = next.quantity.coerceIn(1, next.maxQuantity))
+    }
+
+    fun setQuantity(value: Int) = editar { it.copy(quantity = value.coerceIn(1, it.maxQuantity), recibido = PosRecibido.Exacto, payError = null) }
+    fun setMethod(method: String) = editar { it.copy(method = method, recibido = PosRecibido.Exacto, payError = null) }
+    fun setRecibido(value: PosRecibido) = editar { it.copy(recibido = value) }
+    fun setBuyerName(value: String) = editar { it.copy(buyerName = value) }
+    fun setBuyerEmail(value: String) = editar { it.copy(buyerEmail = value) }
+    fun setBuyerPhone(value: String) = editar { it.copy(buyerPhone = value) }
+    fun setCardLast4(value: String) = editar { it.copy(cardLast4 = value.filter { c -> c.isDigit() }.take(4)) }
+    fun setCardAuthCode(value: String) = editar { it.copy(cardAuthCode = value.take(20)) }
+    fun setCompReason(value: String) = editar { it.copy(compReason = value.take(120)) }
+    fun setManagerPin(value: String) = editar { it.copy(managerPin = value.filter { c -> c.isDigit() }.take(16)) }
 
     fun confirm(eventId: String, terminalId: String, sessionId: String) {
         val current = _state.value
         val offer = current.offer ?: return
+        // `canPay` es falso en cuanto hay un cobro en camino: el segundo toque no llega a la red.
         if (!current.canPay) return
         _state.value = current.copy(submitting = true, payError = null)
+        val clave = claves.para(listOf(sessionId, offer.id, current.quantity, current.method, current.cardLast4, current.cardAuthCode))
+        val efectivo = current.method == PosPayment.CASH
         viewModelScope.launch {
             runCatching {
                 repo.sell(
@@ -219,8 +217,8 @@ class PosSellViewModel(app: Application) : AndroidViewModel(app) {
                         offer = offer.forMethod(current.method),
                         quantity = current.quantity,
                         paymentMethod = current.method,
-                        holdIds = current.holdIds,
-                        tendered = if (current.method == PosPayment.CASH) current.tenderedValue else null,
+                        clientSaleId = clave,
+                        tendered = if (efectivo) current.cobro.recibidoCentavos?.let { it / 100.0 } else null,
                         buyerName = current.buyerName,
                         buyerEmail = current.buyerEmail,
                         buyerPhone = current.buyerPhone,
@@ -232,32 +230,28 @@ class PosSellViewModel(app: Application) : AndroidViewModel(app) {
                 )
             }
                 .onSuccess { sale ->
-                    _state.value = _state.value.copy(submitting = false, sale = sale, step = PosSellStep.Done)
+                    claves.cerrar()
+                    _state.update { it.copy(submitting = false, sale = sale) }
                 }
-                .onFailure {
-                    _state.value = _state.value.copy(submitting = false, payError = it.toUserMessage())
+                .onFailure { e ->
+                    claves.fallo((e as? HttpException)?.code())
+                    _state.update { it.copy(submitting = false, payError = e.toUserMessage()) }
                     // Si el rechazo fue porque cambio el precio, el total nuevo ya queda en pantalla.
                     refreshOffers(eventId)
                 }
         }
     }
 
-    /** Vuelve a leer precios y existencias sin mover lo que el cajero ya eligio. */
+    /** Vuelve a leer precios y existencias sin tapar la pantalla. */
     private suspend fun refreshOffers(eventId: String) {
-        val fresh = runCatching { repo.offers(eventId) }.getOrNull()?.filter { it.available } ?: return
-        if (fresh.isNotEmpty()) _state.value = _state.value.copy(offers = fresh)
+        runCatching { repo.offers(eventId) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { recibir(eventId, it) }
     }
 
-    /** Deja la pantalla lista para el siguiente cliente; los precios se releen sin tapar la pantalla. */
+    /** Lista para el siguiente cliente: mismo boleto y forma de pago, uno, exacto. */
     fun newSale() {
         val current = _state.value
-        _state.value = PosSellUiState(
-            loading = false,
-            offers = current.offers,
-            selectedId = current.selectedId,
-            quantity = 1,
-            method = current.method,
-        )
+        if (current.submitting) return
+        _state.value = PosSellUiState(loading = false, offers = current.offers, selectedId = current.selectedId, method = current.method)
         loadedEventId?.let { eventId -> viewModelScope.launch { refreshOffers(eventId) } }
     }
 }
@@ -270,372 +264,210 @@ fun PosSellScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier, onCob
 
     LaunchedEffect(shiftState.eventId) { vm.load(shiftState.eventId) }
 
-    val cobrando = state.step == PosSellStep.Pay
-    DisposableEffect(cobrando) {
-        onCobrando(cobrando)
+    DisposableEffect(state.submitting) {
+        onCobrando(state.submitting)
         onDispose { onCobrando(false) }
     }
 
     Column(modifier.fillMaxWidth()) {
+        val sale = state.sale
         when {
+            sale != null -> Cobrada(sale, vm, shift)
             state.loading -> EbtLoading("Cargando tipos de boleto…")
             state.forbidden -> EbtForbidden("la venta de este evento")
             state.offline && state.offers.isEmpty() -> EbtOffline(
                 pending = shiftState.pending,
                 onRetry = { vm.load(shiftState.eventId, force = true) },
             )
-            state.error != null -> EbtError(state.error!!, onRetry = { vm.load(shiftState.eventId, force = true) })
+            state.error != null && state.offers.isEmpty() -> EbtError(state.error!!, onRetry = { vm.load(shiftState.eventId, force = true) })
             state.offers.isEmpty() -> EbtEmpty(
                 title = "Sin boletos a la venta",
                 body = "Este evento no tiene tipos de boleto disponibles en taquilla.",
                 actionLabel = "Reintentar",
                 onAction = { vm.load(shiftState.eventId, force = true) },
             )
-            else -> when (state.step) {
-                PosSellStep.Pick -> PickStep(state, vm, shiftState)
-                PosSellStep.Pay -> PayStep(state, vm, shiftState)
-                PosSellStep.Done -> DoneStep(state, vm, shift)
-            }
+            else -> Venta(state, vm, shiftState)
         }
     }
 }
 
-// ------------------------------------------------------------------ paso 1
+// ------------------------------------------------------------------ la venta
 
 @Composable
-private fun PickStep(state: PosSellUiState, vm: PosSellViewModel, shiftState: PosShiftUiState) {
+private fun Venta(state: PosSellUiState, vm: PosSellViewModel, shiftState: PosShiftUiState) {
     val doble = LocalAncho.current.doble
+    val haptic = LocalHapticFeedback.current
+    val libre = !state.submitting
     EbtPaneles(
         izquierda = {
-            EbtSectionHeader("Tipo de boleto", "Toca el que va a comprar.")
-            state.offers.chunked(if (doble) 2 else 1).forEach { renglon ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
-                    renglon.forEach { offer ->
-                        val soldOut = (offer.remaining ?: 1) <= 0
-                        OfferCard(
-                            offer = offer,
-                            selected = offer.id == state.selectedId,
-                            soldOut = soldOut,
-                            modifier = Modifier.weight(1f),
-                            onClick = { if (!soldOut) vm.selectOffer(offer.id) },
-                        )
+            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
+                state.offers.chunked(if (doble) 2 else 1).forEach { renglon ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
+                        renglon.forEach { offer ->
+                            key(offer.id) {
+                                Boleto(offer, state.method, offer.id == state.selectedId, libre, Modifier.weight(1f)) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    vm.selectOffer(offer.id)
+                                }
+                            }
+                        }
+                        if (doble && renglon.size == 1) Spacer(Modifier.weight(1f))
                     }
-                    if (doble && renglon.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
+            PosCantidad(state.quantity, state.maxQuantity, libre && state.offer != null, vm::setQuantity, Modifier.padding(vertical = 4.dp))
         },
         derecha = {
-            EbtSectionHeader("Cantidad")
-            PosQuantityPad(
-                quantity = state.quantity,
-                onQuantityChange = vm::setQuantity,
-                max = state.maxQuantity,
-            )
-
-            if (!shiftState.online) {
-                EbtChip("Sin conexión · la venta se guarda y se envía al volver la red", EbtTone.Warning)
+            EbtSegmentos(PosPayment.all.map { it to PosPayment.label(it) }, state.method, vm::setMethod, enabled = libre)
+            when (state.method) {
+                PosPayment.CASH -> Efectivo(state, vm, doble)
+                PosPayment.CARD -> {
+                    Text("Cobra en la terminal bancaria y anota lo que dice el voucher.", style = MaterialTheme.typography.bodyMedium, color = EbtColors.Muted)
+                    EbtTextField(
+                        value = state.cardLast4, onValueChange = vm::setCardLast4, label = "Últimos 4 dígitos", keyboardType = KeyboardType.Number, enabled = libre,
+                        error = if (state.cardLast4.isNotEmpty() && state.cardLast4.length < 4) "Faltan dígitos." else null,
+                    )
+                    EbtTextField(value = state.cardAuthCode, onValueChange = vm::setCardAuthCode, label = "Número de autorización", imeAction = ImeAction.Done, enabled = libre)
+                }
+                PosPayment.CHECK -> Text("Recibe el cheque y guárdalo con el corte del turno.", style = MaterialTheme.typography.bodyMedium, color = EbtColors.Muted)
+                PosPayment.COMP -> {
+                    Text("No cobra dinero y necesita autorización de gerencia.", style = MaterialTheme.typography.bodyMedium, color = EbtColors.Muted)
+                    EbtTextField(value = state.compReason, onValueChange = vm::setCompReason, label = "Motivo de la cortesía", enabled = libre)
+                    EbtTextField(
+                        value = state.managerPin, onValueChange = vm::setManagerPin, label = "PIN de gerente", password = true, enabled = libre,
+                        keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done,
+                    )
+                }
             }
+            Comprador(state, vm, libre)
         },
         pie = {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Total", style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
-                    Text(formatMoney(state.total), style = MaterialTheme.typography.headlineMedium, color = EbtColors.Paper)
-                }
+            if (state.payError != null) {
                 Text(
-                    "${state.quantity} × ${state.offer?.name.orEmpty()}",
-                    style = MaterialTheme.typography.bodyMedium, color = EbtColors.Muted, textAlign = TextAlign.End,
-                    modifier = Modifier.weight(1f),
+                    state.payError, style = MaterialTheme.typography.bodyMedium, color = EbtColors.Danger,
+                    modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Assertive },
                 )
             }
             EbtPrimaryButton(
-                text = "Cobrar ${formatMoney(state.total)}",
-                onClick = { vm.startPayment(shiftState.eventId) },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = state.offer != null && state.total >= 0.0,
+                text = when {
+                    state.offer == null -> "Elige un boleto"
+                    state.method == PosPayment.COMP -> if (state.quantity == 1) "Dar cortesía" else "Dar ${state.quantity} cortesías"
+                    else -> "Cobrar ${pesos(state.total)}"
+                },
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    vm.confirm(
+                        eventId = shiftState.eventId,
+                        terminalId = shiftState.terminal?.id.orEmpty(),
+                        sessionId = shiftState.shift?.id.orEmpty(),
+                    )
+                },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                enabled = state.canPay && shiftState.ready,
+                loading = state.submitting,
             )
         },
     )
 }
 
 @Composable
-private fun OfferCard(offer: PosOffer, selected: Boolean, soldOut: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun Boleto(offer: PosOffer, method: String, selected: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(EbtDimens.Radius)
     val quedan = offer.remaining
-    Column(
-        modifier
-            .fillMaxWidth()
-            .superficie(shape)
-            .then(if (selected) Modifier.border(2.5.dp, EbtColors.Grafica, shape) else Modifier)
-            .selectable(selected = selected, enabled = !soldOut, role = Role.RadioButton, onClick = onClick)
-            .padding(18.dp),
+    val agotado = (quedan ?: 1) <= 0
+    val tinta = if (agotado) EbtColors.Faint else EbtColors.Paper
+    Row(
+        modifier.clip(shape)
+            .border(if (selected) 2.5.dp else 1.dp, if (selected) EbtColors.Paper else EbtColors.BorderStrong, shape)
+            .selectable(selected = selected, enabled = enabled && !agotado, role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = 68.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(offer.name, style = MaterialTheme.typography.titleLarge, color = if (soldOut) EbtColors.Faint else EbtColors.Paper)
-                listOf(offer.zone, offer.description).filter { !it.isNullOrBlank() && it != offer.name }.forEach {
-                    Text(it.orEmpty(), style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
-                }
+        Column(Modifier.weight(1f)) {
+            Text(offer.name, style = MaterialTheme.typography.titleMedium, color = tinta)
+            val detalle = listOfNotNull(
+                offer.zone?.takeIf { it.isNotBlank() && !it.equals(offer.name, true) },
+                when {
+                    agotado -> "Agotado"
+                    quedan != null -> if (quedan < 50) "Últimos $quedan" else "Quedan ${formatInt(quedan)}"
+                    else -> null
+                },
+                if (offer.fees > 0.0) "incluye ${formatMoneyCorto(offer.fees, offer.currency)} de cargos" else null,
+            ).joinToString(" · ")
+            if (detalle.isNotBlank()) {
+                Text(detalle, style = MaterialTheme.typography.bodySmall, color = if (!agotado && quedan != null && quedan < 50) EbtColors.Warning else EbtColors.Muted)
             }
+        }
+        Text(formatMoneyCorto(offer.forMethod(method).unitTotal, offer.currency), style = MaterialTheme.typography.titleLarge, color = tinta, modifier = Modifier.padding(start = 12.dp))
+    }
+}
+
+/** Recibido y cambio. «Exacto» ya viene puesto: lo normal es no tocar nada aqui. */
+@Composable
+private fun Efectivo(state: PosSellUiState, vm: PosSellViewModel, doble: Boolean) {
+    val cobro = state.cobro
+    val tecleado = state.recibido as? PosRecibido.Otro
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+        Column(Modifier.weight(1f)) {
+            Text("Recibido", style = MaterialTheme.typography.labelMedium, color = EbtColors.Muted)
+            Text(cobro.recibidoCentavos?.let(::pesos) ?: "—", style = MaterialTheme.typography.headlineMedium, color = EbtColors.Paper)
+        }
+        Column(Modifier.weight(1f)) {
+            val falta = cobro.falta
+            Text(if (falta != null) "Falta" else "Cambio", style = MaterialTheme.typography.labelMedium, color = EbtColors.Muted)
             Text(
-                formatMoneyCorto(offer.unitTotal, offer.currency),
-                style = MaterialTheme.typography.headlineSmall,
-                color = if (soldOut) EbtColors.Faint else EbtColors.Paper,
+                falta?.let(::pesos) ?: cobro.cambio?.let(::pesos) ?: "—",
+                style = MaterialTheme.typography.headlineMedium,
+                color = when { falta != null -> EbtColors.Warning; cobro.cambio != null -> EbtColors.Success; else -> EbtColors.Faint },
             )
         }
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            when {
-                soldOut -> EbtChip("Agotado", EbtTone.Danger)
-                quedan != null -> EbtChip(if (quedan < 50) "Últimos $quedan" else "Quedan ${formatInt(quedan)}", if (quedan < 50) EbtTone.Warning else EbtTone.Neutral)
-                else -> EbtChip("Disponible", EbtTone.Success)
+    }
+    val opciones = buildList<Pair<String, PosRecibido>> {
+        add("Exacto" to PosRecibido.Exacto)
+        billetesPara(state.total).forEach { add(formatMoneyCorto(it.toDouble()) to PosRecibido.Billete(it)) }
+        add("Otro" to (tecleado ?: PosRecibido.Otro()))
+    }
+    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
+        opciones.forEach { (nombre, valor) ->
+            val puesta = valor == state.recibido
+            Box(
+                Modifier.weight(1f).heightIn(min = EbtDimens.Touch).clip(CircleShape).background(if (puesta) EbtColors.Silver else EbtColors.SurfaceHigh)
+                    .selectable(selected = puesta, enabled = !state.submitting, role = Role.RadioButton) { vm.setRecibido(valor) }.padding(horizontal = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(nombre, style = MaterialTheme.typography.labelLarge, color = if (puesta) EbtColors.Ink else EbtColors.Paper, maxLines = 1)
             }
-            Spacer(Modifier.weight(1f))
-            offer.cashPrice?.let { cash ->
-                Text("En efectivo ${formatMoneyCorto(cash, offer.currency)}", style = MaterialTheme.typography.bodyMedium, color = EbtColors.Paper)
-            }
-            if (offer.fees > 0.0) {
-                Text("Incluye ${formatMoneyCorto(offer.fees, offer.currency)} de cargos", style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
-            }
+        }
+    }
+    if (tecleado != null) {
+        CompositionLocalProvider(LocalAltoTecla provides if (doble) 64.dp else 52.dp) {
+            PosAmountKeypad(value = tecleado.texto, onValueChange = { vm.setRecibido(PosRecibido.Otro(it)) })
         }
     }
 }
 
-// ------------------------------------------------------------------ paso 2
-
 @Composable
-private fun PayStep(state: PosSellUiState, vm: PosSellViewModel, shiftState: PosShiftUiState) {
-    var showBuyer by remember { mutableStateOf(false) }
-
-    val doble = LocalAncho.current.doble
-    // Lo que se cobra va arriba en telefono y sobre el boton en tableta.
-    val resumen = @Composable {
-        EbtCard {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    if (doble) EbtEyebrow("Cobrar")
-                    Text(formatMoney(state.total), style = if (doble) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall, color = EbtColors.Paper)
-                    Text(
-                        "${state.quantity} × ${state.offer?.label.orEmpty()}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = EbtColors.Muted,
-                    )
-                }
-                if (state.reserved) EbtChip("Lugares apartados", EbtTone.Success)
-                else EbtChip("Sin apartar", EbtTone.Warning)
-            }
-        }
-    }
-    EbtPaneles(
-        izquierda = {
-            if (!doble) resumen()
-            if (doble) EbtSectionHeader("Forma de pago")
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-                PosPayment.all.forEach { method ->
-                    MethodButton(
-                        label = PosPayment.label(method),
-                        selected = state.method == method,
-                        modifier = Modifier.weight(1f),
-                        onClick = { vm.setMethod(method) },
-                    )
-                }
-            }
-
-            when (state.method) {
-                PosPayment.CASH -> CompositionLocalProvider(LocalAltoTecla provides when {
-                    doble -> 64.dp
-                    // En un teléfono bajito el teclado completo cabe sin deslizar.
-                    androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 700 -> 44.dp
-                    else -> 52.dp
-                }) { CashPanel(state, vm) }
-                PosPayment.CARD -> EbtCard {
-                    Text(
-                        "Cobra en la terminal bancaria y captura el voucher: sin estos datos el corte no cuadra contra el estado de cuenta.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = EbtColors.Muted,
-                    )
-                    Spacer(Modifier.height(EbtDimens.GapSmall))
-                    EbtTextField(
-                        value = state.cardLast4,
-                        onValueChange = vm::setCardLast4,
-                        label = "Últimos 4 dígitos",
-                        keyboardType = KeyboardType.Number,
-                        error = if (state.cardLast4.isNotEmpty() && state.cardLast4.length < 4) "Faltan dígitos." else null,
-                    )
-                    Spacer(Modifier.height(EbtDimens.GapSmall))
-                    EbtTextField(
-                        value = state.cardAuthCode,
-                        onValueChange = vm::setCardAuthCode,
-                        label = "Número de autorización",
-                        imeAction = ImeAction.Done,
-                    )
-                }
-                PosPayment.CHECK -> EbtCard {
-                    Text(
-                        "Recibe el cheque y guárdalo con el corte del turno.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = EbtColors.Muted,
-                    )
-                }
-                PosPayment.COMP -> EbtCard {
-                    Text(
-                        "Una cortesía no cobra dinero y necesita autorización de gerencia.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = EbtColors.Muted,
-                    )
-                    Spacer(Modifier.height(EbtDimens.GapSmall))
-                    EbtTextField(
-                        value = state.compReason,
-                        onValueChange = vm::setCompReason,
-                        label = "Motivo de la cortesía",
-                    )
-                    Spacer(Modifier.height(EbtDimens.GapSmall))
-                    EbtTextField(
-                        value = state.managerPin,
-                        onValueChange = vm::setManagerPin,
-                        label = "PIN de gerente",
-                        password = true,
-                        keyboardType = KeyboardType.NumberPassword,
-                        imeAction = ImeAction.Done,
-                    )
-                }
-            }
-        },
-        derecha = {
-            if (doble) resumen()
-            EbtCard(onClick = { showBuyer = !showBuyer }) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Datos del comprador", style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper)
-                        Text(
-                            if (showBuyer) "Opcionales. Sirven para reenviar los boletos por correo." else "Toca para capturarlos (opcional).",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = EbtColors.Muted,
-                        )
-                    }
-                    EbtChip(if (showBuyer) "Ocultar" else "Agregar", EbtTone.Neutral)
-                }
-                if (showBuyer) {
-                    Spacer(Modifier.height(EbtDimens.Gap))
-                    EbtTextField(value = state.buyerName, onValueChange = vm::setBuyerName, label = "Nombre")
-                    Spacer(Modifier.height(EbtDimens.GapSmall))
-                    EbtTextField(
-                        value = state.buyerEmail,
-                        onValueChange = vm::setBuyerEmail,
-                        label = "Correo",
-                        keyboardType = KeyboardType.Email,
-                    )
-                    Spacer(Modifier.height(EbtDimens.GapSmall))
-                    EbtTextField(
-                        value = state.buyerPhone,
-                        onValueChange = vm::setBuyerPhone,
-                        label = "Teléfono",
-                        keyboardType = KeyboardType.Phone,
-                        imeAction = ImeAction.Done,
-                    )
-                }
-            }
-
-            if (!shiftState.online) {
-                EbtChip("Sin conexión · se cobra y se envía al volver la red", EbtTone.Warning)
-            }
-            if (state.payError != null) {
-                EbtCard {
-                    Text("No se pudo cobrar", style = MaterialTheme.typography.titleMedium, color = EbtColors.Danger)
-                    Spacer(Modifier.height(4.dp))
-                    Text(state.payError, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
-                }
-            }
-
-        },
-        pie = {
-            // En un renglón: en teléfonos chicos el teclado necesita ese alto.
-            Row(horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall), verticalAlignment = Alignment.CenterVertically) {
-                EbtSecondaryButton("Cancelar", onClick = vm::backToPick)
-                EbtPrimaryButton(
-                    text = if (state.method == PosPayment.CASH && state.change != null && state.change!! > 0) {
-                        "Cobrar · cambio ${formatMoney(state.change)}"
-                    } else {
-                        "Cobrar ${formatMoney(state.total)}"
-                    },
-                    onClick = {
-                        vm.confirm(
-                            eventId = shiftState.eventId,
-                            terminalId = shiftState.terminal?.id.orEmpty(),
-                            sessionId = shiftState.shift?.id.orEmpty(),
-                        )
-                    },
-                    modifier = Modifier.weight(1f),
-                    enabled = state.canPay && shiftState.ready,
-                    loading = state.submitting,
-                )
-            }
-        },
-    )
-}
-
-@Composable
-private fun MethodButton(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(EbtDimens.RadiusSmall)
-    Box(
-        modifier
-            .heightIn(min = EbtDimens.Touch)
-            .background(if (selected) EbtColors.Silver else EbtColors.SurfaceHigh, shape)
-            .border(1.dp, if (selected) EbtColors.Silver else EbtColors.Border, shape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+private fun Comprador(state: PosSellUiState, vm: PosSellViewModel, enabled: Boolean) {
+    var abierto by rememberSaveable { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button) { abierto = !abierto }.lineaArriba().heightIn(min = 56.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) EbtColors.Ink else EbtColors.Paper,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
-        )
+        Text("Datos del comprador", style = MaterialTheme.typography.bodyLarge, color = EbtColors.Paper, modifier = Modifier.weight(1f))
+        Text(if (abierto) "Ocultar" else state.buyerName.ifBlank { "Opcional" }, style = MaterialTheme.typography.bodyMedium, color = EbtColors.Muted)
+        Icon(if (abierto) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = EbtColors.Muted, modifier = Modifier.padding(start = 6.dp))
+    }
+    if (abierto) {
+        EbtTextField(value = state.buyerName, onValueChange = vm::setBuyerName, label = "Nombre", enabled = enabled)
+        EbtTextField(value = state.buyerEmail, onValueChange = vm::setBuyerEmail, label = "Correo", hint = "Para reenviarle los boletos.", keyboardType = KeyboardType.Email, enabled = enabled)
+        EbtTextField(value = state.buyerPhone, onValueChange = vm::setBuyerPhone, label = "Teléfono", keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done, enabled = enabled)
     }
 }
 
-@Composable
-private fun CashPanel(state: PosSellUiState, vm: PosSellViewModel) {
-    EbtCard {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                EbtEyebrow("Recibido")
-                Text(
-                    formatMoney(state.tenderedValue ?: 0.0),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = EbtColors.Paper,
-                )
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                EbtEyebrow("Cambio")
-                val change = state.change
-                Text(
-                    if (change == null || change < 0) "—" else formatMoney(change),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = if (change != null && change >= 0) EbtColors.Success else EbtColors.Faint,
-                )
-            }
-        }
-        if (state.tenderedValue != null && state.tenderedValue!! < state.total) {
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "Faltan ${formatMoney(state.total - state.tenderedValue!!)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = EbtColors.Warning,
-            )
-        }
-        Spacer(Modifier.height(EbtDimens.Gap))
-        PosQuickAmounts(total = state.total, onPick = { vm.setTendered(trimAmount(it)) })
-        Spacer(Modifier.height(EbtDimens.GapSmall))
-        PosAmountKeypad(value = state.tendered, onValueChange = vm::setTendered)
-    }
-}
-
-// ------------------------------------------------------------------ paso 3
+// ------------------------------------------------------------------ cobrada
 
 @Composable
-private fun DoneStep(state: PosSellUiState, vm: PosSellViewModel, shift: PosShiftViewModel) {
-    val sale = state.sale ?: return
+private fun Cobrada(sale: PosSale, vm: PosSellViewModel, shift: PosShiftViewModel) {
     var printing by remember(sale.issuedAtMs) { mutableStateOf(false) }
     var printMessage by remember(sale.issuedAtMs) { mutableStateOf<String?>(null) }
     var printed by remember(sale.issuedAtMs) { mutableStateOf(false) }
@@ -644,90 +476,61 @@ private fun DoneStep(state: PosSellUiState, vm: PosSellViewModel, shift: PosShif
 
     EbtPaneles(
         izquierda = {
-            EbtCard {
-                EbtEyebrow(if (sale.pending) "Venta guardada" else "Venta cobrada")
-                Spacer(Modifier.height(4.dp))
-                Text(formatMoney(sale.total), style = MaterialTheme.typography.displaySmall, color = EbtColors.Paper)
-                Text(
-                    "${sale.quantity} × ${sale.offerName} · ${PosPayment.label(sale.paymentMethod)}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = EbtColors.Muted,
-                )
-                if (sale.change != null && sale.change > 0) {
-                    Spacer(Modifier.height(EbtDimens.GapSmall))
-                    Text(
-                        "Cambio a entregar: ${formatMoney(sale.change)}",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = EbtColors.Success,
+            Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }.padding(top = 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        if (sale.pending) Icons.Outlined.CloudOff else Icons.Outlined.CheckCircle, contentDescription = null,
+                        tint = if (sale.pending) EbtColors.Warning else EbtColors.Success, modifier = Modifier.size(28.dp),
                     )
+                    Text(if (sale.pending) "Venta guardada" else "Venta cobrada", style = MaterialTheme.typography.titleLarge, color = EbtColors.Paper, modifier = Modifier.padding(start = 10.dp))
                 }
-                Spacer(Modifier.height(EbtDimens.Gap))
-                if (sale.pending) {
-                    EbtChip("Pendiente de sincronizar · ref. ${sale.pendingReference.orEmpty()}", EbtTone.Warning)
-                    Spacer(Modifier.height(EbtDimens.GapSmall))
-                    Text(
-                        "El recibo sale marcado como pendiente. Los boletos se emiten cuando vuelva la red.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = EbtColors.Faint,
-                    )
-                } else {
-                    sale.localizador?.let { EbtChip("Localizador $it", EbtTone.Success) }
+                if (sale.paymentMethod == PosPayment.CASH) {
+                    Text("Cambio", style = MaterialTheme.typography.labelMedium, color = EbtColors.Muted, modifier = Modifier.padding(top = 20.dp))
+                    Text(formatMoneyCorto(sale.change ?: 0.0), style = MaterialTheme.typography.displayLarge, color = EbtColors.Success)
                 }
             }
-
-            if (sale.tickets.isNotEmpty()) {
-                EbtCard(padding = 0.dp) {
-                    Spacer(Modifier.height(EbtDimens.Gap))
-                    EbtSectionHeader(
-                        "Boletos emitidos",
-                        "${sale.tickets.size} códigos",
-                        modifier = Modifier.padding(horizontal = EbtDimens.Gutter),
-                    )
-                    Spacer(Modifier.height(EbtDimens.GapSmall))
-                    sale.tickets.forEachIndexed { index, ticket ->
-                        if (index > 0) EbtDivider()
-                        Column(Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 10.dp)) {
-                            Text(ticket.code, style = MaterialTheme.typography.bodyLarge, color = EbtColors.Paper)
-                            if (!ticket.seatInfo.isNullOrBlank()) {
-                                Text(ticket.seatInfo, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(EbtDimens.GapSmall))
-                }
+            Column(Modifier.fillMaxWidth()) {
+                val folio = if (sale.pending) sale.pendingReference else sale.localizador ?: sale.receiptNumber
+                if (!folio.isNullOrBlank()) Dato(if (sale.pending) "Referencia" else "Folio", folio)
+                Dato("Total", formatMoneyCorto(sale.total))
+                Dato("Pago", PosPayment.label(sale.paymentMethod))
+                Dato("Boletos", "${sale.quantity} × ${sale.offerName}")
+                sale.tickets.forEach { ticket -> Dato(ticket.seatInfo?.takeIf { it.isNotBlank() } ?: "Código", ticket.code) }
+            }
+            if (sale.pending) {
+                Text("Se envía sola al volver la red y ahí se emiten los boletos. El recibo sale marcado como pendiente.", style = MaterialTheme.typography.bodyMedium, color = EbtColors.Muted)
             }
         },
         derecha = {
-            if (printMessage != null) {
-                EbtCard {
-                    Text(
-                        if (printed) "Impresión enviada" else "No se pudo imprimir",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (printed) EbtColors.Success else EbtColors.Danger,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(printMessage!!, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
-                }
+            printMessage?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = if (printed) EbtColors.Success else EbtColors.Danger, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
-
-            EbtPrimaryButton(
-                text = if (printed) "Imprimir otra copia" else "Imprimir recibo",
+        },
+        pie = {
+            EbtSecondaryButton(
+                if (printing) "Imprimiendo…" else if (printed) "Imprimir otra copia" else "Imprimir recibo",
                 onClick = {
                     printing = true
                     shift.printSale(sale) { error ->
                         printing = false
                         printed = error == null
-                        printMessage = error ?: "El recibo salió por la impresora conectada."
+                        printMessage = error ?: "El recibo salió por la impresora."
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                loading = printing,
+                enabled = !printing,
             )
-            EbtSecondaryButton("Nueva venta", onClick = vm::newSale, modifier = Modifier.fillMaxWidth())
+            EbtPrimaryButton("Nueva venta", onClick = vm::newSale, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp))
         },
     )
 }
 
-/** "500.0" se ve mal en el teclado; el cajero teclea "500". */
-private fun trimAmount(value: Double): String =
-    if (value % 1.0 == 0.0) value.toLong().toString() else String.format(java.util.Locale.US, "%.2f", value)
+@Composable
+private fun Dato(nombre: String, valor: String) {
+    Row(Modifier.fillMaxWidth().lineaAbajo().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
+        Text(nombre, style = MaterialTheme.typography.bodyLarge, color = EbtColors.Muted)
+        Text(valor, style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+    }
+}
+
+private fun pesos(centavos: Long): String = formatMoneyCorto(centavos / 100.0)

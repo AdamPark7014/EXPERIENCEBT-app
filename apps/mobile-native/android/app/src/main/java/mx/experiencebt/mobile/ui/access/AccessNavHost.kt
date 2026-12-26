@@ -1,12 +1,9 @@
 package mx.experiencebt.mobile.ui.access
 
+import mx.experiencebt.mobile.ui.components.EbtIconos
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Logout
-import androidx.compose.material.icons.outlined.QrCodeScanner
-import androidx.compose.material.icons.outlined.Sensors
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,9 +23,9 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import mx.experiencebt.mobile.EbtVerPublicoIcono
-import mx.experiencebt.mobile.R
 import mx.experiencebt.mobile.core.net.toUserMessage
 import mx.experiencebt.mobile.core.offline.OfflineQueue
 import mx.experiencebt.mobile.core.offline.SyncStatusBus
@@ -44,8 +41,12 @@ import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSyncBar
 import mx.experiencebt.mobile.ui.components.EbtTab
 import mx.experiencebt.mobile.ui.components.EbtTextButton
+import mx.experiencebt.mobile.ui.components.LocalAncho
 import mx.experiencebt.mobile.ui.components.ebtComposable
 import mx.experiencebt.mobile.ui.theme.EbtColors
+
+private const val AFORO_REFRESH_MS = 30_000L
+private const val REENVIO_MS = 20_000L
 
 /** Rutas de las cuatro pestanas de la puerta. */
 object AccessRoutes {
@@ -58,10 +59,8 @@ object AccessRoutes {
 /**
  * Control de acceso: la app de puerta.
  *
- * Cuatro pestanas sobre un mismo estado (una sola instancia de
- * `AccessViewModel` en el host, no una por pestana) y una barra de estado de
- * red que no desaparece nunca: en puerta, saber si lo que acabas de escanear ya
- * llego al servidor es tan importante como el veredicto.
+ * Abre en la camara a pantalla completa; Actividad, Aforo y Ajustes comparten su estado (una sola instancia de
+ * `AccessViewModel` en el host). De la red solo se avisa cuando algo quedo por enviar.
  */
 @Composable
 fun AccessNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
@@ -90,34 +89,57 @@ fun AccessNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
 
     val tabs = remember {
         listOf(
-            EbtTab(AccessRoutes.Scan, "Escanear", Icons.Outlined.QrCodeScanner, R.drawable.mod_accesos),
-            EbtTab(AccessRoutes.Activity, "Actividad", Icons.Outlined.History, R.drawable.mod_reloj),
-            EbtTab(AccessRoutes.Aforo, "Aforo", Icons.Outlined.Sensors, R.drawable.mod_llegar),
-            EbtTab(AccessRoutes.Settings, "Ajustes", Icons.Outlined.Settings, R.drawable.mod_ajustes),
+            EbtTab(AccessRoutes.Scan, "Escanear", EbtIconos.Escanear),
+            EbtTab(AccessRoutes.Activity, "Actividad", EbtIconos.Historial),
+            EbtTab(AccessRoutes.Aforo, "Aforo", EbtIconos.Lugar),
+            EbtTab(AccessRoutes.Settings, "Ajustes", EbtIconos.Ajustes),
         )
     }
 
-    val (syncText, syncTone) = syncBarText(status)
     val isPlatformOperator = boot?.isPlatformOperator == true
     val canScan = isPlatformOperator || event?.can("ticket:scan") == true
     val canReadReports = isPlatformOperator || event?.can("analytics:read") == true
 
+    // Un solo lector del aforo para la camara y su pestana.
+    val aforo: AforoViewModel = viewModel()
+    LaunchedEffect(event?.id, canReadReports) {
+        val card = event ?: return@LaunchedEffect
+        if (!canReadReports) return@LaunchedEffect
+        aforo.bind(card.id, card.organization.id)
+        while (true) {
+            delay(AFORO_REFRESH_MS)
+            aforo.load(silent = true)
+        }
+    }
+    // Lo guardado no espera a que cambie la red: con señal a medias se reintenta solo.
+    LaunchedEffect(pending > 0) {
+        while (pending > 0) {
+            delay(REENVIO_MS)
+            ScanQueueSync.requestSync()
+        }
+    }
+
+    val grande = LocalAncho.current.grande
+    val enCamara = currentRoute == AccessRoutes.Scan
+    val pleno = enCamara && !grande && event != null && canScan
+
     EbtModuleScaffold(
+        pleno = pleno,
         title = tabs.firstOrNull { it.route == currentRoute }?.label ?: "Control de acceso",
-        context = event?.title ?: "Evento",
         onBack = { if (currentRoute != AccessRoutes.Scan) goToTab(nav, AccessRoutes.Scan) else onExit() },
         actions = {
-            EbtVerPublicoIcono()
-            IconButton(onClick = { confirmLogout = true }) {
-                Icon(Icons.Outlined.Logout, contentDescription = "Cerrar sesión", tint = EbtColors.Muted)
+            if (grande || currentRoute == AccessRoutes.Settings || event == null || !canScan) {
+                EbtVerPublicoIcono()
+                IconButton(onClick = { confirmLogout = true }) {
+                    Icon(Icons.Outlined.Logout, contentDescription = "Cerrar sesión", tint = EbtColors.Muted)
+                }
             }
         },
         topExtra = {
-            EbtSyncBar(
-                text = syncText,
-                tone = syncTone,
-                onClick = { ScanQueueSync.requestSync() },
-            )
+            if (status.pideAtencion()) {
+                val (texto, tono) = syncBarText(status)
+                EbtSyncBar(text = texto, tone = tono, onClick = { ScanQueueSync.requestSync() })
+            }
         },
         pestanas = {
             if (event != null && canScan) {
@@ -173,20 +195,22 @@ fun AccessNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
             else -> NavHost(
                 navController = nav,
                 startDestination = AccessRoutes.Scan,
-                modifier = Modifier.padding(padding),
+                // La camara va de orilla a orilla y se aparta sola de las barras del sistema.
+                modifier = if (pleno) Modifier else Modifier.padding(padding),
             ) {
                 ebtComposable(AccessRoutes.Scan) {
-                    ScanScreen(vm = vm, onOpenSettings = { goToTab(nav, AccessRoutes.Settings) })
+                    ScanScreen(
+                        vm = vm,
+                        aforo = aforo,
+                        onBack = onExit,
+                        onOpenActivity = { goToTab(nav, AccessRoutes.Activity) },
+                    )
                 }
                 ebtComposable(AccessRoutes.Activity) {
                     AccessActivityScreen(vm = vm)
                 }
                 ebtComposable(AccessRoutes.Aforo) {
-                    AccessAforoScreen(
-                        eventId = event.id,
-                        organizationId = event.organization.id,
-                        canReadReports = canReadReports,
-                    )
+                    AccessAforoScreen(vm = aforo, canReadReports = canReadReports)
                 }
                 ebtComposable(AccessRoutes.Settings) {
                     AccessSettingsScreen(vm = vm)

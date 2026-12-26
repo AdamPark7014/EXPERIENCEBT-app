@@ -221,7 +221,6 @@ fun RoleEditorScreen(roleId: String?, onBack: () -> Unit) {
 
     EbtModuleScaffold(
         title = if (st.isNew) "Nuevo rol" else st.name.ifBlank { "Rol" },
-        context = st.organizationName,
         onBack = onBack,
         topExtra = { if (!online) EbtSyncBar("Sin conexión: solo lectura.", EbtTone.Warning) },
         bottomBar = {

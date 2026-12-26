@@ -1,7 +1,9 @@
 package mx.experiencebt.mobile.catalog
 
 import androidx.annotation.DrawableRes
+import androidx.compose.ui.graphics.vector.ImageVector
 import mx.experiencebt.mobile.R
+import mx.experiencebt.mobile.ui.components.EbtIconos
 import mx.experiencebt.mobile.core.model.EventCard
 
 /**
@@ -14,11 +16,12 @@ import mx.experiencebt.mobile.core.model.EventCard
 data class ModuleDef(
     val key: String,
     val label: String,
-    /** Icono 3D del modulo, el mismo del panel (`Icono3D.tsx`). */
-    @DrawableRes val icon: Int,
-    val blurb: String,
+    /** De linea: filas, barra y menu lateral. */
+    val icon: ImageVector,
     /** Cualquiera de estos permisos basta. Vacio = todos los autenticados. */
     val anyOf: List<String> = emptyList(),
+    /** Icono 3D, el mismo del panel (`Icono3D.tsx`): solo en los lanzadores de «Más». */
+    @DrawableRes val art: Int? = null,
 )
 
 data class ModuleGroup(val id: String, val label: String, val modules: List<ModuleDef>)
@@ -30,41 +33,41 @@ object ModuleCatalog {
         ModuleGroup(
             "operation", "Operación",
             listOf(
-                ModuleDef("overview", "Resumen", R.drawable.mod_inicio, "Ventas, aforo y actividad del evento", listOf("event:read")),
-                ModuleDef("schedule", "Fechas y funciones", R.drawable.mod_calendario, "Horarios, ventanas de venta y fases", listOf("event:read")),
-                ModuleDef("orders", "Órdenes", R.drawable.mod_ventas, "Ventas de todos los canales", listOf("order:read")),
+                ModuleDef("overview", "Resumen", EbtIconos.Inicio, listOf("event:read")),
+                ModuleDef("schedule", "Fechas y funciones", EbtIconos.Calendario, listOf("event:read")),
+                ModuleDef("orders", "Órdenes", EbtIconos.Ordenes, listOf("order:read")),
             ),
         ),
         ModuleGroup(
             "sales", "Ventas",
             listOf(
-                ModuleDef("channels", "Canales", R.drawable.mod_compartir, "Reparto de inventario por canal", listOf("order:read")),
-                ModuleDef("boxoffices", "Taquillas", R.drawable.mod_taquilla, "Terminales, cajeros y cortes", listOf("order:read")),
-                ModuleDef("pos", "Vender", R.drawable.mod_comprar, "Abrir la taquilla en este dispositivo", listOf("order:write")),
-                ModuleDef("reports", "Reportes", R.drawable.mod_reportes, "Ritmo de venta, canales y exportación", listOf("order:read")),
+                ModuleDef("channels", "Canales", EbtIconos.Canales, listOf("order:read")),
+                ModuleDef("boxoffices", "Taquillas", EbtIconos.Taquilla, listOf("order:read")),
+                ModuleDef("pos", "Vender", EbtIconos.Vender, listOf("order:write")),
+                ModuleDef("reports", "Reportes", EbtIconos.Reportes, listOf("order:read")),
             ),
         ),
         ModuleGroup(
             "access", "Accesos",
             listOf(
-                ModuleDef("zones", "Zonas y aforo", R.drawable.mod_llegar, "Puertas, capacidades y dispositivos", listOf("access:manage", "analytics:read")),
-                ModuleDef("scan", "Control de acceso", R.drawable.mod_accesos, "Escanear en puerta", listOf("ticket:scan")),
+                ModuleDef("zones", "Zonas y aforo", EbtIconos.Lugar, listOf("access:manage", "analytics:read")),
+                ModuleDef("scan", "Control de acceso", EbtIconos.Escanear, listOf("ticket:scan")),
             ),
         ),
         ModuleGroup(
             "team", "Equipo",
             listOf(
-                ModuleDef("team", "Usuarios y permisos", R.drawable.mod_equipo, "Quién entra y qué puede hacer", listOf("role:write", "analytics:read")),
-                ModuleDef("roles", "Roles personalizados", R.drawable.mod_entrega, "Conjuntos de permisos reutilizables", listOf("role:write")),
-                ModuleDef("audit", "Auditoría", R.drawable.mod_escudo, "Historial de acciones", listOf("audit:read")),
+                ModuleDef("team", "Usuarios y permisos", EbtIconos.Equipo, listOf("role:write", "analytics:read")),
+                ModuleDef("roles", "Roles personalizados", EbtIconos.Roles, listOf("role:write")),
+                ModuleDef("audit", "Auditoría", EbtIconos.Auditoria, listOf("audit:read")),
             ),
         ),
         ModuleGroup(
             "public", "Público",
             listOf(
-                ModuleDef("public", "Página pública", R.drawable.mod_pagina, "Ver la tienda del evento sin salir de la app", listOf("event:read")),
-                ModuleDef("domains", "Dominio", R.drawable.mod_buscar, "Subdominio y dominio conectado", listOf("tenant:manage", "event:write")),
-                ModuleDef("settings", "Configuración", R.drawable.mod_ajustes, "Marca, pagos y datos del evento", listOf("event:write")),
+                ModuleDef("public", "Página pública", EbtIconos.Pagina, listOf("event:read")),
+                ModuleDef("domains", "Dominio", EbtIconos.Dominio, listOf("tenant:manage", "event:write")),
+                ModuleDef("settings", "Configuración", EbtIconos.Ajustes, listOf("event:write")),
             ),
         ),
     )
@@ -74,26 +77,26 @@ object ModuleCatalog {
         ModuleGroup(
             "platform", "Plataforma",
             listOf(
-                ModuleDef("home", "Inicio", R.drawable.mod_inicio, "Todos los eventos, todos los clientes"),
-                ModuleDef("clients", "Clientes", R.drawable.mod_clientes, "Organizaciones y sus dominios"),
-                ModuleDef("events", "Eventos", R.drawable.mod_eventos, "Todos los eventos de la plataforma"),
-                ModuleDef("venues", "Recintos", R.drawable.mod_llegar, "Planos y vista en 3D de cada lugar"),
+                ModuleDef("home", "Inicio", EbtIconos.Inicio, art = R.drawable.mod_inicio),
+                ModuleDef("clients", "Clientes", EbtIconos.Clientes, art = R.drawable.mod_clientes),
+                ModuleDef("events", "Eventos", EbtIconos.Eventos, art = R.drawable.mod_eventos),
+                ModuleDef("venues", "Recintos", EbtIconos.Lugar, art = R.drawable.mod_llegar),
             ),
         ),
         ModuleGroup(
             "cross", "Operación de todos los clientes",
             listOf(
-                ModuleDef("orders", "Órdenes", R.drawable.mod_ventas, "Ventas globales"),
-                ModuleDef("accounting", "Cuentas", R.drawable.mod_pago, "Por cliente y por evento"),
-                ModuleDef("payouts", "Liquidaciones", R.drawable.mod_pago, "Pagos a organizadores"),
-                ModuleDef("reports", "Reportes", R.drawable.mod_reportes, "Ventas, ocupación y cortes"),
+                ModuleDef("orders", "Órdenes", EbtIconos.Ordenes, art = R.drawable.mod_ventas),
+                ModuleDef("accounting", "Cuentas", EbtIconos.Pago, art = R.drawable.mod_pago),
+                ModuleDef("payouts", "Liquidaciones", EbtIconos.Liquidaciones, art = R.drawable.mod_pago),
+                ModuleDef("reports", "Reportes", EbtIconos.Reportes, art = R.drawable.mod_reportes),
             ),
         ),
         ModuleGroup(
             "governance", "Gobierno",
             listOf(
-                ModuleDef("audit", "Auditoría", R.drawable.mod_escudo, "Acciones de toda la plataforma"),
-                ModuleDef("team", "Operadores", R.drawable.mod_equipo, "Cuentas de plataforma"),
+                ModuleDef("audit", "Auditoría", EbtIconos.Auditoria, art = R.drawable.mod_escudo),
+                ModuleDef("team", "Operadores", EbtIconos.Equipo, art = R.drawable.mod_equipo),
             ),
         ),
     )

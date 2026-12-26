@@ -137,7 +137,6 @@ fun PlatformHomeScreen(
 
     EbtModuleScaffold(
         title = "Plataforma",
-        context = clientName ?: boot?.user?.displayName,
         showBack = true,
         onBack = onExit,
         topExtra = {

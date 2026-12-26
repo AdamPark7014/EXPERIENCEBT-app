@@ -265,7 +265,6 @@ fun CreateMemberScreen(eventId: String?, onBack: () -> Unit, onCreated: () -> Un
 
     EbtModuleScaffold(
         title = "Nuevo usuario",
-        context = st.organizationName,
         onBack = onBack,
         topExtra = { if (!online) EbtSyncBar("Sin conexión: no se puede crear la cuenta.", EbtTone.Warning) },
         bottomBar = {

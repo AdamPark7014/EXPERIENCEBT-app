@@ -3,8 +3,6 @@ package mx.experiencebt.mobile.core.api
 import mx.experiencebt.mobile.core.model.CashDropRequest
 import mx.experiencebt.mobile.core.model.CheckoutRequest
 import mx.experiencebt.mobile.core.model.CheckoutResponse
-import mx.experiencebt.mobile.core.model.HoldRequest
-import mx.experiencebt.mobile.core.model.HoldResponse
 import mx.experiencebt.mobile.core.model.ManagerPinVerifyRequest
 import mx.experiencebt.mobile.core.model.PosSession
 import mx.experiencebt.mobile.core.model.PosTerminal
@@ -35,12 +33,6 @@ interface TaquillaApi {
 
     @GET("taquilla/session/summary")
     suspend fun sessionSummary(@Query("sessionId") sessionId: String): ResponseBody
-
-    @POST("taquilla/holds")
-    suspend fun hold(@Body body: HoldRequest, @Header("X-Channel") channel: String = "TAQUILLA"): HoldResponse
-
-    @POST("taquilla/holds/release")
-    suspend fun releaseHold(@Body body: Map<String, String>): ResponseBody
 
     @POST("taquilla/checkout")
     suspend fun checkout(

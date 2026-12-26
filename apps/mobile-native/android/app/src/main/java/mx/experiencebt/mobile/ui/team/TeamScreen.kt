@@ -191,7 +191,6 @@ fun TeamScreen(
 
     EbtModuleScaffold(
         title = "Usuarios y permisos",
-        context = st.eventTitle ?: st.organizationName,
         onBack = onBack,
         actions = {
             IconButton(onClick = onOpenRoles) {
@@ -293,7 +292,7 @@ fun TeamScreen(
 @Composable
 private fun MemberCard(member: TeamMember, onOpen: () -> Unit) {
     EbtCard(
-        modifier = Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 6.dp),
+        modifier = Modifier.padding(horizontal = EbtDimens.Gutter),
         onClick = onOpen,
         padding = 0.dp,
     ) {
@@ -304,7 +303,7 @@ private fun MemberCard(member: TeamMember, onOpen: () -> Unit) {
             onClick = onOpen,
         )
         FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(start = EbtDimens.Gutter, end = EbtDimens.Gutter, bottom = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {

@@ -1,12 +1,10 @@
 package mx.experiencebt.mobile.ui.pos
 
+import androidx.activity.compose.BackHandler
+import mx.experiencebt.mobile.ui.components.EbtIconos
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.Logout
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.PointOfSale
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -21,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
-import mx.experiencebt.mobile.R
 import mx.experiencebt.mobile.core.session.AuthRepository
 import mx.experiencebt.mobile.ui.components.EbtBottomBar
 import mx.experiencebt.mobile.ui.components.EbtError
@@ -66,16 +63,16 @@ fun PosNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
     LaunchedEffect(eventId, boot) { shift.bind(eventId, boot) }
 
     var tab by rememberSaveable { mutableStateOf(PosTabs.Sell) }
-    // Mientras se cobra, la barra de abajo se quita: el cobro completo cabe en una pantalla.
+    // Mientras el cobro va en camino no se sale ni se cambia de pestana.
     var cobrando by remember { mutableStateOf(false) }
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
 
     val tabs = remember {
         listOf(
-            EbtTab(PosTabs.Sell, "Venta", Icons.Outlined.PointOfSale, R.drawable.mod_taquilla),
-            EbtTab(PosTabs.Tickets, "Boletos", Icons.Outlined.ConfirmationNumber, R.drawable.mod_boletos),
-            EbtTab(PosTabs.Cash, "Caja", Icons.Outlined.Payments, R.drawable.mod_cortes),
-            EbtTab(PosTabs.More, "Ajustes", Icons.Outlined.Settings, R.drawable.mod_ajustes),
+            EbtTab(PosTabs.Sell, "Venta", EbtIconos.Taquilla),
+            EbtTab(PosTabs.Tickets, "Boletos", EbtIconos.Boletos),
+            EbtTab(PosTabs.Cash, "Caja", EbtIconos.Caja),
+            EbtTab(PosTabs.More, "Ajustes", EbtIconos.Ajustes),
         )
     }
 
@@ -85,26 +82,26 @@ fun PosNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
         else -> tabs.first { it.route == tab }.label
     }
 
+    BackHandler(enabled = cobrando || (state.ready && tab != PosTabs.Sell)) { if (!cobrando) tab = PosTabs.Sell }
+
     EbtModuleScaffold(
         title = title,
         context = state.eventTitle.ifBlank { "Taquilla" },
         // Estando en una pestana distinta de Venta, "atras" vuelve a Venta antes
         // de salir: el gesto de retroceso no debe tirar al cajero fuera del turno.
-        onBack = { if (state.ready && tab != PosTabs.Sell) tab = PosTabs.Sell else onExit() },
+        onBack = { if (cobrando) Unit else if (state.ready && tab != PosTabs.Sell) tab = PosTabs.Sell else onExit() },
         actions = {
             // Con turno abierto la salida esta en «Ajustes»; repetirla aqui solo da toques por error.
-            if (!state.ready) IconButton(onClick = { confirmLogout = true }) {
+            if (state.ready) PosVendido(state) else IconButton(onClick = { confirmLogout = true }) {
                 Icon(Icons.Outlined.Logout, contentDescription = "Cerrar sesión", tint = EbtColors.Muted)
             }
         },
         topExtra = {
-            // La barra de turno solo tiene sentido con turno abierto; antes no hay
-            // nada que sincronizar ni caja que reportar.
             if (state.ready) PosShiftBar(state = state, onRetrySync = shift::retrySync)
         },
         pestanas = {
-            if (state.ready && !cobrando) {
-                EbtBottomBar(tabs = tabs, isSelected = { it == tab }, onSelect = { tab = it })
+            if (state.ready) {
+                EbtBottomBar(tabs = tabs, isSelected = { it == tab }, onSelect = { if (!cobrando) tab = it })
             }
         },
     ) { padding ->

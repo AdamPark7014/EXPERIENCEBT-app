@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.platform
 
+import mx.experiencebt.mobile.ui.components.EbtIconos
 import android.net.Uri
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MoreHoriz
@@ -38,7 +39,6 @@ import mx.experiencebt.mobile.ui.components.EbtMenuItem
 import mx.experiencebt.mobile.ui.components.EbtMenuLateral
 import mx.experiencebt.mobile.ui.components.LocalAncho
 import mx.experiencebt.mobile.catalog.ModuleCatalog
-import androidx.compose.material.icons.outlined.AccountCircle
 
 /**
  * Consola de plataforma: lo que ve quien opera ExperienceBT entera y no un
@@ -106,7 +106,7 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
         repartirBarra(ModuleCatalog.platformGroups.flatMap { it.modules }, lugaresDeBarra(ancho))
     }
     val tabs = remember(enBarra) {
-        enBarra.map { EbtTab(it.key, it.label, art = it.icon) } +
+        enBarra.map { EbtTab(it.key, it.label, it.icon) } +
             if (enMas.isEmpty()) emptyList() else listOf(EbtTab(PlatformRoutes.More, "Más", Icons.Outlined.MoreHoriz))
     }
 
@@ -177,7 +177,7 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
                 subtitulo = "Administración",
                 onSalir = onExit,
                 salirLabel = "Mis eventos",
-                pie = listOf(EbtMenuItem(PlatformRoutes.Account, "Tu cuenta", icon = Icons.Outlined.AccountCircle)),
+                pie = listOf(EbtMenuItem(PlatformRoutes.Account, "Tu cuenta", EbtIconos.Cuenta)),
             )
         },
     ) {

@@ -3,27 +3,32 @@ package mx.experiencebt.mobile.ui.access
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Build
-import android.view.HapticFeedbackConstants
-import android.view.View
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import mx.experiencebt.mobile.core.model.ScanVerdict
 
 /**
  * Aviso fisico del veredicto. En una puerta de noche, con ruido, el operador no
  * lee: siente y oye. Por eso cada caso vibra distinto y suena distinto.
  *
- * Sin permiso VIBRATE: se usa la retroalimentacion haptica de la vista, que
- * respeta los ajustes del sistema y no necesita permiso.
+ * Vibra con el motor, no con el toque de la vista: ese lo apagan los ajustes de
+ * «vibrar al tocar» y un rechazo tiene que sentirse aunque nadie mire.
  */
-class ScanFeedback(private val view: View) {
+class ScanFeedback(context: Context) {
+
+    private val motor: Vibrator? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+        else @Suppress("DEPRECATION") context.getSystemService(Vibrator::class.java)
 
     var soundEnabled: Boolean = true
 
@@ -43,21 +48,19 @@ class ScanFeedback(private val view: View) {
     }
 
     private fun haptic(verdict: ScanVerdict) {
-        val modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
-        when (verdict) {
-            ScanVerdict.ADMITTED ->
-                view.performHapticFeedback(if (modern) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY)
-            ScanVerdict.EXITED ->
-                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-            ScanVerdict.OFFLINE_QUEUED -> {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                view.postDelayed({ view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP) }, PULSE_GAP_MS)
-            }
-            else -> {
-                val reject = if (modern) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS
-                view.performHapticFeedback(reject)
-                view.postDelayed({ view.performHapticFeedback(reject) }, PULSE_GAP_MS)
-            }
+        // Pausa, golpe, pausa, golpe…
+        val ritmo = when (verdict) {
+            ScanVerdict.ADMITTED -> longArrayOf(0, 60)
+            ScanVerdict.EXITED -> longArrayOf(0, 40, 70, 40)
+            ScanVerdict.OFFLINE_QUEUED -> longArrayOf(0, 140)
+            else -> longArrayOf(0, 180, 80, 180, 80, 340)
+        }
+        runCatching {
+            @Suppress("DEPRECATION")
+            motor?.vibrate(
+                VibrationEffect.createWaveform(ritmo, -1),
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
+            )
         }
     }
 
@@ -67,7 +70,8 @@ class ScanFeedback(private val view: View) {
             ScanVerdict.ADMITTED -> ToneGenerator.TONE_PROP_ACK to 160
             ScanVerdict.EXITED -> ToneGenerator.TONE_PROP_BEEP to 140
             ScanVerdict.OFFLINE_QUEUED -> ToneGenerator.TONE_PROP_PROMPT to 200
-            else -> ToneGenerator.TONE_PROP_NACK to 350
+            // Tres tonos que suben: no se parece a ningun otro aviso.
+            else -> ToneGenerator.TONE_SUP_ERROR to 900
         }
         runCatching { generator.startTone(type, duration) }
     }
@@ -78,15 +82,14 @@ class ScanFeedback(private val view: View) {
     }
 
     private companion object {
-        const val TONE_VOLUME = 90
-        const val PULSE_GAP_MS = 130L
+        const val TONE_VOLUME = 100
     }
 }
 
 @Composable
 fun rememberScanFeedback(soundEnabled: Boolean): ScanFeedback {
-    val view = LocalView.current
-    val feedback = remember(view) { ScanFeedback(view) }
+    val context = LocalContext.current
+    val feedback = remember(context) { ScanFeedback(context) }
     feedback.soundEnabled = soundEnabled
     DisposableEffect(feedback) {
         onDispose { feedback.release() }

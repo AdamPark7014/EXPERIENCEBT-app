@@ -33,7 +33,6 @@ import mx.experiencebt.mobile.core.net.isOffline
 import mx.experiencebt.mobile.core.net.toUserMessage
 import mx.experiencebt.mobile.core.offline.NetworkMonitor
 import mx.experiencebt.mobile.core.offline.OfflineQueue
-import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtError
 import mx.experiencebt.mobile.ui.components.EbtForbidden
 import mx.experiencebt.mobile.ui.components.EbtKpi
@@ -114,17 +113,15 @@ fun ConsoleSyncBar() {
     }
 }
 
-/** Chrome comun de un modulo: titulo del modulo, contexto = nombre del evento. */
+/** Chrome comun de un modulo. */
 @Composable
 fun ConsolePage(
     title: String,
-    context: String,
     onBack: () -> Unit,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     EbtModuleScaffold(
         title = title,
-        context = context,
         showBack = true,
         onBack = onBack,
         topExtra = { ConsoleSyncBar() },
@@ -198,8 +195,8 @@ fun DataRow(label: String, value: String, modifier: Modifier = Modifier) {
 /** Aviso informativo. Se usa para decir lo que la API NO hace, sin botones muertos. */
 @Composable
 fun ConsoleNote(text: String, modifier: Modifier = Modifier, tone: EbtTone = EbtTone.Neutral) {
-    EbtCard(modifier, padding = 14.dp) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+    run {
+        Row(modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
             Icon(
                 Icons.Outlined.Info,
                 contentDescription = null,
@@ -252,7 +249,7 @@ fun ConsoleDialog(
             TextButton(onClick = onConfirm, enabled = confirmEnabled && !working) {
                 Text(
                     if (working) "Enviando…" else confirmLabel,
-                    color = if (confirmEnabled && !working) EbtColors.Silver else EbtColors.Faint,
+                    color = if (confirmEnabled && !working) EbtColors.Enlace else EbtColors.Faint,
                 )
             }
         },

@@ -246,11 +246,6 @@ fun PlatformAccountingScreen(onBack: (() -> Unit)? = null) {
             clientId != null -> clientName ?: "Cliente"
             else -> "Cuentas"
         },
-        context = when {
-            eventId != null -> clientName
-            clientId != null -> "Sus cuentas, evento por evento"
-            else -> "Por cliente y por evento"
-        },
         showBack = clientId != null || onBack != null,
         onBack = { if (clientId != null) subir() else onBack?.invoke() },
     ) { padding ->
@@ -323,9 +318,9 @@ private fun Cuentas(data: LedgerView, scope: LedgerScope, abrir: (LedgerClient, 
         if (client != null && !esEvento) {
             item {
                 EbtCard(lado, padding = 0.dp) {
-                    EbtSectionHeader("Por evento", modifier = Modifier.padding(EbtDimens.Gutter))
+                    EbtSectionHeader("Por evento", modifier = Modifier.padding(vertical = EbtDimens.Gutter))
                     if (client.events.isEmpty()) {
-                        Column(Modifier.padding(start = EbtDimens.Gutter, end = EbtDimens.Gutter, bottom = EbtDimens.Gutter)) {
+                        Column(Modifier.padding(bottom = EbtDimens.Gutter)) {
                             PlatformCardEmpty("Este cliente todavía no tiene eventos.")
                         }
                     }
@@ -358,9 +353,9 @@ private fun Cuentas(data: LedgerView, scope: LedgerScope, abrir: (LedgerClient, 
         }
         item {
             EbtCard(lado, padding = 0.dp) {
-                EbtSectionHeader("Cobros", "Los más recientes", Modifier.padding(EbtDimens.Gutter))
+                EbtSectionHeader("Cobros", "Los más recientes", Modifier.padding(vertical = EbtDimens.Gutter))
                 if (data.moves.isEmpty()) {
-                    Column(Modifier.padding(start = EbtDimens.Gutter, end = EbtDimens.Gutter, bottom = EbtDimens.Gutter)) {
+                    Column(Modifier.padding(bottom = EbtDimens.Gutter)) {
                         PlatformCardEmpty("No hubo cobros en este periodo.")
                     }
                 }

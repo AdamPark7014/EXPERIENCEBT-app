@@ -1,5 +1,8 @@
 package mx.experiencebt.mobile.ui.hub
 
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import mx.experiencebt.mobile.ui.components.EbtIconos
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import mx.experiencebt.mobile.ui.components.EbtPortada
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +33,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import mx.experiencebt.mobile.EbtVerPublicoIcono
-import mx.experiencebt.mobile.R
 import mx.experiencebt.mobile.access.Surface
 import mx.experiencebt.mobile.access.SurfaceResolver
 import mx.experiencebt.mobile.core.model.EventCard
@@ -83,7 +85,6 @@ fun HubScreen(
 
     EbtModuleScaffold(
         title = boot?.user?.displayName ?: "ExperienceBT",
-        context = boot?.organization?.name ?: if (boot?.isPlatformOperator == true) "Administración de ExperienceBT" else null,
         showBack = false,
         actions = { EbtVerPublicoIcono(); IconButton(onClick = onLogout) { Icon(Icons.Outlined.Logout, contentDescription = "Cerrar sesión", tint = EbtColors.Muted) } },
     ) { padding ->
@@ -145,7 +146,7 @@ fun HubScreen(
 
 @Composable
 private fun EventHubRow(ev: EventCard, showOrg: Boolean, onOpen: () -> Unit, onAccess: (() -> Unit)?, onPos: (() -> Unit)?) {
-    EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 6.dp), onClick = onOpen, padding = 0.dp) {
+    Column(Modifier.padding(horizontal = EbtDimens.Gutter).padding(bottom = 20.dp).clickable(role = Role.Button, onClick = onOpen)) {
         EbtPortada(
             url = ev.image,
             titulo = ev.title,
@@ -158,9 +159,9 @@ private fun EventHubRow(ev: EventCard, showOrg: Boolean, onOpen: () -> Unit, onA
             tono = statusTone(ev.status),
         )
         if (onAccess != null || onPos != null) {
-            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (onPos != null) EbtSecondaryButton("Taquilla", onPos, Modifier.weight(1f), art = R.drawable.mod_taquilla)
-                if (onAccess != null) EbtSecondaryButton("Acceso", onAccess, Modifier.weight(1f), art = R.drawable.mod_accesos)
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (onPos != null) EbtSecondaryButton("Vender", onPos, Modifier.weight(1f), icon = EbtIconos.Taquilla)
+                if (onAccess != null) EbtSecondaryButton("Escanear", onAccess, Modifier.weight(1f), icon = EbtIconos.Escanear)
             }
         }
     }

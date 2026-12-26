@@ -1,17 +1,24 @@
 package mx.experiencebt.mobile.ui.pos
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -25,12 +32,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
-import mx.experiencebt.mobile.ui.util.formatMoneyCorto
 
 /*
  * Teclado de taquilla: teclas grandes, mucho aire y nada de tocar el teclado
@@ -55,7 +60,6 @@ private fun PosKey(
         modifier
             .height(LocalAltoTecla.current)
             .background(if (enabled) EbtColors.SurfaceHigh else EbtColors.Surface, shape)
-            .border(1.dp, EbtColors.Border, shape)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
         content = { content() },
@@ -120,93 +124,31 @@ fun PosAmountKeypad(
     }
 }
 
-/** Atajos de billetes: lo que de verdad entrega la gente en una taquilla. */
+/** Cantidad de boletos en un renglon: menos, numero, mas. */
 @Composable
-fun PosQuickAmounts(
-    total: Double,
-    onPick: (Double) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val suggestions = buildList {
-        if (total > 0) add(total)
-        listOf(50.0, 100.0, 200.0, 500.0, 1000.0).forEach { bill ->
-            if (bill >= total && !contains(bill)) add(bill)
-        }
-    }.take(4)
-    if (suggestions.isEmpty()) return
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-        suggestions.forEach { amount ->
-            PosKey(Modifier.weight(1f), onClick = { onPick(amount) }) {
-                Text(
-                    formatMoneyCorto(amount),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = EbtColors.Silver,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                )
-            }
+fun PosCantidad(quantity: Int, max: Int, enabled: Boolean, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val haptic = LocalHapticFeedback.current
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("Cantidad", style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper, modifier = Modifier.weight(1f))
+        BotonCantidad(Icons.Outlined.Remove, "Quitar un boleto", enabled && quantity > 1, false) { onChange(quantity - 1) }
+        Text(
+            quantity.toString(),
+            modifier = Modifier.widthIn(min = 64.dp).semantics { liveRegion = LiveRegionMode.Polite; contentDescription = if (quantity == 1) "1 boleto" else "$quantity boletos" },
+            style = MaterialTheme.typography.headlineMedium, color = EbtColors.Paper, textAlign = TextAlign.Center,
+        )
+        BotonCantidad(Icons.Outlined.Add, "Agregar un boleto", enabled && quantity < max, true) {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onChange(quantity + 1)
         }
     }
 }
 
-/** Cantidad de boletos: menos, numero enorme, mas, y saltos rapidos. */
 @Composable
-fun PosQuantityPad(
-    quantity: Int,
-    onQuantityChange: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    min: Int = 1,
-    max: Int = 20,
-) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PosKey(
-                Modifier.weight(1f),
-                enabled = quantity > min,
-                onClick = { onQuantityChange((quantity - 1).coerceAtLeast(min)) },
-            ) {
-                Icon(
-                    Icons.Outlined.Remove,
-                    contentDescription = "Quitar un boleto",
-                    tint = if (quantity > min) EbtColors.Paper else EbtColors.Faint,
-                    modifier = Modifier.size(26.dp),
-                )
-            }
-            Text(
-                quantity.toString(),
-                modifier = Modifier.weight(1.2f).heightIn(min = KeyHeight).padding(top = 10.dp),
-                style = MaterialTheme.typography.displaySmall,
-                color = EbtColors.Paper,
-                textAlign = TextAlign.Center,
-            )
-            PosKey(
-                Modifier.weight(1f),
-                enabled = quantity < max,
-                onClick = { onQuantityChange((quantity + 1).coerceAtMost(max)) },
-            ) {
-                Icon(
-                    Icons.Outlined.Add,
-                    contentDescription = "Agregar un boleto",
-                    tint = if (quantity < max) EbtColors.Paper else EbtColors.Faint,
-                    modifier = Modifier.size(26.dp),
-                )
-            }
-        }
-        Spacer(Modifier.height(2.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-            listOf(1, 2, 4, 6).filter { it <= max }.forEach { shortcut ->
-                PosKey(Modifier.weight(1f), onClick = { onQuantityChange(shortcut) }) {
-                    Text(
-                        shortcut.toString(),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (shortcut == quantity) EbtColors.Silver else EbtColors.Muted,
-                    )
-                }
-            }
-        }
-    }
+private fun BotonCantidad(icon: ImageVector, descripcion: String, enabled: Boolean, lleno: Boolean, onClick: () -> Unit) {
+    val fondo = if (lleno && enabled) EbtColors.Silver else EbtColors.SurfaceHigh
+    val tinta = if (!enabled) EbtColors.Faint else if (lleno) EbtColors.Ink else EbtColors.Paper
+    Box(
+        Modifier.size(52.dp).clip(CircleShape).background(fondo).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, contentDescription = descripcion, tint = tinta, modifier = Modifier.size(24.dp)) }
 }

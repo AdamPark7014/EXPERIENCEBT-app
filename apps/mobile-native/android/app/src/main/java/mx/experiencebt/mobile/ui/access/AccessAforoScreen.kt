@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -26,8 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -56,8 +53,6 @@ import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatInt
 import mx.experiencebt.mobile.ui.util.formatPercent
 import mx.experiencebt.mobile.ui.util.formatTime
-
-private const val AFORO_REFRESH_MS = 30_000L
 
 data class AforoUiState(
     val loading: Boolean = true,
@@ -129,12 +124,7 @@ class AforoViewModel(app: Application) : AndroidViewModel(app) {
  * fallo de la app, asi que la pantalla lo explica en vez de ensenar un error.
  */
 @Composable
-fun AccessAforoScreen(
-    eventId: String,
-    organizationId: String?,
-    canReadReports: Boolean,
-    modifier: Modifier = Modifier,
-) {
+fun AccessAforoScreen(vm: AforoViewModel, canReadReports: Boolean, modifier: Modifier = Modifier) {
     if (!canReadReports) {
         EbtScreen(modifier) {
             EbtForbidden("el aforo en vivo")
@@ -142,17 +132,8 @@ fun AccessAforoScreen(
         return
     }
 
-    val vm: AforoViewModel = viewModel()
     val state by vm.state.collectAsState()
     val pending by OfflineQueue.pendingCount.collectAsState()
-
-    LaunchedEffect(eventId, organizationId) { vm.bind(eventId, organizationId) }
-    LaunchedEffect(eventId) {
-        while (true) {
-            delay(AFORO_REFRESH_MS)
-            vm.load(silent = true)
-        }
-    }
 
     val data = state.data
     val error = state.error

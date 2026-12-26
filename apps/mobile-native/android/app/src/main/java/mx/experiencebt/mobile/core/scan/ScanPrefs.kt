@@ -21,6 +21,8 @@ private val Context.accessScanStore: DataStore<Preferences> by preferencesDataSt
  */
 data class ScanSettings(
     val zoneId: String? = null,
+    /** Ya se eligio en este evento, aunque haya sido «Todo el recinto»: no se vuelve a preguntar. */
+    val zonaElegida: Boolean = false,
     val station: String = "",
     val direction: String = DIRECTION_ENTRY,
     val torch: Boolean = false,
@@ -37,7 +39,8 @@ class ScanPrefs(context: Context) {
             .catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
             .first()
         return ScanSettings(
-            zoneId = prefs[zoneKey(eventId)]?.takeIf { it.isNotBlank() },
+            zoneId = prefs[zoneKey(eventId)]?.takeIf { it.isNotBlank() && it != TODO_EL_RECINTO },
+            zonaElegida = !prefs[zoneKey(eventId)].isNullOrBlank(),
             station = prefs[stationKey(eventId)]?.takeIf { it.isNotBlank() } ?: defaultStation,
             direction = if (prefs[DIRECTION] == DIRECTION_EXIT) DIRECTION_EXIT else DIRECTION_ENTRY,
             torch = prefs[TORCH] ?: false,
@@ -46,9 +49,7 @@ class ScanPrefs(context: Context) {
     }
 
     suspend fun setZone(eventId: String, zoneId: String?) {
-        app.accessScanStore.edit { prefs ->
-            if (zoneId.isNullOrBlank()) prefs.remove(zoneKey(eventId)) else prefs[zoneKey(eventId)] = zoneId
-        }
+        app.accessScanStore.edit { prefs -> prefs[zoneKey(eventId)] = zoneId?.takeIf { it.isNotBlank() } ?: TODO_EL_RECINTO }
     }
 
     suspend fun setStation(eventId: String, station: String) {
@@ -76,6 +77,7 @@ class ScanPrefs(context: Context) {
     private fun stationKey(eventId: String) = stringPreferencesKey("station_$eventId")
 
     private companion object {
+        const val TODO_EL_RECINTO = "*"
         val DIRECTION = stringPreferencesKey("direction")
         val TORCH = booleanPreferencesKey("torch")
         val SOUND = booleanPreferencesKey("sound")

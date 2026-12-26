@@ -1,113 +1,142 @@
 package mx.experiencebt.mobile.ui.access
 
-import androidx.compose.foundation.layout.PaddingValues
-import mx.experiencebt.mobile.R
-import mx.experiencebt.mobile.ui.util.formatInt
-import androidx.compose.ui.graphics.Color
 import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBackIos
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.FlashlightOff
 import androidx.compose.material.icons.outlined.FlashlightOn
+import androidx.compose.material.icons.outlined.Keyboard
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.delay
 import mx.experiencebt.mobile.core.model.ScanVerdict
+import mx.experiencebt.mobile.core.offline.SyncStatusBus
+import mx.experiencebt.mobile.core.scan.AforoSnapshot
 import mx.experiencebt.mobile.core.scan.DIRECTION_ENTRY
 import mx.experiencebt.mobile.core.scan.DIRECTION_EXIT
-import mx.experiencebt.mobile.core.scan.ZoneOption
-import mx.experiencebt.mobile.ui.components.EbtCard
-import mx.experiencebt.mobile.ui.components.EbtChip
+import mx.experiencebt.mobile.core.scan.ScanQueueSync
+import mx.experiencebt.mobile.ui.components.EbtBarraDeEstadoClara
+import mx.experiencebt.mobile.ui.components.EbtBotonRedondo
 import mx.experiencebt.mobile.ui.components.EbtDivider
 import mx.experiencebt.mobile.ui.components.EbtError
 import mx.experiencebt.mobile.ui.components.EbtForbidden
-import mx.experiencebt.mobile.ui.components.EbtLoading
+import mx.experiencebt.mobile.ui.components.EbtIconos
 import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
-import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
-import mx.experiencebt.mobile.ui.components.EbtSelectedButton
+import mx.experiencebt.mobile.ui.components.EbtSegmentos
 import mx.experiencebt.mobile.ui.components.EbtTextButton
 import mx.experiencebt.mobile.ui.components.EbtTextField
+import mx.experiencebt.mobile.ui.components.LocalAncho
+import mx.experiencebt.mobile.ui.components.columna
+import mx.experiencebt.mobile.ui.components.lineaAbajo
+import mx.experiencebt.mobile.ui.event.Kpi
+import mx.experiencebt.mobile.ui.event.KpiGrid
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
-import mx.experiencebt.mobile.ui.theme.fg
-import mx.experiencebt.mobile.ui.components.LocalAncho
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import mx.experiencebt.mobile.ui.event.Kpi
-import mx.experiencebt.mobile.ui.event.KpiGrid
+import mx.experiencebt.mobile.ui.util.formatInt
+import mx.experiencebt.mobile.ui.util.formatPercent
 
-private const val FLASH_MS = 1_200L
+val SENTIDOS = listOf(DIRECTION_ENTRY to "Entrada", DIRECTION_EXIT to "Salida")
+
+/** Sobre la camara: oscuro de dia y de noche, porque lo de atras es una foto. */
+private val Placa = Color(0xE6101216)
+private val BotonEnPlaca = Color(0xFF2B2F36)
+private val TextoSuave = Color(0xFFC3C8D0)
 
 /**
- * La pantalla que se mira toda la noche: camara, veredicto y nada mas.
+ * La puerta: camara a pantalla completa que no deja de leer.
  *
- * Reglas de la puerta que se ven aqui:
- *  - Si el venue tiene aforo por zona, no se escanea hasta elegir zona. El
- *    servidor rechazaria todo y el operador no sabria por que.
- *  - El resultado tapa la pantalla ~1.2 s con color, vibra y suena. No hay que
- *    leer para saber si pasa o no pasa.
+ *  - El veredicto es un marco y una tarjeta encima de la camara; el siguiente boleto lo reemplaza sin esperar.
+ *  - Entrada va en blanco y Salida en azul, en la pastilla, el marco y la instruccion: no se confunden de reojo.
  *  - Sin red no se bloquea nada: se guarda con su clave y se avisa en ambar.
  */
 @Composable
 fun ScanScreen(
     vm: AccessViewModel,
-    onOpenSettings: () -> Unit,
+    aforo: AforoViewModel,
+    onBack: () -> Unit,
+    onOpenActivity: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by vm.state.collectAsState()
+    val enVivo by aforo.state.collectAsState()
     val context = LocalContext.current
     val feedback = rememberScanFeedback(state.sound)
+    val grande = LocalAncho.current.grande
+    val doble = LocalAncho.current.doble
 
     var cameraError by remember { mutableStateOf<String?>(null) }
-    var manualOpen by remember { mutableStateOf(false) }
+    var tecleando by remember { mutableStateOf(false) }
+    var hoja by remember { mutableStateOf(false) }
     var granted by remember { mutableStateOf(context.hasCameraPermission()) }
     var asked by rememberSaveable { mutableStateOf(false) }
 
@@ -125,74 +154,84 @@ fun ScanScreen(
         granted = context.hasCameraPermission()
         onPauseOrDispose { }
     }
+    LaunchedEffect(state.preguntaZona) { if (state.preguntaZona) hoja = true }
 
     val flash = state.flash
+    // Volver de otra pestana no repite el aviso del ultimo boleto.
+    var avisado by rememberSaveable { mutableLongStateOf(0L) }
     LaunchedEffect(flash?.id) {
-        if (flash != null) {
+        if (flash != null && flash.id != avisado) {
+            avisado = flash.id
             feedback.play(flash.verdict)
-            delay(FLASH_MS)
-            vm.dismissFlash()
         }
     }
 
-    val error = state.error
+    val error = state.error?.takeIf { state.zoneId == null }
     val camError = cameraError
+    val conCamara = granted && !state.forbidden && error == null && camError == null
 
-    val doble = LocalAncho.current.doble
     val visor = @Composable { hueco: Modifier ->
-            Box(hueco) {
-                when {
-                    state.loading -> EbtLoading("Preparando la puerta…")
-                    state.forbidden -> EbtForbidden("el control de acceso de este evento")
-                    error != null -> EbtError(error, onRetry = vm::reload)
-                    !granted -> CameraPermissionBlock(
-                        onAllow = { permissionLauncher.launch(Manifest.permission.CAMERA) },
-                        onSettings = { context.openAppSettings() },
-                    )
-                    state.needsZone -> ZonePicker(
-                        zones = state.zones,
-                        selected = state.zoneId,
-                        onPick = { zoneId -> vm.setZone(zoneId) },
-                        title = "Elige la zona de esta puerta",
-                        body = "Así contamos a la gente que entra por cada puerta.",
-                    )
-                    camError != null -> EbtError(camError, onRetry = { cameraError = null })
-                    else -> {
-                        KeepScreenOn()
-                        QrCamera(
-                            active = state.canScan && !state.submitting && state.flash == null,
-                            torch = state.torch,
-                            onCode = vm::onCode,
-                            onError = { message -> cameraError = message },
-                            modifier = Modifier.fillMaxSize(),
+        Box(hueco.background(if (conCamara) Color.Black else EbtColors.Ink)) {
+            if (conCamara) {
+                KeepScreenOn()
+                QrCamera(
+                    active = !hoja && !tecleando,
+                    torch = state.torch,
+                    onCode = vm::onCode,
+                    onError = { message -> cameraError = message },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                if (!grande) EbtBarraDeEstadoClara()
+                flash?.let { VeloDeVeredicto(it.verdict) }
+            }
+            Column(Modifier.fillMaxSize().then(if (grande) Modifier else Modifier.statusBarsPadding().navigationBarsPadding())) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (!grande) EbtBotonRedondo(Icons.AutoMirrored.Outlined.ArrowBackIos, "Volver", onBack)
+                    Box(Modifier.weight(1f).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+                        if (!state.forbidden) PastillaPuerta(state, onClick = { hoja = !hoja })
+                    }
+                    if (conCamara) {
+                        EbtBotonRedondo(
+                            if (state.torch) Icons.Outlined.FlashlightOn else Icons.Outlined.FlashlightOff,
+                            if (state.torch) "Apagar linterna" else "Encender linterna",
+                            vm::toggleTorch,
+                            encendido = state.torch,
                         )
-                        ScanReticle()
-                        if (state.submitting) {
-                            LinearProgressIndicator(
-                                modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
-                                color = EbtColors.Silver,
-                                trackColor = EbtColors.Border,
-                            )
-                        }
-                        if (state.zonesOffline) {
-                            OfflineZonesNote(
-                                modifier = Modifier.align(Alignment.BottomCenter).padding(EbtDimens.Gutter),
-                                onRetry = vm::reload,
-                            )
-                        }
+                    } else {
+                        Spacer(Modifier.width(48.dp))
                     }
                 }
+                if (!grande) AvisoDeRed()
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    when {
+                        state.forbidden -> EbtForbidden("el control de acceso de este evento")
+                        !granted -> CameraPermissionBlock(
+                            onAllow = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+                            onSettings = { context.openAppSettings() },
+                        )
+                        error != null -> EbtError(error, onRetry = vm::reload)
+                        camError != null -> EbtError(camError, onRetry = { cameraError = null })
+                        else -> {
+                            Mira(state, flash)
+                            if (flash != null) {
+                                Veredicto(flash, Modifier.align(Alignment.BottomCenter).padding(EbtDimens.Gap).columna(560.dp), onClick = { vm.quitar(flash.id) })
+                            }
+                        }
+                    }
+                    if (hoja) HojaPuerta(
+                        state = state,
+                        onZone = { vm.setZone(it); hoja = false },
+                        onDirection = vm::setDirection,
+                        onReload = vm::reload,
+                        onClose = { hoja = false },
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                }
+                if (!doble && !state.forbidden) {
+                    BarraPuerta(state, enVivo.data, onKeyboard = { tecleando = true }, onOpenActivity = onOpenActivity)
+                }
             }
-    }
-    val mandos = @Composable {
-        ScanControls(
-            isExit = state.isExit,
-            torch = state.torch,
-            enabled = state.canScan,
-            onDirection = vm::setDirection,
-            onTorch = vm::toggleTorch,
-            onManual = { manualOpen = true },
-        )
+        }
     }
 
     EbtScreen(modifier) {
@@ -200,10 +239,16 @@ fun ScanScreen(
             // Tableta acostada: la camara a todo lo alto y los mandos a la derecha, donde cae el pulgar.
             Row(Modifier.fillMaxSize()) {
                 visor(Modifier.weight(1f).fillMaxHeight())
-                Column(Modifier.width(360.dp).fillMaxHeight().background(EbtColors.InkSoft).verticalScroll(rememberScrollState())) {
-                    ScanContextBar(state = state, onOpenSettings = onOpenSettings)
-                    EbtDivider()
-                    mandos()
+                Column(
+                    Modifier.width(360.dp).fillMaxHeight().background(EbtColors.InkSoft).verticalScroll(rememberScrollState()).padding(EbtDimens.Gutter),
+                ) {
+                    EbtSegmentos(SENTIDOS, state.direction, vm::setDirection)
+                    Spacer(Modifier.height(EbtDimens.GapSmall))
+                    EbtSecondaryButton("Teclear código", { tecleando = true }, Modifier.fillMaxWidth(), enabled = state.canScan, icon = Icons.Outlined.Keyboard)
+                    val (dentro, detalle) = aforoDePuerta(state, enVivo.data)
+                    Text(dentro, style = MaterialTheme.typography.headlineMedium, color = EbtColors.Paper, modifier = Modifier.padding(top = 24.dp))
+                    Text(detalle, style = MaterialTheme.typography.bodyMedium, color = EbtColors.Muted)
+                    Spacer(Modifier.height(EbtDimens.Gutter))
                     EbtDivider()
                     KpiGrid(
                         listOf(
@@ -212,32 +257,22 @@ fun ScanScreen(
                             Kpi("Duplicados", state.counters.duplicates.toString()),
                             Kpi("En cola", state.counters.queued.toString(), tone = EbtTone.Warning),
                         ),
-                        Modifier.padding(EbtDimens.Gutter),
+                        Modifier.padding(top = EbtDimens.Gap),
                     )
                 }
             }
-        } else Column(Modifier.fillMaxSize()) {
-            ScanContextBar(state = state, onOpenSettings = onOpenSettings)
-            EbtDivider()
-            visor(Modifier.weight(1f).fillMaxWidth())
-            // Sin zona no se puede escanear: primero la eleccion, despues los mandos.
-            if (!state.needsZone) {
-                EbtDivider()
-                mandos()
-                CounterStrip(state)
-            }
-        }
-
-        if (flash != null) {
-            FlashOverlay(flash = flash, onDismiss = vm::dismissFlash)
+        } else {
+            visor(Modifier.fillMaxSize())
         }
     }
 
-    if (manualOpen) {
+    BackHandler(enabled = hoja) { hoja = false }
+
+    if (tecleando) {
         ManualCaptureDialog(
-            onDismiss = { manualOpen = false },
+            onDismiss = { tecleando = false },
             onSubmit = { code ->
-                manualOpen = false
+                tecleando = false
                 vm.submitManual(code)
             },
         )
@@ -246,67 +281,94 @@ fun ScanScreen(
 
 // --------------------------------------------------------------- piezas
 
+private fun nombreDePuerta(state: AccessUiState): String =
+    state.zoneName ?: state.station.takeIf { it.isNotBlank() } ?: if (state.needsZone) "Elige zona" else "Todo el recinto"
+
 @Composable
-private fun ScanContextBar(state: AccessUiState, onOpenSettings: () -> Unit) {
+private fun PastillaPuerta(state: AccessUiState, onClick: () -> Unit) {
+    val nombre = nombreDePuerta(state)
+    val sentido = directionLabel(state.direction)
     Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onOpenSettings)
-            .padding(horizontal = EbtDimens.Gutter, vertical = 10.dp),
+        Modifier.heightIn(min = EbtDimens.Touch).clip(CircleShape)
+            .background(if (state.isExit) EbtColors.Sale else Placa)
+            .clickable(role = Role.Button, onClickLabel = "Cambiar zona o sentido", onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = "$nombre · $sentido" }
+            .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                state.zoneName ?: if (state.zoneRequired) "Sin zona elegida" else "Todo el recinto",
-                style = MaterialTheme.typography.bodyLarge,
-                color = EbtColors.Paper,
-            )
-            Text(
-                state.station.ifBlank { "Sin estación · toca para nombrarla" },
-                style = MaterialTheme.typography.bodySmall,
-                color = EbtColors.Muted,
-            )
-        }
-        EbtChip(
-            text = directionLabel(state.direction),
-            tone = if (state.isExit) EbtTone.Info else EbtTone.Success,
+        if (!state.isExit) Box(Modifier.padding(end = 8.dp).size(9.dp).background(Color(0xFF34D399), CircleShape))
+        Text(nombre, style = MaterialTheme.typography.titleSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Text(" · $sentido", style = MaterialTheme.typography.titleSmall, color = Color.White, maxLines = 1)
+        Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = Color.White, modifier = Modifier.padding(start = 4.dp).size(20.dp))
+    }
+}
+
+/** Solo cuando hay algo por enviar o no hay red. */
+@Composable
+private fun AvisoDeRed() {
+    val status by SyncStatusBus.status.collectAsState()
+    if (!status.pideAtencion()) return
+    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+        Text(
+            syncBarText(status).first,
+            style = MaterialTheme.typography.labelMedium, color = Color.White, textAlign = TextAlign.Center,
+            modifier = Modifier.clip(CircleShape).background(EbtColors.Espera).clickable { ScanQueueSync.requestSync() }.padding(horizontal = 14.dp, vertical = 8.dp),
         )
     }
 }
 
+/** Orilla de color en toda la pantalla: se ve a dos metros y no tapa la camara. */
 @Composable
-private fun ScanControls(
-    isExit: Boolean,
-    torch: Boolean,
-    enabled: Boolean,
-    onDirection: (String) -> Unit,
-    onTorch: () -> Unit,
-    onManual: () -> Unit,
-) {
-    Column(Modifier.fillMaxWidth().padding(EbtDimens.Gutter)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall), modifier = Modifier.fillMaxWidth()) {
-            if (isExit) {
-                EbtSecondaryButton("Entrada", onClick = { onDirection(DIRECTION_ENTRY) }, modifier = Modifier.weight(1f))
-                EbtSelectedButton("Salida", onClick = { onDirection(DIRECTION_EXIT) }, modifier = Modifier.weight(1f))
-            } else {
-                EbtSelectedButton("Entrada", onClick = { onDirection(DIRECTION_ENTRY) }, modifier = Modifier.weight(1f))
-                EbtSecondaryButton("Salida", onClick = { onDirection(DIRECTION_EXIT) }, modifier = Modifier.weight(1f))
+private fun VeloDeVeredicto(verdict: ScanVerdict) {
+    val color = verdict.relleno()
+    val pasa = verdict == ScanVerdict.ADMITTED || verdict == ScanVerdict.EXITED
+    Box(Modifier.fillMaxSize().background(color.copy(alpha = if (pasa) 0.18f else 0.42f)).border(10.dp, color))
+}
+
+/** Esquinas de punteria: dicen donde poner el codigo y toman el color del veredicto. */
+@Composable
+private fun Mira(state: AccessUiState, flash: ScanFlash?) {
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val lado = minOf(maxWidth * 0.66f, maxHeight - 96.dp, 320.dp).coerceAtLeast(120.dp)
+        val color = flash?.let { if (it.verdict == ScanVerdict.ADMITTED) Color(0xFF34D399) else Color.White } ?: if (state.isExit) Color(0xFF8AB0FF) else Color.White
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Canvas(Modifier.size(lado)) {
+                val trazo = 5.dp.toPx()
+                val brazo = size.width * 0.22f
+                val radio = 22.dp.toPx()
+                val stroke = Stroke(trazo, cap = StrokeCap.Round)
+                val w = size.width - trazo
+                val o = trazo / 2
+                for ((x, y, angulo) in listOf(Triple(0f, 0f, 180f), Triple(1f, 0f, 270f), Triple(1f, 1f, 0f), Triple(0f, 1f, 90f))) {
+                    val px = o + x * w
+                    val py = o + y * w
+                    val dx = if (x == 0f) 1f else -1f
+                    val dy = if (y == 0f) 1f else -1f
+                    drawArc(color, angulo, 90f, false, Offset(if (x == 0f) px else px - 2 * radio, if (y == 0f) py else py - 2 * radio), Size(2 * radio, 2 * radio), style = stroke)
+                    drawLine(color, Offset(px + dx * radio, py), Offset(px + dx * (radio + brazo), py), trazo, StrokeCap.Round)
+                    drawLine(color, Offset(px, py + dy * radio), Offset(px, py + dy * (radio + brazo)), trazo, StrokeCap.Round)
+                }
             }
-        }
-        Spacer(Modifier.height(EbtDimens.GapSmall))
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            EbtSecondaryButton(
-                "Capturar código",
-                onClick = onManual,
-                modifier = Modifier.weight(1f),
-                enabled = enabled,
-            )
-            Spacer(Modifier.width(EbtDimens.GapSmall))
-            IconButton(onClick = onTorch) {
-                Icon(
-                    if (torch) Icons.Outlined.FlashlightOn else Icons.Outlined.FlashlightOff,
-                    contentDescription = if (torch) "Apagar linterna" else "Encender linterna",
-                    tint = if (torch) EbtColors.Silver else EbtColors.Muted,
+            // Una respuesta normal llega antes de que esto se vea; con red lenta dice que ya se leyo.
+            var tarda by remember { mutableStateOf(false) }
+            LaunchedEffect(state.submitting) {
+                tarda = false
+                if (state.submitting) {
+                    delay(400)
+                    tarda = true
+                }
+            }
+            if (flash == null) {
+                Text(
+                    when {
+                        tarda -> "Revisando el boleto…"
+                        state.needsZone -> "Elige la zona para empezar."
+                        !state.canScan -> "Preparando la puerta…"
+                        state.isExit -> "Apunta al código. Registra salidas."
+                        else -> "Apunta al código. Se lee solo."
+                    },
+                    style = MaterialTheme.typography.titleSmall, color = Color.White, textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 20.dp).clip(CircleShape).background(if (state.isExit) EbtColors.Sale else Placa).padding(horizontal = 14.dp, vertical = 8.dp),
                 )
             }
         }
@@ -314,51 +376,104 @@ private fun ScanControls(
 }
 
 @Composable
-private fun CounterStrip(state: AccessUiState) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(EbtColors.InkSoft)
-            .padding(horizontal = EbtDimens.Gutter, vertical = 10.dp),
+private fun Veredicto(flash: ScanFlash, modifier: Modifier, onClick: () -> Unit) {
+    val ticket = flash.ticket
+    val lugar = listOfNotNull(
+        ticket?.section?.takeIf { it.isNotBlank() },
+        ticket?.row?.takeIf { it.isNotBlank() }?.let { "fila $it" },
+        ticket?.seatNumber?.takeIf { it.isNotBlank() }?.let { "lugar $it" },
+    ).joinToString(" · ")
+    val pasa = flash.verdict == ScanVerdict.ADMITTED || flash.verdict == ScanVerdict.EXITED
+    Column(
+        modifier.clip(RoundedCornerShape(EbtDimens.Radius)).background(flash.verdict.relleno()).clickable(onClick = onClick)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive }
+            .padding(horizontal = 20.dp, vertical = 18.dp),
     ) {
-        Counter("Admitidos", state.counters.admitted, EbtTone.Success, Modifier.weight(1f))
-        Counter("Denegados", state.counters.denied, EbtTone.Danger, Modifier.weight(1f))
-        Counter("Duplicados", state.counters.duplicates, EbtTone.Neutral, Modifier.weight(1f))
-        Counter("En cola", state.counters.queued, EbtTone.Warning, Modifier.weight(1f))
+        Text(flash.verdict.title(), style = MaterialTheme.typography.displaySmall, color = Color.White)
+        if (lugar.isNotBlank()) Text(lugar, style = MaterialTheme.typography.titleLarge, color = Color.White, modifier = Modifier.padding(top = 2.dp))
+        // Con lugar y luz verde sobra la frase; en un rechazo es el motivo.
+        if (!pasa) Text(flash.message, style = MaterialTheme.typography.bodyLarge, color = Color.White, modifier = Modifier.padding(top = 4.dp))
+        ticket?.code?.takeIf { it.isNotBlank() }?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = Color.White, modifier = Modifier.padding(top = 4.dp))
+        }
     }
 }
 
-@Composable
-private fun Counter(label: String, value: Int, tone: EbtTone, modifier: Modifier = Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value.toString(), style = MaterialTheme.typography.titleMedium, color = tone.fg())
-        Text(label, style = MaterialTheme.typography.labelSmall, color = EbtColors.Faint)
-    }
-}
-
-/** Marco de puntería: dice donde poner el codigo sin tapar la imagen. */
-@Composable
-private fun ScanReticle() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .size(232.dp)
-                .border(2.dp, Color.White, RoundedCornerShape(EbtDimens.Radius)),
-        )
-    }
+/** Cuantos hay dentro: de la zona elegida si la hay, del recinto si no. Sin ese permiso, lo que lleva este telefono. */
+private fun aforoDePuerta(state: AccessUiState, vivo: AforoSnapshot?): Pair<String, String> {
+    val zona = vivo?.zones?.firstOrNull { it.id != null && it.id == state.zoneId }
+    val dentro = zona?.inside ?: vivo?.insideNow
+        ?: return "${formatInt(state.counters.admitted)} admitidos" to "${formatInt(state.counters.denied)} denegados en este turno"
+    val lugares = (if (zona?.inside != null) zona.capacity else vivo?.zones?.mapNotNull { it.capacity }?.sum())?.takeIf { it > 0 }
+    return "${formatInt(dentro)} dentro" to (lugares?.let { "${formatPercent(dentro.toDouble() / it)} de ${formatInt(it)}" } ?: "Sin límite de lugares")
 }
 
 @Composable
-private fun OfflineZonesNote(onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    EbtCard(modifier = modifier, padding = 12.dp) {
-        Text("Sin red al abrir la puerta", style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper)
+private fun BarraPuerta(state: AccessUiState, vivo: AforoSnapshot?, onKeyboard: () -> Unit, onOpenActivity: () -> Unit) {
+    val (dentro, detalle) = aforoDePuerta(state, vivo)
+    Row(
+        Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Placa)
+            .padding(start = 18.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+            Text(dentro, style = MaterialTheme.typography.titleLarge, color = Color.White)
+            Text(detalle, style = MaterialTheme.typography.bodySmall, color = TextoSuave)
+        }
+        EbtBotonRedondo(Icons.Outlined.Keyboard, "Teclear código", { if (state.canScan) onKeyboard() }, fondo = BotonEnPlaca)
+        Spacer(Modifier.width(6.dp))
+        EbtBotonRedondo(EbtIconos.Historial, "Actividad", onOpenActivity, fondo = BotonEnPlaca)
+    }
+}
+
+/** Zona y sentido, sobre la camara. Mientras esta abierta no se lee. */
+@Composable
+private fun HojaPuerta(
+    state: AccessUiState,
+    onZone: (String?) -> Unit,
+    onDirection: (String) -> Unit,
+    onReload: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier.padding(12.dp).columna(560.dp).clip(RoundedCornerShape(24.dp)).background(EbtColors.Surface)
+            .verticalScroll(rememberScrollState()).padding(20.dp),
+    ) {
         Text(
-            "No se pudo leer la lista de zonas. Puedes seguir escaneando: cada lectura se guarda y se envía sola.",
-            style = MaterialTheme.typography.bodySmall,
-            color = EbtColors.Muted,
+            if (state.zoneId == null && state.zones.isNotEmpty()) "¿Qué zona cuidas?" else "Esta puerta",
+            style = MaterialTheme.typography.headlineSmall, color = EbtColors.Paper, modifier = Modifier.semantics { heading() },
         )
+        Spacer(Modifier.height(EbtDimens.Gap))
+        EbtSegmentos(SENTIDOS, state.direction, onDirection)
         Spacer(Modifier.height(EbtDimens.GapSmall))
-        EbtSecondaryButton("Reintentar", onClick = onRetry)
+        if (!state.zoneRequired) FilaZona("Todo el recinto", null, state.zoneId == null && state.zonaElegida) { onZone(null) }
+        state.zones.forEach { zona ->
+            FilaZona(zona.name, zona.capacity?.let { "${formatInt(it)} lugares" }, zona.id == state.zoneId) { onZone(zona.id) }
+        }
+        if (state.zonesOffline || state.error != null) {
+            Text(
+                "No se pudo leer la lista de zonas. Puedes seguir: cada lectura se guarda y se envía sola.",
+                style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted, modifier = Modifier.padding(top = EbtDimens.GapSmall),
+            )
+            EbtTextButton("Reintentar", onReload)
+        }
+        Spacer(Modifier.height(EbtDimens.Gap))
+        EbtSecondaryButton(if (state.needsZone) "Ahora no" else "Listo", onClose, Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun FilaZona(nombre: String, detalle: String?, elegida: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().selectable(selected = elegida, role = Role.RadioButton, onClick = onClick).lineaAbajo().heightIn(min = 56.dp).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(nombre, style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper)
+            if (detalle != null) Text(detalle, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+        }
+        if (elegida) Icon(Icons.Outlined.Check, contentDescription = null, tint = EbtColors.Paper)
     }
 }
 
@@ -369,7 +484,7 @@ private fun CameraPermissionBlock(onAllow: () -> Unit, onSettings: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        EbtCard {
+        Column(Modifier.columna(420.dp)) {
             Text("La cámara es la puerta", style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -392,57 +507,12 @@ private fun CameraPermissionBlock(onAllow: () -> Unit, onSettings: () -> Unit) {
     }
 }
 
-/** Selector de zona. Se usa como bloqueo en Escanear y como ajuste en Ajustes. */
-@Composable
-fun ZonePicker(
-    zones: List<ZoneOption>,
-    selected: String?,
-    onPick: (String) -> Unit,
-    title: String,
-    body: String,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier.fillMaxSize()) {
-        Column(Modifier.padding(EbtDimens.Gutter)) {
-            Text(title, style = MaterialTheme.typography.headlineSmall, color = EbtColors.Paper)
-            Spacer(Modifier.height(4.dp))
-            Text(body, style = MaterialTheme.typography.bodyMedium, color = EbtColors.Muted)
-        }
-        if (zones.isEmpty()) {
-            Text(
-                "Este recinto no tiene zonas configuradas.",
-                style = MaterialTheme.typography.bodySmall,
-                color = EbtColors.Muted,
-                modifier = Modifier.padding(horizontal = EbtDimens.Gutter),
-            )
-        } else {
-            LazyColumn(
-                Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(start = EbtDimens.Gutter, end = EbtDimens.Gutter, bottom = EbtDimens.Gutter),
-                verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
-            ) {
-                items(zones, key = { it.id }) { zone ->
-                    EbtCard(padding = 0.dp) {
-                        EbtRow(
-                            title = zone.name,
-                            subtitle = zone.capacity?.let { "${formatInt(it)} lugares" } ?: "Sin límite de lugares",
-                            art = R.drawable.mod_llegar,
-                            trailing = if (zone.id == selected) ({ EbtChip("Elegida", EbtTone.Success) }) else null,
-                            onClick = { onPick(zone.id) },
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
 @Composable
 private fun ManualCaptureDialog(onDismiss: () -> Unit, onSubmit: (String) -> Unit) {
     var code by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Capturar código", color = EbtColors.Paper) },
+        title = { Text("Teclear código", color = EbtColors.Paper) },
         text = {
             Column {
                 Text(
@@ -468,69 +538,6 @@ private fun ManualCaptureDialog(onDismiss: () -> Unit, onSubmit: (String) -> Uni
         titleContentColor = EbtColors.Paper,
         textContentColor = EbtColors.Muted,
     )
-}
-
-/**
- * Veredicto a pantalla completa. Color primero, letra despues: a dos metros y
- * de noche lo unico que se distingue es el color.
- */
-@Composable
-private fun FlashOverlay(flash: ScanFlash, onDismiss: () -> Unit) {
-    val tone = flash.verdict.tone()
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(tone.fg())
-            .clickable(onClick = onDismiss)
-            .padding(28.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            flash.verdict.title(),
-            style = MaterialTheme.typography.displaySmall,
-            color = EbtColors.Ink,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            directionLabel(flash.direction),
-            style = MaterialTheme.typography.titleMedium,
-            color = EbtColors.Ink,
-        )
-        val ticket = flash.ticket
-        if (ticket != null) {
-            Spacer(Modifier.height(EbtDimens.Gap))
-            ticket.code?.let {
-                Text(it, style = MaterialTheme.typography.titleLarge, color = EbtColors.Ink, textAlign = TextAlign.Center)
-            }
-            val seat = listOfNotNull(
-                ticket.section?.let { "Sección $it" },
-                ticket.row?.let { "Fila $it" },
-                ticket.seatNumber?.let { "Asiento $it" },
-            ).joinToString(" · ")
-            if (seat.isNotBlank()) {
-                Text(seat, style = MaterialTheme.typography.bodyMedium, color = EbtColors.Ink, textAlign = TextAlign.Center)
-            }
-        }
-        Spacer(Modifier.height(EbtDimens.Gap))
-        Text(
-            flash.message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = EbtColors.Ink,
-            textAlign = TextAlign.Center,
-        )
-        if (flash.verdict == ScanVerdict.OFFLINE_QUEUED) {
-            Spacer(Modifier.height(EbtDimens.GapSmall))
-            Text(
-                "Todavía no está validado: se confirma al volver la red.",
-                style = MaterialTheme.typography.labelMedium,
-                color = EbtColors.Ink,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
 }
 
 // --------------------------------------------------------------- utilidades

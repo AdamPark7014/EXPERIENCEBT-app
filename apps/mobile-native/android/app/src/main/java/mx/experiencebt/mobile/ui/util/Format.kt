@@ -1,6 +1,7 @@
 package mx.experiencebt.mobile.ui.util
 
-import mx.experiencebt.mobile.R
+import androidx.compose.ui.graphics.vector.ImageVector
+import mx.experiencebt.mobile.ui.components.EbtIconos
 import mx.experiencebt.mobile.ui.theme.EbtTone
 import java.text.NumberFormat
 import java.time.Instant
@@ -127,19 +128,19 @@ fun auditActionLabel(action: String): String {
 fun auditEntityLabel(type: String?): String? = type?.takeIf { it.isNotBlank() }?.let { auditNouns[it.lowercase().replace("_", "")] ?: it }
 
 /** Icono de la entidad auditada, el mismo de su modulo. */
-fun auditArt(type: String?): Int = when (type?.lowercase()?.replace("_", "")) {
-    "order", "payment", "refund" -> R.drawable.mod_ventas
-    "event", "offer" -> R.drawable.mod_eventos
-    "user" -> R.drawable.mod_equipo
-    "role" -> R.drawable.mod_escudo
-    "ticket", "hold", "inventory" -> R.drawable.mod_boletos
-    "payout", "gateway" -> R.drawable.mod_pago
-    "pos", "session", "possession", "terminal", "posterminal" -> R.drawable.mod_taquilla
-    "access" -> R.drawable.mod_accesos
-    "zone", "accesszone", "venue", "layout", "venuelayout", "eventlayout" -> R.drawable.mod_llegar
-    "client", "organization", "organizer", "platform" -> R.drawable.mod_clientes
-    "domain", "domains" -> R.drawable.mod_pagina
-    else -> R.drawable.mod_reloj
+fun auditIcon(type: String?): ImageVector = when (type?.lowercase()?.replace("_", "")) {
+    "order", "payment", "refund" -> EbtIconos.Ordenes
+    "event", "offer" -> EbtIconos.Eventos
+    "user" -> EbtIconos.Equipo
+    "role" -> EbtIconos.Auditoria
+    "ticket", "hold", "inventory" -> EbtIconos.Boletos
+    "payout", "gateway" -> EbtIconos.Pago
+    "pos", "session", "possession", "terminal", "posterminal" -> EbtIconos.Taquilla
+    "access" -> EbtIconos.Escanear
+    "zone", "accesszone", "venue", "layout", "venuelayout", "eventlayout" -> EbtIconos.Lugar
+    "client", "organization", "organizer", "platform" -> EbtIconos.Clientes
+    "domain", "domains" -> EbtIconos.Pagina
+    else -> EbtIconos.Historial
 }
 
 /** 300 → «5 horas»; 95 → «1 h 35 min». */

@@ -1,7 +1,5 @@
 package mx.experiencebt.mobile.ui.components
 
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -43,7 +40,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.draw.clipToBounds
 
-data class EbtMenuItem(val key: String, val label: String, @DrawableRes val art: Int? = null, val icon: ImageVector? = null)
+data class EbtMenuItem(val key: String, val label: String, val icon: ImageVector)
 
 data class EbtMenuGrupo(val label: String?, val items: List<EbtMenuItem>)
 
@@ -123,19 +120,13 @@ fun EbtMenuLateral(
 @Composable
 private fun Lugar(item: EbtMenuItem, activo: Boolean, amplio: Boolean, onClick: () -> Unit) {
     val base = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-        .then(if (activo) Modifier.background(EbtColors.BorderStrong) else Modifier)
+        .then(if (activo) Modifier.background(EbtColors.SurfaceHigh) else Modifier)
         .selectable(selected = activo, role = Role.Tab, onClick = onClick)
     val tinta = if (activo) EbtColors.Paper else EbtColors.Muted
-    val icono = @Composable { lado: Int ->
-        if (item.art != null) {
-            Image(painterResource(item.art), contentDescription = null, modifier = Modifier.size(lado.dp))
-        } else if (item.icon != null) {
-            Icon(item.icon, contentDescription = null, tint = tinta, modifier = Modifier.size((lado - 4).dp))
-        }
-    }
+    val icono = @Composable { Icon(item.icon, contentDescription = null, tint = tinta, modifier = Modifier.size(24.dp)) }
     if (amplio) {
         Row(base.heightIn(min = 48.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { icono(30) }
+            Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { icono() }
             Text(
                 item.label, style = MaterialTheme.typography.bodyLarge, color = if (activo) EbtColors.Paper else EbtColors.SilverBright,
                 fontWeight = if (activo) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -144,7 +135,7 @@ private fun Lugar(item: EbtMenuItem, activo: Boolean, amplio: Boolean, onClick: 
         }
     } else {
         Column(base.heightIn(min = 64.dp).padding(horizontal = 2.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            icono(30)
+            icono()
             Text(
                 item.label, style = MaterialTheme.typography.labelMedium, color = tinta, textAlign = TextAlign.Center,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp),

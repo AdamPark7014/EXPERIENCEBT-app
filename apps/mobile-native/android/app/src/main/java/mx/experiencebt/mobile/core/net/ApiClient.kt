@@ -61,8 +61,14 @@ object ApiClient {
                 .header("X-Device-Model", deviceModel)
                 .header("X-Correlation-Id", UUID.randomUUID().toString())
             // La IA que lee el arte tarda mas que cualquier otra llamada.
-            val lectura = chain.request().url.encodedPath.endsWith("arte/interpretar")
-            (if (lectura) chain.withReadTimeout(90, TimeUnit.SECONDS) else chain).proceed(builder.build())
+            val ruta = chain.request().url.encodedPath
+            val conEspera = when {
+                ruta.endsWith("arte/interpretar") -> chain.withReadTimeout(90, TimeUnit.SECONDS)
+                // En la fila nadie espera 25 s: si la red no responde, la lectura pasa a la cola con su misma clave.
+                ruta.endsWith("access/scan") -> chain.withConnectTimeout(5, TimeUnit.SECONDS).withReadTimeout(8, TimeUnit.SECONDS)
+                else -> chain
+            }
+            conEspera.proceed(builder.build())
         }
 
     private val logging = HttpLoggingInterceptor().apply {

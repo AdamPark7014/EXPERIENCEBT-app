@@ -1,7 +1,7 @@
 package mx.experiencebt.mobile.ui.platform
 
-import mx.experiencebt.mobile.R
-import mx.experiencebt.mobile.ui.util.auditArt
+import mx.experiencebt.mobile.ui.components.EbtIconos
+import mx.experiencebt.mobile.ui.util.auditIcon
 import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -123,7 +123,6 @@ fun PlatformAuditScreen(onBack: () -> Unit) {
 
     EbtModuleScaffold(
         title = "Auditoría",
-        context = clientName ?: "Elige un cliente",
         showBack = true,
         onBack = onBack,
     ) { padding ->
@@ -155,7 +154,7 @@ fun PlatformAuditScreen(onBack: () -> Unit) {
                             title = auditActionLabel(entry.action),
                             subtitle = entry.userName,
                             meta = formatEventDate(entry.createdAt),
-                            art = auditArt(entry.entityType),
+                            icon = auditIcon(entry.entityType),
                         )
                     }
                     val more = state.moreError
@@ -225,7 +224,7 @@ private fun ClientPicker(orgs: List<ScopeOrg>, modifier: Modifier = Modifier) {
         items(orgs, key = { it.id }) { org ->
             EbtRow(
                 title = org.name,
-                art = R.drawable.mod_clientes,
+                icon = EbtIconos.Clientes,
                 onClick = { PlatformScope.select(org.id) },
             )
         }

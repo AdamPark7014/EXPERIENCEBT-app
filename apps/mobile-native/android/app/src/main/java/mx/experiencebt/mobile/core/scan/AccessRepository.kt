@@ -188,15 +188,13 @@ class AccessRepository {
             )
         } catch (_: IOException) {
             OfflineQueue.enqueue(queuedScan(eventId, request, idempotencyKey, readAtMs))
-            ScanResult(
-                outcome = ScanOutcome(
-                    verdict = ScanVerdict.OFFLINE_QUEUED,
-                    message = "Sin conexión. Se guardó con su clave y se enviará solo al volver la red.",
-                ),
-                replayed = false,
-                clientMs = null,
-            )
+            enCola("Sin conexión. Se envía sola al volver la red.")
         } catch (e: HttpException) {
+            if (e.code() == 429) {
+                // La API corta por lecturas por minuto y la fila no puede ver un rojo por eso: el boleto no se reviso.
+                OfflineQueue.enqueue(queuedScan(eventId, request, idempotencyKey, readAtMs))
+                return@withContext enCola("Hay muchas lecturas a la vez. Se envía sola en un momento.")
+            }
             if (e.code() == 401 || e.code() == 403) throw e
             ScanResult(outcome = classifyScanError(e), replayed = false, clientMs = null)
         }
@@ -222,6 +220,9 @@ class AccessRepository {
 }
 
 // ------------------------------------------------------------------ mapeo
+
+private fun enCola(mensaje: String) =
+    ScanResult(outcome = ScanOutcome(verdict = ScanVerdict.OFFLINE_QUEUED, message = mensaje), replayed = false, clientMs = null)
 
 private fun successOutcome(
     direction: String,

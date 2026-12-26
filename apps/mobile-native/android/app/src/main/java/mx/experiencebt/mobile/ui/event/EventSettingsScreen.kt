@@ -1,13 +1,12 @@
 package mx.experiencebt.mobile.ui.event
 
+import mx.experiencebt.mobile.ui.components.EbtIconos
 import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtDivider
-import mx.experiencebt.mobile.R
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,7 +28,6 @@ import mx.experiencebt.mobile.core.net.JsonMaps
 import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtChip
 import mx.experiencebt.mobile.ui.components.EbtScreen
-import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.util.formatEventDate
@@ -175,10 +173,10 @@ fun EventSettingsScreen(
 
                 item(key = "atajos") {
                     val links = buildList {
-                        if (visibleModules.contains("schedule")) add(Triple("schedule", "Fechas y funciones", R.drawable.mod_calendario))
-                        if (visibleModules.contains("channels")) add(Triple("channels", "Canales e inventario", R.drawable.mod_compartir))
-                        if (visibleModules.contains("zones")) add(Triple("zones", "Zonas de acceso", R.drawable.mod_llegar))
-                        if (visibleModules.contains("domains")) add(Triple("domains", "Dominios", R.drawable.mod_buscar))
+                        if (visibleModules.contains("schedule")) add(Triple("schedule", "Fechas y funciones", EbtIconos.Calendario))
+                        if (visibleModules.contains("channels")) add(Triple("channels", "Canales e inventario", EbtIconos.Canales))
+                        if (visibleModules.contains("zones")) add(Triple("zones", "Zonas de acceso", EbtIconos.Lugar))
+                        if (visibleModules.contains("domains")) add(Triple("domains", "Dominios", EbtIconos.Dominio))
                     }
                     if (links.isNotEmpty()) {
                         Column(
@@ -187,9 +185,9 @@ fun EventSettingsScreen(
                         ) {
                             EbtSectionHeader("También se cambia")
                             EbtCard(padding = 0.dp) {
-                                links.forEachIndexed { i, (key, label, art) ->
-                                    if (i > 0) EbtDivider(Modifier.padding(start = 72.dp))
-                                    EbtRow(title = label, art = art, onClick = { onOpenModule(key) })
+                                links.forEachIndexed { i, (key, label, icono) ->
+                                    if (i > 0) EbtDivider(Modifier.padding(start = 40.dp))
+                                    EbtRow(title = label, icon = icono, onClick = { onOpenModule(key) })
                                 }
                             }
                         }

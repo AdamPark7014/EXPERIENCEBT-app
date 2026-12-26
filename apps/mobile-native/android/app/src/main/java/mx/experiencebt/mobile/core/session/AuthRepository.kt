@@ -99,6 +99,7 @@ class AuthRepository private constructor(context: Context) {
         val hadSession = store.load() != null
         if (hadSession) runCatching { withContext(Dispatchers.IO) { sessionApi.logout() } }
         store.clear()
+        Memoria.olvidar()
         _bootstrap.value = null
     }
 
@@ -121,6 +122,7 @@ class AuthRepository private constructor(context: Context) {
     /** Limpieza local cuando la API ya dijo que la sesion no vale. */
     fun dropSession() {
         store.clear()
+        Memoria.olvidar()
         _bootstrap.value = null
     }
 

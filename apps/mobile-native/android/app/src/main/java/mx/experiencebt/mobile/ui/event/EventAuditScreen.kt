@@ -1,9 +1,7 @@
 package mx.experiencebt.mobile.ui.event
 
 import android.app.Application
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -29,12 +27,12 @@ import mx.experiencebt.mobile.core.model.EventCard
 import mx.experiencebt.mobile.core.net.JsonMaps
 import mx.experiencebt.mobile.core.net.toUserMessage
 import mx.experiencebt.mobile.ui.util.auditActionLabel
-import mx.experiencebt.mobile.ui.util.auditArt
+import mx.experiencebt.mobile.ui.util.auditIcon
 import mx.experiencebt.mobile.ui.components.EbtEmpty
 import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
-import mx.experiencebt.mobile.ui.components.EbtSelectedButton
+import mx.experiencebt.mobile.ui.components.EbtSegmentos
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
@@ -145,18 +143,12 @@ fun EventAuditScreen(event: EventCard, padding: PaddingValues) {
                 contentPadding = PaddingValues(bottom = 32.dp),
             ) {
                 item(key = "filtro") {
-                    Row(
-                        Modifier.fillMaxWidth().padding(EbtDimens.Gutter),
-                        horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall),
-                    ) {
-                        if (onlyThisEvent) {
-                            EbtSecondaryButton("Todas", { onlyThisEvent = false }, Modifier.weight(1f))
-                            EbtSelectedButton("Este evento", { onlyThisEvent = true }, Modifier.weight(1f))
-                        } else {
-                            EbtSelectedButton("Todas", { onlyThisEvent = false }, Modifier.weight(1f))
-                            EbtSecondaryButton("Este evento", { onlyThisEvent = true }, Modifier.weight(1f))
-                        }
-                    }
+                    EbtSegmentos(
+                        listOf("evento" to "Este evento", "todas" to "Todas"),
+                        if (onlyThisEvent) "evento" else "todas",
+                        { onlyThisEvent = it == "evento" },
+                        Modifier.padding(EbtDimens.Gutter),
+                    )
                 }
 
                 item(key = "header") {
@@ -186,7 +178,7 @@ fun EventAuditScreen(event: EventCard, padding: PaddingValues) {
                             title = auditActionLabel(JsonMaps.str(row, "action")),
                             subtitle = JsonMaps.str(row, "userName"),
                             meta = formatEventDate(JsonMaps.str(row, "createdAt")),
-                            art = auditArt(JsonMaps.str(row, "entityType")),
+                            icon = auditIcon(JsonMaps.str(row, "entityType")),
                         )
                     }
                 }

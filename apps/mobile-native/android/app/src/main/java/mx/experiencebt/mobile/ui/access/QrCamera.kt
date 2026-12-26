@@ -1,11 +1,16 @@
 package mx.experiencebt.mobile.ui.access
 
 import android.content.Context
+import android.util.Size
+import androidx.annotation.OptIn
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.runtime.Composable
@@ -28,6 +33,7 @@ import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import java.util.concurrent.Executors
+import kotlin.math.abs
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -35,9 +41,8 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 /**
  * Camara de puerta: vista previa + lectura de codigos en el dispositivo.
  *
- * `active` no desmonta la camara, solo deja de mandar lecturas: apagar y
- * reencender la camara entre boleto y boleto cuesta cientos de milisegundos y
- * se nota en la fila. Mientras se ensena el resultado, la camara sigue viva.
+ * Lee sin parar, tambien con un veredicto en pantalla. `active` no desmonta la
+ * camara: solo calla las lecturas mientras hay una hoja encima.
  */
 @Composable
 fun QrCamera(
@@ -72,7 +77,13 @@ fun QrCamera(
         try {
             val cameraProvider = context.awaitCameraProvider()
             val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
+            // 1280x720: de sobra para un QR a un brazo de distancia, y mucho menos trabajo por cuadro que la foto completa.
             val analysis = ImageAnalysis.Builder()
+                .setResolutionSelector(
+                    ResolutionSelector.Builder()
+                        .setResolutionStrategy(ResolutionStrategy(Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
+                        .build(),
+                )
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .build()
             analysis.setAnalyzer(executor) { proxy -> analyze(proxy, scanner, activeState, codeSink) }
@@ -105,28 +116,33 @@ fun QrCamera(
     AndroidView(factory = { previewView }, modifier = modifier)
 }
 
+@OptIn(ExperimentalGetImage::class)
 private fun analyze(
     proxy: ImageProxy,
     scanner: BarcodeScanner,
     active: State<Boolean>,
     codeSink: State<(String) -> Unit>,
 ) {
-    if (!active.value) {
+    val foto = proxy.image
+    if (!active.value || foto == null) {
         proxy.close()
         return
     }
-    val bitmap = runCatching { proxy.toBitmap() }.getOrNull()
-    if (bitmap == null) {
-        proxy.close()
-        return
-    }
-    val image = InputImage.fromBitmap(bitmap, proxy.imageInfo.rotationDegrees)
-    scanner.process(image)
-        .addOnSuccessListener { codes ->
-            codes.firstNotNullOfOrNull { it.rawValue?.takeIf { value -> value.isNotBlank() } }
-                ?.let { value -> codeSink.value(value) }
+    val giro = proxy.imageInfo.rotationDegrees
+    // Los recuadros vienen ya derechos; la foto, como la ve el sensor.
+    val ancho = if (giro % 180 == 0) proxy.width else proxy.height
+    val alto = if (giro % 180 == 0) proxy.height else proxy.width
+    runCatching { scanner.process(InputImage.fromMediaImage(foto, giro)) }
+        .onFailure { proxy.close() }
+        .getOrNull()
+        ?.addOnSuccessListener { codes ->
+            // Con dos boletos en cuadro manda el del centro: el de atras en la fila todavia no pasa.
+            codes.filter { !it.rawValue.isNullOrBlank() }
+                .minByOrNull { code -> code.boundingBox?.let { abs(it.centerX() - ancho / 2) + abs(it.centerY() - alto / 2) } ?: Int.MAX_VALUE }
+                ?.rawValue
+                ?.let { value -> if (active.value) codeSink.value(value) }
         }
-        .addOnCompleteListener { proxy.close() }
+        ?.addOnCompleteListener { proxy.close() }
 }
 
 private suspend fun Context.awaitCameraProvider(): ProcessCameraProvider =

@@ -196,7 +196,6 @@ fun PlatformNewClientScreen(onNewEvent: (String) -> Unit, onOpenClient: (String)
 
     EbtModuleScaffold(
         title = if (creado != null) "Cliente creado" else "Nuevo cliente",
-        context = creado?.nombre ?: "Su marca, su cuenta y su página",
         onBack = { if (creado != null) onOpenClient(creado.id) else onBack() },
     ) { padding ->
         EbtScreen {

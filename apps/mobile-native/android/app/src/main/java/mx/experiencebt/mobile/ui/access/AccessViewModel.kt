@@ -1,8 +1,12 @@
 package mx.experiencebt.mobile.ui.access
 
 import android.app.Application
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -12,10 +16,12 @@ import mx.experiencebt.mobile.core.model.ScannedTicket
 import mx.experiencebt.mobile.core.net.isForbidden
 import mx.experiencebt.mobile.core.net.isOffline
 import mx.experiencebt.mobile.core.net.toUserMessage
+import mx.experiencebt.mobile.core.offline.OfflineQueue
 import mx.experiencebt.mobile.core.scan.AccessRepository
 import mx.experiencebt.mobile.core.scan.DIRECTION_ENTRY
 import mx.experiencebt.mobile.core.scan.DIRECTION_EXIT
 import mx.experiencebt.mobile.core.scan.QueueReplayEvent
+import mx.experiencebt.mobile.core.scan.ScanGate
 import mx.experiencebt.mobile.core.scan.ScanPrefs
 import mx.experiencebt.mobile.core.scan.ScanQueueSync
 import mx.experiencebt.mobile.core.scan.ScanResult
@@ -39,19 +45,33 @@ data class ScanCounters(
     val queued: Int = 0,
 )
 
-/** Lo que se pinta a pantalla completa ~1.2 s despues de cada intento. */
+/** El veredicto a la vista. No detiene la lectura: el siguiente lo reemplaza. */
 data class ScanFlash(
     val id: Long,
     val verdict: ScanVerdict,
     val message: String,
     val direction: String,
     val ticket: ScannedTicket? = null,
-    val clientMs: Long? = null,
-    val serverMs: Long? = null,
 )
+
+/** Una lectura con todo lo que habia al hacerla: cambiar de zona o de sentido despues no la altera. */
+private data class Lectura(
+    val codigo: String,
+    val clave: String,
+    val eventId: String,
+    val zoneId: String?,
+    val station: String,
+    val direction: String,
+    val leidaMs: Long,
+) {
+    val esQr: Boolean get() = codigo.startsWith("{")
+    val rotulo: String get() = if (esQr) "Código QR" else codigo
+}
 
 data class AccessUiState(
     val loading: Boolean = true,
+    /** Ya se leyo lo guardado en el telefono: zona, sentido y estacion son los buenos. */
+    val listo: Boolean = false,
     val error: String? = null,
     /** No se pudieron leer las zonas por falta de red. Se puede escanear igual: la cola aguanta. */
     val zonesOffline: Boolean = false,
@@ -59,6 +79,7 @@ data class AccessUiState(
     val zones: List<ZoneOption> = emptyList(),
     val zoneRequired: Boolean = false,
     val zoneId: String? = null,
+    val zonaElegida: Boolean = false,
     val station: String = "",
     val direction: String = DIRECTION_ENTRY,
     val torch: Boolean = false,
@@ -70,7 +91,10 @@ data class AccessUiState(
 ) {
     val zoneName: String? get() = zones.firstOrNull { it.id == zoneId }?.name
     val needsZone: Boolean get() = zoneRequired && zoneId == null
-    val canScan: Boolean get() = !forbidden && !needsZone
+    /** Con la zona ya guardada no se espera a la red; sin zona, primero hay que saber si el recinto la exige. */
+    val canScan: Boolean get() = listo && !forbidden && !needsZone && (zoneId != null || (!loading && error == null))
+    /** Varias zonas y ninguna guardada: se pregunta antes de empezar. */
+    val preguntaZona: Boolean get() = listo && !loading && zoneId == null && (zoneRequired || (!zonaElegida && zones.size > 1))
     val isExit: Boolean get() = direction == DIRECTION_EXIT
 }
 
@@ -92,12 +116,10 @@ class AccessViewModel(app: Application) : AndroidViewModel(app) {
     private var bound = false
     private var collecting = false
 
-    /** Filtro anti-relectura: la camara lee el mismo QR diez veces por segundo. */
-    private val gate = Any()
-    private var lastCode: String? = null
-    private var lastCodeAt = 0L
-    private var duplicateCounted = false
+    private val gate = ScanGate<Lectura>()
     private var flashSeq = 0L
+    private var flashEn = 0L
+    private var apagado: Job? = null
 
     fun bind(eventId: String, defaultStation: String) {
         if (bound && this.eventId == eventId) return
@@ -108,7 +130,9 @@ class AccessViewModel(app: Application) : AndroidViewModel(app) {
             val settings = prefs.load(eventId, defaultStation)
             _state.update {
                 it.copy(
+                    listo = true,
                     zoneId = settings.zoneId,
+                    zonaElegida = settings.zonaElegida,
                     station = settings.station,
                     direction = settings.direction,
                     torch = settings.torch,
@@ -143,9 +167,12 @@ class AccessViewModel(app: Application) : AndroidViewModel(app) {
                     zones = snapshot.zones,
                     zoneRequired = snapshot.zoneRequired,
                     zoneId = chosen,
+                    zonaElegida = chosen != null || (s.zonaElegida && s.zoneId == null),
                 )
             }
             persist?.let { prefs.setZone(eventId, it) }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             when {
                 e.isForbidden() -> _state.update { it.copy(loading = false, forbidden = true) }
@@ -158,7 +185,8 @@ class AccessViewModel(app: Application) : AndroidViewModel(app) {
     // ------------------------------------------------------------- ajustes
 
     fun setZone(zoneId: String?) {
-        _state.update { it.copy(zoneId = zoneId) }
+        gate.olvidar()
+        _state.update { it.copy(zoneId = zoneId, zonaElegida = true) }
         viewModelScope.launch { prefs.setZone(eventId, zoneId) }
     }
 
@@ -169,6 +197,7 @@ class AccessViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setDirection(direction: String) {
         val value = if (direction == DIRECTION_EXIT) DIRECTION_EXIT else DIRECTION_ENTRY
+        if (value != _state.value.direction) gate.olvidar()
         _state.update { it.copy(direction = value) }
         viewModelScope.launch { prefs.setDirection(value) }
     }
@@ -186,123 +215,117 @@ class AccessViewModel(app: Application) : AndroidViewModel(app) {
 
     // ------------------------------------------------------------- escaneo
 
-    private enum class Gate { ACCEPT, IGNORE, DUPLICATE }
-
-    /** Lectura de la camara. Corre en el hilo del analizador. */
-    fun onCode(raw: String) {
-        val code = raw.trim()
-        if (code.isEmpty()) return
-        when (decide(code)) {
-            Gate.ACCEPT -> submit(code)
-            Gate.DUPLICATE -> _state.update { it.copy(counters = it.counters.copy(duplicates = it.counters.duplicates + 1)) }
-            Gate.IGNORE -> Unit
-        }
-    }
+    /** Lectura de la camara: llega varias veces por segundo y nunca se detiene. */
+    fun onCode(raw: String) = leer(raw, tecleado = false)
 
     /** Captura manual: el operador teclea el codigo impreso del boleto. */
-    fun submitManual(code: String) {
-        val clean = code.trim()
-        if (clean.isEmpty()) return
-        synchronized(gate) {
-            lastCode = clean
-            lastCodeAt = System.currentTimeMillis()
-            duplicateCounted = false
-        }
-        submit(clean)
-    }
+    fun submitManual(code: String) = leer(code, tecleado = true)
 
-    private fun decide(code: String): Gate {
-        synchronized(gate) {
-            val s = _state.value
-            if (s.submitting || s.flash != null || !s.canScan) return Gate.IGNORE
-            val now = System.currentTimeMillis()
-            if (code == lastCode && now - lastCodeAt < DEDUPE_WINDOW_MS) {
-                // Ventana deslizante: mientras el mismo codigo siga delante de la
-                // camara no se reenvia, y solo cuenta un duplicado por ráfaga.
-                lastCodeAt = now
-                if (duplicateCounted) return Gate.IGNORE
-                duplicateCounted = true
-                return Gate.DUPLICATE
-            }
-            lastCode = code
-            lastCodeAt = now
-            duplicateCounted = false
-            return Gate.ACCEPT
-        }
-    }
-
-    private fun submit(code: String) {
-        val readAtMs = System.currentTimeMillis()
+    private fun leer(raw: String, tecleado: Boolean) {
+        val codigo = raw.trim()
         val s = _state.value
+        if (codigo.isEmpty() || !s.canScan) return
+        val lectura = Lectura(codigo, UUID.randomUUID().toString(), eventId, s.zoneId, s.station, s.direction, System.currentTimeMillis())
+        when (gate.leer(codigo, SystemClock.elapsedRealtime(), lectura, tecleado)) {
+            ScanGate.Paso.ENVIAR -> atender(lectura)
+            ScanGate.Paso.REPETIDO -> _state.update { it.copy(counters = it.counters.copy(duplicates = it.counters.duplicates + 1)) }
+            ScanGate.Paso.ESPERAR, ScanGate.Paso.NADA -> Unit
+        }
+    }
+
+    /** Una por una hasta vaciar la fila. Solo hay un `atender` vivo: lo garantiza `ScanGate`. */
+    private fun atender(primera: Lectura) {
         _state.update { it.copy(submitting = true) }
-        val isQrJson = code.startsWith("{")
-        val key = UUID.randomUUID().toString()
         viewModelScope.launch {
-            try {
-                val result = repo.scan(
-                    eventId = eventId,
-                    qrPayload = if (isQrJson) code else null,
-                    ticketCode = if (isQrJson) null else code,
-                    zoneId = s.zoneId,
-                    station = s.station,
-                    direction = s.direction,
-                    idempotencyKey = key,
-                    readAtMs = readAtMs,
-                )
-                applyResult(result, fallbackLabel = if (isQrJson) "Código QR" else code, entryId = key, direction = s.direction)
-                val scanId = result.outcome.scanId
-                val clientMs = result.clientMs
-                if (scanId != null && clientMs != null && !result.replayed) {
-                    launch { repo.reportLatency(scanId, clientMs) }
-                }
-            } catch (e: Exception) {
-                if (e.isForbidden()) {
-                    _state.update { it.copy(submitting = false, flash = null, forbidden = true) }
-                } else {
-                    val message = e.toUserMessage("No se pudo validar el boleto.")
-                    _state.update { st ->
-                        st.copy(
-                            submitting = false,
-                            flash = ScanFlash(++flashSeq, ScanVerdict.ERROR, message, st.direction),
-                            counters = st.counters.copy(denied = st.counters.denied + 1),
-                            history = (
-                                listOf(
-                                    ScanEntry(UUID.randomUUID().toString(), System.currentTimeMillis(), if (isQrJson) "Código QR" else code, ScanVerdict.ERROR, message, st.direction),
-                                ) + st.history
-                                ).take(HISTORY_LIMIT),
-                        )
-                    }
+            var actual: Lectura? = primera
+            while (actual != null) {
+                validar(actual)
+                actual = gate.siguiente(SystemClock.elapsedRealtime())
+            }
+            _state.update { it.copy(submitting = false) }
+        }
+    }
+
+    private suspend fun validar(l: Lectura) {
+        try {
+            val result = repo.scan(
+                eventId = l.eventId,
+                qrPayload = if (l.esQr) l.codigo else null,
+                ticketCode = if (l.esQr) null else l.codigo,
+                zoneId = l.zoneId,
+                station = l.station,
+                direction = l.direction,
+                idempotencyKey = l.clave,
+                readAtMs = l.leidaMs,
+            )
+            dejarVerRechazo()
+            applyResult(result, l)
+            // Si el servidor contesto, hay red: lo guardado sale ya.
+            if (result.outcome.verdict != ScanVerdict.OFFLINE_QUEUED && OfflineQueue.pendingCount.value > 0) ScanQueueSync.requestSync()
+            val scanId = result.outcome.scanId
+            val clientMs = result.clientMs
+            if (scanId != null && clientMs != null && !result.replayed) {
+                viewModelScope.launch { repo.reportLatency(scanId, clientMs) }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (e.isForbidden()) {
+                gate.vaciar()
+                _state.update { it.copy(flash = null, forbidden = true) }
+            } else {
+                dejarVerRechazo()
+                val message = e.toUserMessage("No se pudo validar el boleto.")
+                mostrar(ScanVerdict.ERROR, message, l.direction, null)
+                _state.update { st ->
+                    st.copy(
+                        counters = st.counters.copy(denied = st.counters.denied + 1),
+                        history = (listOf(ScanEntry(l.clave, System.currentTimeMillis(), l.rotulo, ScanVerdict.ERROR, message, l.direction)) + st.history).take(HISTORY_LIMIT),
+                    )
                 }
             }
         }
     }
 
-    private fun applyResult(result: ScanResult, fallbackLabel: String, entryId: String, direction: String) {
+    /** Si el que sigue ya estaba formado, su verde no borra un rechazo que nadie alcanzo a ver. */
+    private suspend fun dejarVerRechazo() {
+        val actual = _state.value.flash ?: return
+        if (actual.verdict.duracionMs() < RECHAZO_MS) return
+        delay(MINIMO_RECHAZO_MS - (SystemClock.elapsedRealtime() - flashEn))
+    }
+
+    /** Pone el veredicto y lo quita solo; si otro lo reemplazo antes, el temporizador viejo ya no existe. */
+    private fun mostrar(verdict: ScanVerdict, message: String, direction: String, ticket: ScannedTicket?) {
+        apagado?.cancel()
+        flashEn = SystemClock.elapsedRealtime()
+        val flash = ScanFlash(++flashSeq, verdict, message, direction, ticket)
+        _state.update { it.copy(flash = flash) }
+        apagado = viewModelScope.launch {
+            delay(verdict.duracionMs())
+            quitar(flash.id)
+        }
+    }
+
+    fun quitar(id: Long) {
+        _state.update { if (it.flash?.id == id) it.copy(flash = null) else it }
+    }
+
+    private fun applyResult(result: ScanResult, l: Lectura) {
         val outcome = result.outcome
-        val label = outcome.ticket?.code?.takeIf { it.isNotBlank() } ?: fallbackLabel
+        val direction = if (outcome.verdict == ScanVerdict.EXITED) DIRECTION_EXIT else l.direction
+        mostrar(outcome.verdict, outcome.message, direction, outcome.ticket)
         val entry = ScanEntry(
-            id = entryId,
-            atEpochMs = outcome.atEpochMs,
-            label = label,
+            id = l.clave,
+            atEpochMs = l.leidaMs,
+            label = outcome.ticket?.code?.takeIf { it.isNotBlank() } ?: l.rotulo,
             verdict = outcome.verdict,
             message = outcome.message,
-            direction = if (outcome.verdict == ScanVerdict.EXITED) DIRECTION_EXIT else direction,
+            direction = direction,
         )
         _state.update { s ->
-            s.copy(
-                submitting = false,
-                flash = ScanFlash(
-                    id = ++flashSeq,
-                    verdict = outcome.verdict,
-                    message = outcome.message,
-                    direction = entry.direction,
-                    ticket = outcome.ticket,
-                    clientMs = result.clientMs,
-                    serverMs = outcome.serverMs,
-                ),
-                counters = s.counters.bump(outcome.verdict, result.replayed),
-                history = (listOf(entry) + s.history).take(HISTORY_LIMIT),
-            )
+            // La cola pudo resolverlo antes de llegar aqui: esa fila ya esta y ya se conto.
+            if (s.history.any { it.id == entry.id }) return@update s
+            s.copy(counters = s.counters.bump(outcome.verdict, result.replayed), history = (listOf(entry) + s.history).take(HISTORY_LIMIT))
         }
     }
 
@@ -336,14 +359,18 @@ class AccessViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun dismissFlash() {
-        _state.update { it.copy(flash = null) }
-    }
-
     private companion object {
-        const val DEDUPE_WINDOW_MS = 2_000L
         const val HISTORY_LIMIT = 200
+        const val MINIMO_RECHAZO_MS = 700L
     }
+}
+
+private const val RECHAZO_MS = 2_500L
+
+private fun ScanVerdict.duracionMs(): Long = when (this) {
+    ScanVerdict.ADMITTED, ScanVerdict.EXITED -> 700L
+    ScanVerdict.OFFLINE_QUEUED -> 1_500L
+    else -> RECHAZO_MS
 }
 
 private fun ScanCounters.bump(verdict: ScanVerdict, replayed: Boolean): ScanCounters = when (verdict) {

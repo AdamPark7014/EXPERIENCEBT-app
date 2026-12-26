@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.platform
 
+import mx.experiencebt.mobile.ui.components.EbtIconos
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -55,7 +56,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import mx.experiencebt.mobile.R
 import mx.experiencebt.mobile.core.net.toUserMessage
 import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtDivider
@@ -170,7 +170,7 @@ fun PlatformVenuesScreen(onOpenVenue: (VenueRow) -> Unit, onBack: () -> Unit) {
     val failure = state.error
     val retry = { vm.load(force = true) }
 
-    EbtModuleScaffold(title = "Recintos", context = "Planos y vista en 3D", showBack = true, onBack = onBack) { padding ->
+    EbtModuleScaffold(title = "Recintos", showBack = true, onBack = onBack) { padding ->
         when {
             state.venues.isEmpty() && state.loading -> EbtLoading("Cargando recintos…", Modifier.padding(padding))
             state.venues.isEmpty() && failure != null -> PlatformFailure(failure, "los recintos", retry, Modifier.padding(padding))
@@ -195,7 +195,7 @@ fun PlatformVenuesScreen(onOpenVenue: (VenueRow) -> Unit, onBack: () -> Unit) {
                     items(filtered, key = { it.id }) { v ->
                         EbtRow(
                             title = v.name, subtitle = v.place.ifBlank { null }, meta = "${miles(v.capacity)} lugares",
-                            art = R.drawable.mod_llegar, onClick = { onOpenVenue(v) },
+                            icon = EbtIconos.Lugar, onClick = { onOpenVenue(v) },
                         )
                     }
                 }
@@ -260,7 +260,7 @@ fun PlatformVenueDetailScreen(venueId: String, nombre: String, onBack: () -> Uni
     }
 
     EbtModuleScaffold(
-        title = detail?.venue?.name ?: nombre.ifBlank { "Recinto" }, context = detail?.venue?.place?.ifBlank { null },
+        title = detail?.venue?.name ?: nombre.ifBlank { "Recinto" },
         showBack = true, onBack = onBack,
     ) { padding ->
         when {
@@ -350,9 +350,9 @@ private fun Datos(
             EbtSectionHeader("Zonas", modifier = Modifier.padding(horizontal = EbtDimens.Gutter))
             EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter), padding = 0.dp) {
                 detail.zones.forEachIndexed { i, z ->
-                    if (i > 0) EbtDivider(Modifier.padding(start = 40.dp))
+                    if (i > 0) EbtDivider(Modifier.padding(start = 24.dp))
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 6.dp).semantics(mergeDescendants = true) { },
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 6.dp).semantics(mergeDescendants = true) { },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.size(12.dp).background(PlanoRecinto.color(z.color), CircleShape))

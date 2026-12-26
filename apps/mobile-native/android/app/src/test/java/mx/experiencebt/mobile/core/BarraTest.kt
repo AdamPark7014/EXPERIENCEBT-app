@@ -7,8 +7,8 @@ import org.junit.Test
 
 class BarraTest {
     @Test
-    fun cincoEnTelefonoNormalSeisEnGrande() {
-        assertEquals(listOf(4, 5, 5, 6), listOf(320, 360, 393, 430).map(::lugaresDeBarra))
+    fun cuatroEnChicoYCincoEnLosDemas() {
+        assertEquals(listOf(4, 5, 5, 5), listOf(320, 360, 393, 430).map(::lugaresDeBarra))
     }
 
     @Test

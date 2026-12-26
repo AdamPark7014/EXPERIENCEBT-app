@@ -4,13 +4,13 @@ import android.content.Context
 import com.squareup.moshi.JsonDataException
 import com.squareup.moshi.Types
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import mx.experiencebt.mobile.core.api.EventsApi
 import mx.experiencebt.mobile.core.api.TaquillaApi
 import mx.experiencebt.mobile.core.model.CashDropRequest
 import mx.experiencebt.mobile.core.model.CheckoutData
 import mx.experiencebt.mobile.core.model.CheckoutRequest
-import mx.experiencebt.mobile.core.model.HoldRequest
 import mx.experiencebt.mobile.core.model.ManagerPinVerifyRequest
 import mx.experiencebt.mobile.core.model.Receipt
 import mx.experiencebt.mobile.core.model.SessionEndRequest
@@ -30,7 +30,6 @@ import mx.experiencebt.mobile.core.print.ReceiptDoc
 import mx.experiencebt.mobile.core.print.ReceiptLineDoc
 import mx.experiencebt.mobile.core.print.ReceiptTicketDoc
 import java.io.IOException
-import java.util.UUID
 
 /** Lo que el cajero capturo para cobrar. */
 data class PosSaleRequest(
@@ -40,7 +39,8 @@ data class PosSaleRequest(
     val offer: PosOffer,
     val quantity: Int,
     val paymentMethod: String,
-    val holdIds: List<String> = emptyList(),
+    /** La pone la pantalla: repetir un cobro dudoso lleva la misma (ver `PosClaveDeVenta`). */
+    val clientSaleId: String,
     val tendered: Double? = null,
     val buyerName: String? = null,
     val buyerEmail: String? = null,
@@ -234,21 +234,15 @@ class PosRepository(@Suppress("unused") context: Context) {
     // --------------------------------------------------------------- venta
 
     /**
-     * Aparta inventario mientras el cajero cobra. Es un intento: si falla, la
-     * venta sigue en pie porque el servidor vuelve a apartar al cerrar la orden.
-     */
-    suspend fun hold(eventId: String, offerId: String, quantity: Int): List<String> =
-        withContext(Dispatchers.IO) {
-            val response = api.hold(HoldRequest(eventId = eventId, quantity = quantity, offerId = offerId))
-            listOfNotNull(response.effectiveId)
-        }
-
-    /**
      * Cobra. Online cierra la orden y trae el recibo con los codigos; sin red
      * guarda la venta en la cola y devuelve un recibo marcado como pendiente.
+     *
+     * Los lugares los aparta el servidor en la misma peticion. Ya empezado no se cancela: salir de la pantalla a
+     * medio cobro dejaria una venta sin saber si entro.
      */
-    suspend fun sell(request: PosSaleRequest): PosSale {
-        val clientSaleId = UUID.randomUUID().toString()
+    suspend fun sell(request: PosSaleRequest): PosSale = withContext(NonCancellable) { cobrar(request, request.clientSaleId) }
+
+    private suspend fun cobrar(request: PosSaleRequest, clientSaleId: String): PosSale {
         if (!NetworkMonitor.isOnline.value) return queueSale(request, clientSaleId)
         return try {
             withContext(Dispatchers.IO) { checkoutOnline(request, clientSaleId) }
@@ -266,7 +260,6 @@ class PosRepository(@Suppress("unused") context: Context) {
                     eventId = request.eventId,
                     offerId = request.offer.id,
                     quantity = request.quantity,
-                    holdIds = request.holdIds.takeIf { it.isNotEmpty() },
                     paymentMethod = request.paymentMethod,
                     expectedTotal = request.total.takeIf { request.paymentMethod != PosPayment.COMP }
                         ?.let { Math.round(it * 100) / 100.0 },

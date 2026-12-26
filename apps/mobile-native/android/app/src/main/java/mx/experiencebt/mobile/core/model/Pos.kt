@@ -39,25 +39,6 @@ data class PosSession(
 )
 
 @JsonClass(generateAdapter = false)
-data class HoldRequest(
-    val eventId: String,
-    val quantity: Int,
-    val offerId: String? = null,
-    val sectionId: String? = null,
-    val seatIds: List<String>? = null,
-)
-
-@JsonClass(generateAdapter = false)
-data class HoldResponse(
-    val holdId: String? = null,
-    val id: String? = null,
-    val expiresAt: String? = null,
-    val seats: List<Map<String, Any?>>? = null,
-) {
-    val effectiveId: String? get() = holdId ?: id
-}
-
-@JsonClass(generateAdapter = false)
 data class CheckoutRequest(
     val terminalId: String,
     val sessionId: String,
@@ -69,7 +50,6 @@ data class CheckoutData(
     val eventId: String,
     val offerId: String,
     val quantity: Int,
-    val holdIds: List<String>? = null,
     val paymentMethod: String,
     /** Total que vio el cajero: si el precio cambio, el servidor no vende y lo dice. */
     val expectedTotal: Double? = null,

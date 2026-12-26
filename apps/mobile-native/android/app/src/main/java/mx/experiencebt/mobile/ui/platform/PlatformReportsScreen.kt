@@ -125,7 +125,6 @@ fun PlatformReportsScreen(onOpenEvent: (String) -> Unit, onBack: () -> Unit) {
 
     EbtModuleScaffold(
         title = "Reportes",
-        context = clientName ?: "Todos los clientes",
         showBack = true,
         onBack = onBack,
     ) { padding ->
