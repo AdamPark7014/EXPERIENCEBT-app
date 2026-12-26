@@ -71,7 +71,7 @@ export default function OrganizationPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader title="Organización" description="Los datos de contacto de tu empresa." />
+      <PageHeader bordered={false} title="Organización" description="Los datos de contacto de tu empresa." />
       {!organizationId ? (
         <EmptyState
           title="Tu cuenta no está ligada a una organización"

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, type FormEvent } from 'react';
 import { formatMxn } from '@/lib/pos/money';
 import type { SessionSummary } from '@/lib/pos';
 import styles from './ShiftStatus.module.scss';
@@ -28,6 +29,7 @@ export function ShiftStatus({
   summary,
   summaryStatus,
   onRetry,
+  onOpen,
 }: {
   /** null = todavía se está leyendo el turno. */
   sessionOpen: boolean | null;
@@ -36,7 +38,26 @@ export function ShiftStatus({
   summary: SessionSummary | null;
   summaryStatus: SummaryStatus;
   onRetry: () => void;
+  /** Abre el turno con ese fondo, sin salir de la pantalla. */
+  onOpen: (openingCash: number) => Promise<void>;
 }) {
+  const [fund, setFund] = useState('500');
+  const [opening, setOpening] = useState(false);
+  const [openError, setOpenError] = useState('');
+
+  async function open(e: FormEvent) {
+    e.preventDefault();
+    setOpening(true);
+    setOpenError('');
+    try {
+      await onOpen(Math.max(0, Number(fund) || 0));
+    } catch (error) {
+      setOpenError(error instanceof Error ? error.message : 'No se pudo abrir el turno');
+    } finally {
+      setOpening(false);
+    }
+  }
+
   const failed = summaryStatus === 'error';
   const show = (value: number | undefined) => (summary && !failed ? formatMxn(value ?? 0) : '—');
   const other = summary ? Math.round((summary.totalRevenue - summary.cashSales - summary.cardSales) * 100) / 100 : 0;
@@ -47,7 +68,7 @@ export function ShiftStatus({
       <header className={styles.head}>
         <div>
           <h1>{cashierName || (sessionOpen === null ? 'Tu turno' : 'Cajero sin identificar')}</h1>
-          <p>{elapsedSince(summary?.startTime) ?? (sessionOpen === false ? 'Abre turno para vender' : 'Turno en curso')}</p>
+          <p>{elapsedSince(summary?.startTime) ?? (sessionOpen === false ? 'Cuenta tu fondo y abre turno para cobrar' : 'Turno en curso')}</p>
         </div>
         {sessionOpen === null ? null : (
           <span className={sessionOpen ? styles.pillOpen : styles.pillClosed}>
@@ -57,9 +78,28 @@ export function ShiftStatus({
       </header>
 
       {sessionOpen === false && (
-        <p className={styles.notice} role="status">
-          Esta caja no tiene turno abierto. Cierra sesión y vuelve a entrar con tu fondo de caja para empezar a cobrar.
-        </p>
+        <form className={styles.open} onSubmit={(e) => void open(e)}>
+          <label htmlFor="shift-fund">Fondo de caja</label>
+          <div>
+            <span className={styles.fund}>
+              <i aria-hidden="true">$</i>
+              <input
+                id="shift-fund"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="0.01"
+                value={fund}
+                onChange={(e) => setFund(e.target.value)}
+                required
+              />
+            </span>
+            <button type="submit" disabled={opening}>
+              {opening ? 'Abriendo' : 'Abrir turno'}
+            </button>
+          </div>
+          {openError ? <p role="alert">{openError}</p> : null}
+        </form>
       )}
 
       {failed && (
@@ -71,6 +111,7 @@ export function ShiftStatus({
         </p>
       )}
 
+      {sessionOpen === false ? null : (
       <dl className={styles.figures}>
         <div className={styles.lead}>
           <dt>Vendido en el turno</dt>
@@ -102,6 +143,7 @@ export function ShiftStatus({
           </dd>
         </div>
       </dl>
+      )}
     </section>
   );
 }

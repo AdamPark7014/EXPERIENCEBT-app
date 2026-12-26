@@ -311,23 +311,10 @@
   font-weight: 700;
 }
 
-.ledgerMargin {
-  margin: 4px -12px;
-
-  @media (max-width: 640px) {
-    margin: 4px 0;
-  }
-
-  padding: 12px 12px !important;
-  border: 1px solid var(--ebt-chrome-border, #9aa1ab) !important;
-  border-radius: 12px;
-  background: var(--ebt-chrome, #eef0f3);
-
-  dt,
-  dd {
-    color: #0b0c0f;
-    font-weight: 700;
-  }
+.ledgerMargin dt,
+.ledgerMargin dd {
+  color: var(--bl-text-primary);
+  font-weight: 700;
 }
 
 /* Número impar de tarjetas en dos columnas: la última ocupa el renglón (sin hueco al lado). */
@@ -348,13 +335,12 @@
 
 /* «Cromo y escenario» (19-12-2026): aro de cromo, barras de plata y la mejor barra encendida. */
 .donut {
-  background: conic-gradient(from 0deg, #ffffff 0%, #8f97a2 calc(var(--p) * 0.5%), #e9edf2 calc(var(--p) * 1%), color-mix(in srgb, var(--bl-text-primary) 10%, transparent) 0);
-  box-shadow: 0 0 40px rgba(200, 215, 240, 0.08);
+  background: conic-gradient(var(--ebt-data) calc(var(--p) * 1%), var(--ebt-data-soft) 0);
 
   b {
     font-family: var(--font-display);
     font-weight: 700;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.022em;
   }
 }
 
@@ -363,13 +349,10 @@
   box-shadow: none;
 
   span {
-    background: linear-gradient(90deg, #6c737e, #f4f6f8) !important;
+    background: var(--ebt-data) !important;
   }
 }
 
-:global(html[data-theme='light']) .bar span {
-  background: linear-gradient(90deg, #0b0c0f, #4d535d) !important;
-}
 
 .zoneHead span,
 .zoneFoot {
@@ -382,20 +365,14 @@
 }
 
 .column span {
-  background: color-mix(in srgb, var(--bl-text-primary) 22%, transparent);
+  max-width: none;
+  width: 72%;
+  border-radius: 4px 4px 0 0;
+  background: var(--ebt-data);
 }
 
-.column:hover span,
-.column[data-max='true'] span {
-  background: linear-gradient(180deg, #ffffff, #b9bfc8);
-  box-shadow: 0 0 20px rgba(200, 215, 240, 0.25);
-}
-
-:global(html[data-theme='light']) {
-  .column:hover span,
-  .column[data-max='true'] span {
-    background: linear-gradient(180deg, #23262d, #0b0c0f);
-  }
+.column:hover span {
+  filter: brightness(1.15);
 }
 
 .column small {
@@ -422,7 +399,8 @@
   gap: 0.25rem 1.25rem;
   padding: 1rem 1.375rem;
   border: 1px solid var(--bl-border, rgba(127, 127, 127, 0.2));
-  border-radius: 16px;
+  border-radius: var(--panel-radius);
+  background: var(--bl-elevated);
   color: inherit;
   text-decoration: none;
   transition: border-color 160ms ease;
@@ -437,10 +415,8 @@
 }
 
 .paceLabel {
-  font-family: var(--font-data, ui-monospace, monospace);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.875rem;
+  font-weight: 500;
   color: var(--bl-text-secondary);
 }
 
@@ -448,7 +424,7 @@
   font-family: var(--font-display, inherit);
   font-size: 1.625rem;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.022em;
   white-space: nowrap;
 
   small {

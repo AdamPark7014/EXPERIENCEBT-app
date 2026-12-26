@@ -484,3 +484,58 @@
     overflow-x: visible;
   }
 }
+
+/* Secciones del evento (26-12-2026): pestañas sobre una línea, no una segunda barra de botones. */
+@media (min-width: 641px) {
+  .subnav,
+  :global(html[data-theme='dark']) .subnav {
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 0;
+    overflow-x: auto;
+    border: 0;
+    border-bottom: 1px solid var(--bl-border);
+    border-radius: 0;
+    background: none;
+  }
+
+  .subnavLink {
+    position: relative;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 0;
+    font-weight: 500;
+
+    &:hover {
+      background: none;
+    }
+  }
+
+  .subnavLinkActive,
+  .subnavLinkActive:hover {
+    background: none;
+    box-shadow: none;
+    color: var(--bl-text-primary);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: auto 8px 0;
+      height: 2px;
+      border-radius: 2px 2px 0 0;
+      background: var(--bl-text-primary);
+    }
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1180px) {
+  .subnavLink {
+    gap: 6px;
+    padding: 0 8px;
+
+    img {
+      display: none !important;
+    }
+  }
+}

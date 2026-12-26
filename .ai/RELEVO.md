@@ -4,7 +4,11 @@
 - **Fecha:** 2026-12-26
 - **Rama:** main
 - **HEAD:** (ver git log)
-- **Tarea:** 8819322 en producción (API, panel, tienda). Sigue: tienda rehecha (d4e0571), sin subir.
+- **Tarea:** panel y taquilla rehechos, en main; falta subir API, panel y taquilla con el sí de Adam. También la tienda rehecha (d4e0571).
+
+## 26-12-2026 21:05 UTC (claude-code, nube): panel y taquilla rehechos, sin desplegar
+
+- Sin migración. Orden: API, panel, taquilla. Detalle en la primera entrada de la bitácora.
 
 ## 26-12-2026 21:05 UTC (claude-code, PC de Adam): 8819322 EN PRODUCCIÓN (API, panel, tienda)
 

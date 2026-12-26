@@ -22,7 +22,7 @@ type SubdivisionHubProps = {
 export function SubdivisionHub({ group, extras = [] }: SubdivisionHubProps) {
   return (
     <div className={styles.wrap}>
-      <PageHeader
+      <PageHeader bordered={false}
         title={group.label}
         description={group.hubDescription}
       />

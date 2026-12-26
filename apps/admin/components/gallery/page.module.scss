@@ -15,24 +15,24 @@
   gap: 0.5rem;
   min-height: 40px;
   padding: 0 1.25rem;
-  border: 1px solid var(--ebt-chrome-border, #9aa1ab);
+  border: 1px solid var(--bl-button-primary-border);
   border-radius: 999px;
-  background: var(--ebt-chrome, #eef0f3);
-  box-shadow: var(--ebt-chrome-shadow, none);
-  color: var(--ebt-chrome-ink, #0b0c0f);
+  background: var(--bl-button-primary-bg);
+  box-shadow: var(--bl-button-primary-shadow);
+  color: var(--bl-button-primary-fg);
   font: inherit;
   font-size: 0.875rem;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
 
   &:hover {
-    background: var(--ebt-chrome-hover, #e2e6eb);
+    background: var(--bl-button-primary-bg-hover);
   }
 
   &:active {
-    background: var(--ebt-chrome-active, #d3d8df);
+    background: var(--bl-button-primary-bg-active);
   }
 
   &:focus-visible {

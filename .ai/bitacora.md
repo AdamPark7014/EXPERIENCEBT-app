@@ -10,6 +10,18 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 26-12-2026 21:05 UTC (claude-code, nube): panel y taquilla rehechos en diseño y pasos; EN MAIN, SIN DESPLEGAR
+- Adam (26-12 20:39 UTC): «Todo está aún muy feo y poco ineficiente, entonces trata de llevarlo a su peak.»
+- **Panel, base:** oscuro en grafito con superficies que se distinguen, claro con botón principal negro, esquinas de 14 px, sin degradados en cifras ni textos en mayúsculas, dato en azul (`--ebt-data`). Todo en `apps/admin/app/globals.scss`.
+- **Inicio (ExperienceBT):** cobrado de hoy y del periodo, margen, por liquidar, gráfica por día, «Por resolver», próximos eventos con su venta y últimas compras.
+- **Eventos:** lista con vendido, cobrado y atajos a Ventas y Precios; «Carteles» sigue como segunda vista. **Ficha:** encabezado de un renglón con «Copiar enlace» y «Ver página» en lugar de la portada de 300 px.
+- **Ventas:** entra al menú de ExperienceBT; una sola tabla (`OrdersTable`) para todas las compras y para las del evento. La del evento ya busca en el servidor (antes solo en las 200 más recientes). Se quitaron las donas.
+- **Arreglos:** la comisión del evento mostraba la tasa del contrato y no la real; hora de México en Contabilidad; los errores técnicos en inglés ya no llegan a pantalla.
+- **Taquilla:** misma letra y colores que el panel; vender desde el inicio con un toque o las teclas 1 a 5; el turno se abre ahí mismo (antes había que cerrar sesión); si la venta no ha abierto, la lista dice cuándo; después de «Exacto», Enter ya cobra.
+- **API, aditivo y sin migración:** la lista de eventos del panel trae `sold` (`apps/api/src/modules/admin/admin.service.ts`). `packages/ui`: KpiCard, FilterBar y SearchInput, solo estilos.
+- Pruebas: API admin y taquilla-pos 33 bien, pruebas de panel y taquilla bien, compilación de ambas bien, venta completa en efectivo en local. Sin capataz.
+- **Pendiente:** subir API, panel y taquilla con el sí de Adam (API primero). Producción ya está en 8819322 (taquilla en ab24e766), regreso `antes-8819322`, 9.09 GB libres.
+
 ## 26-12-2026 20:45–21:05 UTC (claude-code, PC de Adam): API, panel y tienda 8819322 EN PRODUCCIÓN
 - Adam: tarjeta «Sí, sube y quita las de regreso» (20:33 UTC) y «súbelo y continúa, por favor» (20:38 UTC). Excepción al 10, sin migraciones, sin abrir ventas. Taquilla, Traefik y DNS sin tocar.
 - **En vivo:** API `ba1fdccaa276` (20:51), panel `2534397f41c3` (20:57), tienda `ad726cf13e5f` (20:58); taquilla sigue en `44e375fd4889` (ab24e766). Sanos, sin reinicios.
@@ -4014,6 +4026,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-26 21:05 UTC.
 
+- **(26-12, 21:05 UTC) Panel y taquilla rehechos, sin subir:** API, panel y taquilla, en ese orden, sin migración. Falta el sí de Adam.
 - **(26-12, 21:00 UTC) Tienda rehecha (adf9d75 y d4e0571), sin subir:** falta el sí de Adam, revisar una portada con mapa y medir con el capataz. 8819322 ya está en producción (26-12 20:58 UTC).
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
 - **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play

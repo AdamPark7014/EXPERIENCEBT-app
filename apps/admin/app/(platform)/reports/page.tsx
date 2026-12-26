@@ -250,7 +250,7 @@ export default function ReportsPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader
+      <PageHeader bordered={false}
         title="Reportes"
         // Siempre un renglón de descripción: antes aparecía al llegar el reporte y bajaba la barra 28 px.
         description={internal ? 'Vista interna: incluye cargo por servicio.' : 'Ventas por día, canal y método de pago.'}

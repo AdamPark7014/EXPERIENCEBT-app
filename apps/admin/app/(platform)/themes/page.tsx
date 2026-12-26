@@ -111,7 +111,7 @@ export default function ThemesPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader
+      <PageHeader bordered={false}
         title="Marcas"
         description="Los colores y el logo de cada cliente."
         actions={

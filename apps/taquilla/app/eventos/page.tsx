@@ -108,7 +108,7 @@ export default function EventosTaquillaPage() {
           )}
         </div>
       ) : (
-        <EventRows events={filtered} hrefFor={(e) => ventaHref(e.id, comp)} card />
+        <EventRows events={filtered} hrefFor={(e) => ventaHref(e.id, comp)} comp={comp} card />
       )}
     </PosShell>
   );

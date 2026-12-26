@@ -87,7 +87,7 @@ export default function TenantsPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader
+      <PageHeader bordered={false}
         title="Subdominios"
         description="La dirección de venta de cada cliente."
         actions={

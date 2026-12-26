@@ -278,6 +278,16 @@ export const PLATFORM_NAV_GROUPS: readonly NavGroupDef[] = [
         match: 'events',
       },
       {
+        // Buscar la compra de una persona es de lo más pedido y solo se llegaba escribiendo la dirección.
+        id: 'orders',
+        href: '/orders',
+        label: 'Ventas',
+        icon: 'orders',
+        blurb: 'Busca cualquier compra por nombre, correo o folio.',
+        keywords: ['órdenes', 'compras', 'boletos', 'reembolso', 'comprador', 'folio'],
+        match: 'prefix',
+      },
+      {
         id: 'accounting',
         href: '/accounting',
         label: 'Contabilidad',

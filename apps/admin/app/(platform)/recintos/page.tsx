@@ -42,7 +42,7 @@ export default function CatalogVenuesPage() {
 
   return (
     <div className={page.page}>
-      <PageHeader
+      <PageHeader bordered={false}
         title="Recintos"
         description="Al crear un evento eliges uno y trae su dirección, zonas y aforo."
       />

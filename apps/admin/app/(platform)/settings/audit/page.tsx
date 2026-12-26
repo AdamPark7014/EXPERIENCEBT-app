@@ -95,7 +95,7 @@ export default function AuditPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader
+      <PageHeader bordered={false}
         title="Auditoría"
         description="Quién hizo qué y cuándo. El punto señala los cambios importantes."
         actions={

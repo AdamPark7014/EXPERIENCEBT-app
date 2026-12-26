@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { EmptyState, SearchInput, Skeleton } from '@boletera/ui';
+import { EmptyState, SearchInput, SegmentedControl, Skeleton } from '@boletera/ui';
 import type { EventRow } from '@/lib/platform-api';
 import { PHASE_LABEL, eventPhase, type EventPhase } from '@/lib/event-art';
 import { EventArtCard } from './EventArtCard';
+import { EventTable, type EventMoney } from './EventTable';
 import styles from './gallery.module.scss';
 
 const ORDER: EventPhase[] = ['current', 'draft', 'past', 'archived'];
@@ -17,11 +18,35 @@ type Props = {
   emptyAction?: React.ReactNode;
   /** Primera tarjeta «+ Crear evento» en Actuales, como Arta. */
   createHref?: string;
+  /** Cobrado por evento, para la vista de lista. */
+  moneyByEvent?: ReadonlyMap<string, EventMoney>;
+  canPrice?: boolean;
+  canSell?: boolean;
 };
 
+type View = 'list' | 'art';
+const VIEW_KEY = 'ebt.events.view';
+/** La vista que eligió la persona en este equipo; sin elección, la lista con su venta. */
+function readView(): View {
+  try {
+    return window.localStorage.getItem(VIEW_KEY) === 'art' ? 'art' : 'list';
+  } catch {
+    return 'list';
+  }
+}
+
 /** Cartelera: actuales, borradores, pasados y archivados, cada uno con su arte. */
-export function EventGallery({ events, loading = false, showClient = false, emptyAction, createHref }: Props) {
+export function EventGallery({ events, loading = false, showClient = false, emptyAction, createHref, moneyByEvent, canPrice, canSell }: Props) {
   const [query, setQuery] = useState('');
+  const [view, setView] = useState<View>(() => (typeof window === 'undefined' ? 'list' : readView()));
+  const pickView = (next: View) => {
+    setView(next);
+    try {
+      window.localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      // Sin almacenamiento (modo privado) la elección dura lo que dure la página.
+    }
+  };
   const groups = useMemo(() => {
     const now = Date.now();
     const map = new Map<EventPhase, EventRow[]>();
@@ -88,6 +113,16 @@ export function EventGallery({ events, loading = false, showClient = false, empt
             </button>
           ))}
         </div>
+        <div className={styles.tools}>
+        <SegmentedControl<View>
+          label="Cómo ver los eventos"
+          options={[
+            { value: 'list', label: 'Lista' },
+            { value: 'art', label: 'Carteles' },
+          ]}
+          value={view}
+          onValueChange={pickView}
+        />
         {events.length > 6 ? (
           <div className={styles.search}>
             <SearchInput
@@ -98,9 +133,21 @@ export function EventGallery({ events, loading = false, showClient = false, empt
             />
           </div>
         ) : null}
+        </div>
       </div>
       {visible.length === 0 ? (
         <p className={styles.none}>Nada coincide con «{query}».</p>
+      ) : view === 'list' ? (
+        <div className={styles.listCard}>
+          <EventTable
+            events={visible}
+            moneyByEvent={moneyByEvent}
+            showClient={showClient}
+            canPrice={canPrice}
+            canSell={canSell}
+            label={PHASE_LABEL[phase]}
+          />
+        </div>
       ) : (
         <div className={styles.grid}>
           {createHref && (phase === 'current' || phase === 'draft') && !q ? (

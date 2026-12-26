@@ -1,7 +1,7 @@
 .welcome {
   padding: 2rem;
   border: 1px solid var(--bl-border, #e1e4e9);
-  border-radius: 24px;
+  border-radius: var(--panel-radius, 14px);
   background: var(--bl-elevated, #fff);
 
   h1 {

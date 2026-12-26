@@ -104,7 +104,7 @@ export default function AccessDevicesPage() {
   return (
     <RequireAccessOps>
       <div className={styles.page}>
-        <PageHeader
+        <PageHeader bordered={false}
           title="Dispositivos y terminales"
           description="Estado de terminales de piso y estaciones de puerta."
         />

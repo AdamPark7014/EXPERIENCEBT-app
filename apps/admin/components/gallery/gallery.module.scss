@@ -52,10 +52,8 @@
   }
 
   &[aria-selected='true'] {
-    background: var(--ebt-chrome, #fff);
-    border-color: var(--ebt-chrome-border, #9aa1ab);
-    box-shadow: var(--ebt-chrome-shadow, 0 1px 2px rgba(0, 0, 0, 0.1));
-    color: var(--ebt-chrome-ink, #0b0c0f);
+    background: var(--bl-surface-active);
+    color: var(--bl-text-primary);
   }
 
   &:focus-visible {
@@ -87,6 +85,27 @@
   }
 }
 
+.tools {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 12px;
+
+  @media (max-width: 560px) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    width: 100%;
+  }
+}
+
+.listCard {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--bl-border);
+  border-radius: var(--panel-radius);
+  background: var(--bl-elevated);
+}
+
 .none {
   margin: 0;
   color: var(--bl-text-secondary, #4d535d);
@@ -116,8 +135,8 @@
   min-width: 0;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 24px;
-  background: #0b0c0f;
+  border-radius: var(--panel-radius, 14px);
+  background: var(--bl-elevated);
   color: #f4f6f8;
   text-decoration: none;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
@@ -245,8 +264,7 @@
   font-family: var(--font-data);
   font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+
 
   &::before {
     content: '';
@@ -324,7 +342,7 @@
   font-size: 1rem;
   font-weight: 700;
   line-height: 1.1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.022em;
   color: #fff;
   overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
 
@@ -351,8 +369,6 @@
   color: #dfe3e8;
   font-family: var(--font-data);
   font-size: 0.75rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   font-variant-numeric: tabular-nums;
 }
 
@@ -367,7 +383,7 @@
   min-height: 220px;
   min-width: 0;
   border: 1.5px dashed color-mix(in srgb, var(--bl-text-primary, #0b0c0f) 24%, transparent);
-  border-radius: 24px;
+  border-radius: var(--panel-radius, 14px);
   background: color-mix(in srgb, var(--surface, #fff) 60%, transparent);
   color: var(--bl-text-primary, #0b0c0f);
   font-size: 1rem;

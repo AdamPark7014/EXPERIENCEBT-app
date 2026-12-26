@@ -202,7 +202,7 @@ export default function ChannelsPage() {
 
   return (
     <div className={styles.wrap}>
-      <PageHeader
+      <PageHeader bordered={false}
         title="Canales de venta"
         description="Cómo va cada canal (web, taquilla e integraciones), de dónde viene el dinero y cuántos boletos tiene cada uno."
         actions={

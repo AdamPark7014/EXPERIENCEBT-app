@@ -19,6 +19,7 @@ import {
   getLastReceipt,
   getSessionId,
   getOpeningCash,
+  openShift,
   printReceipt,
   syncOfflineSales,
   type OfflinePosPayload,
@@ -29,8 +30,8 @@ import { clearPendingSale, getPendingSale } from '@/lib/pos/idempotency';
 import type { PendingSaleState } from '@/lib/pos/types';
 import { formatMxn } from '@/lib/pos/money';
 import { folioOf } from '@/lib/folio';
-import { OperatorBoard } from '@/components/OperatorBoard';
-import type { EventRow } from '@/lib/event-row';
+import { RecentSales, SellPanel } from '@/components/OperatorBoard';
+import { canSell, ventaHref, type EventRow } from '@/lib/event-row';
 import { ShiftStatus } from '@/components/ShiftStatus';
 import { ActionIcon } from '../components/ActionIcon';
 import styles from './taquilla.module.scss';
@@ -305,9 +306,13 @@ export default function TaquillaHome() {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (e.key === 'F1') {
+      // 1 a 5: abre la venta del evento que lleva ese número en la lista.
+      const pick = /^[1-5]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey ? events[Number(e.key) - 1] : undefined;
+      if (pick) {
+        if (canSell(pick)) router.push(ventaHref(pick.id));
+      } else if (e.key === 'F1') {
         e.preventDefault();
-        router.push('/eventos');
+        router.push(events.length === 1 ? ventaHref(events[0].id) : '/eventos');
       } else if (e.key === 'F2') {
         e.preventDefault();
         router.push('/eventos');
@@ -335,7 +340,22 @@ export default function TaquillaHome() {
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [router, reprint]);
+  }, [router, reprint, events]);
+
+  async function openHere(fund: number) {
+    const user = getTaquillaUser();
+    if (!user?.organizationId) throw new Error('Vuelve a entrar con tu cuenta de taquilla.');
+    try {
+      await openShift({ organizationId: user.organizationId, cashierId: user.id, openingCash: fund });
+    } catch (error) {
+      if (error instanceof Error && error.message === 'Forbidden') {
+        throw new Error('Tu cuenta no tiene permiso para abrir turno en esta caja.');
+      }
+      throw new Error(apiErrorMessage(error, 'No se pudo abrir el turno. Revisa la conexión.'));
+    }
+    refreshSummary();
+    showToast('Turno abierto. Ya puedes cobrar.');
+  }
 
   function logout() {
     clearTaquillaSession();
@@ -471,23 +491,17 @@ export default function TaquillaHome() {
         </div>
       )}
 
-      <div className={styles.workspace}>
-        <ShiftStatus
-          sessionOpen={sessionRead ? sessionOpen : null}
-          cashierName={cashierName}
-          openingCash={openingCash}
-          summary={summary}
-          summaryStatus={summaryStatus}
-          onRetry={refreshSummary}
-        />
+      <div className={styles.workspace} data-shift={sessionRead && !sessionOpen ? 'closed' : 'open'}>
+        <div className={styles.sell}>
+          <SellPanel
+            events={events}
+            moreEvents={moreEvents}
+            eventsStatus={eventsStatus}
+            onRetryEvents={loadEvents}
+          />
+        </div>
 
         <section className={styles.quickActions} aria-label="Acciones frecuentes">
-          <Link href="/eventos" className={`${styles.actionCard} ${styles.primary} ${styles.inBar}`}>
-            <span className={styles.actionKey}>F1</span>
-            <ActionIcon mod="venta" />
-            <strong>Nueva venta</strong>
-            <span>Evento, lugares y cobro</span>
-          </Link>
           <Link href="/buscar" className={`${styles.actionCard} ${styles.inBar}`}>
             <span className={styles.actionKey}>F3</span>
             <ActionIcon mod="buscar" />
@@ -529,16 +543,22 @@ export default function TaquillaHome() {
           </Link>
         </section>
 
-        <OperatorBoard
-          events={events}
-          moreEvents={moreEvents}
-          eventsStatus={eventsStatus}
-          onRetryEvents={loadEvents}
-          summary={summary}
-          summaryStatus={summaryStatus}
-        />
-      </div>
+        <div className={styles.shift}>
+          <ShiftStatus
+            sessionOpen={sessionRead ? sessionOpen : null}
+            cashierName={cashierName}
+            openingCash={openingCash}
+            summary={summary}
+            summaryStatus={summaryStatus}
+            onRetry={refreshSummary}
+            onOpen={openHere}
+          />
+        </div>
 
+        <div className={styles.recent}>
+          <RecentSales summary={summary} summaryStatus={summaryStatus} />
+        </div>
+      </div>
     </main>
   );
 }

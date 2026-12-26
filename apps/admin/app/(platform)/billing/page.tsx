@@ -18,7 +18,7 @@ export default function PlatformBillingPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader
+      <PageHeader bordered={false}
         title="Facturación"
         description="Lo que ExperienceBT cobra a cada organizador."
       />

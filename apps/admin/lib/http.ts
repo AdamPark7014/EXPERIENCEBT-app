@@ -71,7 +71,7 @@ export type HttpOptions = Omit<RequestInit, 'body'> & {
  * si el mensaje de la API suena a máquina, se usa uno claro en español según el código (Adam, 13-12-2026).
  */
 const TECHNICAL_MESSAGE =
-  /(cannot (get|post|put|patch|delete)\b|\/api\/v\d|internal server error|bad request|not found|forbidden|unauthorized|is required|must be|should not|unexpected|undefined|null\b|prisma|econn|timeout|exception|stack|<html|<!doctype|\bat \S+ \()/i;
+  /(cannot (get|post|put|patch|delete)\b|\/api\/v\d|internal server error|bad request|not found|forbidden|unauthorized|is required|must (be|match)|regular expression|should not|unexpected|undefined|null\b|prisma|econn|timeout|exception|stack|<html|<!doctype|\bat \S+ \()/i;
 
 function humanMessage(status: number): string {
   if (status === 404) return 'Esta sección no está disponible por ahora.';

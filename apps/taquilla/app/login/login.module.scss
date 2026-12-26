@@ -104,8 +104,7 @@ $field: #f6f7f9;
 
 .lockupWord {
   font-size: 1rem;
-  font-weight: 800;
-  letter-spacing: 0.12em; // con 0.2 se salía de su caja a 360 px
+  font-weight: 800; // con 0.2 se salía de su caja a 360 px
   line-height: 1;
 }
 
@@ -117,8 +116,6 @@ $field: #f6f7f9;
 .lockupSub {
   font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
   color: #d5dae1;
 }
 
@@ -294,7 +291,6 @@ $field: #f6f7f9;
 .mono input {
   font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   font-weight: 600;
-  letter-spacing: 0.04em;
 }
 
 .error {

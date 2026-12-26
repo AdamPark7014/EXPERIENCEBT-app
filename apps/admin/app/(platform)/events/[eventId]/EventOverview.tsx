@@ -17,10 +17,10 @@ import { PreviousEventCompare } from './PreviousEventCompare';
 
 // «Cromo y escenario» (19-12-2026): canales en plata y grafito, sin colores de semáforo.
 const CHANNEL_TONE: Record<string, string> = {
-  WEB: '#c9ced6',
-  TAQUILLA: '#6c737e',
-  API: '#8f97a2',
-  ADMIN: '#5d6470',
+  WEB: 'var(--ebt-data)',
+  TAQUILLA: 'var(--ebt-data)',
+  API: 'var(--ebt-data)',
+  ADMIN: 'var(--ebt-data)',
 };
 
 function pct(part: number, whole: number): number {
@@ -221,15 +221,15 @@ export function EventOverview({ eventId }: { eventId: string }) {
             href={`/events/${eventId}/access`}
             label="Aforo"
             value={count(cap.total)}
-            hint={`${r.zones.length} ${r.zones.length === 1 ? 'zona' : 'zonas'}`}
+            hint={r.zones.length === 0 ? 'Aún sin zonas' : `${r.zones.length} ${r.zones.length === 1 ? 'zona' : 'zonas'}`}
             icon={<ShellIcon name="team" size={16} />}
             iconColor={ICON_COLORS.blue}
           />
           <KpiCard
             href={salesHref}
             label={ops ? 'Boletos vendidos' : free ? 'Entrada' : 'Boleto desde'}
-            value={ops ? count(cap.sold) : free || minPrice === 0 ? 'Gratis' : minPrice !== null ? money(minPrice) : '—'}
-            hint={ops ? `de ${count(cap.total)} de aforo` : 'Sin cargo por servicio'}
+            value={ops ? count(cap.sold) : free || minPrice === 0 ? 'Gratis' : minPrice !== null ? money(minPrice) : 'Sin precio'}
+            hint={ops ? `de ${count(cap.total)} de aforo` : minPrice === null ? 'Falta definir las zonas' : 'Sin cargo por servicio'}
             icon={<ShellIcon name="payments" size={16} />}
             iconColor={ICON_COLORS.green}
           />
@@ -496,9 +496,8 @@ export function EventOverview({ eventId }: { eventId: string }) {
               <div>
                 <dt>
                   Comisión cobrada al cliente
-                  {r.organization.commissionRate != null
-                    ? ` (${Math.round(r.organization.commissionRate * 1000) / 10}%)`
-                    : ''}
+                  {/* La tasa que de verdad salió: la del contrato puede haber cambiado después de estas ventas. */}
+                  {r.totals.gross > 0 ? ` (${Math.round(((r.totals.commission ?? 0) / r.totals.gross) * 1000) / 10}%)` : ''}
                 </dt>
                 <dd>{money(r.totals.commission ?? 0, 2)}</dd>
               </div>

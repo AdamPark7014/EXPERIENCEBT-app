@@ -177,7 +177,7 @@ export default function NuevoEventoPage() {
   if (venuesQuery.isError) {
     return (
       <div className={styles.page}>
-        <PageHeader
+        <PageHeader bordered={false}
           title="Crear evento"
           description="Define datos, horario y cupo en tres pasos."
         />
@@ -204,7 +204,7 @@ export default function NuevoEventoPage() {
   if (!venuesQuery.isLoading && venues.length === 0) {
     return (
       <div className={styles.page}>
-        <PageHeader
+        <PageHeader bordered={false}
           title="Crear evento"
           description="Define datos, horario y cupo en tres pasos."
         />
@@ -224,7 +224,7 @@ export default function NuevoEventoPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader
+      <PageHeader bordered={false}
         title="Crear evento"
         description="Tres pasos: los datos, el horario y la revisión. Nada se publica hasta que lo confirmes."
         actions={

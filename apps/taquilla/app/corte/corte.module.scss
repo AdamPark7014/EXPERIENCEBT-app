@@ -2,7 +2,7 @@
 @mixin caja {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 14px;
 }
 
 .toast {
@@ -383,7 +383,7 @@
   color: var(--text);
   background: var(--amber-bg);
   border: 1px solid var(--amber-border);
-  border-radius: 16px;
+  border-radius: 14px;
 }
 
 .recoveryActions {

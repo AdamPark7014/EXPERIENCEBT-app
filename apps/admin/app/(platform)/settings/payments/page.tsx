@@ -10,7 +10,7 @@ export default function PaymentsSettingsPage() {
   const { organizationId } = useSession();
   return (
     <div className={styles.page}>
-      <PageHeader title="Cobros" description="Un evento puede usar otra cuenta: se elige en su Configuración." />
+      <PageHeader bordered={false} title="Cobros" description="Un evento puede usar otra cuenta: se elige en su Configuración." />
       <GatewayPanel organizationId={organizationId} />
     </div>
   );

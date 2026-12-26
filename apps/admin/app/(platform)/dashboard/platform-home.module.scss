@@ -1,802 +1,340 @@
+/* Inicio de ExperienceBT (26-12-2026): una pantalla de laptop con dinero, pendientes, eventos y compras. */
 .page {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 16px;
   min-width: 0;
   color: var(--bl-text-primary);
   font-variant-numeric: tabular-nums;
 }
 
-.primary {
-  display: inline-flex;
+.hello {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  height: 36px;
-  padding: 0 1.25rem;
-  border-radius: 999px;
-  background: var(--bl-accent);
-  color: var(--bl-on-accent);
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-decoration: none;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 4px;
 
-  &:hover {
-    background: var(--bl-accent-hover);
+  h1,
+  p {
+    margin: 0;
   }
 
-  @media (pointer: coarse) {
-    height: 44px;
+  p {
+    margin-top: 2px;
+    color: var(--bl-text-secondary);
+    font-size: 0.875rem;
   }
 }
 
-.kpis {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-
-  @media (max-width: 1100px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  @media (max-width: 480px) {
-    gap: 0.75rem;
-  }
+.helloActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
 }
 
-.columns {
+.top,
+.bottom {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
 
-  @media (max-width: 960px) {
+  @media (max-width: 1180px) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
+.bottom {
+  align-items: start;
+}
+
 .card {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
-  padding: 1.25rem;
   border: 1px solid var(--bl-border);
-  border-radius: 16px;
-  background: var(--bl-surface, #fff);
+  border-radius: var(--panel-radius);
+  background: var(--bl-elevated);
 }
 
 .cardHead {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 0.5rem;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 16px;
 
   h2 {
     margin: 0;
-    font-size: 1rem;
+    font-size: 0.9375rem;
     font-weight: 600;
+    letter-spacing: -0.01em;
   }
 }
 
-.more,
-.rowText a,
-.empty a {
-  font-size: 0.875rem;
-  color: var(--bl-text-primary);
-  text-decoration: underline;
-  text-decoration-color: var(--bl-border-strong);
-  text-underline-offset: 3px;
+.badge {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bl-surface-active);
+  color: var(--bl-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Cifras en una franja: se comparan de izquierda a derecha, sin cuatro cajas medio vacías. */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  border-bottom: 1px solid var(--bl-border);
+
+  > div {
+    min-width: 0;
+    padding: 16px;
+
+    + div {
+      border-left: 1px solid var(--bl-border-subtle);
+    }
+  }
+
+  dt {
+    color: var(--bl-text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  dd {
+    margin: 6px 0 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    white-space: nowrap;
+
+    a {
+      color: inherit;
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        text-decoration-thickness: 1px;
+      }
+    }
+  }
+
+  .note {
+    min-height: 17px;
+    color: var(--bl-text-tertiary);
+    font-size: 0.75rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.4;
+    white-space: normal;
+
+    small {
+      font-size: inherit;
+    }
+  }
+
+  @media (max-width: 1360px) and (min-width: 1181px), (max-width: 820px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    > div:nth-child(odd) {
+      border-left: 0;
+    }
+
+    > div:nth-child(n + 3) {
+      border-top: 1px solid var(--bl-border-subtle);
+    }
+  }
+
+  @media (max-width: 420px) {
+    dd {
+      font-size: 1.25rem;
+    }
+
+    > div {
+      padding: 14px 12px;
+    }
+  }
+}
+
+.delta {
+  font-weight: 600;
+
+  &[data-dir='up'] {
+    color: #15803d;
+  }
+
+  &[data-dir='down'] {
+    color: #c2410c;
+  }
+
+  :global(html[data-theme='dark']) &[data-dir='up'] {
+    color: #4ade80;
+  }
+
+  :global(html[data-theme='dark']) &[data-dir='down'] {
+    color: #fb923c;
+  }
+}
+
+.chartBox {
+  padding: 16px;
+
+  h2 {
+    margin: 0 0 20px;
+    color: var(--bl-text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+}
+
+.tasks {
+  display: flex;
+  flex-direction: column;
 }
 
 .list {
-  display: flex;
-  flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
+
+  li {
+    border-top: 1px solid var(--bl-border-subtle);
+  }
+
+  li:last-child > a {
+    border-radius: 0 0 var(--panel-radius) var(--panel-radius);
+  }
 }
 
-.row {
+.task,
+.sale {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  min-height: 56px;
-  padding: 0.5rem 0;
-  border-top: 1px solid var(--bl-border);
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 16px;
+  color: inherit;
+  text-decoration: none;
 
-  &:first-child {
-    border-top: 0;
+  &:hover {
+    background: var(--bl-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--bl-focus-ring);
+    outline-offset: -2px;
+  }
+
+  > span:first-child {
+    min-width: 0;
+  }
+
+  b {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    display: block;
+    margin-top: 2px;
+    color: var(--bl-text-secondary);
+    font-size: 0.75rem;
+  }
+
+  svg {
+    flex: none;
+    color: var(--bl-text-tertiary);
   }
 }
 
-.rowText {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.25rem;
-  min-width: 0;
+.task {
+  position: relative;
+  padding-left: 32px;
 
-  strong {
-    overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
-    font-size: 0.875rem;
-    font-weight: 600;
+  &::before {
+    content: '';
+    position: absolute;
+    top: 17px;
+    left: 16px;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--ebt-data);
   }
 
-  > span,
-  a {
-    overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
-    font-size: 0.875rem;
-    color: var(--bl-text-secondary);
+  &[data-tone='danger']::before {
+    background: #e5484d;
+  }
+
+  &[data-tone='warning']::before {
+    background: #e8961e;
   }
 }
 
 .amount {
-  flex-shrink: 0;
+  flex: none;
   font-size: 0.875rem;
   font-weight: 600;
 }
 
-.empty {
-  margin: 0;
-  padding: 1rem 0;
-  font-size: 0.875rem;
-  color: var(--bl-text-secondary);
-}
-
-.onSale {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-
-  h2 {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 700;
-  }
-}
-
-/* Enlaces de las listas: 28 px en escritorio (WCAG 2.5.8) y 44 px al dedo. */
 .more,
-.rowText a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-}
-
-@media (max-width: 640px), (pointer: coarse) {
-  .more,
-  .rowText a {
-    min-height: 44px;
-  }
-}
-
-@media (max-width: 640px), (pointer: coarse) {
-  .rowText {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-}
-
-/* Lugar de la portada mientras carga: el alto de EventHero (228 px; 360 en el teléfono, con la franja del arte). */
-.heroPlaceholder {
-  min-height: 396px; /* alto de un renglón de tarjetas con cartel arriba (393–411 px medidos de 820 a 2560) */
-  border-radius: 24px;
-  background: var(--bl-surface-sunken, #eef0f3);
-
-  @media (max-width: 640px) {
-    min-height: 296px;
-    border-radius: 16px;
-  }
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   «Cromo y escenario» (Adam, 19-12-2026).
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-.page {
-  gap: 2rem;
-}
-
-.hello {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 1rem 1.5rem;
-}
-
-.helloText {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.625rem;
+.moreFoot,
+.empty a {
   color: var(--bl-text-secondary);
-  font-family: var(--font-data);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-}
-
-.liveDot {
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--ebt-live, #3ddc84);
-  box-shadow: 0 0 0 0 rgba(61, 220, 132, 0.6);
-  animation: ebt-live 2s ease-out infinite;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-    box-shadow: 0 0 10px var(--ebt-live, #3ddc84);
-  }
-}
-
-@keyframes ebt-live {
-  from {
-    box-shadow: 0 0 0 0 rgba(61, 220, 132, 0.6);
-  }
-  to {
-    box-shadow: 0 0 0 9px rgba(61, 220, 132, 0);
-  }
-}
-
-.title {
-  margin: 0;
-  font-family: var(--font-display);
-  /* Mismo título que las demás páginas (capataz 19-12: 56 px aquí contra 41 en el resto). */
-  font-size: var(--bl-density-title-size, clamp(2rem, 1.2rem + 1.6vw, 2.75rem));
-  font-weight: 700;
-  line-height: 0.95;
-  letter-spacing: -0.05em;
-}
-
-.lead {
-  margin: 0;
-  color: var(--bl-text-secondary);
-  font-size: 1rem;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
-  gap: 0.875rem;
-
-  @media (max-width: 1100px) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  @media (max-width: 640px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.625rem;
-  }
-}
-
-.stat,
-.heroStat {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  min-width: 0;
-  padding: 1.25rem 1.375rem;
-  overflow: hidden;
-  border: 1px solid var(--bl-border);
-  border-radius: 24px;
-  background: var(--bl-elevated, #fff);
-  color: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
   text-decoration: none;
-  transition:
-    border-color 160ms ease,
-    transform 160ms ease;
 
   &:hover {
-    border-color: color-mix(in srgb, var(--bl-text-primary) 30%, transparent);
+    color: var(--bl-text-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   &:focus-visible {
     outline: 2px solid var(--bl-focus-ring);
     outline-offset: 3px;
+    border-radius: 4px;
   }
 }
 
-.heroStat {
-  @media (max-width: 1100px) {
-    grid-column: 1 / -1;
-  }
-}
-
-:global(html[data-theme='dark']) {
-  .stat {
-    background: rgba(255, 255, 255, 0.02);
-  }
-
-  .heroStat {
-    border-color: rgba(255, 255, 255, 0.12);
-    background:
-      radial-gradient(120% 140% at 100% 0%, rgba(200, 215, 240, 0.12), transparent 60%),
-      linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  }
-
-  .heroValue {
-    background: var(--ebt-chrome-text);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-}
-
-.statLabel {
-  color: var(--bl-text-secondary);
-  font-family: var(--font-data);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.heroValue,
-.statValue {
-  font-family: var(--font-display);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.05em;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
-.heroValue {
-  font-size: clamp(2.5rem, 4.4vw, 4rem);
-}
-
-.statValue {
-  font-size: 1.625rem;
-  font-weight: 700;
-}
-
-.statHint {
-  color: var(--bl-text-tertiary, var(--bl-text-secondary));
-  font-size: 0.875rem;
-}
-
-/* Reparto del día por canal: una barra de plata por canal, ancho según lo vendido. */
-.split {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem 0.875rem;
-  margin-top: 0.75rem;
-}
-
-.splitBars {
-  display: flex;
-  flex: 1 0 100%;
-  gap: 6px;
-}
-
-.splitBar {
-  min-width: 4px;
-  height: 4px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, #8f97a2, #f4f6f8);
-
-  &:not([data-channel='WEB']) {
-    background: color-mix(in srgb, var(--bl-text-primary) 28%, transparent);
-  }
-}
-
-.splitText {
-  color: var(--bl-text-secondary);
-  font-family: var(--font-data);
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
-
-.posters {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 1rem;
-
-  @media (max-width: 480px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.625rem;
-  }
-}
-
-.cardHead h2,
-.onSale h2 {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.625rem;
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-}
-
-.liveTag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ebt-live, #3ddc84);
-  font-family: var(--font-data);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-
-  &::before {
-    content: '';
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: currentColor;
-    box-shadow: 0 0 8px currentColor;
-  }
-}
-
-:global(html[data-theme='light']) .liveTag {
-  color: #067647;
-}
-
-.card {
-  border-radius: 24px;
-}
-
-:global(html[data-theme='dark']) .card {
-  background: rgba(255, 255, 255, 0.02);
-}
-
-.amount {
-  font-family: var(--font-data);
-  font-weight: 500;
-}
-
-/* Cartelera a la venta y compras en vivo lado a lado, como una consola. */
-.stage {
-  display: grid;
-  grid-template-columns: minmax(0, 2.4fr) minmax(280px, 1fr);
-  gap: 1rem;
-  align-items: start;
-
-  @media (max-width: 1100px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.stage .posters {
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-}
-
-/* Cuatro carteles en tres columnas dejaban uno solo en su renglón: van de dos en dos. */
-@media (min-width: 481px) {
-  .stage .posters:has(> :nth-child(4):last-child) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.columns {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.stat .statHint {
-  margin-top: auto;
-}
-
-.stage > .card {
-  padding: 1.25rem 1.25rem 0.5rem;
-
-  .cardHead {
-    align-items: center;
-  }
-
-  .cardHead h2 {
-    font-size: 1rem;
-    white-space: nowrap;
-  }
-
-  .row {
-    min-height: 0;
-    padding: 0.75rem 0;
-  }
-
-  .rowText {
-    gap: 2px;
-
-    strong {
-      font-size: 0.875rem;
-    }
-
-    > span {
-      font-family: var(--font-data);
-      font-size: 0.75rem;
-      color: var(--bl-text-tertiary, var(--bl-text-secondary));
-    }
-  }
-
-  .amount {
-    font-size: 1rem;
-  }
-}
-
-@media (max-width: 640px) {
-  .title {
-    font-size: 1.625rem !important; /* 26 px como todos los títulos de página (capataz ronda 13) */
-  }
-
-  .stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.5rem;
-  }
-
-  .heroStat {
-    grid-column: 1 / -1;
-  }
-
-  .stat {
-    padding: 0.875rem 0.75rem;
-    border-radius: 16px;
-  }
-
-  .stat .statLabel {
-    font-size: 0.75rem;
-    letter-spacing: 0.04em;
-  }
-
-  .statValue {
-    font-size: 1.625rem;
-  }
-
-  .stat .statHint {
-    font-size: 0.75rem;
-  }
-}
-
-/* Teléfono: un cartel por renglón, apaisado, sin filas huérfanas. */
-@media (max-width: 480px) {
-  .stage .posters,
-  .posters {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.75rem;
-  }
-}
-
-:global(html[data-theme='light']) .splitBar[data-channel='WEB'] {
-  background: linear-gradient(90deg, #0b0c0f, #4d535d);
-}
-
-/* Teléfono (capataz 19-12): tres mosaicos de 99 px con etiquetas de 10 px no se leían. Abajo de la cifra
-   grande, cada indicador es un renglón: etiqueta e indicación a la izquierda, cifra a la derecha. El título
-   usa el mismo tamaño que las demás páginas. */
-@media (max-width: 480px) {
-  .title {
-    font-size: 1.625rem !important; /* 26 px como todos los títulos de página (capataz ronda 13) */
-    letter-spacing: -0.035em;
-  }
-
-  .stats {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.5rem;
-  }
-
-  .stat {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'label value'
-      'hint value';
-    align-items: center;
-    gap: 0.125rem 1rem;
-    min-height: 0;
-    padding: 0.875rem 1.125rem;
-  }
-
-  .stat .statLabel {
-    grid-area: label;
-    font-size: 0.75rem;
-  }
-
-  .stat .statValue {
-    grid-area: value;
-    font-size: 1.625rem;
-  }
-
-  .stat .statHint {
-    grid-area: hint;
-    margin-top: 0;
-    font-size: 0.875rem;
-  }
-}
-
-.cardHead .more {
-  flex: none;
-  white-space: nowrap;
-}
-
-/* «Ver todos» / «Ver todas» medían 17 px de alto: blanco de 36 px (44 en táctil) sin cambiar cómo se ve. */
 .more {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 32px;
 
   @media (pointer: coarse) {
     min-height: 44px;
   }
 }
 
-/* Capataz ronda 7: las cifras son enlaces y al tocarlas no se notaba. Al presionar se hunden un poco. */
-.stat,
-.heroStat {
-  transition: transform 90ms ease, border-color 0.15s, background-color 0.15s;
-
-  &:active {
-    transform: scale(0.985);
-    border-color: color-mix(in srgb, currentColor 35%, transparent);
-    background-color: color-mix(in srgb, currentColor 6%, transparent);
-  }
+.moreFoot {
+  margin-top: auto;
+  padding: 14px 16px;
+  border-top: 1px solid var(--bl-border-subtle);
 }
 
-// Rejilla fija desde el primer cuadro (capataz ronda 8): la cartelera siempre en la columna 1 y las
-// compras siempre en la 2, lleguen los datos en el orden que lleguen. Nada cambia de lugar al cargar.
-@media (min-width: 1101px) {
-  .stage > .onSale {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .stage > .recent {
-    grid-column: 2;
-    grid-row: 1;
-    min-height: 228px;
-  }
-}
-
-.columns > .card {
-  min-height: 200px;
-}
-
-.onSaleEmpty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 228px;
-  padding: 1.5rem;
-  border: 1px dashed var(--bl-border-subtle, rgba(255, 255, 255, 0.12));
-  border-radius: 24px;
+.empty {
+  margin: 0;
+  padding: 4px 16px 20px;
   color: var(--bl-text-secondary);
-
-  p {
-    margin: 0;
-    font-size: 1rem;
-  }
-
-  @media (max-width: 640px) {
-    min-height: 160px;
-    border-radius: 16px;
-  }
+  font-size: 0.875rem;
 }
 
-/* Capataz ronda 10: la tarjeta grande no cambiaba al pasar el ratón (el borde del tema oscuro le ganaba). */
-:global(html[data-theme='dark']) .heroStat:hover,
-.heroStat:hover {
-  border-color: rgba(255, 255, 255, 0.32);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 0 32px rgba(200, 215, 240, 0.1);
-}
-
-:global(html[data-theme='light']) .heroStat:hover {
-  border-color: color-mix(in srgb, var(--bl-text-primary) 35%, transparent);
-  box-shadow: 0 12px 32px -16px rgba(11, 12, 15, 0.35);
-}
-
-/* El lugar de los canales de hoy está tomado desde el principio: la cartelera no baja al llegar la cifra. */
-.heroStat {
-  justify-content: center;
-  min-height: 176px;
-
-  @media (max-width: 640px) {
-    min-height: 152px;
-  }
-}
-
-@media (min-width: 641px) {
-  .heroPlaceholder {
-    min-height: 860px;
-  }
-}
-
-/* Clientes: todo el renglón abre al cliente; la flecha abre su página de boletos. */
-.clientRow {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-height: 64px;
-  padding: 8px 0;
-  border-top: 1px solid var(--bl-border);
-
-  &:first-child {
-    border-top: 0;
-  }
-}
-
-.clientText {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  line-height: 1.25;
-
-  a {
-    color: var(--bl-text-primary, #0b0c0f);
-    font-size: 1rem;
-    font-weight: 700;
-    text-decoration: none;
-
-    &::after {
-      position: absolute;
-      inset: 0;
-      border-radius: 12px;
-      content: '';
-    }
-
-    &:hover {
-      text-decoration: underline;
-    }
-
-    &:focus-visible {
-      outline: none;
-
-      &::after {
-        outline: 2px solid var(--bl-focus-ring, #3d8fd1);
-      }
-    }
-  }
-
-  span {
-    overflow-wrap: anywhere;
-    color: var(--bl-text-secondary);
-    font-size: 0.875rem;
-  }
-}
-
-.clientStore {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  color: var(--bl-text-secondary);
-
-  &:hover,
-  &:active {
-    background: var(--bl-surface-hover, #e4e7ec);
-    color: var(--bl-text-primary);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--bl-focus-ring, #3d8fd1);
-  }
-}
-
-/* Teléfono: la dirección cabe en un renglón; su página se abre desde la ficha («Ver su página»). */
-@media (max-width: 640px) {
-  .clientRow {
-    gap: 12px;
-  }
-
-  .clientStore {
-    display: none;
-  }
+.tableHold {
+  height: 420px;
 }

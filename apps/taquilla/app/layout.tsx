@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Nunito } from 'next/font/google';
+import { Geist } from 'next/font/google';
 import { SURFACE_BRAND_EXPERIENCEBT } from '@boletera/shared';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { InstallAppPrompt } from '@/components/InstallAppPrompt';
@@ -10,7 +10,8 @@ import '@boletera/ui/src/styles/brands.scss';
 import { MobileNav } from '@/components/MobileNav';
 import './globals.scss';
 
-const body = Nunito({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
+/* La misma letra del panel: la taquilla y la administración son un solo producto (26-12-2026). */
+const body = Geist({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
 
 /**
  * La taquilla es una sola (taquilla.experiencebt.com.mx), la opera ExperienceBT

@@ -408,7 +408,7 @@ function PayoutsCockpit() {
 
   return (
     <main className={styles.page}>
-      <PageHeader
+      <PageHeader bordered={false}
         title="Liquidaciones"
         description={`Lo que se le debe a cada promotor y lo ya pagado · ${range.label}`}
         actions={
@@ -678,7 +678,7 @@ function shortDay(value?: string | null): string {
 function PayoutsFallback() {
   return (
     <main className={styles.page}>
-      <PageHeader
+      <PageHeader bordered={false}
         title="Liquidaciones"
         description="Cargando…"
       />

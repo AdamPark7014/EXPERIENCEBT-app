@@ -1,0 +1,139 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--bl-surface-active);
+  color: var(--bl-text-secondary);
+  font-weight: 600;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  @media (max-width: 640px) {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+
+  h1 {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.back {
+  color: var(--bl-text-secondary);
+  font-size: 0.8125rem;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--bl-text-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--bl-focus-ring);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  @media (pointer: coarse) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+  }
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  min-height: 20px;
+  margin: 4px 0 0;
+  color: var(--bl-text-secondary);
+  font-size: 0.875rem;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--bl-text-primary);
+  font-weight: 500;
+
+  &::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--ebt-data);
+  }
+
+  &[data-tone='live']::before {
+    background: #22b765;
+  }
+
+  &[data-tone='draft']::before {
+    background: #e8961e;
+  }
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+
+  button,
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--bl-border);
+    border-radius: 999px;
+    background: var(--bl-elevated);
+    color: var(--bl-text-primary);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--bl-surface-active);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--bl-focus-ring);
+      outline-offset: 2px;
+    }
+
+    @media (pointer: coarse) {
+      height: 44px;
+    }
+  }
+
+  @media (max-width: 860px) {
+    display: none;
+  }
+}

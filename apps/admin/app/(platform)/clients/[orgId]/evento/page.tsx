@@ -386,7 +386,7 @@ export default function NewClientEventPage() {
 
   return (
     <div className={`${styles.page} ebt-fields`}>
-      <PageHeader
+      <PageHeader bordered={false}
         title="Nuevo evento"
         description={`Para ${clientName}. Queda en borrador hasta que abras la venta.`}
         actions={

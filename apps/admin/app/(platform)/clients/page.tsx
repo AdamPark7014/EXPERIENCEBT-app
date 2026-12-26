@@ -138,7 +138,7 @@ export default function PlatformClientsPage() {
 
   return (
     <div className={page.page}>
-      <PageHeader
+      <PageHeader bordered={false}
         title="Clientes"
         description="Entra a un cliente para ver sus eventos, su marca y sus dominios."
         actions={

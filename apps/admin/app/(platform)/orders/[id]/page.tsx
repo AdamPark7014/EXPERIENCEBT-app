@@ -242,7 +242,7 @@ export default function OrderDetailPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader
+      <PageHeader bordered={false}
         title={`Orden ${order.publicId.length > 14 ? order.publicId.slice(0, 8).toUpperCase() : order.publicId}`}
         description={`${order.event.title} · ${formatDateTime(order.createdAt)}`}
         actions={

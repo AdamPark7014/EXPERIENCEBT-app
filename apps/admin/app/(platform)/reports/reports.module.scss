@@ -286,7 +286,7 @@
   }
 
   &[data-channel='TAQUILLA'] span {
-    background: #ea580c;
+    background: var(--ebt-data);
   }
 }
 

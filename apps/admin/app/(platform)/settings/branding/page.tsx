@@ -194,7 +194,7 @@ export default function BrandingSettingsPage() {
   if (brandingQuery.isPending) {
     return (
       <div className={styles.page} aria-busy="true">
-        <PageHeader
+        <PageHeader bordered={false}
           title="Marca"
           description="Nombre, colores, logo y portada."
         />
@@ -209,7 +209,7 @@ export default function BrandingSettingsPage() {
   if (brandingQuery.error) {
     return (
       <div className={styles.page}>
-        <PageHeader title="Marca" />
+        <PageHeader bordered={false} title="Marca" />
         <QueryError error={brandingQuery.error} onRetry={() => void brandingQuery.refetch()} />
       </div>
     );
@@ -218,7 +218,7 @@ export default function BrandingSettingsPage() {
   if (!brandingQuery.data && !dirty) {
     return (
       <div className={styles.page}>
-        <PageHeader title="Marca" />
+        <PageHeader bordered={false} title="Marca" />
         <EmptyState
           title="Sin marca configurada"
           description="Empieza en negro y plata y cámbiala cuando quieras."
@@ -256,7 +256,7 @@ export default function BrandingSettingsPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader
+      <PageHeader bordered={false}
         title="Marca"
         description="Nombre, colores, logo y portada."
         actions={

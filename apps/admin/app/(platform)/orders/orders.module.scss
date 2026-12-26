@@ -862,3 +862,30 @@
 .mobileCard:active {
   background: var(--bl-surface-hover, rgba(127, 127, 127, 0.12));
 }
+
+/* Lista de compras (26-12-2026): buscador y cuenta en un renglón, la tabla debajo. */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.listBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.listBar > :first-child {
+  flex: 1 1 320px;
+}
+
+.listCount {
+  margin: 0;
+  color: var(--bl-text-secondary);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}

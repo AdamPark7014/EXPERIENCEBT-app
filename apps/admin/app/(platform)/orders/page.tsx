@@ -1,21 +1,15 @@
 'use client';
 
-import { gatewayLabel, paymentLabel, paymentStatusLabel } from '@/lib/payment-labels';
+import { gatewayLabel, paymentStatusLabel } from '@/lib/payment-labels';
 import { ShellIcon } from '@/components/shell/icons';
 
 import { iconColor } from '@/components/shell/icon-tones';
 
-import { Suspense, useDeferredValue, useState, useTransition } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { Suspense, useState, useTransition } from 'react';
 import {
-  Badge,
   Button,
-  DataTable,
   EmptyState,
-  type DataTableColumn,
 } from '@boletera/ui';
-import { DonutChart } from '@boletera/ui/src/components/DonutChart';
 import { FilterBar, type FilterDefinition } from '@boletera/ui/src/components/FilterBar';
 import { KpiCard } from '@boletera/ui/src/components/KpiCard';
 import { PageHeader } from '@boletera/ui/src/components/PageHeader';
@@ -30,12 +24,13 @@ import {
 } from '@/lib/queries/orders';
 import { useOrdersMetrics } from '@/lib/queries/metrics';
 import { isPlatformRole } from '@boletera/shared';
+import { useDebounced } from '@/lib/use-debounced';
 import { useSession } from '@/lib/use-session';
 import { useToast } from '@/components/Toast/ToastProvider';
-import { ChannelBadge, OrderStatusBadge } from './_components/OrderBadges';
 import { OrdersBulkBar } from './_components/OrdersBulkBar';
 import { OrdersExceptions } from './_components/OrdersExceptions';
 import { OrdersPageSkeleton } from './_components/OrdersPageSkeleton';
+import { OrdersTable } from './_components/OrdersTable';
 import { ConfirmActionModal } from './_lib/ConfirmActionModal';
 import {
   RANGE_OPTIONS,
@@ -45,14 +40,11 @@ import {
   canResendEmail,
   collectExceptions,
   formatKpiValue,
-  formatShortDate,
   kpiDeltaRatio,
   metricsRangeIso,
-  money,
 } from './_lib/format';
 import type { MetricsRangeKey } from './_lib/types';
 import { useOrdersUrlState } from './_lib/use-orders-url-state';
-import { readableLabel } from '@/lib/readable-label';
 import styles from './orders.module.scss';
 
 function csvCell(value: string | number): string {
@@ -96,21 +88,10 @@ function downloadOrdersCsv(rows: readonly OrderRow[]) {
 
 type BulkIntent = 'resend' | 'cancel' | null;
 
-/** Cada estado con su color de siempre: en la escala de grises de la serie no se distinguían. */
-const STATUS_COLOR: Record<string, string> = {
-  COMPLETED: '#16a34a',
-  PENDING: '#d97706',
-  CANCELLED: '#94a3b8',
-  REFUNDED: '#7c3aed',
-  PARTIALLY_REFUNDED: '#2563eb',
-  FAILED: '#dc2626',
-};
-
 function OrdersOperationsCenter() {
-  const router = useRouter();
   const toast = useToast();
   const url = useOrdersUrlState();
-  const deferredQ = useDeferredValue(url.q);
+  const deferredQ = useDebounced(url.q);
 
   const metricsRange = metricsRangeIso(url.range);
   const search = { q: deferredQ, statuses: url.statuses, channels: url.channels };
@@ -165,116 +146,18 @@ function OrdersOperationsCenter() {
     },
   ];
 
-  const columns: DataTableColumn<OrderRow>[] = [
-    {
-      key: 'publicId',
-      header: 'Referencia',
-      width: 176,
-      minWidth: 164,
-      render: (row) => (
-        <div className={styles.refCell}>
-          {/* Folio corto (los de la tienda son UUID de 36 caracteres y se encimaban); el completo en el título. */}
-          <Link href={`/orders/${row.id}`} className={styles.refLink} title={row.publicId}>
-            <code className={styles.code}>
-              {row.publicId.length > 14 ? row.publicId.slice(0, 8).toUpperCase() : row.publicId}
-            </code>
-          </Link>
-          <time dateTime={row.createdAt} className={styles.muted}>
-            {formatShortDate(row.createdAt)}
-          </time>
-        </div>
-      ),
-    },
-    {
-      key: 'event',
-      header: 'Evento',
-      width: 220,
-      sortValue: (row) => row.event.title,
-      render: (row) => <span className={styles.eventTitle} title={row.event.title}>{row.event.title}</span>,
-    },
-    {
-      key: 'buyer',
-      header: 'Comprador',
-      width: 250,
-      sortValue: (row) => row.buyerName || row.buyerEmail,
-      render: (row) => (
-        <div className={styles.buyerCell}>
-          <strong title={row.buyerName || undefined}>{row.buyerName ? readableLabel(row.buyerName, false) : '—'}</strong>
-          <span className={styles.muted} title={row.buyerEmail}>{row.buyerEmail}</span>
-          {row.emailDeliveryBlocked ? (
-            <span className={styles.muted}>Correo inhabilitado (ya ingresó)</span>
-          ) : null}
-        </div>
-      ),
-    },
-    {
-      key: 'channel',
-      header: 'Canal',
-      width: 110,
-      sortValue: (row) => row.channel,
-      render: (row) => <ChannelBadge channel={row.channel} />,
-    },
-    {
-      key: 'payment',
-      header: 'Pago',
-      width: 130,
-      sortValue: (row) => row.payment?.gateway ?? '',
-      render: (row) =>
-        row.payment ? (
-          <span className={styles.gateway}>
-            {gatewayLabel(row.payment.gateway)}
-            <small>{paymentStatusLabel(row.payment.status)}</small>
-          </span>
-        ) : (
-          <span className={styles.muted}>—</span>
-        ),
-    },
-    {
-      key: 'totalAmount',
-      header: 'Total',
-      width: 120,
-      align: 'right',
-      sortValue: (row) => Number(row.totalAmount),
-      render: (row) => (
-        <span className={styles.amount}>{money(row.totalAmount, row.currency)}</span>
-      ),
-    },
-    {
-      key: 'status',
-      header: 'Estado',
-      width: 170,
-      // Capataz ronda 7: «Reembolso parcial» no cabía en la última columna y la tabla se pasaba 7 px.
-      minWidth: 150,
-      sortValue: (row) => row.status,
-      render: (row) => (
-        <span className={styles.statusCell}>
-          <OrderStatusBadge status={row.status} />
-        </span>
-      ),
-    },
-  ];
-
-  const visibleColumns = allFree
-    ? columns.filter((c) => c.key !== 'payment' && c.key !== 'totalAmount')
-    : columns;
-
   const metrics = metricsQuery.data;
-  const volumeSlices =
-    metrics?.volumeByStatus?.rows?.map((row) => ({
-      id: row.key,
-      // La API puede mandar la clave cruda (COMPLETED): siempre en español.
-      label: STATUS_META[row.key as keyof typeof STATUS_META]?.label ?? row.label,
-      value: row.value,
-      color: STATUS_COLOR[row.key],
-    })) ?? [];
-  const methodSlices =
-    metrics?.paymentMethodBreakdown?.rows?.map((row) => ({
-      id: row.key,
-      label: paymentLabel(row.key, row.label),
-      value: row.value,
-    })) ?? [];
 
   const busy = cancelMutation.isPending || resendMutation.isPending || pending;
+
+  async function resendOne(order: OrderRow) {
+    try {
+      await resendMutation.mutateAsync(order.id);
+      toast.success(`Boletos reenviados a ${order.buyerEmail}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudieron reenviar los boletos');
+    }
+  }
 
   async function runBulk() {
     if (!bulkIntent || selectedOrders.length === 0) return;
@@ -309,7 +192,8 @@ function OrdersOperationsCenter() {
   const header = (
     <PageHeader
       title="Ventas"
-      description="Todas las compras, sus cobros y lo que falta resolver."
+      description={countQuery.data ? `${total.toLocaleString('es-MX')} ${total === 1 ? 'compra' : 'compras'}` : 'Todas las compras'}
+      bordered={false}
       actions={
         <div className={styles.headerActions}>
           {/* Exportar lo que se ve (filtros y búsqueda incluidos) para conciliar en Excel. */}
@@ -335,6 +219,8 @@ function OrdersOperationsCenter() {
         </div>
       }
     >
+      {/* El periodo solo mueve los indicadores: sin ellos (equipo de ExperienceBT) era un control que no hacía nada. */}
+      {scoped ? (
       <SegmentedControl<MetricsRangeKey>
         label="Rango de métricas"
         size="md"
@@ -345,6 +231,7 @@ function OrdersOperationsCenter() {
           label: option.label,
         }))}
       />
+      ) : null}
     </PageHeader>
   );
 
@@ -436,109 +323,9 @@ function OrdersOperationsCenter() {
       </Section>
       )}
 
-      {hasOrders && scoped ? (
-      <div className={styles.trendsRow} data-free={allFree ? 'true' : undefined}>
-        <section className={styles.chartCard} aria-label="Compras por estado">
-          <header className={styles.chartHead}>
-            <h2>Compras por estado</h2>
-          </header>
-          {metricsQuery.isPending ? (
-            <div className={styles.shellBlock} style={{ height: 180 }} role="status" aria-busy="true" />
-          ) : metricsQuery.error ? (
-            <EmptyState
-              title="No se pudo cargar la tendencia"
-              description={
-                metricsQuery.error instanceof Error
-                  ? metricsQuery.error.message
-                  : 'Error al consultar métricas de volumen.'
-              }
-              illustration="error"
-              tone="danger"
-              size="sm"
-              action={
-                <Button variant="secondary" size="sm" onClick={() => void metricsQuery.refetch()}>
-                  Reintentar
-                </Button>
-              }
-            />
-          ) : volumeSlices.length === 0 ? (
-            <EmptyState
-              title="Sin volumen"
-              description="Aún no hay compras en el rango seleccionado."
-              illustration="chart"
-              size="sm"
-            />
-          ) : (
-            <DonutChart
-              label="Volumen de compras por estado"
-              slices={volumeSlices}
-              height={200}
-              centerLabel="Compras"
-            />
-          )}
-        </section>
+      {hasOrders && scoped && exceptions.length > 0 ? <OrdersExceptions exceptions={exceptions} /> : null}
 
-        {allFree ? null : (
-        <section className={styles.chartCard} aria-label="Métodos de pago">
-          <header className={styles.chartHead}>
-            <h2>Métodos de pago</h2>
-          </header>
-          {metricsQuery.isPending ? (
-            <div className={styles.shellBlock} style={{ height: 180 }} role="status" aria-busy="true" />
-          ) : metricsQuery.error ? (
-            <EmptyState
-              title="No se pudo cargar el desglose"
-              description={
-                metricsQuery.error instanceof Error
-                  ? metricsQuery.error.message
-                  : 'Error al consultar métodos de pago.'
-              }
-              illustration="error"
-              tone="danger"
-              size="sm"
-              action={
-                <Button variant="secondary" size="sm" onClick={() => void metricsQuery.refetch()}>
-                  Reintentar
-                </Button>
-              }
-            />
-          ) : methodSlices.length === 0 ? (
-            <EmptyState
-              title="Sin métodos"
-              description="No hay desglose de pagos en este periodo."
-              illustration="chart"
-              size="sm"
-            />
-          ) : (
-            <DonutChart
-              label="Desglose por método de pago"
-              slices={methodSlices}
-              height={200}
-              /* Los valores son importes, no conteos: el centro decía «208 Pagos» con $208 cobrados. */
-              formatValue={(value) => money(value, 'MXN').replace(/\.00$/, '').replace(/\s?MXN$/, '')}
-              // El total cobrado lleva nuestro cargo: al cliente solo se le enseña el reparto.
-              {...(isPlatformRole(role) ? { centerLabel: 'Cobrado' } : { center: 'Reparto' })}
-            />
-          )}
-        </section>
-        )}
-
-        {exceptions.length > 0 ? <OrdersExceptions exceptions={exceptions} /> : null}
-      </div>
-      ) : null}
-
-      <Section
-        title="Compras"
-        description={`Mostrando ${orders.length.toLocaleString('es-MX')} de ${total.toLocaleString('es-MX')}`}
-        className={styles.tableSection}
-        actions={
-          selectedKeys.length > 0 ? (
-            <Badge tone="accent" variant="soft" size="sm">
-              {selectedKeys.length} seleccionadas
-            </Badge>
-          ) : null
-        }
-      >
+      <section className={styles.list} aria-label="Compras">
         <FilterBar
           filters={statusFilters}
           value={url.filterSelection}
@@ -546,7 +333,7 @@ function OrdersOperationsCenter() {
           search={{
             value: url.q,
             onChange: url.setSearch,
-            placeholder: 'Orden, comprador o evento',
+            placeholder: 'Nombre, correo, folio o evento',
           }}
         />
 
@@ -560,75 +347,54 @@ function OrdersOperationsCenter() {
           onClear={() => setSelectedKeys([])}
         />
 
-        <DataTable
-          label="Listado de compras"
-          columns={visibleColumns}
-          data={orders}
-          rowKey={(row) => row.id}
-          selectable={!readOnly}
-          selectedKeys={selectedKeys}
-          onSelectionChange={setSelectedKeys}
-          loading={ordersQuery.isPending}
-          error={
-            ordersQuery.error instanceof Error
-              ? ordersQuery.error.message
-              : ordersQuery.error
-                ? 'No se pudieron cargar las compras'
-                : null
-          }
-          onRetry={() => void ordersQuery.refetch()}
-          onRowClick={(row) => router.push(`/orders/${row.id}`)}
-          maxHeight={100_000}
-          rowHeight={56}
-          virtualizeFrom={Number.POSITIVE_INFINITY}
-          density="default"
-          empty={
-            <EmptyState
-              title={hasActiveFilters ? 'Sin resultados' : 'Sin compras'}
-              description={
-                !hasActiveFilters
-                  ? 'Las compras aparecen aquí en cuanto se hacen.'
-                  : 'Prueba con otra palabra o quita los filtros.'
-              }
-              illustration={hasActiveFilters ? 'search' : 'inbox'}
-              action={
-                hasActiveFilters ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      url.setSearch('');
-                      url.setFilterSelection({});
-                    }}
-                  >
-                    Limpiar filtros
-                  </Button>
-                ) : undefined
-              }
-            />
-          }
-        />
-        {orders.length > 0 ? (
-          <ul className={styles.mobileList} aria-label="Compras">
-            {orders.map((row) => (
-              <li key={row.id}>
-                <Link href={`/orders/${row.id}`} className={styles.mobileCard}>
-                  <span className={styles.mobileTop}>
-                    <strong title={row.buyerName || row.buyerEmail || undefined}>
-                      {row.buyerName ? readableLabel(row.buyerName, false) : row.buyerEmail || row.publicId}
-                    </strong>
-                    <OrderStatusBadge status={row.status} />
-                  </span>
-                  <span className={styles.mobileMeta} title={row.event.title}>{row.event.title}</span>
-                  <span className={styles.mobileFoot}>
-                    <span>{formatShortDate(row.createdAt)} · {(CHANNEL_LABELS as Record<string, string>)[row.channel] ?? row.channel}</span>
-                    {allFree ? null : <b>{money(row.totalAmount, row.currency)}</b>}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        {ordersQuery.error ? (
+          <EmptyState
+            title="No se pudieron cargar las compras"
+            description={ordersQuery.error instanceof Error ? ordersQuery.error.message : 'Vuelve a intentarlo.'}
+            illustration="error"
+            tone="danger"
+            action={
+              <Button variant="secondary" size="sm" onClick={() => void ordersQuery.refetch()}>
+                Reintentar
+              </Button>
+            }
+          />
+        ) : orders.length === 0 ? (
+          <EmptyState
+            title={hasActiveFilters ? 'Sin resultados' : 'Sin compras'}
+            description={
+              hasActiveFilters
+                ? 'Prueba con otra palabra o quita los filtros.'
+                : 'Las compras aparecen aquí en cuanto se hacen.'
+            }
+            illustration={hasActiveFilters ? 'search' : 'inbox'}
+            action={
+              hasActiveFilters ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    url.setSearch('');
+                    url.setFilterSelection({});
+                  }}
+                >
+                  Limpiar filtros
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <OrdersTable
+            label="Listado de compras"
+            orders={orders}
+            hrefFor={(order) => `/orders/${order.id}`}
+            showEvent
+            free={allFree}
+            {...(readOnly
+              ? {}
+              : { selectedKeys, onSelectionChange: setSelectedKeys, onResend: (order: OrderRow) => void resendOne(order) })}
+          />
+        )}
         {ordersQuery.hasNextPage ? (
           <div className={styles.loadMore}>
             <Button
@@ -641,7 +407,7 @@ function OrdersOperationsCenter() {
             </Button>
           </div>
         ) : null}
-      </Section>
+      </section>
 
       <ConfirmActionModal
         open={bulkIntent !== null}

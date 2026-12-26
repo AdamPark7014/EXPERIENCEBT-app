@@ -107,7 +107,7 @@ export default function EventAccessPage() {
 
   return (
     <div>
-      <PageHeader headingLevel={2}
+      <PageHeader bordered={false} headingLevel={2}
         title="Escaneos"
         description="Cada lectura en la puerta, la más reciente primero."
         actions={

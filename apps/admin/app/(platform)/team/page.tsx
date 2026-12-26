@@ -22,7 +22,7 @@ export default function PlatformTeamPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader
+      <PageHeader bordered={false}
         title="Equipo"
         description="Las personas de ExperienceBT con acceso a todos los clientes y eventos."
       />

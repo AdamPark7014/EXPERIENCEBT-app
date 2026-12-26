@@ -33,7 +33,7 @@
   padding: 1rem;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 14px;
 
   h2 {
     display: flex;
@@ -536,8 +536,6 @@
     small {
       font-size: 0.75rem;
       font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
       color: var(--muted);
     }
 
@@ -563,8 +561,6 @@
   span {
     display: block;
     font-size: 0.75rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
     color: var(--success);
   }
 

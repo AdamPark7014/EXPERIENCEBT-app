@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { Button, EmptyState } from '@boletera/ui';
 import { HttpError } from '@/lib/http';
 
 export function QueryLoading({
@@ -28,14 +29,20 @@ export function QueryError({
       ? error.message
       : 'No se pudo cargar la información.';
   return (
-    <div role="alert" style={{ padding: '2rem', border: '1px solid #fecaca' }}>
-      <strong>Algo salió mal</strong>
-      <p>{message}</p>
-      {onRetry && (
-        <button type="button" onClick={onRetry}>
-          Reintentar
-        </button>
-      )}
+    <div role="alert">
+      <EmptyState
+        title="No se pudo cargar"
+        description={message}
+        illustration="error"
+        tone="danger"
+        action={
+          onRetry ? (
+            <Button variant="secondary" size="sm" onClick={onRetry}>
+              Reintentar
+            </Button>
+          ) : undefined
+        }
+      />
     </div>
   );
 }
@@ -49,13 +56,7 @@ export function QueryEmpty({
   description?: string;
   action?: ReactNode;
 }) {
-  return (
-    <div style={{ padding: '2rem', textAlign: 'center', color: '#737373' }}>
-      <strong>{title}</strong>
-      {description && <p>{description}</p>}
-      {action}
-    </div>
-  );
+  return <EmptyState title={title} description={description} action={action} illustration="inbox" />;
 }
 
 export function QueryState<T>({

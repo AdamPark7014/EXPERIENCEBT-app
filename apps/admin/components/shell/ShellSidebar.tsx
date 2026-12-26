@@ -351,10 +351,12 @@ function ShellSidebarComponent({
             ) : null}
 
             {navGroups.map((group) => {
-              const collapsed = prefs.isGroupCollapsed(group.id);
+              // Un solo grupo no necesita encabezado ni plegarse: repetía el nombre de la marca que está justo arriba.
+              const single = navGroups.length === 1;
+              const collapsed = !single && prefs.isGroupCollapsed(group.id);
               return (
                 <div key={group.id} className={styles.navGroup}>
-                  {!prefs.compact ? (
+                  {!prefs.compact && !single ? (
                     <button
                       type="button"
                       className={styles.navGroupToggle}

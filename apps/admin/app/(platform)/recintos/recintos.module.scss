@@ -403,7 +403,7 @@
     min-height: 44px;
     padding: 0.375rem 0.875rem;
     border: 1px solid #868d98;
-    border-radius: 24px;
+    border-radius: var(--panel-radius, 14px);
     background: transparent;
     color: inherit;
     font: inherit;

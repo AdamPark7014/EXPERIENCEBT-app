@@ -129,7 +129,7 @@ export default function EgressReportsPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader
+      <PageHeader bordered={false}
         title="Egress y cumplimiento"
         description="Cómo circula y se vacía cada recinto. Complementa el reporte de entradas y salidas del público."
         actions={

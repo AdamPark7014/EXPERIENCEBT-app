@@ -1131,7 +1131,11 @@ function VentaForm() {
           {method === 'CASH' && subtotal > 0 && (
             <div className={styles.quickCash} role="group" aria-label="Montos rápidos">
               {quickCash.map((n) => (
-                <button key={n} type="button" onClick={() => setCashReceived(String(n))}>
+                <button key={n} type="button" onClick={(e) => {
+                    setCashReceived(String(n));
+                    // Suelta el botón: el Enter que sigue cobra (antes volvía a elegir el mismo monto).
+                    e.currentTarget.blur();
+                  }}>
                   {n === subtotal ? 'Exacto' : moneyShort(n)}
                 </button>
               ))}

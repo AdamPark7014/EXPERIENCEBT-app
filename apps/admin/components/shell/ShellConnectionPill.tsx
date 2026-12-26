@@ -22,17 +22,19 @@ function toneToStatus(tone: ConnectionTone): 'success' | 'warning' | 'danger' | 
 
 function LiveConnectionPill() {
   const connection = useConnectionStatus();
+  // En vivo o conectando no piden nada de la persona: solo el punto (el detalle sale al pasar el ratón).
+  const quiet = connection.tone === 'online' || connection.tone === 'connecting';
 
   return (
     <Tooltip content={connection.detail} placement="bottom">
       <div
-        className={`${styles.statusPill} ${styles[`statusPill_${connection.tone}`]}`}
+        className={`${styles.statusPill} ${styles[`statusPill_${connection.tone}`]} ${quiet ? styles.statusQuiet : ''}`}
         role="status"
         aria-live="polite"
         aria-label={connection.detail}
       >
         <StatusDot tone={toneToStatus(connection.tone)} pulse={connection.tone === 'connecting'} />
-        <span>{connection.label}</span>
+        {quiet ? null : <span>{connection.label}</span>}
       </div>
     </Tooltip>
   );

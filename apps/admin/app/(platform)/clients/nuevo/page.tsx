@@ -576,7 +576,7 @@ export default function NuevoClienteWizardPage() {
 
   return (
     <div className={`${styles.page} ebt-fields`}>
-      <PageHeader
+      <PageHeader bordered={false}
         title="Nuevo cliente"
         description="Da de alta al promotor, su marca y su subdominio. Después das de alta su evento con fecha, funciones y boletos."
         actions={

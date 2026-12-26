@@ -158,7 +158,7 @@ export function buildBreadcrumbs(
     const isLast = i === segments.length - 1;
     const parent = i > 0 ? segments[i - 1]! : null;
 
-    if (isTechnicalId(segment)) {
+    if (isTechnicalId(segment) || (parent && PARENT_DETAIL_LABEL[parent] && eventNames?.has(segment))) {
       let label = 'Detalle';
       if ((parent === 'venues' || parent === 'recintos') && venueNames?.has(segment)) {
         label = venueNames.get(segment)!;

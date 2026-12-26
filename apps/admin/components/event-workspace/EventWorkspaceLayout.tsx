@@ -23,7 +23,6 @@ function WorkspaceChrome({ children }: { children: ReactNode }) {
 
   const nav = useMemo(() => filterEventNav(EVENT_WORKSPACE_NAV, can), [can]);
   const active = activeEventSection(pathname, eventId);
-  const sectionSegment = EVENT_WORKSPACE_NAV.find((item) => item.id === active)?.segment ?? '';
 
   if (hubPending && !event) {
     return (
@@ -57,7 +56,7 @@ function WorkspaceChrome({ children }: { children: ReactNode }) {
 
   return (
     <div className={styles.workspace}>
-      <EventHeader sectionSegment={sectionSegment} />
+      <EventHeader />
 
       <nav className={styles.subnav} aria-label="Secciones del evento">
         {nav.map((item) => {
@@ -75,7 +74,7 @@ function WorkspaceChrome({ children }: { children: ReactNode }) {
               aria-current={isActive ? 'page' : undefined}
               title={item.blurb}
             >
-              <Icono3D name={item.icon} size={26} />
+              <Icono3D name={item.icon} size={20} />
               {item.label}
             </Link>
           );

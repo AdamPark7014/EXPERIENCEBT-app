@@ -1,16 +1,16 @@
 :root {
-  --bg: #050505;
-  --bg-deep: #000000;
-  --bg-mid: #0a0a0a;
-  --surface: #0a0a0a;
-  --surface-2: #141414;
-  --border: rgba(192, 192, 192, 0.16);
-  --border-strong: rgba(192, 192, 192, 0.28);
+  --bg: #0c0d10;
+  --bg-deep: #0c0d10;
+  --bg-mid: #0c0d10;
+  --surface: #15171b;
+  --surface-2: #1e2126;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.2);
   --text: #f4f4f5;
   --ink-rgb: 244, 244, 245;
-  --muted: #a1a1aa;
-  --muted-2: #8c929c;
-  --accent: #c0c0c0;
+  --muted: #a3aab4;
+  --muted-2: #8d949e;
+  --accent: #e3e7ec;
   --accent-fg: #0a0a0a;
   --accent-rgb: 192, 192, 192;
   --border-warm-rgb: 192, 192, 192;
@@ -55,8 +55,8 @@ body {
   margin: 0;
   font-size: 0.875rem; /* cuerpo de 14 px en todas las vistas (canon) */
   line-height: 1.45;
-  --bl-font-sans: var(--font-body), 'Nunito', 'Segoe UI', system-ui, sans-serif;
-  font-family: var(--font-body), 'Nunito', 'Segoe UI', system-ui, sans-serif;
+  --bl-font-sans: var(--font-body), 'Geist', 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--font-body), 'Geist', 'Segoe UI', system-ui, sans-serif;
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
@@ -88,18 +88,18 @@ textarea {
 /* POS chrome — negro / blanco / plata, siempre ExperienceBT (la taquilla es nuestra) */
 :root,
 html[data-brand='experiencebt'] {
-  --bg: #050505;
-  --bg-deep: #000000;
-  --bg-mid: #0a0a0a;
-  --surface: #0a0a0a;
-  --surface-2: #141414;
-  --border: rgba(192, 192, 192, 0.16);
-  --border-strong: rgba(192, 192, 192, 0.28);
+  --bg: #0c0d10;
+  --bg-deep: #0c0d10;
+  --bg-mid: #0c0d10;
+  --surface: #15171b;
+  --surface-2: #1e2126;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.2);
   --text: #f4f4f5;
   --ink-rgb: 244, 244, 245;
-  --muted: #a1a1aa;
-  --muted-2: #8c929c; /* ≥ 4.5:1 sobre #161619 (capataz 12-12) */
-  --accent: #c0c0c0;
+  --muted: #a3aab4;
+  --muted-2: #8d949e; /* ≥ 4.5:1 sobre #161619 (capataz 12-12) */
+  --accent: #e3e7ec;
   --accent-fg: #0a0a0a;
   --accent-rgb: 192, 192, 192;
   --border-warm-rgb: 192, 192, 192;
@@ -132,8 +132,8 @@ html[data-brand='experiencebt'][data-theme='light'] {
   --bg-mid: #f8f9fa;
   --surface: #ffffff;
   --surface-2: #f1f2f4;
-  --border: rgba(11, 12, 15, 0.12);
-  --border-strong: rgba(11, 12, 15, 0.3);
+  --border: rgba(11, 12, 15, 0.1);
+  --border-strong: rgba(11, 12, 15, 0.24);
   --text: #0b0c0f;
   --ink-rgb: 11, 12, 15;
   --muted: #4d535d; /* 7.6:1 sobre #fff */

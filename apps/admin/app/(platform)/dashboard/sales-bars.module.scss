@@ -1,0 +1,110 @@
+.chart {
+  --axis-w: 60px;
+  padding-left: var(--axis-w);
+}
+
+.plot {
+  position: relative;
+  height: 200px;
+
+  @media (max-width: 640px) {
+    height: 160px;
+  }
+}
+
+.grid {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 0;
+  border-top: 1px solid var(--bl-border-subtle);
+
+  span {
+    position: absolute;
+    right: calc(100% + 10px);
+    transform: translateY(-50%);
+    color: var(--bl-text-tertiary);
+    font-size: 0.75rem;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex: 1;
+    align-items: flex-end;
+    justify-content: center;
+    min-width: 0;
+    height: 100%;
+    outline: none;
+
+    > span {
+      width: 72%;
+      max-width: 24px;
+      border-radius: 4px 4px 0 0;
+      background: var(--ebt-data);
+      transition: opacity 120ms ease;
+    }
+  }
+
+  /* Al señalar un día, los demás se apagan: se lee uno sin perder la forma del periodo. */
+  &:has([data-active]) li:not([data-active]) > span {
+    opacity: 0.4;
+  }
+
+  li:focus-visible > span {
+    outline: 2px solid var(--bl-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.tip {
+  position: absolute;
+  bottom: calc(100% - 28px);
+  z-index: 2;
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px;
+  transform: translateX(-50%);
+  border: 1px solid var(--bl-border);
+  border-radius: 10px;
+  background: var(--bl-elevated-hover, #fff);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  color: var(--bl-text-secondary);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  pointer-events: none;
+
+  b {
+    color: var(--bl-text-primary);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+}
+
+.axis {
+  position: relative;
+  height: 24px;
+
+  span {
+    position: absolute;
+    top: 8px;
+    transform: translateX(-50%);
+    color: var(--bl-text-tertiary);
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  span:last-child {
+    transform: translateX(-80%);
+  }
+}

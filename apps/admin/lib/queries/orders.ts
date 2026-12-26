@@ -45,12 +45,13 @@ export function useOrders(filters: OrdersListFilters = {}) {
   });
 }
 
-export type OrdersSearch = { q?: string; statuses?: readonly string[]; channels?: readonly string[] };
+export type OrdersSearch = { eventId?: string; q?: string; statuses?: readonly string[]; channels?: readonly string[] };
 
 const ORDERS_PAGE = 50;
 
-function ordersSearchParams({ q, statuses, channels }: OrdersSearch) {
+function ordersSearchParams({ eventId, q, statuses, channels }: OrdersSearch) {
   const search = new URLSearchParams();
+  if (eventId) search.set('eventId', eventId);
   if (q?.trim()) search.set('q', q.trim());
   if (statuses?.length) search.set('status', statuses.join(','));
   if (channels?.length) search.set('channel', channels.join(','));

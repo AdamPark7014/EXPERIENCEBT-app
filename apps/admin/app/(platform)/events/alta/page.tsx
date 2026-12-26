@@ -24,7 +24,7 @@ export default function PickClientForEventPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader
+      <PageHeader bordered={false}
         title="Nuevo evento"
         description="¿De qué cliente es? Si es alguien nuevo, primero dalo de alta."
         actions={

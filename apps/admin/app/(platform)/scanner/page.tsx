@@ -256,7 +256,7 @@ export default function ScannerPage() {
   return (
     <div className={`${styles.page} ${highVis ? styles.highVis : ''}`}>
       <KeepAwake />
-      <PageHeader
+      <PageHeader bordered={false}
         title="Escáner de accesos"
         description="Lee el boleto y deja pasar o detén a la persona."
         actions={

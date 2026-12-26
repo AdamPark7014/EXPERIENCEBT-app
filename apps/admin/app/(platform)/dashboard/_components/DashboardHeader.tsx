@@ -35,7 +35,7 @@ export function DashboardHeader({
   onRefresh,
 }: DashboardHeaderProps) {
   return (
-    <PageHeader
+    <PageHeader bordered={false}
       className={styles.header}
       title="Operación en vivo"
       description={`Ventas, ritmo y alertas · ${range.label.toLowerCase()}`}

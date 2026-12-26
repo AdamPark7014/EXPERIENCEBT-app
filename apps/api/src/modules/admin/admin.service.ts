@@ -113,6 +113,7 @@ const EVENT_LIST_SELECT = {
   venue: { select: { id: true, name: true, city: true } },
   organization: { select: { id: true, name: true, slug: true, logoUrl: true } },
   _count: { select: { orders: { where: { status: 'COMPLETED' } }, tickets: true } },
+  offers: { select: { soldQuantity: true } },
 } satisfies Prisma.EventSelect;
 
 type EventListRow = Prisma.EventGetPayload<{ select: typeof EVENT_LIST_SELECT }>;
@@ -121,7 +122,15 @@ type EventListRow = Prisma.EventGetPayload<{ select: typeof EVENT_LIST_SELECT }>
  * Un evento de la lista con su venta real en línea: «Programado» puede estar vendiendo y «A la venta» no haber
  * abierto. Las etapas solo sirven para calcularlo y no salen de aquí: traen los códigos de preventa.
  */
-export function withSaleState({ salePhases, announceAt, publishAt, salesStartAt, salesEndAt, ...event }: EventListRow) {
+export function withSaleState({
+  salePhases,
+  announceAt,
+  publishAt,
+  salesStartAt,
+  salesEndAt,
+  offers,
+  ...event
+}: EventListRow) {
   const sale = resolveSaleStatus({
     status: event.status,
     startsAt: event.startsAt,
@@ -134,6 +143,8 @@ export function withSaleState({ salePhases, announceAt, publishAt, salesStartAt,
   });
   return {
     ...event,
+    /** Boletos vendidos de todas sus zonas: la lista enseña cuánto va lleno cada evento. */
+    sold: (offers ?? []).reduce((sum, offer) => sum + offer.soldQuantity, 0),
     sale: { canPurchase: sale.canPurchase, reason: sale.reason ?? null, nextChangeAt: sale.nextChangeAt ?? null },
   };
 }

@@ -96,7 +96,7 @@ export default function CatalogVenuePage() {
 
   return (
     <div className={`${page.page} ${styles.detail}`} ref={top}>
-      <PageHeader
+      <PageHeader bordered={false}
         title={venue.name}
         description={[placeOf(venue), `${n(venue.totalCapacity)} lugares`].filter(Boolean).join(' · ')}
         actions={

@@ -104,7 +104,7 @@ export default function VenueMapStudioPage() {
   return (
     <div className={styles.studio}>
       <div style={{ gridColumn: '1 / -1' }}>
-        <PageHeader
+        <PageHeader bordered={false}
           eyebrow={layout.data?.venue.name ?? 'Recinto'}
           title="Estudio de mapa"
           description="Sube el plano del recinto y la IA lo lee: escenario, zonas, niveles y aforo. El mapa sale a escala real, listo para vender."

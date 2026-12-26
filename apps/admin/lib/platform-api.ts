@@ -17,6 +17,8 @@ export type EventRow = {
   venueId?: string;
   venue?: { name: string; id?: string; city?: string | null };
   _count?: { tickets: number; orders: number };
+  /** Boletos vendidos (todas las zonas). */
+  sold?: number;
   metadata?: Record<string, unknown>;
   /** Venta en línea ahora mismo, calculada por la API en la lista de eventos. */
   sale?: { canPurchase: boolean; reason: string | null; nextChangeAt: string | null };

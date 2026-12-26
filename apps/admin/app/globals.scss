@@ -119,7 +119,7 @@ html[data-brand='experiencebt'] {
   --bl-on-accent: #ffffff;
   --bl-focus-ring: #3d8fd1;
 
-  --shell-sidebar-bg: #07080a;
+  --shell-sidebar-bg: #090a0c;
   --shell-sidebar-muted: #a3aab4; /* 8.4:1 sobre #07080a */
   --shell-accent: #c7ccd4;
   --shell-accent-soft: rgba(199, 204, 212, 0.12);
@@ -127,37 +127,26 @@ html[data-brand='experiencebt'] {
 
   /* Plata cromada para botones y detalles (Adam 13-12: «preponderar plateados»).
      Texto #0b0c0f sobre el tono más oscuro del cromado: 11.9:1. Borde 2.6:1 + sombra. */
-  --ebt-chrome: linear-gradient(180deg, #ffffff 0%, #eceff3 45%, #d3d8df 100%);
-  --ebt-chrome-hover: linear-gradient(180deg, #f7f8fa 0%, #e2e6eb 45%, #c4cad3 100%);
-  --ebt-chrome-active: linear-gradient(180deg, #d3d8df 0%, #e2e6eb 100%);
-  --ebt-chrome-border: #9aa1ab;
+  /* Tema claro: superficie blanca con filo fino; el botón principal es tinta (26-12-2026). */
+  --ebt-chrome: #ffffff;
+  --ebt-chrome-hover: #f7f8fa;
+  --ebt-chrome-active: #eceff3;
+  --ebt-chrome-border: #d3d8df;
   --ebt-chrome-ink: #0b0c0f;
-  --ebt-chrome-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(11, 12, 15, 0.12),
-    0 2px 6px rgba(11, 12, 15, 0.06);
-  --ebt-silver-line: linear-gradient(90deg, #c9ced6, #f4f6f8 50%, #a9b0ba);
-
-  --bl-button-primary-bg: var(--ebt-chrome);
-  --bl-button-primary-bg-hover: var(--ebt-chrome-hover);
-  --bl-button-primary-bg-active: var(--ebt-chrome-active);
-  --bl-button-primary-fg: var(--ebt-chrome-ink);
-  --bl-button-primary-border: var(--ebt-chrome-border);
-  --bl-button-primary-shadow: var(--ebt-chrome-shadow);
+  --ebt-chrome-shadow: 0 1px 2px rgba(11, 12, 15, 0.06);
+  --bl-button-primary-bg: #0f1115;
+  --bl-button-primary-bg-hover: #2a2e36;
+  --bl-button-primary-bg-active: #000000;
+  --bl-button-primary-fg: #ffffff;
+  --bl-button-primary-border: transparent;
+  --bl-button-primary-shadow: none;
 }
 
 html[data-brand='experiencebt'][data-theme='dark'] {
-  --bg: #060708;
-  --surface: #0d0f13;
-  --border: #23272e;
   --text: #f4f6f8;
   --muted: #a3aab4;
   --accent: #e3e7ec;
 
-  --bl-surface: #060708;
-  --bl-surface-sunken: #030304;
-  --bl-surface-hover: #14171c;
-  --bl-surface-active: #1b1f26;
-  --bl-border: #23272e;
-  --bl-border-subtle: #181b21;
   --bl-border-strong: #5d6470;
   --bl-text-primary: #f4f6f8;
   --bl-text-secondary: #a3aab4;
@@ -223,55 +212,70 @@ html[data-brand='experiencebt'] .ebt-fields label {
 /* ═══════════════════════════════════════════════════════════════════════════
    «Cromo y escenario» (Adam, 19-12-2026). Negro de sala, el cromo del logo BT
    como único brillo, titulares en Inter Tight apretada y datos en mono.
-   Contrastes sobre #050506: texto 19.6:1, secundario #a3aab4 8.9:1,
+   Contrastes sobre #0c0d10: texto 19.6:1, secundario #a3aab4 8.9:1,
    terciario #8d949e 6.6:1.
    ═══════════════════════════════════════════════════════════════════════════ */
 /* En `body`, no en `:root`: next/font define --font-heading y --font-mono en la clase del body; desde :root
    el var() quedaba inválido y los titulares caían a la letra del cuerpo (por eso el capataz veía «solo Inter»). */
 :root,
 body {
-  --font-display: var(--font-heading, 'Space Grotesk'), 'Space Grotesk', system-ui, sans-serif;
+  --font-display: var(--font-body, 'Geist'), 'Geist', system-ui, sans-serif;
   /* --font-data se usa también en fechas, recintos y renglones de texto; en mono se leían anchos y raros.
      Queda en la letra del cuerpo con cifras tabulares (como se veía hasta hoy); el mono vive en --bl-font-mono. */
   --font-data: var(--font-body, 'Geist'), 'Geist', system-ui, sans-serif;
-  --ebt-chrome-text: linear-gradient(100deg, #ffffff 0%, #d3d8df 22%, #98a0ab 45%, #f1f4f7 62%, #9aa2ad 82%, #e7ebf0 100%);
   --ebt-live: #3ddc84;
 }
 
-html[data-theme='dark'] {
-  --bg: #050506;
-  --surface: #0c0c0e;
-  --border: rgba(255, 255, 255, 0.08);
-  --bl-surface: #050506;
-  --bl-elevated: #0c0c0e;
-  --bl-surface-raised: #0c0c0e;
-  --bl-surface-sunken: #030304;
-  --bl-surface-hover: rgba(255, 255, 255, 0.05);
-  --bl-border: rgba(255, 255, 255, 0.08);
-  --bl-border-subtle: rgba(255, 255, 255, 0.05);
+/* Superficies del panel (26-12-2026, Adam: «todo está aún muy feo»). Antes: negro sobre negro con brillos, esquinas de
+   24 px y cifras con reflejo que se leían manchadas. Ahora tres planos que sí se distinguen (lienzo, tarjeta, realce),
+   una sola esquina y un color para los datos. */
+:root {
+  --panel-radius: 14px;
+  /* El aire bajo el título lo pone la página; sumado al del encabezado quedaba un hueco doble. */
+  --bl-density-header-pad-bottom: 0px;
+  --ebt-data: #2463eb;
+  --ebt-data-soft: rgba(36, 99, 235, 0.14);
+}
 
-  /* Acción principal en cromo también de noche (antes plana gris). */
-  --ebt-chrome: linear-gradient(180deg, #ffffff 0%, #c9ced6 55%, #9aa1ac 100%);
-  --ebt-chrome-hover: linear-gradient(180deg, #ffffff 0%, #dde1e7 55%, #aeb5bf 100%);
-  --ebt-chrome-border: rgba(255, 255, 255, 0.5);
-  --ebt-chrome-ink: #060607;
-  --ebt-chrome-shadow: inset 0 1px 0 #fff, 0 8px 28px rgba(200, 210, 225, 0.18);
-  --bl-button-primary-bg: linear-gradient(180deg, #ffffff 0%, #c9ced6 55%, #9aa1ac 100%);
-  --bl-button-primary-bg-hover: linear-gradient(180deg, #ffffff 0%, #dde1e7 55%, #aeb5bf 100%);
-  --bl-button-primary-bg-active: linear-gradient(180deg, #c9ced6 0%, #e3e7ec 100%);
-  --bl-button-primary-fg: #060607;
-  --bl-button-primary-border: rgba(255, 255, 255, 0.5);
-  --bl-button-primary-shadow: inset 0 1px 0 #fff, 0 8px 28px rgba(200, 210, 225, 0.18);
+html[data-brand][data-theme='dark'] {
+  --ebt-data: #5b93ff;
+  --ebt-data-soft: rgba(91, 147, 255, 0.2);
+  --bg: #0c0d10;
+  --surface: #15171b;
+  --border: rgba(255, 255, 255, 0.09);
+  --bl-surface: #0c0d10;
+  --bl-elevated: #15171b;
+  --bl-elevated-hover: #1b1e23;
+  --bl-surface-raised: #1b1e23;
+  --bl-surface-sunken: #101215;
+  --bl-surface-hover: rgba(255, 255, 255, 0.055);
+  --bl-surface-active: rgba(255, 255, 255, 0.09);
+  --bl-border: rgba(255, 255, 255, 0.09);
+  --bl-border-subtle: rgba(255, 255, 255, 0.06);
+
+  /* Acción principal: plata lisa, sin halo. */
+  --ebt-chrome: linear-gradient(180deg, #ffffff 0%, #e3e6ea 100%);
+  --ebt-chrome-hover: #ffffff;
+  --ebt-chrome-active: #d3d7dd;
+  --ebt-chrome-border: transparent;
+  --ebt-chrome-ink: #0c0d10;
+  --ebt-chrome-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --bl-button-primary-bg: var(--ebt-chrome);
+  --bl-button-primary-bg-hover: var(--ebt-chrome-hover);
+  --bl-button-primary-bg-active: var(--ebt-chrome-active);
+  --bl-button-primary-fg: #0c0d10;
+  --bl-button-primary-border: transparent;
+  --bl-button-primary-shadow: var(--ebt-chrome-shadow);
 }
 
 main h1,
 main h2 {
   font-family: var(--font-display);
-  letter-spacing: -0.035em;
+  letter-spacing: -0.022em;
 }
 
 main h1 {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* Cifras, montos y fechas alineados en columnas. */
@@ -329,9 +333,9 @@ html[data-theme='light'] {
   --bl-density-title-size: clamp(2rem, 1.2rem + 1.6vw, 2.75rem);
 }
 main h1 {
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1.05;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
 }
 
 /* Capataz ronda 7: los títulos de página seguían en Inter; titulares y subtítulos en la letra de marca. */
@@ -341,10 +345,10 @@ main :is(h1, h2) {
 /* Capataz ronda 12: el canon de un sistema de gestión es 18–26 px. Un solo tamaño de título de página en
    todos los anchos (26 px); la presencia la dan la letra de marca, el peso y las cifras grandes. */
 :root {
-  --bl-density-title-size: 1.625rem;
+  --bl-density-title-size: 1.5rem;
 }
 main h1 {
-  font-size: 1.625rem !important;
+  font-size: 1.5rem !important;
 }
 
 /* Capataz ronda 9: botones y enlaces cambiaban de golpe. Transición corta por defecto, con especificidad

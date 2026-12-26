@@ -54,7 +54,7 @@ function when(iso: string): string {
   const d = new Date(iso);
   // En un solo bloque: ni «p. m.» ni la hora se quedan solas en otro renglón.
   return d
-    .toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+    .toLocaleString('es-MX', { timeZone: 'America/Mexico_City', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
     .replace(/\s+/g, '\u00a0');
 }
 
@@ -231,7 +231,7 @@ export function LedgerView({ organizationId, eventId }: { organizationId?: strin
 
   return (
     <div className={page.page}>
-      <PageHeader
+      <PageHeader bordered={false}
         eyebrow={
           level === 'all' ? undefined : (
             <Link href={level === 'event' ? href(organizationId) : href()} className={styles.back}>

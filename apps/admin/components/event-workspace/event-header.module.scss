@@ -6,7 +6,7 @@
   display: flex;
   min-height: 228px;
   overflow: hidden;
-  border-radius: 24px;
+  border-radius: var(--panel-radius, 14px);
   background:
     radial-gradient(90% 140% at 100% 50%, color-mix(in srgb, var(--hero-tint) 70%, transparent), transparent 70%),
     linear-gradient(100deg, #0b0c0f 0%, color-mix(in srgb, var(--hero-tint) 35%, #0b0c0f) 55%, var(--hero-tint) 100%);
@@ -62,7 +62,7 @@
   padding: 22px;
   transform: translateY(-50%);
   border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 24px;
+  border-radius: var(--panel-radius, 14px);
   background: rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(6px);
   mask-image: none;
@@ -266,7 +266,7 @@
    fecha y recinto en mono sobre vidrio, estado con punto encendido. */
 .hero {
   min-height: 300px;
-  border-radius: 24px;
+  border-radius: var(--panel-radius, 14px);
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 40px 80px -40px rgba(0, 0, 0, 0.8);
 
@@ -286,7 +286,7 @@
   font-size: var(--bl-density-title-size, 2.25rem);
   font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.022em;
   text-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
 }
 
@@ -468,5 +468,39 @@
     .metaItem:last-child {
       display: none;
     }
+  }
+}
+
+/* 26-12-2026: la portada del promotor deja ver sus cifras sin bajar; el arte grande ya vive en su página. */
+.hero:not([data-compact='true']) {
+  min-height: 200px;
+
+  &[data-art='none'] {
+    min-height: 148px;
+  }
+
+  @media (max-width: 640px) {
+    min-height: 0;
+  }
+}
+
+.status {
+  font-size: 0.875rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.metaItem {
+  letter-spacing: 0;
+}
+
+/* La portada siempre es oscura: su botón va en claro en los dos temas. */
+.hero .titleRow > a {
+  border-color: transparent;
+  background: #fff;
+  color: #0b0c0f;
+
+  &:hover {
+    background: #e3e7ec;
   }
 }

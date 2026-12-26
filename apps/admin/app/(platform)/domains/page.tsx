@@ -121,7 +121,7 @@ export default function DomainsPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader
+      <PageHeader bordered={false}
         title="Dominios"
         description="Las direcciones de venta de cada cliente: subdominio, dominio propio y vigencia."
         actions={

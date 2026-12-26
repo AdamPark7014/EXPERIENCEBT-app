@@ -104,7 +104,7 @@ function ImportPageInner() {
 
   return (
     <div className={page.page}>
-      <PageHeader
+      <PageHeader bordered={false}
         title="Importar datos"
         description="Sube los registros, ventas o accesos de un evento. La IA entiende cada archivo y tú revisas antes de cargar."
         actions={

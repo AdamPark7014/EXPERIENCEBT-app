@@ -112,7 +112,7 @@ export default function AccessReportsPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader
+      <PageHeader bordered={false}
         title="Aforo"
         actions={
           event && entered > 0 ? (
