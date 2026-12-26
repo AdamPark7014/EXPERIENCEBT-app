@@ -10,6 +10,11 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 26-12-2026 01:02 UTC (claude-code, PC de Adam): versiones viejas borradas del servidor
+- **Adam** eligió «Borrar las versiones viejas». Solo había una sin uso: la tienda `441ca7098157` (`antes-78ce13bd`, `55d4a817`). De 94 % a 92 % (6.53 GB libres). `antes-1225` ya no existía; la API `6bd3bd6` la usa `ebt-api-copia`.
+- Se conservan las tres `antes-0fdd6f52`. Nada se reinició; API, panel, tienda y taquilla sanos.
+- La revisión de salud de NEXARA sigue en 503 hasta bajar de 90 % (faltan 1.5 GB). Se pidió a Adam permiso para pasar a su PC 8 respaldos viejos de la base de NEXARA y la copia de la base de correo del 7-12.
+
 ## 26-12-2026 00:20–00:55 UTC (claude-code, nube): apps a prueba interna con los módulos por puesto
 - Play interno ARRIBA: público 1.3.0 y equipo 1.1.0 (a4c87e4). TestFlight de las mismas versiones lanzado (9ee548f), en la fila de GitHub: corridas 51870926394 y 51870928484. Se apoya en el «Publicar para probar» de Adam (25-12); las tiendas públicas NO están aprobadas.
 - Recinto 3D en iPhone se quedaba «Armando el recinto»: se quitó el fondo opaco de la espera y ya abre en iPhone y iPad (capturas). El registro `recinto3d` queda en mobile-ios.yml.
