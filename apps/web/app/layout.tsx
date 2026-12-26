@@ -14,6 +14,7 @@ import {
   Playfair_Display,
   Space_Grotesk,
 } from 'next/font/google';
+import { tokensDeColor } from '@boletera/shared';
 import { headers } from 'next/headers';
 import { CartBar } from '@/components/CartBar';
 import { SiteFooterHost } from '@/components/SiteFooterHost';
@@ -171,7 +172,7 @@ export default async function RootLayout({
         { primary: sf.brand.primary, secondary: sf.brand.secondary, accent: sf.brand.accent },
         sf.page?.theme.surface ?? 'claro',
         sf.page?.theme.fontPair,
-        sf.papeles?.noche,
+        sf.papeles && { noche: sf.papeles.noche, crema: tokensDeColor(sf.papeles, sf.page?.theme.surface ?? 'claro')['--c-crema'] },
       );
     }
   }

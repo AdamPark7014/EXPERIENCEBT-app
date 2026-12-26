@@ -92,6 +92,7 @@
   padding: clamp(2rem, 5vh, 3.5rem) 0 clamp(1.5rem, 4vh, 2.5rem);
   border-bottom: 1px solid var(--pz-hairline);
   margin-bottom: clamp(1.5rem, 4vh, 2.5rem);
+  background: var(--cabeza, transparent);
 }
 
 :global(html[data-brand='terror']) .head {

@@ -101,7 +101,7 @@
   display: flex;
   align-items: center;
   gap: 1rem;
-  height: 64px;
+  height: var(--alto-barra, 64px);
   // Mismo ancho y márgenes que el contenido de la página.
   padding: 0 var(--shell-pad, clamp(1rem, 4vw, 2rem));
   max-width: var(--shell-max, 72rem);
@@ -277,11 +277,11 @@
   // 1100 px el botón no abría nada). `absolute` y no `fixed`: el blur del encabezado vuelve a `fixed` relativo a él.
   @media (max-width: 1100px) {
     position: absolute;
-    top: 64px;
+    top: var(--alto-barra, 64px);
     left: 0;
     right: 0;
-    height: calc(100vh - 64px);
-    height: calc(100dvh - 64px);
+    height: calc(100vh - var(--alto-barra, 64px));
+    height: calc(100dvh - var(--alto-barra, 64px));
     flex-direction: column;
     align-items: stretch;
     gap: 0;
@@ -590,6 +590,9 @@
 
 /* Con el logotipo del evento, en el teléfono caben él, «Entrar» y el menú: comprar ya está en el menú y en la página. */
 .header[data-logo] {
+  // El logotipo mide 58 px: con 64 llenaba todo el alto.
+  --alto-barra: 76px;
+
   .brand {
     min-width: 0;
   }

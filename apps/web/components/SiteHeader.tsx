@@ -123,6 +123,7 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
       } ${theme === 'dark' && !scrolled ? styles.overHero : ''}`}
       data-brand={surface.id}
       data-logo={logo && !brandName ? '' : undefined}
+      data-barra=""
     >
       <div className={styles.inner}>
         <Link href="/" className={styles.brand} aria-label={`${brand} inicio`}>

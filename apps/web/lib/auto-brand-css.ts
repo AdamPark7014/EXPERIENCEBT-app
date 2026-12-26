@@ -38,10 +38,11 @@ export function autoBrandCss(
   brand: { primary: string; secondary: string; accent: string | null },
   surface: AutoSurface,
   fontPair: StorefrontPage['theme']['fontPair'] = 'festiva',
-  /** Fondo de la portada oscura: la compra y el pago siguen en ese mismo color. */
-  noche?: string,
+  /** Los fondos de la portada: la compra y el pago siguen en esos mismos colores. */
+  fondos?: { noche: string; crema: string },
 ): string {
   const t = autoThemeTokens(brand, surface);
+  const noche = fondos?.noche;
   const dark = surface === 'oscuro';
   const bg = dark && noche ? noche : t['--auto-bg'];
   const soft = dark && noche ? `color-mix(in srgb, ${noche} 96%, #ffffff)` : t['--auto-soft'];
@@ -110,6 +111,12 @@ export function autoBrandCss(
   return (
     `html[data-brand='auto'],html[data-brand='auto'] *{${body}}` +
     `html[data-brand='auto'],html[data-brand='auto'] body{background:${bg};color:${ink}}` +
+    // El menú, del mismo color hondo que en la portada; el encabezado de /boletos, de su crema.
+    (noche
+      ? `html[data-brand='auto'] [data-barra],html[data-brand='auto'] [data-barra] *{--paper-50:${noche};--ink-950:#fff;--ink-900:#fff;--ink-800:#fff;--ink-700:#fff;--ink-600:#fff;--ink-500:#fff;--ink-400:#fff;--auto-ink:#fff}` +
+        `html[data-brand='auto'] [data-barra]{background:${noche};color:#fff}`
+      : '') +
+    (fondos && !dark ? `html[data-brand='auto']{--cabeza:${fondos.crema}}` : '') +
     `html[data-brand='auto'] :focus-visible{outline-color:${action}}` +
     `html[data-brand='auto'] .skip-link{background:${action};color:${onAction};font-weight:500}` +
     fontCss(fontPair)
