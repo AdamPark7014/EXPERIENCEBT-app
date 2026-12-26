@@ -4,7 +4,11 @@
 - **Fecha:** 2026-12-26
 - **Rama:** main
 - **HEAD:** (ver git log)
-- **Tarea:** subir 8819322 a producción (API, panel, tienda). En pausa, falta el sí escrito de Adam.
+- **Tarea:** 8819322 en producción (API, panel, tienda). Sigue: tienda rehecha (d4e0571), sin subir.
+
+## 26-12-2026 21:05 UTC (claude-code, PC de Adam): 8819322 EN PRODUCCIÓN (API, panel, tienda)
+
+- API `ba1fdccaa276`, panel `2534397f41c3`, tienda `ad726cf13e5f`; taquilla sigue en ab24e766. Regreso: `antes-8819322`. 9.09 GB libres. Detalle y pendientes en la bitácora.
 
 ## 26-12-2026 08:10 UTC (claude-code): subida 8819322 lista y EN PAUSA
 

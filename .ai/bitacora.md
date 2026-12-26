@@ -10,6 +10,17 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 26-12-2026 20:45–21:05 UTC (claude-code, PC de Adam): API, panel y tienda 8819322 EN PRODUCCIÓN
+- Adam: tarjeta «Sí, sube y quita las de regreso» (20:33 UTC) y «súbelo y continúa, por favor» (20:38 UTC). Excepción al 10, sin migraciones, sin abrir ventas. Taquilla, Traefik y DNS sin tocar.
+- **En vivo:** API `ba1fdccaa276` (20:51), panel `2534397f41c3` (20:57), tienda `ad726cf13e5f` (20:58); taquilla sigue en `44e375fd4889` (ab24e766). Sanos, sin reinicios.
+- **Volver atrás:** `docker tag experiencebt-<api|admin|feria-web>:antes-8819322 experiencebt-<...>:latest` y `bash scripts/remote-recreate.sh <api|manager|web>` en `/opt/experiencebt`. Si regresa la API, regresa también el panel. La taquilla no tiene versión anterior en el servidor.
+- **Versiones de antes (0fdd6f52; taquilla 55d4a817):** ya no están en el servidor. Única copia, comprobada (sha256 de cada capa e índice igual al del servidor), en `C:\dev\datos\respaldos-servidor\imagenes-antes-ab24e766` con `VERIFICACION.txt`. Para usarlas: `docker load` por SSH.
+- **Disco:** 8.38 GB libres antes, 12.40 al quitar las de regreso, **9.09 al final**. Nexara falla bajo unos 8.03. Cada versión tiene dos etiquetas (`antes-…` y la del commit): hay que quitar las dos o no se libera nada.
+- **Pagos:** 20 s después de arrancar salió «CentumPay del servidor: avisos registrados en https://admin.experiencebt.com.mx». No se probó un cobro.
+- Revisado en vivo a 390 y 1366 px: portada y `/boletos` de Feria, Payasos y Noche. 200, sin fotos rotas, sin desborde ni errores de JavaScript, venta cerrada. Capturas en `C:\dev\temporal\ebt-revision-8819322`. No se midió con el capataz.
+- Visto y sin corregir: `/boletos` de la Feria enseña el nombre en texto y no el logotipo de su portada; en teléfono, su barra de abajo tapa el precio (d4e0571 ya quita el aviso, sin subir).
+- La carpeta `C:\dev\apps\EXPERIENCEBT-app` está más de 744 commits atrás, con 68 archivos sin commitear; no se tocó. Esta entrada salió de un clon limpio.
+
 ## 26-12-2026 21:00 UTC (claude-code, nube): tienda rehecha de fondo, Payasos, Noche y Feria (SIN subir)
 - Adam (20:39 UTC): «Todo está aún muy feo y poco ineficiente, entonces trata de llevarlo a su peak». Reparto: este hilo la tienda; otros dos hilos, panel/taquilla y apps.
 - adf9d75: portada y rutas de los eventos armados (`apps/web/components/auto/{Portada,Rutas}`). Un solo fondo, fotos completas, boletos justo después de la portada, el botón cabe en la primera pantalla. Antes de abrir la venta los botones dicen «Ver precios» y `/boletos` enseña los precios. La compra usa el mismo fondo oscuro de la portada.
@@ -4001,9 +4012,10 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-20 20:05 UTC.
+Actualizado: 2026-12-26 21:05 UTC.
 
-- **(26-12, 21:00 UTC) Tienda rehecha (adf9d75 y d4e0571), sin subir:** falta el sí de Adam, revisar una portada con mapa y medir con el capataz. Va después de 8819322.
+- **(26-12, 21:00 UTC) Tienda rehecha (adf9d75 y d4e0571), sin subir:** falta el sí de Adam, revisar una portada con mapa y medir con el capataz. 8819322 ya está en producción (26-12 20:58 UTC).
+- **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
 - **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play
   (Ola 2 incluida). Faltan capturas de tienda, ficha y privacidad; Adam debe agregarse a un grupo interno de TestFlight. Faltan de Adam: WhatsApp y correo oficiales, razón social
   para el aviso de privacidad, permiso de marca «Feria de Puebla» y las 8 decisiones de `.ai/drafts/app-publica-ronda-9.md`
