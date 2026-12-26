@@ -7,6 +7,16 @@ VPS: `5.78.215.109` SSH `:2222`
 Compose on server: `/opt/experiencebt/experiencebt-platform.yml`  
 Services: `db`, `redis`, `api`, `worker`, `web`, `manager`, `taquilla` (+ `corporate` profile)
 
+## Copias de regreso: solo una por parte (Adam, 26-12-2026)
+
+Al guardar una copia nueva en el servidor se elimina la anterior de esa misma parte (API, panel, taquilla, tienda).
+Sustituye al máximo de 2 del 13-12. Solo copias de ExperienceBT; nunca volúmenes, bases ni otros proyectos.
+
+1. Copia la anterior a la PC (`C:\dev\datos\respaldos-servidor`) y compara sus capas con las del servidor.
+2. Etiqueta lo que está en vivo como `antes-<commit nuevo>`.
+3. Comprueba que ningún contenedor usa la anterior y quítala con `docker rmi`, sin `-f` ni `prune`. Tiene dos etiquetas
+   (`antes-…` y la de su commit): hasta quitar las dos no se libera espacio.
+
 ## Inefficiencies this doc / scripts fix
 
 | Pain | Fix |
