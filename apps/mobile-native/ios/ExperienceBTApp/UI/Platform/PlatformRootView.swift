@@ -79,7 +79,8 @@ struct PlatformRootView: View {
         }
     }
 
-    private var clientName: String { scope.name(of: scope.selected) ?? "Todos los clientes" }
+    /// Solo si hay un cliente elegido: lo que se ve es de él y no de todos.
+    private var clientName: String? { scope.name(of: scope.selected) }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -230,7 +231,7 @@ struct PlatformRootView: View {
     private func destination(_ route: PlatformRoute) -> some View {
         switch route {
         case .client(let id):
-            page(scope.name(of: id) ?? "Cliente", context: "Cliente") {
+            page(scope.name(of: id) ?? "Cliente") {
                 PlatformClientDetailScreen(
                     organizationId: id,
                     onOpenEvent: onOpenEvent,
@@ -239,25 +240,25 @@ struct PlatformRootView: View {
                 )
             }
         case .clientNew:
-            page("Nuevo cliente", context: "Su marca, su página y su cuenta") {
+            page("Nuevo cliente") {
                 PlatformNewClientScreen(onNewEvent: { relevar(.eventNew($0)) }, onOpenClient: { relevar(.client($0)) })
             }
         case .eventNew(let id):
-            page("Nuevo evento", context: scope.name(of: id) ?? "Queda en borrador hasta que abras la venta") {
+            page("Nuevo evento") {
                 PlatformNewEventScreen(organizationId: id, onOpenEvent: onOpenEvent, onOpenClient: { relevar(.client($0)) })
             }
         case .order(let id):
             page("Orden", context: clientName) { PlatformOrderDetailScreen(orderId: id) }
         case .clients:
-            page("Clientes", context: "Organizaciones y sus dominios", modulo: "clients") { PlatformClientsScreen(onOpenClient: { path.append(.client($0)) }) }
+            page("Clientes", modulo: "clients") { PlatformClientsScreen(onOpenClient: { path.append(.client($0)) }) }
         case .events:
             page("Eventos", context: clientName, modulo: "events") { PlatformEventsScreen(onOpenEvent: onOpenEvent) }
         case .orders:
             page("Órdenes", context: clientName) { PlatformOrdersScreen(onOpenOrder: { path.append(.order($0)) }) }
         case .account:
-            page("Tu cuenta", context: auth.bootstrap?.user.displayName ?? "") { cuenta }
+            page("Tu cuenta") { cuenta }
         case .accounting:
-            page("Cuentas", context: "Por cliente y por evento") { PlatformAccountingScreen() }
+            page("Cuentas") { PlatformAccountingScreen() }
         case .payouts:
             page("Liquidaciones", context: clientName) { PlatformPayoutsScreen() }
         case .reports:
@@ -265,17 +266,17 @@ struct PlatformRootView: View {
         case .audit:
             page("Auditoría", context: clientName) { PlatformAuditScreen() }
         case .venues:
-            page("Recintos", context: "Los que usan todos los clientes") {
+            page("Recintos") {
                 PlatformVenuesScreen(onOpenVenue: { path.append(.venue($0.id, $0.name)) })
             }
         case .venue(let id, let name):
-            page(name, context: "Recintos") { PlatformVenueDetailScreen(venueId: id) }
+            page(name) { PlatformVenueDetailScreen(venueId: id) }
         }
     }
 
     private func page<Content: View>(
         _ title: String,
-        context: String,
+        context: String? = nil,
         modulo: String = "",
         @ViewBuilder content: () -> Content
     ) -> some View {
@@ -298,16 +299,27 @@ struct PlatformMoreScreen: View {
     let modulos: [ModuleDef]
     let onOpen: (String) -> Void
 
+    @Environment(\.dynamicTypeSize) private var letra
+
     var body: some View {
         ScrollView {
-            EbtCard(padding: 0) {
-                VStack(spacing: 0) {
-                    ForEach(modulos) { module in
-                        if module.key != modulos.first?.key {
-                            EbtDivider().padding(.leading, 72)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: letra.isAccessibilitySize ? 240 : 150), spacing: 12, alignment: .top)], spacing: 12) {
+                ForEach(modulos) { modulo in
+                    Button { onOpen(modulo.key) } label: {
+                        VStack(alignment: .leading, spacing: 10) {
+                            EbtIcono3D(modulo.icon, size: 56)
+                            Text(modulo.label)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(EbtColors.paper)
+                                .multilineTextAlignment(.leading)
                         }
-                        EbtRow(title: module.label, subtitle: module.blurb, icon: module.icon, action: { onOpen(module.key) })
+                        .padding(EbtDimens.gutter)
+                        .frame(maxWidth: .infinity, minHeight: 124, alignment: .leading)
+                        .background(EbtColors.surfaceHigh, in: RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous))
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(modulo.label)
                 }
             }
             .padding(.horizontal, EbtDimens.gutter)

@@ -22,7 +22,7 @@ struct PosBarcodeScanner: View {
         VStack(alignment: .leading, spacing: EbtDimens.gap) {
             EbtEyebrow(title)
             Text(hint)
-                .font(.caption)
+                .font(.footnote)
                 .foregroundStyle(EbtColors.muted)
 
             content
@@ -86,7 +86,7 @@ struct PosBarcodeScanner: View {
                 )
 
                 Text("Apunta al código impreso en el recibo o en el boleto.")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.faint)
                     .frame(maxWidth: .infinity)
                     .multilineTextAlignment(.center)

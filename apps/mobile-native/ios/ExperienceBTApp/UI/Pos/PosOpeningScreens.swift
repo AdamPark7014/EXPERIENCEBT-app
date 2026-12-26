@@ -54,13 +54,13 @@ struct PosTerminalSetupScreen: View {
                             .font(.headline)
                             .foregroundStyle(EbtColors.danger)
                         Text(error)
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(EbtColors.muted)
                     }
                 }
                 EbtPrimaryButton("Dar de alta y continuar", isLoading: state.busy, action: submit)
                 Text("La terminal se registra en \(state.brandName). Si te equivocas, puedes cambiarla desde la pestaña Ajustes.")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.faint)
             }
             .padding(EbtDimens.gutter)
@@ -114,7 +114,7 @@ struct PosOpenShiftScreen: View {
                                 .font(.subheadline)
                                 .foregroundStyle(EbtColors.paper)
                             Text(state.terminal?.location ?? "")
-                                .font(.caption)
+                                .font(.footnote)
                                 .foregroundStyle(EbtColors.muted)
                         }
                     }
@@ -135,7 +135,7 @@ struct PosOpenShiftScreen: View {
                             .font(.headline)
                             .foregroundStyle(EbtColors.danger)
                         Text(error)
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(EbtColors.muted)
                     }
                 }
@@ -158,7 +158,7 @@ struct PosOpenShiftScreen: View {
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(EbtColors.paper)
             Text(closedSummary(closed))
-                .font(.caption)
+                .font(.footnote)
                 .foregroundStyle(EbtColors.muted)
             EbtTextButton("Entendido", action: onDismissReport)
                 .padding(.top, 4)

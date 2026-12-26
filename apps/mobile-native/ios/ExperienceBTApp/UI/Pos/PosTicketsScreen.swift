@@ -128,8 +128,6 @@ struct PosTicketsScreen: View {
     @ObservedObject var shift: PosShiftViewModel
     @StateObject private var viewModel = PosTicketsViewModel()
 
-    @FocusState private var queryFocused: Bool
-
     private var state: PosTicketsUiState { viewModel.state }
     private var shiftState: PosShiftUiState { shift.state }
     private var terminalId: String { shiftState.terminal?.id ?? "" }
@@ -152,13 +150,9 @@ struct PosTicketsScreen: View {
     private var list: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: EbtDimens.gap) {
-                EbtSectionHeader("Entregar boletos", subtitle: "Busca al comprador para entregar o reimprimir boletos ya vendidos.")
-
-                EbtTextField(
+                EbtBuscador(
                     "Nombre, correo, folio o código",
                     text: Binding(get: { viewModel.state.query }, set: { viewModel.setQuery($0) }),
-                    submitLabel: .search,
-                    focused: $queryFocused,
                     onSubmit: { Task { await viewModel.search(eventId: shiftState.eventId) } }
                 )
 
@@ -220,7 +214,7 @@ struct PosTicketsScreen: View {
         } else {
             EbtEmpty(
                 "Busca al comprador",
-                body: "Escribe su nombre, correo, folio o el código del boleto. También puedes leer el código del recibo con la cámara."
+                body: "Para entregar o reimprimir boletos ya vendidos."
             )
         }
     }
@@ -252,12 +246,12 @@ private struct PosWillCallCard: View {
                         .foregroundStyle(EbtColors.paper)
                     if let email = order.buyerEmail {
                         Text(email)
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(EbtColors.muted)
                     }
                     if let publicId = order.publicId {
                         Text("Folio \(publicId)")
-                            .font(.caption2)
+                            .font(.footnote)
                             .foregroundStyle(EbtColors.faint)
                     }
                 }
@@ -267,7 +261,7 @@ private struct PosWillCallCard: View {
                         .font(.headline)
                         .foregroundStyle(EbtColors.paper)
                     Text("\(order.tickets.count) boletos")
-                        .font(.caption2)
+                        .font(.footnote)
                         .foregroundStyle(EbtColors.faint)
                 }
             }
@@ -288,12 +282,12 @@ private struct PosWillCallCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(order.tickets.prefix(6)) { ticket in
                         Text(ticketLine(ticket))
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(EbtColors.muted)
                     }
                     if order.tickets.count > 6 {
                         Text("y \(order.tickets.count - 6) más")
-                            .font(.caption2)
+                            .font(.footnote)
                             .foregroundStyle(EbtColors.faint)
                     }
                 }
@@ -341,7 +335,7 @@ private struct PosScanResultCard: View {
                 .foregroundStyle(EbtColors.paper)
             if let seat = result.seatInfo {
                 Text(seat)
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.muted)
             }
             HStack(spacing: EbtDimens.gapSmall) {
@@ -356,7 +350,7 @@ private struct PosScanResultCard: View {
             .padding(.top, EbtDimens.gapSmall)
             if let total = result.total {
                 Text("Total de la orden: \(EbtFormat.money(total))")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.muted)
                     .padding(.top, EbtDimens.gapSmall)
             }
@@ -374,7 +368,7 @@ private struct PosScanResultCard: View {
             }
         } else {
             Text("Este código no está ligado a una orden, así que no hay recibo que reimprimir.")
-                .font(.caption)
+                .font(.footnote)
                 .foregroundStyle(EbtColors.faint)
         }
     }

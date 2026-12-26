@@ -10,7 +10,6 @@ struct RolesUiState: Equatable, Sendable {
     var canWrite = false
     var organizations: [OrgRef] = []
     var organizationId: String?
-    var organizationName: String?
 }
 
 final class RolesViewModel: ObservableObject {
@@ -30,7 +29,6 @@ final class RolesViewModel: ObservableObject {
         state.canWrite = TeamScope.canManage(bootstrap)
         state.organizations = TeamScope.organizations(bootstrap)
         state.organizationId = organizationId
-        state.organizationName = TeamScope.organizationName(bootstrap, organizationId: organizationId)
         await load(refreshing: false)
     }
 
@@ -39,7 +37,6 @@ final class RolesViewModel: ObservableObject {
         guard id != state.organizationId else { return }
         TeamOrgSelection.shared.select(id)
         state.organizationId = id
-        state.organizationName = TeamScope.organizationName(AuthRepository.shared.bootstrap, organizationId: id)
         state.roles = []
         await load(refreshing: false)
     }
@@ -116,7 +113,6 @@ struct RolesView: View {
     private var scaffold: some View {
         EbtModuleScaffold(
             title: "Roles personalizados",
-            context: state.organizationName,
             onBack: { dismiss() }
         ) {
             content

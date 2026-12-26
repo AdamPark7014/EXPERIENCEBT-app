@@ -12,10 +12,8 @@ private let jumpOutModules: Set<String> = ["scan", "pos"]
 
 /// Espacio de trabajo de UN evento.
 ///
-/// Una pila propia: la lista de módulos es la raíz y cada módulo un destino. El
-/// chrome (`ConsolePage`) lleva siempre el nombre del evento como contexto y el
-/// botón de inicio, para que desde cualquier profundidad se salga de una vez a
-/// la lista de eventos.
+/// Una pila propia: en iPhone la raíz es el evento (`EventHomeScreen`) y cada
+/// módulo un destino; en iPad los módulos van en el menú lateral.
 ///
 /// Qué módulos existen NO lo decide esta pantalla: lo decide
 /// `ModuleCatalog.eventModules`, que filtra por los permisos efectivos del
@@ -138,25 +136,10 @@ struct EventWorkspaceView: View {
     @ViewBuilder
     private var root: some View {
         if let event {
-            ConsolePage(
-                title: "Evento",
-                context: event.organization.name,
-                onBack: onExit
-            ) {
-                ModulesList(
-                    event: event,
-                    isPlatformOperator: isPlatformOperator,
-                    groups: groups,
-                    onOpenModule: openModule,
-                    onOpenAccess: onOpenAccess,
-                    onOpenPos: onOpenPos,
-                    onRefresh: { await reloadBootstrap() }
-                )
-            }
+            EventHomeScreen(event: event, groups: groups, onOpenModule: openModule, onExit: onExit)
         } else {
             ConsolePage(
                 title: "Evento",
-                context: auth.bootstrap?.organization?.name ?? "ExperienceBT",
                 onBack: onExit
             ) {
                 ConsoleStateHost(
@@ -185,16 +168,16 @@ struct EventWorkspaceView: View {
             case .module(let key):
                 moduleView(key: key, event: event)
             case .orderDetail(let orderId):
-                ConsolePage(title: "Orden", context: event.title, onBack: goBack) {
+                ConsolePage(title: "Orden", onBack: goBack) {
                     EventOrderDetailScreen(event: event, orderId: orderId)
                 }
             case .zReport(let sessionId):
-                ConsolePage(title: "Corte de turno", context: event.title, onBack: goBack) {
+                ConsolePage(title: "Corte de turno", onBack: goBack) {
                     EventZReportDetailScreen(sessionId: sessionId)
                 }
             }
         } else {
-            ConsolePage(title: "Evento", context: "ExperienceBT", onBack: goBack) {
+            ConsolePage(title: "Evento", onBack: goBack) {
                 EbtEmpty(
                     "Evento no disponible",
                     body: "Se perdió el acceso a este evento mientras lo tenías abierto.",
@@ -211,7 +194,7 @@ struct EventWorkspaceView: View {
         switch key {
         case "overview":
             page(title, event) {
-                EventOverviewScreen(event: event, visibleModules: visibleKeys, onOpenModule: openModule)
+                EventOverviewScreen(event: event)
             }
         case "schedule":
             page(title, event) { EventScheduleScreen(event: event) }
@@ -238,7 +221,6 @@ struct EventWorkspaceView: View {
             page(title, event) { EventAuditScreen(event: event) }
         case "public":
             PublicPageView(
-                eventTitle: event.title,
                 eventStatus: event.status,
                 publicUrl: event.hosts.publicUrl,
                 onBack: goBack
@@ -271,7 +253,7 @@ struct EventWorkspaceView: View {
         _ event: EventCard,
         @ViewBuilder content: @escaping () -> Content
     ) -> some View {
-        ConsolePage(title: title, context: event.title, onBack: goBack) {
+        ConsolePage(title: title, onBack: goBack) {
             content()
         }
     }
@@ -294,6 +276,9 @@ struct EventWorkspaceView: View {
         } else if ancho.grande, visibleKeys.contains(key) {
             path = []
             modulo = key
+        } else if key == "overview" {
+            // En iPhone el resumen es la raíz.
+            path = []
         } else if key == "team", visibleKeys.contains(key) {
             showTeam = true
         } else if key == "roles" {
@@ -323,81 +308,5 @@ struct EventWorkspaceView: View {
         } catch {
             load = auth.bootstrap != nil ? .idle : LoadState(error)
         }
-    }
-}
-
-// MARK: - Lista de módulos
-
-private struct ModulesList: View {
-
-    let event: EventCard
-    let isPlatformOperator: Bool
-    let groups: [ModuleGroup]
-    let onOpenModule: (String) -> Void
-    let onOpenAccess: () -> Void
-    let onOpenPos: () -> Void
-    let onRefresh: () async -> Void
-
-    private var canScan: Bool { isPlatformOperator || event.can("ticket:scan") }
-    private var canSell: Bool { isPlatformOperator || event.can("order:write") }
-
-    var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                header
-                if groups.isEmpty {
-                    EbtEmpty(
-                        "Sin módulos disponibles",
-                        body: "Tu cuenta puede ver este evento pero no tiene permisos para ninguno de sus módulos. Pídele acceso a quien lo administra."
-                    )
-                }
-                ForEach(groups) { group in
-                    EbtEyebrow(group.label)
-                        .padding(.horizontal, 20)
-                        .padding(.top, 18)
-                        .padding(.bottom, 8)
-                    EbtCard(padding: 0) {
-                        VStack(spacing: 0) {
-                            ForEach(Array(group.modules.enumerated()), id: \.element.id) { indice, module in
-                                if indice > 0 { EbtDivider().padding(.leading, 72) }
-                                EbtRow(
-                                    title: module.label,
-                                    subtitle: module.blurb,
-                                    icon: module.icon,
-                                    action: { onOpenModule(module.key) }
-                                )
-                            }
-                        }
-                    }
-                    .padding(.horizontal, EbtDimens.gutter)
-                }
-            }
-            .padding(.bottom, 32)
-        }
-        .refreshable { await onRefresh() }
-    }
-
-    private var header: some View {
-        VStack(spacing: EbtDimens.gap) {
-            EbtPortada(
-                url: event.image,
-                titulo: event.title,
-                linea: [
-                    EbtFormat.eventDate(event.startsAt),
-                    event.venue?.name,
-                    event.station.flatMap { $0.isEmpty ? nil : "Estación \($0)" }
-                ].joinedNonEmpty(),
-                estado: EbtFormat.eventStatusLabel(event.status),
-                tono: EbtFormat.statusTone(event.status)
-            )
-            if canScan || canSell {
-                HStack(spacing: EbtDimens.gapSmall) {
-                    if canSell { EbtPrimaryButton("Vender", action: onOpenPos) }
-                    if canScan { EbtSecondaryButton("Escanear", action: onOpenAccess) }
-                }
-            }
-        }
-        .padding(.horizontal, EbtDimens.gutter)
-        .padding(.bottom, 6)
     }
 }

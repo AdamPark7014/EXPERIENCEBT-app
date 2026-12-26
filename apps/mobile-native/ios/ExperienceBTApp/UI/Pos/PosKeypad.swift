@@ -2,21 +2,9 @@ import SwiftUI
 
 /*
  * Teclado de taquilla: teclas grandes, mucho aire y nada de teclado del sistema.
- * Un cajero con fila no mira la pantalla mientras teclea, y una tecla de 64 pt
+ * Un cajero con fila no mira la pantalla mientras teclea, y una tecla de 60 pt
  * es la diferencia entre cobrar y equivocarse. Espejo de `PosKeypad.kt`.
  */
-
-private let posKeyHeight: CGFloat = 64
-
-/// En el teléfono el cobro completo cabe en una pantalla: teclas de 54 siguen siendo cómodas.
-private struct AltoTeclaKey: EnvironmentKey { static let defaultValue: CGFloat = 64 }
-
-extension EnvironmentValues {
-    var altoTecla: CGFloat {
-        get { self[AltoTeclaKey.self] }
-        set { self[AltoTeclaKey.self] = newValue }
-    }
-}
 
 private struct PosKey<Content: View>: View {
 
@@ -24,19 +12,13 @@ private struct PosKey<Content: View>: View {
     let action: () -> Void
     @ViewBuilder let content: () -> Content
 
-    @Environment(\.altoTecla) private var alto
-
     var body: some View {
         Button(action: action) {
             content()
                 .frame(maxWidth: .infinity)
-                .frame(height: alto)
+                .frame(height: 60)
                 .background(isEnabled ? EbtColors.surfaceHigh : EbtColors.surface)
                 .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous)
-                        .stroke(EbtColors.border, lineWidth: 1)
-                )
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -106,82 +88,15 @@ struct PosAmountKeypad: View {
     }
 }
 
-/// Atajos de billetes: lo que de verdad entrega la gente en una taquilla.
-struct PosQuickAmounts: View {
-
-    let total: Double
-    let onPick: (Double) -> Void
-
-    private var suggestions: [Double] {
-        var list: [Double] = []
-        if total > 0 { list.append(total) }
-        for bill in [50.0, 100.0, 200.0, 500.0, 1000.0] where bill >= total && !list.contains(bill) {
-            list.append(bill)
-        }
-        return Array(list.prefix(4))
+/// Los dos billetes con los que lo más probable es que paguen ese total.
+func posBilletes(para total: Double) -> [Double] {
+    guard total > 0 else { return [] }
+    var lista = [50.0, 100, 200, 500, 1000].filter { $0 > total }
+    for multiplo in [100.0, 500, 1000] {
+        let redondo = (total / multiplo).rounded(.up) * multiplo
+        if redondo > total && !lista.contains(redondo) { lista.append(redondo) }
     }
-
-    var body: some View {
-        let options = suggestions
-        if !options.isEmpty {
-            HStack(spacing: EbtDimens.gapSmall) {
-                ForEach(options, id: \.self) { amount in
-                    PosKey(isEnabled: true, action: { onPick(amount) }) {
-                        Text(EbtFormat.moneyCorto(amount))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(EbtColors.silver)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                            .padding(.horizontal, 4)
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// Cantidad de boletos: menos, número enorme, más, y saltos rápidos.
-struct PosQuantityPad: View {
-
-    let quantity: Int
-    let onQuantityChange: (Int) -> Void
-    var minimum: Int = 1
-    var maximum: Int = 20
-
-    var body: some View {
-        VStack(spacing: EbtDimens.gapSmall) {
-            HStack(spacing: EbtDimens.gap) {
-                PosKey(isEnabled: quantity > minimum, action: { onQuantityChange(max(quantity - 1, minimum)) }) {
-                    Image(systemName: "minus")
-                        .font(.system(size: 24, weight: .semibold))
-                        .foregroundStyle(quantity > minimum ? EbtColors.paper : EbtColors.faint)
-                }
-                .accessibilityLabel("Quitar un boleto")
-
-                Text(String(quantity))
-                    .font(.system(size: 34, weight: .semibold))
-                    .foregroundStyle(EbtColors.paper)
-                    .frame(minWidth: 72, minHeight: posKeyHeight)
-                    .accessibilityLabel("\(quantity) boletos")
-
-                PosKey(isEnabled: quantity < maximum, action: { onQuantityChange(min(quantity + 1, maximum)) }) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 24, weight: .semibold))
-                        .foregroundStyle(quantity < maximum ? EbtColors.paper : EbtColors.faint)
-                }
-                .accessibilityLabel("Agregar un boleto")
-            }
-            HStack(spacing: EbtDimens.gapSmall) {
-                ForEach([1, 2, 4, 6].filter { $0 <= maximum }, id: \.self) { shortcut in
-                    PosKey(isEnabled: true, action: { onQuantityChange(shortcut) }) {
-                        Text(String(shortcut))
-                            .font(.headline)
-                            .foregroundStyle(shortcut == quantity ? EbtColors.silver : EbtColors.muted)
-                    }
-                }
-            }
-        }
-    }
+    return Array(lista.sorted().prefix(2))
 }
 
 /// «500.0» se ve mal en el teclado; el cajero teclea «500».

@@ -5,6 +5,8 @@ struct OverviewUiState: Equatable, Sendable {
     var hub: EventHub?
     var live: AforoSnapshot?
     var executive: ExecutiveMetrics?
+    /// Venta por día, para la línea de la portada en iPhone.
+    var serie: [EbtPunto] = []
 }
 
 /// Resumen del evento.
@@ -21,39 +23,53 @@ final class EventOverviewViewModel: ObservableObject {
     private let repository = EventConsoleRepository()
     private var bound: String?
 
+    /// Lo último que se vio de cada evento con esta cuenta: al volver a entrar
+    /// sale al instante y la red lo actualiza detrás.
+    @MainActor private static var guardado: [String: OverviewUiState] = [:]
+    private var clave = ""
+
     @MainActor
     func bind(eventId: String, organizationId: String) async {
         guard bound != eventId else { return }
         bound = eventId
-        await load(eventId: eventId, organizationId: organizationId, initial: true)
+        clave = "\(AuthRepository.shared.bootstrap?.user.id ?? "")|\(eventId)"
+        if let previo = Self.guardado[clave] { state = previo }
+        await load(eventId: eventId, organizationId: organizationId, initial: state.hub == nil)
     }
 
     @MainActor
     func load(eventId: String, organizationId: String, initial: Bool) async {
         state.load = LoadState(loading: initial, refreshing: !initial)
         do {
-            let hub = try await repository.hub(eventId: eventId)
-            // Los dos bloques opcionales se piden después y por separado: que
-            // falten no invalida el resumen.
-            let live = try? await repository.accessLive(organizationId: organizationId, eventId: eventId)
-            let executive = try? await repository.executive(organizationId: organizationId, eventId: eventId)
+            // Todo a la vez. Lo opcional puede faltar sin invalidar el resumen.
+            let api = repository
+            async let puerta = try? api.accessLive(organizationId: organizationId, eventId: eventId)
+            async let mes = try? api.executive(organizationId: organizationId, eventId: eventId)
+            async let dias = try? api.timeseries(organizationId: organizationId, eventId: eventId, metric: "revenue")
+            state.hub = try await api.hub(eventId: eventId)
             state.load = .idle
-            state.hub = hub
-            state.live = live
-            state.executive = executive
+            state.live = await puerta
+            state.executive = await mes
+            state.serie = (await dias)?.points.map { punto -> EbtPunto in
+                let valor = JsonMaps.num(punto, "value") ?? 0
+                return EbtPunto(
+                    eje: EbtFormat.day(JsonMaps.str(punto, "bucket")) ?? "",
+                    valor: valor,
+                    texto: EbtFormat.moneyCorto(valor)
+                )
+            } ?? []
+            Self.guardado[clave] = state
         } catch {
             state.load = LoadState(error)
         }
     }
 }
 
+/// En iPad, un tablero en columnas junto al menú. En iPhone lo mismo vive en
+/// `EventHomeScreen`, junto con los módulos.
 struct EventOverviewScreen: View {
 
-    @Environment(\.enMenu) private var enMenu
-
     let event: EventCard
-    let visibleModules: Set<String>
-    let onOpenModule: (String) -> Void
 
     @StateObject private var viewModel = EventOverviewViewModel()
 
@@ -136,7 +152,6 @@ struct EventOverviewScreen: View {
 
                 doorSection
                 executiveSection(currency: currency)
-                shortcuts
             }
             .padding(.bottom, 32)
         }
@@ -203,30 +218,15 @@ struct EventOverviewScreen: View {
             .celda()
         }
     }
+}
 
-    /// Se pinta únicamente lo que traiga valor: cero cifras inventadas.
-    private func executiveKpis(_ metrics: ExecutiveMetrics?, currency: String) -> [Kpi] {
-        guard let metrics else { return [] }
-        var items: [Kpi] = []
-        if let value = metrics.revenue { items.append(Kpi(label: "Ingresos", value: EbtFormat.moneyCorto(value, currency: currency))) }
-        if let value = metrics.netRevenue { items.append(Kpi(label: "Ingresos netos", value: EbtFormat.moneyCorto(value, currency: currency))) }
-        if let value = metrics.avgTicket { items.append(Kpi(label: "Boleto promedio", value: EbtFormat.moneyCorto(value, currency: currency))) }
-        if let value = metrics.refunds { items.append(Kpi(label: "Reembolsos", value: EbtFormat.moneyCorto(value, currency: currency), tone: .warning)) }
-        return items
-    }
-
-    @ViewBuilder
-    private var shortcuts: some View {
-        let links = [("orders", "Ver órdenes"), ("reports", "Ver reportes"), ("channels", "Ver canales")]
-            .filter { visibleModules.contains($0.0) }
-        // En iPad esos módulos ya están a la vista en el menú lateral.
-        if !links.isEmpty && !enMenu {
-            VStack(spacing: EbtDimens.gapSmall) {
-                ForEach(links, id: \.0) { key, label in
-                    EbtSecondaryButton(label) { onOpenModule(key) }
-                }
-            }
-            .padding(.horizontal, EbtDimens.gutter)
-        }
-    }
+/// Se pinta únicamente lo que traiga valor: cero cifras inventadas.
+func executiveKpis(_ metrics: ExecutiveMetrics?, currency: String) -> [Kpi] {
+    guard let metrics else { return [] }
+    var items: [Kpi] = []
+    if let value = metrics.revenue { items.append(Kpi(label: "Ingresos", value: EbtFormat.moneyCorto(value, currency: currency))) }
+    if let value = metrics.netRevenue { items.append(Kpi(label: "Ingresos netos", value: EbtFormat.moneyCorto(value, currency: currency))) }
+    if let value = metrics.avgTicket { items.append(Kpi(label: "Boleto promedio", value: EbtFormat.moneyCorto(value, currency: currency))) }
+    if let value = metrics.refunds { items.append(Kpi(label: "Reembolsos", value: EbtFormat.moneyCorto(value, currency: currency), tone: .warning)) }
+    return items
 }

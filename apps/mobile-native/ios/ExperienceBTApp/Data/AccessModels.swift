@@ -77,12 +77,12 @@ struct ScannedTicket: Codable, Equatable, Hashable, Sendable {
         eventTitle = container.trimmed(.eventTitle)
     }
 
-    /// "Sección A · Fila 3 · Asiento 12", con lo que haya.
+    /// «VIP · fila A · lugar 12», con lo que haya.
     var seatDescription: String? {
         [
-            section.map { "Sección \($0)" },
-            row.map { "Fila \($0)" },
-            seatNumber.map { "Asiento \($0)" }
+            section,
+            row.map { "fila \($0)" },
+            seatNumber.map { "lugar \($0)" }
         ].joinedNonEmpty()
     }
 }

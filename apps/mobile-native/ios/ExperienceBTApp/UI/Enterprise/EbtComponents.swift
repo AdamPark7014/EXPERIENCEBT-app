@@ -32,16 +32,23 @@ struct EbtScreen<Content: View>: View {
 private struct LlaveEnTarjeta: EnvironmentKey { static let defaultValue = false }
 
 extension EnvironmentValues {
-    /// Dentro de una tarjeta las filas van juntas, separadas por una línea.
+    /// Dentro de una sección o de un grupo: lo que va adentro no dibuja su propia orilla.
     var enTarjeta: Bool {
         get { self[LlaveEnTarjeta.self] }
         set { self[LlaveEnTarjeta.self] = newValue }
     }
 }
 
+/// Sección de una pantalla. En iPhone es plana y termina en una línea; en iPad,
+/// donde va en columnas junto a otras, la rodea la línea. Con `padding: 0` es un
+/// grupo de filas que se tocan y siempre lleva la línea alrededor. Dentro de
+/// otra sección no dibuja nada: no hay tarjeta dentro de tarjeta.
 struct EbtCard<Content: View>: View {
+    @Environment(\.ancho) private var ancho
+    @Environment(\.enTarjeta) private var enTarjeta
+
     /// Ocupa todo el alto que le ofrezcan: cifras parejas en un mismo renglón.
-    private var llena = false
+    private let llena: Bool
     private let padding: CGFloat
     private let action: (() -> Void)?
     private let content: Content
@@ -53,15 +60,33 @@ struct EbtCard<Content: View>: View {
         self.content = content()
     }
 
-    private var card: some View {
+    private var cuerpo: some View {
         VStack(alignment: .leading, spacing: EbtDimens.gapSmall) {
             content
         }
         .environment(\.enTarjeta, true)
-        .padding(padding)
-        .frame(maxWidth: .infinity, maxHeight: llena ? .infinity : nil, alignment: .topLeading)
-        .superficie()
-        .contentShape(RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous))
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    @ViewBuilder
+    private var card: some View {
+        if enTarjeta {
+            cuerpo
+        } else if padding == 0 || ancho.grande {
+            cuerpo
+                .padding(padding)
+                .frame(maxHeight: llena ? .infinity : nil, alignment: .topLeading)
+                .superficie()
+                .contentShape(Rectangle())
+        } else {
+            VStack(spacing: 0) {
+                cuerpo
+                    .padding(.top, 4)
+                    .padding(.bottom, 16)
+                EbtDivider()
+            }
+            .contentShape(Rectangle())
+        }
     }
 
     var body: some View {
@@ -138,10 +163,10 @@ struct EbtKpi: View {
     }
 
     @Environment(\.enTarjeta) private var enTarjeta
+    @Environment(\.ancho) private var ancho
 
     var body: some View {
-        // Dentro de una tarjeta la cifra va suelta: caja dentro de caja solo mete ruido.
-        if enTarjeta {
+        if enTarjeta || !ancho.grande {
             VStack(alignment: .leading, spacing: 3) { cifra }
                 .padding(.vertical, 4)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -162,7 +187,7 @@ struct EbtKpi: View {
                 .minimumScaleFactor(0.6)
             if let hint, !hint.isEmpty {
                 Text(hint)
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(tone == .neutral ? EbtColors.faint : tone.fg)
             }
     }
@@ -179,7 +204,7 @@ struct EbtChip: View {
 
     var body: some View {
         Text(text)
-            .font(.caption2.weight(.semibold))
+            .font(.footnote.weight(.semibold))
             .foregroundStyle(tone.fg)
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
@@ -188,7 +213,7 @@ struct EbtChip: View {
     }
 }
 
-/// Filtro de una fila de opciones. El elegido va lleno en plata: se tiene que
+/// Filtro de una fila de opciones. El elegido va lleno en tinta: se tiene que
 /// ver de lejos cuál está puesto.
 struct EbtFilterChip: View {
     private let text: String
@@ -208,10 +233,8 @@ struct EbtFilterChip: View {
                 .lineLimit(1)
                 .foregroundStyle(isSelected ? EbtColors.ink : EbtColors.paper)
                 .padding(.horizontal, 14)
-                .frame(minHeight: 34)
-                .background(isSelected ? EbtColors.silver : EbtColors.surface)
-                .clipShape(Capsule())
-                .overlay(Capsule().stroke(isSelected ? EbtColors.silver : EbtColors.borderStrong, lineWidth: 1))
+                .frame(minHeight: 36)
+                .background(isSelected ? EbtColors.paper : EbtColors.surfaceHigh, in: Capsule())
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -232,7 +255,8 @@ struct EbtStatusDot: View {
     }
 }
 
-/// Icono 3D de un modulo (`mod-*`) o, para gestos como «Más», un simbolo del sistema.
+/// Ícono de línea, de un solo color, para filas, barras, menús y botones. Acepta
+/// la clave de un módulo (`mod-*`) o un símbolo del sistema.
 struct EbtModuleIcon: View {
     private let name: String
     private let size: CGFloat
@@ -242,25 +266,45 @@ struct EbtModuleIcon: View {
         self.size = size
     }
 
+    private static let simbolos = [
+        "mod-inicio": "house", "mod-clientes": "building.2", "mod-eventos": "theatermasks",
+        "mod-calendario": "calendar", "mod-llegar": "mappin.and.ellipse", "mod-accesos": "qrcode.viewfinder",
+        "mod-ajustes": "gearshape", "mod-boletos": "ticket", "mod-buscar": "globe",
+        "mod-compartir": "arrow.triangle.branch", "mod-comprar": "cart", "mod-cortes": "banknote",
+        "mod-entrega": "person.text.rectangle", "mod-equipo": "person.2", "mod-escudo": "checkmark.shield",
+        "mod-pagina": "iphone", "mod-pago": "creditcard", "mod-reloj": "clock",
+        "mod-reportes": "chart.bar", "mod-taquilla": "storefront", "mod-ventas": "list.bullet.rectangle"
+    ]
+
     var body: some View {
-        if name.hasPrefix("mod-") {
-            Image(name)
-                .resizable()
-                .scaledToFit()
-                .frame(width: size, height: size)
-                .accessibilityHidden(true)
-        } else {
-            Image(systemName: name)
-                .font(.system(size: 18))
-                .frame(width: size, height: size)
-        }
+        Image(systemName: Self.simbolos[name] ?? name)
+            .font(.system(size: size * 0.8, weight: .medium))
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Ícono 3D: solo lanzadores de módulo y pantallas vacías.
+struct EbtIcono3D: View {
+    private let name: String
+    private let size: CGFloat
+
+    init(_ name: String, size: CGFloat) {
+        self.name = name
+        self.size = size
+    }
+
+    var body: some View {
+        Image(name)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 }
 
 /// Fila de lista con titulo, subtitulo, meta y galon. Toca toda la fila.
 struct EbtRow<Trailing: View>: View {
-    @Environment(\.enTarjeta) private var enTarjeta
-
     private let title: String
     private let subtitle: String?
     private let meta: String?
@@ -306,20 +350,12 @@ struct EbtRow<Trailing: View>: View {
                     .frame(width: 56, height: 56)
                     .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
             } else if let icon {
-                if icon.hasPrefix("mod-") {
-                    EbtModuleIcon(icon, size: 44)
-                } else {
-                    Image(systemName: icon)
-                        .font(.system(size: 18))
-                        .foregroundStyle(EbtColors.silver)
-                        .frame(width: 36, height: 36)
-                        .background(EbtColors.surfaceHigh)
-                        .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
-                }
+                EbtModuleIcon(icon, size: 24)
+                    .foregroundStyle(EbtColors.paper)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.headline)
+                    .font(.body.weight(.medium))
                     .foregroundStyle(EbtColors.paper)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
@@ -332,7 +368,7 @@ struct EbtRow<Trailing: View>: View {
                 }
                 if let meta, !meta.isEmpty {
                     Text(meta)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(EbtColors.faint)
                         .lineLimit(1)
                 }
@@ -341,30 +377,18 @@ struct EbtRow<Trailing: View>: View {
             trailing
             if wantsChevron {
                 Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(EbtColors.faint)
             }
         }
         .padding(.horizontal, EbtDimens.gutter)
-        .padding(.vertical, 12)
-        .frame(minHeight: EbtDimens.touch)
+        .padding(.vertical, 13)
+        .frame(minHeight: 52)
         .contentShape(Rectangle())
     }
 
-    var body: some View {
-        if !enTarjeta {
-            // Una fila suelta sobre el fondo se pierde: fuera de una tarjeta, cada una lleva la suya.
-            contenido
-                .superficie()
-                .padding(.horizontal, EbtDimens.gutter)
-                .padding(.vertical, 5)
-        } else {
-            contenido
-        }
-    }
-
     @ViewBuilder
-    private var contenido: some View {
+    var body: some View {
         if let action {
             Button(action: action) { row }
                 .buttonStyle(.plain)
@@ -397,12 +421,10 @@ extension EbtRow where Trailing == EmptyView {
     }
 }
 
-/// Línea entre dos `EbtRow` de la misma tarjeta. Sueltas no la llevan: cada una ya es una tarjeta.
+/// Línea entre dos `EbtRow`, alineada con su texto.
 struct EbtRowDivider: View {
-    @Environment(\.enTarjeta) private var enTarjeta
-
     var body: some View {
-        if enTarjeta { EbtDivider() }
+        EbtDivider().padding(.horizontal, EbtDimens.gutter)
     }
 }
 
@@ -431,7 +453,7 @@ struct EbtLoading: View {
                 .progressViewStyle(.circular)
                 .tint(EbtColors.silver)
             Text(message)
-                .font(.caption)
+                .font(.footnote)
                 .foregroundStyle(EbtColors.muted)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -442,6 +464,8 @@ struct EbtLoading: View {
 /// Bloque comun de los cuatro estados no felices.
 private struct EbtStateBlock: View {
     let icon: String
+    /// Ícono 3D en vez del símbolo: las pantallas vacías.
+    var icono3D: String?
     let title: String
     let message: String?
     let actionLabel: String?
@@ -450,19 +474,22 @@ private struct EbtStateBlock: View {
 
     var body: some View {
         VStack(spacing: EbtDimens.gap) {
-            Image(systemName: icon)
-                .font(.system(size: 26))
-                .foregroundStyle(tone.fg)
-                .frame(width: 56, height: 56)
-                .background(tone.bg)
-                .clipShape(Circle())
+            if let icono3D {
+                EbtIcono3D(icono3D, size: 72)
+            } else {
+                Image(systemName: icon)
+                    .font(.system(size: 26))
+                    .foregroundStyle(tone.fg)
+                    .frame(width: 56, height: 56)
+                    .background(tone.bg, in: Circle())
+            }
             Text(title)
                 .font(.headline)
                 .foregroundStyle(EbtColors.paper)
                 .multilineTextAlignment(.center)
             if let message, !message.isEmpty {
                 Text(message)
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.muted)
                     .multilineTextAlignment(.center)
             }
@@ -482,7 +509,10 @@ struct EbtEmpty: View {
     private let actionLabel: String?
     private let onAction: (() -> Void)?
 
-    init(_ title: String, body message: String? = nil, actionLabel: String? = nil, onAction: (() -> Void)? = nil) {
+    private let icono: String
+
+    init(_ title: String, body message: String? = nil, icono: String = "mod-boletos", actionLabel: String? = nil, onAction: (() -> Void)? = nil) {
+        self.icono = icono
         self.title = title
         self.message = message
         self.actionLabel = actionLabel
@@ -492,6 +522,7 @@ struct EbtEmpty: View {
     var body: some View {
         EbtStateBlock(
             icon: "tray",
+            icono3D: icono,
             title: title,
             message: message,
             actionLabel: onAction == nil ? nil : actionLabel,
@@ -599,7 +630,7 @@ struct EbtPrimaryButton: View {
 }
 
 /// La opcion elegida de un grupo (entrada o salida, este evento o todos). No es
-/// una accion: va en plata, no en verde.
+/// una accion: va en tinta, no en verde.
 struct EbtSelectedButton: View {
     private let text: String
     private let action: () -> Void
@@ -639,14 +670,14 @@ struct EbtSecondaryButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: EbtDimens.gapSmall) {
-                if let icon { EbtModuleIcon(icon, size: 26) }
+                if let icon { EbtModuleIcon(icon, size: 22) }
                 Text(text)
             }
                 .font(.body.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: EbtDimens.touch)
                 .foregroundStyle(isEnabled ? EbtColors.paper : EbtColors.faint)
                 .padding(.horizontal, EbtDimens.gutter)
-                .overlay(Capsule().strokeBorder(EbtColors.borderStrong, lineWidth: 1))
+                .background(EbtColors.surfaceHigh, in: Capsule())
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -692,14 +723,59 @@ struct EbtTextButton: View {
     var body: some View {
         Button(action: action) {
             Text(text)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(EbtColors.silver)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(EbtColors.enlace)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
 }
 
 // MARK: - Formularios
+
+/// Caja de búsqueda: lupa, texto de ayuda adentro y un botón para limpiar.
+struct EbtBuscador: View {
+    private let ayuda: String
+    @Binding private var texto: String
+    private let onSubmit: (() -> Void)?
+
+    init(_ ayuda: String, text: Binding<String>, onSubmit: (() -> Void)? = nil) {
+        self.ayuda = ayuda
+        self._texto = text
+        self.onSubmit = onSubmit
+    }
+
+    var body: some View {
+        HStack(spacing: EbtDimens.gapSmall) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(EbtColors.muted)
+                .accessibilityHidden(true)
+            TextField("", text: $texto, prompt: Text(ayuda).foregroundStyle(EbtColors.muted))
+                .font(.body)
+                .foregroundStyle(EbtColors.paper)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                .onSubmit { onSubmit?() }
+                .accessibilityLabel(ayuda)
+            if !texto.isEmpty {
+                Button { texto = "" } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(EbtColors.muted)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Limpiar búsqueda")
+            }
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, texto.isEmpty ? 14 : 2)
+        .frame(minHeight: EbtDimens.touch)
+        .background(EbtColors.surfaceHigh, in: RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
+    }
+}
 
 struct EbtTextField: View {
     private let label: String
@@ -752,21 +828,35 @@ struct EbtTextField: View {
         }
     }
 
-    @ViewBuilder
-    private var focusableField: some View {
-        if let focused {
-            inputField.focused(focused)
-        } else {
-            inputField
-        }
-    }
+    @FocusState private var propio: Bool
+
+    private var foco: FocusState<Bool>.Binding { focused ?? $propio }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
+            caja
+            if let error, !error.isEmpty {
+                Text(error)
+                    .font(.footnote)
+                    .foregroundStyle(EbtColors.danger)
+            } else if let hint, !hint.isEmpty {
+                Text(hint)
+                    .font(.footnote)
+                    .foregroundStyle(EbtColors.muted)
+            }
+        }
+    }
+
+    /// El nombre del campo va dentro de su caja, arriba de lo que se escribe.
+    private var caja: some View {
+        VStack(alignment: .leading, spacing: 1) {
             Text(label)
-                .font(.caption.weight(.medium))
+                .font(.footnote)
                 .foregroundStyle(error == nil ? EbtColors.muted : EbtColors.danger)
-            focusableField
+                .accessibilityHidden(true)
+            inputField
+            .focused(foco)
+            .accessibilityLabel(label)
             .font(.body)
             .foregroundStyle(EbtColors.paper)
             .keyboardType(keyboard)
@@ -776,28 +866,23 @@ struct EbtTextField: View {
             .submitLabel(submitLabel)
             .onSubmit { onSubmit?() }
             .disabled(!isEnabled)
-            .padding(.horizontal, 12)
-            .frame(minHeight: EbtDimens.touch)
-            .background(EbtColors.inkSoft)
-            .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous)
-                    .stroke(error == nil ? EbtColors.borderStrong : EbtColors.danger, lineWidth: 1)
-            )
-            if let error, !error.isEmpty {
-                Text(error)
-                    .font(.caption2)
-                    .foregroundStyle(EbtColors.danger)
-            } else if let hint, !hint.isEmpty {
-                Text(hint)
-                    .font(.caption2)
-                    .foregroundStyle(EbtColors.faint)
-            }
+            .frame(minHeight: 24)
         }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
+        .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
+        .background(EbtColors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous)
+                .strokeBorder(error == nil ? EbtColors.borderStrong : EbtColors.danger, lineWidth: 1)
+        )
+        .contentShape(Rectangle())
+        .onTapGesture { if isEnabled { foco.wrappedValue = true } }
     }
 }
 
-/// Barra fina de estado de red / sincronizacion, siempre visible en operacion.
+/// Aviso fino de red o de sincronizacion. Solo sale cuando hay algo que atender.
 struct EbtSyncBar: View {
     private let text: String
     private let tone: EbtTone
@@ -809,21 +894,18 @@ struct EbtSyncBar: View {
         self.action = action
     }
 
-    /// Todo bien es lo normal: basta el punto verde. El color de fondo es para lo que hay que atender.
-    private var bien: Bool { tone == .success }
-
     private var bar: some View {
         HStack(spacing: EbtDimens.gapSmall) {
             EbtStatusDot(tone)
             Text(text)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(bien ? EbtColors.muted : tone.fg)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(tone.fg)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, EbtDimens.gutter)
-        .padding(.vertical, 6)
-        .frame(maxWidth: .infinity)
-        .background(bien ? Color.clear : tone.bg)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: action == nil ? 0 : 44)
+        .background(tone.bg)
         .contentShape(Rectangle())
     }
 

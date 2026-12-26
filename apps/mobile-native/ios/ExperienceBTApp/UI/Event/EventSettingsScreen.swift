@@ -181,7 +181,7 @@ struct EventSettingsScreen: View {
                 EbtCard(padding: 0) {
                     VStack(spacing: 0) {
                         ForEach(links, id: \.0) { key, label, icon in
-                            if key != links.first?.0 { EbtDivider().padding(.leading, 72) }
+                            if key != links.first?.0 { EbtDivider().padding(.leading, 52) }
                             EbtRow(title: label, icon: icon, action: { onOpenModule(key) })
                         }
                     }

@@ -11,8 +11,6 @@ struct TeamUiState: Equatable, Sendable {
     var canWrite = false
     var organizations: [OrgRef] = []
     var organizationId: String?
-    var organizationName: String?
-    var eventTitle: String?
     var scopedToEvent = false
 
     var filtered: [TeamMember] {
@@ -67,8 +65,6 @@ final class TeamViewModel: ObservableObject {
         state.canWrite = TeamScope.canManage(bootstrap)
         state.organizations = TeamScope.organizations(bootstrap)
         state.organizationId = organizationId
-        state.organizationName = TeamScope.organizationName(bootstrap, organizationId: organizationId)
-        state.eventTitle = bootstrap?.events.first { $0.id == eventId }?.title
         state.scopedToEvent = eventId != nil
         await load(refreshing: false)
     }
@@ -78,7 +74,6 @@ final class TeamViewModel: ObservableObject {
         guard id != state.organizationId else { return }
         TeamOrgSelection.shared.select(id)
         state.organizationId = id
-        state.organizationName = TeamScope.organizationName(AuthRepository.shared.bootstrap, organizationId: id)
         state.members = []
         await load(refreshing: false)
     }
@@ -139,7 +134,6 @@ struct TeamListView: View {
     @State private var path: [String] = []
     @State private var showCreate = false
     @State private var showRoles = false
-    @FocusState private var searchFocused: Bool
 
     init(
         eventId: String?,
@@ -183,7 +177,6 @@ struct TeamListView: View {
     private var scaffold: some View {
         EbtModuleScaffold(
             title: "Usuarios y permisos",
-            context: state.eventTitle ?? state.organizationName,
             onBack: { dismiss() }
         ) {
             content
@@ -195,7 +188,7 @@ struct TeamListView: View {
             } label: {
                 Image(systemName: "person.text.rectangle")
                     .foregroundStyle(EbtColors.muted)
-                    .frame(width: 40, height: 40)
+                    .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -259,11 +252,9 @@ struct TeamListView: View {
     private var roster: some View {
         ScrollView {
             EbtTablero(desdeTableta: true) {
-                EbtTextField(
+                EbtBuscador(
                     "Buscar por nombre o correo",
-                    text: Binding(get: { viewModel.state.query }, set: { viewModel.setQuery($0) }),
-                    submitLabel: .done,
-                    focused: $searchFocused
+                    text: Binding(get: { viewModel.state.query }, set: { viewModel.setQuery($0) })
                 )
                 .padding(.horizontal, EbtDimens.gutter)
                 .padding(.vertical, 8)

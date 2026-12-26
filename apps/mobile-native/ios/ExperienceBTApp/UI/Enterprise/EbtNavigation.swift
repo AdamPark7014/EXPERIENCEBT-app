@@ -15,13 +15,10 @@ extension EnvironmentValues {
     }
 }
 
-/// Reparto de la barra de abajo. La misma cuenta que el panel web (`bottom-bar-fit.ts`) y que Android.
+/// Reparto de la barra de abajo.
 enum EbtBarraInferior {
-    /// 5 lugares en un iPhone normal, 6 en uno grande.
-    static func lugares(_ ancho: CGFloat) -> Int {
-        let orilla: CGFloat = ancho <= 400 ? 16 : 8
-        return max(2, Int((ancho - orilla * 2 + 8) / (58 + 8)))
-    }
+    /// Cinco lugares; cuatro en un teléfono angosto.
+    static func lugares(_ ancho: CGFloat) -> Int { ancho < 360 ? 4 : 5 }
 
     /// Si todos caben van todos y no hay «Más»; si no, «Más» toma el último lugar y lleva solo los que no cupieron.
     static func repartir<T>(_ items: [T], lugares: Int) -> (barra: [T], mas: [T]) {
@@ -30,12 +27,13 @@ enum EbtBarraInferior {
     }
 }
 
-/// Marco de toda pantalla: titulo grande, contexto debajo (el evento en el que
-/// estas) y una sola salida, atras. Espejo de `EbtModuleScaffold` de Android.
+/// Marco de toda pantalla: un renglón con la salida, el título y sus acciones.
+/// `context` va debajo del título y solo se pasa cuando hace falta para no
+/// equivocarse: en taquilla, de qué evento se vende.
 ///
 /// Uso:
 ///
-///     EbtModuleScaffold(title: "Órdenes", context: evento.title, onBack: cerrar) {
+///     EbtModuleScaffold(title: "Órdenes", onBack: cerrar) {
 ///         contenido
 ///     }
 ///     .actions { Button(...) }
@@ -124,7 +122,7 @@ struct EbtModuleScaffold<Content: View>: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(EbtColors.paper)
                 .frame(width: 44, height: 44)
-                .superficie(Circle())
+                .background(EbtColors.surfaceHigh, in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -134,25 +132,24 @@ struct EbtModuleScaffold<Content: View>: View {
     }
 
     private var header: some View {
-        HStack(spacing: EbtDimens.gap) {
+        HStack(spacing: 4) {
             if conAtras, let onBack {
                 Button(action: onBack) {
                     Image(systemName: "chevron.left")
-                        .font(.body.weight(.semibold))
+                        .font(.title3.weight(.medium))
                         .foregroundStyle(EbtColors.paper)
                         .frame(width: 44, height: 44)
-                        .superficie(Circle())
-                        .contentShape(Circle())
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Volver")
             }
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text(title)
-                    .font(EbtTipo.pantalla)
+                    .font(conAtras ? EbtTipo.modulo : EbtTipo.pantalla)
                     .foregroundStyle(EbtColors.paper)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
                 if let context, !context.isEmpty, context != title {
                     Text(context)
@@ -165,11 +162,9 @@ struct EbtModuleScaffold<Content: View>: View {
             if let actionsView { actionsView }
             if let cuenta, !ancho.grande { circulo(cuenta) }
         }
-        .padding(.leading, EbtDimens.gutter)
+        .padding(.leading, conAtras ? 6 : EbtDimens.gutter)
         .padding(.trailing, EbtDimens.gapSmall)
-        .padding(.top, 6)
-        .padding(.bottom, 8)
-        .frame(maxWidth: .infinity, minHeight: 64)
+        .frame(maxWidth: .infinity, minHeight: 56)
         .background(EbtColors.ink)
     }
 }
@@ -177,7 +172,7 @@ struct EbtModuleScaffold<Content: View>: View {
 struct EbtTab: Identifiable, Hashable, Sendable {
     let route: String
     let label: String
-    /// Icono 3D (`mod-*`) o simbolo del sistema.
+    /// Clave de módulo (`mod-*`) o símbolo del sistema; se pinta de línea.
     let icon: String
 
     var id: String { route }
@@ -219,7 +214,7 @@ struct EbtBottomBar: View {
         }
     }
 
-    /// Capsula flotante con la activa en cromo: la misma barra que la app del publico.
+    /// Acoplada a la orilla, con la pastilla de cromo en la activa.
     private var barra: some View {
         HStack(spacing: 0) {
             ForEach(tabs) { tab in
@@ -228,35 +223,29 @@ struct EbtBottomBar: View {
                     guard !isSelected else { return }
                     onSelect(tab.route)
                 } label: {
-                    VStack(spacing: 2) {
-                        EbtModuleIcon(tab.icon, size: 28)
+                    VStack(spacing: 3) {
+                        EbtModuleIcon(tab.icon, size: 23)
+                            .foregroundStyle(isSelected ? EbtColors.sobreCromo : EbtColors.muted)
+                            .frame(width: 56, height: 31)
+                            .background { if isSelected { Capsule().fill(EbtColors.cromo) } }
                         Text(tab.label)
-                            .font(.caption2.weight(isSelected ? .semibold : .medium))
+                            .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
+                            .foregroundStyle(isSelected ? EbtColors.paper : EbtColors.muted)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.85)
+                            .minimumScaleFactor(0.8)
                     }
-                    .foregroundStyle(isSelected ? EbtColors.sobreCromo : EbtColors.muted)
                     .frame(maxWidth: .infinity, minHeight: 54)
-                    .background {
-                        if isSelected {
-                            Capsule().fill(EbtColors.cromo)
-                                .overlay(Capsule().strokeBorder(Color.white.opacity(0.7), lineWidth: 1))
-                        }
-                    }
-                    .contentShape(Capsule())
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(tab.label)
                 .accessibilityAddTraits(isSelected ? [.isSelected] : [])
             }
         }
-        .padding(6)
-        .dynamicTypeSize(...DynamicTypeSize.large)
-        .superficie(Capsule())
-        .padding(.horizontal, EbtDimens.gutter)
-        .padding(.top, 8)
-        .padding(.bottom, 4)
-        .background(EbtColors.ink)
+        .padding(.horizontal, 6)
+        .padding(.top, 5)
+        .background(EbtColors.ink.ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { EbtDivider() }
         .sensoryFeedback(.selection, trigger: selected)
     }
 }

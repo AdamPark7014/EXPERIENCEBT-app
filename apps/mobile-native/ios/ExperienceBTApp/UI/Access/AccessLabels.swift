@@ -16,20 +16,41 @@ let queueKindScan = "scan"
 
 extension ScanVerdict {
 
-    /// Título grande del resultado a pantalla completa.
+    /// Título grande del resultado.
     var title: String {
         switch self {
-        case .admitted: return "ADMITIDO"
-        case .exited: return "SALIDA REGISTRADA"
-        case .alreadyInside: return "YA ESTÁ DENTRO"
-        case .notInside: return "NO ESTÁ DENTRO"
-        case .zoneFull: return "ZONA LLENA"
-        case .zoneRequired: return "FALTA ZONA"
-        case .invalid: return "QR INVÁLIDO"
-        case .notFound: return "NO EXISTE"
-        case .offlineQueued: return "EN COLA"
-        case .error: return "NO SE PUDO VALIDAR"
+        case .admitted: return "Adelante"
+        case .exited: return "Salida registrada"
+        case .alreadyInside: return "Ya está dentro"
+        case .notInside: return "No está dentro"
+        case .zoneFull: return "Zona llena"
+        case .zoneRequired: return "Falta elegir la zona"
+        case .invalid: return "QR inválido"
+        case .notFound: return "No existe"
+        case .offlineQueued: return "Guardado sin red"
+        case .error: return "No se pudo validar"
         }
+    }
+
+    /// No es un rechazo: la persona pasa, sale o queda anotada.
+    var pasa: Bool { self == .admitted || self == .exited || self == .offlineQueued }
+
+    /// Cuánto se queda en pantalla si nadie más llega, en nanosegundos.
+    var aLaVista: UInt64 {
+        #if DEBUG
+        // El recorrido de capturas tarda más que un veredicto en tomar la foto.
+        if ProcessInfo.processInfo.environment["EBT_CAPTURAS"] != nil { return 6_000_000_000 }
+        #endif
+        switch self {
+        case .admitted, .exited: return 700_000_000
+        case .offlineQueued: return 1_500_000_000
+        default: return 2_500_000_000
+        }
+    }
+
+    var paraLaRegla: LecturaContinua.Resultado {
+        if pasa { return .hecha }
+        return self == .error ? .fallo : .rechazada
     }
 
     /// Etiqueta corta para las filas del historial.
@@ -48,12 +69,13 @@ extension ScanVerdict {
         }
     }
 
-    /// Verde solo cuando el servidor confirmó. Lo encolado va en ámbar a
+    /// Verde solo cuando el servidor confirmó la entrada; una salida va en azul. Lo encolado va en ámbar a
     /// propósito: nadie sabe todavía si ese boleto entra, y pintarlo de verde es
     /// mentirle al de la puerta.
     var tone: EbtTone {
         switch self {
-        case .admitted, .exited: return .success
+        case .admitted: return .success
+        case .exited: return .info
         case .offlineQueued: return .warning
         default: return .danger
         }
@@ -64,18 +86,16 @@ func accessDirectionLabel(_ direction: String) -> String {
     direction == AccessDirection.exit ? "Salida" : "Entrada"
 }
 
-/// Texto y color de la barra de estado que la puerta ve siempre.
-func accessSyncBar(_ status: SyncStatus) -> (text: String, tone: EbtTone) {
+/// Aviso de red de la puerta; `nil` si todo está bien.
+func accessSyncBar(_ status: SyncStatus) -> (text: String, tone: EbtTone)? {
     switch status.state {
     case .offline:
-        return (status.pending > 0 ? "Sin conexión · \(status.pending) por enviar" : "Sin conexión", .warning)
+        return (status.pending > 0 ? "Sin conexión · \(status.pending) por enviar" : "Sin conexión · las lecturas se guardan", .warning)
     case .syncing:
-        return (status.pending > 0 ? "Sincronizando… \(status.pending) pendientes" : "Sincronizando…", .info)
+        return (status.pending > 0 ? "Enviando \(status.pending) lecturas guardadas…" : "Enviando lo guardado…", .info)
     case .synced:
-        return ("Al día", .success)
+        return nil
     case .online:
-        return status.pending > 0
-            ? ("En línea · \(status.pending) por enviar · toca para reenviar", .warning)
-            : ("En línea", .success)
+        return status.pending > 0 ? ("\(status.pending) por enviar · toca para reenviar", .warning) : nil
     }
 }

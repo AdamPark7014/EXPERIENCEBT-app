@@ -51,12 +51,6 @@ enum TeamScope {
         guard let organizationId, !organizationId.isEmpty else { return all }
         return all.filter { $0.organization.id == organizationId }
     }
-
-    static func organizationName(_ bootstrap: BootstrapResponse?, organizationId: String?) -> String? {
-        guard let organizationId else { return bootstrap?.organization?.name }
-        return organizations(bootstrap).first { $0.id == organizationId }?.name
-            ?? bootstrap?.organization?.name
-    }
 }
 
 /// Organizacion elegida a mano por un operador de plataforma.

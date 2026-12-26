@@ -34,26 +34,36 @@ final class PlatformHomeViewModel: ObservableObject {
         state.loading = !state.anyData
         state.refreshing = state.anyData
 
+        // Las tres a la vez; cada una puede fallar sin tirar a las demás.
+        let api = repository
+        async let resumen = Self.probar { try await api.overview(organizationId: organizationId) }
+        async let mes = Self.probar { try await api.executive(organizationId: organizationId) }
+        async let avisos = Self.probar { try await api.alerts(organizationId: organizationId) }
+
         var next = PlatformHomeUiState(loading: false, refreshing: false)
-        do {
-            next.overview = try await repository.overview(organizationId: organizationId)
-        } catch {
+        switch await resumen {
+        case .success(let valor): next.overview = valor
+        case .failure(let error):
             next.overviewError = error.toUserMessage()
             next.overviewNeedsClient = needsClient(error)
-            next.overview = nil
         }
-        do {
-            next.executive = try await repository.executive(organizationId: organizationId)
-        } catch {
+        switch await mes {
+        case .success(let valor): next.executive = valor
+        case .failure(let error):
             next.executiveError = error.toUserMessage()
             next.executiveNeedsClient = needsClient(error)
         }
-        do {
-            next.alerts = try await repository.alerts(organizationId: organizationId)
-        } catch {
-            next.alertsError = error.toUserMessage()
+        switch await avisos {
+        case .success(let valor): next.alerts = valor
+        case .failure(let error): next.alertsError = error.toUserMessage()
         }
+        // Mientras llegaba, se eligió otro cliente: esto ya no se enseña.
+        guard loadedScope == organizationId else { return }
         state = next
+    }
+
+    private static func probar<T: Sendable>(_ pedir: @Sendable () async throws -> T) async -> Result<T, Error> {
+        do { return .success(try await pedir()) } catch { return .failure(error) }
     }
 
     @MainActor
@@ -170,7 +180,7 @@ struct PlatformHomeScreen: View {
                 KpiGrid(items: platformExecutiveKpis(executive))
             } else if let error = state.executiveError {
                 Text(error)
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.muted)
                 EbtSecondaryButton("Reintentar") { Task { await viewModel.refresh() } }
                     .padding(.top, EbtDimens.gapSmall)
@@ -202,12 +212,12 @@ struct PlatformHomeScreen: View {
                         }
                         if let explanation = alert.explanation {
                             Text(explanation)
-                                .font(.caption)
+                                .font(.footnote)
                                 .foregroundStyle(EbtColors.muted)
                         }
                         if let action = alert.suggestedAction {
                             Text(action)
-                                .font(.caption)
+                                .font(.footnote)
                                 .foregroundStyle(EbtColors.faint)
                         }
                     }
@@ -215,13 +225,13 @@ struct PlatformHomeScreen: View {
                 }
                 if state.alerts.count > shown.count {
                     Text("y \(state.alerts.count - shown.count) alertas más en el periodo")
-                        .font(.caption2)
+                        .font(.footnote)
                         .foregroundStyle(EbtColors.faint)
                         .padding(.top, EbtDimens.gapSmall)
                 }
             } else if let error = state.alertsError {
                 Text(error)
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.muted)
                     .padding(.top, EbtDimens.gapSmall)
                 EbtSecondaryButton("Reintentar") { Task { await viewModel.refresh() } }
@@ -311,7 +321,7 @@ struct PlatformHomeScreen: View {
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(EbtColors.paper)
                             Text(EbtFormat.statusLabel(order.status))
-                                .font(.caption2)
+                                .font(.footnote)
                                 .foregroundStyle(EbtColors.muted)
                         }
                     }

@@ -418,7 +418,7 @@ struct PlatformNewEventScreen: View {
     @ViewBuilder
     private func error(_ k: String) -> some View {
         if let texto = errores[k] {
-            Text(texto).font(.caption).foregroundStyle(EbtColors.danger)
+            Text(texto).font(.footnote).foregroundStyle(EbtColors.danger)
         }
     }
 
@@ -430,7 +430,7 @@ struct PlatformNewEventScreen: View {
                         .font(.body)
                         .foregroundStyle(EbtColors.paper)
                     Text("Cambia su panel y la página de todos sus eventos.")
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(EbtColors.muted)
                     HStack(spacing: 6) {
                         ForEach(Array((vm.arte.lectura?.colores ?? []).enumerated()), id: \.offset) { _, c in

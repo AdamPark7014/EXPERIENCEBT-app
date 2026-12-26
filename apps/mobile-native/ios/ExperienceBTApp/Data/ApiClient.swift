@@ -167,6 +167,8 @@ final class ApiClient: @unchecked Sendable {
         request.httpMethod = method
         // La IA que lee el arte tarda más que cualquier otra llamada.
         if cleanPath.hasSuffix("arte/interpretar") { request.timeoutInterval = 90 }
+        // En la puerta hay fila: si a los 8 s no contesta, la lectura se guarda y se reenvía con la misma clave.
+        if cleanPath == "access/scan" { request.timeoutInterval = 8 }
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(Self.clientPlatform, forHTTPHeaderField: Self.clientPlatformHeader)
         request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")

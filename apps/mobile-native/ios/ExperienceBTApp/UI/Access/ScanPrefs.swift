@@ -3,6 +3,8 @@ import Foundation
 /// Ajustes de la puerta. Espejo de `ScanSettings` de Android.
 struct ScanSettings: Equatable, Sendable {
     var zoneId: String?
+    /// Hay algo guardado para este evento, aunque sea «Todo el recinto».
+    var zonaElegida: Bool
     var station: String
     var direction: String
     var torch: Bool
@@ -10,12 +12,14 @@ struct ScanSettings: Equatable, Sendable {
 
     init(
         zoneId: String? = nil,
+        zonaElegida: Bool = false,
         station: String = "",
         direction: String = AccessDirection.entry,
         torch: Bool = false,
         sound: Bool = true
     ) {
         self.zoneId = zoneId
+        self.zonaElegida = zonaElegida
         self.station = station
         self.direction = direction
         self.torch = torch
@@ -33,6 +37,7 @@ enum ScanPrefs {
     private static let directionKey = prefix + "direction"
     private static let torchKey = prefix + "torch"
     private static let soundKey = prefix + "sound"
+    private static let todas = "*"
 
     private static func zoneKey(_ eventId: String) -> String { prefix + "zone_" + eventId }
     private static func stationKey(_ eventId: String) -> String { prefix + "station_" + eventId }
@@ -46,7 +51,8 @@ enum ScanPrefs {
         let storedZone = defaults.string(forKey: zoneKey(eventId))?
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return ScanSettings(
-            zoneId: (storedZone?.isEmpty ?? true) ? nil : storedZone,
+            zoneId: (storedZone?.isEmpty ?? true) || storedZone == todas ? nil : storedZone,
+            zonaElegida: storedZone?.isEmpty == false,
             station: (storedStation?.isEmpty ?? true) ? defaultStation : (storedStation ?? ""),
             direction: defaults.string(forKey: directionKey) == AccessDirection.exit
                 ? AccessDirection.exit
@@ -60,11 +66,7 @@ enum ScanPrefs {
 
     static func setZone(eventId: String, zoneId: String?) {
         let clean = zoneId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if clean.isEmpty {
-            UserDefaults.standard.removeObject(forKey: zoneKey(eventId))
-        } else {
-            UserDefaults.standard.set(clean, forKey: zoneKey(eventId))
-        }
+        UserDefaults.standard.set(clean.isEmpty ? todas : clean, forKey: zoneKey(eventId))
     }
 
     static func setStation(eventId: String, station: String) {

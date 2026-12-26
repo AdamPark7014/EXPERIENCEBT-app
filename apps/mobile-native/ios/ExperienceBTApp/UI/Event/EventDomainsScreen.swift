@@ -51,7 +51,7 @@ struct EventDomainsScreen: View {
                     EbtCard(padding: 0) {
                         VStack(spacing: 0) {
                             ForEach(rows) { row in
-                                if row.id != rows.first?.id { EbtDivider().padding(.leading, 72) }
+                                if row.id != rows.first?.id { EbtDivider().padding(.leading, 52) }
                                 fila(row)
                             }
                         }

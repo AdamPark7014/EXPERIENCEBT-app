@@ -37,7 +37,6 @@ struct MemberDetailUiState: Equatable, Sendable {
     var orgEvents: [EventCard] = []
     var canWrite = false
     var organizationId: String?
-    var organizationName: String?
     var focusedEventId: String?
     var saving = false
     var actionError: String?
@@ -77,7 +76,6 @@ final class MemberDetailViewModel: ObservableObject {
         let organizationId = TeamScope.resolveOrganizationId(bootstrap, eventId: eventId)
         state.canWrite = TeamScope.canManage(bootstrap)
         state.organizationId = organizationId
-        state.organizationName = TeamScope.organizationName(bootstrap, organizationId: organizationId)
         state.orgEvents = TeamScope.events(bootstrap, organizationId: organizationId)
         state.focusedEventId = eventId
         await load(refreshing: false)
@@ -275,7 +273,6 @@ struct MemberDetailView: View {
     var body: some View {
         EbtModuleScaffold(
             title: state.member?.displayName ?? "Usuario",
-            context: state.organizationName,
             onBack: { dismiss() }
         ) {
             content
@@ -347,7 +344,7 @@ struct MemberDetailView: View {
                     )
                     if member.eventScoped && member.events.isEmpty {
                         Text("Está limitado y no tiene ningún evento: no verá nada hasta que le asignes uno.")
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(EbtColors.warning)
                     }
                 }
@@ -375,7 +372,7 @@ struct MemberDetailView: View {
                 ) {
                     if member.events.isEmpty {
                         Text("Todavía no tiene ningún evento asignado.")
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(EbtColors.muted)
                     }
                 }
@@ -403,7 +400,7 @@ struct MemberDetailView: View {
                         }
                         if state.assignableEvents.isEmpty {
                             Text("Ya tiene todos los eventos de la organización.")
-                                .font(.caption)
+                                .font(.footnote)
                                 .foregroundStyle(EbtColors.faint)
                         }
                     }
@@ -584,7 +581,7 @@ struct MemberDetailView: View {
             EbtEyebrow("Permisos dentro de este evento")
                 .padding(.top, EbtDimens.gap)
             Text("Parten de lo que ya tiene en la organización. Lo que cambies aquí solo aplica a este evento.")
-                .font(.caption)
+                .font(.footnote)
                 .foregroundStyle(EbtColors.muted)
             PermissionStateList(
                 catalog: catalog,
@@ -624,7 +621,7 @@ private struct MemberHeaderCard: View {
             EbtDivider()
                 .padding(.vertical, EbtDimens.gapSmall)
             Text(timeline)
-                .font(.caption2)
+                .font(.footnote)
                 .foregroundStyle(EbtColors.faint)
         }
         .padding(.horizontal, EbtDimens.gutter)
@@ -668,7 +665,7 @@ private struct AssignmentCard: View {
                     Button(action: onRemove) {
                         Image(systemName: "trash")
                             .foregroundStyle(EbtColors.danger)
-                            .frame(width: 40, height: 40)
+                            .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -682,7 +679,7 @@ private struct AssignmentCard: View {
             }
             if extras > 0 {
                 Text(extrasLine)
-                    .font(.caption2)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.faint)
                     .padding(.horizontal, EbtDimens.gutter)
                     .padding(.bottom, 12)
@@ -717,7 +714,7 @@ struct RolePresetPicker: View {
             VStack(alignment: .leading, spacing: 4) {
                 EbtEyebrow("Igualar a un rol personalizado")
                 Text("Copia los permisos de ese rol a esta cuenta; luego puedes afinar uno a uno.")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.muted)
                 ForEach(roles) { role in
                     EbtRow(

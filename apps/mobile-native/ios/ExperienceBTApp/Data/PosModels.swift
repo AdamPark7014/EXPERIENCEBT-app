@@ -56,33 +56,6 @@ struct PosSession: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
-struct HoldRequest: Encodable, Sendable {
-    let eventId: String
-    let quantity: Int
-    var offerId: String?
-    var sectionId: String?
-    var seatIds: [String]?
-}
-
-struct HoldResponse: Codable, Equatable, Sendable {
-    let holdId: String?
-    let id: String?
-    let expiresAt: String?
-    let seats: [JsonObject]?
-
-    enum CodingKeys: String, CodingKey { case holdId, id, expiresAt, seats }
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        holdId = container.trimmed(.holdId)
-        id = container.trimmed(.id)
-        expiresAt = container.trimmed(.expiresAt)
-        seats = container.value([JsonObject].self, .seats)
-    }
-
-    var effectiveId: String? { holdId ?? id }
-}
-
 struct CheckoutRequest: Encodable, Sendable {
     let terminalId: String
     let sessionId: String
@@ -93,7 +66,6 @@ struct CheckoutData: Encodable, Sendable {
     let eventId: String
     let offerId: String
     let quantity: Int
-    var holdIds: [String]?
     let paymentMethod: String
     /// Total que vio el cajero: si el precio cambió, el servidor no vende y lo dice.
     var expectedTotal: Double?

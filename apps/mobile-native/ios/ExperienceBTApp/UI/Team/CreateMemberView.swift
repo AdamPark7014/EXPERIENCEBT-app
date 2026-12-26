@@ -18,7 +18,6 @@ struct CreateMemberUiState: Equatable, Sendable {
     var roles: [CustomRole] = []
     var orgEvents: [EventCard] = []
     var organizationId: String?
-    var organizationName: String?
     var canWrite = false
     var firstName = ""
     var lastName = ""
@@ -58,7 +57,6 @@ final class CreateMemberViewModel: ObservableObject {
         let preselected = events.first { $0.id == eventId }?.id
         state.canWrite = TeamScope.canManage(bootstrap)
         state.organizationId = organizationId
-        state.organizationName = TeamScope.organizationName(bootstrap, organizationId: organizationId)
         state.orgEvents = events
         state.selectedEvents = preselected.map { Set([$0]) } ?? []
         state.eventScoped = preselected != nil
@@ -257,7 +255,6 @@ struct CreateMemberView: View {
     var body: some View {
         EbtModuleScaffold(
             title: "Nuevo usuario",
-            context: state.organizationName,
             onBack: { dismiss() }
         ) {
             content
@@ -272,7 +269,7 @@ struct CreateMemberView: View {
                 VStack(alignment: .leading, spacing: EbtDimens.gapSmall) {
                     if let error = state.submitError, !error.isEmpty {
                         Text(error)
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(EbtColors.danger)
                     }
                     EbtPrimaryButton(
@@ -387,14 +384,14 @@ struct CreateMemberView: View {
             }
             if let error = state.fieldErrors[CreateMemberField.role] {
                 Text(error)
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.danger)
             }
             if !state.base.isEmpty {
                 EbtEyebrow("Trae de base")
                     .padding(.top, EbtDimens.gapSmall)
                 Text(state.base.map { catalog.label(of: $0) }.sorted().joined(separator: " · "))
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.muted)
             }
         }
@@ -413,12 +410,12 @@ struct CreateMemberView: View {
             )
             if let error = state.fieldErrors[CreateMemberField.events] {
                 Text(error)
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.danger)
             }
             if state.orgEvents.isEmpty {
                 Text("La organización todavía no tiene eventos que asignar.")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.muted)
             } else {
                 ForEach(state.orgEvents) { event in
@@ -458,7 +455,7 @@ struct CreateMemberView: View {
             if !state.roles.isEmpty {
                 EbtEyebrow("Igualar a un rol personalizado")
                 Text("Copia los permisos de ese rol a esta cuenta; luego puedes afinar uno a uno.")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.muted)
                 ForEach(state.roles) { role in
                     TeamRadioRow(

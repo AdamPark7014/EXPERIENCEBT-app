@@ -124,7 +124,7 @@ struct PosMoreScreen: View {
                     .foregroundStyle(shiftState.printerConnected ? EbtColors.paper : EbtColors.muted)
                 if let device = shiftState.printer.device, shiftState.printerConnected {
                     Text(device.address)
-                        .font(.caption2)
+                        .font(.footnote)
                         .foregroundStyle(EbtColors.faint)
                 }
                 HStack(spacing: EbtDimens.gapSmall) {
@@ -144,7 +144,7 @@ struct PosMoreScreen: View {
                     .padding(.top, EbtDimens.gapSmall)
                 }
                 Text("iOS no permite emparejar desde la app: al conectar, el sistema pide el PIN si la impresora lo exige.")
-                    .font(.caption2)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.faint)
                     .padding(.top, EbtDimens.gapSmall)
             }
@@ -200,7 +200,7 @@ struct PosMoreScreen: View {
             }
             .padding(.top, EbtDimens.gapSmall)
             Text("Elige el ancho del rollo que tiene puesto tu impresora.")
-                .font(.caption)
+                .font(.footnote)
                 .foregroundStyle(EbtColors.faint)
                 .padding(.top, EbtDimens.gapSmall)
         }
@@ -216,14 +216,14 @@ struct PosMoreScreen: View {
                     .font(.headline)
                     .foregroundStyle(EbtColors.paper)
                 Text(shiftState.terminal?.location ?? "")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.muted)
                 EbtChip(shiftState.brandName, tone: .neutral)
                     .padding(.top, EbtDimens.gapSmall)
 
                 if confirmTerminal {
                     Text("Se borrará la terminal guardada en este dispositivo y se pedirá darla de alta otra vez. Las ventas guardadas sin conexión no se pierden.")
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(EbtColors.warning)
                         .padding(.top, EbtDimens.gap)
                     HStack(spacing: EbtDimens.gapSmall) {
@@ -241,7 +241,7 @@ struct PosMoreScreen: View {
                     .padding(.top, EbtDimens.gap)
                     if shiftState.hasShift {
                         Text("Cierra el turno antes de cambiar de terminal.")
-                            .font(.caption2)
+                            .font(.footnote)
                             .foregroundStyle(EbtColors.faint)
                     }
                 }
@@ -260,7 +260,7 @@ struct PosMoreScreen: View {
                     .foregroundStyle(EbtColors.paper)
                 if !shiftState.cashierEmail.isEmpty {
                     Text(shiftState.cashierEmail)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(EbtColors.muted)
                 }
                 HStack(spacing: EbtDimens.gapSmall) {
@@ -284,7 +284,7 @@ struct PosMoreScreen: View {
                 Text(shiftState.pending > 0
                      ? "Hay \(shiftState.pending) ventas sin sincronizar. Quedan guardadas en el equipo, pero solo se envían con la sesión iniciada."
                      : "Se cerrará la sesión en este dispositivo. El turno abierto no se cierra solo.")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.warning)
                 HStack(spacing: EbtDimens.gapSmall) {
                     EbtDangerButton("Sí, salir", action: onLogout)

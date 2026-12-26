@@ -5,17 +5,17 @@ import UIKit
 /// estados. Sigue el tema del dispositivo; en claro la plata se vuelve grafito
 /// para que se lea. Los hex son EXACTAMENTE los de `EbtTheme.kt`.
 enum EbtColors {
-    static let ink = Color(claro: 0xF2F4F7, oscuro: 0x0A0A0C)
-    static let inkSoft = Color(claro: 0xFAFBFC, oscuro: 0x111114)
-    static let surface = Color(claro: 0xFFFFFF, oscuro: 0x17171B)
-    static let surfaceHigh = Color(claro: 0xE8EBF0, oscuro: 0x1F1F24)
-    static let border = Color(claro: 0xDCE0E7, oscuro: 0x2A2A30)
-    static let borderStrong = Color(claro: 0xBFC5CF, oscuro: 0x3A3A42)
-    static let paper = Color(claro: 0x0E1116, oscuro: 0xF4F4F5)
+    static let ink = Color(claro: 0xFFFFFF, oscuro: 0x0A0B0D)
+    static let inkSoft = Color(claro: 0xF7F8FA, oscuro: 0x111317)
+    static let surface = Color(claro: 0xFFFFFF, oscuro: 0x0F1114)
+    static let surfaceHigh = Color(claro: 0xF0F2F5, oscuro: 0x1C1F24)
+    static let border = Color(claro: 0xE3E6EB, oscuro: 0x25282E)
+    static let borderStrong = Color(claro: 0xC3C9D2, oscuro: 0x3A3F47)
+    static let paper = Color(claro: 0x0A0B0D, oscuro: 0xF5F6F8)
     static let muted = Color(claro: 0x4F5764, oscuro: 0xA1A1AA)
     static let faint = Color(claro: 0x667080, oscuro: 0x8A8A94)
-    static let silver = Color(claro: 0x252B35, oscuro: 0xC0C0C0)
-    static let silverBright = Color(claro: 0x3A4150, oscuro: 0xE4E4E7)
+    /// Lo elegido y los íconos: tinta, nunca un color.
+    static let silver = paper
 
     // Semantica: solo para estado, nunca para decorar.
     static let success = Color(claro: 0x0B7A4B, oscuro: 0x34D399)
@@ -23,8 +23,8 @@ enum EbtColors {
     static let danger = Color(claro: 0xBE2430, oscuro: 0xF87171)
     static let info = Color(claro: 0x0A6592, oscuro: 0x7DD3FC)
 
-    /// Rojo de la rendija de Casa del Terror. Solo aparece en su marca.
-    static let terrorRed = Color(ebtHex: 0xB3121B)
+    /// Acciones de texto: «Cambiar», «Ver todo».
+    static let enlace = Color(claro: 0x1D4ED8, oscuro: 0x7FB0FF)
 
     /// Accion principal: verde a azul, una por pantalla. La misma del panel y la app del publico.
     static let cta = LinearGradient(
@@ -32,13 +32,13 @@ enum EbtColors {
         startPoint: .topLeading, endPoint: .bottomTrailing
     )
 
-    /// Las graficas van en un solo violeta: los colores de estado quedan para el estado.
-    static let grafica = Color(claro: 0x5B4BE0, oscuro: 0x8B7CF6)
-    static let graficaSuave = grafica.opacity(0.34)
+    /// Las graficas van en tinta: los colores de estado quedan para el estado.
+    static let grafica = paper
+    static let graficaSuave = paper.opacity(0.16)
 
-    /// La cifra principal de cada pantalla.
-    static let principal = LinearGradient(
-        colors: [Color(ebtHex: 0x3329B8), Color(ebtHex: 0x6D28D9), Color(ebtHex: 0xB0208F)],
+    /// Un evento sin foto, o mientras llega.
+    static let sinFoto = LinearGradient(
+        colors: [Color(ebtHex: 0x1A1E25), Color(ebtHex: 0x3A4250)],
         startPoint: .topLeading, endPoint: .bottomTrailing
     )
 
@@ -56,6 +56,8 @@ enum EbtTipo {
     static let pantalla = Font.custom(titular, size: 28, relativeTo: .title)
     static let heroe = Font.custom(titular, size: 42, relativeTo: .largeTitle)
     static let cifra = Font.custom(titular, size: 22, relativeTo: .title2)
+    /// Titulo de una pantalla a la que se entra desde otra.
+    static let modulo = Font.custom(titular, size: 21, relativeTo: .title3)
 }
 
 enum EbtTone: Sendable {
@@ -79,9 +81,8 @@ enum EbtDimens {
     static let gutter: CGFloat = 16
     static let gap: CGFloat = 12
     static let gapSmall: CGFloat = 8
-    static let radius: CGFloat = 20
-    static let radiusSmall: CGFloat = 14
-    static let radiusPill: CGFloat = 999
+    static let radius: CGFloat = 16
+    static let radiusSmall: CGFloat = 13
     /// Alto minimo de cualquier cosa que se toque. En puerta se opera con
     /// guantes y mirando a la gente, no a la pantalla.
     static let touch: CGFloat = 48
@@ -108,27 +109,14 @@ extension Color {
     }
 }
 
-private struct Superficie<F: InsettableShape>: ViewModifier {
-    @Environment(\.colorScheme) private var tema
-    let forma: F
-
-    func body(content: Content) -> some View {
-        content
-            .clipShape(forma)
-            .background {
-                forma.fill(EbtColors.surface)
-                    .shadow(color: .black.opacity(tema == .dark ? 0 : 0.08), radius: 8, y: 3)
-            }
-            .overlay { if tema == .dark { forma.strokeBorder(EbtColors.border, lineWidth: 1) } }
-    }
-}
-
 extension View {
-    /// Tarjeta: sombra suave en claro; en oscuro, donde la sombra no se ve, una linea.
-    func superficie<F: InsettableShape>(_ forma: F) -> some View { modifier(Superficie(forma: forma)) }
-
+    /// Filas o campos que se tocan: una linea alrededor, sin sombra.
     func superficie() -> some View {
-        superficie(RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous))
+        let forma = RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous)
+        return self
+            .background(EbtColors.surface)
+            .clipShape(forma)
+            .overlay { forma.strokeBorder(EbtColors.border, lineWidth: 1) }
     }
 
     /// Fondo y esquema de la app. Se aplica una sola vez en la raiz.
@@ -137,7 +125,12 @@ extension View {
             .tint(EbtColors.silver)
             .background(EbtColors.ink)
             #if DEBUG
-            // Capturas: el simulador de CI no le pasa el cambio de tema a la app.
+            // Capturas: el simulador de CI no le pasa el cambio de tema a la app, y
+            // solo hay uno: la pantalla chica se recorta a su medida.
+            .frame(
+                width: ProcessInfo.processInfo.environment["EBT_PANTALLA"] == "chica" ? 375 : nil,
+                height: ProcessInfo.processInfo.environment["EBT_PANTALLA"] == "chica" ? 667 : nil
+            )
             .preferredColorScheme(ProcessInfo.processInfo.environment["EBT_TEMA"] == "oscuro" ? .dark : nil)
             #endif
     }

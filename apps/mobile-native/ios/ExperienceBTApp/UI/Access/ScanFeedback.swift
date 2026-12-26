@@ -27,6 +27,8 @@ final class ScanFeedback {
         static let negative: SystemSoundID = 1053   // Alerta descendente
     }
 
+    private var repeticion: Task<Void, Never>?
+
     /// Prepara el motor háptico. Se llama al montar el escáner: sin esto el
     /// primer aviso del turno llega con retraso perceptible.
     func prepare() {
@@ -34,36 +36,36 @@ final class ScanFeedback {
         impact.prepare()
     }
 
+    /// Entrada: un golpe y un tono corto. Salida: un golpe más suave y otro tono.
+    /// Rechazo: vibración larga y el tono grave dos veces, para que se note con
+    /// el teléfono en la mano y la vista en la gente.
     func play(_ verdict: ScanVerdict) {
-        haptic(verdict)
-        if soundEnabled { beep(verdict) }
-    }
-
-    private func haptic(_ verdict: ScanVerdict) {
+        repeticion?.cancel()
+        repeticion = nil
         switch verdict {
         case .admitted:
             notification.notificationOccurred(.success)
+            sonar(SystemSound.positive)
         case .exited:
             impact.impactOccurred()
+            sonar(SystemSound.neutral)
         case .offlineQueued:
             notification.notificationOccurred(.warning)
+            sonar(SystemSound.neutral)
         default:
-            notification.notificationOccurred(.error)
+            AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+            sonar(SystemSound.negative)
+            repeticion = Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 450_000_000)
+                guard !Task.isCancelled, let self else { return }
+                self.notification.notificationOccurred(.error)
+                self.sonar(SystemSound.negative)
+            }
         }
-        notification.prepare()
-        impact.prepare()
+        prepare()
     }
 
-    private func beep(_ verdict: ScanVerdict) {
-        switch verdict {
-        case .admitted:
-            AudioServicesPlaySystemSound(SystemSound.positive)
-        case .exited:
-            AudioServicesPlaySystemSound(SystemSound.neutral)
-        case .offlineQueued:
-            AudioServicesPlaySystemSound(SystemSound.neutral)
-        default:
-            AudioServicesPlaySystemSound(SystemSound.negative)
-        }
+    private func sonar(_ sonido: SystemSoundID) {
+        if soundEnabled { AudioServicesPlaySystemSound(sonido) }
     }
 }

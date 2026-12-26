@@ -215,7 +215,7 @@ struct EventScheduleScreen: View {
                         .padding(.top, 6)
                     if let at = EbtFormat.eventDate(JsonMaps.optionalStr(conflict, "startsAt")) {
                         Text(at)
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(EbtColors.muted)
                     }
                 }
@@ -383,11 +383,11 @@ private struct RescheduleSheet: View {
                     .font(.subheadline)
                     .foregroundStyle(EbtColors.paper)
                 Text("Revisamos que el recinto esté libre y guardamos el cambio con tu motivo.")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.muted)
                 if let error {
                     Text(error)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(EbtColors.danger)
                 }
             }
@@ -401,7 +401,7 @@ private struct RescheduleSheet: View {
                 onDismiss: onDismiss
             ) {
                 Text("Fecha actual: \(EbtFormat.eventDate(currentStartsAt) ?? "sin definir")")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.muted)
                 DatePicker(
                     "Nueva fecha y hora",
@@ -419,12 +419,12 @@ private struct RescheduleSheet: View {
                 )
                 if !moved {
                     Text("Elige una fecha u hora distinta a la actual.")
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(EbtColors.warning)
                 }
                 if let error {
                     Text(error)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(EbtColors.danger)
                 }
             }

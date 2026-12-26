@@ -30,8 +30,10 @@ struct PosRootView: View {
 
     @State private var tab = PosTabs.sell
     @State private var confirmLogout = false
-    /// Mientras se cobra, la barra de abajo se quita: el cobro completo cabe en una pantalla.
-    @State private var cobrando = false
+    /// La venta en curso vive aquí y no en su pestaña: cambiar de pestaña a media
+    /// venta no la pierde, y un cobro que va en camino siempre enseña su resultado.
+    /// Sin observar: solo se repinta la pestaña de venta.
+    @State private var venta = PosSellViewModel()
 
     init(eventId: String, onExit: @escaping () -> Void, onLogout: @escaping () -> Void) {
         self.eventId = eventId
@@ -40,9 +42,9 @@ struct PosRootView: View {
     }
 
     private static let tabs = [
-        EbtTab(route: PosTabs.sell, label: "Venta", icon: "mod-taquilla"),
+        EbtTab(route: PosTabs.sell, label: "Venta", icon: "banknote"),
         EbtTab(route: PosTabs.tickets, label: "Boletos", icon: "mod-boletos"),
-        EbtTab(route: PosTabs.cash, label: "Caja", icon: "mod-cortes"),
+        EbtTab(route: PosTabs.cash, label: "Caja", icon: "list.bullet.rectangle"),
         EbtTab(route: PosTabs.more, label: "Ajustes", icon: "mod-ajustes")
     ]
 
@@ -59,6 +61,8 @@ struct PosRootView: View {
             title: title,
             context: state.eventTitle.isEmpty ? Surface.pos.title : state.eventTitle,
             onBack: {
+                // Con un cobro en camino no se sale: se perdería el folio.
+                if venta.state.submitting { return }
                 // Estando en una pestaña distinta de Venta, «atrás» vuelve a
                 // Venta antes de salir: el gesto de retroceso no debe tirar al
                 // cajero fuera del turno.
@@ -73,13 +77,15 @@ struct PosRootView: View {
         }
         .actions {
             // Con el turno abierto, cerrar sesión vive en «Ajustes»: aquí se tocaba sin querer.
-            if !state.ready {
+            if state.ready {
+                if tab == PosTabs.sell { PosResumenDeTurno(state: state) { tab = PosTabs.cash } }
+            } else {
                 Button {
                     confirmLogout = true
                 } label: {
                     Image(systemName: "rectangle.portrait.and.arrow.right")
                         .foregroundStyle(EbtColors.muted)
-                        .frame(width: 40, height: 40)
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -87,20 +93,19 @@ struct PosRootView: View {
             }
         }
         .topExtra {
-            // La cinta de turno solo tiene sentido con turno abierto; antes no
-            // hay nada que sincronizar ni caja que reportar.
             if state.ready {
-                PosShiftBar(state: state) { Task { await shift.retrySync() } }
+                PosAviso(state: state) { Task { await shift.retrySync() } }
             }
         }
         .pestanas {
-            if state.ready && !(cobrando && tab == PosTabs.sell) {
+            if state.ready {
                 EbtBottomBar(tabs: Self.tabs, selected: tab) { tab = $0 }
             }
         }
         .task(id: bindKey) {
             await shift.bind(eventId: eventId, bootstrap: auth.bootstrap)
         }
+        .onChange(of: state.shift?.id) { _, _ in venta.newSale() }
         .alert("No se pudo completar", isPresented: actionErrorBinding) {
             Button("Entendido", role: .cancel) { shift.dismissActionError() }
         } message: {
@@ -173,7 +178,7 @@ struct PosRootView: View {
         case PosTabs.more:
             PosMoreScreen(shift: shift, onExit: onExit, onLogout: onLogout)
         default:
-            PosSellScreen(shift: shift, cobrando: $cobrando)
+            PosSellScreen(shift: shift, viewModel: venta)
         }
     }
 }

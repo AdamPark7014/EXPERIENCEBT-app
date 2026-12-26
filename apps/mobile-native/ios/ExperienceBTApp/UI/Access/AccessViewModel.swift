@@ -29,15 +29,13 @@ struct ScanCounters: Equatable, Sendable {
     }
 }
 
-/// Lo que se pinta a pantalla completa ~1.2 s después de cada intento.
+/// El veredicto a la vista. No detiene la lectura: el siguiente código distinto
+/// lo reemplaza.
 struct ScanFlash: Equatable, Sendable {
     let id: Int
     let verdict: ScanVerdict
     let message: String
-    let direction: String
     var ticket: ScannedTicket?
-    var clientMs: Int?
-    var serverMs: Int?
 }
 
 struct AccessUiState: Equatable, Sendable {
@@ -50,17 +48,27 @@ struct AccessUiState: Equatable, Sendable {
     var zones: [ZoneOption] = []
     var zoneRequired = false
     var zoneId: String?
+    /// Ya se eligió en este evento, aunque sea «Todo el recinto».
+    var zonaElegida = false
     var station = ""
     var direction = AccessDirection.entry
     var torch = false
     var sound = true
     var submitting = false
+    /// Lecturas formadas detrás de la que se está validando.
+    var enEspera = 0
     var flash: ScanFlash?
     var history: [ScanEntry] = []
     var counters = ScanCounters()
 
     var zoneName: String? { zones.first { $0.id == zoneId }?.name }
     var needsZone: Bool { zoneRequired && zoneId == nil }
+    /// Hay varias puertas y nadie ha dicho cuál es esta.
+    var pideZona: Bool { needsZone || (zones.count > 1 && !zonaElegida) }
+    /// «Puerta norte», «Todo el recinto» o lo que falta por elegir.
+    var puerta: String {
+        zoneName ?? (needsZone ? "Elige la zona" : (station.isEmpty ? "Todo el recinto" : station))
+    }
     var canScan: Bool { !forbidden && !needsZone }
     var isExit: Bool { direction == AccessDirection.exit }
 }
@@ -83,15 +91,11 @@ final class AccessViewModel: ObservableObject {
     private var bound = false
     private var replayToken: UUID?
 
-    /// Filtro anti-relectura: la cámara lee el mismo QR diez veces por segundo.
-    private var lastCode: String?
-    private var lastCodeAt = Date.distantPast
-    private var duplicateCounted = false
+    /// Qué se manda y qué no. Toda lectura pasa por aquí, en el hilo principal.
+    private var regla = LecturaContinua()
     private var flashSeq = 0
 
-    private static let dedupeWindow: TimeInterval = 2
     private static let historyLimit = 200
-    private static let flashSeconds: UInt64 = 1_200_000_000
 
     // MARK: Ciclo de vida
 
@@ -108,6 +112,7 @@ final class AccessViewModel: ObservableObject {
         }
         let settings = ScanPrefs.load(eventId: eventId, defaultStation: defaultStation)
         state.zoneId = settings.zoneId
+        state.zonaElegida = settings.zonaElegida
         state.station = settings.station
         state.direction = settings.direction
         state.torch = settings.torch
@@ -148,11 +153,14 @@ final class AccessViewModel: ObservableObject {
             let single = snapshot.zones.count == 1 ? snapshot.zones[0].id : nil
             let chosen = kept ?? single
             let changed = chosen != nil && chosen != state.zoneId
+            let lost = chosen == nil && state.zoneId != nil
             state.loading = false
             state.forbidden = false
             state.zones = snapshot.zones
             state.zoneRequired = snapshot.zoneRequired
             state.zoneId = chosen
+            // La zona guardada ya no existe: hay que volver a preguntar.
+            if chosen != nil { state.zonaElegida = true } else if lost { state.zonaElegida = false }
             if changed { ScanPrefs.setZone(eventId: eventId, zoneId: chosen) }
         } catch {
             state.loading = false
@@ -168,9 +176,12 @@ final class AccessViewModel: ObservableObject {
 
     // MARK: Ajustes
 
+    /// `nil` es una elección: todo el recinto.
     func setZone(_ zoneId: String?) {
         state.zoneId = zoneId
+        state.zonaElegida = true
         ScanPrefs.setZone(eventId: eventId, zoneId: zoneId)
+        regla.olvidarVistas()
     }
 
     func setStation(_ station: String) {
@@ -180,8 +191,10 @@ final class AccessViewModel: ObservableObject {
 
     func setDirection(_ direction: String) {
         let value = AccessDirection.normalized(direction)
+        guard value != state.direction else { return }
         state.direction = value
         ScanPrefs.setDirection(value)
+        regla.olvidarVistas()
     }
 
     func toggleTorch() {
@@ -196,144 +209,135 @@ final class AccessViewModel: ObservableObject {
 
     // MARK: Escaneo
 
-    private enum Gate {
-        case accept, ignore, duplicate
-    }
-
-    /// Lectura de la cámara.
+    /// Lectura de la cámara. Llega hasta 30 veces por segundo con el mismo
+    /// código: aquí no se publica nada salvo que la lectura cuente.
     func onCode(_ raw: String) {
-        let code = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !code.isEmpty else { return }
-        switch decide(code) {
-        case .accept:
-            submit(code)
-        case .duplicate:
-            state.counters.duplicates += 1
-        case .ignore:
-            break
-        }
+        guard state.canScan, let lectura = lectura(raw) else { return }
+        atender(regla.leer(lectura))
     }
 
     /// Captura manual: el operador teclea el código impreso del boleto.
     func submitManual(_ code: String) {
-        let clean = code.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !clean.isEmpty else { return }
-        lastCode = clean
-        lastCodeAt = Date()
-        duplicateCounted = false
-        submit(clean)
+        guard state.canScan, let lectura = lectura(code) else { return }
+        atender(regla.teclear(lectura))
     }
 
-    private func decide(_ code: String) -> Gate {
-        if state.submitting || state.flash != nil || !state.canScan { return .ignore }
-        let now = Date()
-        if code == lastCode, now.timeIntervalSince(lastCodeAt) < Self.dedupeWindow {
-            // Ventana deslizante: mientras el mismo código siga delante de la
-            // cámara no se reenvía, y solo cuenta un duplicado por ráfaga.
-            lastCodeAt = now
-            if duplicateCounted { return .ignore }
-            duplicateCounted = true
-            return .duplicate
+    private func lectura(_ crudo: String) -> Lectura? {
+        let codigo = crudo.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !codigo.isEmpty else { return nil }
+        return Lectura(
+            codigo: codigo,
+            zona: state.zoneId,
+            estacion: state.station,
+            sentido: state.direction,
+            leidoEn: Date()
+        )
+    }
+
+    private func atender(_ decision: LecturaContinua.Decision) {
+        switch decision {
+        case .enviar(let lectura):
+            enviar(lectura)
+        case .espera:
+            state.enEspera = regla.formadas.count
+        case .repetida:
+            state.counters.duplicates += 1
+        case .ignorar:
+            break
         }
-        lastCode = code
-        lastCodeAt = now
-        duplicateCounted = false
-        return .accept
     }
 
-    private func submit(_ code: String) {
-        let readAt = Date()
-        let zoneId = state.zoneId
-        let station = state.station
-        let direction = state.direction
+    /// Manda una lectura. Solo la llama la regla, que garantiza que no haya otra
+    /// en camino; el veredicto anterior se quita aquí para que nunca parezca del
+    /// boleto que apenas se está validando.
+    private func enviar(_ lectura: Lectura) {
         // El QR de la app trae un JSON firmado: viaja CRUDO al servidor, que es
         // quien lo verifica. Lo que no empieza por llave es un código impreso.
-        let isQrJson = code.hasPrefix("{")
-        let key = UUID().uuidString
+        let esQr = lectura.codigo.hasPrefix("{")
+        let etiqueta = esQr ? "Código QR" : lectura.codigo
+        let clave = UUID().uuidString
+        state.flash = nil
         state.submitting = true
+        state.enEspera = regla.formadas.count
 
         Task { @MainActor [weak self] in
             guard let self else { return }
             do {
                 let result = try await self.repository.scan(
                     eventId: self.eventId,
-                    qrPayload: isQrJson ? code : nil,
-                    ticketCode: isQrJson ? nil : code,
-                    zoneId: zoneId,
-                    station: station,
-                    direction: direction,
-                    idempotencyKey: key,
-                    readAt: readAt
+                    qrPayload: esQr ? lectura.codigo : nil,
+                    ticketCode: esQr ? nil : lectura.codigo,
+                    zoneId: lectura.zona,
+                    station: lectura.estacion,
+                    direction: lectura.sentido,
+                    idempotencyKey: clave,
+                    readAt: lectura.leidoEn
                 )
-                self.applyResult(
-                    result,
-                    fallbackLabel: isQrJson ? "Código QR" : code,
-                    entryId: key,
-                    direction: direction
-                )
+                self.regla.terminar(result.outcome.verdict.paraLaRegla, ahora: Date())
+                self.applyResult(result, fallbackLabel: etiqueta, entryId: clave, direction: lectura.sentido)
                 if let scanId = result.outcome.scanId, let clientMs = result.clientMs, !result.replayed {
                     Task { await self.repository.reportLatency(scanId: scanId, clientMs: clientMs) }
                 }
             } catch {
-                self.applyFailure(error, label: isQrJson ? "Código QR" : code)
+                self.regla.terminar(.fallo, ahora: Date())
+                self.applyFailure(error, label: etiqueta, direction: lectura.sentido)
             }
+            await self.seguir()
         }
+    }
+
+    /// Pasa a la que está formada. Como se leyó antes de este veredicto, primero
+    /// se deja ver: un rechazo tapado a los 100 ms es una persona que se cuela.
+    @MainActor
+    private func seguir() async {
+        guard !regla.formadas.isEmpty else { return }
+        let pausa: UInt64 = state.flash?.verdict.pasa == true ? 400_000_000 : 1_200_000_000
+        try? await Task.sleep(nanoseconds: pausa)
+        guard let siguiente = regla.siguiente() else { return }
+        enviar(siguiente)
     }
 
     private func applyResult(_ result: ScanResult, fallbackLabel: String, entryId: String, direction: String) {
         let outcome = result.outcome
         let code = outcome.ticket?.code?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let label = code.isEmpty ? fallbackLabel : code
-        let entry = ScanEntry(
-            id: entryId,
-            at: outcome.at,
-            label: label,
-            verdict: outcome.verdict,
-            message: outcome.message,
-            direction: outcome.verdict == .exited ? AccessDirection.exit : direction
-        )
-        flashSeq += 1
-        state.submitting = false
-        state.flash = ScanFlash(
-            id: flashSeq,
-            verdict: outcome.verdict,
-            message: outcome.message,
-            direction: entry.direction,
-            ticket: outcome.ticket,
-            clientMs: result.clientMs,
-            serverMs: outcome.serverMs
-        )
+        mostrar(outcome.verdict, outcome.message, ticket: outcome.ticket)
         state.counters.bump(outcome.verdict, replayed: result.replayed)
-        state.history = Array(([entry] + state.history).prefix(Self.historyLimit))
+        anotar(
+            ScanEntry(
+                id: entryId,
+                at: outcome.at,
+                label: code.isEmpty ? fallbackLabel : code,
+                verdict: outcome.verdict,
+                message: outcome.message,
+                direction: outcome.verdict == .exited ? AccessDirection.exit : direction
+            )
+        )
     }
 
     /// Solo llega aquí lo que el repositorio no supo absorber: 403 y sesión
     /// muerta. Todo rechazo de negocio ya viene clasificado en `ScanOutcome`.
-    private func applyFailure(_ error: Error, label: String) {
+    private func applyFailure(_ error: Error, label: String, direction: String) {
         if error.isForbidden {
+            regla.vaciar()
             state.submitting = false
+            state.enEspera = 0
             state.flash = nil
             state.forbidden = true
             return
         }
         let message = error.toUserMessage(fallback: "No se pudo validar el boleto.")
+        mostrar(.error, message)
+        state.counters.denied += 1
+        anotar(ScanEntry(id: UUID().uuidString, at: Date(), label: label, verdict: .error, message: message, direction: direction))
+    }
+
+    private func mostrar(_ verdict: ScanVerdict, _ message: String, ticket: ScannedTicket? = nil) {
         flashSeq += 1
         state.submitting = false
-        state.flash = ScanFlash(
-            id: flashSeq,
-            verdict: .error,
-            message: message,
-            direction: state.direction
-        )
-        state.counters.denied += 1
-        let entry = ScanEntry(
-            id: UUID().uuidString,
-            at: Date(),
-            label: label,
-            verdict: .error,
-            message: message,
-            direction: state.direction
-        )
+        state.flash = ScanFlash(id: flashSeq, verdict: verdict, message: message, ticket: ticket)
+    }
+
+    private func anotar(_ entry: ScanEntry) {
         state.history = Array(([entry] + state.history).prefix(Self.historyLimit))
     }
 
@@ -368,7 +372,8 @@ final class AccessViewModel: ObservableObject {
     /// resuelva en el hilo principal sin que la pantalla tenga que orquestarlo.
     @MainActor
     func autoDismissFlash(id: Int) async {
-        try? await Task.sleep(nanoseconds: Self.flashSeconds)
+        guard let flash = state.flash, flash.id == id else { return }
+        try? await Task.sleep(nanoseconds: flash.verdict.aLaVista)
         guard !Task.isCancelled, state.flash?.id == id else { return }
         state.flash = nil
     }

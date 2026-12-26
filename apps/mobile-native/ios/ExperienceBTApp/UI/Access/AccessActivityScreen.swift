@@ -54,7 +54,7 @@ struct AccessActivityScreen: View {
                     .font(.headline)
                     .foregroundStyle(EbtColors.paper)
                 Text("Se envían solos en cuanto vuelva la red. Ningún boleto entra dos veces.")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.muted)
                 EbtSecondaryButton("Reenviar ahora", isEnabled: !queue.isReplaying) {
                     queue.requestSync()
@@ -107,7 +107,7 @@ struct AccessActivityScreen: View {
                 EbtRowDivider()
             }
             Text("Se guardan las últimas 200 lecturas de esta sesión. El historial completo está en los reportes del evento.")
-                .font(.caption2)
+                .font(.footnote)
                 .foregroundStyle(EbtColors.faint)
                 .padding(EbtDimens.gutter)
         }

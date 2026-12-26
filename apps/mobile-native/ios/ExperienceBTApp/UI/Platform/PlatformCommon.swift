@@ -33,7 +33,7 @@ struct PlatformCardFailure: View {
 
     var body: some View {
         Text(message)
-            .font(.caption)
+            .font(.footnote)
             .foregroundStyle(EbtColors.muted)
         if let onRetry, !error.isForbidden {
             EbtSecondaryButton("Reintentar", action: onRetry)
@@ -57,7 +57,7 @@ struct PlatformCardEmpty: View {
 
     var body: some View {
         Text(text)
-            .font(.caption)
+            .font(.footnote)
             .foregroundStyle(EbtColors.muted)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -112,7 +112,7 @@ struct PlatformField: View {
     private func fila(_ value: String) -> some View {
         HStack(alignment: .top, spacing: EbtDimens.gapSmall) {
             Text(label)
-                .font(.caption)
+                .font(.footnote)
                 .foregroundStyle(EbtColors.faint)
                 .frame(width: 132, alignment: .leading)
             Text(value)

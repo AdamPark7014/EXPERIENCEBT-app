@@ -30,7 +30,7 @@ struct ScanResult: Sendable {
 struct AforoZone: Identifiable, Equatable, Sendable {
     let zoneId: String?
     let name: String
-    let inside: Int?
+    var inside: Int?
     let capacity: Int?
     let entries: Int?
     let exits: Int?

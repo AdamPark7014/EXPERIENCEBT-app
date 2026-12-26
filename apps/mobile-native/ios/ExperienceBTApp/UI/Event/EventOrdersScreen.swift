@@ -189,7 +189,7 @@ struct EventOrdersScreen: View {
                         }
                     )
                 } else {
-                    EbtTextField("Buscar por comprador, correo o folio", text: $buscar, submitLabel: .search)
+                    EbtBuscador("Buscar por comprador, correo o folio", text: $buscar)
                         .padding(.horizontal, EbtDimens.gutter)
                     if estados.count > 1 {
                         ScrollView(.horizontal, showsIndicators: false) {
@@ -616,7 +616,7 @@ private struct RefundSheet: View {
                     .foregroundStyle(EbtColors.paper)
                 if let error {
                     Text(error)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(EbtColors.danger)
                 }
             }
@@ -641,7 +641,7 @@ private struct RefundSheet: View {
                 )
                 if let error {
                     Text(error)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(EbtColors.danger)
                 }
             }

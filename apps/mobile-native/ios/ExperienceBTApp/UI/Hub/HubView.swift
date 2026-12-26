@@ -21,8 +21,7 @@ struct HubView: View {
 
     var body: some View {
         EbtModuleScaffold(
-            title: auth.bootstrap?.user.displayName ?? "ExperienceBT",
-            context: contextLine,
+            title: auth.bootstrap?.events.isEmpty == false ? "Mis eventos" : "ExperienceBT",
             showBack: false
         ) {
             content
@@ -32,7 +31,7 @@ struct HubView: View {
                 Button(action: verPublico) {
                     Image(systemName: "ticket")
                         .foregroundStyle(EbtColors.muted)
-                        .frame(width: 40, height: 40)
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -41,7 +40,7 @@ struct HubView: View {
             Button(action: onLogout) {
                 Image(systemName: "rectangle.portrait.and.arrow.right")
                     .foregroundStyle(EbtColors.muted)
-                    .frame(width: 40, height: 40)
+                    .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -54,12 +53,6 @@ struct HubView: View {
                 await auth.refreshBootstrapQuietly()
             }
         }
-    }
-
-    private var contextLine: String? {
-        guard let bootstrap = auth.bootstrap else { return nil }
-        if let organization = bootstrap.organization?.name, !organization.isEmpty { return organization }
-        return bootstrap.isPlatformOperator ? "Administración de ExperienceBT" : nil
     }
 
     @ViewBuilder
@@ -107,13 +100,6 @@ struct HubView: View {
                     EbtSecondaryButton("Cerrar sesión", action: onLogout)
                         .padding(.horizontal, EbtDimens.gutter)
                 } else {
-                    EbtEyebrow(
-                        bootstrap.isPlatformOperator
-                            ? "Todos los eventos (\(bootstrap.events.count))"
-                            : "Tus eventos (\(bootstrap.events.count))"
-                    )
-                    .padding(.horizontal, EbtDimens.gutter)
-
                     ForEach(bootstrap.events) { event in
                         eventCard(event, showOrganization: bootstrap.isPlatformOperator)
                     }
@@ -126,23 +112,21 @@ struct HubView: View {
     }
 
     private var platformCard: some View {
-        EbtCard(action: onOpenPlatform) {
+        Button(action: onOpenPlatform) {
             HStack(spacing: EbtDimens.gap) {
-                EbtMark(size: 48)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Surface.platform.title)
-                        .font(.headline)
-                        .foregroundStyle(EbtColors.paper)
-                    Text(Surface.platform.tagline)
-                        .font(.caption)
-                        .foregroundStyle(EbtColors.muted)
-                }
+                EbtMark(size: 44)
+                Text(Surface.platform.title)
+                    .font(.headline)
+                    .foregroundStyle(EbtColors.paper)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(EbtColors.faint)
             }
+            .frame(minHeight: 56)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .padding(.horizontal, EbtDimens.gutter)
     }
 
@@ -154,7 +138,7 @@ struct HubView: View {
             event.venue?.name,
             showOrganization ? nil : event.station.map { "Estación \($0)" }
         ].joinedNonEmpty()
-        return EbtCard(padding: 0) {
+        return VStack(spacing: 10) {
             Button { onOpenEvent(event.id) } label: {
                 EbtPortada(
                     url: event.image,
@@ -171,12 +155,10 @@ struct HubView: View {
                     if canSell { EbtSecondaryButton("Taquilla", icon: "mod-taquilla") { onOpenPos(event.id) } }
                     if canScan { EbtSecondaryButton("Acceso", icon: "mod-accesos") { onOpenAccess(event.id) } }
                 }
-                .padding(.horizontal, 12)
-                .padding(.top, 4)
-                .padding(.bottom, 12)
             }
         }
         .padding(.horizontal, EbtDimens.gutter)
+        .padding(.bottom, EbtDimens.gapSmall)
         .celda()
     }
 

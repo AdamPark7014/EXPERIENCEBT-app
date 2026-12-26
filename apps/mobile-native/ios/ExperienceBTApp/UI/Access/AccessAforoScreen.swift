@@ -29,6 +29,18 @@ final class AforoViewModel: ObservableObject {
         await load(silent: false)
     }
 
+    /// La persona que acaba de pasar se cuenta al instante; la siguiente lectura
+    /// del servidor pone el número exacto.
+    @MainActor
+    func sumar(_ cuantos: Int, zona: String?) {
+        guard var data = state.data else { return }
+        data.insideNow = data.insideNow.map { max($0 + cuantos, 0) }
+        if let zona, let i = data.zones.firstIndex(where: { $0.zoneId == zona }) {
+            data.zones[i].inside = data.zones[i].inside.map { max($0 + cuantos, 0) }
+        }
+        state.data = data
+    }
+
     @MainActor
     func load(silent: Bool) async {
         guard bound, !state.refreshing else { return }
@@ -68,7 +80,8 @@ struct AccessAforoScreen: View {
     let organizationId: String?
     let canReadReports: Bool
 
-    @StateObject private var viewModel = AforoViewModel()
+    /// El mismo que lee el panel del escáner: al abrir ya trae el último dato.
+    @ObservedObject var viewModel: AforoViewModel
     @State private var pending = 0
 
     private static let refreshSeconds: UInt64 = 30_000_000_000
@@ -160,10 +173,10 @@ struct AccessAforoScreen: View {
                 Text(state.offline
                      ? "Sin conexión: estos números son los últimos que se leyeron."
                      : "No se pudo actualizar.")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.muted)
                 Text("Última lectura \(state.updatedAt.map(EbtFormat.time) ?? "—")")
-                    .font(.caption2)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.faint)
             }
             .padding(.horizontal, EbtDimens.gutter)
@@ -251,7 +264,7 @@ struct AccessAforoScreen: View {
     private var footer: some View {
         HStack(spacing: EbtDimens.gapSmall) {
             Text("Actualizado \(state.updatedAt.map(EbtFormat.time) ?? "—")")
-                .font(.caption2)
+                .font(.footnote)
                 .foregroundStyle(EbtColors.faint)
             Spacer(minLength: 0)
             EbtTextButton("Actualizar") {

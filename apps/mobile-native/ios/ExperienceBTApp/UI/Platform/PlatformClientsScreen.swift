@@ -53,7 +53,6 @@ struct PlatformClientsScreen: View {
     @ObservedObject private var scope = PlatformScope.shared
 
     @State private var query = ""
-    @FocusState private var searchFocused: Bool
 
     private var state: PlatformClientsUiState { viewModel.state }
 
@@ -108,19 +107,14 @@ struct PlatformClientsScreen: View {
     private var list: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                EbtTextField(
-                    "Buscar cliente",
-                    text: $query,
-                    submitLabel: .done,
-                    focused: $searchFocused
-                )
+                EbtBuscador("Buscar cliente", text: $query)
                 .padding(.horizontal, EbtDimens.gutter)
                 .padding(.vertical, EbtDimens.gapSmall)
 
                 if let error = state.error {
                     EbtCard {
                         Text(error)
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(EbtColors.muted)
                         EbtSecondaryButton("Reintentar") { Task { await viewModel.load(force: true) } }
                             .padding(.top, EbtDimens.gapSmall)
@@ -229,7 +223,7 @@ struct PlatformClientDetailScreen: View {
                         EbtSecondaryButton("Ver órdenes de este cliente", action: onOpenOrders)
                             .padding(.top, EbtDimens.gap)
                         Text("Es el cliente activo: Inicio, Órdenes, Liquidaciones, Reportes y Auditoría ya usan sus datos.")
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(EbtColors.faint)
                             .padding(.top, EbtDimens.gapSmall)
                     } else {
@@ -252,7 +246,7 @@ struct PlatformClientDetailScreen: View {
                         ForEach(client.hostList, id: \.label) { row in
                             HStack(alignment: .top, spacing: EbtDimens.gapSmall) {
                                 Text(row.label)
-                                    .font(.caption)
+                                    .font(.footnote)
                                     .foregroundStyle(EbtColors.faint)
                                     .frame(width: 112, alignment: .leading)
                                 Text(row.host)

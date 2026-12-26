@@ -149,16 +149,16 @@ struct PosCashScreen: View {
                 .font(.headline)
                 .foregroundStyle(EbtColors.warning)
             Text("Se suman al resumen cuando se envíen. Hazlo antes de cerrar el turno.")
-                .font(.caption)
+                .font(.footnote)
                 .foregroundStyle(EbtColors.muted)
             ForEach(shiftState.pendingSales.prefix(5)) { pending in
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Ref. \(pending.reference) · \(EbtFormat.time(pending.createdAt)) · \(pending.attempts) intentos")
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(EbtColors.faint)
                     if let error = pending.lastError, !error.isEmpty {
                         Text(error)
-                            .font(.caption2)
+                            .font(.footnote)
                             .foregroundStyle(EbtColors.danger)
                     }
                 }
@@ -232,7 +232,7 @@ struct PosCashScreen: View {
 
                 if confirmClose {
                     Text(confirmText)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(EbtColors.warning)
                         .padding(.top, EbtDimens.gap)
                     HStack(spacing: EbtDimens.gapSmall) {
@@ -273,7 +273,7 @@ struct PosCashScreen: View {
         } else if let error = state.reportsError {
             EbtCard {
                 Text(error)
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.muted)
                 EbtSecondaryButton("Reintentar") {
                     Task { await viewModel.loadReports(organizationId: shiftState.organizationId, force: true) }

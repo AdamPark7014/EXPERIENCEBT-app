@@ -23,15 +23,6 @@ enum TaquillaApi {
         return JsonMaps.toObject(data)
     }
 
-    static func hold(_ body: HoldRequest) async throws -> HoldResponse {
-        let data = try await ApiClient.shared.post("taquilla/holds", body: body, headers: channelHeader)
-        return try ApiClient.decode(data)
-    }
-
-    static func releaseHold(holdId: String) async throws {
-        _ = try await ApiClient.shared.post("taquilla/holds/release", body: ["holdId": holdId])
-    }
-
     /// `Idempotency-Key` obligatoria: un cobro reintentado con la misma clave no
     /// vende dos veces el mismo asiento.
     static func checkout(_ body: CheckoutRequest, idempotencyKey: String) async throws -> CheckoutResponse {
@@ -56,11 +47,6 @@ enum TaquillaApi {
 
     static func willCallFulfill(_ body: WillCallFulfillRequest) async throws -> JsonObject {
         let data = try await ApiClient.shared.post("taquilla/willcall/fulfill", body: body)
-        return JsonMaps.toObject(data)
-    }
-
-    static func posScan(code: String) async throws -> JsonObject {
-        let data = try await ApiClient.shared.post("taquilla/scan", body: ["code": code])
         return JsonMaps.toObject(data)
     }
 

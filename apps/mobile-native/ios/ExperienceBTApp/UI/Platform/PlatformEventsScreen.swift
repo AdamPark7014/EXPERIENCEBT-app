@@ -15,7 +15,6 @@ struct PlatformEventsScreen: View {
     @State private var status: String?
     @State private var loading = false
     @State private var loadError: Error?
-    @FocusState private var searchFocused: Bool
 
     private var events: [EventCard] { auth.bootstrap?.events ?? [] }
     private var statuses: [String] { Array(Set(events.map(\.status))).sorted() }
@@ -51,12 +50,7 @@ struct PlatformEventsScreen: View {
     private var list: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                EbtTextField(
-                    "Buscar por evento, recinto o cliente",
-                    text: $query,
-                    submitLabel: .done,
-                    focused: $searchFocused
-                )
+                EbtBuscador("Buscar por evento, recinto o cliente", text: $query)
                 .padding(.horizontal, EbtDimens.gutter)
                 .padding(.vertical, EbtDimens.gapSmall)
 

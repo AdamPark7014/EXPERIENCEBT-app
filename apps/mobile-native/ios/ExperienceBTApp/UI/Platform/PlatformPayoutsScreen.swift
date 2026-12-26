@@ -49,7 +49,7 @@ struct PlatformPayoutsScreen: View {
                     .font(.subheadline)
                     .foregroundStyle(EbtColors.paper)
                 Text("\(EbtFormat.int(row.orders)) órdenes")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.muted)
             }
             Spacer(minLength: EbtDimens.gapSmall)
@@ -58,7 +58,7 @@ struct PlatformPayoutsScreen: View {
                     .font(.subheadline)
                     .foregroundStyle(EbtColors.paper)
                 Text("Comisión \(EbtFormat.money(row.commission, currency: row.currency))")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.muted)
             }
         }

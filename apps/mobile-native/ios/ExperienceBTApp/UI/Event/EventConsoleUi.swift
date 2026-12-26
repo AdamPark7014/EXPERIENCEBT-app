@@ -74,48 +74,16 @@ struct ConsoleStateHost<Content: View>: View {
     }
 }
 
-/// Barra fina de red. No pinta nada mientras haya conexión y cola vacía.
-struct ConsoleSyncBar: View {
-
-    @ObservedObject private var network = NetworkMonitor.shared
-    @State private var pending = 0
-
-    var body: some View {
-        Group {
-            if !network.isOnline && pending > 0 {
-                EbtSyncBar("Sin conexión · \(pending) operaciones en espera", tone: .warning)
-            } else if !network.isOnline {
-                EbtSyncBar("Sin conexión · verás los últimos datos cargados", tone: .warning)
-            } else if pending > 0 {
-                EbtSyncBar("\(pending) operaciones pendientes de enviar", tone: .info)
-            }
-        }
-        .task { pending = OfflineQueue.shared.pendingCount }
-        .onReceive(NotificationCenter.default.publisher(for: OfflineQueue.changed)) { _ in
-            pending = OfflineQueue.shared.pendingCount
-        }
-    }
-}
-
-/// Chrome común de un módulo: título del módulo, contexto = nombre del evento.
+/// Marco común de un módulo.
 struct ConsolePage<Content: View>: View {
 
     let title: String
-    let context: String
     let onBack: () -> Void
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        EbtModuleScaffold(
-            title: title,
-            context: context,
-            showBack: true,
-            onBack: onBack
-        ) {
+        EbtModuleScaffold(title: title, onBack: onBack) {
             content()
-        }
-        .topExtra {
-            ConsoleSyncBar()
         }
     }
 }
@@ -200,17 +168,17 @@ struct ConsoleNote: View {
     }
 
     var body: some View {
-        EbtCard(padding: 14) {
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "info.circle")
-                    .font(.system(size: 16))
-                    .foregroundStyle(tone == .neutral ? EbtColors.faint : tone.fg)
-                Text(text)
-                    .font(.caption)
-                    .foregroundStyle(EbtColors.muted)
-                Spacer(minLength: 0)
-            }
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "info.circle")
+                .font(.system(size: 16))
+                .foregroundStyle(tone == .neutral ? EbtColors.faint : tone.fg)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.footnote)
+                .foregroundStyle(EbtColors.muted)
+            Spacer(minLength: 0)
         }
+        .padding(.vertical, 6)
     }
 }
 

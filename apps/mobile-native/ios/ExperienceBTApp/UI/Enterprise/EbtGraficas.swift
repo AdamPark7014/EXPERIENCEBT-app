@@ -2,7 +2,7 @@ import SwiftUI
 
 /*
  * Lo que se mira antes de leerse: la cifra principal, las graficas y la foto del
- * evento. Un solo violeta para los datos; los colores de estado solo dicen estado.
+ * evento. Los datos van en tinta; los colores de estado solo dicen estado.
  * Espejo de `EbtGraficas.kt`.
  */
 
@@ -17,8 +17,10 @@ struct EbtDato: Identifiable, Equatable {
     }
 }
 
-/// La cifra por la que se abre la pantalla. Una por pantalla. `datos`: lo que la explica, a lo mas tres.
+/// La cifra por la que se abre la pantalla, en tinta. Una por pantalla. `datos`: lo que la explica, a lo mas tres.
 struct EbtCifraPrincipal: View {
+    @Environment(\.ancho) private var ancho
+
     let label: String
     let value: String
     var detalle: String?
@@ -27,37 +29,85 @@ struct EbtCifraPrincipal: View {
 
     private var presentes: [EbtDato] { datos.compactMap { $0 } }
 
+    @ViewBuilder
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.subheadline.weight(.semibold))
+        if ancho.grande {
+            cifra.padding(20).superficie()
+        } else {
+            cifra.padding(.top, 4).padding(.bottom, 8)
+        }
+    }
+
+    private var cifra: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(label).font(.subheadline).foregroundStyle(EbtColors.muted)
             Text(value)
                 .font(EbtTipo.heroe)
+                .foregroundStyle(EbtColors.paper)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
             if let detalle, !detalle.isEmpty {
-                Text(detalle).font(.footnote).opacity(0.92)
+                Text(detalle).font(.subheadline).foregroundStyle(EbtColors.muted)
             }
             if !presentes.isEmpty {
-                Rectangle().fill(Color.white.opacity(0.24)).frame(height: 1)
-                    .padding(.top, 14)
-                    .padding(.bottom, 10)
                 HStack(alignment: .top, spacing: EbtDimens.gap) {
                     ForEach(presentes) { dato in
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(dato.cifra).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
-                            Text(dato.nombre).font(.footnote).opacity(0.92)
+                            Text(dato.cifra)
+                                .font(.headline)
+                                .foregroundStyle(EbtColors.paper)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                            Text(dato.nombre).font(.footnote).foregroundStyle(EbtColors.muted)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
+                .padding(.top, 10)
             }
         }
-        .foregroundStyle(Color.white)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(20)
-        .background(EbtColors.principal)
-        .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous))
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// La venta por día en una línea: se ve la forma, el detalle está en Reportes.
+struct EbtLinea: View {
+    let puntos: [EbtPunto]
+    var alto: CGFloat = 68
+
+    var body: some View {
+        if puntos.count > 1 {
+            GeometryReader { geo in
+                let trazo = linea(geo.size)
+                relleno(trazo, geo.size).fill(EbtColors.surfaceHigh)
+                trazo.stroke(EbtColors.paper, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+            }
+            .frame(height: alto)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Venta por día. " + puntos.map { "\($0.eje): \($0.texto)" }.joined(separator: ". "))
+        }
+    }
+
+    private func relleno(_ trazo: Path, _ tamano: CGSize) -> Path {
+        var area = trazo
+        area.addLine(to: CGPoint(x: tamano.width, y: tamano.height))
+        area.addLine(to: CGPoint(x: 0, y: tamano.height))
+        area.closeSubpath()
+        return area
+    }
+
+    private func linea(_ tamano: CGSize) -> Path {
+        let tope = max(puntos.map(\.valor).max() ?? 0, 1)
+        let paso = tamano.width / CGFloat(puntos.count - 1)
+        // 2 puntos de aire: el trazo no se corta arriba ni abajo.
+        let util = tamano.height - 4
+        var trazo = Path()
+        for (i, punto) in puntos.enumerated() {
+            let lugar = CGPoint(x: paso * CGFloat(i), y: 2 + util * (1 - CGFloat(max(punto.valor, 0) / tope)))
+            if i == 0 { trazo.move(to: lugar) } else { trazo.addLine(to: lugar) }
+        }
+        return trazo
     }
 }
 
@@ -106,7 +156,7 @@ struct EbtBarrasPorDia: View {
                         Spacer(minLength: 0)
                         Text(corto(0))
                     }
-                    .font(.caption2)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.faint)
                 }
                 .frame(height: alto)
@@ -122,7 +172,7 @@ struct EbtBarrasPorDia: View {
                         Text(puntos[puntos.count - 1].eje)
                     }
                 }
-                .font(.caption2)
+                .font(.footnote)
                 .foregroundStyle(EbtColors.faint)
                 .padding(.top, 6)
             }
@@ -255,47 +305,97 @@ struct EbtLeyenda: View {
     }
 }
 
-/// Tarjeta de aforo: anillo y su explicacion. La usan Resumen y Canales.
+/// Aforo: qué tan lleno va y qué queda. Barra en iPhone, anillo en iPad. La usan el evento y Canales.
 struct EbtTarjetaAforo: View {
+    @Environment(\.ancho) private var ancho
+
     let titulo: String
     let linea: String?
     let inventario: JsonObject
 
     var body: some View {
         let ocupacion = JsonMaps.num(inventario, "occupancyPercent")
+        let texto = ocupacion.map { EbtFormat.percent($0 / 100) } ?? "—"
         EbtCard {
-            EbtSectionHeader(titulo, subtitle: linea)
-            HStack(spacing: 20) {
-                EbtAnillo(ratio: (ocupacion ?? 0) / 100, texto: ocupacion.map { EbtFormat.percent($0 / 100) } ?? "—")
-                VStack(spacing: 2) {
-                    EbtLeyenda(nombre: "Vendidos", valor: EbtFormat.int(JsonMaps.int(inventario, "sold")), color: EbtColors.grafica)
-                    EbtLeyenda(nombre: "Apartados", valor: EbtFormat.int(JsonMaps.int(inventario, "held")), color: EbtColors.warning)
-                    EbtLeyenda(nombre: "Disponibles", valor: EbtFormat.int(JsonMaps.int(inventario, "available")), color: EbtColors.borderStrong)
+            if ancho.grande {
+                EbtSectionHeader(titulo, subtitle: linea)
+                HStack(spacing: 20) {
+                    EbtAnillo(ratio: (ocupacion ?? 0) / 100, texto: texto)
+                    VStack(spacing: 2) {
+                        EbtLeyenda(nombre: "Vendidos", valor: EbtFormat.int(JsonMaps.int(inventario, "sold")), color: EbtColors.grafica)
+                        EbtLeyenda(nombre: "Apartados", valor: EbtFormat.int(JsonMaps.int(inventario, "held")), color: EbtColors.warning)
+                        EbtLeyenda(nombre: "Disponibles", valor: EbtFormat.int(JsonMaps.int(inventario, "available")), color: EbtColors.borderStrong)
+                    }
                 }
+                .padding(.top, 4)
+            } else {
+                EbtBarra(nombre: titulo, valor: texto, ratio: (ocupacion ?? 0) / 100, detalle: libres)
             }
-            .padding(.top, 4)
         }
+    }
+
+    /// «4,484 lugares disponibles de 12,000 · 86 apartados»
+    private var libres: String? {
+        guard let disponibles = JsonMaps.int(inventario, "available") else { return linea }
+        let total = JsonMaps.int(inventario, "total").map { " de \(EbtFormat.int($0))" } ?? ""
+        let apartados = JsonMaps.int(inventario, "held").flatMap { $0 > 0 ? " · \(EbtFormat.int($0)) apartados" : nil } ?? ""
+        return "\(EbtFormat.int(disponibles)) lugares disponibles\(total)\(apartados)"
     }
 }
 
 // MARK: - Foto
 
-/// Foto del evento. Sin foto (o mientras carga) queda el degradado de la marca, nunca un hueco gris.
+/// Foto del evento. Sin foto (o mientras carga) queda un fondo oscuro, nunca un hueco gris.
 struct EbtFotoEvento: View {
     let url: String?
 
+    @Environment(\.displayScale) private var escala
+
     var body: some View {
-        // El degradado manda en el tamano: una foto con `scaledToFill` empujaria a sus vecinos.
-        EbtColors.principal
+        // El fondo manda en el tamano: una foto con `scaledToFill` empujaria a sus vecinos.
+        EbtColors.sinFoto
             .overlay {
                 if let ruta = ApiUrls.imageURL(url) {
-                    AsyncImage(url: ruta, transaction: Transaction(animation: .easeOut(duration: 0.2))) { fase in
-                        if let imagen = fase.image { imagen.resizable().scaledToFill() }
+                    GeometryReader { geo in
+                        EbtImagenRemota(ruta: ruta, tamano: geo.size, escala: escala)
                     }
                 }
             }
             .clipped()
             .accessibilityHidden(true)
+    }
+}
+
+private struct EbtImagenRemota: View {
+    let ruta: URL
+    let tamano: CGSize
+    let escala: CGFloat
+
+    @Environment(\.accessibilityReduceMotion) private var sinMovimiento
+    @State private var cargada: (clave: String, imagen: UIImage)?
+
+    private var pixeles: CGSize { EbtImagenes.redondear(tamano, escala: escala) }
+    private var clave: String { EbtImagenes.clave(ruta, pixeles) }
+
+    var body: some View {
+        // Lo que ya está en memoria sale en el primer cuadro, sin parpadeo.
+        let imagen = cargada?.clave == clave ? cargada?.imagen : EbtImagenes.shared.enMemoria(clave)
+        ZStack {
+            if let imagen {
+                Image(uiImage: imagen)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: tamano.width, height: tamano.height)
+                    .transition(.opacity)
+            }
+        }
+        .frame(width: tamano.width, height: tamano.height)
+        .task(id: clave) {
+            guard pixeles.width > 0, pixeles.height > 0, EbtImagenes.shared.enMemoria(clave) == nil else { return }
+            let pedida = clave
+            guard let nueva = await EbtImagenes.shared.imagen(ruta, pixeles: pixeles), !Task.isCancelled else { return }
+            withAnimation(sinMovimiento ? nil : .easeOut(duration: 0.2)) { cargada = (pedida, nueva) }
+        }
     }
 }
 

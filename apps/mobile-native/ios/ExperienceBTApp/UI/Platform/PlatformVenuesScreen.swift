@@ -102,7 +102,6 @@ struct PlatformVenuesScreen: View {
 
     @StateObject private var viewModel = PlatformVenuesViewModel()
     @State private var query = ""
-    @FocusState private var searchFocused: Bool
 
     private var filtered: [VenueRow] { viewModel.venues.filter { $0.matches(query) } }
 
@@ -128,7 +127,7 @@ struct PlatformVenuesScreen: View {
     private var list: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                EbtTextField("Nombre o ciudad", text: $query, submitLabel: .done, focused: $searchFocused)
+                EbtBuscador("Buscar por nombre o ciudad", text: $query)
                     .padding(.horizontal, EbtDimens.gutter)
                     .padding(.vertical, EbtDimens.gapSmall)
                 EbtEyebrow(filtered.count == 1 ? "1 recinto" : "\(filtered.count) recintos")
@@ -377,7 +376,7 @@ struct PlatformVenueDetailScreen: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(z.name).font(.subheadline.weight(.medium)).foregroundStyle(EbtColors.paper)
                                 if let detalle = z.detalle {
-                                    Text(detalle).font(.caption).foregroundStyle(EbtColors.muted)
+                                    Text(detalle).font(.footnote).foregroundStyle(EbtColors.muted)
                                 }
                             }
                             Spacer(minLength: 8)

@@ -85,6 +85,8 @@ targets:
     platform: iOS
     sources:
       - path: CapturasUITests
+      # La regla de la puerta se prueba sola, sin abrir la app.
+      - path: ExperienceBTApp/UI/Access/LecturaContinua.swift
     dependencies:
       - target: ExperienceBTApp
     settings:

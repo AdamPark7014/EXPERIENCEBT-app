@@ -57,7 +57,7 @@ struct EbtMenuLateral: View {
                     ForEach(Array(grupos.enumerated()), id: \.element.id) { indice, grupo in
                         if amplio, let label = grupo.label {
                             Text(label)
-                                .font(.caption.weight(.medium))
+                                .font(.footnote.weight(.medium))
                                 .foregroundStyle(EbtColors.faint)
                                 .padding(.leading, 10)
                                 .padding(.top, indice == 0 ? 4 : 14)
@@ -114,7 +114,7 @@ struct EbtMenuLateral: View {
                         .lineLimit(2)
                     if let subtitulo, !subtitulo.isEmpty {
                         Text(subtitulo)
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(EbtColors.muted)
                             .lineLimit(1)
                     }
@@ -143,14 +143,14 @@ struct EbtMenuLateral: View {
                             .minimumScaleFactor(0.85)
                         Spacer(minLength: 0)
                     }
-                    .foregroundStyle(esActivo ? EbtColors.sobreCromo : EbtColors.silverBright)
+                    .foregroundStyle(esActivo ? EbtColors.sobreCromo : EbtColors.paper)
                     .padding(.horizontal, 10)
                     .frame(minHeight: 48)
                 } else {
                     VStack(spacing: 3) {
                         icono(item.icon)
                         Text(item.label)
-                            .font(.caption)
+                            .font(.footnote)
                             .lineLimit(2)
                             .multilineTextAlignment(.center)
                     }
@@ -170,6 +170,6 @@ struct EbtMenuLateral: View {
     }
 
     private func icono(_ nombre: String) -> some View {
-        EbtModuleIcon(nombre, size: 30)
+        EbtModuleIcon(nombre, size: 25)
     }
 }

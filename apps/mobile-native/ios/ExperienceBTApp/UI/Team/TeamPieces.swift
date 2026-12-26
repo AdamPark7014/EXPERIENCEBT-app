@@ -156,7 +156,7 @@ struct PermissionStateList: View {
                         .multilineTextAlignment(.leading)
                     if let hint = entry.hint, !hint.isEmpty {
                         Text(hint)
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(EbtColors.faint)
                             .multilineTextAlignment(.leading)
                     }
@@ -193,7 +193,7 @@ struct TeamSwitchRow: View {
                     .foregroundStyle(EbtColors.paper)
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(EbtColors.muted)
                 }
             }
@@ -229,7 +229,7 @@ struct TeamRadioRow: View {
                         .multilineTextAlignment(.leading)
                     if let subtitle, !subtitle.isEmpty {
                         Text(subtitle)
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(EbtColors.muted)
                             .multilineTextAlignment(.leading)
                     }
@@ -267,7 +267,7 @@ struct TeamCheckRow: View {
                         .multilineTextAlignment(.leading)
                     if let subtitle, !subtitle.isEmpty {
                         Text(subtitle)
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(EbtColors.muted)
                             .multilineTextAlignment(.leading)
                     }
@@ -313,7 +313,7 @@ struct TeamSheet<Content: View>: View {
                 }
                 if let error, !error.isEmpty {
                     Text(error)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(EbtColors.danger)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, EbtDimens.gutter)

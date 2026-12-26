@@ -25,7 +25,6 @@ struct SafariView: UIViewControllerRepresentable {
 /// Página pública del evento.
 struct PublicPageView: View {
 
-    let eventTitle: String
     let eventStatus: String
     let publicUrl: String
     let onBack: () -> Void
@@ -55,7 +54,6 @@ struct PublicPageView: View {
     var body: some View {
         EbtModuleScaffold(
             title: "Página pública",
-            context: eventTitle,
             showBack: true,
             onBack: onBack
         ) {

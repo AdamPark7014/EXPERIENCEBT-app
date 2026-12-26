@@ -15,7 +15,6 @@ struct RoleEditorUiState: Equatable, Sendable {
     var usersCount = 0
     var canWrite = false
     var organizationId: String?
-    var organizationName: String?
     var saving = false
     var deleting = false
     var actionError: String?
@@ -42,7 +41,6 @@ final class RoleEditorViewModel: ObservableObject {
         state.isNew = roleId == nil
         state.canWrite = TeamScope.canManage(bootstrap)
         state.organizationId = organizationId
-        state.organizationName = TeamScope.organizationName(bootstrap, organizationId: organizationId)
         await load()
     }
 
@@ -204,7 +202,6 @@ struct RoleEditorView: View {
     var body: some View {
         EbtModuleScaffold(
             title: state.isNew ? "Nuevo rol" : (state.name.isEmpty ? "Rol" : state.name),
-            context: state.organizationName,
             onBack: { dismiss() }
         ) {
             content
@@ -219,7 +216,7 @@ struct RoleEditorView: View {
                 VStack(alignment: .leading, spacing: EbtDimens.gapSmall) {
                     if let error = state.actionError, !error.isEmpty {
                         Text(error)
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(EbtColors.danger)
                     }
                     EbtPrimaryButton(
@@ -301,7 +298,7 @@ struct RoleEditorView: View {
                 TeamSectionCard(title: "Permisos del rol", subtitle: "Es la base que tendrá quien lo lleve puesto.") {
                     if let error = state.permissionsError {
                         Text(error)
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(EbtColors.danger)
                     }
                     PermissionStateList(
@@ -322,7 +319,7 @@ struct RoleEditorView: View {
                             }
                         } else {
                             Text("Para borrarlo, primero cambia de rol a quien lo tenga.")
-                                .font(.caption)
+                                .font(.footnote)
                                 .foregroundStyle(EbtColors.muted)
                         }
                     }

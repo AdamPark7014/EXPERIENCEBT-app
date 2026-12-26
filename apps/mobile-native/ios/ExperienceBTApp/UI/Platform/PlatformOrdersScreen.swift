@@ -59,7 +59,7 @@ struct PlatformScoped<Value, Content: View>: View {
                 PlatformFailure(error: error, what: what, onRetry: retry)
                 if needsClient(error) {
                     Text("Se calcula por cliente. Elige uno arriba.")
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(EbtColors.faint)
                 }
                 Spacer(minLength: 0)
@@ -82,12 +82,12 @@ struct PlatformMoreFooter: View {
     var body: some View {
         VStack(alignment: .leading, spacing: EbtDimens.gapSmall) {
             if let error {
-                Text(error).font(.caption).foregroundStyle(EbtColors.danger)
+                Text(error).font(.footnote).foregroundStyle(EbtColors.danger)
             }
             if hasMore {
                 EbtPrimaryButton("Cargar más", isEnabled: !loading, isLoading: loading, action: onMore)
             } else {
-                Text("No hay más.").font(.caption).foregroundStyle(EbtColors.faint)
+                Text("No hay más.").font(.footnote).foregroundStyle(EbtColors.faint)
             }
         }
         .padding(EbtDimens.gutter)
@@ -136,7 +136,7 @@ struct PlatformOrdersScreen: View {
                 if all.isEmpty {
                     EbtEmpty("Sin órdenes", body: "Este cliente todavía no tiene ventas registradas.")
                 } else {
-                    EbtTextField("Buscar por comprador, evento o folio", text: $query, submitLabel: .search)
+                    EbtBuscador("Buscar por comprador, evento o folio", text: $query)
                         .padding(.horizontal, EbtDimens.gutter)
                     EbtEyebrow(rows.count == 1 ? "1 orden" : "\(rows.count) órdenes")
                         .padding(EbtDimens.gutter)
@@ -311,7 +311,7 @@ struct PlatformOrderDetailScreen: View {
             PlatformField("Completada", EbtFormat.eventDate(order.completedAt))
             PlatformField("Reembolsada", EbtFormat.eventDate(order.refundedAt))
             if let error = order.paymentError {
-                Text(error).font(.caption).foregroundStyle(EbtColors.danger)
+                Text(error).font(.footnote).foregroundStyle(EbtColors.danger)
             }
             if order.fraudFlags > 0 {
                 EbtChip("\(order.fraudFlags) señal(es) de fraude", tone: .danger)
@@ -328,7 +328,7 @@ struct PlatformOrderDetailScreen: View {
             ForEach(order.refunds) { refundRow($0, currency: order.currency) }
             if refundDone {
                 Text("Reembolso solicitado. El estado cambia cuando la pasarela responde.")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.success)
             }
             if auth.bootstrap?.can("payment:refund") == true {
@@ -336,7 +336,7 @@ struct PlatformOrderDetailScreen: View {
                     .padding(.top, EbtDimens.gapSmall)
             } else {
                 Text("Tu cuenta no puede pedir reembolsos.")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.faint)
             }
         }
@@ -349,10 +349,10 @@ struct PlatformOrderDetailScreen: View {
                     .font(.subheadline)
                     .foregroundStyle(EbtColors.paper)
                 Text([refund.reason, refund.requestedBy].joinedNonEmpty() ?? "Sin motivo registrado")
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.muted)
                 if let when = EbtFormat.eventDate(refund.processedAt ?? refund.requestedAt) {
-                    Text(when).font(.caption2).foregroundStyle(EbtColors.faint)
+                    Text(when).font(.footnote).foregroundStyle(EbtColors.faint)
                 }
             }
             Spacer(minLength: EbtDimens.gapSmall)

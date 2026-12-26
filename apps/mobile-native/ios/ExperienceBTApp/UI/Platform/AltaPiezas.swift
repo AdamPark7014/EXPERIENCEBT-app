@@ -146,7 +146,7 @@ struct ArteConIa: View {
             }
             .disabled(!activo || arte.ocupado)
             Text("Hasta \(ArteIa.maximo). Puedes seguir sin arte.")
-                .font(.caption)
+                .font(.footnote)
                 .foregroundStyle(EbtColors.faint)
         }
         .padding(.top, EbtDimens.gap)
@@ -213,7 +213,7 @@ struct ElegirAlta: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(etiqueta)
-                .font(.caption.weight(.medium))
+                .font(.footnote.weight(.medium))
                 .foregroundStyle(EbtColors.muted)
             Menu {
                 ForEach(opciones, id: \.clave) { op in
@@ -244,7 +244,7 @@ struct TextoAlta: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(etiqueta)
-                .font(.caption.weight(.medium))
+                .font(.footnote.weight(.medium))
                 .foregroundStyle(EbtColors.muted)
             TextField("", text: $texto, axis: .vertical)
                 .lineLimit(2...8)
@@ -295,7 +295,7 @@ struct EbtNuevo: View {
             Image(systemName: "plus")
                 .font(.body.weight(.bold))
                 .foregroundStyle(.white)
-                .frame(width: 40, height: 40)
+                .frame(width: 44, height: 44)
                 .background(EbtColors.cta, in: Circle())
                 .frame(width: 48, height: 48)
                 .contentShape(Circle())
@@ -325,7 +325,7 @@ struct PasosAlta: View {
                         .accessibilityLabel(p.bien ? "Listo" : "No se guardó")
                     VStack(alignment: .leading, spacing: 2) {
                         Text(p.nombre).font(.subheadline).foregroundStyle(EbtColors.paper)
-                        if let detalle = p.detalle { Text(detalle).font(.caption).foregroundStyle(EbtColors.muted) }
+                        if let detalle = p.detalle { Text(detalle).font(.footnote).foregroundStyle(EbtColors.muted) }
                     }
                 }
                 .accessibilityElement(children: .combine)

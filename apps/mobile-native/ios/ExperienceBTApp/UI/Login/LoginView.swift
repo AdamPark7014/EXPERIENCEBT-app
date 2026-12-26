@@ -118,7 +118,7 @@ struct LoginView: View {
 
     private var footer: some View {
         Text("Un solo acceso para plataforma, organizadores, taquilla y control de acceso.")
-            .font(.caption)
+            .font(.footnote)
             .foregroundStyle(EbtColors.faint)
             .multilineTextAlignment(.center)
             .padding(.top, 24)

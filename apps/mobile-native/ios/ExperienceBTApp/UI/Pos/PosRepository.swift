@@ -8,7 +8,9 @@ struct PosSaleRequest: Sendable {
     let offer: PosOffer
     let quantity: Int
     let paymentMethod: String
-    var holdIds: [String] = []
+    /// Llave con la que el servidor descarta duplicados. La pone quien cobra y es
+    /// la misma si se reintenta la misma venta.
+    let clientSaleId: String
     var tendered: Double?
     var buyerName: String?
     var buyerEmail: String?
@@ -226,20 +228,12 @@ struct PosRepository: Sendable {
 
     // MARK: Venta
 
-    /// Aparta inventario mientras el cajero cobra. Es un intento: si falla, la
-    /// venta sigue en pie porque el servidor vuelve a apartar al cerrar la orden.
-    func hold(eventId: String, offerId: String, quantity: Int) async throws -> [String] {
-        let response = try await TaquillaApi.hold(
-            HoldRequest(eventId: eventId, quantity: quantity, offerId: offerId)
-        )
-        return [response.effectiveId].compactMap { $0 }
-    }
-
-    /// Cobra. En línea cierra la orden y trae el recibo con los códigos; sin red
+    /// Cobra. El servidor aparta los lugares y cierra la orden en la misma
+    /// petición. En línea cierra la orden y trae el recibo con los códigos; sin red
     /// guarda la venta en la cola y devuelve un recibo marcado como pendiente.
     @MainActor
     func sell(_ request: PosSaleRequest) async throws -> PosSale {
-        let clientSaleId = UUID().uuidString
+        let clientSaleId = request.clientSaleId
         guard NetworkMonitor.shared.isOnline else {
             return queueSale(request, clientSaleId: clientSaleId, reason: nil)
         }
@@ -263,7 +257,6 @@ struct PosRepository: Sendable {
                     eventId: request.eventId,
                     offerId: request.offer.id,
                     quantity: request.quantity,
-                    holdIds: request.holdIds.isEmpty ? nil : request.holdIds,
                     paymentMethod: request.paymentMethod,
                     expectedTotal: request.paymentMethod == PosPayment.comp ? nil : (request.total * 100).rounded() / 100,
                     clientSaleId: clientSaleId,
@@ -515,8 +508,7 @@ struct PosRepository: Sendable {
     /// Lectura del código impreso en el recibo.
     ///
     /// Se manda `{terminalId, barcode}`, que es lo que espera la ruta y lo que
-    /// usa Android. `TaquillaApi.posScan` del núcleo envía `{code}`, así que aquí
-    /// se compone el cuerpo a mano sobre el mismo cliente y la misma ruta.
+    /// usa Android.
     func scan(terminalId: String, barcode: String) async throws -> PosScanResult {
         let data = try await ApiClient.shared.post(
             "taquilla/scan",

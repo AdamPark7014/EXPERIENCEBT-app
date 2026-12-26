@@ -393,7 +393,7 @@ private struct ZoneSheet: View {
             )
             if let error {
                 Text(error)
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(EbtColors.danger)
             }
         }

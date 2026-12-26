@@ -12,7 +12,7 @@ import Foundation
 struct ModuleDef: Identifiable, Hashable, Sendable {
     let key: String
     let label: String
-    /// Icono 3D del modulo (`mod-*` en Assets); lo pinta `EbtModuleIcon`.
+    /// Clave `mod-*`: de linea con `EbtModuleIcon`, en 3D con `EbtIcono3D`.
     let icon: String
     let blurb: String
     /// Cualquiera de estos permisos basta. Vacio = todos los autenticados.

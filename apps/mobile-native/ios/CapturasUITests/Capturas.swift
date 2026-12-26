@@ -25,6 +25,7 @@ final class Capturas: XCTestCase {
         prefijo = esTableta ? "h-" : ""
         XCUIDevice.shared.appearance = .light
         app.launchEnvironment["EBT_API_BASE_URL"] = "http://127.0.0.1:4000/api/v1/"
+        app.launchEnvironment["EBT_CAPTURAS"] = "1"
         app.launch()
         entrar()
 
@@ -39,14 +40,14 @@ final class Capturas: XCTestCase {
         foto("mis-eventos")
         if tocar("Taquilla") { foto("taquilla-venta"); tocar("Volver") }
         tocar("Feria de Puebla")
-        if !esTableta { foto("evento-resumen"); tocar("Volver") }
+        if !esTableta { foto("evento-resumen"); tocar("Volver"); puertaOscura() }
         for (modulo, nombre) in [("Resumen", "resumen"), ("Órdenes", "ordenes"), ("Reportes", "reportes"), ("Usuarios y permisos", "equipo")] where esTableta && tocar(modulo) {
             // La primera página web del simulador tarda en arrancar.
             if nombre == "pagina" { _ = app.webViews.staticTexts.firstMatch.waitForExistence(timeout: 30) }
             foto("evento-\(nombre)")
         }
 
-        guard esTableta else { return }
+        guard esTableta else { return chicaYGrande() }
         // La misma tableta, de pie.
         prefijo = "v-"
         tema("claro")
@@ -176,9 +177,10 @@ final class Capturas: XCTestCase {
 
     private func evento() {
         guard tocar("Feria de Puebla") else { return }
-        if !esTableta { tocar("Volver"); foto("evento-menu") }
-        let modulos = [
-            ("Resumen", "resumen"), ("Fechas y funciones", "fechas"), ("Órdenes", "ordenes"), ("Canales", "canales"),
+        // En iPhone el resumen y el menú son la misma pantalla.
+        if !esTableta { foto("evento-resumen"); app.swipeUp(); foto("evento-menu", espera: 1); app.swipeDown() }
+        let modulos = (esTableta ? [("Resumen", "resumen")] : []) + [
+            ("Fechas y funciones", "fechas"), ("Órdenes", "ordenes"), ("Canales", "canales"),
             ("Taquillas", "taquillas"), ("Reportes", "reportes"), ("Zonas y aforo", "zonas"), ("Usuarios y permisos", "equipo"),
             ("Roles personalizados", "roles"), ("Auditoría", "auditoria"), ("Página pública", "pagina"), ("Dominio", "dominio"),
             ("Configuración", "configuracion")
@@ -204,11 +206,78 @@ final class Capturas: XCTestCase {
             permitir[texto].tap()
             break
         }
+        // La primera vez pregunta qué puerta es.
+        foto("accesos-puerta")
+        elegirPuerta()
         foto("accesos-escanear")
-        for (pestana, nombre) in [("Actividad", "actividad"), ("Aforo", "aforo"), ("Ajustes", "ajustes")] where tocar(pestana) {
+        teclear("BOL-410", foto: "accesos-adelante")
+        // En iPhone se abren desde el escáner; en iPad, desde el menú.
+        let pantallas = esTableta
+            ? [("Actividad", "actividad"), ("Aforo", "aforo"), ("Ajustes", "ajustes")]
+            : [("Lecturas del turno", "actividad"), ("puerta-aforo", "aforo")]
+        for (boton, nombre) in pantallas where tocar(boton) {
             foto("accesos-\(nombre)")
+            if !esTableta { tocar("Volver") }
         }
-        tocar("Volver"); tocar("Volver")
+        if !esTableta, tocar("Puerta: ") {
+            tocar("Salida"); foto("accesos-puerta-salida", espera: 1)
+            tocar("Listo"); foto("accesos-escanear-salida")
+            if tocar("Puerta: ") {
+                tocar("Entrada")
+                if tocar("Ajustes de la puerta") { foto("accesos-ajustes"); tocar("Volver") }
+            }
+        }
+        if esTableta { tocar("Escanear") }
+        tocar("Volver")
+    }
+
+    /// La hoja de zonas solo sale mientras no se haya elegido una.
+    private func elegirPuerta() {
+        let zona = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Puerta norte'")).firstMatch
+        if zona.waitForExistence(timeout: 5) { zona.tap() }
+    }
+
+    /// Teclea un código y toma la foto del veredicto.
+    private func teclear(_ codigo: String, foto nombre: String) {
+        guard tocar("Teclear código") else { return }
+        let campo = app.textFields.firstMatch
+        guard campo.waitForExistence(timeout: 5) else { pendientes.append("no salió el campo del código"); return }
+        foto("accesos-teclear", espera: 1)
+        campo.typeText("\(codigo)\n")
+        let listo = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Adelante'")).firstMatch
+        if !listo.waitForExistence(timeout: 8) { pendientes.append("\(prefijo)no salió el veredicto") }
+        foto(nombre, espera: 0.7)
+        _ = listo.waitForNonExistence(timeout: 10)
+    }
+
+    private func puertaOscura() {
+        guard tocar("Acceso") else { return }
+        elegirPuerta()
+        foto("accesos-escanear")
+        tocar("Volver")
+    }
+
+    /// Las pantallas de trabajo en un teléfono chico y con la letra muy grande.
+    private func chicaYGrande() {
+        for (nombre, letra) in [("chica-", nil), ("letra-", "UICTContentSizeCategoryAccessibilityL")] as [(String, String?)] {
+            app.launchEnvironment["EBT_PANTALLA"] = letra == nil ? "chica" : nil
+            app.launchArguments = letra.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? []
+            prefijo = nombre
+            tema("claro")
+            foto("mis-eventos")
+            if tocar("Taquilla") {
+                foto("taquilla-venta")
+                if tocar("Cobrar $") { foto("taquilla-hecha") }
+                tocar("Volver")
+            }
+            if tocar("Acceso") {
+                elegirPuerta()
+                foto("accesos-escanear")
+                teclear("BOL-410", foto: "accesos-adelante")
+                tocar("Volver")
+            }
+            if tocar("Feria de Puebla") { foto("evento-resumen"); tocar("Volver") }
+        }
     }
 
     private func taquilla() {
@@ -226,7 +295,12 @@ final class Capturas: XCTestCase {
             return
         }
         foto("taquilla-venta")
-        if tocar("Cobrar $") { foto("taquilla-cobro"); tocar("Cancelar") }
+        // El primer billete sugerido, y el cobro completo.
+        if tocar("Agregar un boleto") { tocar("$200") }
+        foto("taquilla-cobro")
+        if tocar("Otro") { foto("taquilla-otro"); app.swipeDown(velocity: .fast) }
+        if tocar("Tarjeta") { foto("taquilla-tarjeta"); tocar("Efectivo") }
+        if tocar("Cobrar $") { foto("taquilla-hecha"); tocar("Nueva venta") }
         for (pestana, nombre) in [("Boletos", "boletos"), ("Caja", "caja"), ("Ajustes", "ajustes"), ("Venta", "venta-2")] where tocar(pestana) {
             foto("taquilla-\(nombre)")
         }

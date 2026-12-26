@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Rutas de las cuatro pestañas de la puerta.
+/// Pantallas de la puerta.
 enum AccessRoutes {
     static let scan = "access/scan"
     static let activity = "access/activity"
@@ -10,13 +10,9 @@ enum AccessRoutes {
 
 /// Control de acceso: la app de puerta.
 ///
-/// Cuatro pestañas sobre un mismo estado (una sola instancia de
-/// `AccessViewModel` en la raíz, no una por pestaña) y una barra de estado de
-/// red que no desaparece nunca: en puerta, saber si lo que acabas de escanear ya
-/// llegó al servidor es tan importante como el veredicto.
-///
-/// No usa `TabView`: montaría las cuatro pestañas a la vez y eso significa abrir
-/// la cámara aunque nadie esté escaneando.
+/// El escáner ocupa toda la pantalla; actividad, aforo y ajustes se abren desde
+/// él y comparten un mismo estado, así que ir y volver no pierde los contadores
+/// del turno. En iPad van en el menú de la izquierda.
 struct AccessRootView: View {
 
     let eventId: String
@@ -27,6 +23,9 @@ struct AccessRootView: View {
     @ObservedObject private var sync = SyncStatusBus.shared
     @ObservedObject private var queue = ScanQueueSync.shared
     @StateObject private var viewModel = AccessViewModel()
+    /// Sin observar: solo se repinta quien lo enseña.
+    @State private var aforo = AforoViewModel()
+    @Environment(\.ancho) private var ancho
 
     @State private var route = AccessRoutes.scan
     @State private var confirmLogout = false
@@ -63,50 +62,44 @@ struct AccessRootView: View {
         isPlatformOperator || event?.can("analytics:read") == true
     }
 
+    private var enEscaner: Bool { route == AccessRoutes.scan && event != nil && canScan }
+
     var body: some View {
-        EbtModuleScaffold(
-            title: Self.tabs.first { $0.route == route }?.label ?? Surface.access.title,
-            context: event?.title ?? "Evento",
-            onBack: {
-                // Atrás dentro del módulo devuelve a Escanear; solo desde ahí
-                // sale de la puerta. Es el gesto que impide salir sin querer.
-                if route == AccessRoutes.scan {
-                    onExit()
-                } else {
-                    route = AccessRoutes.scan
+        // `ZStack` y no `Group`: la puerta se conecta una vez, no en cada cambio
+        // de pantalla.
+        ZStack {
+            if enEscaner {
+                HStack(spacing: 0) {
+                    if ancho.grande { menu }
+                    ScanScreen(
+                        viewModel: viewModel,
+                        aforo: aforo,
+                        eventId: eventId,
+                        organizationId: event?.organization.id,
+                        canReadReports: canReadReports,
+                        onBack: onExit,
+                        onOpen: { route = $0 }
+                    )
                 }
-            }
-        ) {
-            content
-        }
-        .actions {
-            if let verPublico = EquipoPuente.verPublico {
-                Button(action: verPublico) {
-                    Image(systemName: "ticket")
-                        .foregroundStyle(EbtColors.muted)
-                        .frame(width: 40, height: 40)
-                        .contentShape(Rectangle())
+            } else {
+                EbtModuleScaffold(
+                    title: Self.tabs.first { $0.route == route && route != AccessRoutes.scan }?.label ?? Surface.access.title,
+                    onBack: {
+                        // Atrás devuelve al escáner; solo desde ahí se sale de la puerta.
+                        if route == AccessRoutes.scan { onExit() } else { route = AccessRoutes.scan }
+                    }
+                ) {
+                    content
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Ver como comprador")
-            }
-            Button {
-                confirmLogout = true
-            } label: {
-                Image(systemName: "rectangle.portrait.and.arrow.right")
-                    .foregroundStyle(EbtColors.muted)
-                    .frame(width: 40, height: 40)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Cerrar sesión")
-        }
-        .topExtra {
-            syncBar
-        }
-        .pestanas {
-            if event != nil && canScan {
-                EbtBottomBar(tabs: Self.tabs, selected: route) { route = $0 }
+                .topExtra {
+                    if let aviso = accessSyncBar(sync.status) {
+                        EbtSyncBar(aviso.text, tone: aviso.tone) { queue.requestSync() }
+                    }
+                }
+                .pestanas {
+                    // En iPhone todo se abre desde el escáner y «Volver» regresa a él.
+                    if ancho.grande && event != nil && canScan { menu }
+                }
             }
         }
         .task {
@@ -128,11 +121,8 @@ struct AccessRootView: View {
         }
     }
 
-    /// Barra de red y cola. Toca para forzar el reenvío: en puerta el operador
-    /// quiere poder empujarlo cuando ve volver la señal.
-    private var syncBar: some View {
-        let bar = accessSyncBar(sync.status)
-        return EbtSyncBar(bar.text, tone: bar.tone) { queue.requestSync() }
+    private var menu: some View {
+        EbtBottomBar(tabs: Self.tabs, selected: route) { route = $0 }
     }
 
     @ViewBuilder
@@ -166,12 +156,13 @@ struct AccessRootView: View {
             AccessAforoScreen(
                 eventId: eventId,
                 organizationId: event?.organization.id,
-                canReadReports: canReadReports
+                canReadReports: canReadReports,
+                viewModel: aforo
             )
         case AccessRoutes.settings:
-            AccessSettingsScreen(viewModel: viewModel)
+            AccessSettingsScreen(viewModel: viewModel) { confirmLogout = true }
         default:
-            ScanScreen(viewModel: viewModel) { route = AccessRoutes.settings }
+            EmptyView()
         }
     }
 

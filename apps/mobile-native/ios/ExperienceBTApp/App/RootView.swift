@@ -3,8 +3,8 @@ import SwiftUI
 
 /// Grafo raiz. Un login, y desde ahi cuatro superficies.
 ///
-/// Arriba del todo vive la barra de red y de cola: en puerta y taquilla eso no
-/// se esconde nunca. Y encima de todo, el aviso de sesion caducada, que puede
+/// Arriba va el aviso de red y de cola, solo si hay algo que decir. Puerta y
+/// taquilla llevan el suyo. Y encima de todo, el aviso de sesion caducada, que puede
 /// llegar desde cualquier peticion de cualquier pantalla.
 struct RootView: View {
 
@@ -16,7 +16,7 @@ struct RootView: View {
     var body: some View {
         GeometryReader { geo in
             VStack(spacing: 0) {
-                OfflineBanner()
+                if !conAvisoPropio { OfflineBanner() }
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -32,6 +32,13 @@ struct RootView: View {
             Button("Iniciar sesión") { app.goLogin() }
         } message: {
             Text("Tu sesión ya no es válida. Inicia sesión de nuevo para continuar.")
+        }
+    }
+
+    private var conAvisoPropio: Bool {
+        switch app.route {
+        case .access, .pos: return true
+        default: return false
         }
     }
 
