@@ -532,7 +532,7 @@ struct CarteraPaseBoleto: View {
     }
 
     private var foto: some View {
-        CarteraFoto(orden: orden, alto: compacto ? 92 : 128, conTexto: true)
+        CarteraFoto(orden: orden, alto: compacto ? 92 : 116, conTexto: true)
             .overlay {
                 LinearGradient(stops: [
                     .init(color: .black.opacity(0), location: 0.1),

@@ -42,26 +42,25 @@ struct ElegirLugares: View {
         GeometryReader { geo in
             if ancho.doble {
                 HStack(spacing: 0) {
-                    escena.overlay(alignment: .topTrailing) { botonRecorrer.padding(.top, geo.safeAreaInsets.top + Medida.s).padding(.trailing, Medida.l) }
-                        .ignoresSafeArea()
+                    escenaGrande.ignoresSafeArea(edges: [.bottom, .leading])
                     VStack(spacing: 0) { eleccion(fija: true); barra }.frame(width: 440)
                 }
             } else {
-                let total = geo.size.height + geo.safeAreaInsets.top
-                let alto = letra.isAccessibilitySize ? 200 : total * (recorrer ? 0.64 : 0.31)
+                let total = geo.size.height + (ancho.grande ? 0 : geo.safeAreaInsets.top)
                 VStack(spacing: 0) {
                     if letra.isAccessibilitySize {
                         ScrollView {
-                            escena.frame(height: alto)
+                            escenaGrande.frame(height: recorrer ? total * 0.6 : 240)
                             eleccion(fija: false)
                         }
                     } else {
-                        escena.frame(height: alto)
+                        // Al recorrer, la sala toma todo lo que dejan las zonas y la barra.
+                        escenaGrande.frame(height: recorrer ? nil : total * 0.31)
                         eleccion(fija: true)
                     }
                     barra
                 }
-                .ignoresSafeArea(edges: .top)
+                .ignoresSafeArea(edges: ancho.grande ? [] : .top)
             }
         }
         .background(p.fondo.ignoresSafeArea())
@@ -69,14 +68,13 @@ struct ElegirLugares: View {
         .navigationBarBackButtonHidden(true)
         .toolbar {
             if let alAtras {
-                ToolbarItem(placement: .topBarLeading) { BotonSobreFoto(simbolo: "chevron.left", etiqueta: "Volver", accion: alAtras) }
+                ToolbarItem(placement: .topBarLeading) { BotonSobreFoto(simbolo: "chevron.left", etiqueta: "Volver", sobreFondo: ancho.grande, accion: alAtras) }
             }
-            if !ancho.doble { ToolbarItem(placement: .topBarTrailing) { botonRecorrer } }
+            if !ancho.grande { ToolbarItem(placement: .topBarTrailing) { botonRecorrer } }
         }
-        .toolbarBackground(Color.clear, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(sin3D && !p.oscuro ? .light : .dark, for: .navigationBar)
-        .background(GestoAtras())
+        .toolbarBackground(p.fondo, for: .navigationBar)
+        .toolbarBackground(ancho.grande ? .visible : .hidden, for: .navigationBar)
+        .background(GestoAtras(horaBlanca: !ancho.grande && !sin3D))
         .task { arte = await ArteRecinto.datos(evento.imagenRef(host: modelo.hostCompra)) }
         .task(id: Lectura(zona: activa, perdidos: modelo.lugaresPerdidos, intento: intento)) { await cargar() }
         .onAppear(perform: entrar)
@@ -94,6 +92,11 @@ struct ElegirLugares: View {
     }
 
     // MARK: Vista
+
+    /// En iPad «Recorrer en 3D» va sobre la sala; en el teléfono, en la barra de arriba.
+    private var escenaGrande: some View {
+        escena.overlay(alignment: .topTrailing) { if ancho.grande { botonRecorrer.padding(Medida.m) } }
+    }
 
     private var escena: some View {
         ZStack {
@@ -195,8 +198,6 @@ struct ElegirLugares: View {
                 lugares.frame(maxWidth: .infinity)
                     .frame(minHeight: fija ? 0 : 340, maxHeight: fija ? .infinity : 340)
                 pie
-            } else {
-                Spacer(minLength: 0)
             }
         }
     }
@@ -531,7 +532,7 @@ private struct LienzoButacas: View {
     }
 
     private func aLaVista(_ e: Encuadre, _ tam: CGSize) -> Bool {
-        let marco = CGRect(origin: .zero, size: tam).insetBy(dx: 24, dy: 12)
+        let marco = CGRect(origin: .zero, size: tam).insetBy(dx: 36, dy: 12)
         return plano.butacas.filter { elegidas.contains($0.id) }.allSatisfy { marco.contains(e.aVista($0.punto)) }
     }
 
@@ -573,9 +574,11 @@ private struct LienzoButacas: View {
         let libre = GraphicsContext.Shading.color(color)
         let tomado = GraphicsContext.Shading.color(p.superficie2)
         let tinta = GraphicsContext.Shading.color(p.texto)
+        var cuadros: [CGPoint] = []
         for b in plano.butacas {
             let c = e.aVista(b.punto)
             guard c.x > -lado, c.y > -lado, c.x < tam.width + lado, c.y < tam.height + lado else { continue }
+            cuadros.append(c)
             let caja = CGRect(x: c.x - lado / 2, y: c.y - lado / 2, width: lado, height: lado)
             let suya = elegidas.contains(b.id)
             ctx.fill(Path(roundedRect: caja, cornerRadius: lado * 0.3, style: .continuous), with: suya ? tinta : b.libre ? libre : tomado)
@@ -585,24 +588,43 @@ private struct LienzoButacas: View {
                 ctx.draw(Text(b.numero).font(.system(size: min(15, lado * 0.46), weight: .bold)).foregroundStyle(p.fondo), at: c)
             }
         }
-        guard paso >= 14 else { return }
-        for f in plano.filas where !f.letra.isEmpty { letras(&ctx, f, e, tam, paso) }
+        if paso >= 14 { letras(&ctx, e, tam, paso, cuadros) }
     }
 
-    /// La letra a los dos lados de la fila; si la fila sigue fuera de la vista, pegada a la orilla.
-    private func letras(_ ctx: inout GraphicsContext, _ f: PlanoLugares.Fila, _ e: Encuadre, _ tam: CGSize, _ paso: CGFloat) {
-        guard let a = f.butacas.first, let z = f.butacas.last else { return }
-        let ini = e.aVista(a.punto), fin = e.aVista(z.punto)
-        guard abs(fin.x - ini.x) >= abs(fin.y - ini.y), fin.x > 0, ini.x < tam.width else { return }
-        let texto = ctx.resolve(Text(f.letra).font(Tipo.etiqueta()).foregroundStyle(p.texto))
-        let medio = max(11, texto.measure(in: tam).width / 2 + 5)
-        for (x, izquierda) in [(max(medio, ini.x - paso), true), (min(tam.width - medio, fin.x + paso), false)] {
-            guard x > 0, x < tam.width, izquierda ? x < fin.x : x > ini.x else { continue }
-            // En filas curvas, a la altura del lugar que queda junto a la letra.
-            let junto = f.butacas.map { e.aVista($0.punto) }.min { abs($0.x - x) < abs($1.x - x) }
-            guard let y = junto?.y, y > -10, y < tam.height + 10 else { continue }
-            ctx.fill(Path(roundedRect: CGRect(x: x - medio, y: y - 11, width: medio * 2, height: 22), cornerRadius: 11), with: .color(p.fondo.opacity(0.92)))
-            ctx.draw(texto, at: CGPoint(x: x, y: y))
+    /// La letra de cada fila a los dos lados y en los pasillos. Si la fila sigue fuera de la vista, va en una franja de
+    /// la orilla. Nunca sobre un lugar ni repetida junto a la del bloque de al lado.
+    private func letras(_ ctx: inout GraphicsContext, _ e: Encuadre, _ tam: CGSize, _ paso: CGFloat, _ lugares: [CGPoint]) {
+        let franja: CGFloat = 28
+        var orillas: [(letra: String, en: CGPoint)] = []
+        var pasillos: [(letra: String, en: CGPoint)] = []
+        for f in plano.filas where !f.letra.isEmpty {
+            guard let a = f.butacas.first, let z = f.butacas.last else { continue }
+            let ini = e.aVista(a.punto), fin = e.aVista(z.punto)
+            // De lado (bloques laterales) no hay izquierda ni derecha.
+            guard abs(fin.x - ini.x) >= abs(fin.y - ini.y) else { continue }
+            let puntos = f.butacas.map { e.aVista($0.punto) }
+            for (extremo, x) in [(ini, ini.x - paso), (fin, fin.x + paso)] {
+                if x >= franja, x <= tam.width - franja {
+                    pasillos.append((f.letra, CGPoint(x: x, y: extremo.y)))
+                }
+            }
+            for x in [franja / 2, tam.width - franja / 2] where ini.x - paso < max(x, franja) && fin.x + paso > min(x, tam.width - franja) {
+                // En filas curvas, a la altura del lugar que queda junto a la letra.
+                guard let y = puntos.min(by: { abs($0.x - x) < abs($1.x - x) })?.y else { continue }
+                orillas.append((f.letra, CGPoint(x: x, y: y)))
+            }
         }
+        var puestas: [(letra: String, en: CGPoint)] = []
+        func poner(_ l: (letra: String, en: CGPoint)) {
+            guard l.en.y > -10, l.en.y < tam.height + 10,
+                  !puestas.contains(where: { $0.letra == l.letra && abs($0.en.x - l.en.x) < paso * 2.6 && abs($0.en.y - l.en.y) < paso }) else { return }
+            puestas.append(l)
+            ctx.draw(Text(l.letra).font(Tipo.etiqueta()).foregroundStyle(p.texto), at: l.en)
+        }
+        for x in [franja / 2, tam.width - franja / 2] where orillas.contains(where: { $0.en.x == x }) {
+            ctx.fill(Path(CGRect(x: x - franja / 2, y: 0, width: franja, height: tam.height)), with: .color(p.fondo))
+        }
+        for l in orillas { poner(l) }
+        for l in pasillos where !lugares.contains(where: { abs($0.x - l.en.x) < paso * 0.7 && abs($0.y - l.en.y) < paso * 0.7 }) { poner(l) }
     }
 }

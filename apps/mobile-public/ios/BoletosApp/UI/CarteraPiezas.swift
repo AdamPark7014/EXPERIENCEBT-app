@@ -331,7 +331,7 @@ struct CarteraBoletoVivo: View {
                         }
                         .buttonStyle(Presionable())
                         .accessibilityHint("Abre el boleto con el brillo al máximo")
-                        .padding(.horizontal, Medida.margen).padding(.top, Medida.xs).padding(.bottom, Medida.xl)
+                        .padding(.horizontal, Medida.margen).padding(.top, Medida.xs).padding(.bottom, Medida.l)
                         .containerRelativeFrame(.horizontal)
                     }
                 }

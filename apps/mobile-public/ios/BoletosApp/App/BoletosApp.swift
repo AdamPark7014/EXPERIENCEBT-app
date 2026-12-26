@@ -62,6 +62,7 @@ struct Raiz: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.colorScheme) private var esquema
     @Environment(\.scenePhase) private var fase
+    @State private var teclado = false
 
     var body: some View {
         GeometryReader { geo in
@@ -72,41 +73,42 @@ struct Raiz: View {
     private func app(ancho: Ancho) -> some View {
         @Bindable var m = modelo
         let p = modelo.paleta(oscuro: esquema == .dark)
-        return Group {
-            if modelo.enTrabajo, let s = modelo.cuenta {
-                // Una cuenta del equipo abre directo los módulos de su puesto; sus boletos quedan a un toque.
-                EquipoVista(correo: s.correo, rol: s.puesto.rawValue,
-                            renovar: { [modelo] in await modelo.accesoEquipo() },
-                            verPublico: { modelo.verComoPublico = true },
-                            salir: { modelo.salirCuenta() })
-                    .id("\(s.correo)|\(s.puesto.rawValue)")
-            } else if modelo.plataforma {
-                HStack(spacing: 0) {
-                    // En la compra manda el paso en curso: el menú estorbaría.
-                    if ancho.grande, modelo.rutas.last != .comprar { RielPlataforma(pendientes: pendientes) }
-                    PilaPlataforma()
-                }
-            } else {
-                switch m.pestana {
-                case .inicio, .buscar, .cuenta: InicioPila()
-                case .comprar: NavigationStack { Comprar() }
-                case .cartera: MisBoletos()
-                case .info: Info()
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(p.fondo.ignoresSafeArea())
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            // En el detalle de un evento y en su compra manda la barra de «Comprar»: la de pestañas la tapaba.
-            if !enDetalle, !modelo.enTrabajo {
-                if !modelo.plataforma || !ancho.grande {
-                    BarraPestanas(pestana: $m.pestana, pestanas: pestanas, pendientes: pendientes) { t in
-                        if t == .buscar { modelo.filtroBuscar = nil }
+        // En columna y no con `safeAreaInset`: una pila de navegación no se entera de ese margen y la barra le tapaba el final.
+        return VStack(spacing: 0) {
+            Group {
+                if modelo.enTrabajo, let s = modelo.cuenta {
+                    // Una cuenta del equipo abre directo los módulos de su puesto; sus boletos quedan a un toque.
+                    EquipoVista(correo: s.correo, rol: s.puesto.rawValue,
+                                renovar: { [modelo] in await modelo.accesoEquipo() },
+                                verPublico: { modelo.verComoPublico = true },
+                                salir: { modelo.salirCuenta() })
+                        .id("\(s.correo)|\(s.puesto.rawValue)")
+                } else if modelo.plataforma {
+                    HStack(spacing: 0) {
+                        // En la compra manda el paso en curso: el menú estorbaría.
+                        if ancho.grande, modelo.rutas.last != .comprar { RielPlataforma(pendientes: pendientes) }
+                        PilaPlataforma()
+                    }
+                } else {
+                    switch m.pestana {
+                    case .inicio, .buscar, .cuenta: InicioPila()
+                    case .comprar: NavigationStack { Comprar() }
+                    case .cartera: MisBoletos()
+                    case .info: Info()
                     }
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // En el detalle de un evento y en su compra manda la barra de «Comprar»; con el teclado abierto, el teclado.
+            if !enDetalle, !modelo.enTrabajo, !teclado, !modelo.plataforma || !ancho.grande {
+                BarraPestanas(pestana: $m.pestana, pestanas: pestanas, pendientes: pendientes) { t in
+                    if t == .buscar { modelo.filtroBuscar = nil }
+                }
+            }
         }
+        .background(p.fondo.ignoresSafeArea())
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in teclado = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in teclado = false }
         // «Folio copiado», «Te avisaremos…»: sobre la pantalla y la barra (bajo la paleta de la app).
         .mensajeFlotante($m.aviso)
         .environment(\.paleta, p)

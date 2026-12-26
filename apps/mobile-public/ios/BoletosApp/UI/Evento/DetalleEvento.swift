@@ -51,10 +51,9 @@ struct DetalleEvento: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .toolbar { botones(e) }
-        .toolbarBackground(pasada || e == nil ? AnyShapeStyle(p.fondo) : AnyShapeStyle(Color.clear), for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(pasada || e == nil ? (p.oscuro ? .dark : .light) : .dark, for: .navigationBar)
-        .background(GestoAtras())
+        .toolbarBackground(p.fondo, for: .navigationBar)
+        .toolbarBackground(sobreFoto(e) ? .hidden : .visible, for: .navigationBar)
+        .background(GestoAtras(horaBlanca: sobreFoto(e)))
         .modifier(MotorCompra(flujo: modelo.flujo, activo: enCompra && completo && arriba))
         .sheet(isPresented: $agendar) {
             if let e, let inicio = e.startsAt {
@@ -73,8 +72,11 @@ struct DetalleEvento: View {
         .onChange(of: modelo.totalExacto(modelo.flujo.elegida)?.total.valor) { antes, _ in if let antes { totalAnterior = antes } }
     }
 
+    /// En el teléfono la foto llega hasta arriba. En iPad la barra queda lisa: cruza también el menú y la columna de compra.
+    private func sobreFoto(_ e: Evento?) -> Bool { e != nil && !pasada && !ancho.grande }
+
     @ToolbarContentBuilder private func botones(_ e: Evento?) -> some ToolbarContent {
-        let plano = pasada || e == nil
+        let plano = !sobreFoto(e)
         ToolbarItem(placement: .topBarLeading) {
             BotonSobreFoto(simbolo: "chevron.left", etiqueta: "Volver", sobreFondo: plano) { cerrar() }
         }
@@ -172,7 +174,7 @@ struct DetalleEvento: View {
                             .padding(.top, -26)
                     }
                 }
-                .ignoresSafeArea(edges: .top)
+                .ignoresSafeArea(edges: ancho.grande ? [] : .top)
                 .onChange(of: irABoletos) { _, _ in withAnimation(Movimiento.corto(quieto)) { lector.scrollTo("boletos", anchor: .center) } }
             }
         }
@@ -406,15 +408,48 @@ private struct EsqueletoEvento: View {
 
 /// El botón de volver propio apaga el gesto de deslizar desde la orilla: esto lo devuelve.
 struct GestoAtras: UIViewControllerRepresentable {
+    /// Hay una foto oscura detrás de la hora.
+    var horaBlanca = false
+
     func makeUIViewController(context: Context) -> Vigia { Vigia() }
-    func updateUIViewController(_ v: Vigia, context: Context) {}
+    func updateUIViewController(_ v: Vigia, context: Context) { v.horaBlanca = horaBlanca }
 
     final class Vigia: UIViewController, UIGestureRecognizerDelegate {
         private weak var pila: UINavigationController?
         private weak var previo: UIGestureRecognizerDelegate?
+        private var velo: UIWindow?
+        private var visible = false
+        var horaBlanca = false { didSet { if horaBlanca != oldValue { pintarHora() } } }
+
+        /// SwiftUI no deja elegir el color de la hora por pantalla: lo decide una ventana transparente encima, que no
+        /// recibe toques ni la lee VoiceOver.
+        private func pintarHora() {
+            guard horaBlanca, visible, let escena = view.window?.windowScene else {
+                velo?.isHidden = true
+                velo = nil
+                return
+            }
+            guard velo == nil else { return }
+            let v = UIWindow(windowScene: escena)
+            v.windowLevel = .normal + 1
+            v.backgroundColor = .clear
+            v.isUserInteractionEnabled = false
+            v.accessibilityElementsHidden = true
+            v.rootViewController = HoraBlanca()
+            v.isHidden = false
+            velo = v
+        }
+
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            visible = false
+            pintarHora()
+        }
 
         override func viewDidAppear(_ animated: Bool) {
             super.viewDidAppear(animated)
+            visible = true
+            pintarHora()
             pila = navigationController
             guard let gesto = pila?.interactivePopGestureRecognizer, gesto.delegate !== self else { return }
             previo = gesto.delegate
@@ -428,6 +463,10 @@ struct GestoAtras: UIViewControllerRepresentable {
         }
 
         func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool { (pila?.viewControllers.count ?? 0) > 1 }
+    }
+
+    private final class HoraBlanca: UIViewController {
+        override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
     }
 }
 
