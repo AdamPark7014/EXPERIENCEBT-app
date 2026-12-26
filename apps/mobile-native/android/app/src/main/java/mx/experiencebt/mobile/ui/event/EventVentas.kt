@@ -20,8 +20,6 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
@@ -48,6 +46,7 @@ import kotlinx.coroutines.withContext
 import mx.experiencebt.mobile.core.model.EventCard
 import mx.experiencebt.mobile.core.net.JsonMaps
 import mx.experiencebt.mobile.core.net.toUserMessage
+import mx.experiencebt.mobile.ui.components.EbtSwitch
 import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtDivider
 import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
@@ -121,7 +120,7 @@ private fun Interruptor(etiqueta: String, encendido: Boolean, onChange: (Boolean
     ) {
         Text(etiqueta, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = EbtColors.Paper)
         Spacer(Modifier.width(EbtDimens.GapSmall))
-        Switch(encendido, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = EbtColors.Success))
+        EbtSwitch(encendido, onCheckedChange = null)
     }
 }
 
@@ -207,8 +206,8 @@ private fun PrecioDialog(eventId: String, oferta: OfertaEvento, onDismiss: () ->
                 error = if (nuevo == null) "Escribe un precio mayor a 0" else null, keyboardType = KeyboardType.Decimal,
             )
             EbtTextField(
-                value = efectivo, onValueChange = { efectivo = it }, label = "En efectivo, en taquilla (opcional)",
-                hint = "Vacío: se cobra lo mismo que con tarjeta.",
+                value = efectivo, onValueChange = { efectivo = it }, label = "En efectivo (opcional)",
+                hint = "Solo en taquilla. Vacío: lo mismo que con tarjeta.",
                 error = if (efectivoMal) "Escribe un precio mayor a 0 o déjalo vacío" else null, keyboardType = KeyboardType.Decimal,
             )
             Interruptor("A la venta", disponible) { disponible = it }
@@ -344,8 +343,8 @@ private fun FechaOpcional(etiqueta: String, fecha: Instant?, zona: ZoneId, onCha
         if (fecha != null) {
             val local = fecha.atZone(zona)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-                EbtSecondaryButton(DIA_CORTO.format(local), { verDia = true }, Modifier.weight(1.7f))
-                EbtSecondaryButton(HORA.format(local), { verHora = true }, Modifier.weight(1f))
+                EbtSecondaryButton(DIA_CORTO.format(local), { verDia = true }, Modifier.weight(1.7f), compacto = true)
+                EbtSecondaryButton(HORA.format(local), { verHora = true }, Modifier.weight(1f), compacto = true)
             }
             if (verDia) {
                 val estado = rememberDatePickerState(initialSelectedDateMillis = local.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())

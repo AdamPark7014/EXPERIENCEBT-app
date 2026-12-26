@@ -205,10 +205,11 @@ struct EventOrdersScreen: View {
                     }
                     EbtSectionHeader(
                         visibles.count == 1 ? "1 orden" : "\(EbtFormat.int(visibles.count)) órdenes",
-                        subtitle: "Suman " + EbtFormat.money(
-                            visibles.reduce(0.0) { $0 + ($1.total ?? 0) },
+                        // Solo lo cobrado: una pendiente, fallida o reembolsada no es venta.
+                        subtitle: EbtFormat.money(
+                            visibles.filter { $0.status == "COMPLETED" }.reduce(0.0) { $0 + ($1.total ?? 0) },
                             currency: state.rows.first?.currency ?? "MXN"
-                        )
+                        ) + " en completadas"
                     )
                     .padding(.horizontal, EbtDimens.gutter)
                     .padding(.vertical, 10)

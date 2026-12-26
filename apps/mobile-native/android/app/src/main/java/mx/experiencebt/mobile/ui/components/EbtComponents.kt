@@ -50,6 +50,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -385,20 +387,21 @@ fun EbtSelectedButton(text: String, onClick: () -> Unit, modifier: Modifier = Mo
 }
 
 @Composable
-fun EbtSecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, @DrawableRes art: Int? = null) {
+fun EbtSecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, @DrawableRes art: Int? = null, compacto: Boolean = false) {
     OutlinedButton(
         onClick = onClick,
         modifier = modifier.heightIn(min = EbtDimens.Touch),
         enabled = enabled,
         shape = RoundedCornerShape(EbtDimens.RadiusPill),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = EbtColors.Paper),
+        contentPadding = if (compacto) androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp) else ButtonDefaults.ContentPadding,
         border = androidx.compose.foundation.BorderStroke(1.dp, EbtColors.BorderStrong),
     ) {
         if (art != null) {
             Image(painterResource(art), contentDescription = null, modifier = Modifier.size(26.dp))
             Spacer(Modifier.width(EbtDimens.GapSmall))
         }
-        Text(text, style = MaterialTheme.typography.titleSmall)
+        Text(text, style = MaterialTheme.typography.titleSmall, maxLines = if (compacto) 1 else Int.MAX_VALUE)
     }
 }
 
@@ -499,5 +502,24 @@ fun EbtMark(size: androidx.compose.ui.unit.Dp = 40.dp, modifier: Modifier = Modi
         painterResource(R.drawable.ebt_marca),
         contentDescription = null,
         modifier = modifier.size(size).clip(RoundedCornerShape(size * 0.225f)),
+    )
+}
+
+/** El único interruptor de la app: verde encendido y, apagado, con contorno que sí se distingue del fondo. */
+@Composable
+fun EbtSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = modifier,
+        enabled = enabled,
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = EbtColors.Ink,
+            checkedTrackColor = EbtColors.Success,
+            checkedBorderColor = EbtColors.Success,
+            uncheckedThumbColor = EbtColors.Muted,
+            uncheckedTrackColor = EbtColors.SurfaceHigh,
+            uncheckedBorderColor = EbtColors.Muted,
+        ),
     )
 }

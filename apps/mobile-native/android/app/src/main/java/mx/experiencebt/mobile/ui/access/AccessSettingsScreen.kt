@@ -1,6 +1,7 @@
 package mx.experiencebt.mobile.ui.access
 
 import mx.experiencebt.mobile.R
+import mx.experiencebt.mobile.ui.components.EbtSwitch
 import mx.experiencebt.mobile.ui.util.formatInt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -203,17 +202,9 @@ private fun ToggleRow(
             Text(title, style = MaterialTheme.typography.bodyLarge, color = EbtColors.Paper)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
         }
-        Switch(
+        EbtSwitch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = EbtColors.Ink,
-                checkedTrackColor = EbtColors.Silver,
-                checkedBorderColor = EbtColors.Silver,
-                uncheckedThumbColor = EbtColors.Muted,
-                uncheckedTrackColor = EbtColors.Surface,
-                uncheckedBorderColor = EbtColors.BorderStrong,
-            ),
         )
     }
 }

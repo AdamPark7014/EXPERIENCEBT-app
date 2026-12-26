@@ -441,7 +441,12 @@ private fun PayStep(state: PosSellUiState, vm: PosSellViewModel, shiftState: Pos
             }
 
             when (state.method) {
-                PosPayment.CASH -> CompositionLocalProvider(LocalAltoTecla provides if (doble) 64.dp else 52.dp) { CashPanel(state, vm) }
+                PosPayment.CASH -> CompositionLocalProvider(LocalAltoTecla provides when {
+                    doble -> 64.dp
+                    // En un teléfono bajito el teclado completo cabe sin deslizar.
+                    androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 700 -> 44.dp
+                    else -> 52.dp
+                }) { CashPanel(state, vm) }
                 PosPayment.CARD -> EbtCard {
                     Text(
                         "Cobra en la terminal bancaria y captura el voucher: sin estos datos el corte no cuadra contra el estado de cuenta.",

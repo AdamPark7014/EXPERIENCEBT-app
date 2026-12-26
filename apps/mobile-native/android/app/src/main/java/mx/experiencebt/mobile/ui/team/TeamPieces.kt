@@ -26,8 +26,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import mx.experiencebt.mobile.ui.components.EbtSwitch
 import mx.experiencebt.mobile.ui.components.EbtFilterChip
 import mx.experiencebt.mobile.core.model.OrgRef
 import mx.experiencebt.mobile.core.model.PermissionCatalog
@@ -229,18 +228,10 @@ fun SwitchRow(
             }
         }
         Spacer(Modifier.width(EbtDimens.GapSmall))
-        Switch(
+        EbtSwitch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             enabled = enabled,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = EbtColors.Ink,
-                checkedTrackColor = EbtColors.Silver,
-                checkedBorderColor = EbtColors.Silver,
-                uncheckedThumbColor = EbtColors.Muted,
-                uncheckedTrackColor = EbtColors.SurfaceHigh,
-                uncheckedBorderColor = EbtColors.BorderStrong,
-            ),
         )
     }
 }

@@ -21,7 +21,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
@@ -44,6 +43,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import mx.experiencebt.mobile.core.net.toUserMessage
 import mx.experiencebt.mobile.core.session.AuthRepository
+import mx.experiencebt.mobile.ui.components.EbtSwitch
 import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtDivider
 import mx.experiencebt.mobile.ui.components.EbtFilterChip
@@ -376,7 +376,7 @@ private fun MarcaDelArte(vm: NuevoEventoViewModel) {
                     vm.arte.lectura?.colores.orEmpty().forEach { Muestra(it, 24) }
                 }
             }
-            Switch(checked = vm.usarMarca, onCheckedChange = { vm.usarMarca = it }, enabled = !vm.creando)
+            EbtSwitch(checked = vm.usarMarca, onCheckedChange = { vm.usarMarca = it }, enabled = !vm.creando)
         }
     }
 }

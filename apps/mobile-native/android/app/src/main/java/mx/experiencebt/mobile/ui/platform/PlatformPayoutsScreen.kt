@@ -41,6 +41,7 @@ import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.util.formatDay
 import mx.experiencebt.mobile.ui.util.formatInt
 import mx.experiencebt.mobile.ui.util.formatMoney
+import mx.experiencebt.mobile.ui.util.formatMoneyCorto
 import mx.experiencebt.mobile.ui.util.statusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
 import mx.experiencebt.mobile.ui.components.EbtTablero
@@ -153,8 +154,8 @@ fun PlatformPayoutsScreen(onBack: () -> Unit) {
                                     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                         BodyCell(channelLabel(row.channel), 1.6f, EbtColors.Paper)
                                         BodyCell(formatInt(row.orders), 1f, EbtColors.Muted)
-                                        BodyCell(formatMoney(row.gross, row.currency), 1.4f, EbtColors.Paper)
-                                        BodyCell(formatMoney(row.commission, row.currency), 1.4f, EbtColors.Muted)
+                                        BodyCell(formatMoneyCorto(row.gross, row.currency), 1.4f, EbtColors.Paper)
+                                        BodyCell(formatMoneyCorto(row.commission, row.currency), 1.4f, EbtColors.Muted)
                                     }
                                 }
                             }

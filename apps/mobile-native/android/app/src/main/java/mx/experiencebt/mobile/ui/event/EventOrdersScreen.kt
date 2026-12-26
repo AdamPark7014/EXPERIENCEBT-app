@@ -246,7 +246,8 @@ fun EventOrdersScreen(event: EventCard, padding: PaddingValues, onOpenOrder: (St
                     item(key = "resumen") {
                         EbtSectionHeader(
                             if (visibles.size == 1) "1 orden" else "${formatInt(visibles.size)} órdenes",
-                            "Suman " + formatMoney(visibles.sumOf { it.total ?: 0.0 }, ui.rows.firstOrNull()?.currency ?: "MXN"),
+                            // Solo lo cobrado: una pendiente, fallida o reembolsada no es venta.
+                            formatMoney(visibles.filter { it.status == "COMPLETED" }.sumOf { it.total ?: 0.0 }, ui.rows.firstOrNull()?.currency ?: "MXN") + " en completadas",
                             Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 10.dp),
                         )
                     }
