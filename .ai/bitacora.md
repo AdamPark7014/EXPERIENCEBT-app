@@ -22,6 +22,18 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Después de subir: poner las 5 fotos desde el panel, rearmar las dos páginas con la IA y publicarlas con el sí de Adam.
 
 
+## 26-12-2026 08:10 UTC (claude-code, nube): ENTREGA, subida 8819322 lista y EN PAUSA (producción sin cambios)
+- Adam (08:05 UTC) pidió la entrega para su otra cuenta. La subida **no se hizo**: falta su sí escrito, que nombre subir a producción y quitar del servidor las versiones de regreso. «Como has despliega» (08:03) no bastó.
+- **En vivo:** API `c4051819489d`, panel `3e3a4c9af5ae`, taquilla `44e375fd4889`, tienda `77b14c00a36d` (todo ab24e766). Regreso en el servidor: etiqueta `antes-ab24e766` (API, panel y tienda 0fdd6f52; taquilla 55d4a817, `0620ea0af16a`).
+- **Por subir, ya en main y sin migraciones (API, panel y tienda; la taquilla no cambia):**
+  - 5dac717: aviso de pagos de CentumPay (`apps/api/src/modules/payment/payment-gateway.service.ts`). Necesario antes de vender.
+  - 7a2d8ca y 26206c9: páginas de evento y fotos de hasta 3840 px (`apps/web/components/auto`, `apps/admin/components/{ai-studio,storefront}`, `apps/api/src/modules/{ai-studio/page,tenant}`). API y panel suben juntos.
+  - 8819322: logotipo y menú en toda la compra, precio final al elegir asiento (`apps/web/components/{SiteLogo,SiteBrand,SiteHeader,SeatMapViewer}.tsx`, `apps/web/app/{boletos,events/[slug]}`).
+- Pruebas: API 633 bien, panel 7 bien, compra completa en local. Capataz local: Payasos 7.0, Noche 5.8 (excepción al 10).
+- **Imágenes:** corrida 51903997660 de `imagenes-servidor.yml`; caduca el 27-12 a las 05:40 UTC. Después, volver a correr el workflow desde main (4 minutos).
+- **Pasos:** 1) el sí de Adam; 2) copiar a la PC las imágenes de regreso y comprobarlas; 3) quitarlas del servidor sin `-f` (8.63 GB libres; Nexara falla bajo unos 8.03); 4) etiquetar lo vivo `antes-8819322`; 5) `docker load` por SSH y `remote-recreate.sh` en orden api, manager, web, con salud y dominio en cada uno; 6) ver en el registro de la API «avisos registrados» unos 20 s después de arrancar; 7) revisar /boletos y portadas a 390 y 1366; 8) poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir.
+- **Falta decidir o hacer después:** abrir la venta de Payasos y Noche (lo decide Adam), capataz de las pantallas nuevas (Docker de la PC lo cerró Adam: pedir permiso), Inicio del panel en teléfono (tarjetas largas) y revisar el formulario «Nuevo cliente».
+
 ## 26-12-2026 03:20–05:35 UTC (claude-code, nube): apps, «Todos los clientes» y venta sin salir de la app (PUBLICADO en prueba interna)
 - Adam (26-12 03:19 UTC): en su iPhone, Reportes con «Todos» decía «organizationId es requerido…». Causa: metrics, payouts y el detalle o reembolso de una orden exigen cliente al superadministrador. Las apps ahora preguntan por cada cliente y suman (sin cambio de API). También fallaba en iPhone al abrir o reembolsar una orden dentro de un evento.
 - Nuevo en Android, iPhone y iPad: precios (normal y en efectivo), reglas de compra, fechas de venta, reparto por canal, ventas a Excel, página pública dentro de la app, órdenes con búsqueda y filtro, cobro de taquilla en una pantalla.

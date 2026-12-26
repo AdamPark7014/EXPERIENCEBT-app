@@ -1,10 +1,14 @@
 # RELEVO
 
 - **Último turno:** claude-code
-- **Fecha:** 2026-12-25
+- **Fecha:** 2026-12-26
 - **Rama:** main
 - **HEAD:** (ver git log)
-- **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
+- **Tarea:** subir 8819322 a producción (API, panel, tienda). En pausa, falta el sí escrito de Adam.
+
+## 26-12-2026 08:10 UTC (claude-code): subida 8819322 lista y EN PAUSA
+
+- Producción sigue en ab24e766. Qué falta, archivos y pasos en orden: primera entrada de `.ai/bitacora.md`. Árbol limpio, todo en main.
 
 ## 26-12-2026 05:30 UTC (claude-code): ab24e766 EN PRODUCCIÓN (API, panel, taquilla, tienda)
 
