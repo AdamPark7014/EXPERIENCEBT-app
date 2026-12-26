@@ -322,6 +322,9 @@ fun EbtBotonRedondo(icon: ImageVector, descripcion: String, onClick: () -> Unit,
     }
 }
 
+/** Cuantas pantallas la piden: al pasar de una foto a la camara, la que se va no la apaga a la que llega. */
+private var pidenClara = 0
+
 /** Hora y bateria en blanco mientras lo de arriba sea una foto o la camara. */
 @Composable
 fun EbtBarraDeEstadoClara() {
@@ -329,8 +332,9 @@ fun EbtBarraDeEstadoClara() {
     DisposableEffect(view) {
         val window = view.context.findActivity()?.window ?: return@DisposableEffect onDispose { }
         val barras = WindowCompat.getInsetsController(window, view)
+        pidenClara++
         barras.isAppearanceLightStatusBars = false
-        onDispose { barras.isAppearanceLightStatusBars = !EbtColors.oscuro }
+        onDispose { if (--pidenClara == 0) barras.isAppearanceLightStatusBars = !EbtColors.oscuro }
     }
 }
 
