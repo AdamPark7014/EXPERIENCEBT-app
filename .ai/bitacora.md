@@ -26,7 +26,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - La revisión de salud de NEXARA sigue en 503 hasta bajar de 90 % (faltan 1.5 GB). Se pidió a Adam permiso para pasar a su PC 8 respaldos viejos de la base de NEXARA y la copia de la base de correo del 7-12.
 
 ## 26-12-2026 00:20–00:55 UTC (claude-code, nube): apps a prueba interna con los módulos por puesto
-- Play interno ARRIBA: público 1.3.0 y equipo 1.1.0 (a4c87e4). TestFlight de las mismas versiones lanzado (9ee548f), en la fila de GitHub: corridas 51870926394 y 51870928484. Se apoya en el «Publicar para probar» de Adam (25-12); las tiendas públicas NO están aprobadas.
+- Play interno ARRIBA: público 1.3.0 y equipo 1.1.0 (a4c87e4). TestFlight ARRIBA con las mismas versiones (9ee548f, público a las 01:49 UTC): corridas 51870926394 y 51870928484. Se apoya en el «Publicar para probar» de Adam (25-12); las tiendas públicas NO están aprobadas.
 - Recinto 3D en iPhone se quedaba «Armando el recinto»: se quitó el fondo opaco de la espera y ya abre en iPhone y iPad (capturas). El registro `recinto3d` queda en mobile-ios.yml.
 - Vistos en captura en iPhone y iPad: módulos por puesto, altas con arte e IA, cuentas por cliente y evento. Falta probar en aparatos reales.
 
