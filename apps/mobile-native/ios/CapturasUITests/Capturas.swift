@@ -176,11 +176,13 @@ final class Capturas: XCTestCase {
         let directo = app.buttons[modulo].firstMatch
         if esTableta || (directo.waitForExistence(timeout: 2) && directo.isHittable) {
             if tocar(modulo) { hacer() }
-            return
+            if esTableta { return }
+        } else {
+            tocar("Más")
+            if tocar(modulo) { hacer(); tocar("Volver") }
         }
-        tocar("Más")
-        if tocar(modulo) { hacer(); tocar("Volver") }
-        // Un toque a media transición se pierde: se insiste hasta ver la barra.
+        // Lo abierto desde la rejilla de «Más» tapa la barra, y un toque a media
+        // transición se pierde: se vuelve hasta ver la barra otra vez.
         for _ in 0..<2 where !app.buttons["Más"].firstMatch.waitForExistence(timeout: 2) { tocar("Volver") }
     }
 
