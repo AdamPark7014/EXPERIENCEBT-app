@@ -176,6 +176,9 @@ private struct VistaDePagina: UIViewRepresentable {
             }
         }
 
+        // En cuanto pinta algo se quita la rueda: no hay que esperar a la última foto.
+        func webView(_ v: WKWebView, didCommit navigation: WKNavigation!) { vista?.estado = .lista }
+
         func webView(_ v: WKWebView, didFinish navigation: WKNavigation!) { vista?.estado = .lista }
 
         func webView(_ v: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { falla(error) }

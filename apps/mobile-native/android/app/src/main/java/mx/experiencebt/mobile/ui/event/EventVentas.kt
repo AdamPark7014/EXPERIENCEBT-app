@@ -329,7 +329,7 @@ private fun ReglasDialog(eventId: String, reglas: JSONObject, onDismiss: () -> U
 // ------------------------------------------------------------------- fechas
 
 private val ZONA_MX: ZoneId = ZoneId.of("America/Mexico_City")
-private val DIA_CORTO = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale("es", "MX"))
+private val DIA_CORTO = DateTimeFormatter.ofPattern("d MMM yyyy", Locale("es", "MX"))
 private val HORA = DateTimeFormatter.ofPattern("HH:mm")
 
 /** Una fecha que puede no estar: el interruptor la pone o la quita. */

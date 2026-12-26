@@ -117,14 +117,14 @@ struct EventConsoleRepository: Sendable {
         try await EventsApi.orders(organizationId: organizationId, cursor: cursor, limit: limit)
     }
 
-    func order(orderId: String) async throws -> JsonObject {
-        try await EventsApi.order(orderId: orderId)
+    func order(orderId: String, organizationId: String) async throws -> JsonObject {
+        try await EventsApi.order(orderId: orderId, organizationId: organizationId)
     }
 
-    func refund(orderId: String, reason: String, notes: String?) async throws {
+    func refund(orderId: String, reason: String, notes: String?, organizationId: String) async throws {
         var body: JsonObject = ["reason": .string(reason)]
         if let notes, !notes.isEmpty { body["notes"] = .string(notes) }
-        _ = try await EventsApi.refund(orderId: orderId, body: body)
+        _ = try await EventsApi.refund(orderId: orderId, body: body, organizationId: organizationId)
     }
 
     // MARK: Canales

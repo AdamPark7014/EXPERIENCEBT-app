@@ -144,18 +144,18 @@ fun PlatformPayoutsScreen(onBack: () -> Unit) {
                                 PlatformCardEmpty("Todavía no hay ventas completadas.")
                             } else {
                                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                                    HeaderCell("Canal", 1.6f)
-                                    HeaderCell("Órdenes", 1f)
-                                    HeaderCell("Bruto", 1.4f)
-                                    HeaderCell("Comisión", 1.4f)
+                                    HeaderCell("Canal", 1.3f)
+                                    HeaderCell("Órdenes", 1.25f)
+                                    HeaderCell("Bruto", 1.65f)
+                                    HeaderCell("Comisión", 1.3f)
                                 }
                                 EbtDivider()
                                 data.byChannel.forEach { row ->
                                     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        BodyCell(channelLabel(row.channel), 1.6f, EbtColors.Paper)
-                                        BodyCell(formatInt(row.orders), 1f, EbtColors.Muted)
-                                        BodyCell(formatMoneyCorto(row.gross, row.currency), 1.4f, EbtColors.Paper)
-                                        BodyCell(formatMoneyCorto(row.commission, row.currency), 1.4f, EbtColors.Muted)
+                                        BodyCell(channelLabel(row.channel), 1.3f, EbtColors.Paper)
+                                        BodyCell(formatInt(row.orders), 1.25f, EbtColors.Muted)
+                                        BodyCell(formatMoneyCorto(row.gross, row.currency), 1.65f, EbtColors.Paper)
+                                        BodyCell(formatMoneyCorto(row.commission, row.currency), 1.3f, EbtColors.Muted)
                                     }
                                 }
                             }

@@ -280,17 +280,17 @@ final class EventOrderDetailViewModel: ObservableObject {
     private var bound: String?
 
     @MainActor
-    func bind(orderId: String) async {
+    func bind(orderId: String, organizationId: String) async {
         guard bound != orderId else { return }
         bound = orderId
-        await load(orderId: orderId, initial: true)
+        await load(orderId: orderId, organizationId: organizationId, initial: true)
     }
 
     @MainActor
-    func load(orderId: String, initial: Bool) async {
+    func load(orderId: String, organizationId: String, initial: Bool) async {
         state.load = LoadState(loading: initial, refreshing: !initial)
         do {
-            state.order = try await repository.order(orderId: orderId)
+            state.order = try await repository.order(orderId: orderId, organizationId: organizationId)
             state.load = .idle
         } catch {
             state.load = LoadState(error)
@@ -299,13 +299,13 @@ final class EventOrderDetailViewModel: ObservableObject {
 
     /// - Returns: `true` si el reembolso quedó solicitado.
     @MainActor
-    func refund(orderId: String, reason: String, notes: String?) async -> Bool {
+    func refund(orderId: String, reason: String, notes: String?, organizationId: String) async -> Bool {
         state.working = true
         state.actionError = nil
         do {
-            try await repository.refund(orderId: orderId, reason: reason, notes: notes)
+            try await repository.refund(orderId: orderId, reason: reason, notes: notes, organizationId: organizationId)
             state.working = false
-            await load(orderId: orderId, initial: false)
+            await load(orderId: orderId, organizationId: organizationId, initial: false)
             return true
         } catch {
             state.working = false
@@ -341,11 +341,11 @@ struct EventOrderDetailScreen: View {
             state: state.load,
             hasContent: state.order != nil,
             what: "esta orden",
-            onRetry: { Task { await viewModel.load(orderId: orderId, initial: false) } }
+            onRetry: { Task { await viewModel.load(orderId: orderId, organizationId: event.organization.id, initial: false) } }
         ) {
             content
         }
-        .task(id: orderId) { await viewModel.bind(orderId: orderId) }
+        .task(id: orderId) { await viewModel.bind(orderId: orderId, organizationId: event.organization.id) }
         .sheet(isPresented: $showRefund) {
             RefundSheet(
                 working: state.working,
@@ -356,7 +356,7 @@ struct EventOrderDetailScreen: View {
                 },
                 onConfirm: { reason, notes in
                     Task {
-                        if await viewModel.refund(orderId: orderId, reason: reason, notes: notes) {
+                        if await viewModel.refund(orderId: orderId, reason: reason, notes: notes, organizationId: event.organization.id) {
                             showRefund = false
                         }
                     }
@@ -381,7 +381,7 @@ struct EventOrderDetailScreen: View {
             }
             .padding(.bottom, 32)
         }
-        .refreshable { await viewModel.load(orderId: orderId, initial: false) }
+        .refreshable { await viewModel.load(orderId: orderId, organizationId: event.organization.id, initial: false) }
     }
 
     private var headerCard: some View {

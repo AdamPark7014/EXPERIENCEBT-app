@@ -154,12 +154,12 @@ enum EventsApi {
         return JsonMaps.toList(data)
     }
 
-    static func order(orderId: String, organizationId: String? = nil) async throws -> JsonObject {
+    static func order(orderId: String, organizationId: String?) async throws -> JsonObject {
         let data = try await ApiClient.shared.get("admin/orders/\(orderId)", query: ["organizationId": organizationId])
         return JsonMaps.toObject(data)
     }
 
-    static func refund(orderId: String, body: JsonObject, organizationId: String? = nil) async throws -> JsonObject {
+    static func refund(orderId: String, body: JsonObject, organizationId: String?) async throws -> JsonObject {
         let data = try await ApiClient.shared.post(
             "admin/orders/\(orderId)/refund",
             body: body,

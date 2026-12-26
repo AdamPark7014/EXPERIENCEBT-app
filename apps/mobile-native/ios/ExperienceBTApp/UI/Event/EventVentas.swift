@@ -140,9 +140,9 @@ private struct PrecioSheet: View {
                 error: nuevoPrecio == nil ? "Escribe un precio mayor a 0" : nil, keyboard: .decimalPad
             )
             EbtTextField(
-                "Precio en efectivo, en taquilla (opcional)", text: $efectivo,
+                "En efectivo (opcional)", text: $efectivo,
                 error: efectivoMal ? "Escribe un precio mayor a 0 o déjalo vacío" : nil,
-                hint: "Vacío: se cobra lo mismo que con tarjeta.", keyboard: .decimalPad
+                hint: "Solo en taquilla. Vacío: lo mismo que con tarjeta.", keyboard: .decimalPad
             )
             Toggle("A la venta", isOn: $disponible).tint(EbtColors.success).foregroundStyle(EbtColors.paper)
             Text("Al guardar cambia en la página, la app y la taquilla.").font(.footnote).foregroundStyle(EbtColors.muted)

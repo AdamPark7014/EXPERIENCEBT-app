@@ -41,6 +41,8 @@ final class Capturas: XCTestCase {
         tocar("Feria de Puebla")
         if !esTableta { foto("evento-resumen"); tocar("Volver") }
         for (modulo, nombre) in [("Resumen", "resumen"), ("Órdenes", "ordenes"), ("Reportes", "reportes"), ("Usuarios y permisos", "equipo")] where esTableta && tocar(modulo) {
+            // La primera página web del simulador tarda en arrancar.
+            if nombre == "pagina" { _ = app.webViews.staticTexts.firstMatch.waitForExistence(timeout: 30) }
             foto("evento-\(nombre)")
         }
 
@@ -182,6 +184,8 @@ final class Capturas: XCTestCase {
             ("Configuración", "configuracion")
         ]
         for (modulo, nombre) in modulos where tocar(modulo) {
+            // La primera página web del simulador tarda en arrancar.
+            if nombre == "pagina" { _ = app.webViews.staticTexts.firstMatch.waitForExistence(timeout: 30) }
             foto("evento-\(nombre)")
             // Lo que se cambia de la venta sin salir de la app.
             let formas = ["fechas": [("Cambiar", "fechas-venta")], "canales": [("Repartir boletos", "reparto")],
