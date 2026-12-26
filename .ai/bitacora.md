@@ -10,6 +10,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 26-12-2026 00:10–00:16 UTC (claude-code, nube y PC de Adam): API, panel y tienda EN PRODUCCIÓN (0fdd6f52)
+- **Adam** (00:02 UTC): «Va si continuar», a la tarjeta de subir panel y tienda como excepción al 10. Sin migración ni respaldos; taquilla, worker, corporate y `.env` sin tocar.
+- En vivo: API 00:10 (`7c52ed6d203c`), panel 00:14 (`5efa559c5264`), tienda 00:14 (`0a197f0b7f4b`). Imágenes de la corrida 51868149774, sha256 comprobados.
+- Incluye: Contabilidad por cliente y evento, arte adjunto con IA en altas, barra de abajo, logotipo automático y correcciones de las páginas de evento.
+- **Volver atrás:** etiqueta `antes-0fdd6f52` en cada imagen y `remote-recreate.sh`. Si regresa la API, regresa también el panel: la Contabilidad nueva se cae con la API anterior.
+- **Comprobado:** pruebas de API, panel y tienda en verde; salud y entradas en 200; contabilidad y arte sin sesión dan 401; Feria, Payasos y Noche en 200 a 1536 y 390, sin fotos rotas ni desborde.
+- **Sin comprobar (piden sesión):** Contabilidad con datos reales, arte con la IA real, barra de abajo en teléfono. Capataz no corrido.
+- **Avisos:** la API tardó hasta minuto y medio en atender porque espera a CentumPay, que volvió a agotar el tiempo al registrar el aviso de pago. Servidor al 94 % (5.14 GB libres): `app.nexara.com.mx/api/health` da 503 por pasar de 90 %, aunque NEXARA funciona. El logotipo automático se creó en Noche de Rock y en `prueba-ia` (a este, familiar, le tocó una púa de guitarra).
+
 ## 2026-12-25 · Medición en vivo de Payasos y Noche, y correcciones de la plantilla
 - Payasos publicada con el sí de Adam (tienda 78ce13b). Capataz en vivo, 5 anchos: Payasos 6.1, Noche 5.7; por página 6.5 a 7.6. Parte de los avisos va contra la maqueta aprobada (títulos grandes).
 - Corregido en main, SIN desplegar: botones en un renglón, «3 y 4 p. m.» sin partirse, una sola foto lleva el título encima (Noche tenía un bloque rojo vacío), «De qué se trata» toma foto del banco si sobra, «Cómo llegar» no repite la hora de llegada.
