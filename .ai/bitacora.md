@@ -16,6 +16,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - `capturas/api-falsa.mjs` ya responde 400 sin cliente, como producción, y escribe «SIN CLIENTE» en el registro: revisarlo en cada corrida.
 - Publicado desde 30d2742 a TestFlight y Play interno: público 1.4.0 y EBT Equipo 1.2.0. Visto en capturas; sin probar en aparatos reales.
 
+## 26-12-2026 05:13–05:30 UTC (claude-code, nube y PC de Adam): API, panel, taquilla y tienda ab24e766 EN PRODUCCIÓN
+- Adam: tarjeta «Subir todo junto» (03:53 UTC) y «Sube a producción y borra versión anterior va» (05:13 UTC). Excepción al 10, sin migraciones, sin abrir ventas.
+- En vivo: API `c4051819489d` (05:15), panel `3e3a4c9af5ae` (05:18), taquilla `44e375fd4889` (05:19), tienda `77b14c00a36d` (05:23). Sanos, igual que Nexara. Boletos atorados: 0.
+- **Volver atrás:** etiqueta `antes-ab24e766` en cada imagen y `remote-recreate.sh`. Si regresa la API, regresa también el panel.
+- **Disco: 8.95 GB libres.** Nexara falla bajo unos 8.03: antes de otra subida hay que quitar las `antes-ab24e766`, con el sí de Adam.
+- **CentumPay (5dac717, SIN subir):** la API registraba el aviso de pago antes de abrir su puerto; CentumPay probaba la dirección, nadie contestaba y el arranque tardaba más de un minuto. Ahora se registra 20 s después de arrancar, con tres reintentos. Al subirla, confirmar en el registro «avisos registrados» antes de vender.
+- Revisado en vivo a 1366 y 390: portada, /evento, /como-llegar, /preguntas y /boletos de Payasos y Noche, y portada y /boletos de la Feria. Falta: /evento de Noche abre con una foto de mariachis.
+
 ## 26-12-2026 03:15–04:05 UTC (claude-code, nube): compra con mucha gente a la vez, asiento perdido y panel en teléfono (SIN subir)
 - Adam (26-12 03:15 UTC): «Continúa subiendo de nivel todo porfa».
 - **Compra simultánea (API, sin migración).** Con 30 personas pidiendo la misma zona a la vez solo entraban de 1 a 4; las demás veían «el asiento A-150 lo está apartando otra persona» sin haberlo elegido. Ahora «lo mejor disponible» busca otro lugar (hasta 8 intentos) y la entrada general salta los boletos que otra compra está tomando (`take-ga-ticket.ts`, SKIP LOCKED). Lo mismo al confirmar el pago y al soltar apartados: antes, si muchos vencían juntos, quedaban boletos apartados para siempre (165 en la prueba local). Medido en local: 150 apartados de 3 generales y 100 de 4 asientos, todos bien; 40 compras completas a la vez, 80 boletos vendidos.

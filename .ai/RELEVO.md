@@ -6,6 +6,10 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 26-12-2026 05:30 UTC (claude-code): ab24e766 EN PRODUCCIÓN (API, panel, taquilla, tienda)
+
+- Regreso con `antes-ab24e766`. Sin subir: 5dac717 (aviso de CentumPay, solo API). Disco justo: ver bitácora.
+
 ## 26-12-2026 04:05 UTC (claude-code, nube): compra simultánea, asiento perdido, página de elegir asiento y panel en teléfono; sin desplegar
 
 - En main, **sin desplegar**, sin migración. Orden: API, panel, taquilla, tienda. Detalle en la bitácora.
