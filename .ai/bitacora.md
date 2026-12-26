@@ -4003,6 +4003,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-20 20:05 UTC.
 
+- **(26-12, 21:00 UTC) Tienda rehecha (adf9d75 y d4e0571), sin subir:** falta el sí de Adam, revisar una portada con mapa y medir con el capataz. Va después de 8819322.
 - **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play
   (Ola 2 incluida). Faltan capturas de tienda, ficha y privacidad; Adam debe agregarse a un grupo interno de TestFlight. Faltan de Adam: WhatsApp y correo oficiales, razón social
   para el aviso de privacidad, permiso de marca «Feria de Puebla» y las 8 decisiones de `.ai/drafts/app-publica-ronda-9.md`
