@@ -490,7 +490,8 @@
     padding: var(--space-2) var(--space-3);
 
     @media (max-width: 640px) {
-      padding-inline: 8px;
+      flex: 1 1 auto;
+      padding-inline: 4px;
     }
 
     border: 1px solid transparent;
