@@ -147,6 +147,9 @@ function providerName(id: string): string {
   return gatewayCatalogEntry(id)?.name ?? id;
 }
 
+/** Esperas antes de cada intento de registrar el aviso de CentumPay. */
+const ESPERAS_AVISO_MS = [20_000, 60_000, 300_000, 900_000];
+
 /**
  * Pasarela por organización y por evento.
  *
@@ -157,6 +160,8 @@ function providerName(id: string): string {
 @Injectable()
 export class PaymentGatewayService {
   private readonly logger = new Logger(PaymentGatewayService.name);
+
+  private avisoTimer: NodeJS.Timeout | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -401,15 +406,37 @@ export class PaymentGatewayService {
   }
 
   /**
-   * Al arrancar, si el servidor trae la cuenta CentumPay, registra en CentumPay
-   * la dirección de avisos de esa cuenta (una por comercio). No bloquea el
-   * arranque: si falla, queda en el log y la conciliación sigue.
+   * Al arrancar, si el servidor trae la cuenta CentumPay, programa el registro
+   * de la dirección de avisos (una por comercio). Nest espera a este gancho
+   * antes de abrir el puerto y CentumPay prueba la dirección al registrarla:
+   * por eso va DESPUÉS, con la API ya atendiendo, y se reintenta si falla.
    */
-  async onApplicationBootstrap(): Promise<void> {
-    const row = serverCentumPayRow();
-    if (!row || process.env.NODE_ENV === 'test') return;
-    const origin = platformWebhookOrigin();
+  onApplicationBootstrap(): void {
+    if (process.env.NODE_ENV === 'test' || !serverCentumPayRow()) return;
+    this.programarAviso(0);
+  }
+
+  onModuleDestroy(): void {
+    if (this.avisoTimer) clearTimeout(this.avisoTimer);
+  }
+
+  private programarAviso(intento: number): void {
+    const espera = ESPERAS_AVISO_MS[intento];
+    if (espera === undefined) return;
+    this.avisoTimer = setTimeout(() => {
+      void this.registrarAvisoDelServidor().then((ok) => {
+        if (!ok) this.programarAviso(intento + 1);
+      });
+    }, espera);
+    this.avisoTimer.unref?.();
+  }
+
+  /** Nunca lanza: si falla queda en el log y la conciliación sigue cubriendo. */
+  async registrarAvisoDelServidor(): Promise<boolean> {
     try {
+      const row = serverCentumPayRow();
+      if (!row) return true;
+      const origin = platformWebhookOrigin();
       await new CentumPayProvider().registerWebhook({
         id: row.id,
         provider: 'centumpay',
@@ -419,8 +446,10 @@ export class PaymentGatewayService {
         testMode: row.testMode,
       });
       this.logger.log(`CentumPay del servidor: avisos registrados en ${origin}`);
+      return true;
     } catch (e) {
       this.logger.warn(`CentumPay del servidor: no se pudo registrar el aviso de pago: ${e instanceof Error ? e.message : e}`);
+      return false;
     }
   }
 

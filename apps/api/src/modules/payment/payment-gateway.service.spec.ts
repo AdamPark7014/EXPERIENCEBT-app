@@ -214,4 +214,38 @@ describe('PaymentGatewayService: cada quien cobra con su pasarela', () => {
       for (const k of Object.keys(vars)) delete process.env[k];
     }
   });
+
+  it('el aviso de CentumPay se registra después de arrancar y se reintenta si falla', async () => {
+    const vars = {
+      CENTUMPAY_API_KEY: 'llave-servidor-prueba',
+      CENTUMPAY_API_SECRET: 'secreto-servidor-prueba',
+      CENTUMPAY_API_TOTP: 'GEZDGNBVGY3TQOJQ',
+      CENTUMPAY_API_HASH: 'hash-servidor-prueba',
+      CENTUMPAY_TEST_MODE: '1',
+      NODE_ENV: 'production',
+    };
+    const antes = process.env.NODE_ENV;
+    Object.assign(process.env, vars);
+    jest.useFakeTimers();
+    const registrar = jest
+      .spyOn(service, 'registrarAvisoDelServidor')
+      .mockResolvedValueOnce(false)
+      .mockResolvedValue(true);
+    try {
+      expect(service.onApplicationBootstrap()).toBeUndefined();
+      expect(registrar).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(20_000);
+      expect(registrar).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(60_000);
+      expect(registrar).toHaveBeenCalledTimes(2);
+      await jest.advanceTimersByTimeAsync(3_600_000);
+      expect(registrar).toHaveBeenCalledTimes(2);
+    } finally {
+      service.onModuleDestroy();
+      jest.useRealTimers();
+      registrar.mockRestore();
+      for (const k of Object.keys(vars)) delete process.env[k];
+      process.env.NODE_ENV = antes;
+    }
+  });
 });
