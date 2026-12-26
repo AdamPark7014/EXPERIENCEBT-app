@@ -48,18 +48,17 @@ struct Info: View {
 
                 VStack(spacing: 0) {
                     if let reglas = reglas(dia) {
-                        fila("escudo", "Qué puedes llevar") { hoja = reglas }
-                        DivisorFila(sangria: carteraSangriaFila)
+                        fila("checkmark.shield", "Qué puedes llevar") { hoja = reglas }
+                        DivisorFila()
                     }
                     if !dia.pr.preguntas.isEmpty {
-                        fila("preguntas", "Preguntas frecuentes") {
-                            hoja = HojaDelDia(modulo: "preguntas", titulo: "Preguntas frecuentes", preguntas: dia.pr.preguntas)
+                        fila("questionmark.circle", "Preguntas frecuentes") {
+                            hoja = HojaDelDia(titulo: "Preguntas frecuentes", preguntas: dia.pr.preguntas)
                         }
-                        DivisorFila(sangria: carteraSangriaFila)
+                        DivisorFila()
                     }
-                    fila("asistente", "Pregúntale al asistente") { asistente = true }
+                    fila("bubble.left.and.bubble.right", "Pregúntale al asistente") { asistente = true }
                 }
-                .tarjeta(radio: Medida.radioPase)
 
                 // En la app ExperienceBT esto es «Tu día» de un evento: lo de la cuenta está en su pestaña.
                 if !modelo.plataforma {
@@ -89,11 +88,11 @@ struct Info: View {
 
     private func reglas(_ dia: DiaEvento) -> HojaDelDia? {
         guard let r = dia.info?.rules, !r.isEmpty else { return nil }
-        return HojaDelDia(modulo: "escudo", titulo: "Qué puedes llevar", puntos: r.map { .init(titulo: $0, detalle: nil) })
+        return HojaDelDia(titulo: "Qué puedes llevar", puntos: r.map { .init(titulo: $0, detalle: nil) })
     }
 
-    private func fila(_ modulo: String, _ titulo: String, _ accion: @escaping () -> Void) -> some View {
-        Button(action: accion) { CarteraFilaCompra(modulo: modulo, titulo: titulo) { FlechaFila() } }
+    private func fila(_ icono: String, _ titulo: String, _ accion: @escaping () -> Void) -> some View {
+        Button(action: accion) { CarteraFilaCompra(icono: icono, titulo: titulo) { FlechaFila() } }
             .buttonStyle(PresionFila())
     }
 
@@ -102,11 +101,11 @@ struct Info: View {
         var r: [AccesoRapido] = []
         func poner(_ titulo: String, _ modulo: String, _ largo: String, _ puntos: [DiaEvento.Punto]) {
             guard !puntos.isEmpty, r.count < 4 else { return }
-            r.append(AccesoRapido(titulo: titulo, modulo: modulo) { hoja = HojaDelDia(modulo: modulo, titulo: largo, puntos: puntos) })
+            r.append(AccesoRapido(titulo: titulo, modulo: modulo) { hoja = HojaDelDia(titulo: largo, puntos: puntos) })
         }
         if !dia.llegar.isEmpty {
             r.append(AccesoRapido(titulo: "Llegar", modulo: "llegar") {
-                hoja = HojaDelDia(modulo: "llegar", titulo: "Cómo llegar", puntos: dia.llegar, mapa: dia.pr.mapa)
+                hoja = HojaDelDia(titulo: "Cómo llegar", puntos: dia.llegar, mapa: dia.pr.mapa)
             })
         } else if let mapa = dia.pr.mapa {
             r.append(AccesoRapido(titulo: "Llegar", modulo: "llegar") { abrir(mapa) })
@@ -122,13 +121,13 @@ struct Info: View {
     @ViewBuilder private var ajustes: some View {
         Grupo(titulo: "Tu cuenta y apariencia") {
             Button { modelo.cuentaAbierta = true } label: {
-                CarteraFilaCompra(modulo: "cuenta",
+                CarteraFilaCompra(icono: "person",
                                   titulo: modelo.cuenta.map { $0.nombre.isEmpty ? "Tu cuenta" : $0.nombre } ?? "Entra o crea tu cuenta",
                                   detalle: modelo.cuenta?.correo ?? "Tus boletos en cualquier teléfono") { FlechaFila() }
             }
             .buttonStyle(PresionFila())
             SelectorApariencia(seleccion: $apariencia)
-                .padding(.horizontal, Medida.m).padding(.bottom, Medida.m)
+                .padding(.vertical, Medida.m)
         }
         // Contacto: WhatsApp y correo salen solos cuando `Contacto` (o el cliente) tenga el dato oficial.
         Grupo(titulo: "Ayuda", pie: Contacto.horario.map { "Horario de atención: \($0)" }) {
@@ -158,7 +157,7 @@ private struct LugarDelDia: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            arriba
+            arriba.clipShape(RoundedRectangle(cornerRadius: Medida.radioTarjeta, style: .continuous))
             HStack(spacing: Medida.m) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(sede).font(Tipo.renglon()).foregroundStyle(p.texto).multilineTextAlignment(.leading)
@@ -174,10 +173,9 @@ private struct LugarDelDia: View {
                         .accessibilityHint("Abre Mapas con la sede")
                 }
             }
-            .padding(.horizontal, Medida.l).padding(.vertical, Medida.m)
+            .padding(.top, Medida.m)
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         }
-        .tarjeta(radio: Medida.radioPase)
         .task(id: consulta) {
             guard punto == nil, !consulta.isEmpty else { buscando = false; return }
             let pedido = MKLocalSearch.Request()
@@ -237,8 +235,7 @@ private struct LineaDelDia: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .padding(Medida.l)
-        .tarjeta(radio: Medida.radioPase)
+        .padding(.vertical, Medida.s)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
@@ -247,7 +244,6 @@ private struct LineaDelDia: View {
 
 /// Lo que abre un acceso o una fila: datos publicados o preguntas.
 private struct HojaDelDia: Identifiable {
-    let modulo: String
     let titulo: String
     var puntos: [DiaEvento.Punto] = []
     var preguntas: [PaginaIA.Pregunta] = []
@@ -263,16 +259,13 @@ private struct HojaDetalleDia: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Medida.l) {
-                HStack(spacing: Medida.m) {
-                    Icono3D(modulo: hoja.modulo, lado: 52)
-                    TituloBloque(texto: hoja.titulo)
-                }
+                TituloBloque(texto: hoja.titulo)
                 Grupo {
                     if !hoja.preguntas.isEmpty {
                         ListaPreguntas(preguntas: hoja.preguntas)
                     } else {
                         ForEach(Array(hoja.puntos.enumerated()), id: \.offset) { i, x in
-                            if i > 0 { DivisorFila(sangria: Medida.l) }
+                            if i > 0 { Raya() }
                             FilaGrupo(titulo: x.titulo, detalle: x.detalle)
                         }
                     }
@@ -293,7 +286,7 @@ private struct EnlacesCliente: View {
     var body: some View {
         let web = modelo.cliente.web
         let compartir = modelo.cliente.editorial?.compartir ?? "Comparte \(modelo.cliente.nombre)"
-        let mensaje = [presentacion.titulo, presentacion.fechas].compactMap { $0 }.joined(separator: " · ") + ". Boletos oficiales:"
+        let mensaje = [presentacion.titulo, presentacion.fechas].compactMap { $0 }.joined(separator: " · ") + ". Boletos:"
         ShareLink(item: web, message: Text(mensaje)) {
             FilaGrupo(icono: "square.and.arrow.up", titulo: compartir)
         }
@@ -357,9 +350,8 @@ struct SelectorApariencia: View {
                             if activa {
                                 RoundedRectangle(cornerRadius: Medida.radioFila - 3, style: .continuous)
                                     .fill(p.superficie)
-                                    .shadow(color: .black.opacity(p.oscuro ? 0 : 0.08), radius: 3, y: 1)
                                     .overlay(RoundedRectangle(cornerRadius: Medida.radioFila - 3, style: .continuous)
-                                        .strokeBorder(p.linea, lineWidth: p.oscuro ? 1 : 0))
+                                        .strokeBorder(p.linea, lineWidth: 1))
                                     .matchedGeometryEffect(id: "activa", in: espacio)
                             }
                         }

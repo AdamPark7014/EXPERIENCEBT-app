@@ -191,7 +191,8 @@ extension Modelo {
             revisarAvisoEvento()
         case "comprar", "comprar-evento", "comprar-mapa", "comprar-zona", "comprar-lugares", "comprar-pagar":
             poner(PlataformaDemo.hostRock, PlataformaDemo.slugRock, conMapa: pantalla != "comprar" && pantalla != "comprar-evento")
-            rutas = [rock, .comprar]
+            // Sin mapa los boletos se eligen en el evento.
+            rutas = pantalla == "comprar" || pantalla == "comprar-evento" ? [rock] : [rock, .comprar]
         case let p where p.hasPrefix("cuenta-"):
             let puesto = Puesto(clave: String(p.dropFirst("cuenta-".count)))
             cuenta = PlataformaDemo.sesion(puesto)

@@ -89,7 +89,7 @@ struct Raiz: View {
             } else {
                 switch m.pestana {
                 case .inicio, .buscar, .cuenta: InicioPila()
-                case .comprar: Comprar()
+                case .comprar: NavigationStack { Comprar() }
                 case .cartera: MisBoletos()
                 case .info: Info()
                 }
@@ -100,10 +100,10 @@ struct Raiz: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // En el detalle de un evento y en su compra manda la barra de «Comprar»: la de pestañas la tapaba.
             if !enDetalle, !modelo.enTrabajo {
-                if modelo.plataforma {
-                    if !ancho.grande { BarraPlataforma(pestana: $m.pestana, pendientes: pendientes) }
-                } else {
-                    BarraPestanas(pestana: $m.pestana, pestanas: pestanas, pendientes: pendientes)
+                if !modelo.plataforma || !ancho.grande {
+                    BarraPestanas(pestana: $m.pestana, pestanas: pestanas, pendientes: pendientes) { t in
+                        if t == .buscar { modelo.filtroBuscar = nil }
+                    }
                 }
             }
         }
@@ -115,7 +115,7 @@ struct Raiz: View {
         .fullScreenCover(item: Binding(
             get: { modelo.boletoAbierto.map(BoletoId.init) },
             set: { modelo.boletoAbierto = $0?.id }
-        )) { boleto in
+        ), onDismiss: { modelo.seguirTrasCerrar() }) { boleto in
             // El boleto siempre es «negro de sala» (con el acento del cliente), sea cual sea la apariencia de la app.
             BoletoPantalla(publicId: boleto.id)
                 .environment(\.paleta, modelo.paletaBoleto(modelo.ordenes.first { $0.publicId == boleto.id }))
@@ -135,7 +135,7 @@ struct Raiz: View {
                 }
                 if modelo.modoInicio == .cartelera {
                     modelo.pestana = .inicio
-                    if modelo.carga.evento != nil { modelo.rutas = [.comprar] }
+                    if let e = modelo.carga.evento { modelo.abrirEvento(host: modelo.hostCompra, slug: e.slug) }
                 } else {
                     modelo.pestana = .comprar
                 }
@@ -182,7 +182,8 @@ struct Raiz: View {
     }
 
     private var pestanas: [Pestana] {
-        modelo.modoInicio == .cartelera ? [.inicio, .cartera, .info] : [.inicio, .comprar, .cartera, .info]
+        if modelo.plataforma { return [.inicio, .buscar, .cartera, .cuenta] }
+        return modelo.modoInicio == .cartelera ? [.inicio, .cartera, .info] : [.inicio, .comprar, .cartera, .info]
     }
 }
 

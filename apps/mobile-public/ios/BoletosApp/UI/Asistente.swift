@@ -93,11 +93,9 @@ struct HojaAsistente: View {
             VStack(alignment: .leading, spacing: Medida.s) {
                 Text(turno.texto).font(Tipo.cuerpo()).foregroundStyle(p.texto)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(Medida.l).frame(maxWidth: .infinity, alignment: .leading)
-                    .tarjeta(color: p.fondo)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 if turno.local {
                     Text("Respuesta de las preguntas frecuentes del evento.").font(Tipo.nota()).foregroundStyle(p.apagado)
-                        .padding(.horizontal, Medida.l)
                 }
                 ForEach(turno.botones.filter { $0.accion != .contacto }, id: \.self) { b in
                     if b.accion != .comoLlegar || mapa != nil {
@@ -122,8 +120,8 @@ struct HojaAsistente: View {
         case .comprar:
             cerrar()
             if modelo.modoInicio == .cartelera {
-                modelo.pestana = .inicio
-                if modelo.carga.evento != nil { modelo.rutas.append(.comprar) }
+                // Los boletos se eligen en la pantalla del evento.
+                if let e = modelo.carga.evento { modelo.abrirEvento(host: modelo.hostCompra, slug: e.slug) }
             } else {
                 modelo.pestana = .comprar
             }

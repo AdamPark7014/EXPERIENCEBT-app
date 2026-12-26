@@ -92,9 +92,7 @@ struct DetalleCompra: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(Medida.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .tarjeta(radio: 24)
         .accessibilityElement(children: .combine)
     }
 
@@ -114,7 +112,7 @@ struct DetalleCompra: View {
         if orden.pagada, let pases = orden.pases?.pases, !pases.isEmpty {
             Grupo(titulo: pases.count == 1 ? "Tu boleto" : "Tus boletos") {
                 ForEach(Array(pases.enumerated()), id: \.offset) { i, pase in
-                    if i > 0 { DivisorFila(sangria: carteraSangriaFila) }
+                    if i > 0 { DivisorFila() }
                     filaBoleto(orden, pase, i + 1)
                 }
             }
@@ -130,7 +128,7 @@ struct DetalleCompra: View {
             if let envio { return "Enviado a \(envio.correo), falta que acepte" }
             return "Tuyo · Folio \(pase.folio)"
         }()
-        CarteraFilaCompra(modulo: envio == nil ? "boletos" : "enviar", titulo: pase.lugar ?? "Entrada general", detalle: detalle) {
+        CarteraFilaCompra(icono: envio == nil ? "ticket" : "paperplane", titulo: pase.lugar ?? "Entrada general", detalle: detalle) {
             if pase.usado {
                 Chip(texto: "Usado", icono: "xmark.circle")
             } else if envio != nil {
@@ -151,13 +149,8 @@ struct DetalleCompra: View {
 
     /// «QR»: cierra el recibo y deja abierto el boleto (si el recibo se abrió desde el boleto, solo se cierra).
     private func abrirBoleto() {
-        let abierto = modelo.boletoAbierto
+        if modelo.boletoAbierto == nil { modelo.alCerrar = { [modelo, publicId] in modelo.boletoAbierto = publicId } }
         cerrar()
-        guard abierto == nil else { return }
-        Task {
-            try? await Task.sleep(for: .milliseconds(450))
-            modelo.boletoAbierto = publicId
-        }
     }
 
     // MARK: El día del evento
@@ -175,14 +168,14 @@ struct DetalleCompra: View {
             Grupo(titulo: "El día del evento") {
                 if let llegar {
                     Button(action: llegar.accion) {
-                        CarteraFilaCompra(modulo: "llegar", titulo: "Cómo llegar", detalle: llegar.detalle) { flecha }
+                        CarteraFilaCompra(icono: "mappin.and.ellipse", titulo: "Cómo llegar", detalle: llegar.detalle) { flecha }
                     }
                     .buttonStyle(PresionFila())
                 }
-                if llegar != nil && calendario { DivisorFila(sangria: carteraSangriaFila) }
+                if llegar != nil && calendario { DivisorFila() }
                 if calendario {
                     Button { agendar = true } label: {
-                        CarteraFilaCompra(modulo: "calendario", titulo: "Agregar al calendario", detalle: modelo.fechas(de: orden)) { flecha }
+                        CarteraFilaCompra(icono: "calendar", titulo: "Agregar al calendario", detalle: modelo.fechas(de: orden)) { flecha }
                     }
                     .buttonStyle(PresionFila())
                 }
@@ -259,9 +252,9 @@ struct DetalleCompra: View {
                 .accessibilityValue(verRecibo ? "Desplegado" : "Plegado")
                 .accessibilityHint("Muestra el desglose de la compra")
             }
-            .padding(Medida.l)
+            .padding(.vertical, Medida.m)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .tarjeta(radio: 24)
+            .overlay(alignment: .top) { Raya() }
         }
     }
 
@@ -294,25 +287,25 @@ struct DetalleCompra: View {
     private func importes(_ d: DetalleOrden) -> some View {
         Grupo(titulo: "Accesos") {
             ForEach(Array((d.items ?? []).enumerated()), id: \.offset) { i, item in
-                if i > 0 { DivisorFila(sangria: Medida.l) }
+                if i > 0 { Raya() }
                 let cantidad = item.quantity ?? 1
                 let monto = item.subtotal?.valor ?? (item.unitPrice?.valor ?? 0) * Double(cantidad)
                 LineaImporte(titulo: "\(item.offer?.name ?? "Acceso") × \(cantidad)", monto: monto)
             }
             if let cargos = d.fees?.valor, cargos > 0.004 {
-                DivisorFila(sangria: Medida.l)
+                Raya()
                 LineaImporte(titulo: "Cargo por servicio", monto: cargos)
             }
             if let iva = d.taxAmount?.valor, iva > 0.004 {
-                DivisorFila(sangria: Medida.l)
+                Raya()
                 LineaImporte(titulo: "IVA", monto: iva)
             }
             if let descuento = d.discountAmount?.valor, descuento > 0.004 {
-                DivisorFila(sangria: Medida.l)
+                Raya()
                 LineaImporte(titulo: "Descuento", monto: -descuento)
             }
             if let total = d.totalAmount?.valor {
-                DivisorFila(sangria: 0)
+                Raya()
                 LineaImporte(titulo: "Total", monto: total, fuerte: true)
             }
         }
@@ -336,7 +329,6 @@ struct DetalleCompra: View {
                 ProgressView()
                 Text("Cargando el detalle…").font(Tipo.secundario()).foregroundStyle(p.apagado)
             }
-            .padding(.horizontal, Medida.l)
         } else {
             FranjaInfo(icono: "wifi.slash", titulo: "Sin detalle todavía",
                        detalle: "Conéctate una vez para ver el recibo; después queda guardado en este equipo.")
@@ -376,7 +368,7 @@ private struct LineaImporte: View {
                 .fontWeight(fuerte ? .bold : nil)
                 .foregroundStyle(fuerte ? p.texto : p.apagado)
         }
-        .padding(.horizontal, Medida.l).padding(.vertical, Medida.m)
+        .padding(.vertical, Medida.m)
         .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
         .accessibilityElement(children: .combine)
     }

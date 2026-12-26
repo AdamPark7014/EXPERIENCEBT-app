@@ -1,11 +1,8 @@
 import SwiftUI
 
-/// Mis boletos: título con «+» → Próximos / Pasados → aviso de boletos que te enviaron → el próximo evento en tarjeta
-/// grande (foto, faltan N días, zona/fila/lugares y «Abrir QR») y los demás en fila compacta → «Para el día de…».
-/// El boleto abierto vive en `CarteraBoleto.swift` y el detalle de la compra en `DetalleCompra.swift`.
+/// Mis boletos: el del próximo evento con su QR a la vista, sin abrir nada; debajo, los demás en filas. Los pasados, aparte.
 struct MisBoletos: View {
     @Environment(Modelo.self) private var modelo
-    @Environment(\.ancho) private var ancho
     @Environment(\.paleta) private var p
     /// 0 = Próximos, 1 = Pasados.
     @State private var vista = 0
@@ -20,15 +17,7 @@ struct MisBoletos: View {
                             .accessibilityHint("Pega el enlace de tu correo o recupera tus boletos")
                     }
                 }
-                if modelo.ordenes.isEmpty {
-                    Vacio().columna(560)
-                } else {
-                    EnColumnas(lado: 380) {
-                        CarteraLista(vista: $vista)
-                    } lateral: {
-                        if vista == 0 { DiaDeLaFeria().padding(.top, ancho.doble ? 0 : Medida.l + Medida.s) }
-                    }
-                }
+                if modelo.ordenes.isEmpty { Vacio().columna(560) } else { CarteraLista(vista: $vista) }
             }
             .padding(.horizontal, Medida.margen).padding(.bottom, Medida.xl)
         }
@@ -40,7 +29,7 @@ struct MisBoletos: View {
         .onAppear { modelo.marcarVistas() }
         // Los envíos pendientes de otras personas (el aviso «Te enviaron 1 boleto»).
         .task { await modelo.cargarBuzon() }
-        // Un boleto que se paga con la pestaña ya abierta: el punto rosa se apaga sin tener que salir y volver.
+        // Un boleto que se paga con la pestaña ya abierta: el contador se apaga sin tener que salir y volver.
         .onChange(of: modelo.hayNuevo) { _, n in if n { modelo.marcarVistas() } }
         .sheet(isPresented: $m.recuperarAbierto) {
             HojaRecuperar()
@@ -48,7 +37,8 @@ struct MisBoletos: View {
                 .presentationDragIndicator(.visible)
                 .environment(\.paleta, p)
         }
-        .sheet(item: Binding(get: { modelo.detalleAbierto.map(IdOrden.init) }, set: { modelo.detalleAbierto = $0?.id })) { o in
+        .sheet(item: Binding(get: { modelo.detalleAbierto.map(IdOrden.init) }, set: { modelo.detalleAbierto = $0?.id }),
+               onDismiss: { modelo.seguirTrasCerrar() }) { o in
             DetalleCompra(publicId: o.id)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
@@ -109,94 +99,54 @@ private struct CarteraLista: View {
         let proximos = ordenar(modelo.ordenes.filter { !$0.pasada(ahora) })
         let pasados = modelo.ordenes.filter { $0.pasada(ahora) }
             .sorted { ($0.iniciaEvento ?? .distantPast) > ($1.iniciaEvento ?? .distantPast) }
-        let recibidos = modelo.buzon.recibidas.filter { $0.pendiente && $0.codigo != nil }
         VStack(alignment: .leading, spacing: Medida.l) {
-            CarteraSegmentos(
-                titulos: ["Próximos" + cuenta(proximos.count), "Pasados" + cuenta(pasados.count)],
-                seleccion: $vista
-            )
-            if vista == 0 {
-                proximosVista(proximos, recibidos)
-            } else {
-                pasadosVista(pasados)
+            // Sin pasados no hay nada que separar.
+            if !pasados.isEmpty {
+                CarteraSegmentos(titulos: ["Próximos" + cuenta(proximos.count), "Pasados" + cuenta(pasados.count)], seleccion: $vista)
+                    .frame(maxWidth: 560)
             }
+            if vista == 0 || pasados.isEmpty { proximosVista(proximos) } else { filas(pasados, atenuada: true) }
         }
     }
 
-    @ViewBuilder
-    private func proximosVista(_ proximos: [OrdenGuardada], _ recibidos: [Transferencia]) -> some View {
-        // La tarjeta grande es del próximo evento con boletos pagados; las demás órdenes van en fila compacta.
-        let destacada = proximos.first { $0.pagada }
+    @ViewBuilder private func proximosVista(_ proximos: [OrdenGuardada]) -> some View {
+        let recibidos = modelo.buzon.recibidas.filter { $0.pendiente && $0.codigo != nil }
+        // El primero que ya se puede enseñar en la puerta va entero; los demás, en filas.
+        let vivo = proximos.first { $0.pagada && $0.qrListo && $0.pases?.pases.isEmpty == false }
+        let resto = proximos.filter { $0.publicId != vivo?.publicId }
         ForEach(recibidos) { t in CarteraAvisoRecibido(transferencia: t) }
-        if let destacada { CarteraTarjetaGrande(orden: destacada) }
-        ForEach(proximos.filter { $0.publicId != destacada?.publicId }) { o in CarteraFilaCompacta(orden: o) }
-        if proximos.isEmpty && recibidos.isEmpty {
-            Text("No tienes boletos de eventos próximos.").font(Tipo.cuerpo()).foregroundStyle(p.apagado)
-                .frame(maxWidth: .infinity, alignment: .leading)
+        EnColumnas(lado: 380) {
+            if let vivo, let datos = vivo.pases {
+                CarteraBoletoVivo(orden: vivo, datos: datos).frame(maxWidth: 560).frame(maxWidth: .infinity)
+            } else if proximos.isEmpty, recibidos.isEmpty {
+                Text("No tienes boletos de eventos próximos.").font(Tipo.cuerpo()).foregroundStyle(p.apagado)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } lateral: {
+            VStack(alignment: .leading, spacing: 0) {
+                if !resto.isEmpty {
+                    if vivo != nil { TituloBloque(texto: "Tus otros boletos").padding(.top, Medida.xl) }
+                    filas(resto, atenuada: false)
+                }
+                // Con cuenta los boletos siguen a la persona a otro teléfono: solo se ofrece a quien no ha entrado.
+                if modelo.cuenta == nil {
+                    Raya().padding(.top, Medida.l)
+                    Button { modelo.cuentaAbierta = true } label: {
+                        FilaGrupo(icono: "iphone", titulo: "Tus boletos en cualquier teléfono", detalle: "Entra o crea tu cuenta", accesorio: .flecha)
+                    }
+                    .buttonStyle(PresionFila())
+                }
+            }
         }
     }
 
-    @ViewBuilder
-    private func pasadosVista(_ pasados: [OrdenGuardada]) -> some View {
-        if pasados.isEmpty {
-            Text("Aquí aparecen los boletos de los eventos que ya pasaron.").font(Tipo.cuerpo()).foregroundStyle(p.apagado)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        } else {
-            ForEach(pasados) { o in CarteraFilaCompacta(orden: o, atenuada: true) }
+    private func filas(_ ordenes: [OrdenGuardada], atenuada: Bool) -> some View {
+        LazyVStack(spacing: 0) {
+            ForEach(ordenes) { o in
+                if o.publicId != ordenes.first?.publicId { DivisorFila(sangria: 70) }
+                CarteraFilaCompacta(orden: o, atenuada: atenuada)
+            }
         }
-    }
-}
-
-/// Lo que sirve tener a la mano el día del evento: llegar, agregar otro boleto y cómo entrar.
-private struct DiaDeLaFeria: View {
-    @Environment(Modelo.self) private var modelo
-    @Environment(\.openURL) private var abrir
-
-    var body: some View {
-        let pr = modelo.presentacion
-        // En modo cartelera, «Cómo llegar» abre el mapa de la sede del próximo evento con boletos.
-        let proxima = modelo.ordenes.filter { !$0.pasada() }.compactMap { o -> (Date, String)? in
-            guard let d = o.iniciaEvento, let s = o.sede, !s.isEmpty else { return nil }
-            return (d, s)
-        }.min { $0.0 < $1.0 }
-        let titulo = modelo.modoInicio == .evento ? pr.diaTitulo : "Para el día del evento"
-        Grupo(titulo: titulo) {
-            if modelo.modoInicio == .evento {
-                Button { modelo.pestana = .info } label: {
-                    FilaGrupo(icono: "mappin.and.ellipse", titulo: "Cómo llegar", detalle: pr.sede ?? pr.lugarCorto, accesorio: .flecha)
-                }
-                .buttonStyle(PresionFila())
-                DivisorFila()
-            } else if let proxima, let destino = mapa(proxima.1) {
-                Button { abrir(destino) } label: {
-                    FilaGrupo(icono: "mappin.and.ellipse", titulo: "Cómo llegar", detalle: proxima.1, accesorio: .flecha)
-                }
-                .buttonStyle(PresionFila())
-                DivisorFila()
-            }
-            Button { modelo.recuperarAbierto = true } label: {
-                FilaGrupo(icono: "doc.on.clipboard", titulo: "Agregar otro boleto", detalle: "Pega el enlace o recupéralo con tu correo", accesorio: .flecha)
-            }
-            .buttonStyle(PresionFila())
-            // La app ExperienceBT ya tiene su pestaña Cuenta: aquí solo hace falta para entrar.
-            if !modelo.plataforma || modelo.cuenta == nil {
-                DivisorFila()
-                Button { modelo.cuentaAbierta = true } label: {
-                    FilaGrupo(icono: "iphone.radiowaves.left.and.right",
-                              titulo: modelo.cuenta == nil ? "Tus boletos en cualquier teléfono" : "Tu cuenta",
-                              detalle: modelo.cuenta?.correo ?? "Entra o crea tu cuenta", accesorio: .flecha)
-                }
-                .buttonStyle(PresionFila())
-            }
-            DivisorFila()
-            FilaGrupo(icono: "sun.max", titulo: "En la puerta", detalle: "Abre tu boleto: el brillo sube solo para el lector")
-            DivisorFila()
-            FilaGrupo(icono: "wifi.slash", titulo: "Sin señal también entra", detalle: "El QR se firma en este equipo cada pocos segundos")
-        }
-    }
-
-    private func mapa(_ sede: String) -> URL? {
-        sede.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed).flatMap { URL(string: "maps://?q=\($0)") }
     }
 }
 

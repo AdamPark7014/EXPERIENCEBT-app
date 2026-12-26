@@ -44,8 +44,6 @@ struct TotalCarrito: Decodable, Equatable {
     var cargos: Double { fees.valor }
     var iva: Double { taxes.valor }
     var descuento: Double { discount?.valor ?? 0 }
-    /// El desglose solo se enseña si hay algo más que el precio de los boletos.
-    var tieneDesglose: Bool { cargos > 0.004 || iva > 0.004 || descuento > 0.004 }
 }
 
 /// Fila virtual (`POST /queue/:eventId/join` y `GET /queue/:eventId/status`).

@@ -155,7 +155,7 @@ extension Modelo {
         guard let slug else { return nil }
         let h = (host ?? cliente.host).lowercased()
         if let e = carga.evento, e.slug == slug, hostCompra.lowercased() == h { return e }
-        return cartelera.eventos.first { $0.slug == slug && hostDe($0).lowercased() == h }
+        return (cartelera.eventos + semana).first { $0.slug == slug && hostDe($0).lowercased() == h }
     }
 
     private static func punto(_ e: Evento?) -> CLLocationCoordinate2D? {

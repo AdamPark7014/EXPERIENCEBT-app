@@ -9,9 +9,6 @@ struct BoletoPantalla: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.dismiss) private var cerrar
     @Environment(\.scenePhase) private var fase
-    @Environment(\.openURL) private var abrirURL
-    /// Apariencia de la app (antes de forzar el negro de sala a la pantalla): el papel del boleto la sigue.
-    @Environment(\.colorScheme) private var esquemaApp
     let publicId: String
     @State private var brilloPrevio: CGFloat = 0.5
     @State private var brilloAlto = true
@@ -24,9 +21,6 @@ struct BoletoPantalla: View {
     @State private var mensaje: String?
 
     private let gris = Color(hex: 0xA3AAB4)
-
-    /// Papel del boleto: claro u oscuro según la app, con el acento del cliente.
-    private var papel: Paleta { modelo.paleta(de: modelo.ordenes.first { $0.publicId == publicId }?.host, oscuro: esquemaApp == .dark) }
 
     var body: some View {
         let orden = modelo.ordenes.first { $0.publicId == publicId }
@@ -200,12 +194,11 @@ struct BoletoPantalla: View {
 
     /// Llave vencida: cierra el boleto y abre «Recuperar mis boletos» en la cartera.
     private func recuperar() {
-        cerrar()
-        Task {
-            try? await Task.sleep(for: .milliseconds(450))
+        modelo.alCerrar = { [modelo] in
             modelo.pestana = .cartera
             modelo.recuperarAbierto = true
         }
+        cerrar()
     }
 
     /// Texto del aviso «Conéctate una vez»: dice «No hubo señal» solo si el último intento falló por falta de red.
@@ -269,7 +262,7 @@ struct BoletoPantalla: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 0) {
                 ForEach(datos.pases.indices, id: \.self) { i in
-                    CarteraPaseBoleto(orden: orden, pase: datos.pases[i], n: i + 1, total: total, datos: datos, cache: cache, papel: papel)
+                    CarteraPaseBoleto(orden: orden, pase: datos.pases[i], n: i + 1, total: total, datos: datos, cache: cache)
                         .padding(.horizontal, Medida.margen)
                         .padding(.vertical, Medida.m)
                         .containerRelativeFrame(.horizontal)
@@ -280,9 +273,10 @@ struct BoletoPantalla: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $pagina)
 
-        if total > 1 { puntos(total) }
+        if total > 1 { PuntosPagina(total: total, activa: pagina ?? 0).padding(.top, Medida.s) }
 
-        acciones(orden)
+        AccionesBoleto(orden: orden, enviar: { transferir = true }, compra: { verDetalle = true }, alSalir: { cerrar() })
+            .padding(.horizontal, Medida.margen).padding(.top, Medida.l)
 
         VStack(alignment: .leading, spacing: Medida.s) {
             if let sinRed = modelo.pasesFallaron[publicId] {
@@ -301,50 +295,41 @@ struct BoletoPantalla: View {
         // Ayuda, no el boleto: con letra 2.0 ocupaba media pantalla bajo el pase.
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
+}
 
-    /// Puntos de página: el activo es una píldora.
-    private func puntos(_ total: Int) -> some View {
-        let activa = pagina ?? 0
-        return HStack(spacing: 7) {
-            ForEach(0..<total, id: \.self) { i in
-                Capsule().fill(Color.white.opacity(i == activa ? 1 : 0.45))
-                    .frame(width: i == activa ? 22 : 7, height: 7)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, Medida.s)
-        .animation(.snappy(duration: 0.2), value: activa)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Acceso \(activa + 1) de \(total). Desliza para ver los demás.")
-    }
+// MARK: - Acciones
 
-    // MARK: Acciones
+/// Enviar, Llegar y Compra: solo las que tienen algo real que hacer con esta orden.
+struct AccionesBoleto: View {
+    @Environment(Modelo.self) private var modelo
+    @Environment(\.openURL) private var abrirURL
+    let orden: OrdenGuardada
+    let enviar: () -> Void
+    let compra: () -> Void
+    /// Cierra el boleto abierto antes de cambiar de pestaña.
+    var alSalir: () -> Void = {}
 
-    /// Enviar, Llegar y Compra: solo las que tienen algo real que hacer con esta orden.
-    @ViewBuilder
-    private func acciones(_ orden: OrdenGuardada) -> some View {
-        let llegar = destino(orden)
+    var body: some View {
         HStack(alignment: .top, spacing: Medida.s) {
             if orden.pagada, orden.qrListo {
-                CarteraAccion(modulo: "enviar", titulo: "Enviar", pista: "Pasa un boleto a otra persona") { transferir = true }
+                AccionBoleto(icono: "paperplane", titulo: "Enviar", pista: "Pasa un boleto a otra persona", accion: enviar)
             }
             if let llegar {
-                CarteraAccion(modulo: "llegar", titulo: "Llegar", pista: "Cómo llegar al evento", accion: llegar)
+                AccionBoleto(icono: "mappin.and.ellipse", titulo: "Llegar", pista: "Cómo llegar al evento", accion: llegar)
             }
             if !orden.recibida {
-                CarteraAccion(modulo: "recibo", titulo: "Compra", pista: "Detalle de la compra") { verDetalle = true }
+                AccionBoleto(icono: "doc.text", titulo: "Compra", pista: "Detalle de la compra", accion: compra)
             }
         }
-        .padding(.horizontal, Medida.margen).padding(.top, Medida.l)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     /// Cómo llegar: la pestaña Info del evento de la app, o el mapa de la sede de la orden (modo cartelera).
-    private func destino(_ orden: OrdenGuardada) -> (() -> Void)? {
+    private var llegar: (() -> Void)? {
         if modelo.modoInicio == .evento, orden.host.caseInsensitiveCompare(modelo.cliente.host) == .orderedSame {
             return {
                 modelo.pestana = .info
-                cerrar()
+                alSalir()
             }
         }
         if let sede = orden.sede, !sede.isEmpty,
@@ -355,10 +340,9 @@ struct BoletoPantalla: View {
     }
 }
 
-// MARK: - Acción (ficha 3D + nombre)
-
-private struct CarteraAccion: View {
-    let modulo: String
+private struct AccionBoleto: View {
+    @Environment(\.paleta) private var p
+    let icono: String
     let titulo: String
     let pista: String
     let accion: () -> Void
@@ -366,10 +350,11 @@ private struct CarteraAccion: View {
     var body: some View {
         Button(action: accion) {
             VStack(spacing: 6) {
-                Icono3D(modulo: modulo, lado: 52)
-                Text(titulo).font(Tipo.nota()).foregroundStyle(Color.white).lineLimit(1).minimumScaleFactor(0.8)
+                Image(systemName: icono).font(.system(size: 21, weight: .medium)).frame(height: 26)
+                Text(titulo).font(Tipo.nota()).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .frame(maxWidth: .infinity, minHeight: Medida.toque)
+            .foregroundStyle(p.texto)
+            .frame(maxWidth: .infinity, minHeight: 60)
             .contentShape(Rectangle())
         }
         .buttonStyle(Presionable())
@@ -471,177 +456,149 @@ private struct CarteraRaya: View {
 
 /// Anillo de renovación: se vacía hasta el próximo cambio del QR.
 private struct CarteraAnillo: View {
-    /// Lo que queda de la ventana actual, de 0 a 1.
-    let queda: Double
+    @Environment(\.accessibilityReduceMotion) private var quieto
+    let datos: PasesGuardados
     let color: Color
     let pista: Color
 
     var body: some View {
-        ZStack {
-            Circle().stroke(pista, lineWidth: 3)
-            Circle().trim(from: 0, to: CGFloat(min(1, max(0.02, queda))))
-                .stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                .rotationEffect(.degrees(-90))
+        TimelineView(.periodic(from: .now, by: quieto ? 1 : 0.1)) { ctx in
+            ZStack {
+                Circle().stroke(pista, lineWidth: 3)
+                Circle().trim(from: 0, to: CGFloat(min(1, max(0.02, 1 - datos.avance(ctx.date)))))
+                    .stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
         }
         .frame(width: 22, height: 22)
         .accessibilityHidden(true)
     }
 }
 
-/// Un acceso: foto con nombre y fecha, zona/fila/lugar, raya de corte con muescas y el QR dinámico sobre blanco.
-/// «Usado» si la API lo dice.
-private struct CarteraPaseBoleto: View {
+/// Un acceso: foto con el nombre encima, QR dinámico grande y, tras la raya de corte, zona, fila, lugar y cuál boleto es.
+/// El papel siempre es blanco. «Usado» si la API lo dice.
+struct CarteraPaseBoleto: View {
     @Environment(Modelo.self) private var modelo
-    @Environment(\.accessibilityReduceMotion) private var quieto
     let orden: OrdenGuardada
     let pase: Pase
     let n: Int
     let total: Int
     let datos: PasesGuardados
     let cache: CacheQr
-    /// Paleta del papel del boleto (claro u oscuro, como la app).
-    let papel: Paleta
 
-    private let verde = Color(hex: 0x0B7A4B)
     /// Teléfonos bajos (iPhone SE): cabecera y QR más justos.
     private let compacto = UIScreen.main.bounds.height < 700
+    private let muesca: CGFloat = 11
 
-    /// Lado del QR: lo más grande que cabe sin desplazar, entre 232 y 264.
+    private var papel: Paleta { modelo.paleta(de: orden.host, oscuro: false) }
+
+    /// Lado del QR: lo más grande que cabe sin desplazar, entre 220 y 264.
     private var ladoQr: CGFloat {
         let pantalla = UIScreen.main.bounds
         let porAncho = min(pantalla.width, 560) - 2 * Medida.margen - 2 * Medida.l - 24
         let porAlto = pantalla.height - 500
-        return max(232, min(porAncho, porAlto, 264))
-    }
-
-    private var etiquetaQr: String {
-        pase.usado ? "Código QR del acceso \(n), ya usado" : "Código QR dinámico del acceso \(n) de \(total)"
+        return max(220, min(porAncho, porAlto, 264))
     }
 
     private var datosLugar: [CarteraDato] {
-        CarteraLugares.columnas(de: [pase], sinLugar: CarteraDato(etiqueta: "Acceso", valor: "Entrada general"))
+        CarteraLugares.columnas(de: [pase], sinLugar: CarteraDato(etiqueta: "Zona", valor: "Entrada general"))
+            + (total > 1 ? [CarteraDato(etiqueta: "Boleto", valor: "\(n) de \(total)")] : [])
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            superior
-            inferior
+            VStack(spacing: Medida.l) {
+                foto
+                codigo.padding(.bottom, Medida.l)
+            }
+            .frame(maxWidth: .infinity)
+            .background(papel.superficie)
+            .clipShape(CarteraMitadBoleto(arriba: true, muesca: muesca))
+            .overlay(alignment: .bottom) {
+                CarteraRaya(color: papel.texto.opacity(0.2)).padding(.horizontal, muesca + Medida.m).offset(y: 1)
+            }
+            CarteraColumnas(datos: datosLugar)
+                .strikethrough(pase.usado)
+                .padding(.horizontal, Medida.margen).padding(.vertical, Medida.l)
+                .background(papel.superficie)
+                .clipShape(CarteraMitadBoleto(arriba: false, muesca: muesca))
         }
-        .shadow(color: .black.opacity(0.45), radius: 24, y: 12)
+        // La única sombra de la app: el boleto es un papel.
+        .shadow(color: .black.opacity(0.16), radius: 14, y: 6)
         // Boleto de diseño fijo (como Wallet): la letra crece hasta xLarge; el QR nunca se encoge por la letra.
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
-        .environment(\.colorScheme, papel.oscuro ? .dark : .light)
+        .environment(\.colorScheme, .light)
         .environment(\.paleta, papel)
     }
 
-    // MARK: Mitad de arriba
-
-    private var superior: some View {
-        VStack(spacing: 0) {
-            CarteraFoto(orden: orden, alto: compacto ? 84 : 120, conTexto: true)
-                .overlay {
-                    LinearGradient(stops: [
-                        .init(color: .black.opacity(0), location: 0.15),
-                        .init(color: .black.opacity(0.8), location: 1),
-                    ], startPoint: .top, endPoint: .bottom)
-                }
-                .overlay(alignment: .bottomLeading) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(orden.titulo).font(Tipo.heroe(24)).tracking(Tipo.apretado(24)).foregroundStyle(Color.white)
-                            .lineLimit(1).minimumScaleFactor(0.7)
-                        if let f = modelo.fechas(de: orden) {
-                            Text(f).font(Tipo.dato(14)).foregroundStyle(Color.white.opacity(0.92)).lineLimit(1)
-                        }
+    private var foto: some View {
+        CarteraFoto(orden: orden, alto: compacto ? 92 : 128, conTexto: true)
+            .overlay {
+                LinearGradient(stops: [
+                    .init(color: .black.opacity(0), location: 0.1),
+                    .init(color: .black.opacity(0.8), location: 1),
+                ], startPoint: .top, endPoint: .bottom)
+            }
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(orden.titulo).font(Tipo.heroe(24)).tracking(Tipo.apretado(24)).foregroundStyle(Color.white)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    let cuando = [modelo.fechas(de: orden), orden.sede].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+                    if !cuando.isEmpty {
+                        Text(cuando).font(Tipo.secundario()).foregroundStyle(Color.white.opacity(0.92)).lineLimit(1).minimumScaleFactor(0.85)
                     }
-                    .padding(Medida.l)
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-            CarteraColumnas(datos: datosLugar, fuenteValor: Tipo.seccion())
-                .strikethrough(pase.usado)
-                .padding(.horizontal, Medida.margen).padding(.top, Medida.l).padding(.bottom, Medida.l)
-        }
-        .background(papel.superficie)
-        .clipShape(CarteraMitadBoleto(arriba: true))
-        .overlay { if papel.oscuro { CarteraMitadBoleto(arriba: true).stroke(papel.linea, lineWidth: 1) } }
-        // La raya del corte cae justo en la unión de las dos mitades, de muesca a muesca.
-        .overlay(alignment: .bottom) {
-            CarteraRaya(color: papel.texto.opacity(0.2))
-                .padding(.horizontal, 11 + Medida.m)
-                .offset(y: 1)
-        }
+                .padding(Medida.l)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
     }
 
-    // MARK: Mitad de abajo
-
-    private var inferior: some View {
+    /// El QR cambia con la ventana del servidor; solo el anillo late seguido.
+    private var codigo: some View {
         VStack(spacing: Medida.m) {
-            TimelineView(.periodic(from: .now, by: quieto ? 1 : 0.1)) { ctx in
-                vivo(ahora: ctx.date)
-            }
-            HStack(alignment: .firstTextBaseline) {
-                Text("Folio \(pase.folio)").font(Tipo.dato(15, relativeTo: .footnote)).foregroundStyle(papel.apagado)
-                Spacer(minLength: Medida.s)
-                if !orden.recibida {
-                    Text("Orden \(String(orden.publicId.prefix(10)).uppercased())")
-                        .font(Tipo.dato(15, relativeTo: .footnote)).foregroundStyle(papel.apagado)
-                }
-            }
-            // Alto propio: sin esto, cuando el boleto va justo de alto el folio se encogía a 10 pt.
-            .lineLimit(1).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, Medida.margen)
-        }
-        .padding(.top, Medida.xl).padding(.bottom, Medida.l)
-        .frame(maxWidth: .infinity)
-        .background(papel.superficie)
-        .clipShape(CarteraMitadBoleto(arriba: false))
-        .overlay { if papel.oscuro { CarteraMitadBoleto(arriba: false).stroke(papel.linea, lineWidth: 1) } }
-    }
-
-    /// QR de la ventana vigente + anillo y texto de renovación.
-    @ViewBuilder
-    private func vivo(ahora: Date) -> some View {
-        let periodoMs = Double(datos.rotationSeconds * 1000)
-        let servidorMs = datos.ahoraServidorMs(ahora)
-        let dentro = servidorMs.truncatingRemainder(dividingBy: periodoMs)
-        let faltan = max(1, Int(((periodoMs - dentro) / 1000).rounded(.up)))
-        let ventana = datos.ventana(ahora)
-
-        VStack(spacing: Medida.m) {
-            ZStack {
-                if let qr = cache.imagen(pase, ventana: ventana) {
-                    Image(uiImage: qr).interpolation(.none).resizable().scaledToFit()
-                        .opacity(pase.usado ? 0.12 : 1)
-                        .accessibilityLabel(etiquetaQr)
-                } else {
-                    RoundedRectangle(cornerRadius: Medida.radioFila).fill(Color.black.opacity(0.06))
-                        .aspectRatio(1, contentMode: .fit)
-                }
-                if pase.usado {
-                    Text("USADO").font(Tipo.heroe(34)).tracking(2).foregroundStyle(Color(hex: 0x07080A))
-                        .padding(.horizontal, Medida.xl).padding(.vertical, Medida.s)
-                        .overlay(Capsule().strokeBorder(Color(hex: 0x07080A), lineWidth: 3))
-                        .rotationEffect(.degrees(-12))
-                        .accessibilityHidden(true)
-                }
-            }
-            .frame(width: ladoQr, height: ladoQr)
-            // Placa blanca: el QR siempre es negro sobre blanco, también con la app en oscuro.
-            .padding(12)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-
+            TimelineView(.periodic(from: datos.inicioVentana(.now), by: 1)) { ctx in qr(ctx.date) }
+                .frame(width: ladoQr, height: ladoQr)
             if pase.usado {
-                Label("Este acceso ya entró.", systemImage: "xmark.circle")
-                    .font(Tipo.fila()).foregroundStyle(papel.apagado)
+                Label("Este acceso ya entró.", systemImage: "xmark.circle").font(Tipo.fila()).foregroundStyle(papel.apagado)
             } else {
                 HStack(spacing: Medida.s) {
-                    CarteraAnillo(queda: 1 - dentro / periodoMs, color: verde, pista: papel.superficie2)
+                    CarteraAnillo(datos: datos, color: papel.exito, pista: papel.superficie2)
                     Text("Se renueva solo · funciona sin señal").font(Tipo.nota()).foregroundStyle(papel.apagado)
                         .lineLimit(2).multilineTextAlignment(.leading)
                 }
                 .padding(.horizontal, Medida.margen)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Código vivo. Se renueva solo cada \(datos.rotationSeconds) segundos y funciona sin señal. Cambia en \(faltan) segundos.")
+                .accessibilityLabel("Código vivo. Se renueva solo cada \(datos.rotationSeconds) segundos y funciona sin señal.")
             }
         }
     }
+
+    private func qr(_ ahora: Date) -> some View {
+        ZStack {
+            if let imagen = cache.imagen(pase, ventana: datos.ventana(ahora)) {
+                Image(uiImage: imagen).interpolation(.none).resizable().scaledToFit()
+                    .opacity(pase.usado ? 0.12 : 1)
+                    .accessibilityLabel(pase.usado ? "Código QR del acceso \(n), ya usado" : "Código QR dinámico del acceso \(n) de \(total)")
+            } else {
+                RoundedRectangle(cornerRadius: Medida.radioFila).fill(Color.black.opacity(0.06))
+            }
+            if pase.usado {
+                Text("USADO").font(Tipo.heroe(34)).tracking(2).foregroundStyle(papel.texto)
+                    .padding(.horizontal, Medida.xl).padding(.vertical, Medida.s)
+                    .overlay(Capsule().strokeBorder(papel.texto, lineWidth: 3))
+                    .rotationEffect(.degrees(-12))
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+extension PasesGuardados {
+    private var periodo: Double { Double(rotationSeconds > 0 ? rotationSeconds : 15) }
+
+    /// Lo que lleva la ventana actual, de 0 a 1, con la hora del servidor.
+    func avance(_ ahora: Date) -> Double { (ahoraServidorMs(ahora) / 1000).truncatingRemainder(dividingBy: periodo) / periodo }
+
+    /// Cuándo empezó la ventana actual (un pelo después, para que el reloj ya caiga dentro).
+    func inicioVentana(_ ahora: Date) -> Date { ahora.addingTimeInterval(0.02 - avance(ahora) * periodo) }
 }

@@ -33,7 +33,8 @@ struct Inicio: View {
         let conEditorial = !conFicha && !(pr.vivencias.isEmpty && pr.atracciones.isEmpty)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                CabeceraInicio(resumen: resumen(pr)).padding(.top, Medida.xs)
+                CabeceraInicio(titulo: modelo.cuenta?.nombre.split(separator: " ").first.map { "\(Falta.saludo), \($0)" } ?? Falta.saludo,
+                               pendiente: pendiente) { modelo.cuentaAbierta = true }
 
                 if case let .error(_, sinRed) = modelo.carga {
                     FranjaInfo(icono: "wifi.slash",
@@ -43,7 +44,7 @@ struct Inicio: View {
                 }
 
                 if let ajeno {
-                    TuAcceso(orden: ajeno, otras: modelo.pagadas.count - 1).padding(.top, Medida.l)
+                    FranjaBoleto(orden: ajeno).padding(.top, Medida.l)
                 }
 
                 CartelEvento(boleto: propio, apertura: apertura, inicia: inicia, conPrimario: ajeno == nil)
@@ -108,31 +109,29 @@ struct Inicio: View {
         return CLLocationCoordinate2D(latitude: la, longitude: lo)
     }
 
-    private func resumen(_ pr: Presentacion) -> String {
-        if porAceptar == 1 { return "Te enviaron un boleto: acéptalo en Mis boletos" }
-        if porAceptar > 1 { return "Te enviaron \(porAceptar) boletos: acéptalos en Mis boletos" }
-        if propio != nil { return inicia.map { "Tu boleto está listo. Es \(Falta.texto($0))" } ?? "Tu boleto está listo para la entrada" }
-        if let apertura { return "La venta abre \(Falta.texto(apertura))" }
-        return modelo.carga.ventaAbierta ? "Los boletos ya están a la venta" : pr.titulo
+    /// Solo lo que pide hacer algo.
+    private var pendiente: String? {
+        guard porAceptar > 0 else { return nil }
+        return porAceptar == 1 ? "Te enviaron un boleto: acéptalo en Mis boletos" : "Te enviaron \(porAceptar) boletos: acéptalos en Mis boletos"
     }
 
     private func hitos(_ pr: Presentacion) -> [Hito] {
         var r: [Hito] = []
         if let apertura {
             r.append(Hito(cuando: apertura, titulo: "Abre la venta en línea",
-                          detalle: "\(Formato.horaSede(apertura)) · \(Falta.texto(apertura))", color: ColorModulo.boleto))
+                          detalle: "\(Formato.horaSede(apertura)) · \(Falta.texto(apertura))"))
         }
         if let inicia {
             let fin = termina.flatMap { Falta.variosDias(inicia, $0) ? $0 : nil }
             if fin == nil, let puertas = modelo.carga.evento?.doorsAt, puertas < inicia {
-                r.append(Hito(cuando: puertas, titulo: "Abren las puertas", detalle: Formato.horaSede(puertas), color: ColorModulo.aviso))
+                r.append(Hito(cuando: puertas, titulo: "Abren las puertas", detalle: Formato.horaSede(puertas)))
             }
             r.append(Hito(cuando: inicia, titulo: fin == nil ? "Empieza" : "Primer día",
-                          detalle: "\(Formato.horaSede(inicia)) · \(pr.sede ?? pr.titulo)", color: ColorModulo.fecha))
+                          detalle: "\(Formato.horaSede(inicia)) · \(pr.sede ?? pr.titulo)"))
             if let fin {
                 // Cierra de madrugada: la hoja enseña el último día del evento, no el siguiente.
                 r.append(Hito(cuando: fin.addingTimeInterval(-6 * 3600), titulo: "Último día",
-                              detalle: "Cierra a las \(Formato.horaSede(fin))", color: ColorModulo.mapa))
+                              detalle: "Cierra a las \(Formato.horaSede(fin))"))
             }
         }
         return r
@@ -141,7 +140,7 @@ struct Inicio: View {
     private func accesos(_ pr: Presentacion) -> [AccesoRapido] {
         var r = [
             AccesoRapido(titulo: modelo.carga.ventaAbierta ? "Comprar" : "Precios", modulo: "comprar") { modelo.pestana = .comprar },
-            AccesoRapido(titulo: "Mis boletos", modulo: "boletos", globo: porAceptar) { modelo.pestana = .cartera },
+            AccesoRapido(titulo: "Boletos", modulo: "boletos", globo: porAceptar) { modelo.pestana = .cartera },
         ]
         if pr.mapa != nil {
             r.append(AccesoRapido(titulo: "Cómo llegar", modulo: "llegar") { abrirMapa() })
@@ -215,7 +214,7 @@ private struct TarjetaVivencia: View {
         VStack(alignment: .leading, spacing: 0) {
             Color.clear.frame(width: 264, height: 165)
                 .overlay { ImagenCliente(ref: vivencia.foto) }
-                .clipped()
+                .clipShape(RoundedRectangle(cornerRadius: Medida.radioTarjeta, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Medida.xs) {
                 Text(vivencia.etiqueta).font(Tipo.nota()).foregroundStyle(p.apagado)
@@ -223,72 +222,10 @@ private struct TarjetaVivencia: View {
                 Text(vivencia.texto).font(Tipo.secundario()).foregroundStyle(p.apagado)
                     .lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
             }
-            .padding(Medida.l)
+            .padding(.top, Medida.m)
         }
         .frame(width: 264, alignment: .leading)
-        .tarjeta()
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// «Tu acceso»: el pase en miniatura arriba del héroe, con el único primario de la pantalla.
-struct TuAcceso: View {
-    @Environment(Modelo.self) private var modelo
-    @Environment(\.paleta) private var p
-    @Environment(\.dynamicTypeSize) private var letra
-    let orden: OrdenGuardada
-    let otras: Int
-
-    var body: some View {
-        let accesos = orden.accesos
-        VStack(alignment: .leading, spacing: Medida.l) {
-            HStack(spacing: Medida.m) {
-                Color.clear.frame(width: 56, height: 56)
-                    .overlay {
-                        if let foto = modelo.imagenPase(orden), !foto.isEmpty {
-                            ImagenCliente(ref: foto)
-                        } else {
-                            // Sin foto: el ícono de boleto; antes quedaba un cuadro vacío.
-                            ZStack {
-                                p.profundo
-                                Image(systemName: "ticket").font(.system(size: 24)).foregroundStyle(.white)
-                            }
-                        }
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous))
-                .accessibilityHidden(true)
-                // Con letra de accesibilidad la miniatura le robaba el ancho al texto (fechas partidas en 4 renglones).
-                .opacity(letra.isAccessibilitySize ? 0 : 1)
-                .frame(width: letra.isAccessibilitySize ? 0 : 56)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Etiqueta(texto: "Tu acceso")
-                    Text(orden.titulo).font(Tipo.renglon()).foregroundStyle(p.texto).lineLimit(2)
-                    // En un renglón con «·» si cabe; si no, un dato por renglón (antes quedaba «2027 ·» colgando).
-                    let partes = detalle(accesos)
-                    ViewThatFits(in: .horizontal) {
-                        Text(partes.joined(separator: " · ")).lineLimit(1).fixedSize()
-                        Text(partes.joined(separator: "\n"))
-                    }
-                    .font(Tipo.dato(13, relativeTo: .footnote)).foregroundStyle(p.apagado)
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                }
-                Spacer(minLength: 0)
-            }
-            .accessibilityElement(children: .combine)
-
-            BotonPrimario(texto: "Abrir QR", icono: "qrcode") { modelo.boletoAbierto = orden.publicId }
-        }
-        .padding(Medida.l)
-        .tarjeta()
-    }
-
-    private func detalle(_ accesos: Int) -> [String] {
-        var partes: [String] = []
-        if let f = modelo.fechas(de: orden) { partes.append(f) }
-        if accesos > 0 { partes.append(accesos == 1 ? "1 acceso" : "\(accesos) accesos") }
-        if otras > 0 { partes.append("+\(otras) orden\(otras == 1 ? "" : "es")") }
-        return partes
     }
 }
 
@@ -339,15 +276,17 @@ struct CartelEvento: View {
                             .accessibilityHidden(true)
                     }
                     .overlay(alignment: .topLeading) { estado(cancelado, vidrio: true).padding(Medida.l) }
+                    .clipShape(RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous))
             } else {
                 ImagenCliente(ref: pr.portada, alt: "Cartel de \(titulo)", ajuste: .fit)
                     .frame(maxWidth: .infinity, minHeight: 150, maxHeight: 420)
                     .background(p.profundo)
+                    .clipShape(RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous))
                 VStack(alignment: .leading, spacing: Medida.m) {
                     estado(cancelado, vidrio: false)
                     nombre(pr, tinta: p.texto, segunda: p.apagado)
                 }
-                .padding(.horizontal, Medida.l).padding(.top, Medida.l)
+                .padding(.top, Medida.l)
             }
 
             VStack(alignment: .leading, spacing: Medida.l) {
@@ -366,10 +305,9 @@ struct CartelEvento: View {
                 }
                 if !cancelado { llamado }
             }
-            .padding(Medida.l)
+            .padding(.top, Medida.l)
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        .tarjeta(radio: 28)
         .confirmationDialog("¿Dejar de avisarte?", isPresented: $dejarAviso, titleVisibility: .visible) {
             Button("Dejar de avisarme", role: .destructive) { modelo.desactivarAviso() }
         } message: {

@@ -383,7 +383,7 @@ private struct ConSesion: View {
                 }
                 persona
                 CuentaNumeros(proximos: eventos(pasados: false), vividos: eventos(pasados: true), porAceptar: porAceptar.count)
-                ForEach(porAceptar) { t in CarteraAvisoRecibido(transferencia: t, modulo: "regalo", lado: 48) }
+                ForEach(porAceptar) { t in CarteraAvisoRecibido(transferencia: t) }
                 opciones
                 salir
             }
@@ -415,12 +415,7 @@ private struct ConSesion: View {
 
     private var persona: some View {
         HStack(spacing: Medida.l) {
-            Text(iniciales).font(Tipo.heroe(28)).foregroundStyle(Color.white)
-                .frame(width: 72, height: 72)
-                .background(Circle().fill(LinearGradient(colors: [Color(hex: 0x7B52FF), Color(hex: 0xD6223B)],
-                                                         startPoint: .topLeading, endPoint: .bottomTrailing)))
-                .dynamicTypeSize(...DynamicTypeSize.large)
-                .accessibilityHidden(true)
+            AvatarIniciales(nombre: sesion.nombre.isEmpty ? sesion.correo : sesion.nombre, lado: 64)
             VStack(alignment: .leading, spacing: 2) {
                 if !sesion.nombre.isEmpty {
                     Text(sesion.nombre).font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(p.texto)
@@ -434,15 +429,6 @@ private struct ConSesion: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
-    /// «PP» de «Persona de Prueba»; sin nombre, la primera letra del correo.
-    private var iniciales: String {
-        let palabras = sesion.nombre.split(separator: " ").filter { $0.first?.isLetter ?? false }
-        var letras = ""
-        if let a = palabras.first?.first { letras.append(a) }
-        if palabras.count > 1, let b = palabras.last?.first { letras.append(b) }
-        return (letras.isEmpty ? String(sesion.correo.prefix(1)) : letras).uppercased()
-    }
-
     /// Eventos distintos con boletos pagados (dos compras del mismo evento cuentan una vez).
     private func eventos(pasados: Bool) -> Int {
         Set(modelo.ordenes.filter { $0.pagada && $0.pasada() == pasados }.map(\.claveEvento)).count
@@ -451,41 +437,40 @@ private struct ConSesion: View {
     private var opciones: some View {
         VStack(spacing: 0) {
             Button(action: traerCompras) {
-                CarteraFilaCompra(modulo: "boletos", titulo: modelo.sincronizandoCuenta ? "Actualizando…" : "Traer mis compras",
+                CarteraFilaCompra(icono: "ticket", titulo: modelo.sincronizandoCuenta ? "Actualizando…" : "Traer mis compras",
                                   detalle: "De la web u otro equipo") {
                     if modelo.sincronizandoCuenta { ProgressView() } else { FlechaFila() }
                 }
             }
             .buttonStyle(PresionFila())
             .disabled(modelo.sincronizandoCuenta)
-            DivisorFila(sangria: carteraSangriaFila)
+            DivisorFila()
             if !sesion.verificada {
                 Button(action: confirmarCorreo) {
-                    CarteraFilaCompra(modulo: "chat", titulo: correoEnviado ? "Revisa tu correo" : "Confirmar mi correo",
+                    CarteraFilaCompra(icono: "envelope", titulo: correoEnviado ? "Revisa tu correo" : "Confirmar mi correo",
                                       detalle: correoEnviado ? "Abre el enlace que te enviamos" : "Aparecen las compras que hiciste sin cuenta") {
                         if !correoEnviado { FlechaFila() }
                     }
                 }
                 .buttonStyle(PresionFila())
                 .disabled(correoEnviado)
-                DivisorFila(sangria: carteraSangriaFila)
+                DivisorFila()
             }
             Button { verCodigo = true } label: {
-                CarteraFilaCompra(modulo: "regalo", titulo: "Recibir un boleto", detalle: "Con el código que te llegó por correo") { FlechaFila() }
+                CarteraFilaCompra(icono: "gift", titulo: "Recibir un boleto", detalle: "Con el código que te llegó por correo") { FlechaFila() }
             }
             .buttonStyle(PresionFila())
-            DivisorFila(sangria: carteraSangriaFila)
-            CarteraFilaCompra(modulo: "calendario", titulo: "Avisos", detalle: modelo.detalleAvisos) {
+            DivisorFila()
+            CarteraFilaCompra(icono: "calendar", titulo: "Avisos", detalle: modelo.detalleAvisos) {
                 Toggle("Avisos", isOn: Binding(get: { avisos }, set: { cambiarAvisos($0) }))
                     .labelsHidden().tint(Color(hex: 0x1F9D5B))
             }
-            DivisorFila(sangria: carteraSangriaFila)
+            DivisorFila()
             Button { verPrivacidad = true } label: {
-                CarteraFilaCompra(modulo: "escudo", titulo: "Privacidad y datos") { FlechaFila() }
+                CarteraFilaCompra(icono: "lock", titulo: "Privacidad y datos") { FlechaFila() }
             }
             .buttonStyle(PresionFila())
         }
-        .tarjeta(radio: Medida.radioPase)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
@@ -526,7 +511,6 @@ private struct ConSesion: View {
                     .frame(maxWidth: .infinity, minHeight: 52).contentShape(Rectangle())
             }
             .buttonStyle(PresionFila())
-            .tarjeta(radio: Medida.radioPase)
             Button { borrar = true } label: {
                 Group {
                     if borrando { ProgressView() } else { Text("Eliminar mi cuenta") }
@@ -587,8 +571,7 @@ private struct CuentaNumeros: View {
             raya
             numero(porAceptar, "Por aceptar")
         }
-        .padding(.vertical, Medida.l).padding(.horizontal, Medida.s)
-        .tarjeta(radio: Medida.radioPase)
+        .padding(.vertical, Medida.s)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
@@ -629,12 +612,7 @@ private struct CampoClave: View {
                 .accessibilityLabel(ver ? "Ocultar contraseña" : "Mostrar contraseña")
             }
             .padding(.leading, Medida.l).padding(.trailing, Medida.xs).frame(minHeight: Medida.boton)
-            .background(RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous).fill(p.fondo))
-            .overlay {
-                if error != nil {
-                    RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous).strokeBorder(p.error, lineWidth: 1.5)
-                }
-            }
+            .campo(error: error != nil)
             if let error { Text(error).font(Tipo.nota()).foregroundStyle(p.error) }
         }
     }

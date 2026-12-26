@@ -1,240 +1,433 @@
 import SwiftUI
 
-/// Detalle de cualquier evento de un cliente (ronda 9 §1.4): cartel, título, fecha y puertas en mono (hora de la
-/// sede), sede con «Cómo llegar», organizador, descripción con «Ver más», boletos con precio real, políticas y, si es
-/// el evento principal, las secciones de la ficha IA. Barra fija abajo con «Desde $X» y el primario según la venta.
+/// Un evento en una sola pantalla: foto a sangre, nombre, fecha y lugar, y sus boletos ahí mismo. Admisión general pasa
+/// directo a Pagar; con lugares numerados, a elegirlos. Debajo, lo que publicó el organizador.
 struct DetalleEvento: View {
-    enum Estado {
-        case cargando
-        case listo(Evento)
-        case error(String, noExiste: Bool)
-    }
-
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
     @Environment(\.dismiss) private var cerrar
     @Environment(\.ancho) private var ancho
+    @Environment(\.dynamicTypeSize) private var letra
+    @Environment(\.accessibilityReduceMotion) private var quieto
     let host: String
     let slug: String
-    @State private var estado: Estado = .cargando
+    /// Lo que ya se sabe del evento (de la cartelera o de la visita anterior) se pinta al instante; lo demás llega solo.
+    @State private var evento: Evento?
+    /// Con sus boletos (no solo la fila de la cartelera).
+    @State private var completo = false
+    /// Ya llegó la respuesta de la red en esta visita.
+    @State private var cargado = false
+    @State private var falla: (mensaje: String, noExiste: Bool)?
     @State private var agendar = false
-    @State private var preparando = false
     @State private var listaEspera = false
+    /// La foto ya pasó: los botones van sobre el fondo y se ve el nombre arriba.
+    @State private var pasada = false
+    @State private var totalAnterior: Double?
+    @State private var irABoletos = 0
 
-    private var esPrincipal: Bool {
-        host.caseInsensitiveCompare(modelo.cliente.host) == .orderedSame && slug == modelo.cliente.slugPrincipal
-    }
+    private var esPrincipal: Bool { modelo.esElPrincipal(slug, host: host) }
     private var enlace: URL { URL(string: "https://\(host)/events/\(slug)") ?? modelo.cliente.web }
+    /// Este evento es el que está en compra.
+    private var enCompra: Bool { modelo.carga.evento?.slug == slug && modelo.hostCompra.caseInsensitiveCompare(host) == .orderedSame }
+    /// Encima no hay otra pantalla (los lugares, «Tu día»).
+    private var arriba: Bool {
+        if case .evento? = modelo.rutas.last { return true }
+        return false
+    }
 
     var body: some View {
+        // En compra manda la copia del modelo: se refresca con el cupo.
+        let e = enCompra && completo ? modelo.carga.evento ?? evento : evento
         Group {
-            switch estado {
-            case .cargando:
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .accessibilityLabel("Cargando el evento")
-            case let .error(mensaje, noExiste):
-                ErrorDetalle(mensaje: mensaje, noExiste: noExiste, reintentar: { Task { await cargar() } }, volver: { cerrar() })
-            case let .listo(evento):
-                contenido(evento)
+            if let e {
+                contenido(e)
+            } else if let falla {
+                ErrorDetalle(mensaje: falla.mensaje, noExiste: falla.noExiste, reintentar: { Task { await cargar() } }, volver: { cerrar() })
+            } else {
+                EsqueletoEvento()
             }
         }
         .background(p.fondo.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                if case let .listo(e) = estado {
-                    BotonCorazon(guardado: modelo.esFavorito(host: host, slug: slug)) { modelo.alternarFavorito(e, host: host) }
-                    if e.startsAt != nil {
-                        Button { agendar = true } label: { Image(systemName: "calendar.badge.plus") }
-                            .accessibilityLabel("Agregar al calendario")
-                    }
-                    ShareLink(item: enlace, message: Text(e.title)) { Image(systemName: "square.and.arrow.up") }
-                        .accessibilityLabel("Compartir evento")
-                }
-            }
-        }
+        .navigationBarBackButtonHidden(true)
+        .toolbar { botones(e) }
+        .toolbarBackground(pasada || e == nil ? AnyShapeStyle(p.fondo) : AnyShapeStyle(Color.clear), for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(pasada || e == nil ? (p.oscuro ? .dark : .light) : .dark, for: .navigationBar)
+        .background(GestoAtras())
+        .modifier(MotorCompra(flujo: modelo.flujo, activo: enCompra && completo && arriba))
         .sheet(isPresented: $agendar) {
-            if case let .listo(e) = estado, let inicio = e.startsAt {
+            if let e, let inicio = e.startsAt {
                 AgendarEvento(titulo: e.title, inicio: inicio, enlace: enlace).ignoresSafeArea()
             }
         }
         .sheet(isPresented: $listaEspera) {
-            if case let .listo(e) = estado {
+            if let e {
                 HojaListaEspera(evento: e, host: host)
                     .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)
                     .environment(\.paleta, p)
             }
         }
-        .task { if case .cargando = estado { await cargar() } }
+        .task { await cargar() }
+        .onChange(of: modelo.totalExacto(modelo.flujo.elegida)?.total.valor) { antes, _ in if let antes { totalAnterior = antes } }
+    }
+
+    @ToolbarContentBuilder private func botones(_ e: Evento?) -> some ToolbarContent {
+        let plano = pasada || e == nil
+        ToolbarItem(placement: .topBarLeading) {
+            BotonSobreFoto(simbolo: "chevron.left", etiqueta: "Volver", sobreFondo: plano) { cerrar() }
+        }
+        ToolbarItem(placement: .principal) {
+            Text(pasada ? e?.title ?? "" : "").font(Tipo.renglon()).foregroundStyle(p.texto).lineLimit(1)
+        }
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            if let e {
+                let guardado = modelo.esFavorito(host: host, slug: slug)
+                BotonSobreFoto(simbolo: guardado ? "heart.fill" : "heart", etiqueta: guardado ? "Quitar de Guardados" : "Guardar evento", sobreFondo: plano) {
+                    modelo.alternarFavorito(e, host: host)
+                }
+                .sensoryFeedback(.selection, trigger: guardado)
+                ShareLink(item: enlace, message: Text(e.title)) { CirculoSobreFoto(simbolo: "square.and.arrow.up", sobreFondo: plano) }
+                    .accessibilityLabel("Compartir evento")
+            }
+        }
     }
 
     private func cargar() async {
+        if evento == nil, let previo = modelo.detalleGuardado(host: host, slug: slug) {
+            evento = previo
+            completo = previo.offers != nil
+        }
+        // De vuelta desde otra pantalla el evento ya está.
+        if cargado, enCompra { return }
         do {
-            let e = try await modelo.detalleEvento(host: host, slug: slug)
-            estado = .listo(e)
+            async let fresco = modelo.detalleEvento(host: host, slug: slug)
+            if completo, let evento { await modelo.prepararCompra(evento, host: host) }
+            let e = try await fresco
+            guard !Task.isCancelled else { return }
+            evento = e
+            completo = true
+            falla = nil
             // «Tu día», el asistente y la compra son del evento abierto.
-            if modelo.plataforma { await modelo.prepararCompra(e, host: host) }
+            await modelo.prepararCompra(e, host: host)
+            guard !Task.isCancelled else { return }
+            cargado = true
+            preparar(e)
         } catch let e as ApiError where e.status == 404 {
-            estado = .error("Este evento ya no está disponible.", noExiste: true)
+            evento = nil
+            falla = ("Este evento ya no está disponible.", true)
+        } catch is CancellationError {
         } catch {
-            estado = .error((error as? ApiError)?.mensaje ?? "No pudimos cargar el evento.", noExiste: false)
+            if evento == nil { falla = ((error as? ApiError)?.mensaje ?? "No pudimos cargar el evento.", false) }
         }
     }
+
+    /// Un solo tipo de boleto: ya va uno puesto.
+    private func preparar(_ e: Evento) {
+        let libres = e.ofertas.filter(\.disponible)
+        if modelo.flujo.boletos == 0, !e.porMapa, modelo.carga.seVende, libres.count == 1, let unica = libres.first {
+            modelo.flujo.seleccion = [unica.id: 1]
+        }
+        #if DEBUG
+        let pantalla = UserDefaults.standard.string(forKey: "pantalla") ?? ""
+        if modelo.demoCliente, pantalla.hasPrefix("comprar"), !e.porMapa, let o = libres.last {
+            modelo.flujo.seleccion = [o.id: 2]
+            irABoletos += 1
+        }
+        #endif
+    }
+
+    // MARK: Página
 
     @ViewBuilder private func contenido(_ e: Evento) -> some View {
         if ancho.doble {
             // En horizontal la compra va en su propia columna, siempre a la vista, como en la web.
             HStack(alignment: .top, spacing: 0) {
-                ficha(e)
-                barra(e, panel: true).frame(width: 340).padding(.top, Medida.s).padding(.trailing, Medida.margen)
+                ficha(e, conBoletos: false)
+                Rectangle().fill(p.linea).frame(width: 1).ignoresSafeArea()
+                VStack(spacing: 0) {
+                    ScrollView { boletos(e).padding(Medida.margen) }
+                    barra(e)
+                }
+                .frame(width: 380)
             }
         } else {
-            ficha(e).safeAreaInset(edge: .bottom, spacing: 0) { barra(e) }
+            ficha(e, conBoletos: true).safeAreaInset(edge: .bottom, spacing: 0) { barra(e) }
         }
     }
 
-    private func barra(_ e: Evento, panel: Bool = false) -> some View {
-        BarraEvento(evento: e, preparando: preparando, avisado: modelo.plataforma && modelo.esFavorito(host: host, slug: slug), panel: panel,
-                    quitarAviso: { modelo.alternarFavorito(e, host: host) }, comprar: comprador(e) ?? {}, avisar: { avisar(e) },
-                    esperar: { listaEspera = true })
+    private func ficha(_ e: Evento, conBoletos: Bool) -> some View {
+        GeometryReader { geo in
+            let total = geo.size.height + geo.safeAreaInsets.top
+            let alto = max(240, total * (letra.isAccessibilitySize ? 0.3 : 0.42))
+            ScrollViewReader { lector in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        FotoEvento(ref: e.imagenRef(host: host), alto: alto) { baja in
+                            if baja != pasada { withAnimation(Movimiento.corto(quieto)) { pasada = baja } }
+                        }
+                        hoja(e, conBoletos: conBoletos)
+                            .background(p.fondo, in: UnevenRoundedRectangle(topLeadingRadius: 26, topTrailingRadius: 26, style: .continuous))
+                            .padding(.top, -26)
+                    }
+                }
+                .ignoresSafeArea(edges: .top)
+                .onChange(of: irABoletos) { _, _ in withAnimation(Movimiento.corto(quieto)) { lector.scrollTo("boletos", anchor: .center) } }
+            }
+        }
     }
 
-    private func ficha(_ e: Evento) -> some View {
-        ScrollView {
+    private func hoja(_ e: Evento, conBoletos: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
-                CabeceraDetalle(evento: e, host: host)
+                DatosEvento(evento: e) { agendar = true }
                 if e.cancelado {
                     FranjaInfo(icono: "xmark.circle", titulo: "Este evento fue cancelado",
-                               detalle: "Si compraste, te escribiremos al correo de tu compra.")
-                        .padding(.horizontal, Medida.margen).padding(.top, Medida.l)
+                               detalle: "Si compraste, te escribiremos al correo de tu compra.").padding(.top, Medida.l)
                 } else if e.reprogramado {
                     FranjaInfo(icono: "calendar.badge.clock", titulo: "Cambió de fecha",
-                               detalle: "Tus boletos siguen siendo válidos.")
-                        .padding(.horizontal, Medida.margen).padding(.top, Medida.l)
+                               detalle: "Tus boletos siguen siendo válidos.").padding(.top, Medida.l)
                 }
-                DatosDetalle(evento: e, host: host)
-                    .padding(.horizontal, Medida.margen).padding(.top, Medida.xl)
-                if esPrincipal {
-                    PaginaEvento(evento: e, host: host, esPrincipal: true, conBarra: true, alComprar: comprador(e))
-                        .padding(.top, Medida.xxl)
-                } else {
-                    PaginaBasica(evento: e, esPrincipal: false, alComprar: comprador(e))
-                        .padding(.top, Medida.xxl)
-                }
-                if modelo.plataforma, esPrincipal, modelo.cliente.pagina != nil || modelo.cliente.editorial != nil {
+                if conBoletos { boletos(e).padding(.top, Medida.xl).id("boletos") }
+                if let texto = e.description, !texto.isEmpty { TextoEvento(texto: texto).padding(.top, Medida.xl) }
+            }
+            .padding(.horizontal, Medida.margen)
+            if esPrincipal {
+                PaginaEvento(evento: e, host: host, esPrincipal: true, conBarra: true).padding(.top, Medida.xl)
+                if modelo.plataforma, modelo.cliente.pagina != nil || modelo.cliente.editorial != nil {
                     Button { modelo.rutas.append(.dia) } label: {
-                        CarteraFilaCompra(modulo: "llegar", titulo: "Tu día en el evento", detalle: "Cómo llegar, horarios, preguntas y asistente") { FlechaFila() }
+                        FilaGrupo(icono: "map", titulo: "Tu día en el evento", detalle: "Cómo llegar, horarios y preguntas", accesorio: .flecha)
                     }
                     .buttonStyle(PresionFila())
-                    .tarjeta(radio: Medida.radioPase)
                     .padding(.horizontal, Medida.margen).padding(.top, Medida.xl)
                 }
-                PoliticasEvento(evento: e)
-                    .padding(.horizontal, Medida.margen).padding(.top, Medida.xl)
-                SelloEbt()
             }
-            .padding(.bottom, Medida.l)
+            PoliticasEvento(evento: e).padding(.horizontal, Medida.margen).padding(.top, Medida.xl)
+            SelloEbt()
+        }
+        .padding(.top, Medida.xl)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private func boletos(_ e: Evento) -> some View {
+        if !completo {
+            VStack(alignment: .leading, spacing: Medida.m) {
+                TituloBloque(texto: "Boletos")
+                ForEach(0..<2, id: \.self) { _ in
+                    RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous).fill(p.superficie2).frame(height: 56)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Cargando boletos")
+        } else if !e.cancelado, !e.ofertas.isEmpty {
+            VStack(alignment: .leading, spacing: Medida.s) {
+                TituloBloque(texto: "Boletos")
+                if e.pideCodigo { SeccionCodigo(evento: e, seleccion: modelo.flujo.elegida, preventa: true).padding(.bottom, Medida.s) }
+                FilasBoletos(evento: e, abierta: enCompra && modelo.carga.seVende, alLugares: conMapa(e) ? { id in lugares(id) } : nil,
+                             alAvisar: { listaEspera = true })
+            }
         }
     }
 
-    /// Acción de «Comprar boletos»: pone el evento en compra (su host, su pasarela) y abre Comprar en la pila.
-    private func comprador(_ e: Evento) -> (() -> Void)? {
-        guard e.puedeComprar || e.pideCodigo, !e.agotado, !e.cancelado else { return nil }
-        return {
-            guard !preparando else { return }
-            preparando = true
-            Task {
-                await modelo.prepararCompra(e, host: host)
-                preparando = false
-                modelo.rutas.append(.comprar)
-            }
-        }
+    /// Vende por mapa (hasta que se sabe que el mapa no sirve, se da por bueno).
+    private func conMapa(_ e: Evento) -> Bool {
+        e.porMapa && modelo.carga.seVende && !(modelo.flujo.planoListo && modelo.flujo.zonas.isEmpty)
     }
 
-    /// «Avisarme»: aviso local a la apertura de la venta de este evento.
-    private func avisar(_ e: Evento) {
-        Task {
-            await modelo.prepararCompra(e, host: host)
-            if await modelo.activarAviso() {
-                modelo.aviso = "Te avisaremos cuando abra la venta"
+    private func lugares(_ ofertaId: String?) {
+        guard arriba else { return }
+        if let ofertaId { modelo.flujo.zonaInicial = ofertaId }
+        modelo.rutas.append(.comprar)
+    }
+
+    // MARK: Barra
+
+    private func barra(_ e: Evento) -> some View {
+        let flujo = modelo.flujo
+        let n = enCompra ? flujo.boletos : 0
+        let completa = letra.isAccessibilitySize || ancho.doble
+        var titulo: String?
+        var cifra: String?
+        var calculando = false
+        if n > 0 {
+            let c = CifraCompra.de(modelo, flujo.elegida, evento: e, titulo: n == 1 ? "1 boleto, total" : "\(n) boletos, total", anterior: totalAnterior)
+            (titulo, cifra, calculando) = (c.titulo, c.cifra, c.calculando)
+        } else if !e.cancelado, !e.agotado, let d = modelo.desde(e) {
+            (titulo, cifra) = (d.conCargos ? "Desde, con cargos" : "Desde, más cargos", Formato.pesos(d.monto))
+        }
+        return BarraCompra(titulo: titulo, cifra: cifra, calculando: calculando) { accion(e, n: n, completa: completa) }
+    }
+
+    @ViewBuilder private func accion(_ e: Evento, n: Int, completa: Bool) -> some View {
+        let flujo = modelo.flujo
+        let estado = e.sale?.state ?? ""
+        let porAbrir = ["ANNOUNCED", "PRESALE", "DRAFT"].contains(estado) && (e.salesStartAt ?? e.sale?.nextChangeAt ?? e.sale?.countdownTo) != nil
+        if e.cancelado {
+            nota("Evento cancelado")
+        } else if e.agotado {
+            BotonPrimario(texto: "Avísame si se liberan", completo: completa) { listaEspera = true }
+                .accessibilityHint("Agotado. Te escribimos si se liberan boletos")
+        } else if e.puedeComprar || e.pideCodigo {
+            if !completo || !enCompra {
+                BotonPrimario(texto: "Continuar", cargando: true, completo: completa) {}
+            } else if !modelo.carga.seVende {
+                nota("La venta en línea no está disponible")
+            } else if conMapa(e) {
+                BotonPrimario(texto: "Elegir lugares", completo: completa) { lugares(nil) }
+            } else if n == 0 {
+                BotonPrimario(texto: "Elegir boletos", completo: completa) { irABoletos += 1 }
+            } else if e.pideCodigo, modelo.codigoParaApartar(e) == nil {
+                BotonPrimario(texto: "Escribe tu código", habilitado: false, completo: completa) {}
             } else {
-                modelo.aviso = "Activa las notificaciones en Ajustes para avisarte"
-                agendar = true
+                BotonPrimario(texto: "Continuar", cargando: flujo.apartando, completo: completa) { continuarCompra(modelo, flujo) }
             }
+        } else if porAbrir, modelo.plataforma, modelo.esFavorito(host: host, slug: slug) {
+            BotonTonal(texto: "Te avisaremos", icono: "bell.fill", completo: completa) { modelo.alternarFavorito(e, host: host) }
+                .accessibilityHint("Toca para dejar de recibir el aviso")
+        } else if porAbrir {
+            BotonPrimario(texto: "Avísame", completo: completa) { avisarApertura(modelo, flujo) }
+                .accessibilityHint("Te mandamos una notificación cuando abra la venta")
+        } else {
+            nota(e.sale?.message ?? "Venta no disponible")
         }
+    }
+
+    private func nota(_ texto: String) -> some View {
+        Text(texto).font(Tipo.fila()).foregroundStyle(p.apagado).multilineTextAlignment(.trailing).lineLimit(3)
     }
 }
 
-/// Cartel o portada a lo ancho (sin imagen: la superficie fuerte del cliente) con el título debajo.
-private struct CabeceraDetalle: View {
-    @Environment(\.paleta) private var p
-    @Environment(\.ancho) private var ancho
-    let evento: Evento
-    let host: String
+/// Foto a sangre bajo la barra de estado. Se estira al jalar y avisa cuando ya quedó arriba.
+private struct FotoEvento: View {
+    let ref: String?
+    let alto: CGFloat
+    let alPasar: (Bool) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Medida.m) {
-            PortadaCliente(ref: evento.imagenRef(host: host), alto: ancho.grande ? 380 : 240, velo: false)
-                .clipShape(RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous))
-                .padding(.bottom, Medida.xs)
-            Text(evento.title).font(Tipo.heroe(32)).tracking(Tipo.apretado(32)).foregroundStyle(p.texto)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            EstadoPastilla(evento: evento)?.chip
+        GeometryReader { g in
+            let y = g.frame(in: .global).minY
+            let extra = max(0, y)
+            ImagenCliente(ref: ref)
+                .frame(width: g.size.width, height: alto + extra)
+                .clipped()
+                .overlay(alignment: .top) {
+                    // La hora y los botones se leen sobre cualquier foto.
+                    LinearGradient(colors: [.black.opacity(0.55), .clear], startPoint: .top, endPoint: .bottom).frame(height: 130)
+                }
+                .offset(y: -extra)
+                .onChange(of: y < 130 - alto, initial: true) { _, baja in alPasar(baja) }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Medida.margen).padding(.top, Medida.s)
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .frame(height: alto)
+        .accessibilityHidden(true)
     }
 }
 
-/// Fecha, puertas, sede, organizador y descripción.
-private struct DatosDetalle: View {
+/// Nombre, fecha y lugar. Cada dato en una línea con su ícono.
+private struct DatosEvento: View {
     @Environment(\.paleta) private var p
     @Environment(\.openURL) private var abrir
+    @Environment(\.dynamicTypeSize) private var letra
     let evento: Evento
-    let host: String
+    let agendar: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Medida.xs) {
+            Text(evento.title).font(Tipo.heroe(30)).tracking(Tipo.apretado(30)).foregroundStyle(p.texto)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                .padding(.bottom, Medida.xs)
+            if let e = EstadoPastilla(evento: evento), e.texto != "A la venta" { e.chip.padding(.bottom, Medida.xs) }
+            if let d = evento.startsAt {
+                dato("calendar", Formato.fechaLarga(d, evento.endsAt), enlace: d > .now ? "Agendar" : nil, lectura: "Agregar al calendario", accion: agendar)
+            }
+            if let puertas = evento.doorsAt { dato("door.left.hand.open", "Puertas \(Formato.horaSede(puertas))") }
+            if let sede = evento.venue?.name {
+                let mapa = PaginaBasica.mapa(evento)
+                dato("mappin.and.ellipse", [sede, evento.venue?.city].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "),
+                     enlace: mapa == nil ? nil : "Cómo llegar", lectura: "Cómo llegar a \(sede)") { if let mapa { abrir(mapa) } }
+            }
+            if let org = evento.organization?.name {
+                dato(evento.organization?.verified == true ? "checkmark.seal" : "person.crop.circle", org)
+            }
+        }
+    }
+
+    private func dato(_ icono: String, _ texto: String, enlace: String? = nil, lectura: String = "", accion: @escaping () -> Void = {}) -> some View {
+        let pila = letra.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(alignment: .center, spacing: Medida.s))
+        return pila {
+            HStack(alignment: .center, spacing: Medida.s) {
+                IconoFila(sistema: icono)
+                Text(texto).font(Tipo.cuerpo()).foregroundStyle(p.texto).fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+            if !letra.isAccessibilitySize { Spacer(minLength: Medida.s) }
+            if let enlace { BotonEnlace(texto: enlace, accion: accion).accessibilityLabel(lectura) }
+        }
+        .frame(minHeight: enlace == nil ? 34 : 40)
+    }
+}
+
+/// Descripción del organizador, con «Ver más».
+private struct TextoEvento: View {
+    @Environment(\.paleta) private var p
+    let texto: String
     @State private var verMas = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Medida.xl) {
-            Grupo {
-                if let d = evento.startsAt {
-                    FilaGrupo(icono: "calendar", titulo: "Fecha", valor: Formato.rangoFechas(d, evento.endsAt))
-                }
-                if let puertas = evento.doorsAt {
-                    DivisorFila()
-                    FilaGrupo(icono: "door.left.hand.open", titulo: "Puertas", valor: Formato.horaSede(puertas))
-                }
-                if let sede = evento.venue?.name {
-                    DivisorFila()
-                    Button { if let url = PaginaBasica.mapa(evento) { abrir(url) } } label: {
-                        FilaGrupo(icono: "mappin.and.ellipse", titulo: sede,
-                                  detalle: [evento.venue?.address, evento.venue?.city].compactMap { $0 }.joined(separator: ", "),
-                                  accesorio: .externo)
-                    }
-                    .buttonStyle(PresionFila())
-                    .accessibilityHint("Abre Mapas")
-                }
-                if let org = evento.organization?.name {
-                    DivisorFila()
-                    FilaGrupo(icono: evento.organization?.verified == true ? "checkmark.seal" : "person.crop.circle",
-                              titulo: org, detalle: evento.organization?.verified == true ? "Organizador verificado" : "Organizador")
-                }
-            }
-            if let texto = evento.description, !texto.isEmpty {
-                VStack(alignment: .leading, spacing: Medida.xs) {
-                    Text(texto).font(Tipo.cuerpo()).foregroundStyle(p.texto)
-                        .lineLimit(verMas ? nil : 4)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if texto.count > 180 {
-                        BotonTexto(texto: verMas ? "Ver menos" : "Ver más") { verMas.toggle() }
-                            .padding(.leading, -Medida.m)
-                    }
-                }
-            }
+        VStack(alignment: .leading, spacing: Medida.xs) {
+            TituloBloque(texto: "Sobre el evento")
+            Text(texto).font(Tipo.cuerpo()).foregroundStyle(p.texto)
+                .lineLimit(verMas ? nil : 4)
+                .fixedSize(horizontal: false, vertical: true)
+            if texto.count > 180 { BotonEnlace(texto: verMas ? "Ver menos" : "Ver más") { verMas.toggle() } }
         }
+    }
+}
+
+/// Mientras llega un evento del que aún no se sabe nada.
+private struct EsqueletoEvento: View {
+    @Environment(\.paleta) private var p
+    var body: some View {
+        VStack(alignment: .leading, spacing: Medida.l) {
+            RoundedRectangle(cornerRadius: Medida.radioTarjeta, style: .continuous).fill(p.superficie2).frame(height: 280)
+            RoundedRectangle(cornerRadius: 8).fill(p.superficie2).frame(width: 220, height: 30)
+            RoundedRectangle(cornerRadius: 8).fill(p.superficie2).frame(width: 280, height: 18)
+            Spacer()
+        }
+        .padding(Medida.margen)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Cargando el evento")
+    }
+}
+
+/// El botón de volver propio apaga el gesto de deslizar desde la orilla: esto lo devuelve.
+struct GestoAtras: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> Vigia { Vigia() }
+    func updateUIViewController(_ v: Vigia, context: Context) {}
+
+    final class Vigia: UIViewController, UIGestureRecognizerDelegate {
+        private weak var pila: UINavigationController?
+        private weak var previo: UIGestureRecognizerDelegate?
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            pila = navigationController
+            guard let gesto = pila?.interactivePopGestureRecognizer, gesto.delegate !== self else { return }
+            previo = gesto.delegate
+            gesto.isEnabled = true
+            gesto.delegate = self
+        }
+
+        override func viewDidDisappear(_ animated: Bool) {
+            super.viewDidDisappear(animated)
+            if let gesto = pila?.interactivePopGestureRecognizer, gesto.delegate === self { gesto.delegate = previo }
+        }
+
+        func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool { (pila?.viewControllers.count ?? 0) > 1 }
     }
 }
 
@@ -277,98 +470,6 @@ private struct PoliticasEvento: View {
             }
         }
     }
-}
-
-/// Barra fija: «Desde $X» en mono a la izquierda y un solo primario según `sale` a la derecha.
-private struct BarraEvento: View {
-    @Environment(Modelo.self) private var modelo
-    @Environment(\.paleta) private var p
-    @Environment(\.dynamicTypeSize) private var letra
-    let evento: Evento
-    let preparando: Bool
-    /// Ya está guardado: se le avisará cuando abra la venta.
-    var avisado = false
-    /// iPad en horizontal: tarjeta en la columna de la derecha en vez de barra.
-    var panel = false
-    var quitarAviso: () -> Void = {}
-    let comprar: () -> Void
-    let avisar: () -> Void
-    /// Agotado: «Avisarme si se liberan» (lista de espera).
-    let esperar: () -> Void
-
-    var body: some View {
-        if panel { tarjeta } else { barra }
-    }
-
-    private var tarjeta: some View {
-        VStack(alignment: .leading, spacing: Medida.l) {
-            if let m = evento.precioMin, !evento.cancelado {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Desde").font(Tipo.nota()).foregroundStyle(p.apagado)
-                    Text(Formato.pesos(m)).font(Tipo.heroe(36)).tracking(Tipo.apretado(36)).foregroundStyle(p.texto).lineLimit(1).minimumScaleFactor(0.7)
-                    Text("Por boleto. El total con cargos lo ves antes de pagar.").font(Tipo.secundario()).foregroundStyle(p.apagado)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .accessibilityElement(children: .combine)
-            }
-            accion
-        }
-        .padding(Medida.margen)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .tarjeta(radio: Medida.radioPase)
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-    }
-
-    private var barra: some View {
-        let pila = letra.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Medida.m))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: Medida.l))
-        return pila {
-            if let m = evento.precioMin, !evento.cancelado {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Desde").font(Tipo.nota()).foregroundStyle(p.apagado)
-                    Text(Formato.pesos(m)).font(Tipo.dato(22, relativeTo: .title3)).foregroundStyle(p.texto)
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                }
-                .accessibilityElement(children: .combine)
-            }
-            if !letra.isAccessibilitySize { Spacer(minLength: 0) }
-            accion
-        }
-        .padding(.horizontal, Medida.margen).padding(.vertical, Medida.m)
-        .frame(maxWidth: .infinity)
-        .background(p.fondo)
-        .overlay(alignment: .top) { Rectangle().fill(p.linea).frame(height: 0.5) }
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-    }
-
-    @ViewBuilder private var accion: some View {
-        let estado = evento.sale?.state ?? ""
-        let completo = panel || letra.isAccessibilitySize
-        if evento.cancelado {
-            Text("Evento cancelado").font(Tipo.fila()).foregroundStyle(p.apagado)
-        } else if evento.puedeComprar && !evento.agotado {
-            BotonPrimario(texto: "Comprar boletos", icono: "ticket", cargando: preparando, completo: completo, accion: comprar)
-        } else if evento.agotado {
-            BotonPrimario(texto: "Avisarme si se liberan", icono: "bell", completo: completo, accion: esperar)
-                .accessibilityHint("Agotado. Te escribimos si se liberan boletos")
-        } else if evento.pideCodigo {
-            // Preventa con código: en Comprar el código es el primer paso.
-            BotonPrimario(texto: "Tengo un código", icono: "key", cargando: preparando, completo: completo, accion: comprar)
-                .accessibilityHint("Esta preventa necesita un código")
-        } else if ["ANNOUNCED", "PRESALE", "DRAFT"].contains(estado), Self.apertura(evento) != nil, avisado {
-            BotonTonal(texto: "Te avisaremos", icono: "bell.fill", completo: completo, accion: quitarAviso)
-                .accessibilityHint("Toca para dejar de recibir el aviso")
-        } else if ["ANNOUNCED", "PRESALE", "DRAFT"].contains(estado), Self.apertura(evento) != nil {
-            BotonPrimario(texto: "Avisarme", icono: "bell", completo: completo, accion: avisar)
-                .accessibilityHint("Te mandamos una notificación cuando abra la venta")
-        } else {
-            Text(evento.sale?.message ?? "Venta no disponible").font(Tipo.fila()).foregroundStyle(p.apagado)
-                .multilineTextAlignment(.trailing).lineLimit(3)
-        }
-    }
-
-    static func apertura(_ e: Evento) -> Date? { e.salesStartAt ?? e.sale?.nextChangeAt ?? e.sale?.countdownTo }
 }
 
 /// 404 («Este evento ya no está disponible» + «Ver otros eventos») o error de red con «Reintentar».

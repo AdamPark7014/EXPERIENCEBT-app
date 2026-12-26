@@ -39,7 +39,7 @@ enum IconoAuto {
     }
 }
 
-/// Imagen de un cliente: URL https (con caché del sistema), `asset:nombre` o un nombre del catálogo de la app.
+/// Imagen de un cliente: URL https (`Imagenes`), `asset:nombre` o un nombre del catálogo de la app.
 /// Sin imagen o si falla la descarga: la superficie fuerte del cliente (`profundo`), nunca un hueco.
 /// Respeta el encuadre que trae la URL (`EncuadreImagen`): una foto se recorta sin perder su foco y un cartel sale completo.
 struct ImagenCliente: View {
@@ -60,11 +60,8 @@ struct ImagenCliente: View {
             if let nombre = local {
                 pintar(Image(nombre))
             } else if let url = remota {
-                AsyncImage(url: url, transaction: Transaction(animation: nil)) { fase in
-                    switch fase {
-                    case let .success(imagen): pintar(imagen)
-                    default: if logo { Color.clear } else { p.profundo }
-                    }
+                ImagenRemota(url: url, llenar: ajuste == .fill && !logo) { pintar($0) } vacio: {
+                    if logo { Color.clear } else { p.profundo }
                 }
             } else {
                 p.profundo
@@ -111,6 +108,41 @@ struct ImagenCliente: View {
         let ref = encuadre.src
         guard ref.hasPrefix("https://") else { return nil }
         return URL(string: ref)
+    }
+}
+
+/// Imagen de la red ya reducida al tamaño en que se ve. Si está en memoria sale en el primer cuadro, sin parpadeo.
+private struct ImagenRemota<Pintada: View, Vacio: View>: View {
+    @Environment(\.displayScale) private var escala
+    let url: URL
+    let llenar: Bool
+    @ViewBuilder let pintada: (Image) -> Pintada
+    @ViewBuilder let vacio: () -> Vacio
+    @State private var lista: (url: URL, imagen: UIImage)?
+
+    private struct Pedido: Equatable { let url: URL; let caja: CGSize }
+
+    var body: some View {
+        Group {
+            if let imagen = (lista?.url == url ? lista?.imagen : nil) ?? Imagenes.enMemoria(url) {
+                pintada(Image(uiImage: imagen))
+            } else {
+                vacio()
+            }
+        }
+        .background {
+            GeometryReader { g in
+                Color.clear.task(id: Pedido(url: url, caja: g.size)) {
+                    // Una medida de paso (vista a medio acomodar) no vale una descarga.
+                    guard g.size.width > 1, g.size.height > 1 else { return }
+                    let caja = CGSize(width: g.size.width * escala, height: g.size.height * escala)
+                    if let imagen = await Imagenes.cargar(url, caja: caja, llenar: llenar), !Task.isCancelled, lista?.imagen !== imagen {
+                        lista = (url, imagen)
+                    }
+                }
+            }
+            .accessibilityHidden(true)
+        }
     }
 }
 

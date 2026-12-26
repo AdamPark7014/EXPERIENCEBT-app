@@ -36,7 +36,6 @@ struct PasesGuardados: Codable, Equatable {
     /// Ventana de rotación vigente según la hora del servidor.
     func ventana(_ ahora: Date) -> Int64 { QrDinamico.ventana(ahoraMs: ahoraServidorMs(ahora), rotacion: rotationSeconds) }
     func ahoraServidorMs(_ ahora: Date) -> Double { ahora.timeIntervalSince1970 * 1000 + offsetMs }
-    func horaServidor(_ ahora: Date) -> Date { Date(timeIntervalSince1970: ahoraServidorMs(ahora) / 1000) }
 }
 
 /// Orden guardada en el teléfono: enlace con token (el del correo) y los pases del QR dinámico ya

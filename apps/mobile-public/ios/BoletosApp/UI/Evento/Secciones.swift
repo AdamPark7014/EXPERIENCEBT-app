@@ -26,7 +26,7 @@ struct PaginaEvento: View {
     let host: String
     /// `false` en eventos que no son el principal del cliente: no tienen ficha propia (solo los datos de discovery).
     let esPrincipal: Bool
-    /// Barra fija de compra visible: la sección `final` sobra.
+    /// Dentro del evento: los boletos, la sede y el botón ya están en la pantalla.
     var conBarra = false
     var alComprar: (() -> Void)?
     @State private var pestana: PestanaPagina = .resumen
@@ -61,7 +61,7 @@ struct PaginaEvento: View {
     @ViewBuilder private var resumen: some View {
         let secciones = pagina?.seccionesVisibles ?? []
         if secciones.isEmpty {
-            PaginaBasica(evento: evento, esPrincipal: esPrincipal, alComprar: alComprar)
+            PaginaBasica(evento: evento, esPrincipal: esPrincipal, conBarra: conBarra, alComprar: alComprar)
         } else {
             ForEach(secciones) { s in
                 SeccionVista(seccion: s, evento: evento, conBarra: conBarra, alComprar: alComprar)
@@ -73,7 +73,6 @@ struct PaginaEvento: View {
                 FilaGrupo(icono: "safari", titulo: "Ver más en la web", accesorio: .externo)
             }
             .buttonStyle(PresionFila())
-            .tarjeta()
             .padding(.horizontal, Medida.margen)
         }
     }
@@ -95,7 +94,7 @@ struct SelectorPagina: View {
                         withAnimation(Movimiento.corto(quieto)) { seleccion = o }
                     } label: {
                         Text(o.titulo).font(activa ? Tipo.renglon() : Tipo.fila())
-                            .foregroundStyle(activa ? p.superficie : p.texto)
+                            .foregroundStyle(activa ? p.fondo : p.texto)
                             .padding(.horizontal, Medida.l)
                             .frame(minHeight: 44)
                             .background(Capsule().fill(activa ? p.texto : p.superficie2))
@@ -132,10 +131,14 @@ struct SeccionVista: View {
         case let .lineup(_, title, note, entries):
             SeccionProgramaFechas(titulo: title ?? "Cartel", nota: note, entradas: entries, cartel: true)
         case let .tickets(_, title, perks, upcoming):
-            SeccionBoletos(titulo: title ?? "Boletos", beneficios: perks, proximos: upcoming, evento: evento, alComprar: alComprar)
+            if !conBarra || !perks.isEmpty || !upcoming.isEmpty {
+                SeccionBoletos(titulo: conBarra ? (perks.isEmpty ? "Próximamente" : "Qué incluye") : title ?? "Boletos", beneficios: perks, proximos: upcoming, evento: conBarra ? nil : evento, alComprar: alComprar)
+            }
         case let .arrive(_, title, image, hours, transport, faq, notice):
-            SeccionLlegar(titulo: title ?? "Cómo llegar", imagen: image, horario: hours, transporte: transport,
-                          preguntas: faq, aviso: notice)
+            if !conBarra || hours != nil || transport != nil || notice != nil || !faq.isEmpty {
+                SeccionLlegar(titulo: title ?? "Cómo llegar", imagen: image, horario: hours, transporte: transport,
+                          preguntas: faq, aviso: notice, conSede: !conBarra)
+            }
         case let .gallery(_, title, lead):
             SeccionGaleria(titulo: title, entrada: lead)
         case let .band(_, title, lead, image):
@@ -180,10 +183,8 @@ private struct SeccionCifras: View {
                 HStack(alignment: .top, spacing: Medida.s) { celdas }
                 VStack(alignment: .leading, spacing: Medida.m) { celdas }
             }
-            .padding(Medida.l)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .tarjeta()
-            if let nota { Text(nota).font(Tipo.nota()).foregroundStyle(p.apagado).padding(.horizontal, Medida.l) }
+            if let nota { Text(nota).font(Tipo.nota()).foregroundStyle(p.apagado) }
         }
         .padding(.horizontal, Medida.margen)
     }
@@ -221,7 +222,7 @@ private struct SeccionDestacados: View {
             HStack(alignment: .top, spacing: Medida.m) {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, d in
                     VStack(alignment: .leading, spacing: Medida.s) {
-                        IconoFila(sistema: IconoAuto.sistema(d.icon), lado: 40)
+                        IconoFila(sistema: IconoAuto.sistema(d.icon), lado: 32)
                         Text(d.name).font(Tipo.renglon()).foregroundStyle(p.texto)
                         if let b = d.blurb {
                             Text(b).font(Tipo.secundario()).foregroundStyle(p.apagado)
@@ -260,7 +261,7 @@ private struct SeccionDestacados: View {
                         }
                         Spacer(minLength: 0)
                     }
-                    .padding(.horizontal, Medida.l).padding(.vertical, Medida.m)
+                    .padding(.vertical, Medida.m)
                     .accessibilityElement(children: .combine)
                 }
             }
@@ -282,7 +283,8 @@ private struct SeccionFicha: View {
             if let url = modelo.cliente.imagen(imagen) {
                 Color.clear.aspectRatio(16 / 9, contentMode: .fit)
                     .overlay { ImagenCliente(ref: url, alt: imagen?.alt) }
-                    .clipped()
+                    .clipShape(RoundedRectangle(cornerRadius: Medida.radioTarjeta, style: .continuous))
+                    .padding(.bottom, Medida.l)
             }
             VStack(alignment: .leading, spacing: Medida.m) {
                 if let acento { Etiqueta(texto: acento, color: p.tintaAcento) }
@@ -297,9 +299,7 @@ private struct SeccionFicha: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            .padding(Medida.l)
         }
-        .tarjeta()
         .padding(.horizontal, Medida.margen)
     }
 }
@@ -337,7 +337,7 @@ private struct SeccionProgramaFechas: View {
                 if !resto.isEmpty {
                     Grupo(titulo: Self.dia(dia.0)) {
                         ForEach(Array(resto.enumerated()), id: \.offset) { i, e in
-                            if i > 0 { DivisorFila(sangria: Medida.l) }
+                            if i > 0 { Raya() }
                             FilaGrupo(titulo: e.label)
                         }
                     }
@@ -396,6 +396,7 @@ private struct SeccionBoletos: View {
 
 /// Ofertas con su precio de lista; las agotadas al final con «Agotado». Tocar una lleva a comprar.
 struct ListaOfertas: View {
+    @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
     let evento: Evento
     var alComprar: (() -> Void)?
@@ -404,7 +405,7 @@ struct ListaOfertas: View {
         let ordenadas = evento.ofertas.filter(\.disponible) + evento.ofertas.filter { !$0.disponible }
         Grupo {
             ForEach(Array(ordenadas.enumerated()), id: \.element.id) { i, o in
-                if i > 0 { DivisorFila(sangria: Medida.l) }
+                if i > 0 { Raya() }
                 Button { alComprar?() } label: {
                     HStack(alignment: .firstTextBaseline, spacing: Medida.m) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -416,19 +417,19 @@ struct ListaOfertas: View {
                         }
                         Spacer(minLength: Medida.s)
                         if o.disponible {
-                            Text(Formato.pesos(o.precio)).font(Tipo.dato()).foregroundStyle(p.texto)
+                            Text(modelo.textoPrecio(o)).font(Tipo.secundario()).monospacedDigit().foregroundStyle(p.texto)
                         } else {
                             Chip(texto: "Agotado")
                         }
                     }
-                    .padding(.horizontal, Medida.l).padding(.vertical, Medida.m)
+                    .padding(.vertical, Medida.m)
                     .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(PresionFila())
                 .disabled(!o.disponible || alComprar == nil)
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel(o.disponible ? "\(o.name), \(Formato.pesos(o.precio))" : "\(o.name), agotado")
+                .accessibilityLabel(o.disponible ? "\(o.name), \(modelo.textoPrecio(o))" : "\(o.name), agotado")
             }
         }
     }
@@ -443,11 +444,13 @@ private struct SeccionLlegar: View {
     let transporte: String?
     let preguntas: [PaginaIA.Pregunta]
     let aviso: String?
+    /// La sede ya se dice arriba, junto al nombre del evento.
+    let conSede: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: Medida.m) {
             EncabezadoSeccion(titulo: titulo)
-            TarjetaSede(imagen: modelo.cliente.imagen(imagen))
+            if conSede { TarjetaSede(imagen: modelo.cliente.imagen(imagen)) }
             if horario != nil || transporte != nil {
                 Grupo {
                     if let horario { FilaGrupo(icono: "clock", titulo: "Horario", detalle: horario) }
@@ -482,9 +485,10 @@ struct TarjetaSede: View {
         VStack(alignment: .leading, spacing: 0) {
             if let imagen {
                 PortadaCliente(ref: imagen, alto: 168, velo: false)
+                    .clipShape(RoundedRectangle(cornerRadius: Medida.radioTarjeta, style: .continuous))
+                    .padding(.bottom, Medida.m)
             }
             VStack(alignment: .leading, spacing: Medida.xs) {
-                Etiqueta(texto: "Cómo llegar")
                 if let sede { Text(sede).font(Tipo.renglon()).foregroundStyle(p.texto) }
                 if let dir, !dir.isEmpty { Text(dir).font(Tipo.secundario()).foregroundStyle(p.apagado) }
                 if let destino {
@@ -492,10 +496,8 @@ struct TarjetaSede: View {
                         .padding(.top, Medida.m)
                 }
             }
-            .padding(Medida.l)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .tarjeta()
     }
 }
 
@@ -664,7 +666,7 @@ private struct InfoEvento: View {
             if let programa = info?.program, !programa.isEmpty {
                 Grupo(titulo: "Programa") {
                     ForEach(Array(programa.enumerated()), id: \.offset) { i, x in
-                        if i > 0 { DivisorFila(sangria: Medida.l) }
+                        if i > 0 { Raya() }
                         FilaGrupo(titulo: x.title, detalle: x.detail, valor: x.time)
                     }
                 }
@@ -713,7 +715,7 @@ private struct InfoPreguntas: View {
             if !reglas.isEmpty {
                 Grupo(titulo: "Reglamento") {
                     ForEach(Array(reglas.enumerated()), id: \.offset) { i, r in
-                        if i > 0 { DivisorFila(sangria: Medida.l) }
+                        if i > 0 { Raya() }
                         FilaGrupo(titulo: r)
                     }
                 }
@@ -731,7 +733,7 @@ struct ListaPreguntas: View {
 
     var body: some View {
         ForEach(Array(preguntas.enumerated()), id: \.element.id) { i, pr in
-            if i > 0 { DivisorFila(sangria: Medida.l) }
+            if i > 0 { Raya() }
             fila(pr)
         }
     }
@@ -754,7 +756,7 @@ struct ListaPreguntas: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.horizontal, Medida.l).padding(.vertical, Medida.m)
+            .padding(.vertical, Medida.m)
             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
             .contentShape(Rectangle())
         }
@@ -771,18 +773,19 @@ struct PaginaBasica: View {
     @Environment(Modelo.self) private var modelo
     let evento: Evento?
     let esPrincipal: Bool
+    var conBarra = false
     var alComprar: (() -> Void)?
 
     var body: some View {
         let preguntas = esPrincipal ? modelo.presentacion.preguntas : []
         VStack(alignment: .leading, spacing: Medida.xl) {
-            if let evento, !evento.ofertas.isEmpty {
+            if !conBarra, let evento, !evento.ofertas.isEmpty {
                 VStack(alignment: .leading, spacing: Medida.m) {
                     TituloBloque(texto: "Boletos")
                     ListaOfertas(evento: evento, alComprar: alComprar)
                 }
             }
-            if esPrincipal || evento?.venue?.name != nil {
+            if !conBarra, esPrincipal || evento?.venue?.name != nil {
                 TarjetaSede(nombre: esPrincipal ? nil : evento?.venue?.name,
                             direccion: esPrincipal ? nil : [evento?.venue?.address, evento?.venue?.city].compactMap { $0 }.joined(separator: ", "),
                             mapa: esPrincipal ? nil : Self.mapa(evento))

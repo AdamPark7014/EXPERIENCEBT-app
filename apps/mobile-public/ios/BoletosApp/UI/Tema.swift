@@ -2,18 +2,18 @@ import SwiftUI
 
 /// Tokens de la app del comprador (ronda 6, `.ai/drafts/app-publica-ronda-6.md`).
 ///
-/// Neutros para todo y un solo acento de la Feria, el rosa mexicano, que solo pinta el botón primario de cada
-/// pantalla y el foco. Verde solo para «válido / a la venta». El cromo del logo solo va en el nombre del evento del
-/// pase, su filo y la marca. Claro por omisión (regla de Adam para sus apps); el oscuro es «negro de sala».
+/// Fondo blanco y secciones planas separadas por espacio y una línea (`.ai/drafts/apps-peak-diseno.md`). Un solo color
+/// de acción por pantalla: el degradado de ExperienceBT o el color del cliente. Lo elegido se marca con tinta. Verde
+/// solo para «válido / a la venta». El cromo va en la pestaña activa y en la marca.
 struct Paleta {
     let oscuro: Bool
-    /// Fondo de pantalla (agrupado, como Ajustes).
+    /// Fondo de pantalla.
     let fondo: Color
-    /// Tarjetas y listas agrupadas.
+    /// Hojas y grupos de campos.
     let superficie: Color
-    /// Botón tonal, campos, píldora activa.
+    /// Botón tonal y pastillas.
     let superficie2: Color
-    /// Divisores y filo de tarjetas en oscuro.
+    /// Divisores y borde de los grupos (1 px).
     let linea: Color
     let texto: Color
     let apagado: Color
@@ -23,8 +23,7 @@ struct Paleta {
     let exito: Color
     let aviso: Color
     let error: Color
-    let sombra: Color
-    /// Tinta para ir encima del cromo (tarjeta del boleto en Comprar).
+    /// Tinta para ir encima del cromo.
     let sobreCromo = Color(hex: 0x07080A)
     /// Enlaces y cifras resaltadas con el color del cliente (≥ 4.5:1). Sin marca, la tinta.
     var acentoTexto: Color?
@@ -36,6 +35,8 @@ struct Paleta {
     var cta: LinearGradient?
 
     var tintaAcento: Color { acentoTexto ?? texto }
+    /// Enlaces dentro del contenido («Ver todo», «Cómo llegar»).
+    var enlace: Color { oscuro ? Color(hex: 0x6FA8FF) : Color(hex: 0x1D4ED8) }
 
     /// Misma paleta con el acento del cliente (ronda 9 §4.2): neutros, semánticos y QR no cambian.
     func conMarca(_ t: MarcaCliente.Tokens?) -> Paleta {
@@ -68,19 +69,17 @@ struct Paleta {
 
     static let clara = Paleta(
         oscuro: false,
-        fondo: Color(hex: 0xF2F3F5), superficie: .white, superficie2: Color(hex: 0xE8EAED),
-        linea: Color(hex: 0x0B0D10, alpha: 0.10), texto: Color(hex: 0x0B0D10), apagado: Color(hex: 0x5A616B),
+        fondo: .white, superficie: .white, superficie2: Color(hex: 0xF0F1F3),
+        linea: Color(hex: 0xE3E5E9), texto: Color(hex: 0x0B0D10), apagado: Color(hex: 0x5A616B),
         acento: Color(hex: 0xE6007E), sobreAcento: .white,
-        exito: Color(hex: 0x0B7A4B), aviso: Color(hex: 0x8A5A00), error: Color(hex: 0xB3261E),
-        sombra: Color(hex: 0x0B0D10, alpha: 0.06)
+        exito: Color(hex: 0x0B7A4B), aviso: Color(hex: 0x8A5A00), error: Color(hex: 0xB3261E)
     )
     static let oscura = Paleta(
         oscuro: true,
-        fondo: Color(hex: 0x050506), superficie: Color(hex: 0x121418), superficie2: Color(hex: 0x1D2026),
-        linea: Color(hex: 0xFFFFFF, alpha: 0.08), texto: Color(hex: 0xF4F6F8), apagado: Color(hex: 0x9EA5AF),
+        fondo: Color(hex: 0x0A0B0D), superficie: Color(hex: 0x0F1114), superficie2: Color(hex: 0x1C1F24),
+        linea: Color(hex: 0x2A2E35), texto: Color(hex: 0xF4F6F8), apagado: Color(hex: 0x9EA5AF),
         acento: Color(hex: 0xFF3FA4), sobreAcento: .white,
-        exito: Color(hex: 0x3DDC97), aviso: Color(hex: 0xFFC46B), error: Color(hex: 0xFF8A80),
-        sombra: .clear
+        exito: Color(hex: 0x3DDC97), aviso: Color(hex: 0xFFC46B), error: Color(hex: 0xFF8A80)
     )
 }
 
@@ -101,23 +100,13 @@ enum Cromo {
         .init(color: Color(hex: 0xE7EBF0), location: 1),
     ], startPoint: .topLeading, endPoint: .bottomTrailing)
 
-    /// Cromo apenas insinuado: la tarjeta del boleto en Comprar, donde manda el texto en tinta.
-    static let sutil = LinearGradient(stops: [
-        .init(color: Color(hex: 0xFAFBFC), location: 0),
-        .init(color: Color(hex: 0xE4E7EB), location: 0.45),
-        .init(color: Color(hex: 0xF3F5F7), location: 0.7),
-        .init(color: Color(hex: 0xD9DDE3), location: 1),
-    ], startPoint: .topLeading, endPoint: .bottomTrailing)
-}
-
-extension Cromo {
-    /// Grafito: la tarjeta del boleto en Comprar con la app en oscuro (mismo brillo diagonal, sin deslumbrar).
-    static let grafito = LinearGradient(stops: [
-        .init(color: Color(hex: 0x2B2F36), location: 0),
-        .init(color: Color(hex: 0x1A1D22), location: 0.45),
-        .init(color: Color(hex: 0x262A31), location: 0.7),
-        .init(color: Color(hex: 0x16181C), location: 1),
-    ], startPoint: .topLeading, endPoint: .bottomTrailing)
+    /// Pastilla de la pestaña activa: cromo claro, con el ícono en tinta en los dos temas.
+    static let pastilla = LinearGradient(stops: [
+        .init(color: Color(hex: 0xC9CED6), location: 0),
+        .init(color: Color(hex: 0xF1F4F7), location: 0.45),
+        .init(color: Color(hex: 0xDDE1E7), location: 0.7),
+        .init(color: Color(hex: 0xB4BBC4), location: 1),
+    ], startPoint: .leading, endPoint: .trailing)
 }
 
 enum Apariencia: String, CaseIterable, Identifiable {
@@ -181,6 +170,8 @@ enum Tipo {
     static func cuerpo() -> Font { .custom(regular, size: 16, relativeTo: .body) }
     /// Secundario (14): subtítulos de fila y notas largas.
     static func secundario() -> Font { .custom(regular, size: 14, relativeTo: .subheadline) }
+    /// Enlace dentro del contenido (14).
+    static func enlace() -> Font { .custom(semi, size: 14, relativeTo: .subheadline) }
     /// Texto de botón (17).
     static func boton() -> Font { .custom(semi, size: 17, relativeTo: .body) }
     /// Nota corta (13), el mínimo de la app.

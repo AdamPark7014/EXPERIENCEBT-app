@@ -262,6 +262,12 @@ extension Modelo {
             return
         }
         let api = self.apiDe(hostCasa)
+        // La copia de la visita anterior se pinta al instante; la red la cambia por detrás.
+        if categoria == "ALL", cartelera.eventos.isEmpty, let copia = copiaCartelera() {
+            cambiarModo(forzado ?? (copia.eventos.count >= 2 ? .cartelera : .evento))
+            cartelera = .lista(copia.eventos, sinRed: false, actualizada: copia.fecha)
+            if plataforma { categorias = Self.facetas(copia.eventos) }
+        }
         do {
             let datos = try await api.crudo(rutaEventos())
             let lista = try Self.decodificarEventos(datos)
@@ -283,14 +289,18 @@ extension Modelo {
                 semana = (try? await w) ?? []
             }
         } catch {
-            if categoria == "ALL", let datos = try? Data(contentsOf: archivoCartelera), let copia = try? Self.decodificarEventos(datos) {
-                let fecha = (try? archivoCartelera.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-                cartelera = .lista(copia, sinRed: true, actualizada: fecha)
-                if plataforma { categorias = Self.facetas(copia) }
+            if categoria == "ALL", let copia = copiaCartelera() {
+                cartelera = .lista(copia.eventos, sinRed: true, actualizada: copia.fecha)
+                if plataforma { categorias = Self.facetas(copia.eventos) }
             } else if cartelera.eventos.isEmpty {
                 cartelera = .error((plataforma ? "No pudimos cargar los eventos." : "No pudimos cargar los eventos de \(cliente.nombre).") + " Revisa tu conexión.", sinRed: Self.esSinRed(error))
             }
         }
+    }
+
+    private func copiaCartelera() -> (eventos: [Evento], fecha: Date?)? {
+        guard let datos = try? Data(contentsOf: archivoCartelera), let copia = try? Self.decodificarEventos(datos), !copia.isEmpty else { return nil }
+        return (copia, (try? archivoCartelera.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate)
     }
 
     /// «Próximos» paginada: `cursor = última.id` mientras lleguen páginas llenas.
@@ -340,8 +350,48 @@ extension Modelo {
         if demoCliente, plataforma { return PlataformaDemo.evento(host: host, slug: slug) }
         if demoCliente, let e = ClienteDemo.eventos(host: host).first(where: { $0.slug == slug }) { return e }
         #endif
-        if let e = carga.evento, e.slug == slug, hostCompra == host { return e }
-        return try await apiDe(host).cargarEvento(slug)
+        let clave = Favoritos.clave(host: host, slug: slug)
+        // Si ya se pidió al tocar la tarjeta, se espera esa misma respuesta.
+        let pedido: Task<Evento, Error>
+        if let enCamino = pidiendoDetalle[clave] {
+            pedido = enCamino
+        } else {
+            let api = apiDe(host)
+            pedido = Task { try await api.cargarEvento(slug) }
+            pidiendoDetalle[clave] = pedido
+        }
+        defer { pidiendoDetalle[clave] = nil }
+        let e = try await pedido.value
+        detalles[clave] = e
+        return e
+    }
+
+    /// App de un solo evento: la pestaña Comprar es de su evento aunque se haya abierto otro por un enlace.
+    func volverAlPrincipal() async {
+        guard modoInicio == .evento, !plataforma, !demoCliente, let slug = cliente.slugPrincipal, let actual = carga.evento, actual.slug != slug else { return }
+        guard let e = try? await detalleEvento(host: cliente.host, slug: slug) else { return }
+        await prepararCompra(e, host: cliente.host)
+    }
+
+    /// Lo que ya se sabe de un evento, sin red: su detalle de antes o su fila de la cartelera (sin boletos).
+    func detalleGuardado(host: String, slug: String) -> Evento? {
+        detalles[Favoritos.clave(host: host, slug: slug)] ?? eventoConocido(slug, host: host)
+    }
+
+    /// Al poner el dedo en una tarjeta: su detalle y su foto grande salen antes de que la pantalla abra.
+    func adelantarDetalle(host: String, slug: String) {
+        let clave = Favoritos.clave(host: host, slug: slug)
+        guard !demoCliente, detalles[clave] == nil, pidiendoDetalle[clave] == nil else { return }
+        let api = apiDe(host)
+        let pedido = Task { try await api.cargarEvento(slug) }
+        pidiendoDetalle[clave] = pedido
+        Task {
+            if let e = try? await pedido.value { detalles[clave] = e }
+            pidiendoDetalle[clave] = nil
+        }
+        if let ref = eventoConocido(slug, host: host)?.imagenRef(host: host), let url = URL(string: EncuadreImagen.leer(ref).src), url.scheme == "https" {
+            Task { _ = await Imagenes.datos(url) }
+        }
     }
 
     /// Abre un enlace de evento (`/events/{slug}`): el principal en modo evento va al Inicio; otro, a su detalle.
@@ -398,7 +448,8 @@ extension Modelo {
             if let slug = d.string(forKey: "evento"), let e = eventos.first(where: { $0.slug == slug }) {
                 carga = .listo(e, Self.pagoDemo)
             }
-            rutas.append(.comprar)
+            // Sin mapa los boletos se eligen en el evento.
+            if carga.evento?.porMapa == true { rutas.append(.comprar) }
         }
     }
     #endif

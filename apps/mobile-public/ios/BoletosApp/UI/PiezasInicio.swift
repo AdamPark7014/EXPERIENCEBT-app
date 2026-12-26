@@ -1,18 +1,6 @@
 import MapKit
 import SwiftUI
 
-/// Colores de los módulos: el mismo tema tiene el mismo color en toda la app. Dan ≥ 4.5:1 con el blanco del ícono.
-enum ColorModulo {
-    static let boleto = Color(hex: 0x6741D9)
-    static let lugar = Color(hex: 0x0B7A4B)
-    static let fecha = Color(hex: 0xC2255C)
-    static let persona = Color(hex: 0x1864AB)
-    static let magia = Color(hex: 0x9C36B5)
-    static let mapa = Color(hex: 0x0B7285)
-    static let aviso = Color(hex: 0xC2410C)
-    static let neutro = Color(hex: 0x495057)
-}
-
 /// Un acceso del mosaico: siempre abre algo que ya existe en la app.
 struct AccesoRapido: Identifiable {
     let titulo: String
@@ -27,7 +15,6 @@ struct Hito: Identifiable {
     let cuando: Date
     let titulo: String
     let detalle: String
-    let color: Color
     var id: String { titulo }
 }
 
@@ -72,55 +59,45 @@ enum Falta {
         default: "Buenas noches"
         }
     }
-
-    static var hoyLargo: String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "es_MX")
-        f.dateFormat = "EEEE d 'de' MMMM"
-        let s = f.string(from: .now)
-        return s.prefix(1).uppercased() + s.dropFirst()
-    }
 }
 
-/// Fecha, saludo y lo que está pendiente en una línea; a la derecha, la cuenta.
+/// Título corto y, a la derecha, la cuenta. Debajo solo lo que pide hacer algo.
 struct CabeceraInicio: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
-    let resumen: String
+    let titulo: String
+    var pendiente: String?
+    let cuenta: () -> Void
 
     var body: some View {
-        let nombre = modelo.cuenta?.nombre.split(separator: " ").first.map(String.init)
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: Medida.s) {
-                Image("ebt_marca").resizable().scaledToFit().frame(width: 24, height: 24).accessibilityHidden(true)
-                Text(Falta.hoyLargo).font(Tipo.secundario()).foregroundStyle(p.apagado)
+            HStack(alignment: .center, spacing: Medida.m) {
+                Text(titulo).font(Tipo.titulo()).tracking(Tipo.apretado(34)).foregroundStyle(p.texto)
+                    .lineLimit(2).minimumScaleFactor(0.7)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
-                Button { modelo.cuentaAbierta = true } label: {
-                    ZStack {
-                        Circle().fill(nombre == nil ? p.superficie : ColorModulo.persona)
-                        if let nombre {
-                            Text(String(nombre.prefix(1)).uppercased()).font(Tipo.renglon()).foregroundStyle(.white)
+                Button(action: cuenta) {
+                    Group {
+                        if let c = modelo.cuenta {
+                            AvatarIniciales(nombre: c.nombre.isEmpty ? c.correo : c.nombre, lado: 40)
                         } else {
                             Image(systemName: "person").font(.system(size: 18, weight: .semibold)).foregroundStyle(p.texto)
+                                .frame(width: 40, height: 40).background(Circle().fill(p.superficie2))
                         }
                     }
-                    .frame(width: 40, height: 40)
-                    .dynamicTypeSize(...DynamicTypeSize.large)
                     .frame(width: Medida.toque, height: Medida.toque)
                     .contentShape(Circle())
                 }
                 .buttonStyle(Presionable())
-                .accessibilityLabel(nombre == nil ? "Entrar a tu cuenta" : "Tu cuenta")
+                .accessibilityLabel(modelo.cuenta == nil ? "Entrar a tu cuenta" : "Tu cuenta")
             }
-            Text(nombre.map { "\(Falta.saludo), \($0)" } ?? Falta.saludo)
-                .font(Tipo.titulo()).tracking(Tipo.apretado(34)).foregroundStyle(p.texto)
-                .lineLimit(2).minimumScaleFactor(0.7)
-                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                .accessibilityAddTraits(.isHeader)
-            Text(resumen).font(Tipo.cuerpo()).foregroundStyle(p.apagado)
-                .fixedSize(horizontal: false, vertical: true)
+            if let pendiente {
+                Text(pendiente).font(Tipo.cuerpo()).foregroundStyle(p.apagado).fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, Medida.s)
     }
 }
 
@@ -196,8 +173,6 @@ struct MosaicoAccesos: View {
                 .accessibilityLabel(a.globo > 0 ? "\(a.titulo), \(a.globo) por ver" : a.titulo)
             }
         }
-        .padding(.horizontal, Medida.s).padding(.vertical, Medida.m)
-        .tarjeta(radio: Medida.radioPase)
     }
 }
 
@@ -212,8 +187,8 @@ struct LoQueSigue: View {
                 let hoja = Falta.hoja(h.cuando)
                 HStack(spacing: Medida.m) {
                     VStack(spacing: 0) {
-                        Text(hoja.mes).font(Tipo.etiqueta()).foregroundStyle(.white)
-                            .frame(maxWidth: .infinity).padding(.vertical, 2).background(h.color)
+                        Text(hoja.mes).font(Tipo.etiqueta()).foregroundStyle(p.fondo)
+                            .frame(maxWidth: .infinity).padding(.vertical, 2).background(p.texto)
                         Text(hoja.dia).font(Tipo.dato(22, relativeTo: .title2)).foregroundStyle(p.texto).padding(.vertical, 2)
                     }
                     .frame(width: 52)
@@ -226,12 +201,10 @@ struct LoQueSigue: View {
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(.horizontal, Medida.l).padding(.vertical, Medida.s)
+                .padding(.vertical, Medida.s)
                 .accessibilityElement(children: .combine)
             }
         }
-        .padding(.vertical, Medida.s)
-        .tarjeta(radio: Medida.radioPase)
     }
 }
 
@@ -251,15 +224,15 @@ struct MapaSede: View {
             VStack(alignment: .leading, spacing: 0) {
                 if let c = punto ?? hallado {
                     Map(initialPosition: .region(MKCoordinateRegion(center: c, latitudinalMeters: 900, longitudinalMeters: 900)), interactionModes: []) {
-                        Marker(sede, coordinate: c).tint(ColorModulo.lugar)
+                        Marker(sede, coordinate: c).tint(p.texto)
                     }
                     .frame(height: 150)
+                    .clipShape(RoundedRectangle(cornerRadius: Medida.radioTarjeta, style: .continuous))
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                 }
                 FilaGrupo(icono: "mappin.and.ellipse", titulo: sede, detalle: direccion?.isEmpty == false ? direccion : "Abrir en Mapas", accesorio: .externo)
             }
-            .tarjeta(radio: Medida.radioPase)
         }
         .buttonStyle(Presionable())
         .accessibilityHint("Abre Mapas con la ruta")

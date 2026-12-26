@@ -1,36 +1,7 @@
 import SwiftUI
 
-/// «Tus boletos están apartados · 14:32» arriba de la hoja de datos (ronda 9, Ola 2 §2.3). Cuenta en mono desde el
-/// `expiresAt` del apartado; con 2 minutos o menos cambia a «Te quedan 1:59» en el color de aviso.
-struct BarraApartado: View {
-    @Environment(\.paleta) private var p
-    let vence: Date
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { ctx in
-            let faltan: Int = max(0, Int(vence.timeIntervalSince(ctx.date).rounded(.down)))
-            let poco: Bool = faltan <= 120
-            HStack(spacing: Medida.s) {
-                Image(systemName: poco ? "exclamationmark.circle.fill" : "lock.circle")
-                    .foregroundStyle(poco ? p.aviso : p.texto)
-                    .accessibilityHidden(true)
-                Text(poco ? "Te quedan" : "Tus boletos están apartados ·")
-                    .font(Tipo.nota()).foregroundStyle(p.texto)
-                Text(Formato.minutosSegundos(faltan))
-                    .font(Tipo.dato(14, relativeTo: .footnote)).foregroundStyle(poco ? p.aviso : p.texto)
-                    .monospacedDigit()
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, Medida.m).padding(.vertical, Medida.s)
-            .frame(minHeight: 44)
-            .background(RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous).fill(p.superficie2))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Self.lectura(faltan))
-        }
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-    }
-
-    static func lectura(_ faltan: Int) -> String {
+enum LecturaApartado {
+    static func texto(_ faltan: Int) -> String {
         let m = faltan / 60
         let s = faltan % 60
         let tiempo = m > 0 ? "\(m) minutos y \(s) segundos" : "\(s) segundos"
@@ -108,8 +79,6 @@ struct SeccionCodigo: View {
                 Text(e).font(Tipo.nota()).foregroundStyle(p.error)
             }
         }
-        .padding(Medida.l)
-        .tarjeta(radio: Medida.radioFila)
     }
 
     @ViewBuilder private var promoVista: some View {
@@ -126,8 +95,7 @@ struct SeccionCodigo: View {
                 }
                 BotonTexto(texto: "Quitar") { modelo.quitarPromo() }
             }
-            .padding(.leading, Medida.l).padding(.vertical, Medida.xs)
-            .tarjeta(radio: Medida.radioFila)
+            .padding(.vertical, Medida.xs)
             .accessibilityElement(children: .contain)
         } else {
             VStack(alignment: .leading, spacing: Medida.s) {
@@ -135,14 +103,14 @@ struct SeccionCodigo: View {
                     withAnimation(.snappy(duration: 0.2)) { abierto.toggle() }
                 } label: {
                     HStack(spacing: Medida.m) {
-                        IconoFila(sistema: "tag", lado: 30)
-                        Text("¿Tienes un código?").font(Tipo.fila())
+                        IconoFila(sistema: "tag")
+                        Text("Agregar un código").font(Tipo.fila())
                         Spacer(minLength: 0)
-                        Image(systemName: abierto ? "chevron.up" : "chevron.down").font(.footnote.weight(.semibold))
+                        Image(systemName: abierto ? "chevron.up" : "chevron.right").font(.footnote.weight(.semibold))
                             .foregroundStyle(p.apagado).accessibilityHidden(true)
                     }
                     .foregroundStyle(p.texto)
-                    .frame(minHeight: Medida.toque)
+                    .frame(minHeight: Medida.boton)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(Presionable())
@@ -158,8 +126,7 @@ struct SeccionCodigo: View {
                     }
                 }
             }
-            .padding(.horizontal, Medida.l).padding(.vertical, Medida.xs)
-            .tarjeta(radio: Medida.radioFila)
+            .padding(.bottom, abierto ? Medida.m : 0)
         }
     }
 
@@ -182,12 +149,7 @@ struct SeccionCodigo: View {
             .autocorrectionDisabled()
             .submitLabel(.done)
             .padding(.horizontal, Medida.l).frame(minHeight: Medida.boton)
-            .background(RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous).fill(p.fondo))
-            .overlay {
-                if modelo.errorCodigo != nil {
-                    RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous).strokeBorder(p.error, lineWidth: 1.5)
-                }
-            }
+            .campo(error: modelo.errorCodigo != nil)
             .accessibilityLabel("Código")
     }
 }
@@ -221,8 +183,6 @@ struct TusLugares: View {
                 Text(error).font(Tipo.nota()).foregroundStyle(p.aviso)
             }
         }
-        .padding(.leading, Medida.m).padding(.vertical, Medida.s)
-        .background(RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous).fill(p.fondo))
         .accessibilityElement(children: .combine)
     }
 }

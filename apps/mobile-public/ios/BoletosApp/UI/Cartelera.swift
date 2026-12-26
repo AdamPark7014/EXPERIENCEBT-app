@@ -35,7 +35,7 @@ struct Cartelera: View {
                 }
 
                 if texto.isEmpty, let acceso = modelo.pagadas.first {
-                    TuAcceso(orden: acceso, otras: modelo.pagadas.count - 1)
+                    FranjaBoleto(orden: acceso)
                         .padding(.horizontal, Medida.margen).padding(.top, Medida.l)
                 }
 
@@ -81,9 +81,7 @@ struct Cartelera: View {
                 }
                 .padding(.top, Medida.m)
             } else {
-                ForEach(hallados) { e in
-                    BotonEvento(evento: e) { TarjetaEvento(evento: e) }.padding(.bottom, Medida.m)
-                }
+                ListaCartelera(eventos: hallados)
             }
         } else {
             ProgressView().frame(maxWidth: .infinity).padding(.top, Medida.xl)
@@ -104,27 +102,15 @@ struct Cartelera: View {
             .padding(.horizontal, Medida.margen).padding(.top, Medida.l)
         case .lista:
             if let destacado {
-                TarjetaDestacado(evento: destacado)
-                    .padding(.horizontal, Medida.margen).padding(.top, Medida.l)
+                Destacados(eventos: [destacado]).padding(.top, Medida.l)
             }
             if !modelo.categorias.isEmpty || !modelo.favoritos.isEmpty {
                 ChipsCategoria()
                     .padding(.top, Medida.xl)
             }
             if !modelo.semana.isEmpty, modelo.categoria == "ALL", !modelo.soloGuardados {
-                TituloBloque(texto: "Esta semana")
-                    .padding(.horizontal, Medida.margen).padding(.top, Medida.xl).padding(.bottom, Medida.m)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: Medida.m) {
-                        ForEach(modelo.semana) { e in
-                            BotonEvento(evento: e) { TarjetaSemana(evento: e) }
-                        }
-                    }
-                    .scrollTargetLayout()
-                    .padding(.vertical, Medida.s)
-                }
-                .contentMargins(.horizontal, Medida.margen, for: .scrollContent)
-                .scrollTargetBehavior(.viewAligned)
+                EncabezadoCarril(titulo: "Esta semana").padding(.top, Medida.l)
+                Carril(eventos: modelo.semana)
             }
             let paraTi = ParaTi.ordenar(
                 modelo.cartelera.eventos, host: modelo.cliente.host, guardados: modelo.favoritos,
@@ -133,34 +119,18 @@ struct Cartelera: View {
                 })
             ).filter { $0.id != destacado?.id }
             if paraTi.count >= 2, modelo.categoria == "ALL", !modelo.soloGuardados {
-                TituloBloque(texto: "Para ti")
-                    .padding(.horizontal, Medida.margen).padding(.top, Medida.xl).padding(.bottom, Medida.m)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: Medida.m) {
-                        ForEach(paraTi) { e in
-                            BotonEvento(evento: e) { TarjetaSemana(evento: e) }
-                        }
-                    }
-                    .scrollTargetLayout()
-                    .padding(.vertical, Medida.s)
-                }
-                .contentMargins(.horizontal, Medida.margen, for: .scrollContent)
-                .scrollTargetBehavior(.viewAligned)
+                EncabezadoCarril(titulo: "Para ti").padding(.top, Medida.l)
+                Carril(eventos: paraTi)
             }
             if destacado == nil && resto.isEmpty {
                 VacioCartelera().padding(.horizontal, Medida.margen).padding(.top, Medida.xl)
             } else if !resto.isEmpty {
-                TituloBloque(texto: "Próximos")
-                    .padding(.horizontal, Medida.margen).padding(.top, Medida.xl).padding(.bottom, Medida.m)
-                ForEach(resto) { e in
-                    BotonEvento(evento: e) { TarjetaEvento(evento: e) }
-                        .padding(.horizontal, Medida.margen).padding(.bottom, Medida.m)
-                        .onAppear {
-                            if e.id == resto.last?.id { Task { await modelo.cargarMasEventos() } }
-                        }
-                }
-                if modelo.cargandoMas {
+                EncabezadoCarril(titulo: "Próximos").padding(.top, Medida.l)
+                ListaCartelera(eventos: resto).padding(.horizontal, Medida.margen)
+                // La página siguiente se pide al llegar al final.
+                if modelo.hayMasEventos {
                     ProgressView().frame(maxWidth: .infinity).padding(.vertical, Medida.l)
+                        .task(id: modelo.cartelera.eventos.count) { await modelo.cargarMasEventos() }
                 }
             }
         }
@@ -195,50 +165,6 @@ struct CampoBuscar: View {
         .overlay(RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous).strokeBorder(p.linea, lineWidth: 1))
         .contentShape(Rectangle())
         .onTapGesture { enfocado = true }
-    }
-}
-
-/// Toque en una tarjeta → detalle del evento en la pila del Inicio. Toque largo: compartir.
-private struct BotonEvento<Contenido: View>: View {
-    @Environment(Modelo.self) private var modelo
-    let evento: Evento
-    @ViewBuilder let contenido: Contenido
-    @State private var calendario = false
-
-    var body: some View {
-        let host = modelo.cliente.host
-        let guardado = modelo.esFavorito(host: host, slug: evento.slug)
-        let textoGuardar: String = guardado ? "Quitar de Guardados" : "Guardar"
-        let iconoGuardar: String = guardado ? "heart.slash" : "heart"
-        let lectura: String = LecturaEvento.texto(evento) + (guardado ? ", guardado" : "")
-        Button { modelo.rutas.append(.evento(host: host, slug: evento.slug)) } label: { contenido }
-            .buttonStyle(Presionable())
-            .contextMenu {
-                if let url = URL(string: "https://\(host)/events/\(evento.slug)") {
-                    ShareLink(item: url, message: Text(evento.title)) { Label("Compartir", systemImage: "square.and.arrow.up") }
-                }
-                Button { modelo.alternarFavorito(evento, host: host) } label: {
-                    Label(textoGuardar, systemImage: iconoGuardar)
-                }
-                if evento.startsAt != nil {
-                    Button { calendario = true } label: { Label("Agregar al calendario", systemImage: "calendar.badge.plus") }
-                }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(lectura)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityHint("Abre el detalle del evento")
-            .accessibilityAction(named: textoGuardar) { modelo.alternarFavorito(evento, host: host) }
-            .overlay(alignment: .topTrailing) {
-                BotonCorazon(guardado: guardado, sobreImagen: true) { modelo.alternarFavorito(evento, host: host) }
-                    .padding(Medida.xs)
-                    .accessibilityHidden(true)
-            }
-            .sheet(isPresented: $calendario) {
-                if let inicio = evento.startsAt, let url = URL(string: "https://\(host)/events/\(evento.slug)") {
-                    AgendarEvento(titulo: evento.title, inicio: inicio, enlace: url).ignoresSafeArea()
-                }
-            }
     }
 }
 
@@ -310,104 +236,6 @@ struct EstadoPastilla {
     var chip: Chip { Chip(texto: texto, icono: icono, tono: tono) }
 }
 
-/// Destacado: cartel grande del evento principal con fecha mono, precio «Desde» y la pastilla de venta.
-private struct TarjetaDestacado: View {
-    @Environment(Modelo.self) private var modelo
-    @Environment(\.paleta) private var p
-    let evento: Evento
-
-    var body: some View {
-        BotonEvento(evento: evento) {
-            VStack(alignment: .leading, spacing: 0) {
-                PortadaCliente(ref: evento.imagenRef(host: modelo.cliente.host), alto: 200, velo: false)
-                HStack(alignment: .bottom, spacing: Medida.m) {
-                    VStack(alignment: .leading, spacing: Medida.xs) {
-                        Text(evento.title).font(Tipo.heroe(26)).tracking(Tipo.apretado(26)).foregroundStyle(p.texto)
-                            .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
-                        if let d = evento.startsAt {
-                            Text(Formato.rangoFechas(d, evento.endsAt)).font(Tipo.dato(14, relativeTo: .subheadline)).foregroundStyle(p.texto)
-                        }
-                        if let m = evento.precioMin {
-                            Text("Desde \(Formato.pesos(m))").font(Tipo.secundario()).foregroundStyle(p.apagado)
-                        }
-                    }
-                    Spacer(minLength: Medida.s)
-                    EstadoPastilla(evento: evento)?.chip
-                }
-                .padding(Medida.l)
-                .background(p.superficie)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous))
-            .shadow(color: .black.opacity(p.oscuro ? 0 : 0.12), radius: 16, y: 8)
-            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        }
-    }
-}
-
-/// «Esta semana»: tarjeta vertical 200 de ancho.
-private struct TarjetaSemana: View {
-    @Environment(Modelo.self) private var modelo
-    @Environment(\.paleta) private var p
-    let evento: Evento
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Color.clear.frame(width: 200, height: 130)
-                .overlay { ImagenCliente(ref: evento.imagenRef(host: modelo.cliente.host)) }
-                .clipped()
-            VStack(alignment: .leading, spacing: Medida.xs) {
-                if let d = evento.startsAt {
-                    Text(Formato.diaCorto(d)).font(Tipo.dato(13, relativeTo: .caption)).foregroundStyle(p.apagado)
-                }
-                Text(evento.title).font(Tipo.renglon()).foregroundStyle(p.texto)
-                    .lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
-            }
-            .padding(Medida.m)
-        }
-        .frame(width: 200, alignment: .leading)
-        .tarjeta()
-    }
-}
-
-/// «Próximos»: cartel 72×96, título en 2 líneas, «vie 16 may · Auditorio», «Desde $450» y la pastilla de venta.
-private struct TarjetaEvento: View {
-    @Environment(Modelo.self) private var modelo
-    @Environment(\.paleta) private var p
-    @Environment(\.dynamicTypeSize) private var letra
-    let evento: Evento
-
-    var body: some View {
-        HStack(alignment: .top, spacing: Medida.m) {
-            if !letra.isAccessibilitySize {
-                Color.clear.frame(width: 72, height: 96)
-                    .overlay { ImagenCliente(ref: evento.imagenRef(host: modelo.cliente.host)) }
-                    .clipShape(RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous))
-            }
-            VStack(alignment: .leading, spacing: Medida.xs) {
-                Text(evento.title).font(Tipo.renglon()).foregroundStyle(p.texto).lineLimit(2).multilineTextAlignment(.leading)
-                    .padding(.trailing, Medida.toque - Medida.s)
-                Text(linea).font(Tipo.dato(13, relativeTo: .footnote)).foregroundStyle(p.apagado).lineLimit(2)
-                HStack(spacing: Medida.s) {
-                    if let m = evento.precioMin {
-                        Text("Desde \(Formato.pesos(m))").font(Tipo.secundario()).foregroundStyle(p.texto)
-                    }
-                    Spacer(minLength: 0)
-                    EstadoPastilla(evento: evento)?.chip
-                }
-                .padding(.top, Medida.xs)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(Medida.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .tarjeta()
-    }
-
-    private var linea: String {
-        [evento.startsAt.map(Formato.diaCorto), evento.venue?.name].compactMap { $0 }.joined(separator: " · ")
-    }
-}
-
 /// Chips de categoría desde `/discovery/facets` (solo las que tienen eventos, «Todo» primero).
 struct ChipsCategoria: View {
     @Environment(Modelo.self) private var modelo
@@ -422,7 +250,7 @@ struct ChipsCategoria: View {
                     Button { modelo.soloGuardados.toggle() } label: {
                         Label("Guardados", systemImage: Self.iconoGuardados(activa))
                             .font(activa ? Tipo.renglon() : Tipo.fila())
-                            .foregroundStyle(activa ? p.superficie : p.texto)
+                            .foregroundStyle(activa ? p.fondo : p.texto)
                             .padding(.horizontal, Medida.l)
                             .frame(minHeight: 44)
                             .background(Capsule().fill(activa ? p.texto : p.superficie2))
@@ -445,7 +273,7 @@ struct ChipsCategoria: View {
             Task { await modelo.filtrar(clave) }
         } label: {
             Text(texto).font(activa ? Tipo.renglon() : Tipo.fila())
-                .foregroundStyle(activa ? p.superficie : p.texto)
+                .foregroundStyle(activa ? p.fondo : p.texto)
                 .padding(.horizontal, Medida.l)
                 .frame(minHeight: 44)
                 .background(Capsule().fill(activa ? p.texto : p.superficie2))
@@ -505,31 +333,4 @@ private struct VacioCartelera: View {
         }
         .frame(maxWidth: .infinity)
     }
-}
-
-/// Corazón de «Guardar» (ronda 9, Ola 2 §2.6): sobre el cartel, en un círculo claro para leerse en cualquier foto.
-/// El corazón lleno va en tinta, no en el acento (el acento es solo del primario).
-struct BotonCorazon: View {
-    @Environment(\.paleta) private var p
-    let guardado: Bool
-    var sobreImagen = false
-    let accion: () -> Void
-
-    var body: some View {
-        Button(action: accion) {
-            Image(systemName: guardado ? "heart.fill" : "heart")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(p.texto)
-                .frame(width: 34, height: 34)
-                .background(Circle().fill(sobreImagen ? p.superficie.opacity(0.92) : p.superficie2))
-                .frame(width: Medida.toque, height: Medida.toque)
-                .contentShape(Circle())
-                .contentTransition(.symbolEffect(.replace))
-        }
-        .buttonStyle(Presionable())
-        .sensoryFeedback(.selection, trigger: guardado)
-        .accessibilityLabel(lectura)
-    }
-
-    private var lectura: String { guardado ? "Quitar de Guardados" : "Guardar evento" }
 }

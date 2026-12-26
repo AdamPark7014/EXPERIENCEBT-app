@@ -44,7 +44,6 @@ struct Cuenta: View {
                         }
                         .buttonStyle(PresionFila())
                     }
-                    .tarjeta(radio: Medida.radioPase)
 
                     if s != nil {
                         BotonTexto(texto: "Cerrar sesión") {
@@ -99,21 +98,20 @@ private struct CuentaSinSesion: View {
                 }
                 .accessibilityHidden(true)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous))
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
 
         VStack(spacing: 0) {
             Button { recuperarBoletos(modelo) } label: {
-                CarteraFilaCompra(modulo: "recuperar", titulo: "Recuperar mis boletos", detalle: "Te mandamos el enlace a tu correo") { FlechaFila() }
+                CarteraFilaCompra(icono: "arrow.down.doc", titulo: "Recuperar mis boletos", detalle: "Te mandamos el enlace a tu correo") { FlechaFila() }
             }
             .buttonStyle(PresionFila())
-            DivisorFila(sangria: carteraSangriaFila)
+            DivisorFila()
             Button { modelo.buscar(Modelo.guardados) } label: {
-                CarteraFilaCompra(modulo: "corazon", titulo: "Eventos guardados") { FlechaFila() }
+                CarteraFilaCompra(icono: "heart", titulo: "Eventos guardados") { FlechaFila() }
             }
             .buttonStyle(PresionFila())
         }
-        .tarjeta(radio: Medida.radioPase)
         .padding(.top, Medida.l)
     }
 }
@@ -124,35 +122,31 @@ private struct CuentaSinSesion: View {
     modelo.recuperarAbierto = true
 }
 
-/// La credencial: quién es, qué tipo de cuenta tiene y sus cifras. El mismo cromo del logo, en claro y en oscuro.
+/// Quién es, su puesto y sus cifras, en plano.
 private struct Credencial: View {
     @Environment(\.paleta) private var p
     let sesion: Sesion
     let cifras: [(String, String)]
 
     var body: some View {
-        let tinta = p.oscuro ? Color.white : tintaCromo
-        let segunda = Color(hex: p.oscuro ? 0xC3C9D1 : 0x3F4650)
         let quien = sesion.nombre.isEmpty ? sesion.correo : sesion.nombre
-        let forma = RoundedRectangle(cornerRadius: 28, style: .continuous)
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: Medida.l) {
             HStack(spacing: 14) {
-                AvatarCromo(nombre: quien, lado: 60)
+                AvatarIniciales(nombre: quien, lado: 60)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(quien).font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(tinta).lineLimit(2).minimumScaleFactor(0.8)
-                    Text(sesion.puesto.nombre).font(Tipo.fila()).foregroundStyle(segunda)
+                    Text(quien).font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(p.texto).lineLimit(2).minimumScaleFactor(0.8)
+                    Text(sesion.puesto.trabaja || sesion.nombre.isEmpty ? sesion.puesto.nombre : sesion.correo)
+                        .font(Tipo.secundario()).foregroundStyle(p.apagado).lineLimit(2)
                 }
                 Spacer(minLength: 0)
-                Image("ebt_marca").resizable().scaledToFit().frame(width: 28, height: 28).frame(maxHeight: .infinity, alignment: .top)
-                    .accessibilityHidden(true)
             }
-            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
             if !cifras.isEmpty {
                 HStack(alignment: .top, spacing: Medida.l) {
                     ForEach(Array(cifras.enumerated()), id: \.offset) { _, c in
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(c.0).font(c.0.allSatisfy(\.isNumber) ? Tipo.dato(20, relativeTo: .title3) : Tipo.renglon()).foregroundStyle(tinta).lineLimit(2).minimumScaleFactor(0.8)
-                            Text(c.1).font(Tipo.nota()).foregroundStyle(segunda)
+                            Text(c.0).font(c.0.allSatisfy(\.isNumber) ? Tipo.dato(20, relativeTo: .title3) : Tipo.renglon()).foregroundStyle(p.texto).lineLimit(2).minimumScaleFactor(0.8)
+                            Text(c.1).font(Tipo.nota()).foregroundStyle(p.apagado)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityElement(children: .combine)
@@ -160,9 +154,6 @@ private struct Credencial: View {
                 }
             }
         }
-        .padding(20)
-        .background(forma.fill(p.oscuro ? Cromo.grafito : Cromo.sutil))
-        .overlay { BordeCromo(forma: forma) }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
@@ -181,7 +172,7 @@ private struct CuentaComprador: View {
                                                 ("\(pagadas.count - proximas)", "ya vividas")])
             ForEach(modelo.buzon.recibidas.filter { $0.pendiente && $0.codigo != nil }) { t in CarteraAvisoRecibido(transferencia: t) }
             MosaicoAccesos(accesos: [
-                AccesoRapido(titulo: "Mis boletos", modulo: "boletos") { modelo.pestana = .cartera },
+                AccesoRapido(titulo: "Boletos", modulo: "boletos") { modelo.pestana = .cartera },
                 AccesoRapido(titulo: "Guardados", modulo: "corazon") { modelo.buscar(Modelo.guardados) },
                 AccesoRapido(titulo: "Tengo un código", modulo: "regalo", accion: conCodigo),
                 AccesoRapido(titulo: "Recuperar", modulo: "recuperar") { recuperarBoletos(modelo) },
@@ -207,21 +198,21 @@ private struct Personales: View {
         VStack(spacing: 0) {
             if conBoletos {
                 Button { modelo.pestana = .cartera } label: {
-                    CarteraFilaCompra(modulo: "boletos", titulo: "Mis boletos", detalle: "Los que compraste para ti") { FlechaFila() }
+                    CarteraFilaCompra(icono: "ticket", titulo: "Mis boletos", detalle: "Los que compraste para ti") { FlechaFila() }
                 }
                 .buttonStyle(PresionFila())
-                DivisorFila(sangria: carteraSangriaFila)
+                DivisorFila()
             }
             if !sesion.verificada {
                 Button(action: confirmar) {
-                    CarteraFilaCompra(modulo: "chat", titulo: correoEnviado ? "Revisa tu correo" : "Confirmar mi correo",
+                    CarteraFilaCompra(icono: "envelope", titulo: correoEnviado ? "Revisa tu correo" : "Confirmar mi correo",
                                       detalle: correoEnviado ? "Abre el enlace y elige tu contraseña" : "Para ver lo que compraste sin cuenta") {
                         if !correoEnviado { FlechaFila() }
                     }
                 }
                 .buttonStyle(PresionFila())
                 .disabled(correoEnviado)
-                DivisorFila(sangria: carteraSangriaFila)
+                DivisorFila()
             }
             Button {
                 Task {
@@ -229,18 +220,17 @@ private struct Personales: View {
                     modelo.aviso = "Tus compras están al día"
                 }
             } label: {
-                CarteraFilaCompra(modulo: "recibo", titulo: modelo.sincronizandoCuenta ? "Actualizando…" : "Traer mis compras", detalle: "De la web u otro equipo") {
+                CarteraFilaCompra(icono: "doc.text", titulo: modelo.sincronizandoCuenta ? "Actualizando…" : "Traer mis compras", detalle: "De la web u otro equipo") {
                     if modelo.sincronizandoCuenta { ProgressView() } else { FlechaFila() }
                 }
             }
             .buttonStyle(PresionFila())
             .disabled(modelo.sincronizandoCuenta)
-            DivisorFila(sangria: carteraSangriaFila)
-            CarteraFilaCompra(modulo: "avisos", titulo: "Avisos de mis eventos", detalle: modelo.detalleAvisos) {
+            DivisorFila()
+            CarteraFilaCompra(icono: "bell", titulo: "Avisos de mis eventos", detalle: modelo.detalleAvisos) {
                 Toggle("Avisos de mis eventos", isOn: Binding(get: { avisos }, set: { cambiar($0) })).labelsHidden().tint(Color(hex: 0x1F9D5B))
             }
         }
-        .tarjeta(radio: Medida.radioPase)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .task { avisos = await modelo.avisosEventoActivos() }
         .onChange(of: fase) { _, nueva in
@@ -307,11 +297,10 @@ private struct CuentaTrabajo: View {
                 if !eventos.isEmpty {
                     VStack(spacing: 0) {
                         ForEach(Array(eventos.prefix(3).enumerated()), id: \.offset) { i, e in
-                            if i > 0 { DivisorFila(sangria: carteraSangriaFila) }
-                            CarteraFilaCompra(modulo: "calendario", titulo: e.titulo, detalle: renglon(e)) { EmptyView() }
+                            if i > 0 { DivisorFila() }
+                            CarteraFilaCompra(icono: "calendar", titulo: e.titulo, detalle: renglon(e)) { EmptyView() }
                         }
                     }
-                    .tarjeta(radio: Medida.radioPase)
                 }
                 BotonPrimario(texto: "Volver a mi trabajo") { modelo.verComoPublico = false }
             }
@@ -357,7 +346,6 @@ private struct HojaPrivacidad: View {
                     }
                     .buttonStyle(PresionFila())
                 }
-                .tarjeta(radio: Medida.radioPase)
                 if let s {
                     // Una cuenta de trabajo la da de baja quien administra el equipo: aquí el servidor la rechazaría.
                     if s.puesto.trabaja {

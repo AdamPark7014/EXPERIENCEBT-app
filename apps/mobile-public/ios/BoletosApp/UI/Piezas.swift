@@ -120,20 +120,25 @@ struct BotonTexto: View {
 
 /// Estado presionado: se hunde un poco y baja la opacidad, como un botón físico.
 struct Presionable: ButtonStyle {
+    /// Al poner el dedo, antes de soltar: sirve para adelantar lo que se va a abrir.
+    var alTocar: () -> Void = {}
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .opacity(configuration.isPressed ? 0.85 : 1)
             .animation(.snappy(duration: 0.18), value: configuration.isPressed)
+            .onChange(of: configuration.isPressed) { _, abajo in if abajo { alTocar() } }
     }
 }
 
 /// Fila presionable dentro de una lista agrupada: capa de presión en vez de escala.
 struct PresionFila: ButtonStyle {
     @Environment(\.paleta) private var p
+    var alTocar: () -> Void = {}
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(configuration.isPressed ? p.texto.opacity(0.06) : .clear)
+            .onChange(of: configuration.isPressed) { _, abajo in if abajo { alTocar() } }
     }
 }
 
@@ -206,8 +211,7 @@ struct FlechaFila: View {
 
 // MARK: - Superficies y listas agrupadas
 
-/// Tarjeta sin borde: en claro se separa del fondo por superficie y sombra suave; en oscuro, superficie más clara y
-/// línea de 1 px al 8 %.
+/// Grupo de filas o campos que se tocan: borde de 1 px, sin sombra. No va dentro de otra tarjeta.
 struct Superficie: ViewModifier {
     @Environment(\.paleta) private var p
     var radio: CGFloat
@@ -218,20 +222,38 @@ struct Superficie: ViewModifier {
         content
             .background(forma.fill(color ?? p.superficie))
             .clipShape(forma)
-            .overlay {
-                if p.oscuro { forma.strokeBorder(p.linea, lineWidth: 1) }
-            }
-            .shadow(color: p.sombra, radius: 12, x: 0, y: 4)
+            .overlay { forma.strokeBorder(p.linea, lineWidth: 1).allowsHitTesting(false) }
     }
+}
+
+/// Campo suelto: borde de 1 px; en rojo si hay algo que corregir.
+struct FondoCampo: ViewModifier {
+    @Environment(\.paleta) private var p
+    let error: Bool
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous)
+                .strokeBorder(error ? p.error : p.linea, lineWidth: error ? 1.5 : 1).allowsHitTesting(false)
+        }
+    }
+}
+
+/// Línea de 1 px a todo lo ancho entre secciones planas.
+struct Raya: View {
+    @Environment(\.paleta) private var p
+    var body: some View { Rectangle().fill(p.linea).frame(height: 1).accessibilityHidden(true) }
 }
 
 extension View {
     func tarjeta(radio: CGFloat = Medida.radioTarjeta, color: Color? = nil) -> some View {
         modifier(Superficie(radio: radio, color: color))
     }
+
+    func campo(error: Bool = false) -> some View { modifier(FondoCampo(error: error)) }
 }
 
-/// Lista agrupada tipo «Ajustes»: una superficie, encabezado en etiqueta y divisores con sangría (`DivisorFila`).
+/// Lista plana: encabezado y filas separadas por una línea, sin tarjeta.
 struct Grupo<Contenido: View>: View {
     @Environment(\.paleta) private var p
     var titulo: String?
@@ -241,13 +263,12 @@ struct Grupo<Contenido: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Medida.s) {
             if let titulo {
-                Etiqueta(texto: titulo).padding(.horizontal, Medida.l).accessibilityAddTraits(.isHeader)
+                TituloBloque(texto: titulo)
             }
             VStack(alignment: .leading, spacing: 0) { contenido }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .tarjeta()
             if let pie {
-                Text(pie).font(Tipo.nota()).foregroundStyle(p.apagado).padding(.horizontal, Medida.l)
+                Text(pie).font(Tipo.nota()).foregroundStyle(p.apagado)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -258,12 +279,12 @@ struct Grupo<Contenido: View>: View {
 struct DivisorFila: View {
     @Environment(\.paleta) private var p
     @ScaledMetric(relativeTo: .body) private var escala: CGFloat = 1
-    /// Sin valor: alinea con el texto de una fila con ícono (margen + ícono + separación), aunque crezca la letra.
+    /// Sin valor: alinea con el texto de una fila con ícono, aunque crezca la letra.
     let sangria: CGFloat?
     init(sangria: CGFloat? = nil) { self.sangria = sangria }
     var body: some View {
-        let s = sangria ?? (Medida.l + IconoFila.ladoEscalado(34, escala: escala) + Medida.m)
-        Rectangle().fill(p.linea).frame(height: 0.5).padding(.leading, s).accessibilityHidden(true)
+        let s = sangria ?? (IconoFila.ladoEscalado(IconoFila.base, escala: escala) + Medida.m)
+        Rectangle().fill(p.linea).frame(height: 1).padding(.leading, s).accessibilityHidden(true)
     }
 }
 
@@ -276,67 +297,23 @@ struct Icono3D: View {
     var body: some View {
         Image("mod-\(modulo)").resizable().interpolation(.high).frame(width: lado, height: lado).accessibilityHidden(true)
     }
-
-    /// Módulo de un símbolo del sistema según su nombre; el orden importa («creditcard» es pago, no carro).
-    static func modulo(de sistema: String) -> String {
-        let claves: [(String, [String])] = [
-            ("asiento", ["eventseat", "seat", "chair"]),
-            ("trofeo", ["emojievents", "trophy"]),
-            ("avisos", ["notification", "bell"]),
-            ("regalo", ["gift"]),
-            ("equipo", ["figure.2"]),
-            ("pago", ["creditcard", "payment", "currency", "card"]),
-            ("calendario", ["calendar", "event", "today"]),
-            ("recuperar", ["restore", "undo", "counterclockwise", "uturn"]),
-            ("reloj", ["schedule", "clock", "timer", "hourglass", "door", "history", "lightmode", "sun"]),
-            ("camion", ["bus", "train", "tram"]),
-            ("estaciona", ["parking"]),
-            ("carro", ["directionscar", "car"]),
-            ("boletos", ["qrcode"]),
-            ("comprar", ["confirmation", "ticket", "tag", "offer", "sell"]),
-            ("recibo", ["receipt", "doc", "description", "content", "paste", "copy", "number", "wallet"]),
-            ("enviar", ["send", "paperplane", "swap"]),
-            ("compartir", ["share", "square.and.arrow.up"]),
-            ("escudo", ["shield", "lock", "verified", "privacy", "key", "seal", "security", "hand.raised"]),
-            ("preguntas", ["help", "question"]),
-            ("chat", ["chat", "message", "mail", "envelope"]),
-            ("ninos", ["child", "figure.and.child", "kid", "balloon"]),
-            ("equipo", ["groups", "people", "family", "person.2", "person.3", "figure.2"]),
-            ("accesible", ["accessible", "figure.roll", "wheelchair"]),
-            ("llegar", ["place", "map", "location", "directions", "figure.walk", "near"]),
-            ("cuenta", ["person", "account"]),
-            ("musica", ["musicnote", "music.note"]),
-            ("eventos", ["mic"]),
-            ("mascara", ["theater"]),
-            ("estrella", ["star"]),
-            ("asistente", ["sparkle", "auto", "celebration", "wand"]),
-            ("rueda", ["attraction", "ferris", "festival", "hexagongrid"]),
-            ("fuego", ["fire", "flame"]),
-            ("comida", ["restaurant", "soup", "food", "fork"]),
-            ("bebida", ["bar", "cup", "wineglass", "mug"]),
-            ("camara", ["camera", "photo"]),
-            ("corazon", ["favorite", "heart"]),
-            ("mascota", ["pets", "paw"]),
-            ("hoja", ["eco", "leaf"]),
-            ("taquilla", ["store", "shop", "bag"]),
-            ("mapa3d", ["viewinar", "cube"]),
-            ("inicio", ["explore", "home", "house"]),
-        ]
-        return claves.first { $0.1.contains { sistema.contains($0) } }?.0 ?? "info"
-    }
 }
 
-/// Ícono de fila: el 3D de su módulo, para encontrarlo de un vistazo.
+/// Ícono de fila: de línea y de un solo color.
 struct IconoFila: View {
+    @Environment(\.paleta) private var p
     @ScaledMetric(relativeTo: .body) private var escala: CGFloat = 1
+    static let base: CGFloat = 26
     let sistema: String
-    var lado: CGFloat = 34
+    var lado: CGFloat = IconoFila.base
 
     /// Crece con la letra (como los íconos de Ajustes), con tope de 1.6× para no comerse el ancho del texto.
     static func ladoEscalado(_ base: CGFloat, escala: CGFloat) -> CGFloat { (base * min(max(escala, 1), 1.6)).rounded() }
 
     var body: some View {
-        Icono3D(modulo: Icono3D.modulo(de: sistema), lado: Self.ladoEscalado(lado, escala: escala))
+        let l = Self.ladoEscalado(lado, escala: escala)
+        Image(systemName: sistema).font(.system(size: l * 0.72, weight: .medium)).foregroundStyle(p.texto)
+            .frame(width: l, height: l).accessibilityHidden(true)
     }
 }
 
@@ -397,8 +374,8 @@ struct FilaGrupo: View {
                     .accessibilityHidden(true)
             }
         }
-        .padding(.horizontal, Medida.l).padding(.vertical, Medida.m)
-        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+        .padding(.vertical, Medida.m)
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
@@ -490,23 +467,6 @@ struct TituloBloque: View {
     }
 }
 
-/// Encabezado compacto de marca: el boleto 3D (28) y el nombre.
-struct EncabezadoMarca: View {
-    @Environment(\.paleta) private var p
-    var body: some View {
-        HStack(spacing: Medida.s) {
-            Image("ebt_marca").resizable().scaledToFit().frame(width: 28, height: 28).accessibilityHidden(true)
-            Text("ExperienceBT").font(Tipo.renglon()).foregroundStyle(p.texto)
-            Spacer(minLength: 0)
-        }
-        .frame(minHeight: 44)
-        // Es la marca, como el título de una barra de navegación: crece hasta xxxLarge, no más.
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-    }
-}
-
 struct SelloEbt: View {
     @Environment(\.paleta) private var p
     var body: some View {
@@ -517,83 +477,6 @@ struct SelloEbt: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, Medida.xl)
         .accessibilityElement(children: .combine)
-    }
-}
-
-// MARK: - Boleto
-
-/// Forma de boleto: esquinas redondas y dos muescas a la altura de la perforación.
-struct FormaBoleto: Shape {
-    var radio: CGFloat = Medida.radioPase
-    var muesca: CGFloat = 12
-    var corteY: CGFloat = 0.62
-
-    func path(in rect: CGRect) -> Path {
-        let base = Path(roundedRect: rect, cornerRadius: radio, style: .continuous)
-        let y = rect.height * corteY
-        var cortes = Path()
-        cortes.addEllipse(in: CGRect(x: -muesca, y: y - muesca, width: muesca * 2, height: muesca * 2))
-        cortes.addEllipse(in: CGRect(x: rect.width - muesca, y: y - muesca, width: muesca * 2, height: muesca * 2))
-        return base.subtracting(cortes)
-    }
-}
-
-/// Perforación punteada a todo lo ancho.
-struct Perforacion: View {
-    let color: Color
-    var body: some View {
-        GeometryReader { g in
-            Path { $0.move(to: CGPoint(x: 0, y: 1)); $0.addLine(to: CGPoint(x: g.size.width, y: 1)) }
-                .stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 7]))
-        }
-        .frame(height: 2)
-        .accessibilityHidden(true)
-    }
-}
-
-/// Filo de cromo con un destello que recorre el borde (quieto si el usuario pidió menos movimiento).
-struct BordeCromo<S: InsettableShape>: View {
-    @Environment(\.accessibilityReduceMotion) private var quieto
-    let forma: S
-    var grosor: CGFloat = 1.5
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: quieto)) { ctx in
-            let giro = quieto ? 35.0 : ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 6) / 6 * 360
-            forma.strokeBorder(
-                AngularGradient(stops: [
-                    .init(color: Color(hex: 0x8E96A1), location: 0),
-                    .init(color: .white, location: 0.12),
-                    .init(color: Color(hex: 0xB4BBC4), location: 0.3),
-                    .init(color: Color(hex: 0x6E7681), location: 0.5),
-                    .init(color: Color(hex: 0xF1F4F7), location: 0.68),
-                    .init(color: Color(hex: 0x9AA2AD), location: 0.85),
-                    .init(color: Color(hex: 0x8E96A1), location: 1),
-                ], center: .center, angle: .degrees(giro)),
-                lineWidth: grosor
-            )
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-/// Foto con degradado inferior para poner texto blanco encima (cabeceras de pase y tarjetas).
-struct FotoConVelo: View {
-    let foto: String
-    var alto: CGFloat
-    var body: some View {
-        Color.clear.frame(maxWidth: .infinity).frame(height: alto)
-            .overlay { Image(foto).resizable().scaledToFill() }
-            .clipped()
-            .overlay {
-                LinearGradient(stops: [
-                    .init(color: .black.opacity(0.05), location: 0),
-                    .init(color: .black.opacity(0.25), location: 0.4),
-                    .init(color: .black.opacity(0.85), location: 1),
-                ], startPoint: .top, endPoint: .bottom)
-            }
-            .accessibilityHidden(true)
     }
 }
 
@@ -660,6 +543,22 @@ enum Formato {
     /// «vie 16 may» (tarjetas de la cartelera).
     static func diaCorto(_ fecha: Date) -> String { limpio(fDiaCorto.string(from: fecha)) }
 
+    /// «Sábado 20 de febrero, 20:00»; con otro año, lo dice; si dura varios días, su rango.
+    static func fechaLarga(_ inicio: Date, _ fin: Date?) -> String {
+        if let fin, fin > inicio, Falta.variosDias(inicio, fin) { return rangoFechas(inicio, fin) }
+        let otro = fAnio.string(from: inicio) != fAnio.string(from: .now)
+        let s = (otro ? fLargaAnio : fLarga).string(from: inicio)
+        return s.prefix(1).uppercased() + s.dropFirst()
+    }
+    private static let fLarga = formateador("EEEE d 'de' MMMM, HH:mm")
+    private static let fLargaAnio = formateador("EEEE d 'de' MMMM 'de' yyyy, HH:mm")
+
+    /// «Sáb 20 feb».
+    static func diaTitulo(_ fecha: Date) -> String {
+        let s = diaCorto(fecha)
+        return s.prefix(1).uppercased() + s.dropFirst()
+    }
+
     /// «sáb 25 abr 2027 · 20:30»; si el evento dura varios días, «22 abr – 9 may 2027».
     static func rangoFechas(_ inicio: Date, _ fin: Date?) -> String {
         var cal = Calendar(identifier: .gregorian)
@@ -680,7 +579,7 @@ extension Pestana {
         case .inicio: "Inicio"
         case .buscar: "Buscar"
         case .comprar: "Comprar"
-        case .cartera: "Mis boletos"
+        case .cartera: "Boletos"
         case .info: "Info"
         case .cuenta: "Cuenta"
         }
@@ -689,8 +588,8 @@ extension Pestana {
         switch self {
         case .inicio: "house"
         case .buscar: "magnifyingglass"
-        case .comprar: "ticket"
-        case .cartera: "wallet.pass"
+        case .comprar: "cart"
+        case .cartera: "ticket"
         case .info: "info.circle"
         case .cuenta: "person"
         }
@@ -698,15 +597,17 @@ extension Pestana {
     var iconoActivo: String { self == .buscar ? icono : icono + ".fill" }
 }
 
-/// Barra flotante en cápsula: la pestaña activa va llena con el color del cliente y los pendientes llevan un globo rojo.
+/// Barra acoplada abajo, con línea superior: ícono de línea y pastilla de cromo en la pestaña activa. Ocupa su propio
+/// lugar (`safeAreaInset`), así que nunca tapa contenido.
 struct BarraPestanas: View {
     @Environment(\.paleta) private var p
     @Environment(\.accessibilityReduceMotion) private var quieto
     @Binding var pestana: Pestana
-    /// En modo cartelera no hay Comprar (se compra desde el detalle de cada evento).
-    var pestanas: [Pestana] = [.inicio, .comprar, .cartera, .info]
-    /// Boletos sin abrir y boletos enviados que esperan respuesta: el globo de «Mis boletos».
+    let pestanas: [Pestana]
+    /// Boletos sin abrir y boletos enviados que esperan respuesta: el globo de «Boletos».
     let pendientes: Int
+    /// Antes de cambiar de pestaña.
+    var alTocar: (Pestana) -> Void = { _ in }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -714,19 +615,20 @@ struct BarraPestanas: View {
                 let activa = t == pestana
                 let n = t == .cartera && !activa ? pendientes : 0
                 Button {
+                    alTocar(t)
                     withAnimation(Movimiento.corto(quieto)) { pestana = t }
                 } label: {
-                    VStack(spacing: 2) {
+                    VStack(spacing: 4) {
                         Image(systemName: activa ? t.iconoActivo : t.icono)
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundStyle(activa ? p.sobreAcento : p.apagado)
+                            .font(.system(size: 18, weight: activa ? .semibold : .regular))
+                            .foregroundStyle(activa ? p.sobreCromo : p.apagado)
                             .frame(width: 56, height: 30)
-                            .background(Capsule().fill(activa ? p.acento : .clear))
+                            .background { if activa { Capsule().fill(Cromo.pastilla) } }
                             .overlay(alignment: .topTrailing) { if n > 0 { Globo(n: n).offset(x: 0, y: -4) } }
                         Text(t.titulo).font(Tipo.pestana(activa)).foregroundStyle(activa ? p.texto : p.apagado)
                             .lineLimit(1).minimumScaleFactor(0.85)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .frame(maxWidth: .infinity, minHeight: 56)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -736,20 +638,12 @@ struct BarraPestanas: View {
                 .accessibilityAddTraits(activa ? [.isSelected, .isButton] : .isButton)
             }
         }
-        .padding(6)
+        .padding(.horizontal, Medida.s).padding(.top, Medida.s).padding(.bottom, 2)
+        .frame(maxWidth: 640)
+        .frame(maxWidth: .infinity)
         .dynamicTypeSize(...DynamicTypeSize.large)
-        .background {
-            Capsule().fill(p.superficie)
-                .shadow(color: .black.opacity(p.oscuro ? 0 : 0.12), radius: 16, y: 6)
-                .overlay { if p.oscuro { Capsule().strokeBorder(p.linea, lineWidth: 1) } }
-        }
-        .padding(.horizontal, Medida.l).padding(.top, Medida.l).padding(.bottom, Medida.xs)
-        // El contenido se desvanece antes de la barra, en vez de cortarse en seco.
-        .background {
-            LinearGradient(stops: [.init(color: p.fondo.opacity(0), location: 0), .init(color: p.fondo, location: 0.35)],
-                           startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea(edges: .bottom)
-        }
+        .background(p.fondo, ignoresSafeAreaEdges: .bottom)
+        .overlay(alignment: .top) { Raya() }
         .sensoryFeedback(.selection, trigger: pestana)
     }
 }

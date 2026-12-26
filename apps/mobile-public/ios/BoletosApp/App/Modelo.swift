@@ -83,6 +83,9 @@ final class Modelo {
     /// Campos por boleto de cada evento (`GET /discovery/checkout-fields/:slug`), por `eventId`.
     var campos: [String: CamposCompra] = [:]
     @ObservationIgnored var refrescandoCliente = false
+    /// Detalles ya vistos (`host|slug`): al volver a un evento se pinta sin esperar.
+    @ObservationIgnored var detalles: [String: Evento] = [:]
+    @ObservationIgnored var pidiendoDetalle: [String: Task<Evento, Error>] = [:]
     /// Capturas: cliente de muestra sin red (`-cliente demo`, `-inicio cartelera`).
     @ObservationIgnored var demoCliente = false
 
@@ -101,6 +104,14 @@ final class Modelo {
     var detalleAbierto: String?
     /// Hoja «Agregar / Recuperar mis boletos».
     var recuperarAbierto = false
+    /// Lo que sigue cuando termine de cerrarse el boleto o el detalle de la compra (dos hojas no se presentan a la vez).
+    @ObservationIgnored var alCerrar: (() -> Void)?
+
+    func seguirTrasCerrar() {
+        let paso = alCerrar
+        alCerrar = nil
+        paso?()
+    }
     /// Mensaje flotante breve («Folio copiado», «Activa las notificaciones…»).
     var aviso: String?
     /// Órdenes cuyos pases se están pidiendo ahora mismo (el pase muestra «Activando…»).
@@ -137,6 +148,8 @@ final class Modelo {
     @ObservationIgnored var mapaCrudo: Data?
     /// Lugares que la persona eligió en el plano, por oferta. Solo cuentan si son tantos como sus boletos.
     var butacas: [String: [Butaca]] = [:]
+    /// Veces que alguien ganó un lugar elegido: se vuelve a leer la disponibilidad.
+    var lugaresPerdidos = 0
 
     // MARK: Guardados (ronda 9, Ola 2 §2.6)
 
@@ -144,6 +157,9 @@ final class Modelo {
     var favoritos: Set<String> = Favoritos.leer()
     /// Cartelera filtrada a «Guardados».
     var soloGuardados = false
+
+    /// Lo elegido y el paso de la compra en curso.
+    let flujo = FlujoCompra()
 
     // MARK: Fila virtual
 
@@ -398,11 +414,16 @@ final class Modelo {
     /// Pone un evento (del detalle) en `carga` para comprarlo: su host, su pasarela y su total.
     func prepararCompra(_ evento: Evento, host: String) async {
         let mismo = carga.evento?.id == evento.id && hostCompra == host
-        hostCompra = host
         if !mismo {
+            // Otro evento: totales, lugares, códigos y apartado de cero.
             totales = [:]
             fila = .fuera
+            butacas = [:]
+            flujo.vaciar()
+            reiniciarCodigos()
+            Task { await soltarApartado() }
         }
+        hostCompra = host
         carga = .listo(evento, mismo ? pagoActual : nil)
         if plataforma { revisarAvisoEvento() }
         #if DEBUG
@@ -561,7 +582,7 @@ final class Modelo {
     }
 
     /// Cargo por servicio de 10 % e IVA del 16 % sobre el cargo: solo para capturas (`comprar-desglose`, cliente demo).
-    private static func totalMuestra(subtotal: Double) -> TotalCarrito {
+    static func totalMuestra(subtotal: Double) -> TotalCarrito {
         let cargos = (subtotal * 0.10 * 100).rounded() / 100
         let iva = (cargos * 0.16 * 100).rounded() / 100
         return TotalCarrito(subtotal: Monto(subtotal), fees: Monto(cargos), taxes: Monto(iva),

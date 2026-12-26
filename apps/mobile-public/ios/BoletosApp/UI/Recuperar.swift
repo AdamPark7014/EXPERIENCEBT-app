@@ -65,12 +65,7 @@ struct HojaRecuperar: View {
             .keyboardType(.URL)
             .padding(Medida.l)
             .frame(minHeight: Medida.boton)
-            .background(RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous).fill(p.fondo))
-            .overlay {
-                if errorEnlace {
-                    RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous).strokeBorder(p.error, lineWidth: 1.5)
-                }
-            }
+            .campo(error: errorEnlace)
             .padding(.top, Medida.xl)
             .onChange(of: texto) { _, _ in errorEnlace = false }
         if errorEnlace {

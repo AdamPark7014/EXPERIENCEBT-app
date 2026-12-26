@@ -72,7 +72,6 @@ struct MensajeFlotante: ViewModifier {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, Medida.xl).padding(.vertical, Medida.m)
                     .background(Capsule().fill(p.oscuro ? Color(hex: 0xF4F6F8) : Color(hex: 0x16181C)))
-                    .shadow(color: .black.opacity(0.18), radius: 16, y: 6)
                     .padding(.horizontal, Medida.margen).padding(.top, Medida.s)
                     .transition(quieto ? .opacity : .move(edge: .top).combined(with: .opacity))
                     .dynamicTypeSize(...DynamicTypeSize.accessibility2)

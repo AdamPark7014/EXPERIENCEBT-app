@@ -23,6 +23,7 @@ struct RejillaEventos: View {
 }
 
 private struct TarjetaCartelera: View {
+    @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
     @Environment(\.ancho) private var ancho
     let evento: Evento
@@ -40,8 +41,8 @@ private struct TarjetaCartelera: View {
         VStack(alignment: .leading, spacing: 0) {
             Color(hex: 0x14171C)
                 .aspectRatio(ancho.grande ? 1.6 : 1.1, contentMode: .fit)
-                .overlay { ImagenCliente(ref: evento.imagenRef(host: evento.tenant?.host ?? "")) }
-                .clipped()
+                .overlay { ImagenCliente(ref: evento.imagenRef(host: modelo.hostDe(evento))) }
+                .clipShape(RoundedRectangle(cornerRadius: Medida.radioTarjeta, style: .continuous))
                 .overlay(alignment: .topLeading) {
                     // «A la venta» es lo normal: solo se dice lo que cambia algo.
                     if let e = EstadoPastilla(evento: evento), e.texto != "A la venta" {
@@ -49,17 +50,16 @@ private struct TarjetaCartelera: View {
                     }
                 }
             VStack(alignment: .leading, spacing: 2) {
-                Text(evento.title).font(ancho.grande ? Tipo.seccion() : Tipo.renglon()).tracking(ancho.grande ? Tipo.apretado(22) : 0).foregroundStyle(p.texto).lineLimit(2)
+                Text(evento.title).font(Tipo.renglon()).foregroundStyle(p.texto).lineLimit(2)
                 if !cuandoYDonde.isEmpty { Text(cuandoYDonde).font(Tipo.secundario()).foregroundStyle(p.apagado).lineLimit(2) }
-                if let precio = evento.precioMin, precio > 0 {
-                    Text("Desde " + Formato.pesos(precio)).font(Tipo.dato(14)).foregroundStyle(p.texto).padding(.top, Medida.s - 2)
+                if !evento.agotado, let desde = modelo.textoDesde(evento) {
+                    Text(desde).font(Tipo.secundario()).foregroundStyle(p.texto).padding(.top, 2)
                 }
             }
             .multilineTextAlignment(.leading)
-            .padding(.horizontal, ancho.grande ? Medida.l : Medida.m).padding(.vertical, ancho.grande ? 14 : Medida.m)
+            .padding(.top, Medida.s).padding(.bottom, Medida.m)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .tarjeta(radio: Medida.radioPase)
         .contentShape(Rectangle())
     }
 }

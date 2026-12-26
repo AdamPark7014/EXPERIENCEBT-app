@@ -30,9 +30,7 @@ enum ArteRecinto {
         if ref.hasPrefix("asset:") {
             imagen = UIImage(named: String(ref.dropFirst(6)))
         } else if let url = URL(string: ref), url.scheme == "https" {
-            var r = URLRequest(url: url)
-            r.timeoutInterval = 6
-            if let (d, _) = try? await URLSession.shared.data(for: r) { imagen = UIImage(data: d) }
+            imagen = await Imagenes.cargar(url, caja: CGSize(width: 1280, height: 1280), llenar: false)
         }
         guard let imagen, imagen.size.width > 0 else { return nil }
         let k = min(1, 1280 / max(imagen.size.width, imagen.size.height))

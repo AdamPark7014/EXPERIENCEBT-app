@@ -71,9 +71,9 @@ struct Buscar: View {
         let activa = modelo.filtroBuscar == filtro
         return Button { modelo.filtroBuscar = filtro } label: {
             Text(titulo).font(activa ? Tipo.renglon() : Tipo.fila())
-                .foregroundStyle(activa ? p.superficie : p.texto)
+                .foregroundStyle(activa ? p.fondo : p.texto)
                 .padding(.horizontal, Medida.l).frame(minHeight: 44)
-                .background(Capsule().fill(activa ? p.texto : p.superficie))
+                .background(Capsule().fill(activa ? p.texto : p.superficie2))
                 .contentShape(Capsule())
         }
         .buttonStyle(Presionable())

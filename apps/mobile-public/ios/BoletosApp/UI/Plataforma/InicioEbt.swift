@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// Inicio de ExperienceBT: lo próximo a lo que se puede ir, de cualquier organizador. Primero lo propio (el trabajo de hoy
-/// o el boleto que sigue), luego el cartel grande, las categorías que de verdad tienen eventos y la lista.
+/// Inicio de ExperienceBT: el boleto que sigue en una franja, el cartel grande, las categorías que de verdad tienen eventos
+/// y los carriles.
 struct InicioEbt: View {
     @Environment(Modelo.self) private var modelo
-    @Environment(\.ancho) private var ancho
     @Environment(\.paleta) private var p
     /// Cuántos eventos lista Inicio antes de mandar a Buscar.
     private let enInicio = 6
@@ -16,12 +15,8 @@ struct InicioEbt: View {
         let siguiente = modelo.pagadas.min { ($0.iniciaEvento ?? .distantFuture) < ($1.iniciaEvento ?? .distantFuture) }
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                // En iPad el logo y la cuenta viven en el menú lateral.
-                if !ancho.grande { marca }
-                Text("¿Qué quieres vivir?").font(Tipo.titulo()).tracking(Tipo.apretado(34)).foregroundStyle(p.texto)
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                    .accessibilityAddTraits(.isHeader)
-                    .padding(.horizontal, Medida.margen).padding(.top, ancho.grande ? Medida.l : Medida.s).padding(.bottom, Medida.l)
+                CabeceraInicio(titulo: titulo(eventos)) { modelo.pestana = .cuenta }
+                    .padding(.horizontal, Medida.margen).padding(.bottom, Medida.l)
 
                 if case let .lista(_, sinRed, actualizada) = modelo.cartelera, sinRed {
                     FranjaInfo(icono: "wifi.slash", titulo: "Sin conexión",
@@ -30,16 +25,14 @@ struct InicioEbt: View {
                 }
                 let trabajo = modelo.cuenta?.puesto.trabaja == true
                 if trabajo || siguiente != nil {
-                    let pila = ancho.grande ? AnyLayout(HStackLayout(alignment: .top, spacing: Medida.l)) : AnyLayout(VStackLayout(spacing: Medida.l))
-                    pila {
+                    VStack(spacing: Medida.s) {
                         if trabajo, let puesto = modelo.cuenta?.puesto {
                             Button { modelo.verComoPublico = false } label: {
-                                CarteraFilaCompra(modulo: "equipo", titulo: "Volver a mi trabajo", detalle: puesto.nombre) { FlechaFila() }
+                                CarteraFilaCompra(icono: "briefcase", titulo: "Volver a mi trabajo", detalle: puesto.nombre) { FlechaFila() }
                             }
                             .buttonStyle(PresionFila())
-                            .tarjeta(radio: Medida.radioPase)
                         }
-                        if let siguiente { CarteraFilaCompacta(orden: siguiente) }
+                        if let siguiente { FranjaBoleto(orden: siguiente).frame(maxWidth: 560).frame(maxWidth: .infinity, alignment: .leading) }
                     }
                     .padding(.horizontal, Medida.margen).padding(.bottom, Medida.l)
                 }
@@ -60,28 +53,10 @@ struct InicioEbt: View {
         .refreshable { await modelo.recargar() }
     }
 
-    private var marca: some View {
-        HStack(spacing: 10) {
-            Image("ebt_marca").resizable().scaledToFit().frame(width: 32, height: 32).accessibilityHidden(true)
-            Text(ConfigCliente.nombrePlataforma).font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(p.texto)
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            Spacer(minLength: Medida.s)
-            Button { modelo.pestana = .cuenta } label: {
-                Group {
-                    if let c = modelo.cuenta {
-                        AvatarCromo(nombre: c.nombre.isEmpty ? c.correo : c.nombre, lado: 40)
-                    } else {
-                        Image(systemName: "person").font(.system(size: 18, weight: .semibold)).foregroundStyle(p.texto)
-                            .frame(width: 40, height: 40).background(Circle().fill(p.superficie))
-                    }
-                }
-                .frame(width: Medida.toque, height: Medida.toque)
-                .contentShape(Circle())
-            }
-            .buttonStyle(Presionable())
-            .accessibilityLabel(modelo.cuenta == nil ? "Entrar a tu cuenta" : "Tu cuenta")
-        }
-        .padding(.leading, Medida.margen).padding(.trailing, Medida.l).padding(.top, Medida.s)
+    /// Si todo es en la misma ciudad, se dice.
+    private func titulo(_ eventos: [Evento]) -> String {
+        let ciudades = Set(eventos.map { $0.venue?.city ?? "" })
+        return ciudades.count == 1 && ciudades.first?.isEmpty == false ? "Eventos en \(ciudades.first ?? "")" : "Eventos"
     }
 
     private func categoria(_ clave: String) -> some View {
@@ -98,17 +73,11 @@ struct InicioEbt: View {
     }
 
     private var semana: some View {
-        VStack(alignment: .leading, spacing: Medida.m) {
-            TituloBloque(texto: "Esta semana").padding(.horizontal, Medida.margen)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: Medida.m) {
-                    ForEach(modelo.semana) { e in AbreEvento(evento: e) { TarjetaSemanaEbt(evento: e) } }
-                }
-                .padding(.vertical, Medida.s)
-            }
-            .contentMargins(.horizontal, Medida.margen, for: .scrollContent)
+        VStack(alignment: .leading, spacing: Medida.xs) {
+            EncabezadoCarril(titulo: "Esta semana") { modelo.buscar(nil) }
+            Carril(eventos: modelo.semana)
         }
-        .padding(.top, Medida.xl)
+        .padding(.top, Medida.l)
     }
 
     @ViewBuilder private func proximos(_ eventos: [Evento]) -> some View {
@@ -127,116 +96,9 @@ struct InicioEbt: View {
                            detalle: "Los que se publiquen aparecerán aquí. Desliza hacia abajo para revisar.")
                     .padding(.horizontal, Medida.margen)
             } else {
-                HStack {
-                    TituloBloque(texto: "Próximos eventos")
-                    if eventos.count > enInicio { BotonTexto(texto: "Ver todos") { modelo.buscar(nil) }.fixedSize() }
-                }
-                .frame(minHeight: Medida.toque)
-                .padding(.leading, Medida.margen).padding(.trailing, Medida.s).padding(.top, Medida.xl).padding(.bottom, Medida.s)
+                EncabezadoCarril(titulo: "Próximos eventos", verTodo: eventos.count > enInicio ? { modelo.buscar(nil) } : nil).padding(.top, Medida.l)
                 ListaCartelera(eventos: Array(eventos.prefix(enInicio))).padding(.horizontal, Medida.margen)
             }
         }
-    }
-}
-
-/// Los carteles grandes: uno por página, con la orilla del siguiente a la vista.
-private struct Destacados: View {
-    @Environment(\.paleta) private var p
-    @Environment(\.ancho) private var pantalla
-    let eventos: [Evento]
-    @State private var actual: String?
-
-    var body: some View {
-        VStack(spacing: Medida.m) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Medida.m) {
-                    ForEach(eventos) { e in
-                        AbreEvento(evento: e) { Destacado(evento: e) }
-                            .containerRelativeFrame(.horizontal) { ancho, _ in
-                                pantalla.grande ? ancho - (eventos.count > 1 ? 40 : 0) : min(520, ancho - (eventos.count > 1 ? 16 : 0))
-                            }
-                    }
-                }
-                .scrollTargetLayout()
-            }
-            .contentMargins(.horizontal, Medida.margen, for: .scrollContent)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: $actual)
-            if eventos.count > 1 {
-                HStack(spacing: 6) {
-                    ForEach(eventos) { e in
-                        let si = e.id == (actual ?? eventos.first?.id)
-                        Capsule().fill(si ? p.texto : p.apagado.opacity(0.4)).frame(width: si ? 20 : 6, height: 6)
-                    }
-                }
-                .accessibilityHidden(true)
-            }
-        }
-    }
-}
-
-private struct Destacado: View {
-    @Environment(\.ancho) private var ancho
-    let evento: Evento
-
-    private var detalle: String {
-        [evento.startsAt.map { Formato.rangoFechas($0, evento.endsAt).replacingOccurrences(of: " · ", with: ", ") }, evento.venue?.city]
-            .compactMap { $0 }.joined(separator: "\n")
-    }
-
-    var body: some View {
-        let forma = RoundedRectangle(cornerRadius: 28, style: .continuous)
-        Color(hex: 0x14171C)
-            .aspectRatio(ancho.doble ? 2.3 : ancho.grande ? 1.75 : 0.94, contentMode: .fit)
-            .overlay { ImagenCliente(ref: evento.imagenRef(host: evento.tenant?.host ?? "")) }
-            .overlay {
-                LinearGradient(stops: [
-                    .init(color: .black.opacity(0.1), location: 0), .init(color: .clear, location: 0.42),
-                    .init(color: .black.opacity(0.72), location: 0.72), .init(color: .black.opacity(0.92), location: 1),
-                ], startPoint: .top, endPoint: .bottom)
-            }
-            .overlay(alignment: .topLeading) {
-                if let e = EstadoPastilla(evento: evento) { PastillaVidrio(texto: e.texto, icono: e.icono).padding(Medida.l) }
-            }
-            .overlay(alignment: .bottom) {
-                HStack(alignment: .bottom, spacing: Medida.m) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(evento.title).font(Tipo.heroe(ancho.grande ? 36 : 27)).tracking(Tipo.apretado(ancho.grande ? 36 : 27)).foregroundStyle(Color.white)
-                            .lineLimit(3).minimumScaleFactor(0.8)
-                        Text(detalle).font(Tipo.secundario()).foregroundStyle(Color(hex: 0xDDE1E6))
-                    }
-                    .multilineTextAlignment(.leading)
-                    Spacer(minLength: 0)
-                    // El cartel entero abre el evento; la píldora dice para qué.
-                    Text(evento.puedeComprar && !evento.agotado ? "Boletos" : "Ver evento").font(Tipo.renglon()).foregroundStyle(Color.white)
-                        .lineLimit(1).fixedSize()
-                        .padding(.horizontal, 18).padding(.vertical, 12)
-                        .background(Capsule().fill(Paleta.degradadoCta))
-                }
-                .padding(ancho.grande ? 28 : 18)
-            }
-            .clipShape(forma)
-            .contentShape(forma)
-            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-    }
-}
-
-private struct TarjetaSemanaEbt: View {
-    @Environment(\.paleta) private var p
-    let evento: Evento
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Color.clear.frame(width: 200, height: 130)
-                .overlay { ImagenCliente(ref: evento.imagenRef(host: evento.tenant?.host ?? "")) }
-                .clipped()
-            VStack(alignment: .leading, spacing: Medida.xs) {
-                if let d = evento.startsAt { Text(Formato.diaCorto(d)).font(Tipo.dato(13, relativeTo: .caption)).foregroundStyle(p.apagado) }
-                Text(evento.title).font(Tipo.renglon()).foregroundStyle(p.texto).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
-            }
-            .padding(Medida.m)
-        }
-        .frame(width: 200, alignment: .leading)
-        .tarjeta()
     }
 }

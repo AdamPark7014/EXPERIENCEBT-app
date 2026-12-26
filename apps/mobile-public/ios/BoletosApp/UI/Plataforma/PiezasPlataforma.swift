@@ -39,64 +39,6 @@ struct PilaPlataforma: View {
     }
 }
 
-let tintaCromo = Color(hex: 0x14171C)
-
-/// Barra flotante: la pestaña activa es una placa de cromo, como el logo.
-struct BarraPlataforma: View {
-    @Environment(Modelo.self) private var modelo
-    @Environment(\.paleta) private var p
-    @Environment(\.accessibilityReduceMotion) private var quieto
-    @Binding var pestana: Pestana
-    let pendientes: Int
-
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach([Pestana.inicio, .buscar, .cartera, .cuenta], id: \.self) { t in
-                let activa = t == pestana
-                let n = t == .cartera && !activa ? pendientes : 0
-                Button {
-                    if t == .buscar { modelo.filtroBuscar = nil }
-                    withAnimation(Movimiento.corto(quieto)) { pestana = t }
-                } label: {
-                    VStack(spacing: 2) {
-                        Image(systemName: activa ? t.iconoActivo : t.icono)
-                            .font(.system(size: 19, weight: .semibold))
-                            .frame(width: 44, height: 26)
-                            .overlay(alignment: .topTrailing) { if n > 0 { Globo(n: n).offset(x: 4, y: -6) } }
-                        Text(t.titulo).font(Tipo.pestana(activa)).lineLimit(1).minimumScaleFactor(0.85)
-                    }
-                    .foregroundStyle(activa ? tintaCromo : p.apagado)
-                    .frame(maxWidth: .infinity, minHeight: 54)
-                    .background {
-                        if activa {
-                            Capsule().fill(Cromo.sutil).overlay(Capsule().strokeBorder(Color.white.opacity(0.7), lineWidth: 1))
-                        }
-                    }
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(n > 0 ? "\(t.titulo), \(n) por ver" : t.titulo)
-                .accessibilityShowsLargeContentViewer { Label(t.titulo, systemImage: t.icono) }
-                .accessibilityAddTraits(activa ? [.isSelected, .isButton] : .isButton)
-            }
-        }
-        .padding(6)
-        .dynamicTypeSize(...DynamicTypeSize.large)
-        .background {
-            Capsule().fill(p.superficie)
-                .shadow(color: .black.opacity(p.oscuro ? 0 : 0.14), radius: 16, y: 6)
-                .overlay { if p.oscuro { Capsule().strokeBorder(p.linea, lineWidth: 1) } }
-        }
-        .padding(.horizontal, Medida.l).padding(.top, Medida.l).padding(.bottom, Medida.xs)
-        .background {
-            LinearGradient(stops: [.init(color: p.fondo.opacity(0), location: 0), .init(color: p.fondo, location: 0.35)],
-                           startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea(edges: .bottom)
-        }
-        .sensoryFeedback(.selection, trigger: pestana)
-    }
-}
-
 /// Menú lateral del iPad: los mismos cuatro lugares que la barra, con la activa en su placa de cromo.
 struct RielPlataforma: View {
     @Environment(Modelo.self) private var modelo
@@ -122,7 +64,7 @@ struct RielPlataforma: View {
         .padding(.horizontal, amplio ? 14 : Medida.s).padding(.vertical, 18)
         .frame(width: ancho.riel)
         .frame(maxHeight: .infinity)
-        .background(p.superficie.ignoresSafeArea())
+        .background(p.fondo.ignoresSafeArea())
         .overlay(alignment: .trailing) { Rectangle().fill(p.linea).frame(width: 1).ignoresSafeArea() }
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .sensoryFeedback(.selection, trigger: modelo.pestana)
@@ -149,9 +91,9 @@ struct RielPlataforma: View {
                     if n > 0 { Globo(n: n).padding(.trailing, 12) }
                 }
             }
-            .foregroundStyle(activa ? tintaCromo : (amplio ? p.texto : p.apagado))
+            .foregroundStyle(activa ? p.sobreCromo : (amplio ? p.texto : p.apagado))
             .frame(maxWidth: .infinity, minHeight: amplio ? 52 : 64)
-            .background { if activa { forma.fill(Cromo.sutil).overlay(forma.strokeBorder(Color.white.opacity(0.7), lineWidth: 1)) } }
+            .background { if activa { forma.fill(Cromo.pastilla) } }
             .contentShape(forma)
         }
         .buttonStyle(.plain)
@@ -161,8 +103,9 @@ struct RielPlataforma: View {
     }
 }
 
-/// Iniciales en una moneda de cromo.
-struct AvatarCromo: View {
+/// Iniciales en un círculo gris.
+struct AvatarIniciales: View {
+    @Environment(\.paleta) private var p
     let nombre: String
     let lado: CGFloat
 
@@ -173,10 +116,9 @@ struct AvatarCromo: View {
     }
 
     var body: some View {
-        Text(letras).font(lado > 50 ? Tipo.seccion() : Tipo.nota()).foregroundStyle(tintaCromo)
+        Text(letras).font(lado > 50 ? Tipo.renglon() : Tipo.nota()).foregroundStyle(p.texto)
             .frame(width: lado, height: lado)
-            .background(Circle().fill(Cromo.degradado))
-            .overlay(Circle().strokeBorder(Color.white.opacity(0.8), lineWidth: 1))
+            .background(Circle().fill(p.superficie2))
             .dynamicTypeSize(...DynamicTypeSize.large)
             .accessibilityHidden(true)
     }
@@ -202,6 +144,7 @@ enum CategoriaEbt {
 
 /// Un evento de la cartelera general: foto, nombre, cuándo y en qué ciudad, y desde cuánto.
 struct FilaCartelera: View {
+    @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
     @Environment(\.dynamicTypeSize) private var letra
     let evento: Evento
@@ -218,28 +161,27 @@ struct FilaCartelera: View {
     /// «A la venta» es lo normal: solo se dice lo que cambia algo (últimos, preventa, muy pronto, agotado).
     private var precioYEstado: String {
         let estado = EstadoPastilla(evento: evento)?.texto
-        let precio = evento.precioMin.map { "desde " + Formato.pesos($0) }
-        let s = [estado == "A la venta" ? nil : estado, precio].compactMap { $0 }.joined(separator: ", ")
-        return s.prefix(1).uppercased() + s.dropFirst()
+        let precio = evento.agotado ? nil : modelo.textoDesde(evento)
+        return [estado == "A la venta" ? nil : estado, precio].compactMap { $0 }.joined(separator: " · ")
     }
 
     var body: some View {
         HStack(spacing: Medida.m) {
             if !letra.isAccessibilitySize {
                 Color.clear.frame(width: 74, height: 74)
-                    .overlay { ImagenCliente(ref: evento.imagenRef(host: evento.tenant?.host ?? "")) }
+                    .overlay { ImagenCliente(ref: evento.imagenRef(host: modelo.hostDe(evento))) }
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(evento.title).font(Tipo.renglon()).foregroundStyle(p.texto).lineLimit(2)
                 if !cuandoYDonde.isEmpty { Text(cuandoYDonde).font(Tipo.secundario()).foregroundStyle(p.apagado).lineLimit(2) }
-                if !precioYEstado.isEmpty { Text(precioYEstado).font(Tipo.dato(14)).foregroundStyle(p.texto).padding(.top, 2) }
+                if !precioYEstado.isEmpty { Text(precioYEstado).font(Tipo.secundario()).foregroundStyle(p.texto) }
             }
             .multilineTextAlignment(.leading)
             Spacer(minLength: Medida.s)
             FlechaFila()
         }
-        .padding(Medida.m)
+        .padding(.vertical, Medida.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
     }
@@ -259,9 +201,9 @@ struct AbreEvento<Contenido: View>: View {
         let textoGuardar = guardado ? "Quitar de Guardados" : "Guardar"
         Group {
             if estilo == .fila {
-                Button(action: abrir) { contenido }.buttonStyle(PresionFila())
+                Button(action: abrir) { contenido }.buttonStyle(PresionFila(alTocar: adelantar))
             } else {
-                Button(action: abrir) { contenido }.buttonStyle(Presionable())
+                Button(action: abrir) { contenido }.buttonStyle(Presionable(alTocar: adelantar))
             }
         }
         .contextMenu {
@@ -277,10 +219,11 @@ struct AbreEvento<Contenido: View>: View {
         .accessibilityAction(named: Text(textoGuardar)) { modelo.alternarFavorito(evento, host: host) }
     }
 
+    private func adelantar() { modelo.adelantarDetalle(host: modelo.hostDe(evento), slug: evento.slug) }
     private func abrir() { modelo.abrirEvento(host: modelo.hostDe(evento), slug: evento.slug) }
 }
 
-/// Lista de eventos en una sola superficie; en iPad, o si se pide `conFotos`, cuadrícula.
+/// Lista de eventos con una línea entre filas; en iPad, o si se pide `conFotos`, cuadrícula.
 struct ListaCartelera: View {
     @Environment(\.ancho) private var ancho
     let eventos: [Evento]
@@ -293,11 +236,10 @@ struct ListaCartelera: View {
     private var lista: some View {
         LazyVStack(spacing: 0) {
             ForEach(Array(eventos.enumerated()), id: \.element.id) { i, e in
-                if i > 0 { DivisorFila(sangria: 98) }
+                if i > 0 { DivisorFila(sangria: 86) }
                 AbreEvento(evento: e, estilo: .fila) { FilaCartelera(evento: e) }
             }
         }
-        .tarjeta(radio: Medida.radioPase)
     }
 }
 

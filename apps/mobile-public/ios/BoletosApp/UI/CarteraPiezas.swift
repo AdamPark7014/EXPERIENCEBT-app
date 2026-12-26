@@ -104,9 +104,7 @@ struct CarteraCirculoIcono: View {
         if vidrio {
             Circle().fill(.ultraThinMaterial).environment(\.colorScheme, .dark)
         } else {
-            Circle().fill(p.superficie)
-                .overlay { if p.oscuro { Circle().strokeBorder(p.linea, lineWidth: 1) } }
-                .shadow(color: .black.opacity(p.oscuro ? 0 : 0.08), radius: 8, y: 2)
+            Circle().fill(p.superficie2)
         }
     }
 }
@@ -214,8 +212,6 @@ struct CarteraAvisoRecibido: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
     let transferencia: Transferencia
-    var modulo = "enviar"
-    var lado: CGFloat = 40
     @State private var trabajando = false
 
     private var detalle: String {
@@ -227,7 +223,7 @@ struct CarteraAvisoRecibido: View {
 
     var body: some View {
         HStack(spacing: Medida.m) {
-            Icono3D(modulo: modulo, lado: lado)
+            IconoFila(sistema: "gift")
             VStack(alignment: .leading, spacing: 2) {
                 Text("Te enviaron 1 boleto").font(Tipo.fila()).foregroundStyle(p.texto).multilineTextAlignment(.leading)
                 Text(detalle).font(Tipo.nota()).foregroundStyle(p.apagado).lineLimit(6).multilineTextAlignment(.leading)
@@ -237,8 +233,8 @@ struct CarteraAvisoRecibido: View {
             BotonCompacto(texto: "Aceptar", cargando: trabajando, accion: aceptar)
             .accessibilityLabel("Aceptar el boleto de \(transferencia.evento)")
         }
-        .padding(Medida.m)
-        .tarjeta(radio: 24)
+        .padding(.horizontal, Medida.l).padding(.vertical, Medida.m)
+        .tarjeta()
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
@@ -312,77 +308,97 @@ extension View {
     }
 }
 
-// MARK: - Tarjeta grande (el próximo evento)
+// MARK: - El próximo boleto, con su QR a la vista
 
-/// El próximo evento con boletos pagados: foto a sangre con «Faltan N días», zona/fila/lugares y «Abrir QR».
-struct CarteraTarjetaGrande: View {
+/// El boleto del próximo evento tal cual, sin abrir nada; con varios accesos se desliza. Tocarlo lo abre con todo el brillo.
+struct CarteraBoletoVivo: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
     let orden: OrdenGuardada
-    private let forma = RoundedRectangle(cornerRadius: 28, style: .continuous)
-
-    private var subtitulo: String {
-        [modelo.fechas(de: orden), orden.sede].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
-    }
-
-    private var columnas: [CarteraDato] {
-        let n = orden.accesos
-        return CarteraLugares.columnas(
-            de: orden.pases?.pases ?? [],
-            sinLugar: n > 0 ? CarteraDato(etiqueta: n == 1 ? "Boleto" : "Boletos", valor: "\(n)") : nil
-        )
-    }
+    let datos: PasesGuardados
+    @State private var cache = CacheQr()
+    @State private var pagina: Int? = 0
+    @State private var transferir = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            Button { modelo.boletoAbierto = orden.publicId } label: {
-                VStack(spacing: 0) {
-                    foto
-                    if !columnas.isEmpty {
-                        CarteraColumnas(datos: columnas).padding(.horizontal, Medida.l).padding(.top, Medida.l)
+        let total = datos.pases.count
+        VStack(spacing: Medida.s) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 0) {
+                    ForEach(datos.pases.indices, id: \.self) { i in
+                        Button { modelo.boletoAbierto = orden.publicId } label: {
+                            CarteraPaseBoleto(orden: orden, pase: datos.pases[i], n: i + 1, total: total, datos: datos, cache: cache)
+                        }
+                        .buttonStyle(Presionable())
+                        .accessibilityHint("Abre el boleto con el brillo al máximo")
+                        .padding(.horizontal, Medida.margen).padding(.top, Medida.xs).padding(.bottom, Medida.xl)
+                        .containerRelativeFrame(.horizontal)
                     }
                 }
-                .contentShape(Rectangle())
+                .scrollTargetLayout()
             }
-            .buttonStyle(Presionable())
-            .accessibilityHint("Abre el código QR")
-            BotonPrimario(texto: "Abrir QR", icono: "qrcode") { modelo.boletoAbierto = orden.publicId }
-                .padding(Medida.l)
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: $pagina)
+            .padding(.horizontal, -Medida.margen)
+            if total > 1 { PuntosPagina(total: total, activa: pagina ?? 0) }
+            AccionesBoleto(orden: orden, enviar: { transferir = true }, compra: { modelo.detalleAbierto = orden.publicId })
         }
-        .background(p.superficie)
-        .clipShape(forma)
-        .overlay { if p.oscuro { forma.strokeBorder(p.linea, lineWidth: 1) } }
-        .shadow(color: .black.opacity(p.oscuro ? 0 : 0.12), radius: 16, y: 8)
-        // «…» fuera del botón de la tarjeta.
-        .overlay(alignment: .topTrailing) { CarteraMenuOrden(orden: orden, vidrio: true).padding(Medida.xs) }
-        // Tarjeta de diseño fijo (como un pase): la letra crece hasta xLarge.
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .sheet(isPresented: $transferir) {
+            HojaTransferir(publicId: orden.publicId).environment(\.paleta, p).presentationDragIndicator(.visible)
+        }
     }
+}
 
-    private var foto: some View {
-        CarteraFoto(orden: orden, alto: 176, conTexto: true)
-            .overlay {
-                LinearGradient(stops: [
-                    .init(color: .black.opacity(0.2), location: 0),
-                    .init(color: .black.opacity(0), location: 0.3),
-                    .init(color: .black.opacity(0.85), location: 1),
-                ], startPoint: .top, endPoint: .bottom)
+/// Puntos de página: el activo es una píldora.
+struct PuntosPagina: View {
+    @Environment(\.paleta) private var p
+    @Environment(\.accessibilityReduceMotion) private var quieto
+    let total: Int
+    let activa: Int
+
+    var body: some View {
+        HStack(spacing: 7) {
+            ForEach(0..<total, id: \.self) { i in
+                Capsule().fill(p.texto.opacity(i == activa ? 1 : 0.3)).frame(width: i == activa ? 22 : 7, height: 7)
             }
-            .overlay(alignment: .bottomLeading) {
+        }
+        .frame(maxWidth: .infinity)
+        .animation(Movimiento.corto(quieto), value: activa)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Boleto \(activa + 1) de \(total). Desliza para ver los demás.")
+    }
+}
+
+/// El próximo boleto en una franja: qué es, en cuánto y su QR a un toque.
+struct FranjaBoleto: View {
+    @Environment(Modelo.self) private var modelo
+    @Environment(\.paleta) private var p
+    let orden: OrdenGuardada
+
+    var body: some View {
+        let cuando = orden.iniciaEvento.flatMap { $0 > .now ? Falta.texto($0) : nil }
+        Button { modelo.boletoAbierto = orden.publicId } label: {
+            HStack(spacing: Medida.m) {
+                CarteraFoto(orden: orden, alto: 52).frame(width: 52)
+                    .clipShape(RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(orden.titulo).font(Tipo.heroe(25)).tracking(Tipo.apretado(25)).foregroundStyle(Color.white)
-                        .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
-                    if !subtitulo.isEmpty {
-                        Text(subtitulo).font(Tipo.dato(14)).foregroundStyle(Color.white.opacity(0.92))
-                            .lineLimit(2).multilineTextAlignment(.leading)
-                    }
+                    Text(["Tu próximo boleto", cuando].compactMap { $0 }.joined(separator: " · "))
+                        .font(Tipo.nota()).foregroundStyle(Color.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.85)
+                    Text(orden.titulo).font(Tipo.renglon()).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.85)
                 }
-                .padding(Medida.l)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                Spacer(minLength: 0)
+                Image(systemName: orden.qrListo ? "qrcode" : "ticket").font(.system(size: 22, weight: .semibold)).foregroundStyle(p.sobreCromo)
+                    .frame(width: 48, height: 48)
+                    .background(Cromo.pastilla, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
-            .overlay(alignment: .topLeading) {
-                if let f = CarteraTiempo.etiqueta(orden) { PastillaVidrio(texto: f).padding(Medida.m) }
-            }
+            .padding(10)
+            .background(p.oscuro ? p.superficie2 : Color(hex: 0x0B0D10), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(Presionable())
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Abre el código QR")
     }
 }
 
@@ -414,8 +430,7 @@ struct CarteraFilaCompacta: View {
                 .accessibilityHint(orden.pagada ? "Abre el código QR" : "Abre el estado de la compra")
             if !conQr { CarteraMenuOrden(orden: orden) }
         }
-        .padding(Medida.m)
-        .tarjeta(radio: 24)
+        .padding(.vertical, Medida.m)
         .opacity(atenuada ? 0.85 : 1)
         .contextMenu { CarteraBotonesOrden(orden: orden) { confirmar = true } }
         .carteraConfirmaQuitar($confirmar, orden: orden)
@@ -453,17 +468,17 @@ struct CarteraFilaCompacta: View {
 
 // MARK: - Fila de la compra
 
-/// Fila de las tarjetas del detalle de la compra: ficha 3D, título, detalle y algo a la derecha.
+/// Fila plana: ícono de línea, título, detalle y algo a la derecha.
 struct CarteraFilaCompra<Derecha: View>: View {
     @Environment(\.paleta) private var p
-    let modulo: String
+    let icono: String
     let titulo: String
     var detalle: String?
     @ViewBuilder let derecha: Derecha
 
     var body: some View {
         HStack(spacing: Medida.m) {
-            Icono3D(modulo: modulo, lado: 40)
+            IconoFila(sistema: icono)
             VStack(alignment: .leading, spacing: 2) {
                 Text(titulo).font(Tipo.fila()).foregroundStyle(p.texto).multilineTextAlignment(.leading)
                 if let detalle {
@@ -474,11 +489,8 @@ struct CarteraFilaCompra<Derecha: View>: View {
             Spacer(minLength: Medida.s)
             derecha
         }
-        .padding(.horizontal, Medida.l).padding(.vertical, Medida.m)
+        .padding(.vertical, Medida.m)
         .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
         .contentShape(Rectangle())
     }
 }
-
-/// Sangría de los divisores de [CarteraFilaCompra]: margen + ficha de 40 + separación.
-let carteraSangriaFila: CGFloat = Medida.l + 40 + Medida.m

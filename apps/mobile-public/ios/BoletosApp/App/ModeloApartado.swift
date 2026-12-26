@@ -64,23 +64,26 @@ enum ResultadoApartado: Equatable {
 }
 
 extension Modelo {
-    static let lugarOcupado = "Uno de tus lugares se acaba de ocupar. Elige otros o deja que te demos los mejores."
+    static let lugarOcupado = "Uno de tus lugares se acaba de ocupar. Te elegimos otros."
 
     /// Las butacas elegidas que de verdad cubren la selección.
     func butacasDe(_ seleccion: Seleccion) -> [String: [Butaca]] {
         butacas.filter { !$0.value.isEmpty && seleccion[$0.key] == $0.value.count }
     }
 
-    /// Las butacas de una zona con su disponibilidad del momento.
-    func cargarButacas(_ ofertaId: String) async throws -> [Butaca] {
-        guard let evento = carga.evento, let mapaCrudo else { throw ApiError(status: 0, mensaje: "No pudimos cargar los lugares.") }
+    /// Las butacas de una zona con su disponibilidad del momento. Leer el mapa pasa fuera del hilo principal.
+    func cargarButacas(_ ofertaId: String) async throws -> PlanoLugares {
+        guard let evento = carga.evento, let mapa = mapaCrudo else { throw ApiError(status: 0, mensaje: "No pudimos cargar los lugares.") }
+        let ofertas = evento.ofertas
         #if DEBUG
         if demoCliente {
-            return LectorButacas.orientadas(ClienteDemo.butacas(mapaCrudo, ofertas: evento.ofertas, ofertaId: ofertaId), mapa: mapaCrudo)
+            return LectorButacas.orientadas(ClienteDemo.butacas(mapa, ofertas: ofertas, ofertaId: ofertaId), mapa: mapa)
         }
         #endif
         let boletos = try await apiDe(hostCompra).disponibilidad(eventId: evento.id)
-        return LectorButacas.orientadas(LectorButacas.leer(mapaCrudo, ofertas: evento.ofertas, ofertaId: ofertaId, boletos: boletos), mapa: mapaCrudo)
+        return await Task.detached(priority: .userInitiated) {
+            LectorButacas.orientadas(LectorButacas.leer(mapa, ofertas: ofertas, ofertaId: ofertaId, boletos: boletos), mapa: mapa)
+        }.value
     }
 
     static let mensajeCodigoInvalido = "El código no es válido para esta preventa."
@@ -178,6 +181,7 @@ extension Modelo {
             // Otra persona se quedó con uno de los lugares elegidos: se vuelve a elegir.
             if !propias.isEmpty, (error as? ApiError)?.status == 409 {
                 butacas = [:]
+                lugaresPerdidos += 1
                 return .error(Self.lugarOcupado)
             }
             let mensaje = mensajeApartado(error, evento: evento)
