@@ -10,6 +10,11 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 26-12-2026 00:20–00:55 UTC (claude-code, nube): apps a prueba interna con los módulos por puesto
+- Play interno ARRIBA: público 1.3.0 y equipo 1.1.0 (a4c87e4). TestFlight de las mismas versiones lanzado (9ee548f), en la fila de GitHub: corridas 51870926394 y 51870928484. Se apoya en el «Publicar para probar» de Adam (25-12); las tiendas públicas NO están aprobadas.
+- Recinto 3D en iPhone se quedaba «Armando el recinto»: se quitó el fondo opaco de la espera y ya abre en iPhone y iPad (capturas). El registro `recinto3d` queda en mobile-ios.yml.
+- Vistos en captura en iPhone y iPad: módulos por puesto, altas con arte e IA, cuentas por cliente y evento. Falta probar en aparatos reales.
+
 ## 2026-12-26 · Páginas de evento, segunda vuelta de la medición en vivo
 - Tienda 0fdd6f52 medida, 5 anchos: Payasos 6.5 (antes 6.1), Noche 5.7 (igual). Lo que topa la nota: pocas fotos en /como-llegar y /preguntas.
 - En main, SIN desplegar ni medir: esas dos rutas cierran con galería; en tableta el recuadro de «Cómo llegar» ya no tapa la foto; un show de payasos no lleva fotos de trapecio del banco; «la explanada» baja completa de renglón.
