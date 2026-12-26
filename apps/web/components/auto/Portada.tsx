@@ -2,9 +2,7 @@ import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import {
   atraccionesSinRepetir,
-  contrastRatio,
   eventDays,
-  leerEncuadre,
   perksForOffer,
   repartirHistoria,
   repartirPreguntas,
@@ -105,7 +103,12 @@ export function Portada({
   const precios = zonas.length ? zonas.map((z) => z.price) : offers.map((o) => o.price);
   const desde = precios.length ? Math.min(...precios) : null;
   const varios = new Set(precios).size > 1;
-  const comprar = salesOpen && desde != null ? 'Comprar boletos' : sf.pronto ? 'Muy pronto a la venta' : 'Ver boletos';
+  const abierta = salesOpen && desde != null;
+  // Antes de abrir la venta el botón baja a los precios: /boletos todavía no tiene nada que comprar.
+  const pronto = !abierta && Boolean(sf.pronto) && !hasMap;
+  const comprar = abierta ? 'Comprar boletos' : pronto ? 'Ver precios' : 'Ver boletos';
+  const idBoletos = seccion(guardada, 'tickets')?.id ?? 'boletos';
+  const irA = pronto ? `#${idBoletos}` : '/boletos';
 
   const page = sinRepetir(guardada, sf, hasMap);
   const scene = autoScene(sf, page);
@@ -159,13 +162,13 @@ export function Portada({
   const conMolde = moldes(momentos, forma, fotosCollage.length ? collage : undefined, Boolean(deHistoria));
 
   // ------------------------------------------------------------ textos
-  const historia = repartirHistoria(page, true).portada;
+  // La fecha y la sede ya están arriba: un párrafo que solo las repite se queda en «El evento».
+  const contada = repartirHistoria(page, true).portada;
+  const historia = contada.filter((p, i) => i === 0 || !(/\bde 20\d\d\b/.test(p) && facts.venue?.name && p.includes(facts.venue.name)));
   const presenta = facts.orgName && facts.orgName.trim().toLocaleLowerCase('es-MX') !== facts.eventName.trim().toLocaleLowerCase('es-MX') ? facts.orgName : '';
   const publico = page.info?.audience?.trim() ?? '';
   const datos = [
     publico ? { dt: 'Para quién', dd: publico } : null,
-    horas.length > 1 ? { dt: 'Cuándo', dd: `${horas.length} funciones el mismo día: ${conPunto(showtimesLabel(horas))}` } : null,
-    { dt: 'Entrada', dd: 'Con el código QR en tu celular, sin imprimir.' },
     presenta ? { dt: 'Presenta', dd: presenta } : null,
   ].filter((x): x is { dt: string; dd: string } => Boolean(x));
   const llegada = seccion(page, 'arrive');
@@ -174,6 +177,29 @@ export function Portada({
   const avisos = [llegada?.notice ?? '', ...repartirReglas(page.info?.rules ?? [], llegada?.notice).portada].filter(Boolean);
 
   const bloques: ReactNode[] = [];
+  // La compra va primero: antes quedaba a media página, después de tres secciones.
+  const boletos = seccion(page, 'tickets');
+  bloques.push(
+    hasMap ? (
+      <div key="mapa" className={s.recinto}>
+        <SeatMapSection
+          zonas={delMapa}
+          offers={susBoletos}
+          rutaMapa={`/discovery/events/${encodeURIComponent(facts.eventSlug ?? '')}${sf.preview && preview ? `?preview=${encodeURIComponent(preview)}` : ''}`}
+          title={boletos?.title && /zona|lugar/i.test(boletos.title) ? sinViuda(boletos.title) : sinViuda('Elige tu zona')}
+          intro="Toca una zona y mira cómo se ve el escenario desde ahí antes de comprar."
+          accent={sf.papeles?.bloque ?? sf.brand.primary}
+          sign={autoWordmark(sf)}
+          poster={foto((afiche ?? fondo)?.src ?? '').src}
+          basePath="/boletos"
+          detalles={detallesDeZona(page)}
+        />
+        <Pasos />
+      </div>
+    ) : (
+      <Boletos key="boletos" t={boletos} sf={sf} salesOpen={salesOpen} forma={forma} />
+    ),
+  );
   const cinta = seccion(page, 'marquee');
   if (cinta) bloques.push(<p key={cinta.id} className={s.cinta}>{cinta.words.map((w) => <span key={w}>{w}</span>)}</p>);
   bloques.push(<Historia key="historia" parrafos={historia} datos={datos} shot={deHistoria} href={liga('/evento')} />);
@@ -197,28 +223,6 @@ export function Portada({
     const puente = resto.shift()!;
     bloques.push(<Bloque key={puente.m.id} {...puente} collage={fotosCollage} />);
   }
-  const boletos = seccion(page, 'tickets');
-  bloques.push(
-    hasMap ? (
-      <div key="mapa" className={s.recinto}>
-        <SeatMapSection
-          zonas={delMapa}
-          offers={susBoletos}
-          rutaMapa={`/discovery/events/${encodeURIComponent(facts.eventSlug ?? '')}${sf.preview && preview ? `?preview=${encodeURIComponent(preview)}` : ''}`}
-          title={boletos?.title && /zona|lugar/i.test(boletos.title) ? sinViuda(boletos.title) : sinViuda('Elige tu zona')}
-          intro="Toca una zona y mira cómo se ve el escenario desde ahí antes de comprar."
-          accent={sf.papeles?.bloque ?? sf.brand.primary}
-          sign={autoWordmark(sf)}
-          poster={foto((afiche ?? fondo)?.src ?? '').src}
-          basePath="/boletos"
-          detalles={detallesDeZona(page)}
-        />
-        <Pasos sf={sf} conMapa />
-      </div>
-    ) : (
-      <Boletos key="boletos" t={boletos} sf={sf} salesOpen={salesOpen} forma={forma} />
-    ),
-  );
   for (const x of resto) bloques.push(<Bloque key={x.m.id} {...x} collage={fotosCollage} />);
   const galeria = !collage && fotosCollage.length ? <Collage key="fotos" title={seccion(page, 'gallery')?.title ?? 'Así se vive'} lead={seccion(page, 'gallery')?.lead ?? ''} fotos={fotosCollage} /> : null;
   // El horario queda entre dos fotos: la galería va antes si nada más lo separa de los boletos, y después si ya hay una.
@@ -252,12 +256,10 @@ export function Portada({
     <section key="final" id={final?.id ?? 'final'} className={s.final} data-cta-cierre="" aria-labelledby="final-h">
       <div>
         <div>
-          <h2 id="final-h" style={medida(final?.title ?? facts.eventName, par, forma === 'cartel' ? { ancho: 52, max: 5.8, alto: 15 } : { ancho: 62, max: 10.6, alto: 26 }, { ancho: forma === 'cartel' ? 68 : 84, max: 15, alto: 62 })}>
-            {sinViuda(final?.title ?? facts.eventName)}
-          </h2>
+          <h2 id="final-h">{sinViuda(final?.title ?? facts.eventName)}</h2>
           <p>{conPunto([dia || [diaCorto, anio].filter(Boolean).join(' de '), horas.length ? showtimesLabel(horas) : dia ? inicio : ''].filter(Boolean).join(', '))} {place}</p>
         </div>
-        <Link href="/boletos" className={s.boton}>{comprar}</Link>
+        <Link href={irA} className={s.boton}>{comprar}</Link>
       </div>
     </section>,
   );
@@ -273,8 +275,9 @@ export function Portada({
       variosDias={!diaLargo(facts)}
       desde={desde}
       varios={varios}
-      comprar={comprar}
-      conMapa={hasMap}
+      href={hasMap ? '#mapa' : irA}
+      aviso={pronto ? 'Muy pronto a la venta' : ''}
+      etiqueta={hasMap ? 'Elegir lugar' : comprar}
     />
   );
   return (
@@ -287,7 +290,7 @@ export function Portada({
               <img {...foto(fondo.src)} sizes={SIZES.cover} alt={fondo.alt} width={1920} height={1280} fetchPriority="high" decoding="async" />
               <Ilustrativa shot={fondo} />
               <h1>
-                <span style={medida(lineas.grande, par, { ancho: 88, max: 15.6, alto: 27 }, { ancho: 88, max: 27, alto: 80 })}>{lineas.grande} </span>
+                <span style={medida(lineas.grande, par, { ancho: 80, max: 11, alto: 24 }, { ancho: 88, max: 23, alto: 64 })}>{lineas.grande} </span>
                 {lineas.chico ? <small>{lineas.chico}</small> : null}
               </h1>
             </div>
@@ -303,10 +306,11 @@ export function Portada({
               </figure>
             ) : null}
             <div>
-              <h1 style={medida(lineas.grande, par, fondo ? { ancho: 88, max: 9.4, alto: 17.5 } : { ancho: 55, max: 7.6, alto: 27 }, { ancho: 88, max: 15, alto: 58 })}>
+              <h1 style={medida(lineas.grande, par, { ancho: 40, max: 5.8, alto: 24 }, { ancho: 88, max: 11.5, alto: 44 })}>
                 {lineas.grande}
                 {lineas.chico ? <small> {lineas.chico}</small> : null}
               </h1>
+              {page.hero.intro ? <p className={s.intro}>{page.hero.intro}</p> : null}
               {afiche ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img className={s.afiche} src={foto(afiche.src).src} srcSet={foto(afiche.src).srcSet} sizes={SIZES.tile} alt={afiche.alt} fetchPriority="high" decoding="async" />
@@ -339,10 +343,16 @@ function sinRepetir(guardada: StorefrontPage, sf: PublicStorefront, hasMap: bool
   return { ...guardada, sections: sections.map((x) => (x.type === 'highlights' ? { ...x, items: atraccionesSinRepetir(x.items, dichos, -1) } : x)) };
 }
 
+/** Funciones, QR y tipos de boleto ya se leyeron arriba, junto a la compra: aquí solo queda lo que se vive. */
+function soloDelShow<T extends { name: string }>(items: readonly T[]): readonly T[] {
+  const quedan = items.filter((i) => !/\bqr\b|\bfunciones\b|^boletos?\b/i.test(i.name));
+  return quedan.length ? quedan : items;
+}
+
 function armarMomentos(page: StorefrontPage, img: (r: PageImageRef | null) => Shot | null): Momento[] {
   const out: Momento[] = [];
   for (const x of page.sections) {
-    if (x.type === 'highlights') out.push({ id: x.id, tipo: 'lista', title: x.title, lead: x.lead, items: x.items.map((i) => ({ name: i.name, text: i.blurb })), foto: img(x.image), ancho: true });
+    if (x.type === 'highlights') out.push({ id: x.id, tipo: 'lista', title: x.title, lead: x.lead, items: soloDelShow(x.items).map((i) => ({ name: i.name, text: i.blurb })), foto: img(x.image), ancho: true });
     if (x.type === 'feature') out.push({ id: x.id, tipo: 'dato', title: x.title, lead: '', items: x.facts.filter((f) => f.text !== x.title).map((f) => ({ name: '', text: f.text })), foto: img(x.image), ancho: x.variant === 'b' });
     if (x.type === 'band') out.push({ id: x.id, tipo: 'frase', title: x.title, lead: x.lead, items: [], foto: img(x.image), ancho: true });
   }
@@ -442,17 +452,18 @@ export function Titulo({ id, children }: { id: string; children: string }) {
   );
 }
 
-function Pase({ diaCorto, detalle, horas, inicio, variosDias, desde, varios, comprar, conMapa }: { diaCorto: string; detalle: string; horas: string[]; inicio: string; variosDias: boolean; desde: number | null; varios: boolean; comprar: string; conMapa: boolean }) {
+function Pase({ diaCorto, detalle, horas, inicio, variosDias, desde, varios, href, aviso, etiqueta }: { diaCorto: string; detalle: string; horas: string[]; inicio: string; variosDias: boolean; desde: number | null; varios: boolean; href: string; aviso: string; etiqueta: string }) {
   return (
     <div className={s.pase}>
       <p className={s.cuando}>
         <strong>{diaCorto}</strong> <span>{detalle}</span>
+        {aviso ? <em>{aviso}</em> : null}
       </p>
       {horas.length > 1 ? (
         <ul className={s.funciones} aria-label="Funciones">
           {horas.map((h) => (
             <li key={h}>
-              <Link href="/boletos">{showtimesLabel([h])}</Link>
+              <Link href={href}>{showtimesLabel([h])}</Link>
             </li>
           ))}
         </ul>
@@ -464,8 +475,8 @@ function Pase({ diaCorto, detalle, horas, inicio, variosDias, desde, varios, com
           <span>{varios ? 'Desde' : 'Boleto'}</span> <strong>{formatPrice(desde)}</strong>
         </p>
       ) : null}
-      <Link href={conMapa ? '#mapa' : '/boletos'} className={s.boton} data-cta-cabecera="">
-        {conMapa ? 'Elegir lugar' : comprar}
+      <Link href={href} className={s.boton} data-cta-cabecera="">
+        {etiqueta}
       </Link>
     </div>
   );
@@ -479,25 +490,21 @@ function Historia({ parrafos, datos, shot, href }: { parrafos: string[]; datos: 
       <div>
         <p className={s.entrada}>{entrada}</p>
         {mas.map((p) => <p key={p}>{p}</p>)}
+        {datos.length ? (
+          <dl>
+            {datos.map((d) => (
+              <div key={d.dt}>
+                <dt>{d.dt}</dt>
+                <dd>{d.dd}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
         <Link href={href} className={s.liga}>Conoce el evento</Link>
       </div>
       {shot ? <Foto shot={shot} /> : null}
-      <dl>
-        {datos.map((d) => (
-          <div key={d.dt}>
-            <dt>{d.dt}</dt>
-            <dd>{d.dd}</dd>
-          </div>
-        ))}
-      </dl>
     </section>
   );
-}
-
-/** Color de la noche de la foto, para que la franja y la imagen sean una sola pieza. */
-function orillaDe(shot: Shot): CSSProperties | undefined {
-  const { color } = leerEncuadre(shot.src);
-  return color && contrastRatio(`#${color}`, '#ffffff') >= 13 ? ({ '--orilla': `#${color}` } as CSSProperties) : undefined;
 }
 
 /** Quiénes se presentan: los dos primeros, los más grandes. */
@@ -534,7 +541,7 @@ export function Bloque({ m, molde, lado, collage }: { m: Momento; molde: Molde; 
   if (molde === 'collage') return <Collage id={m.id} title={m.title} lead={m.lead} fotos={collage} />;
   if (molde === 'plena') {
     return (
-      <section id={m.id} className={s.plena} style={orillaDe(m.foto!)} aria-labelledby={id}>
+      <section id={m.id} className={s.plena} aria-labelledby={id}>
         <header>
           <Titulo id={id}>{m.title}</Titulo>
           {lead}
@@ -635,13 +642,8 @@ export function Boletos({ t, sf, salesOpen, forma }: { t?: Extract<StorefrontPag
     const m = o.name.match(/\(([^)]+)\)$/);
     return m && /\d/.test(m[1]) ? mayus(m[1]) : '';
   };
-  // Una tarjeta casi vacía no dice qué se compra: si alguna trae poco, lo que incluyen todas se escribe en cada una.
-  const enTarjeta = forma === 'cartel' && offers.some((o, i) => lineasDe(o, i, notaDe(o)).length < 2);
-  const incluye = enTarjeta
-    ? [horas.length > 1 ? 'Eliges la función al comprar' : '', ...deTodos.filter((p) => horas.length < 2 || !/funci[oó]n/i.test(p)).map(mayus), ...(deTodos.some((p) => /qr/i.test(p)) ? [] : ['Un código QR por persona'])].filter(Boolean)
-    : [];
-  const accion = salesOpen ? 'Comprar' : sf.pronto ? 'Muy pronto' : 'Ver boletos';
-  const enComun = enTarjeta ? '' : deTodos.filter((p) => horas.length < 2 || !/funci[oó]n/i.test(p)).map((p) => conPunto(mayus(p))).join(' ');
+  const accion = salesOpen ? 'Comprar' : 'Ver boletos';
+  const enComun = deTodos.filter((p) => horas.length < 2 || !/funci[oó]n/i.test(p)).map((p) => conPunto(mayus(p))).join(' ');
   return (
     <section id={id} className={s.boletos} data-clase={forma === 'cartel' ? 'talon' : 'zona'} aria-labelledby={`${id}-h`}>
       <header>
@@ -664,13 +666,16 @@ export function Boletos({ t, sf, salesOpen, forma }: { t?: Extract<StorefrontPag
                     {nombre}
                     {m && !nota ? <small> ({m[2]})</small> : null}
                   </h3>
-                  {sinEco([...lineasDe(o, i, nota), ...incluye]).map((p) => <p key={p}>{sinPunto(p)}</p>)}
+                  {lineasDe(o, i, nota).map((p) => <p key={p}>{sinPunto(p)}</p>)}
                 </div>
                 <div className={s.tal}>
-                  <strong style={{ '--n': formatPrice(o.price).length } as CSSProperties}>{formatPrice(o.price)}</strong>
-                  <Link href="/boletos" className={s.boton} aria-label={`${accion}: ${o.name}`}>
-                    {accion}
-                  </Link>
+                  <strong>{formatPrice(o.price)}</strong>
+                  {/* Antes de abrir la venta, un botón por boleto solo repetía «Muy pronto». */}
+                  {!salesOpen && sf.pronto ? null : (
+                    <Link href={`/boletos?zona=${encodeURIComponent(o.zone)}`} className={s.boton} aria-label={`${accion}: ${o.name}`}>
+                      {accion}
+                    </Link>
+                  )}
                 </div>
               </li>
             );
@@ -688,27 +693,19 @@ export function Boletos({ t, sf, salesOpen, forma }: { t?: Extract<StorefrontPag
           ))}
         </ul>
       ) : null}
-      <Pasos sf={sf} conMapa={false} />
+      <Pasos />
     </section>
   );
 }
 
-function Pasos({ sf, conMapa }: { sf: PublicStorefront; conMapa: boolean }) {
-  const varios = sf.facts.offers.filter((o) => o.available).length > 1;
-  const funciones = (sf.facts.showtimes ?? []).length > 1;
+/** Lo que tranquiliza antes de pagar, en un renglón. */
+function Pasos() {
   return (
-    <ol className={s.pasos} aria-label="Compra en tres pasos">
-      <li>
-        <strong>1. Escoge</strong>
-        {conMapa ? 'Tu zona en el recinto y cuántas personas van.' : funciones ? 'La función, el tipo de boleto y cuántos van.' : varios ? 'El tipo de boleto y cuántas personas van.' : 'Cuántas personas van.'}
-      </li>
-      <li>
-        <strong>2. Paga en línea</strong>El cobro se hace en este sitio, sin filas.
-      </li>
-      <li>
-        <strong>3. Entra con tu celular</strong>Tus códigos QR llegan por correo; no se imprimen.
-      </li>
-    </ol>
+    <ul className={s.pasos} aria-label="Tu compra">
+      <li>Pagas en línea, sin filas</li>
+      <li>Tus códigos QR llegan por correo</li>
+      <li>Entras con tu celular, sin imprimir</li>
+    </ul>
   );
 }
 

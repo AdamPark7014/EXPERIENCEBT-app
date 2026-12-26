@@ -6,7 +6,7 @@ import { CartNotice } from '@/components/CartNotice';
 import { SiteHeader } from '@/components/SiteHeader';
 import { TicketPicker } from '@/components/TicketPicker';
 import { resolveEventConfigForTenant, scheduleLabel } from '@/lib/tenant-page';
-import type { TicketTier } from '@/lib/event-config';
+import { formatPrice, type TicketTier } from '@/lib/event-config';
 import { ApiError, api } from '@/lib/api';
 import { finalUnitPrices } from '@/lib/final-prices';
 import { separarEventos } from '@/lib/boletos-eventos';
@@ -229,7 +229,9 @@ export default async function BoletosPage({
               ? eventConfig.brand === 'terror'
                 ? 'Tu turno'
                 : 'Elige fecha y horario'
-              : 'Elige tus accesos'}
+              : sinPublicar
+                ? 'Precios'
+                : 'Elige tus accesos'}
           </h1>
           <p className={styles.sub}>
             {showSlots ? (
@@ -255,7 +257,8 @@ export default async function BoletosPage({
                   {esPrincipal ? eventConfig.scheduleLabel : scheduleLabel(event?.startsAt ?? null, event?.endsAt ?? null)}
                 </strong>
                 {(esPrincipal
-                  ? [eventConfig.hoursLabel, eventConfig.venue.name]
+                  ? // Algunas fichas traen un consejo («Llega con tiempo…») donde va el horario.
+                    [/\d/.test(eventConfig.hoursLabel) ? eventConfig.hoursLabel : '', eventConfig.venue.name]
                   : [event?.venue?.name ?? '']
                 )
                   .filter((x) => x && x.trim())
@@ -320,11 +323,23 @@ export default async function BoletosPage({
             <h2>{sinPublicar ? 'Muy pronto a la venta' : 'No pudimos cargar los boletos'}</h2>
             <p>
               {sinPublicar
-                ? 'Los boletos de este evento todavía no están disponibles. Vuelve pronto: aquí mismo podrás comprarlos.'
+                ? tickets.length
+                  ? 'Estos son los precios. En cuanto abra la venta los compras aquí mismo.'
+                  : 'Los boletos todavía no están disponibles. Vuelve pronto: aquí mismo podrás comprarlos.'
                 : 'Vuelve a intentarlo en un momento. Si el problema sigue, escríbenos y te ayudamos a completar tu compra.'}
             </p>
+            {sinPublicar && tickets.length > 0 && (
+              <ul className={styles.precios} aria-label="Precios">
+                {tickets.map((t) => (
+                  <li key={t.id}>
+                    <span>{t.name}</span>
+                    <strong>{formatPrice(t.price)}</strong>
+                  </li>
+                ))}
+              </ul>
+            )}
             <Link href="/" className={styles.emptyCta}>
-              Volver al inicio
+              {sinPublicar ? 'Conoce el evento' : 'Volver al inicio'}
             </Link>
           </div>
         ) : (

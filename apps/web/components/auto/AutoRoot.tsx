@@ -96,6 +96,9 @@ export function AutoRoot({
   const pairVars = FONT_PAIR_VARS[page.theme.fontPair];
   const q = preview ? `?preview=${encodeURIComponent(preview)}` : '';
   const precios = desde != null ? [desde] : sf.facts.offers.filter((o) => o.available).map((o) => o.price);
+  // Sin venta abierta /boletos no vende nada: los botones llevan a los precios de la portada.
+  const pronto = !salesOpen && Boolean(sf.pronto) && !abreMapa;
+  const irABoletos = pronto ? `/${q}#${page.sections.find((x) => x.type === 'tickets')?.id ?? 'boletos'}` : '/boletos';
   const links = [
     ...extraNav.map((x) => ({ ...x, current: false })),
     ...AUTO_ROUTES.filter((r) => r.key !== 'inicio').map((r) => ({
@@ -149,7 +152,7 @@ export function AutoRoot({
               </li>
             ))}
           </ul>
-          <Link href="/boletos" className={styles.navCta}>
+          <Link href={irABoletos} className={styles.navCta}>
             {salesOpen ? 'Comprar boletos' : 'Boletos'}
           </Link>
           <MenuRutas nombre={wordmark} links={[{ href: `/${q}`, label: 'Inicio', current: active === 'inicio' }, ...links]} />
@@ -159,8 +162,9 @@ export function AutoRoot({
       <Filas />
       <BarraCompra
         desde={precios.length ? formatPrice(Math.min(...precios)) : null}
-        etiqueta={abreMapa ? 'Elegir lugar' : salesOpen ? 'Comprar' : sf.pronto ? 'Muy pronto' : 'Ver boletos'}
+        etiqueta={abreMapa ? 'Elegir lugar' : salesOpen ? 'Comprar' : pronto ? 'Ver precios' : 'Ver boletos'}
         abreMapa={abreMapa}
+        href={irABoletos}
         trasCabecera={active !== 'inicio' || ctaEnPortada}
       />
     </div>

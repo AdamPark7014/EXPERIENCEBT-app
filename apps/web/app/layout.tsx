@@ -171,6 +171,7 @@ export default async function RootLayout({
         { primary: sf.brand.primary, secondary: sf.brand.secondary, accent: sf.brand.accent },
         sf.page?.theme.surface ?? 'claro',
         sf.page?.theme.fontPair,
+        sf.papeles?.noche,
       );
     }
   }

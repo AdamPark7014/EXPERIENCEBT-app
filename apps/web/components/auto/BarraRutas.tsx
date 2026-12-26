@@ -76,11 +76,14 @@ export function BarraCompra({
   desde,
   etiqueta,
   abreMapa,
+  href = '/boletos',
   trasCabecera = false,
 }: {
   desde: string | null;
   etiqueta: string;
   abreMapa: boolean;
+  /** Antes de abrir la venta lleva a los precios de la portada. */
+  href?: string;
   /** La cabecera ya trae su botón (`data-cta-cabecera`): la barra espera a que salga de la vista y no tapa la primera pantalla. */
   trasCabecera?: boolean;
 }) {
@@ -125,7 +128,7 @@ export function BarraCompra({
           {etiqueta}
         </button>
       ) : (
-        <Link href="/boletos" className={styles.compraBoton}>
+        <Link href={href} className={styles.compraBoton}>
           {etiqueta}
         </Link>
       )}

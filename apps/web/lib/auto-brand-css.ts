@@ -38,14 +38,16 @@ export function autoBrandCss(
   brand: { primary: string; secondary: string; accent: string | null },
   surface: AutoSurface,
   fontPair: StorefrontPage['theme']['fontPair'] = 'festiva',
+  /** Fondo de la portada oscura: la compra y el pago siguen en ese mismo color. */
+  noche?: string,
 ): string {
   const t = autoThemeTokens(brand, surface);
   const dark = surface === 'oscuro';
-  const bg = t['--auto-bg'];
-  const soft = t['--auto-soft'];
+  const bg = dark && noche ? noche : t['--auto-bg'];
+  const soft = dark && noche ? `color-mix(in srgb, ${noche} 96%, #ffffff)` : t['--auto-soft'];
   const ink = t['--auto-ink'];
   const muted = t['--auto-muted'];
-  const line = t['--auto-line'];
+  const line = dark && noche ? `color-mix(in srgb, ${noche} 82%, #ffffff)` : t['--auto-line'];
   const action = t['--auto-action'];
   const hover = t['--auto-action-hover'];
   const onAction = t['--auto-on-action'];
