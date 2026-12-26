@@ -10,6 +10,12 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 26-12-2026 22:15 UTC (claude-code, nube y PC de Adam): tienda aaba1ca revisada en vivo; tres detalles corregidos SIN subir
+- Adam eligió en la tarjeta «Sí, sube y quita las de regreso» (21:10 UTC). La subió el hilo del panel (entrada de las 21:53).
+- En vivo a 390 y 1366: Feria (/, /boletos, /recuperar), Payasos y Noche (/, /evento, /como-llegar, /preguntas, /boletos). 200, sin fotos rotas, desborde ni errores. Portada de la Feria: 1.0 s, CLS 0. Capturas en `C:\dev\temporal\ebt-revision-aaba1ca`.
+- Corregido en 48662d3, solo tienda: el menú fijo tapaba «Elige tu boleto» al tocar «Ver precios» en computadora; `/boletos` de Payasos lleva el menú vino y el encabezado crema de su portada; el logotipo ya no llena el alto del menú.
+- **Pendientes:** subir 48662d3 con el sí de Adam (puede ir con el siguiente cambio), fotos y rearmado de Payasos y Noche con la IA, capataz.
+
 ## 26-12-2026 21:53–22:00 UTC (claude-code, nube + PC de Adam): tienda aaba1ca EN PRODUCCIÓN; las cuatro partes en el mismo commit
 - Adam (21:53 UTC): «Si quita API copia y su imagen y sube la tienda».
 - **En vivo:** tienda `3927de433339` (21:56). Con API `56e6f49bef83`, panel `cdc190f0452d` y taquilla `11e6c0ea5b3c`, todo es aaba1ca. Sanos, sin 5xx, Nexara sana, venta cerrada. 200 en feriapuebla, /boletos, pruebapayasos, prueba-noche, experiencebt.com.mx, panel y taquilla.
