@@ -10,6 +10,12 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 26-12-2026 03:20–05:35 UTC (claude-code, nube): apps, «Todos los clientes» y venta sin salir de la app (PUBLICADO en prueba interna)
+- Adam (26-12 03:19 UTC): en su iPhone, Reportes con «Todos» decía «organizationId es requerido…». Causa: metrics, payouts y el detalle o reembolso de una orden exigen cliente al superadministrador. Las apps ahora preguntan por cada cliente y suman (sin cambio de API). También fallaba en iPhone al abrir o reembolsar una orden dentro de un evento.
+- Nuevo en Android, iPhone y iPad: precios (normal y en efectivo), reglas de compra, fechas de venta, reparto por canal, ventas a Excel, página pública dentro de la app, órdenes con búsqueda y filtro, cobro de taquilla en una pantalla.
+- `capturas/api-falsa.mjs` ya responde 400 sin cliente, como producción, y escribe «SIN CLIENTE» en el registro: revisarlo en cada corrida.
+- Publicado desde 30d2742 a TestFlight y Play interno: público 1.4.0 y EBT Equipo 1.2.0. Visto en capturas; sin probar en aparatos reales.
+
 ## 26-12-2026 03:15–04:05 UTC (claude-code, nube): compra con mucha gente a la vez, asiento perdido y panel en teléfono (SIN subir)
 - Adam (26-12 03:15 UTC): «Continúa subiendo de nivel todo porfa».
 - **Compra simultánea (API, sin migración).** Con 30 personas pidiendo la misma zona a la vez solo entraban de 1 a 4; las demás veían «el asiento A-150 lo está apartando otra persona» sin haberlo elegido. Ahora «lo mejor disponible» busca otro lugar (hasta 8 intentos) y la entrada general salta los boletos que otra compra está tomando (`take-ga-ticket.ts`, SKIP LOCKED). Lo mismo al confirmar el pago y al soltar apartados: antes, si muchos vencían juntos, quedaban boletos apartados para siempre (165 en la prueba local). Medido en local: 150 apartados de 3 generales y 100 de 4 asientos, todos bien; 40 compras completas a la vez, 80 boletos vendidos.
