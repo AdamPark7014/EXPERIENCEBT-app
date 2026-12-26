@@ -57,6 +57,9 @@ const SALA = [f('teatro-1', 'Butacas y palcos de un teatro'), f('teatro-2', 'Esc
 const EN_LA_CALLE = palabra('atletismo|marat[oó]n|carrera|running|corredor|triatl[oó]n');
 
 /** Por escena y en orden: la 1, la 2 y la 4 abren las rutas interiores; la primera sirve de portada. */
+/** Un show de payasos no promete trapecio, aunque su texto hable de circo. */
+const PAYASOS = /payas|clown/i;
+
 const BANCO: Record<AutoScene, FotoBanco[]> = {
   circo: [
     f('magia-1', 'Sombrero de copa y varita sobre una mesa', { solo: MAGIA }),
@@ -70,11 +73,11 @@ const BANCO: Record<AutoScene, FotoBanco[]> = {
     f('circo-1', 'Gente llegando a las carpas de un circo', { solo: CIRCO }),
     f('circo-2', 'Público alrededor de una pista de circo', { solo: CIRCO }),
     f('circo-3', 'Malabarista frente al público', { solo: CIRCO }),
-    f('circo-4', 'Trapecista bajo la carpa', { solo: CIRCO }),
+    f('circo-4', 'Trapecista bajo la carpa', { solo: CIRCO, no: PAYASOS }),
     f('circo-5', 'Familia caminando hacia una carpa', { solo: CIRCO }),
     f('circo-6', 'Clavas de malabares de colores', { solo: CIRCO }),
     f('circo-7', 'Público en las gradas de un circo', { solo: CIRCO }),
-    f('circo-8', 'Artista en un columpio de circo', { solo: CIRCO }),
+    f('circo-8', 'Artista en un columpio de circo', { solo: CIRCO, no: PAYASOS }),
   ],
   concierto: [
     f('concierto-1', 'Público con las manos en alto en un concierto', { no: ORQUESTA }),

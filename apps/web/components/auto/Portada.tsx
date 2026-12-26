@@ -417,12 +417,18 @@ export function Foto({ shot, className }: { shot: Shot; className?: string }) {
 /** Las dos últimas palabras bajan juntas: ningún título deja una palabra corta sola en el último renglón. */
 const sinViuda = (t: string) => (t.split(' ').length > 2 ? t.replace(/ (\S{1,8}) (\S{1,8})$/, ' $1\u00a0$2') : t);
 
+/** «la explanada», «el escenario»: en pantallas anchas el artículo baja con su palabra; en teléfono no cabrían juntas. */
+function conArticulo(t: string): ReactNode {
+  const m = t.match(/^(.+ )((?:el|la|los|las|un|una|tu|su) \S{9,13})$/i);
+  return m ? <>{m[1]}<span className={s.junto}>{m[2]}</span></> : sinViuda(t);
+}
+
 /** Título de sección: enorme si es corto, un poco menos si es una frase. */
 export function Titulo({ id, children }: { id: string; children: string }) {
   const n = children.length;
   return (
     <h2 id={id} data-largo={n > 34 ? 'frase' : n > 22 ? 'medio' : undefined} data-palabra={children.split(' ').some((p) => p.length > 11) ? 'larga' : undefined}>
-      {sinViuda(children)}
+      {conArticulo(children)}
     </h2>
   );
 }

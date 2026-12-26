@@ -10,6 +10,11 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-26 · Páginas de evento, segunda vuelta de la medición en vivo
+- Tienda 0fdd6f52 medida, 5 anchos: Payasos 6.5 (antes 6.1), Noche 5.7 (igual). Lo que topa la nota: pocas fotos en /como-llegar y /preguntas.
+- En main, SIN desplegar ni medir: esas dos rutas cierran con galería; en tableta el recuadro de «Cómo llegar» ya no tapa la foto; un show de payasos no lleva fotos de trapecio del banco; «la explanada» baja completa de renglón.
+- Sigue: portada larga en teléfono (Adam pidió más contenido), fotos de doble resolución, espacios a 1920.
+
 ## 26-12-2026 00:20–00:35 UTC (claude, nube): arte con IA probado con la IA real; tres arreglos SIN desplegar
 - Probado en el panel en vivo (0fdd6f52) con la sesión de Adam, sin crear nada ni dejar borradores: cartel con logotipo, cartel en PDF y dos logos sin datos. De 4 a 7 s por lectura.
   Leyó bien nombre, fecha, horas, recinto, dirección, precios, correo y tipo de archivo; no inventó nada cuando el arte no traía datos. Los carteles eran inventados y limpios:

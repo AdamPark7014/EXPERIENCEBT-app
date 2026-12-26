@@ -144,6 +144,13 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   }
 }
 
+// Dos palabras que bajan juntas de renglón.
+.junto {
+  @media (min-width: 760px) {
+    white-space: nowrap;
+  }
+}
+
 .apoyo {
   max-width: 34ch;
   font-size: var(--f2);
@@ -1524,12 +1531,15 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   h2 {
     font-size: var(--f6);
   }
-  @media #{$tel} {
+  @media #{$chico} {
     display: block;
     min-height: 0;
     figure {
       position: relative;
-      height: 340px;
+      height: clamp(300px, 56vw, 520px);
+      @media #{$tel} {
+        height: 340px;
+      }
     }
     // La foto va antes que la tarjeta, sin cambiar el orden de lectura.
     display: flex;
@@ -1537,7 +1547,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     > div {
       width: 100%;
       margin: 0;
-      padding: 36px 20px 40px;
+      padding: 36px var(--m) 40px;
       border-radius: 0;
     }
   }

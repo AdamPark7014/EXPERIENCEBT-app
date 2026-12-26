@@ -47,11 +47,17 @@ function fotosDeRuta(sf: PublicStorefront, page: StorefrontPage, ruta: number) {
     otra: (): Shot | null => fila.shift() ?? null,
     /** Tres para un collage, o ninguna. */
     tres: (): Shot[] => (fila.length >= 3 ? fila.splice(0, 3) : []),
+    /** Para cerrar la ruta: tres si alcanzan; si no, una. */
+    cierre: (): Shot[] => fila.splice(0, fila.length >= 3 ? 3 : 1),
     usar: (src: string) => {
       const k = fila.findIndex((f) => f.src === src);
       if (k !== -1) fila.splice(k, 1);
     },
   };
+}
+
+function Galeria({ page, fotos }: { page: StorefrontPage; fotos: Shot[] }) {
+  return fotos.length ? <Collage title={seccion(page, 'gallery')?.title ?? 'Así se vive'} lead="" fotos={fotos} /> : null;
 }
 
 function Marco({ sf, page, salesOpen, preview, active, shot, titulo, dato, nota, children }: Props & { active: AutoRouteKey; shot: Shot; titulo: string; dato: string; nota: string; children: ReactNode }) {
@@ -242,6 +248,7 @@ export function RutaLlegar({ sf, page, salesOpen, preview = null }: Props) {
   const deSede = suya ?? fotos.otra();
   const deCamino = fotos.otra();
   const deHora = fotos.otra();
+  const cierre = fotos.cierre();
   const horas = facts.showtimes ?? [];
   const inicio = horaDeInicio(facts);
   // La frase del horario sale una vez: si aconseja cuándo llegar, en el paso 3; si solo repite las horas, no sale.
@@ -322,6 +329,7 @@ export function RutaLlegar({ sf, page, salesOpen, preview = null }: Props) {
           </ul>
         </section>
       ) : null}
+      <Galeria page={page} fotos={cierre} />
       <section className={s.reglas} aria-labelledby="reglas-h">
         <Titulo id="reglas-h">Antes de entrar</Titulo>
         <ul>{reglas.map((r) => <li key={r}>{r}</li>)}</ul>
@@ -354,6 +362,7 @@ export function RutaPreguntas({ sf, page, salesOpen, preview = null }: Props) {
   const delEvento = [...reparto.ruta, ...deDatos];
   const fotos = fotosDeRuta(sf, page, 3);
   const [segura, deEvento, deDia] = [fotos.otra(), fotos.otra(), fotos.otra()];
+  const cierre = fotos.cierre();
   const grupo = (id: string, titulo: string, items: { q: string; a: ReactNode }[], shot: Shot | null, tono?: 'color') =>
     items.length ? (
       <section className={p.dudas} data-tono={tono} data-foto={shot ? '' : undefined} aria-labelledby={`${id}-h`}>
@@ -394,6 +403,7 @@ export function RutaPreguntas({ sf, page, salesOpen, preview = null }: Props) {
       />
       {grupo('dia', 'El día del evento', DEL_DIA, deDia)}
       <Boletos t={seccion(page, 'tickets')} sf={sf} salesOpen={salesOpen} forma={FORMA[autoScene(sf, page)]} />
+      <Galeria page={page} fotos={cierre} />
       <section className={s.ayuda} aria-labelledby="ayuda-h">
         <Titulo id="ayuda-h">¿Sigues con dudas?</Titulo>
         <ul>
