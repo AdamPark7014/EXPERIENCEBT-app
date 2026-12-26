@@ -61,14 +61,11 @@ struct PosShiftBar: View {
         if let opened = EbtFormat.time(state.shift?.startedAt ?? state.summary?.startedAt) {
             parts.append("abrió \(opened)")
         }
-        if let terminal = state.terminal?.name, !terminal.isEmpty {
-            parts.append(terminal)
-        }
         return parts.joined(separator: " · ")
     }
 
     private var salesLine: String {
         guard let summary = state.summary else { return "Turno abierto" }
-        return "\(summary.transactions) ventas · \(EbtFormat.money(summary.revenue))"
+        return "\(summary.transactions) ventas · \(EbtFormat.moneyCorto(summary.revenue))"
     }
 }

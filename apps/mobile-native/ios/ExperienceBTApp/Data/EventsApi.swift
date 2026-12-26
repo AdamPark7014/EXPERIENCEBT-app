@@ -97,10 +97,10 @@ enum EventsApi {
         return JsonMaps.toObject(data)
     }
 
-    static func salesPace(organizationId: String?, eventId: String? = nil) async throws -> JsonObject {
+    static func salesPace(organizationId: String?, eventId: String? = nil, from: String? = nil, to: String? = nil) async throws -> JsonObject {
         let data = try await ApiClient.shared.get(
             "metrics/events/sales-pace",
-            query: ["organizationId": organizationId, "eventId": eventId]
+            query: ["organizationId": organizationId, "eventId": eventId, "from": from, "to": to]
         )
         return JsonMaps.toObject(data)
     }
@@ -170,8 +170,8 @@ enum EventsApi {
 
     // MARK: Plataforma
 
-    static func platformOverview() async throws -> JsonObject {
-        let data = try await ApiClient.shared.get("admin/platform/overview")
+    static func platformOverview(organizationId: String? = nil) async throws -> JsonObject {
+        let data = try await ApiClient.shared.get("admin/platform/overview", query: ["organizationId": organizationId])
         return JsonMaps.toObject(data)
     }
 

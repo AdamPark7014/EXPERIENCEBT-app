@@ -73,6 +73,7 @@ struct EventScheduleScreen: View {
 
     @StateObject private var viewModel = EventScheduleViewModel()
     @State private var showReschedule = false
+    @State private var showWindows = false
 
     private var state: ScheduleUiState { viewModel.state }
     private var eventMap: JsonObject { state.hub?.event ?? [:] }
@@ -96,6 +97,12 @@ struct EventScheduleScreen: View {
             content
         }
         .task(id: event.id) { await viewModel.bind(eventId: event.id) }
+        .sheet(isPresented: $showWindows) {
+            VentanasSheet(eventId: event.id, evento: eventMap, timeZone: timeZone) {
+                showWindows = false
+                await viewModel.load(eventId: event.id, initial: false)
+            } onDismiss: { showWindows = false }
+        }
         .sheet(isPresented: $showReschedule) {
             RescheduleSheet(
                 currentStartsAt: startsAt,
@@ -125,8 +132,6 @@ struct EventScheduleScreen: View {
                 phasesSection
                 conflictsSection
                 actionsSection
-                ConsoleNote("Cambiar ventanas de venta o fases no está disponible desde la app: se hace en la consola web.")
-                    .padding(.horizontal, EbtDimens.gutter)
             }
             .padding(.bottom, 32)
         }
@@ -160,27 +165,23 @@ struct EventScheduleScreen: View {
         .celda()
     }
 
-    @ViewBuilder
     private var windowsSection: some View {
         let announce = JsonMaps.optionalStr(eventMap, "announceAt")
         let publish = JsonMaps.optionalStr(eventMap, "publishAt")
         let salesStart = JsonMaps.optionalStr(eventMap, "salesStartAt")
         let salesEnd = JsonMaps.optionalStr(eventMap, "salesEndAt")
 
-        if announce == nil && publish == nil && salesStart == nil && salesEnd == nil {
-            ConsoleNote("Este evento no tiene fechas de venta. Se definen en el panel web.")
-                .padding(.horizontal, EbtDimens.gutter)
-        } else {
-            EbtCard {
-                EbtSectionHeader("Ventanas de venta", subtitle: "Cuándo se anuncia, publica y vende")
-                DataRow("Anuncio", EbtFormat.eventDate(announce) ?? "Sin definir")
-                DataRow("Publicación automática", EbtFormat.eventDate(publish) ?? "Sin definir")
-                DataRow("Inicio de venta", EbtFormat.eventDate(salesStart) ?? "Sin definir")
-                DataRow("Cierre de venta", EbtFormat.eventDate(salesEnd) ?? "Sin definir")
+        return EbtCard {
+            EbtSectionHeader("Fechas de venta", subtitle: "Cuándo se anuncia, publica y vende") {
+                if canWrite { EbtTextButton("Cambiar") { showWindows = true } }
             }
-            .padding(.horizontal, EbtDimens.gutter)
-            .celda()
+            DataRow("Anuncio", EbtFormat.eventDate(announce) ?? "Sin definir")
+            DataRow("Publicación automática", EbtFormat.eventDate(publish) ?? "Sin definir")
+            DataRow("Inicio de venta", EbtFormat.eventDate(salesStart) ?? "Sin definir")
+            DataRow("Cierre de venta", EbtFormat.eventDate(salesEnd) ?? "Sin definir")
         }
+        .padding(.horizontal, EbtDimens.gutter)
+        .celda()
     }
 
     @ViewBuilder

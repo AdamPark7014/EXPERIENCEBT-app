@@ -13,6 +13,10 @@ import mx.experiencebt.mobile.core.model.ExecutiveMetrics
 import mx.experiencebt.mobile.core.model.parseExecutiveMetrics
 import mx.experiencebt.mobile.core.net.ApiClient
 import mx.experiencebt.mobile.core.net.JsonMaps
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
 
 /**
  * Acceso a la API para toda la consola de evento.
@@ -44,6 +48,26 @@ class EventConsoleRepository {
             events.reschedule(eventId, mapOf("startsAt" to startsAtIso, "reason" to reason)).close()
         }
     }
+
+    // ------------------------------------------------------------- venta
+
+    private fun JSONObject.cuerpo(): RequestBody = toString().toRequestBody("application/json; charset=utf-8".toMediaType())
+
+    suspend fun setWindows(eventId: String, body: JSONObject) = withContext(Dispatchers.IO) { events.windows(eventId, body.cuerpo()).close() }
+
+    suspend fun updateOffer(eventId: String, offerId: String, body: JSONObject) =
+        withContext(Dispatchers.IO) { events.offer(eventId, offerId, body.cuerpo()).close() }
+
+    suspend fun saleSettings(eventId: String): JSONObject = withContext(Dispatchers.IO) { JSONObject(events.saleSettings(eventId).string()) }
+
+    suspend fun saveSaleSettings(eventId: String, body: JSONObject): JSONObject =
+        withContext(Dispatchers.IO) { JSONObject(events.saveSaleSettings(eventId, body.cuerpo()).string()) }
+
+    suspend fun configureChannels(eventId: String, body: JSONObject) =
+        withContext(Dispatchers.IO) { events.configureChannels(eventId, body.cuerpo()).close() }
+
+    suspend fun salesCsv(organizationId: String, page: Int): String =
+        withContext(Dispatchers.IO) { events.salesCsv(organizationId, page, 5000).string() }
 
     // ------------------------------------------------------------- metricas
 

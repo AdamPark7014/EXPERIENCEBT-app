@@ -235,8 +235,8 @@ fun EventReportsScreen(event: EventCard, padding: PaddingValues) {
                     }
                 }
 
-                item(key = "export", ancho = true) {
-                    ConsoleNote("Para descargar estos datos en Excel, entra al panel web.", Modifier.padding(horizontal = EbtDimens.Gutter))
+                if (event.can("data:export")) {
+                    item(key = "export", ancho = true) { DescargarVentas(event, Modifier.padding(horizontal = EbtDimens.Gutter)) }
                 }
             }
         }

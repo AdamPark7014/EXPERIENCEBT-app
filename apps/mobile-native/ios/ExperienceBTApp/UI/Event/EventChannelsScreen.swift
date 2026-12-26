@@ -5,8 +5,6 @@ struct ChannelsUiState: Equatable, Sendable {
     var hub: EventHub?
     var health: [ChannelHealth] = []
     var healthForbidden = false
-    var working = false
-    var actionError: String?
 }
 
 /// Canales de venta del evento.
@@ -50,26 +48,6 @@ final class EventChannelsViewModel: ObservableObject {
         }
     }
 
-    /// - Returns: `true` si el reparto quedó guardado.
-    @MainActor
-    func allocate(eventId: String, totalTickets: Int) async -> Bool {
-        state.working = true
-        state.actionError = nil
-        do {
-            try await repository.allocate(eventId: eventId, totalTickets: totalTickets)
-            state.working = false
-            await load(eventId: eventId, initial: false)
-            return true
-        } catch {
-            state.working = false
-            state.actionError = error.toUserMessage()
-            return false
-        }
-    }
-
-    func clearActionError() {
-        state.actionError = nil
-    }
 }
 
 struct EventChannelsScreen: View {
@@ -100,22 +78,10 @@ struct EventChannelsScreen: View {
         }
         .task(id: event.id) { await viewModel.bind(eventId: event.id) }
         .sheet(isPresented: $showAllocate) {
-            AllocateSheet(
-                suggested: capacity,
-                working: state.working,
-                error: state.actionError,
-                onDismiss: {
-                    showAllocate = false
-                    viewModel.clearActionError()
-                },
-                onConfirm: { total in
-                    Task {
-                        if await viewModel.allocate(eventId: event.id, totalTickets: total) {
-                            showAllocate = false
-                        }
-                    }
-                }
-            )
+            RepartoSheet(eventId: event.id, evento: state.hub?.event ?? [:], capacidad: capacity ?? 0) {
+                showAllocate = false
+                await viewModel.load(eventId: event.id, initial: false)
+            } onDismiss: { showAllocate = false }
         }
     }
 
@@ -148,9 +114,6 @@ struct EventChannelsScreen: View {
 
                 healthSection
                 actionsSection
-
-                ConsoleNote("La reasignación reparte el total que indiques entre los canales según los porcentajes ya configurados para este evento. Esos porcentajes se editan en la consola web.")
-                    .padding(.horizontal, EbtDimens.gutter)
             }
             .padding(.bottom, 32)
         }
@@ -189,89 +152,11 @@ struct EventChannelsScreen: View {
     @ViewBuilder
     private var actionsSection: some View {
         if canWrite {
-            EbtPrimaryButton("Reasignar inventario", isEnabled: !state.working) { showAllocate = true }
+            EbtPrimaryButton("Repartir boletos", isEnabled: (capacity ?? 0) > 0) { showAllocate = true }
                 .padding(.horizontal, EbtDimens.gutter)
         } else {
             ConsoleNote("Tu cuenta solo puede consultar los canales.")
                 .padding(.horizontal, EbtDimens.gutter)
-        }
-    }
-}
-
-// MARK: - Reasignar
-
-private struct AllocateSheet: View {
-
-    let suggested: Int?
-    let working: Bool
-    let error: String?
-    let onDismiss: () -> Void
-    let onConfirm: (Int) -> Void
-
-    @State private var text: String
-    @State private var confirming = false
-
-    init(
-        suggested: Int?,
-        working: Bool,
-        error: String?,
-        onDismiss: @escaping () -> Void,
-        onConfirm: @escaping (Int) -> Void
-    ) {
-        self.suggested = suggested
-        self.working = working
-        self.error = error
-        self.onDismiss = onDismiss
-        self.onConfirm = onConfirm
-        _text = State(initialValue: suggested.map(String.init) ?? "")
-    }
-
-    private var parsed: Int? { Int(text.trimmingCharacters(in: .whitespacesAndNewlines)) }
-    private var isValid: Bool { (parsed ?? -1) >= 0 }
-
-    var body: some View {
-        if confirming, let parsed {
-            ConsoleFormSheet(
-                title: "Confirmar reasignación",
-                confirmLabel: "Sí, reasignar",
-                working: working,
-                onConfirm: { onConfirm(parsed) },
-                onDismiss: { if !working { confirming = false } }
-            ) {
-                Text("Se repartirán \(EbtFormat.int(parsed)) boletos entre los canales configurados. El reparto anterior se sobrescribe.")
-                    .font(.subheadline)
-                    .foregroundStyle(EbtColors.paper)
-                if let error {
-                    Text(error)
-                        .font(.caption)
-                        .foregroundStyle(EbtColors.danger)
-                }
-            }
-        } else {
-            ConsoleFormSheet(
-                title: "Reasignar inventario",
-                confirmLabel: "Continuar",
-                isConfirmEnabled: isValid,
-                working: working,
-                onConfirm: { confirming = true },
-                onDismiss: onDismiss
-            ) {
-                EbtTextField(
-                    "Boletos a repartir",
-                    text: Binding(
-                        get: { text },
-                        set: { text = String($0.filter(\.isNumber).prefix(7)) }
-                    ),
-                    error: (!text.isEmpty && !isValid) ? "Escribe un número entero" : nil,
-                    hint: suggested.map { "Capacidad del evento: \(EbtFormat.int($0))" } ?? "Número entero",
-                    keyboard: .numberPad
-                )
-                if let error {
-                    Text(error)
-                        .font(.caption)
-                        .foregroundStyle(EbtColors.danger)
-                }
-            }
         }
     }
 }

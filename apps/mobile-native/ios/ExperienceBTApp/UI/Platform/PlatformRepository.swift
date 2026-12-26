@@ -3,30 +3,56 @@ import Foundation
 /// Todas las llamadas de la consola de plataforma, en un solo sitio. Espejo de
 /// `PlatformRepository.kt`.
 ///
-/// Detalle que manda en el diseño de estas pantallas: salvo
-/// `admin/platform/clients`, cada endpoint de esta consola resuelve el cliente
-/// con `resolveOrganization()`. Una cuenta de plataforma sin organización en su
-/// token DEBE nombrar el cliente por `organizationId`; si no, la API responde 400
-/// pidiéndolo. De ahí el selector de cliente que comparten Inicio, Órdenes,
-/// Liquidaciones, Reportes y Auditoría.
+/// `organizationId == nil` es «Todos los clientes». El resumen del día y la lista
+/// de órdenes los junta la API; las métricas, las liquidaciones y el detalle de
+/// una orden exigen un cliente (400 si falta), así que aquí se pregunta por cada
+/// uno y se suma.
 struct PlatformRepository: Sendable {
 
     static let ordersPage = 40
     static let auditPage = 50
 
+    /// La misma pregunta a cada cliente, a la vez y en el orden de la lista. Si uno
+    /// falla, falla todo: una suma incompleta se leería como el total.
+    private func porCliente<T: Sendable>(
+        _ pregunta: @escaping @Sendable (PlatformClient) async throws -> T
+    ) async throws -> [(cliente: PlatformClient, dato: T)] {
+        let clientes = try await clients()
+        let datos = try await withThrowingTaskGroup(of: (Int, T).self) { grupo in
+            for (i, cliente) in clientes.enumerated() {
+                grupo.addTask { (i, try await pregunta(cliente)) }
+            }
+            var juntos: [Int: T] = [:]
+            for try await (i, dato) in grupo { juntos[i] = dato }
+            return juntos
+        }
+        return clientes.enumerated().compactMap { i, cliente in datos[i].map { (cliente, $0) } }
+    }
+
     // MARK: Inicio
 
-    func overview() async throws -> PlatformOverview {
-        PlatformOverview(try await EventsApi.platformOverview())
+    func overview(organizationId: String?) async throws -> PlatformOverview {
+        PlatformOverview(try await EventsApi.platformOverview(organizationId: organizationId))
     }
 
     func executive(organizationId: String?, from: String? = nil, to: String? = nil) async throws -> ExecutiveMetrics {
-        try await EventsApi.executive(organizationId: organizationId, from: from, to: to)
+        if let organizationId {
+            return try await EventsApi.executive(organizationId: organizationId, from: from, to: to)
+        }
+        return ExecutiveMetrics(sumando: try await porCliente {
+            try await EventsApi.executive(organizationId: $0.id, from: from, to: to)
+        }.map { $0.dato })
     }
 
     /// Se lee en crudo: la ruta envuelve el resultado en `{alerts:[…]}` y el
     /// desenvoltorio de `EventsApi` no conoce esa clave.
     func alerts(organizationId: String?) async throws -> [PlatformAlert] {
+        guard let organizationId else {
+            let orden = ["critical": 0, "warning": 1]
+            return try await porCliente { try await alerts(organizationId: $0.id) }
+                .flatMap { cliente, avisos in avisos.map { $0.de(cliente) } }
+                .sorted { (orden[$0.severity] ?? 2) < (orden[$1.severity] ?? 2) }
+        }
         let data = try await ApiClient.shared.get(
             "metrics/alerts",
             query: ["organizationId": organizationId]
@@ -142,10 +168,27 @@ struct PlatformRepository: Sendable {
     }
 
     func order(orderId: String, organizationId: String?) async throws -> OrderDetailView? {
-        OrderDetailView(try await EventsApi.order(orderId: orderId, organizationId: organizationId))
+        let dueno = try await cliente(deLaOrden: orderId, elegido: organizationId)
+        return OrderDetailView(try await EventsApi.order(orderId: orderId, organizationId: dueno))
+    }
+
+    /// Con «Todos», de quién es la orden: solo su cliente la encuentra, los demás responden 403 o 404.
+    private func cliente(deLaOrden orderId: String, elegido: String?) async throws -> String? {
+        if let elegido { return elegido }
+        let hallazgos = try await porCliente { cliente -> Bool in
+            do {
+                _ = try await EventsApi.order(orderId: orderId, organizationId: cliente.id)
+                return true
+            } catch let error as ApiError where error.isForbidden || error.isNotFound {
+                return false
+            }
+        }
+        guard let dueno = hallazgos.first(where: { $0.dato }) else { throw ApiError.http(404, nil) }
+        return dueno.cliente.id
     }
 
     func refund(orderId: String, reason: String, organizationId: String?) async throws {
+        let organizationId = try await cliente(deLaOrden: orderId, elegido: organizationId)
         _ = try await EventsApi.refund(orderId: orderId, body: ["reason": .string(reason)], organizationId: organizationId)
     }
 
@@ -154,6 +197,10 @@ struct PlatformRepository: Sendable {
     /// También en crudo: `admin/payouts` responde `{byChannel:[…], payouts:[…]}`
     /// y el camino tipado devolvería una lista vacía.
     func payouts(organizationId: String?) async throws -> PayoutsView {
+        guard let organizationId else {
+            return PayoutsView(juntando: try await porCliente { try await payouts(organizationId: $0.id) }
+                .map { (cliente: $0.cliente.name, vista: $0.dato) })
+        }
         let data = try await ApiClient.shared.get(
             "admin/payouts",
             query: ["organizationId": organizationId]
@@ -163,8 +210,13 @@ struct PlatformRepository: Sendable {
 
     // MARK: Reportes
 
-    func salesPace(organizationId: String?) async throws -> [SalesPaceRow] {
-        let root = try await EventsApi.salesPace(organizationId: organizationId)
+    func salesPace(organizationId: String?, from: String? = nil, to: String? = nil) async throws -> [SalesPaceRow] {
+        guard let organizationId else {
+            return try await porCliente { try await salesPace(organizationId: $0.id, from: from, to: to) }
+                .flatMap { $0.dato }
+                .sorted { ($0.startsAt ?? "9") < ($1.startsAt ?? "9") }
+        }
+        let root = try await EventsApi.salesPace(organizationId: organizationId, from: from, to: to)
         return JsonMaps.list(root, "events").compactMap(SalesPaceRow.init)
     }
 

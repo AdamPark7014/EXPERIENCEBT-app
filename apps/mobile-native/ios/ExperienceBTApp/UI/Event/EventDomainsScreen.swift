@@ -59,7 +59,7 @@ struct EventDomainsScreen: View {
                     .padding(.horizontal, EbtDimens.gutter)
                 }
 
-                ConsoleNote("Para conectar un dominio propio o cambiar estas direcciones, entra al panel web.")
+                ConsoleNote("Para usar un dominio propio, pídeselo a ExperienceBT.")
                     .padding(.horizontal, EbtDimens.gutter)
             }
             .padding(.bottom, 32)

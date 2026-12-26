@@ -101,7 +101,7 @@ fun EventDomainsScreen(
 
         item(key = "nota") {
             ConsoleNote(
-                "Para conectar un dominio propio o cambiar estas direcciones, entra al panel web.",
+                "Para usar un dominio propio, pídeselo a ExperienceBT.",
                 Modifier.padding(horizontal = EbtDimens.Gutter),
             )
         }

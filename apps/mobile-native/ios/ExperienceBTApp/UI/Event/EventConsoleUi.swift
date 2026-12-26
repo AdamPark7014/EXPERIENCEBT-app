@@ -159,20 +159,31 @@ struct DataRow: View {
         self.value = value
     }
 
+    /// En un renglón si cabe; si no, el dato va debajo de su nombre con todo el ancho, para no partir correos ni palabras.
     var body: some View {
-        HStack(alignment: .top, spacing: EbtDimens.gapSmall) {
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(EbtColors.muted)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(value)
-                .font(.subheadline)
-                .foregroundStyle(EbtColors.paper)
-                .multilineTextAlignment(.trailing)
-                .frame(maxWidth: .infinity, alignment: .trailing)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: EbtDimens.gapSmall) {
+                nombre.fixedSize()
+                Spacer(minLength: 8)
+                dato.lineLimit(1).fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                nombre
+                dato
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 5)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var nombre: some View {
+        Text(label).font(.footnote).foregroundStyle(EbtColors.muted)
+    }
+
+    private var dato: some View {
+        Text(value).font(.subheadline).foregroundStyle(EbtColors.paper)
     }
 }
 

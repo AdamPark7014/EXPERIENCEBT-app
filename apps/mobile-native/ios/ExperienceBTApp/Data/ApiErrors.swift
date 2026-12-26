@@ -45,7 +45,7 @@ extension ApiError {
         case .decoding:
             return "La respuesta del servidor no tiene el formato esperado."
         case .http(let code, let body):
-            let server = ApiError.parseServerErrorBody(body)
+            let server = ApiError.parseServerErrorBody(body).flatMap(ApiError.legible)
             switch code {
             case 401:
                 return "Tu sesión expiró. Inicia sesión de nuevo."
@@ -87,6 +87,12 @@ extension ApiError {
     /// toda la app: un decodificador que lance cambiaria un mensaje malo por un
     /// fallo. Un proxy caido devuelve HTML; ensenarselo al usuario es peor que
     /// no decir nada.
+    /// Un aviso escrito para programadores («organizationId es requerido…») no se le enseña a nadie.
+    static func legible(_ mensaje: String) -> String? {
+        let tecnico = #"organizationId|\b[a-z]{2,}(Id|Ids|At)\b|should not|must (be|not)|is required|not found|denied|cross-tenant|Bad Request|Internal server"#
+        return mensaje.range(of: tecnico, options: .regularExpression) == nil ? mensaje : nil
+    }
+
     static func parseServerErrorBody(_ body: String?) -> String? {
         guard let body else { return nil }
         let trimmed = body.trimmingCharacters(in: .whitespacesAndNewlines)

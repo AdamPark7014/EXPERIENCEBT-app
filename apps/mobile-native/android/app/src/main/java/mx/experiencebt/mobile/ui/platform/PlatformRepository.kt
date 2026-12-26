@@ -1,12 +1,16 @@
 package mx.experiencebt.mobile.ui.platform
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import mx.experiencebt.mobile.core.api.EventsApi
 import mx.experiencebt.mobile.core.model.ExecutiveMetrics
 import mx.experiencebt.mobile.core.model.parseExecutiveMetrics
 import mx.experiencebt.mobile.core.net.ApiClient
 import mx.experiencebt.mobile.core.net.JsonMaps
+import mx.experiencebt.mobile.core.net.httpCode
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -19,15 +23,21 @@ import java.time.temporal.ChronoUnit
 /**
  * Todas las llamadas de la consola de plataforma, en un solo sitio.
  *
- * Detalle que manda en el diseno de estas pantallas: salvo `admin/platform/clients`,
- * cada endpoint de esta consola resuelve el tenant con `resolveOrganization()`. Un
- * SUPER_ADMIN sin organizacion en su token DEBE nombrar el cliente por
- * `organizationId`; si no, la API responde 400 pidiendolo. De ahi el selector de
- * cliente que comparten Inicio, Ordenes, Liquidaciones, Reportes y Auditoria.
+ * `organizationId == null` es "Todos los clientes". El resumen del dia y la lista
+ * de ordenes los junta la API; las metricas, las liquidaciones y el detalle de una
+ * orden exigen un cliente (400 si falta), asi que aqui se pregunta por cada uno y
+ * se suma.
  */
 class PlatformRepository {
 
     private val api: EventsApi = ApiClient.service()
+
+    /**
+     * La misma pregunta a cada cliente, a la vez y en el orden de la lista. Si uno
+     * falla, falla todo: una suma incompleta se leeria como el total.
+     */
+    private suspend fun <T> porCliente(pregunta: suspend (PlatformClient) -> T): List<Pair<PlatformClient, T>> =
+        coroutineScope { clients().map { cliente -> async { cliente to pregunta(cliente) } }.awaitAll() }
 
     // ------------------------------------------------------------------ inicio
 
@@ -37,12 +47,21 @@ class PlatformRepository {
 
     suspend fun executive(organizationId: String?, from: String? = null, to: String? = null): ExecutiveMetrics =
         withContext(Dispatchers.IO) {
+            if (organizationId == null) return@withContext sumarEjecutivos(porCliente { executive(it.id, from, to) }.map { it.second })
             parseExecutiveMetrics(
                 JsonMaps.toMap(api.executive(organizationId = organizationId, from = from, to = to)),
             )
         }
 
     suspend fun alerts(organizationId: String?): List<PlatformAlert> = withContext(Dispatchers.IO) {
+        if (organizationId == null) {
+            // Entre los avisos de todos hace falta decir de que cliente es cada uno.
+            return@withContext porCliente { alerts(it.id) }
+                .flatMap { (cliente, avisos) ->
+                    avisos.map { it.copy(id = "${cliente.id}-${it.id}", entityLabel = listOfNotNull(cliente.name, it.entityLabel).joinToString(" · ")) }
+                }
+                .sortedBy { when (it.severity) { "critical" -> 0; "warning" -> 1; else -> 2 } }
+        }
         parseAlerts(JsonMaps.toMap(api.alerts(organizationId)))
     }
 
@@ -131,16 +150,27 @@ class PlatformRepository {
         }
 
     suspend fun order(orderId: String, organizationId: String?): OrderDetailView? = withContext(Dispatchers.IO) {
-        parseOrderDetail(JsonMaps.toMap(api.order(orderId, organizationId)))
+        parseOrderDetail(JsonMaps.toMap(api.order(orderId, clienteDeLaOrden(orderId, organizationId))))
+    }
+
+    /** Con "Todos", de quien es la orden: solo su cliente la encuentra, los demas responden 403 o 404. */
+    private suspend fun clienteDeLaOrden(orderId: String, elegido: String?): String {
+        if (elegido != null) return elegido
+        val respuestas = porCliente { cliente -> attempt { api.order(orderId, cliente.id).close() }.exceptionOrNull() }
+        respuestas.firstOrNull { it.second == null }?.let { return it.first.id }
+        // Si alguno no pudo contestar, el problema es ese y no que la orden no exista.
+        val fallas = respuestas.mapNotNull { it.second }
+        throw fallas.firstOrNull { it.httpCode() != 403 && it.httpCode() != 404 } ?: fallas.firstOrNull() ?: IllegalStateException("No se encontró la orden.")
     }
 
     suspend fun refund(orderId: String, reason: String, organizationId: String?) = withContext(Dispatchers.IO) {
-        api.refund(orderId, mapOf("reason" to reason), organizationId).close()
+        api.refund(orderId, mapOf("reason" to reason), clienteDeLaOrden(orderId, organizationId)).close()
     }
 
     // ----------------------------------------------------------- liquidaciones
 
     suspend fun payouts(organizationId: String?): PayoutsView = withContext(Dispatchers.IO) {
+        if (organizationId == null) return@withContext juntarLiquidaciones(porCliente { payouts(it.id) })
         parsePayouts(JsonMaps.toMap(api.payouts(organizationId)))
     }
 
@@ -151,6 +181,9 @@ class PlatformRepository {
         from: String? = null,
         to: String? = null,
     ): List<SalesPaceRow> = withContext(Dispatchers.IO) {
+        if (organizationId == null) {
+            return@withContext porCliente { salesPace(it.id, from, to) }.flatMap { it.second }.sortedBy { it.startsAt ?: "9" }
+        }
         parseSalesPace(JsonMaps.toList(api.salesPace(organizationId, null, from, to)))
     }
 

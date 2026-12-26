@@ -8,17 +8,29 @@ import SwiftUI
 
 private let posKeyHeight: CGFloat = 64
 
+/// En el teléfono el cobro completo cabe en una pantalla: teclas de 54 siguen siendo cómodas.
+private struct AltoTeclaKey: EnvironmentKey { static let defaultValue: CGFloat = 64 }
+
+extension EnvironmentValues {
+    var altoTecla: CGFloat {
+        get { self[AltoTeclaKey.self] }
+        set { self[AltoTeclaKey.self] = newValue }
+    }
+}
+
 private struct PosKey<Content: View>: View {
 
     let isEnabled: Bool
     let action: () -> Void
     @ViewBuilder let content: () -> Content
 
+    @Environment(\.altoTecla) private var alto
+
     var body: some View {
         Button(action: action) {
             content()
                 .frame(maxWidth: .infinity)
-                .frame(height: posKeyHeight)
+                .frame(height: alto)
                 .background(isEnabled ? EbtColors.surfaceHigh : EbtColors.surface)
                 .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
                 .overlay(
@@ -115,7 +127,7 @@ struct PosQuickAmounts: View {
             HStack(spacing: EbtDimens.gapSmall) {
                 ForEach(options, id: \.self) { amount in
                     PosKey(isEnabled: true, action: { onPick(amount) }) {
-                        Text(EbtFormat.money(amount))
+                        Text(EbtFormat.moneyCorto(amount))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(EbtColors.silver)
                             .lineLimit(1)

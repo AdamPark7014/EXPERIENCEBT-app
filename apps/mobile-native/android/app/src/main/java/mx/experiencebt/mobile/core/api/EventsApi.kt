@@ -36,7 +36,23 @@ interface EventsApi {
     suspend fun reschedule(@Path("eventId") eventId: String, @Body body: Map<String, Any?>): ResponseBody
 
     @PUT("events/schedule/events/{eventId}/windows")
-    suspend fun windows(@Path("eventId") eventId: String, @Body body: Map<String, Any?>): ResponseBody
+    suspend fun windows(@Path("eventId") eventId: String, @Body body: RequestBody): ResponseBody
+
+    @PUT("events/manage/{eventId}/offers/{offerId}")
+    suspend fun offer(@Path("eventId") eventId: String, @Path("offerId") offerId: String, @Body body: RequestBody): ResponseBody
+
+    @GET("events/manage/{eventId}/sale-settings")
+    suspend fun saleSettings(@Path("eventId") eventId: String): ResponseBody
+
+    @PUT("events/manage/{eventId}/sale-settings")
+    suspend fun saveSaleSettings(@Path("eventId") eventId: String, @Body body: RequestBody): ResponseBody
+
+    @POST("channels/{eventId}/configure")
+    suspend fun configureChannels(@Path("eventId") eventId: String, @Body body: RequestBody): ResponseBody
+
+    /** CSV de todo el cliente; no acepta filtro por evento. */
+    @GET("reports/export/sales/{orgId}")
+    suspend fun salesCsv(@Path("orgId") orgId: String, @Query("page") page: Int, @Query("pageSize") pageSize: Int): ResponseBody
 
     @GET("events/schedule/calendar")
     suspend fun calendar(@Query("from") from: String, @Query("to") to: String): ResponseBody

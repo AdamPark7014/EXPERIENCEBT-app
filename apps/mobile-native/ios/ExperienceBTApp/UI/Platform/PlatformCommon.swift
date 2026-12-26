@@ -63,9 +63,7 @@ struct PlatformCardEmpty: View {
     }
 }
 
-/// Selector de cliente. Todas las cifras de esta consola las calcula la API por
-/// cliente; «Todos» solo funciona si el token ya trae organización, y cuando no,
-/// la propia tarjeta lo dice y este selector es la salida.
+/// Selector de cliente. «Todos» suma los de la lista (`PlatformRepository`).
 struct PlatformScopeBar: View {
 
     let orgs: [ScopeOrg]

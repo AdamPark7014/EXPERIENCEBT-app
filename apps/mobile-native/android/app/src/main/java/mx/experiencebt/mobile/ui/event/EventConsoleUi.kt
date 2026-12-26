@@ -24,7 +24,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import mx.experiencebt.mobile.core.net.isForbidden
 import mx.experiencebt.mobile.core.net.isOffline
@@ -160,24 +162,36 @@ fun KpiGrid(items: List<Kpi>, modifier: Modifier = Modifier) {
     }
 }
 
-/** Par etiqueta / valor para fichas de solo lectura. */
+/**
+ * Par etiqueta / valor. En un renglon si cabe; si no, el dato va debajo de su nombre con todo el ancho, para no partir
+ * correos ni palabras.
+ */
 @Composable
 fun DataRow(label: String, value: String, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.Top) {
-        Text(
-            label,
-            style = MaterialTheme.typography.bodySmall,
-            color = EbtColors.Muted,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(EbtDimens.GapSmall))
-        Text(
-            value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = EbtColors.Paper,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(1.3f),
-        )
+    Layout(
+        content = {
+            Text(label, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+            Text(value, style = MaterialTheme.typography.bodyMedium, color = EbtColors.Paper)
+        },
+        modifier = modifier.fillMaxWidth().padding(vertical = 5.dp).semantics(mergeDescendants = true) {},
+    ) { (nombre, dato), limites ->
+        val ancho = limites.maxWidth
+        val junto = nombre.maxIntrinsicWidth(Constraints.Infinity) + dato.maxIntrinsicWidth(Constraints.Infinity) + EbtDimens.Gap.roundToPx() <= ancho
+        val suelto = limites.copy(minWidth = 0, minHeight = 0)
+        val n = nombre.measure(suelto)
+        val d = dato.measure(suelto)
+        if (junto) {
+            layout(ancho, maxOf(n.height, d.height)) {
+                n.placeRelative(0, (maxOf(n.height, d.height) - n.height) / 2)
+                d.placeRelative(ancho - d.width, (maxOf(n.height, d.height) - d.height) / 2)
+            }
+        } else {
+            val entre = 2.dp.roundToPx()
+            layout(ancho, n.height + entre + d.height) {
+                n.placeRelative(0, 0)
+                d.placeRelative(0, n.height + entre)
+            }
+        }
     }
 }
 

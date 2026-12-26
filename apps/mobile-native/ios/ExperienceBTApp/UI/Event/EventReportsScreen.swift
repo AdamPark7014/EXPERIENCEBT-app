@@ -124,8 +124,10 @@ struct EventReportsScreen: View {
                 paceSection
                 metricPicker
                 seriesCard
-                ConsoleNote("Para descargar estos datos en Excel, entra al panel web.")
-                    .padding(.horizontal, EbtDimens.gutter)
+                if event.can("data:export") {
+                    DescargarVentas(event: event)
+                        .padding(.horizontal, EbtDimens.gutter)
+                }
             }
             .padding(.bottom, 32)
         }

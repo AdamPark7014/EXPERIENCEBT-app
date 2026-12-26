@@ -18,7 +18,7 @@ import mx.experiencebt.mobile.ui.components.EbtSyncBar
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
-import mx.experiencebt.mobile.ui.util.formatMoney
+import mx.experiencebt.mobile.ui.util.formatMoneyCorto
 import mx.experiencebt.mobile.ui.util.formatTime
 
 /**
@@ -86,15 +86,13 @@ fun PosShiftBar(
 private fun shiftLine(state: PosShiftUiState): String {
     val cashier = state.cashierName.ifBlank { "Cajero" }
     val opened = formatTime(state.shift?.startedAt ?: state.summary?.startedAt)
-    val terminal = state.terminal?.name.orEmpty()
     return listOfNotNull(
         cashier,
         opened?.let { "abrió $it" },
-        terminal.takeIf { it.isNotBlank() },
     ).joinToString(" · ")
 }
 
 private fun salesLine(state: PosShiftUiState): String {
     val summary = state.summary ?: return "Turno abierto"
-    return "${summary.transactions} ventas · ${formatMoney(summary.revenue)}"
+    return "${summary.transactions} ventas · ${formatMoneyCorto(summary.revenue)}"
 }

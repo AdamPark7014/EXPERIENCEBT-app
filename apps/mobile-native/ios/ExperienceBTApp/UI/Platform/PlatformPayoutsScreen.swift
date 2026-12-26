@@ -18,7 +18,7 @@ struct PlatformPayoutsScreen: View {
                     channels(data.byChannel)
                     EbtEyebrow(data.payouts.count == 1 ? "1 liquidación" : "\(data.payouts.count) liquidaciones")
                     if data.payouts.isEmpty {
-                        EbtEmpty("Sin liquidaciones", body: "Este cliente no tiene liquidaciones registradas.")
+                        EbtEmpty("Sin liquidaciones", body: scope.selected == nil ? "Ningún cliente tiene liquidaciones registradas." : "Este cliente no tiene liquidaciones registradas.")
                     }
                     ForEach(data.payouts) { payoutCard($0).celda() }
                 }
@@ -68,7 +68,7 @@ struct PlatformPayoutsScreen: View {
     private func payoutCard(_ payout: PayoutRow) -> some View {
         let period = [EbtFormat.day(payout.periodStart), EbtFormat.day(payout.periodEnd)].joinedNonEmpty(separator: " — ")
         return EbtCard {
-            EbtSectionHeader(period ?? "Periodo sin fecha", subtitle: payout.method) {
+            EbtSectionHeader(period ?? "Periodo sin fecha", subtitle: [payout.cliente, payout.method].joinedNonEmpty()) {
                 EbtChip(EbtFormat.statusLabel(payout.status), tone: EbtFormat.statusTone(payout.status))
             }
             PlatformField("Bruto", EbtFormat.money(payout.gross))

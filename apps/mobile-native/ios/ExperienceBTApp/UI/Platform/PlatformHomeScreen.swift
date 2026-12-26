@@ -36,7 +36,7 @@ final class PlatformHomeViewModel: ObservableObject {
 
         var next = PlatformHomeUiState(loading: false, refreshing: false)
         do {
-            next.overview = try await repository.overview()
+            next.overview = try await repository.overview(organizationId: organizationId)
         } catch {
             next.overviewError = error.toUserMessage()
             next.overviewNeedsClient = needsClient(error)

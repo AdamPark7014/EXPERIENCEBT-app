@@ -353,7 +353,6 @@ fun EventConsoleNavHost(
             ebtComposable("public", EbtNavStyle.Push) {
                 PublicPageScreen(
                     eventTitle = event.title,
-                    eventStatus = event.status,
                     publicUrl = event.hosts.publicUrl,
                     onBack = ::goBack,
                 )

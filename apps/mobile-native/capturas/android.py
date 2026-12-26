@@ -227,6 +227,11 @@ tocar('Tu cuenta'); foto('plataforma-cuenta'); atras()
 liga('eventos'); foto('mis-eventos')
 for m in ('overview', 'schedule', 'orders', 'channels', 'boxoffices', 'reports', 'zones', 'team', 'roles', 'audit', 'public', 'domains', 'settings'):
     liga(f'evento/ev-feria/{m}'); foto(f'evento-{m}')
+    # Lo que se cambia de la venta sin salir de la app.
+    for boton, forma in {'schedule': [('Cambiar', 'fechas-venta')], 'channels': [('Repartir boletos', 'reparto')],
+                         'settings': [('Entrada general', 'precio'), ('Cambiar', 'reglas')]}.get(m, []):
+        if tocar(boton, bajar=2):
+            foto(f'evento-{forma}'); tocar('Cancelar')
     if m in ('overview', 'schedule', 'reports', 'settings'):
         deslizar(); foto(f'evento-{m}-abajo', 1)
     atras()

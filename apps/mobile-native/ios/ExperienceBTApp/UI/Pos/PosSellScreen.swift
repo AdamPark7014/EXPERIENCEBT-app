@@ -193,6 +193,7 @@ struct PosSellScreen: View {
     @Environment(\.ancho) private var ancho
 
     @ObservedObject var shift: PosShiftViewModel
+    @Binding var cobrando: Bool
     @StateObject private var viewModel = PosSellViewModel()
 
     private var state: PosSellUiState { viewModel.state }
@@ -203,6 +204,8 @@ struct PosSellScreen: View {
             .task(id: shift.state.eventId) {
                 await viewModel.load(eventId: shift.state.eventId)
             }
+            .onChange(of: state.step == .pay) { _, paga in cobrando = paga }
+            .onDisappear { cobrando = false }
     }
 
     @ViewBuilder
@@ -375,9 +378,9 @@ private struct PosPayStep: View {
     var body: some View {
         EbtPaneles {
             if !ancho.doble { header }
-            EbtSectionHeader("Forma de pago")
+            if ancho.doble { EbtSectionHeader("Forma de pago") }
             methods
-            methodPanel
+            methodPanel.environment(\.altoTecla, ancho.doble ? 64 : 52)
         } derecha: {
             if ancho.doble { header }
             buyerCard
@@ -427,9 +430,9 @@ private struct PosPayStep: View {
         EbtCard {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
-                    EbtEyebrow("Cobrar")
+                    if ancho.doble { EbtEyebrow("Cobrar") }
                     Text(EbtFormat.money(state.total))
-                        .font(.system(size: 30, weight: .semibold))
+                        .font(.system(size: ancho.doble ? 30 : 26, weight: .semibold))
                         .foregroundStyle(EbtColors.paper)
                     Text("\(state.quantity) × \(state.offer?.label ?? "")")
                         .font(.caption)

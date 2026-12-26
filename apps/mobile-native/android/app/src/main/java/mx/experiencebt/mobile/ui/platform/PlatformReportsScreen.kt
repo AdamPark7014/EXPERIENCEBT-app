@@ -182,17 +182,7 @@ fun PlatformReportsScreen(onOpenEvent: (String) -> Unit, onBack: () -> Unit) {
                             Spacer(Modifier.height(EbtDimens.Gap))
                             when {
                                 executive != null && executive.hasNumbers() -> KpiGrid(executiveKpis(executive).filter { ingresos == null || it.label !in EN_LA_CIFRA })
-                                executiveError != null -> {
-                                    PlatformCardFailure(executiveError, "el resumen ejecutivo", { vm.refresh() })
-                                    if (needsClient(executiveError)) {
-                                        Spacer(Modifier.height(EbtDimens.GapSmall))
-                                        Text(
-                                            "Elige un cliente arriba para calcularlo.",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = EbtColors.Faint,
-                                        )
-                                    }
-                                }
+                                executiveError != null -> PlatformCardFailure(executiveError, "el resumen ejecutivo", { vm.refresh() })
                                 else -> PlatformCardEmpty("Todavía no hay ventas en este periodo.")
                             }
                         }
@@ -203,7 +193,7 @@ fun PlatformReportsScreen(onOpenEvent: (String) -> Unit, onBack: () -> Unit) {
                     item(ancho = true) {
                         EbtSectionHeader(
                             "Ritmo de venta por evento",
-                            "Mes en curso",
+                            rangeLabel,
                             Modifier.padding(horizontal = EbtDimens.Gutter),
                         )
                     }
@@ -221,7 +211,7 @@ fun PlatformReportsScreen(onOpenEvent: (String) -> Unit, onBack: () -> Unit) {
                             }
                         }
                         else -> item(ancho = true) {
-                            EbtEmpty("Sin eventos que medir", "El cliente no tiene eventos con inventario en el periodo.")
+                            EbtEmpty("Sin eventos que medir", "No hay eventos por venir en este periodo.")
                         }
                     }
                 }

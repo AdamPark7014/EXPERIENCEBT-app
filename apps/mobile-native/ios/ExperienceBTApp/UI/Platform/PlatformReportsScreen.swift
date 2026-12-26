@@ -47,7 +47,7 @@ struct PlatformReportsScreen: View {
                 heroe
                 executiveCard
                     .padding(.horizontal, EbtDimens.gutter)
-                EbtSectionHeader("Ritmo de venta por evento", subtitle: "Mes en curso")
+                EbtSectionHeader("Ritmo de venta por evento", subtitle: Self.periods.first { $0.days == days }?.label)
                     .padding(.horizontal, EbtDimens.gutter)
                 paceSection
             }
@@ -102,9 +102,6 @@ struct PlatformReportsScreen: View {
                 .padding(.bottom, EbtDimens.gapSmall)
             if let error = executive.error {
                 PlatformCardFailure(error: error, what: "el resumen ejecutivo", onRetry: { Task { await reload() } })
-                if needsClient(error) {
-                    PlatformCardEmpty("Elige un cliente arriba para calcularlo.")
-                }
             } else if let metrics = executive.value {
                 if metrics.hasNumbers {
                     KpiGrid(items: detalle(metrics))
@@ -126,7 +123,7 @@ struct PlatformReportsScreen: View {
             .padding(.horizontal, EbtDimens.gutter)
         } else if let rows = pace.value {
             if rows.isEmpty {
-                EbtEmpty("Sin eventos que medir", body: "El cliente no tiene eventos con inventario en el periodo.")
+                EbtEmpty("Sin eventos que medir", body: "No hay eventos por venir en este periodo.")
             }
             ForEach(rows) { row in
                 paceRow(row)
@@ -171,7 +168,7 @@ struct PlatformReportsScreen: View {
             try await repository.executive(organizationId: organizationId, from: range?.from, to: range?.to)
         }
         await pace.load {
-            try await repository.salesPace(organizationId: organizationId)
+            try await repository.salesPace(organizationId: organizationId, from: range?.from, to: range?.to)
         }
     }
 }

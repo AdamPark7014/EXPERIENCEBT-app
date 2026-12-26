@@ -180,7 +180,7 @@ fun PlatformPayoutsScreen(onBack: () -> Unit) {
                                     listOfNotNull(formatDay(payout.periodStart), formatDay(payout.periodEnd))
                                         .joinToString(" al ")
                                         .ifBlank { "Periodo sin fecha" },
-                                    payout.method,
+                                    listOfNotNull(payout.cliente, payout.method).joinToString(" · ").ifEmpty { null },
                                     trailing = { EbtChip(statusLabel(payout.status), statusTone(payout.status)) },
                                 )
                                 Spacer(Modifier.height(EbtDimens.GapSmall))

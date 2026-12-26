@@ -39,8 +39,11 @@ fun Throwable.httpCode(): Int? = (this as? HttpException)?.code()
 /** Mensaje de negocio del body, si lo hay. */
 fun HttpException.serverMessage(): String? {
     val body = runCatching { response()?.errorBody()?.string() }.getOrNull() ?: return null
-    return parseServerErrorBody(body)
+    return parseServerErrorBody(body)?.takeUnless(TECNICO::containsMatchIn)
 }
+
+/** Un aviso escrito para programadores ("organizationId es requerido...") no se le ensena a nadie. */
+private val TECNICO = Regex("""organizationId|\b[a-z]{2,}(Id|Ids|At)\b|should not|must (be|not)|is required|not found|denied|cross-tenant|Bad Request|Internal server""")
 
 fun parseServerErrorBody(body: String): String? {
     val trimmed = body.trim()

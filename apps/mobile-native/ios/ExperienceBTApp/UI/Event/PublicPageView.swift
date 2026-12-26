@@ -1,14 +1,9 @@
 import SafariServices
 import SwiftUI
 import UIKit
+import WebKit
 
-/// Vista previa segura del navegador del sistema.
-///
-/// Es `SFSafariViewController` y no `WKWebView` a propósito: la tienda usa la
-/// sesión y las cookies de Safari, el pago pasa por Apple Pay y los bancos, y un
-/// motor propio obligaría a mantener un segundo navegador con sus fugas de
-/// memoria y sus problemas de 3-D Secure. Además, Safari enseña el candado y el
-/// dominio real, que es justo lo que el operador tiene que poder verificar.
+/// Safari dentro de la app, para lo que no es la tienda.
 struct SafariView: UIViewControllerRepresentable {
 
     let url: URL
@@ -36,7 +31,10 @@ struct PublicPageView: View {
     let onBack: () -> Void
 
     @ObservedObject private var network = NetworkMonitor.shared
-    @State private var showPreview = false
+    @State private var estado = EstadoPagina.cargando
+    @State private var intento = 0
+    @State private var sharing = false
+    @State private var afuera: Afuera?
     @State private var copied = false
 
     /// La API guarda unos hosts con esquema y otros sin él.
@@ -65,13 +63,7 @@ struct PublicPageView: View {
         }
         .topExtra {
             if !network.isOnline {
-                EbtSyncBar("Sin conexión · la vista previa no cargará", tone: .warning)
-            }
-        }
-        .fullScreenCover(isPresented: $showPreview) {
-            if let url {
-                SafariView(url: url)
-                    .ignoresSafeArea()
+                EbtSyncBar("Sin conexión · la página no cargará", tone: .warning)
             }
         }
     }
@@ -83,7 +75,7 @@ struct PublicPageView: View {
         } else {
             EbtEmpty(
                 "Sin página pública",
-                body: "Este evento no tiene una URL pública válida en tu perfil. Vuelve a entrar para refrescarlo o revisa el dominio del cliente en la consola web.",
+                body: "Este evento todavía no tiene su página abierta.",
                 actionLabel: "Volver",
                 onAction: onBack
             )
@@ -91,45 +83,109 @@ struct PublicPageView: View {
     }
 
     private func loaded(_ url: URL) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: EbtDimens.gap) {
-                EbtCard {
-                    EbtSectionHeader(eventTitle, subtitle: "Así se ve el evento para quien compra") {
-                        EbtChip(EbtFormat.eventStatusLabel(eventStatus), tone: EbtFormat.statusTone(eventStatus))
-                    }
-                    Text("Enlace")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(EbtColors.muted)
-                        .padding(.top, EbtDimens.gap)
-                    Text(url.absoluteString)
-                        .font(.subheadline)
-                        .foregroundStyle(EbtColors.silver)
-                    EbtPrimaryButton("Abrir vista previa", isEnabled: network.isOnline) {
-                        showPreview = true
-                    }
-                    .padding(.top, EbtDimens.gap)
-                    EbtSecondaryButton(copied ? "Enlace copiado" : "Copiar enlace") {
-                        UIPasteboard.general.string = url.absoluteString
-                        copied = true
-                    }
-                    .padding(.top, EbtDimens.gapSmall)
-                }
-
-                if !network.isOnline {
-                    EbtCard(padding: 14) {
-                        Text("Sin conexión no se puede abrir la tienda. El enlace se puede copiar y abrir después.")
-                            .font(.caption)
-                            .foregroundStyle(EbtColors.muted)
-                    }
-                }
-
-                EbtCard(padding: 14) {
-                    Text("La vista previa se abre en Safari dentro de la app, con la barra en el negro de ExperienceBT. Se ve exactamente lo que ve el comprador, incluidos precios y disponibilidad en vivo.")
-                        .font(.caption)
-                        .foregroundStyle(EbtColors.muted)
+        VStack(spacing: 0) {
+            ZStack {
+                VistaDePagina(url: url, intento: intento, estado: $estado)
+                switch estado {
+                case .cargando:
+                    ProgressView().controlSize(.large)
+                case .falla:
+                    EbtOffline(onRetry: { estado = .cargando; intento += 1 }).background(EbtColors.ink)
+                case .lista:
+                    EmptyView()
                 }
             }
-            .padding(EbtDimens.gutter)
+            EbtDivider()
+            HStack(spacing: EbtDimens.gapSmall) {
+                EbtSecondaryButton(copied ? "Copiado" : "Copiar enlace") {
+                    UIPasteboard.general.string = url.absoluteString
+                    copied = true
+                }
+                EbtPrimaryButton("Compartir") { sharing = true }
+            }
+            .padding(.horizontal, EbtDimens.gutter)
+            .padding(.vertical, EbtDimens.gap)
+            .background(EbtColors.inkSoft)
+        }
+        .sheet(isPresented: $sharing) { HojaCompartir(url: url) }
+        .sheet(item: $afuera) { a in SafariView(url: a.url).ignoresSafeArea() }
+        .environment(\.abrirAfuera, { afuera = Afuera(url: $0) })
+    }
+}
+
+private struct Afuera: Identifiable {
+    let url: URL
+    var id: String { url.absoluteString }
+}
+
+private struct AbrirAfueraKey: EnvironmentKey {
+    static let defaultValue: (URL) -> Void = { _ in }
+}
+
+private extension EnvironmentValues {
+    var abrirAfuera: (URL) -> Void {
+        get { self[AbrirAfueraKey.self] }
+        set { self[AbrirAfueraKey.self] = newValue }
+    }
+}
+
+enum EstadoPagina { case cargando, lista, falla }
+
+/// La tienda a la vista. Lo que sale de ella (el pago del banco, un mapa) se abre en Safari, con su candado y su dirección.
+private struct VistaDePagina: UIViewRepresentable {
+
+    let url: URL
+    let intento: Int
+    @Binding var estado: EstadoPagina
+    @Environment(\.abrirAfuera) private var abrirAfuera
+
+    func makeCoordinator() -> Guia { Guia() }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let v = WKWebView()
+        v.navigationDelegate = context.coordinator
+        v.allowsBackForwardNavigationGestures = true
+        v.isOpaque = false
+        v.backgroundColor = .clear
+        context.coordinator.vista = self
+        context.coordinator.intento = intento
+        v.load(URLRequest(url: url))
+        return v
+    }
+
+    func updateUIView(_ v: WKWebView, context: Context) {
+        context.coordinator.vista = self
+        guard context.coordinator.intento != intento else { return }
+        context.coordinator.intento = intento
+        v.load(URLRequest(url: url))
+    }
+
+    @MainActor
+    final class Guia: NSObject, WKNavigationDelegate {
+        var vista: VistaDePagina?
+        var intento = 0
+
+        func webView(_ v: WKWebView, decidePolicyFor accion: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+            guard let destino = accion.request.url, accion.targetFrame?.isMainFrame ?? true, let vista else { return decisionHandler(.allow) }
+            if destino.host == vista.url.host, accion.targetFrame != nil { return decisionHandler(.allow) }
+            decisionHandler(.cancel)
+            if destino.host == vista.url.host {
+                v.load(accion.request)
+            } else if ["http", "https"].contains(destino.scheme ?? "") {
+                vista.abrirAfuera(destino)
+            }
+        }
+
+        func webView(_ v: WKWebView, didFinish navigation: WKNavigation!) { vista?.estado = .lista }
+
+        func webView(_ v: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { falla(error) }
+
+        func webView(_ v: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { falla(error) }
+
+        private func falla(_ error: Error) {
+            // Cancelar al cambiar de página no es una falla (102: la detuvimos nosotros para abrirla en Safari).
+            let codigo = (error as NSError).code
+            if codigo != NSURLErrorCancelled, codigo != 102 { vista?.estado = .falla }
         }
     }
 }

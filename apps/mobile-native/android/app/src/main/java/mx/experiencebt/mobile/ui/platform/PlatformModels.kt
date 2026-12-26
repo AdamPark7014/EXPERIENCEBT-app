@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.platform
 
+import mx.experiencebt.mobile.core.model.ExecutiveMetrics
 import mx.experiencebt.mobile.core.net.JsonMaps
 
 /*
@@ -161,6 +162,8 @@ data class PayoutRow(
     val referenceId: String?,
     val processedAt: String?,
     val createdAt: String?,
+    /** Solo cuando se ven las de todos los clientes. */
+    val cliente: String? = null,
 )
 
 data class PayoutsView(val byChannel: List<ChannelTotal>, val payouts: List<PayoutRow>)
@@ -358,6 +361,41 @@ internal fun parsePayouts(m: Map<String, Any?>): PayoutsView = PayoutsView(
         )
     },
 )
+
+/** Todos los clientes: los canales se suman (por moneda) y las liquidaciones van de la mas nueva a la mas vieja. */
+internal fun juntarLiquidaciones(partes: List<Pair<PlatformClient, PayoutsView>>): PayoutsView = PayoutsView(
+    byChannel = partes.flatMap { it.second.byChannel }
+        .groupBy { it.channel to it.currency }
+        .map { (clave, filas) ->
+            ChannelTotal(
+                channel = clave.first,
+                currency = clave.second,
+                gross = filas.sumOf { it.gross ?: 0.0 },
+                commission = filas.sumOf { it.commission ?: 0.0 },
+                orders = filas.sumOf { it.orders ?: 0 },
+            )
+        }
+        .sortedByDescending { it.gross },
+    payouts = partes.flatMap { (cliente, vista) -> vista.payouts.map { it.copy(cliente = cliente.name) } }
+        .sortedByDescending { it.createdAt.orEmpty() },
+)
+
+/** El total de varios clientes. El promedio se recalcula; la ocupacion no se puede sumar. */
+internal fun sumarEjecutivos(partes: List<ExecutiveMetrics>): ExecutiveMetrics {
+    fun suma(campo: (ExecutiveMetrics) -> Double?): Double? = partes.mapNotNull(campo).takeIf { it.isNotEmpty() }?.sum()
+    fun cuenta(campo: (ExecutiveMetrics) -> Int?): Int? = partes.mapNotNull(campo).takeIf { it.isNotEmpty() }?.sum()
+    val ingresos = suma { it.revenue }
+    val boletos = cuenta { it.ticketsSold }
+    return ExecutiveMetrics(
+        revenue = ingresos,
+        ordersCount = cuenta { it.ordersCount },
+        ticketsSold = boletos,
+        capacity = cuenta { it.capacity },
+        refunds = suma { it.refunds },
+        netRevenue = suma { it.netRevenue },
+        avgTicket = if (ingresos == null || boletos == null) null else if (boletos > 0) ingresos / boletos else 0.0,
+    )
+}
 
 internal fun parseSalesPace(rows: List<Map<String, Any?>>): List<SalesPaceRow> =
     rows.mapNotNull { row ->

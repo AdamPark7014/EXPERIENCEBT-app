@@ -22,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -29,7 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
-import mx.experiencebt.mobile.ui.util.formatMoney
+import mx.experiencebt.mobile.ui.util.formatMoneyCorto
 
 /*
  * Teclado de taquilla: teclas grandes, mucho aire y nada de tocar el teclado
@@ -38,6 +39,9 @@ import mx.experiencebt.mobile.ui.util.formatMoney
  */
 
 private val KeyHeight = 64.dp
+
+/** En el telefono el cobro completo cabe en una pantalla: teclas de 52 siguen siendo comodas. */
+val LocalAltoTecla = compositionLocalOf { KeyHeight }
 
 @Composable
 private fun PosKey(
@@ -49,7 +53,7 @@ private fun PosKey(
     val shape = RoundedCornerShape(EbtDimens.RadiusSmall)
     Box(
         modifier
-            .height(KeyHeight)
+            .height(LocalAltoTecla.current)
             .background(if (enabled) EbtColors.SurfaceHigh else EbtColors.Surface, shape)
             .border(1.dp, EbtColors.Border, shape)
             .clickable(enabled = enabled, onClick = onClick),
@@ -134,7 +138,7 @@ fun PosQuickAmounts(
         suggestions.forEach { amount ->
             PosKey(Modifier.weight(1f), onClick = { onPick(amount) }) {
                 Text(
-                    formatMoney(amount),
+                    formatMoneyCorto(amount),
                     style = MaterialTheme.typography.labelLarge,
                     color = EbtColors.Silver,
                     fontWeight = FontWeight.SemiBold,

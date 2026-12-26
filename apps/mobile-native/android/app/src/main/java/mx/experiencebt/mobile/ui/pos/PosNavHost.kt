@@ -66,6 +66,8 @@ fun PosNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
     LaunchedEffect(eventId, boot) { shift.bind(eventId, boot) }
 
     var tab by rememberSaveable { mutableStateOf(PosTabs.Sell) }
+    // Mientras se cobra, la barra de abajo se quita: el cobro completo cabe en una pantalla.
+    var cobrando by remember { mutableStateOf(false) }
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
 
     val tabs = remember {
@@ -101,7 +103,7 @@ fun PosNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
             if (state.ready) PosShiftBar(state = state, onRetrySync = shift::retrySync)
         },
         pestanas = {
-            if (state.ready) {
+            if (state.ready && !cobrando) {
                 EbtBottomBar(tabs = tabs, isSelected = { it == tab }, onSelect = { tab = it })
             }
         },
@@ -136,7 +138,7 @@ fun PosNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
 
             else -> EbtScreen(inner) {
                 when (tab) {
-                    PosTabs.Sell -> PosSellScreen(shift)
+                    PosTabs.Sell -> PosSellScreen(shift, onCobrando = { cobrando = it })
                     PosTabs.Tickets -> PosTicketsScreen(shift)
                     PosTabs.Cash -> PosCashScreen(shift)
                     else -> PosMoreScreen(shift = shift, onExit = onExit, onLogout = onLogout)

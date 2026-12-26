@@ -37,6 +37,29 @@ struct EventConsoleRepository: Sendable {
         )
     }
 
+    func setWindows(eventId: String, body: JsonObject) async throws {
+        _ = try await EventsApi.setWindows(eventId: eventId, body: body)
+    }
+
+    // MARK: Venta
+
+    func updateOffer(eventId: String, offerId: String, body: JsonObject) async throws {
+        _ = try await ApiClient.shared.put("events/manage/\(eventId)/offers/\(offerId)", body: body)
+    }
+
+    func saleSettings(eventId: String) async throws -> JsonObject {
+        JsonMaps.toObject(try await ApiClient.shared.get("events/manage/\(eventId)/sale-settings"))
+    }
+
+    func saveSaleSettings(eventId: String, body: JsonObject) async throws -> JsonObject {
+        JsonMaps.toObject(try await ApiClient.shared.put("events/manage/\(eventId)/sale-settings", body: body))
+    }
+
+    func salesCsv(organizationId: String, page: Int) async throws -> String {
+        let data = try await ApiClient.shared.get("reports/export/sales/\(organizationId)", query: ["page": String(page), "pageSize": "5000"])
+        return String(decoding: data, as: UTF8.self)
+    }
+
     // MARK: Métricas
 
     func executive(organizationId: String, eventId: String) async throws -> ExecutiveMetrics {
@@ -108,6 +131,10 @@ struct EventConsoleRepository: Sendable {
 
     func channelHealth(eventId: String) async throws -> [ChannelHealth] {
         try await EventsApi.channelHealth(eventId: eventId)
+    }
+
+    func configureChannels(eventId: String, body: JsonObject) async throws {
+        _ = try await ApiClient.shared.post("channels/\(eventId)/configure", body: body)
     }
 
     func allocate(eventId: String, totalTickets: Int) async throws {

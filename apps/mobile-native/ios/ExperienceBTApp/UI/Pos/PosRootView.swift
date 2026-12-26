@@ -30,6 +30,8 @@ struct PosRootView: View {
 
     @State private var tab = PosTabs.sell
     @State private var confirmLogout = false
+    /// Mientras se cobra, la barra de abajo se quita: el cobro completo cabe en una pantalla.
+    @State private var cobrando = false
 
     init(eventId: String, onExit: @escaping () -> Void, onLogout: @escaping () -> Void) {
         self.eventId = eventId
@@ -92,7 +94,7 @@ struct PosRootView: View {
             }
         }
         .pestanas {
-            if state.ready {
+            if state.ready && !(cobrando && tab == PosTabs.sell) {
                 EbtBottomBar(tabs: Self.tabs, selected: tab) { tab = $0 }
             }
         }
@@ -171,7 +173,7 @@ struct PosRootView: View {
         case PosTabs.more:
             PosMoreScreen(shift: shift, onExit: onExit, onLogout: onLogout)
         default:
-            PosSellScreen(shift: shift)
+            PosSellScreen(shift: shift, cobrando: $cobrando)
         }
     }
 }

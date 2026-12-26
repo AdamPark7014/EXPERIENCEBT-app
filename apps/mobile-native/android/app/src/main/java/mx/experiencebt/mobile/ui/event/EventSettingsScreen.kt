@@ -34,18 +34,11 @@ import mx.experiencebt.mobile.ui.components.EbtSectionHeader
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.util.formatEventDate
 import mx.experiencebt.mobile.ui.util.formatInt
-import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
 import mx.experiencebt.mobile.ui.components.EbtTablero
 
-/**
- * Ficha del evento en solo lectura.
- *
- * La API movil no expone edicion del evento (`EventsApi` solo tiene crear,
- * reprogramar, ventanas, reparto de inventario y zonas), asi que aqui no hay
- * botones de guardar: hay datos y los atajos a los modulos que SI escriben.
- */
+/** Ficha del evento: precios y reglas de compra se cambian aqui; fechas, canales y zonas, en su modulo. */
 
 data class SettingsUiState(
     val load: LoadState = LoadState(),
@@ -110,6 +103,13 @@ fun EventSettingsScreen(
                 contentPadding = PaddingValues(bottom = 32.dp),
                 espacio = EbtDimens.Gap,
             ) {
+                if (JsonMaps.list(e, "offers").isNotEmpty()) {
+                    item(key = "precios") {
+                        PreciosCard(event, e, currency, onSaved = { vm.refresh(event.id) }, Modifier.padding(horizontal = EbtDimens.Gutter))
+                    }
+                }
+                item(key = "reglas") { ReglasCard(event, Modifier.padding(horizontal = EbtDimens.Gutter)) }
+
                 item(key = "identidad") {
                     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
                         EbtSectionHeader(
@@ -150,15 +150,13 @@ fun EventSettingsScreen(
 
                 item(key = "aforo", ancho = true) {
                     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                        EbtSectionHeader("Aforo y precios")
+                        EbtSectionHeader("Aforo")
                         DataRow(
                             "Capacidad total",
                             formatInt(JsonMaps.int(e, "totalCapacity") ?: JsonMaps.int(inventory, "total")),
                         )
                         val holdable = JsonMaps.int(e, "holdableCapacity")
                         if (holdable != null) DataRow("Lugares que se pueden apartar", formatInt(holdable))
-                        DataRow("Precio mínimo", formatMoney(JsonMaps.num(e, "minPrice"), currency))
-                        DataRow("Precio máximo", formatMoney(JsonMaps.num(e, "maxPrice"), currency))
                     }
                 }
 
@@ -187,7 +185,7 @@ fun EventSettingsScreen(
                             Modifier.padding(horizontal = EbtDimens.Gutter),
                             verticalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall),
                         ) {
-                            EbtSectionHeader("Se cambia desde la app")
+                            EbtSectionHeader("También se cambia")
                             EbtCard(padding = 0.dp) {
                                 links.forEachIndexed { i, (key, label, art) ->
                                     if (i > 0) EbtDivider(Modifier.padding(start = 72.dp))
@@ -198,12 +196,6 @@ fun EventSettingsScreen(
                     }
                 }
 
-                item(key = "nota") {
-                    ConsoleNote(
-                        "Nombre, imágenes, precios y políticas se cambian en el panel web.",
-                        Modifier.padding(horizontal = EbtDimens.Gutter),
-                    )
-                }
             }
         }
     }

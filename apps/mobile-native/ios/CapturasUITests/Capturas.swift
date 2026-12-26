@@ -183,6 +183,10 @@ final class Capturas: XCTestCase {
         ]
         for (modulo, nombre) in modulos where tocar(modulo) {
             foto("evento-\(nombre)")
+            // Lo que se cambia de la venta sin salir de la app.
+            let formas = ["fechas": [("Cambiar", "fechas-venta")], "canales": [("Repartir boletos", "reparto")],
+                          "configuracion": [("Entrada general", "precio"), ("Cambiar", "reglas")]]
+            for (boton, forma) in formas[nombre] ?? [] where tocar(boton) { foto("evento-\(forma)"); tocar("Cancelar") }
             if nombre == "ordenes", tocar("EBT-") { foto("evento-orden"); tocar("Volver") }
             if !esTableta { tocar("Volver") }
         }

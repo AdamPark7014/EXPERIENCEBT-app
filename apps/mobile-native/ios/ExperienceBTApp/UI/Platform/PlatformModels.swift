@@ -83,6 +83,20 @@ struct PlatformAlert: Identifiable, Equatable, Sendable {
     let suggestedAction: String?
     let entityLabel: String?
 
+    private init(id: String, de otra: PlatformAlert, entityLabel: String) {
+        self.id = id
+        severity = otra.severity
+        title = otra.title
+        explanation = otra.explanation
+        suggestedAction = otra.suggestedAction
+        self.entityLabel = entityLabel
+    }
+
+    /// Entre los avisos de todos hace falta decir de qué cliente es cada uno.
+    func de(_ cliente: PlatformClient) -> PlatformAlert {
+        PlatformAlert(id: "\(cliente.id)-\(id)", de: self, entityLabel: [cliente.name, entityLabel].joinedNonEmpty() ?? cliente.name)
+    }
+
     init?(_ row: JsonObject) {
         guard let title = JsonMaps.optionalStr(row, "title") else { return nil }
         id = JsonMaps.optionalStr(row, "id") ?? title
@@ -289,6 +303,8 @@ struct PayoutRow: Identifiable, Equatable, Sendable {
     let referenceId: String?
     let processedAt: String?
     let createdAt: String?
+    /// Solo cuando se ven las de todos los clientes.
+    var cliente: String?
 
     init?(_ row: JsonObject) {
         guard let id = JsonMaps.optionalStr(row, "id") else { return nil }
@@ -323,9 +339,55 @@ struct PayoutsView: Equatable, Sendable {
         }
         payouts = JsonMaps.list(body, "payouts").compactMap(PayoutRow.init)
     }
+
+    /// Todos los clientes: los canales se suman (por moneda) y las liquidaciones van de la más nueva a la más vieja.
+    init(juntando partes: [(cliente: String, vista: PayoutsView)]) {
+        let filas = partes.flatMap { $0.vista.byChannel }
+        byChannel = Dictionary(grouping: filas) { "\($0.channel) \($0.currency ?? "")" }.values
+            .map { grupo in
+                ChannelTotal(
+                    channel: grupo[0].channel, currency: grupo[0].currency,
+                    gross: grupo.reduce(0) { $0 + ($1.gross ?? 0) },
+                    commission: grupo.reduce(0) { $0 + ($1.commission ?? 0) },
+                    orders: grupo.reduce(0) { $0 + ($1.orders ?? 0) }
+                )
+            }
+            .sorted { ($0.gross ?? 0) > ($1.gross ?? 0) }
+        payouts = partes.flatMap { parte in
+            parte.vista.payouts.map { fila -> PayoutRow in
+                var fila = fila
+                fila.cliente = parte.cliente
+                return fila
+            }
+        }
+        .sorted { ($0.createdAt ?? "") > ($1.createdAt ?? "") }
+    }
 }
 
 // MARK: - Reportes
+
+extension ExecutiveMetrics {
+    /// El total de varios clientes. El promedio se recalcula; la ocupación no se puede sumar.
+    init(sumando partes: [ExecutiveMetrics]) {
+        func suma(_ campo: (ExecutiveMetrics) -> Double?) -> Double? {
+            let hay = partes.compactMap(campo)
+            return hay.isEmpty ? nil : hay.reduce(0, +)
+        }
+        func cuenta(_ campo: (ExecutiveMetrics) -> Int?) -> Int? {
+            let hay = partes.compactMap(campo)
+            return hay.isEmpty ? nil : hay.reduce(0, +)
+        }
+        let ingresos = suma(\.revenue), boletos = cuenta(\.ticketsSold)
+        revenue = ingresos
+        ordersCount = cuenta(\.ordersCount)
+        ticketsSold = boletos
+        capacity = cuenta(\.capacity)
+        occupancyRate = nil
+        refunds = suma(\.refunds)
+        netRevenue = suma(\.netRevenue)
+        avgTicket = ingresos.flatMap { total in boletos.map { $0 > 0 ? total / Double($0) : 0 } }
+    }
+}
 
 struct SalesPaceRow: Identifiable, Equatable, Sendable {
     let eventId: String

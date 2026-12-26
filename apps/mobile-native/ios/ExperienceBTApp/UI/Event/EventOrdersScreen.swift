@@ -135,8 +135,25 @@ struct EventOrdersScreen: View {
     let onOpenOrder: (String) -> Void
 
     @StateObject private var viewModel = EventOrdersViewModel()
+    @State private var buscar = ""
+    @State private var estado: String?
 
     private var state: OrdersUiState { viewModel.state }
+
+    /// Los estados que hay entre las órdenes cargadas, en el orden en que importan.
+    private var estados: [String] {
+        let hay = Set(state.rows.map(\.status))
+        let orden = ["COMPLETED", "PENDING", "REFUNDED", "FAILED"]
+        return orden.filter(hay.contains) + hay.subtracting(orden).sorted()
+    }
+
+    private var visibles: [OrderRowUi] {
+        let q = buscar.trimmingCharacters(in: .whitespacesAndNewlines)
+        return state.rows.filter { r in
+            (estado == nil || r.status == estado)
+                && (q.isEmpty || [r.buyerName, r.buyerEmail, r.publicId].contains { $0.localizedStandardContains(q) })
+        }
+    }
     private var organizationId: String { event.organization.id }
 
     var body: some View {
@@ -172,17 +189,31 @@ struct EventOrdersScreen: View {
                         }
                     )
                 } else {
+                    EbtTextField("Buscar por comprador, correo o folio", text: $buscar, submitLabel: .search)
+                        .padding(.horizontal, EbtDimens.gutter)
+                    if estados.count > 1 {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: EbtDimens.gapSmall) {
+                                EbtFilterChip("Todas", isSelected: estado == nil) { estado = nil }
+                                ForEach(estados, id: \.self) { e in
+                                    EbtFilterChip(EbtFormat.statusLabel(e), isSelected: estado == e) { estado = e }
+                                }
+                            }
+                            .padding(.horizontal, EbtDimens.gutter)
+                        }
+                        .padding(.top, EbtDimens.gapSmall)
+                    }
                     EbtSectionHeader(
-                        state.rows.count == 1 ? "1 orden" : "\(EbtFormat.int(state.rows.count)) órdenes",
+                        visibles.count == 1 ? "1 orden" : "\(EbtFormat.int(visibles.count)) órdenes",
                         subtitle: "Suman " + EbtFormat.money(
-                            state.rows.reduce(0.0) { $0 + ($1.total ?? 0) },
+                            visibles.reduce(0.0) { $0 + ($1.total ?? 0) },
                             currency: state.rows.first?.currency ?? "MXN"
                         )
                     )
                     .padding(.horizontal, EbtDimens.gutter)
                     .padding(.vertical, 10)
 
-                    ForEach(state.rows) { row in
+                    ForEach(visibles) { row in
                         EbtRow(
                             title: buyerLine(row),
                             subtitle: [row.publicId.isEmpty ? row.id : row.publicId, channelLabel(row.channel)].joinedNonEmpty(),
@@ -198,7 +229,12 @@ struct EventOrdersScreen: View {
                         }
                         EbtRowDivider()
                     }
-
+                    if visibles.isEmpty {
+                        Text(state.endReached ? "Ninguna orden coincide." : "Ninguna de las órdenes cargadas coincide. Carga más para seguir buscando.")
+                            .font(.subheadline)
+                            .foregroundStyle(EbtColors.muted)
+                            .padding(EbtDimens.gutter)
+                    }
                 }
 
                 if let moreError = state.moreError {

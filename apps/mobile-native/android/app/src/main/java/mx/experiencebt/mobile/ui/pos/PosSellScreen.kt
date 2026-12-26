@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -261,12 +263,18 @@ class PosSellViewModel(app: Application) : AndroidViewModel(app) {
 }
 
 @Composable
-fun PosSellScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
+fun PosSellScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier, onCobrando: (Boolean) -> Unit = {}) {
     val vm: PosSellViewModel = viewModel()
     val state by vm.state.collectAsState()
     val shiftState by shift.state.collectAsState()
 
     LaunchedEffect(shiftState.eventId) { vm.load(shiftState.eventId) }
+
+    val cobrando = state.step == PosSellStep.Pay
+    DisposableEffect(cobrando) {
+        onCobrando(cobrando)
+        onDispose { onCobrando(false) }
+    }
 
     Column(modifier.fillMaxWidth()) {
         when {
@@ -404,8 +412,8 @@ private fun PayStep(state: PosSellUiState, vm: PosSellViewModel, shiftState: Pos
         EbtCard {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    EbtEyebrow("Cobrar")
-                    Text(formatMoney(state.total), style = MaterialTheme.typography.headlineMedium, color = EbtColors.Paper)
+                    if (doble) EbtEyebrow("Cobrar")
+                    Text(formatMoney(state.total), style = if (doble) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall, color = EbtColors.Paper)
                     Text(
                         "${state.quantity} × ${state.offer?.label.orEmpty()}",
                         style = MaterialTheme.typography.bodySmall,
@@ -420,7 +428,7 @@ private fun PayStep(state: PosSellUiState, vm: PosSellViewModel, shiftState: Pos
     EbtPaneles(
         izquierda = {
             if (!doble) resumen()
-            EbtSectionHeader("Forma de pago")
+            if (doble) EbtSectionHeader("Forma de pago")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
                 PosPayment.all.forEach { method ->
                     MethodButton(
@@ -433,7 +441,7 @@ private fun PayStep(state: PosSellUiState, vm: PosSellViewModel, shiftState: Pos
             }
 
             when (state.method) {
-                PosPayment.CASH -> CashPanel(state, vm)
+                PosPayment.CASH -> CompositionLocalProvider(LocalAltoTecla provides if (doble) 64.dp else 52.dp) { CashPanel(state, vm) }
                 PosPayment.CARD -> EbtCard {
                     Text(
                         "Cobra en la terminal bancaria y captura el voucher: sin estos datos el corte no cuadra contra el estado de cuenta.",

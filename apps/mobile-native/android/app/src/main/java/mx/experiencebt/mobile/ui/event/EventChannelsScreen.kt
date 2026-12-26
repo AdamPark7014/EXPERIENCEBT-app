@@ -65,8 +65,6 @@ data class ChannelsUiState(
     val hub: EventHub? = null,
     val health: List<ChannelHealth> = emptyList(),
     val healthForbidden: Boolean = false,
-    val working: Boolean = false,
-    val actionError: String? = null,
 )
 
 class EventChannelsViewModel(app: Application) : AndroidViewModel(app) {
@@ -104,22 +102,6 @@ class EventChannelsViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
-
-    fun allocate(eventId: String, totalTickets: Int, onDone: () -> Unit) {
-        _state.update { it.copy(working = true, actionError = null) }
-        viewModelScope.launch {
-            try {
-                repo.allocate(eventId, totalTickets)
-                _state.update { it.copy(working = false) }
-                onDone()
-                load(eventId, initial = false)
-            } catch (e: Exception) {
-                _state.update { it.copy(working = false, actionError = e.toUserMessage()) }
-            }
-        }
-    }
-
-    fun clearActionError() = _state.update { it.copy(actionError = null) }
 }
 
 @Composable
@@ -211,10 +193,10 @@ fun EventChannelsScreen(event: EventCard, padding: PaddingValues) {
                 item(key = "acciones") {
                     if (canWrite) {
                         EbtPrimaryButton(
-                            "Reasignar inventario",
+                            "Repartir boletos",
                             { showAllocate = true },
                             Modifier.padding(horizontal = EbtDimens.Gutter).fillMaxWidth(),
-                            enabled = !ui.working,
+                            enabled = (capacity ?: 0) > 0,
                         )
                     } else {
                         ConsoleNote(
@@ -224,80 +206,11 @@ fun EventChannelsScreen(event: EventCard, padding: PaddingValues) {
                     }
                 }
 
-                item(key = "nota") {
-                    ConsoleNote(
-                        "La reasignación reparte el total que indiques entre los canales según los porcentajes ya configurados para este evento. Esos porcentajes se editan en la consola web.",
-                        Modifier.padding(horizontal = EbtDimens.Gutter),
-                    )
-                }
             }
         }
     }
 
     if (showAllocate && canWrite) {
-        AllocateDialog(
-            suggested = capacity,
-            working = ui.working,
-            error = ui.actionError,
-            onDismiss = { showAllocate = false; vm.clearActionError() },
-            onConfirm = { total -> vm.allocate(event.id, total) { showAllocate = false } },
-        )
-    }
-}
-
-@Composable
-private fun AllocateDialog(
-    suggested: Int?,
-    working: Boolean,
-    error: String?,
-    onDismiss: () -> Unit,
-    onConfirm: (Int) -> Unit,
-) {
-    var text by remember { mutableStateOf(suggested?.toString().orEmpty()) }
-    var confirming by remember { mutableStateOf(false) }
-    val parsed = text.trim().toIntOrNull()
-    val valid = parsed != null && parsed >= 0
-
-    if (confirming && parsed != null) {
-        ConsoleDialog(
-            title = "Confirmar reasignación",
-            confirmLabel = "Sí, reasignar",
-            working = working,
-            onConfirm = { onConfirm(parsed) },
-            onDismiss = { if (!working) confirming = false },
-        ) {
-            Text(
-                "Se repartirán ${formatInt(parsed)} boletos entre los canales configurados. El reparto anterior se sobrescribe.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = EbtColors.Paper,
-            )
-            if (error != null) {
-                Spacer(Modifier.height(EbtDimens.GapSmall))
-                Text(error, style = MaterialTheme.typography.bodySmall, color = EbtColors.Danger)
-            }
-        }
-        return
-    }
-
-    ConsoleDialog(
-        title = "Reasignar inventario",
-        confirmLabel = "Continuar",
-        confirmEnabled = valid,
-        working = working,
-        onConfirm = { confirming = true },
-        onDismiss = onDismiss,
-    ) {
-        EbtTextField(
-            value = text,
-            onValueChange = { new -> text = new.filter { it.isDigit() }.take(7) },
-            label = "Boletos a repartir",
-            hint = if (suggested != null) "Capacidad del evento: ${formatInt(suggested)}" else "Número entero",
-            error = if (text.isNotBlank() && !valid) "Escribe un número entero" else null,
-            keyboardType = KeyboardType.Number,
-        )
-        if (error != null) {
-            Spacer(Modifier.height(EbtDimens.GapSmall))
-            Text(error, style = MaterialTheme.typography.bodySmall, color = EbtColors.Danger)
-        }
+        RepartoDialog(event.id, ui.hub?.event.orEmpty(), capacity ?: 0, onDismiss = { showAllocate = false }, onSaved = { showAllocate = false; vm.refresh(event.id) })
     }
 }

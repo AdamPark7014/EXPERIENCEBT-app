@@ -47,6 +47,7 @@ import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
 import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
+import mx.experiencebt.mobile.ui.components.EbtTextButton
 import mx.experiencebt.mobile.ui.components.EbtTextField
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
@@ -138,6 +139,7 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
     val vm: EventScheduleViewModel = viewModel()
     val ui by vm.state.collectAsState()
     var showReschedule by remember { mutableStateOf(false) }
+    var showWindows by remember { mutableStateOf(false) }
 
     LaunchedEffect(event.id) { vm.bind(event.id) }
 
@@ -191,19 +193,16 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
                     val publish = JsonMaps.str(eventMap, "publishAt")
                     val salesStart = JsonMaps.str(eventMap, "salesStartAt")
                     val salesEnd = JsonMaps.str(eventMap, "salesEndAt")
-                    if (listOf(announce, publish, salesStart, salesEnd).all { it.isBlank() }) {
-                        ConsoleNote(
-                            "Este evento no tiene fechas de venta. Se definen en el panel web.",
-                            Modifier.padding(horizontal = EbtDimens.Gutter),
+                    EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
+                        EbtSectionHeader(
+                            "Fechas de venta",
+                            "Cuándo se anuncia, publica y vende",
+                            trailing = { if (canWrite) EbtTextButton("Cambiar", { showWindows = true }) },
                         )
-                    } else {
-                        EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                            EbtSectionHeader("Ventanas de venta", "Cuándo se anuncia, publica y vende")
-                            DataRow("Anuncio", formatEventDate(announce) ?: "Sin definir")
-                            DataRow("Publicación automática", formatEventDate(publish) ?: "Sin definir")
-                            DataRow("Inicio de venta", formatEventDate(salesStart) ?: "Sin definir")
-                            DataRow("Cierre de venta", formatEventDate(salesEnd) ?: "Sin definir")
-                        }
+                        DataRow("Anuncio", formatEventDate(announce) ?: "Sin definir")
+                        DataRow("Publicación automática", formatEventDate(publish) ?: "Sin definir")
+                        DataRow("Inicio de venta", formatEventDate(salesStart) ?: "Sin definir")
+                        DataRow("Cierre de venta", formatEventDate(salesEnd) ?: "Sin definir")
                     }
                 }
 
@@ -269,14 +268,12 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
                     }
                 }
 
-                item(key = "nota-api") {
-                    ConsoleNote(
-                        "Cambiar ventanas de venta o fases no está disponible desde la app: se hace en la consola web.",
-                        Modifier.padding(horizontal = EbtDimens.Gutter),
-                    )
-                }
             }
         }
+    }
+
+    if (showWindows && canWrite) {
+        VentanasDialog(event.id, eventMap, zone, onDismiss = { showWindows = false }, onSaved = { showWindows = false; vm.refresh(event.id) })
     }
 
     if (showReschedule && canWrite) {

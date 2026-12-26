@@ -4,6 +4,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Alignment
 import mx.experiencebt.mobile.ui.components.EbtRowDivider
 import android.app.Application
+import mx.experiencebt.mobile.ui.components.EbtFilterChip
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -184,7 +190,20 @@ fun EventOrdersScreen(event: EventCard, padding: PaddingValues, onOpenOrder: (St
     val ui by vm.state.collectAsState()
     val orgId = event.organization.id
 
+    var buscar by rememberSaveable { mutableStateOf("") }
+    var estado by rememberSaveable { mutableStateOf<String?>(null) }
+
     LaunchedEffect(event.id) { vm.bind(event.slug, orgId) }
+
+    // Los estados que hay entre las ordenes cargadas, en el orden en que importan.
+    val estados = remember(ui.rows) {
+        val orden = listOf("COMPLETED", "PENDING", "REFUNDED", "FAILED")
+        ui.rows.map { it.status }.distinct().sortedBy { s -> orden.indexOf(s).let { if (it < 0) orden.size else it } }
+    }
+    val q = buscar.trim()
+    val visibles = ui.rows.filter { r ->
+        (estado == null || r.status == estado) && (q.isEmpty() || listOf(r.buyerName, r.buyerEmail, r.publicId).any { it.contains(q, ignoreCase = true) })
+    }
 
     ConsoleStateHost(
         state = ui.load,
@@ -210,14 +229,36 @@ fun EventOrdersScreen(event: EventCard, padding: PaddingValues, onOpenOrder: (St
                         )
                     }
                 } else {
+                    item(key = "buscar") {
+                        EbtTextField(
+                            value = buscar, onValueChange = { buscar = it }, label = "Buscar por comprador, correo o folio",
+                            modifier = Modifier.padding(horizontal = EbtDimens.Gutter).padding(top = EbtDimens.GapSmall).fillMaxWidth(),
+                            imeAction = ImeAction.Search,
+                        )
+                        if (estados.size > 1) Row(
+                            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = EbtDimens.Gutter).padding(top = EbtDimens.GapSmall),
+                            horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall),
+                        ) {
+                            EbtFilterChip("Todas", estado == null, { estado = null })
+                            estados.forEach { e -> EbtFilterChip(statusLabel(e), estado == e, { estado = e }) }
+                        }
+                    }
                     item(key = "resumen") {
                         EbtSectionHeader(
-                            if (ui.rows.size == 1) "1 orden" else "${formatInt(ui.rows.size)} órdenes",
-                            "Suman " + formatMoney(ui.rows.sumOf { it.total ?: 0.0 }, ui.rows.firstOrNull()?.currency ?: "MXN"),
+                            if (visibles.size == 1) "1 orden" else "${formatInt(visibles.size)} órdenes",
+                            "Suman " + formatMoney(visibles.sumOf { it.total ?: 0.0 }, ui.rows.firstOrNull()?.currency ?: "MXN"),
                             Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 10.dp),
                         )
                     }
-                    items(ui.rows, key = { it.id }) { row ->
+                    if (visibles.isEmpty()) {
+                        item(key = "sin-coincidencias") {
+                            Text(
+                                if (ui.endReached) "Ninguna orden coincide." else "Ninguna de las órdenes cargadas coincide. Carga más para seguir buscando.",
+                                Modifier.padding(EbtDimens.Gutter), style = MaterialTheme.typography.bodyMedium, color = EbtColors.Muted,
+                            )
+                        }
+                    }
+                    items(visibles, key = { it.id }) { row ->
                         EbtRow(
                             title = row.buyerName.ifBlank { row.buyerEmail }.ifBlank { "Sin datos del comprador" },
                             subtitle = listOf(row.publicId.ifBlank { row.id }, channelLabel(row.channel)).joinToString(" · "),

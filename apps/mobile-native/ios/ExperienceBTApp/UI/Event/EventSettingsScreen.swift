@@ -5,11 +5,7 @@ struct SettingsUiState: Equatable, Sendable {
     var hub: EventHub?
 }
 
-/// Ficha del evento en solo lectura.
-///
-/// La API móvil no expone edición del evento (`EventsApi` solo tiene crear,
-/// reprogramar, ventanas, reparto de inventario y zonas), así que aquí no hay
-/// botones de guardar: hay datos y los atajos a los módulos que SÍ escriben.
+/// Ficha del evento: precios y reglas de compra se cambian aquí; fechas, canales y zonas, en su módulo.
 final class EventSettingsViewModel: ObservableObject {
 
     @Published private(set) var state = SettingsUiState()
@@ -68,17 +64,31 @@ struct EventSettingsScreen: View {
     private var content: some View {
         ScrollView {
             EbtTablero(espacio: EbtDimens.gap) {
+                preciosCard
+                ReglasCard(event: event)
+                    .padding(.horizontal, EbtDimens.gutter)
+                    .celda()
                 identityCard
                 venueCard
                 capacityCard
                 policiesCard
                 shortcuts
-                ConsoleNote("Nombre, imágenes, precios y políticas se cambian en el panel web.")
-                    .padding(.horizontal, EbtDimens.gutter)
             }
             .padding(.bottom, 32)
         }
         .refreshable { await viewModel.load(eventId: event.id, initial: false) }
+    }
+
+    @ViewBuilder
+    private var preciosCard: some View {
+        let ofertas = JsonMaps.list(eventMap, "offers").map(OfertaEvento.init)
+        if !ofertas.isEmpty {
+            PreciosCard(event: event, ofertas: ofertas, currency: currency) {
+                await viewModel.load(eventId: event.id, initial: false)
+            }
+            .padding(.horizontal, EbtDimens.gutter)
+            .celda()
+        }
     }
 
     private var identityCard: some View {
@@ -127,7 +137,7 @@ struct EventSettingsScreen: View {
 
     private var capacityCard: some View {
         EbtCard {
-            EbtSectionHeader("Aforo y precios")
+            EbtSectionHeader("Aforo")
             DataRow(
                 "Capacidad total",
                 EbtFormat.int(JsonMaps.int(eventMap, "totalCapacity") ?? JsonMaps.int(inventory, "total"))
@@ -135,8 +145,6 @@ struct EventSettingsScreen: View {
             if let holdable = JsonMaps.int(eventMap, "holdableCapacity") {
                 DataRow("Lugares que se pueden apartar", EbtFormat.int(holdable))
             }
-            DataRow("Precio mínimo", EbtFormat.money(JsonMaps.num(eventMap, "minPrice"), currency: currency))
-            DataRow("Precio máximo", EbtFormat.money(JsonMaps.num(eventMap, "maxPrice"), currency: currency))
         }
         .padding(.horizontal, EbtDimens.gutter)
         .celda()
@@ -169,7 +177,7 @@ struct EventSettingsScreen: View {
 
         if !links.isEmpty {
             VStack(alignment: .leading, spacing: EbtDimens.gapSmall) {
-                EbtSectionHeader("Se cambia desde la app")
+                EbtSectionHeader("También se cambia")
                 EbtCard(padding: 0) {
                     VStack(spacing: 0) {
                         ForEach(links, id: \.0) { key, label, icon in
