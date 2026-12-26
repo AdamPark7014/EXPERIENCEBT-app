@@ -10,6 +10,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 26-12-2026 (claude-code, nube): páginas con IA más cortas en teléfono, sin quitar contenido (SIN subir)
+- Adam (26-12 03:15 UTC): «Continúa subiendo de nivel todo porfa». Solo plantilla general, nada por evento.
+- Teléfono: letra y aire propios, zonas de boletos en un renglón con su botón, datos en una línea y fotos de 240 a 260 px. Con fichas iguales a las reales, a 390 px: Payasos de 8.9 a 7.7 pantallas y Noche de 9.9 a 8.1; a 360x640, de 12.1 a 10.3 y de 13.2 a 10.7.
+- La barra de compra se esconde al llegar al cierre (repetía el mismo botón) y ya no deja un hueco antes del pie.
+- Escritorio: el texto del bloque con foto va centrado y la franja del collage tiene más aire.
+- Pendiente: medir con el capataz junto con 90333fe y subir una sola vez, con un sí nuevo de Adam.
+
 ## 26-12-2026 01:33 UTC (claude-code, PC de Adam): 2.6 GB liberados en el servidor sin borrar datos
 - Con el sí de Adam: reserva de ext4 en `/dev/sda1` de 4 % a 1 % (volver: `tune2fs -r 808307 /dev/sda1`) y caché de apt. De 8.29 a 10.91 GB libres (87 %). Nada se reinició.
 - La imagen `go2rtc` 1.9.7 NO se quitó: la usa Acrobat.

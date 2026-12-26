@@ -128,6 +128,10 @@
   @media (min-width: 760px) {
     display: none;
   }
+  // La página cierra con su propio botón: la barra se esconde ahí y no deja un hueco antes del pie.
+  :global(:has([data-cta-cierre])) > & {
+    margin-top: -76px;
+  }
   p {
     display: grid;
     margin: 0;

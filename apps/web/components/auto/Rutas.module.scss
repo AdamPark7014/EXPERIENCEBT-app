@@ -446,7 +446,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   align-content: start;
   gap: 40px;
   figure {
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 16 / 10;
     border-radius: var(--r);
   }
   @media #{$chico} {

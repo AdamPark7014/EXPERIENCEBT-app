@@ -908,7 +908,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   > div {
     display: flex;
     flex-direction: column;
-    justify-content: end;
+    justify-content: center;
     gap: 28px;
     padding: clamp(36px, 4.4 * var(--u), 88px);
     background: var(--c-fuerte);
@@ -1039,7 +1039,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     flex-direction: column;
     justify-content: center;
     gap: 8px;
-    padding: 28px clamp(20px, 3 * var(--u), 56px) 28px var(--m);
+    padding: clamp(28px, 3 * var(--u), 56px) clamp(20px, 3 * var(--u), 56px) clamp(28px, 3 * var(--u), 56px) var(--m);
     background: var(--c-fuerte);
     color: var(--c-en-fuerte);
   }
@@ -1840,4 +1840,193 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
 
 .boletos > header p {
   text-wrap: balance;
+}
+
+// ---------------------------------------------------------------- teléfono: todo el contenido en menos pantallas
+// La letra y el aire de escritorio alargaban la página a más de diez pantallas. Aquí no se esconde nada: se acomoda.
+@media #{$tel} {
+  .portada {
+    --aire: 40px;
+    --f4: 24px;
+  }
+  .historia {
+    > div {
+      gap: 16px;
+    }
+    .entrada {
+      font-size: var(--f3);
+      line-height: 1.35;
+    }
+    &[data-foto] {
+      .entrada {
+        font-size: var(--f3);
+      }
+      figure {
+        height: 240px;
+      }
+      dl {
+        padding-block: 28px;
+      }
+    }
+    // Cada dato en un renglón: el rótulo a la izquierda y la respuesta a la derecha.
+    dl,
+    &[data-foto] dl {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+    dl > div {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 12px;
+      align-items: baseline;
+    }
+    dd,
+    &[data-foto] dd {
+      font-size: var(--f1);
+    }
+  }
+  .plena figure {
+    height: 260px;
+  }
+  .plena .textos,
+  .plena .remate {
+    padding-block: 28px;
+  }
+  .textos {
+    gap: 20px;
+    p {
+      font-size: var(--f1);
+    }
+  }
+  .bloque {
+    figure,
+    &[data-lado] figure {
+      min-height: 260px;
+    }
+    > div {
+      gap: 20px;
+      padding-block: 32px 36px;
+    }
+    .textos {
+      gap: 16px;
+    }
+  }
+  .banda {
+    figure {
+      height: 260px;
+    }
+    > div {
+      gap: 16px;
+      padding-block: 28px 32px;
+    }
+  }
+  .boletos > header {
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .boletos[data-clase='zona'] {
+    > ul[data-count] > li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      padding-block: 20px;
+      font-size: var(--f1);
+    }
+    h3 {
+      margin-bottom: 4px;
+      font-size: 28px;
+    }
+    h3 small {
+      display: block;
+      font-size: var(--f1);
+    }
+    .tal {
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .tal strong {
+      font-size: 28px;
+    }
+    .tal .boton {
+      min-height: 48px;
+      font-size: var(--f1);
+    }
+  }
+  .pasos {
+    gap: 12px;
+    margin-top: 28px !important;
+    font-size: var(--f1);
+    strong {
+      font-size: var(--f2);
+    }
+  }
+  .recinto .pasos {
+    margin-top: 0 !important;
+    padding-block: 28px var(--aire);
+  }
+  .recorrido {
+    > div {
+      margin-top: 16px;
+    }
+    > ol {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      margin-top: 20px;
+      li {
+        display: grid;
+        grid-template-columns: 132px minmax(0, 1fr);
+        gap: 12px;
+        align-items: baseline;
+        font-size: var(--f1);
+      }
+      strong {
+        font-size: var(--f2);
+      }
+    }
+  }
+  .llegar {
+    > div {
+      gap: 16px;
+    }
+    .sede {
+      font-size: var(--f2);
+    }
+  }
+  [data-forma='cartel'] .llegar[data-foto] figure {
+    min-height: 240px;
+  }
+  [data-forma='escenario'] .llegar[data-foto] {
+    figure {
+      height: 240px;
+    }
+    > div {
+      padding-block: 32px;
+    }
+  }
+  .dudas {
+    gap: 20px;
+    details + details {
+      margin-top: 0;
+    }
+    summary {
+      padding-block: 12px;
+    }
+    details > p,
+    details > ul {
+      padding-bottom: 16px;
+      font-size: var(--f1);
+    }
+    .liga {
+      margin-top: 4px;
+    }
+  }
+  .final p {
+    margin-top: 16px;
+  }
+  .collage {
+    grid-auto-rows: minmax(56px, auto);
+    > div {
+      padding-block: 24px;
+    }
+  }
 }

@@ -240,7 +240,7 @@ export function Portada({
   if (otros.length) bloques.push(<Otros key="otros" eventos={otros} />);
   const final = seccion(page, 'final');
   bloques.push(
-    <section key="final" id={final?.id ?? 'final'} className={s.final} aria-labelledby="final-h">
+    <section key="final" id={final?.id ?? 'final'} className={s.final} data-cta-cierre="" aria-labelledby="final-h">
       <div>
         <div>
           <h2 id="final-h" style={medida(final?.title ?? facts.eventName, par, forma === 'cartel' ? { ancho: 52, max: 5.8, alto: 15 } : { ancho: 62, max: 10.6, alto: 26 }, { ancho: forma === 'cartel' ? 68 : 84, max: 15, alto: 62 })}>

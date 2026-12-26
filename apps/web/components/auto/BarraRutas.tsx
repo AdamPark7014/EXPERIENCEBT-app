@@ -87,13 +87,24 @@ export function BarraCompra({
   const hayCarrito = useCartStore((s) => s.items.length > 0);
   const [oculta, setOculta] = useState(trasCabecera);
   useEffect(() => {
-    const cta = trasCabecera ? document.querySelector('[data-cta-cabecera]') : null;
-    if (!cta) {
+    const cabecera = trasCabecera ? document.querySelector('[data-cta-cabecera]') : null;
+    const cierre = document.querySelector('[data-cta-cierre]');
+    if (!cabecera && !cierre) {
       setOculta(false);
       return;
     }
-    const ojo = new IntersectionObserver(([e]) => setOculta(e.isIntersecting));
-    ojo.observe(cta);
+    let enCabecera = Boolean(cabecera);
+    let enCierre = false;
+    const ojo = new IntersectionObserver((vistas) => {
+      for (const v of vistas) {
+        if (v.target === cabecera) enCabecera = v.isIntersecting;
+        // El cierre trae el mismo botón: ahí, y ya en el pie, la barra solo lo repetiría.
+        else enCierre = v.isIntersecting || v.boundingClientRect.top < 0;
+      }
+      setOculta(enCabecera || enCierre);
+    });
+    if (cabecera) ojo.observe(cabecera);
+    if (cierre) ojo.observe(cierre);
     return () => ojo.disconnect();
   }, [trasCabecera]);
   if (hayCarrito) return null;
