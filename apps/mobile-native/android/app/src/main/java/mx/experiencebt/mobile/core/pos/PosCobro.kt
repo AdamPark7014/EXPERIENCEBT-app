@@ -73,9 +73,11 @@ class PosClaveDeVenta(private val nueva: () -> String = { UUID.randomUUID().toSt
         }
     }
 
-    /** `http` null = no hubo respuesta que leer. */
-    fun fallo(http: Int?) {
-        if (http != null && http in 400..499 && http != 408 && http != 409 && http != 429) cerrar()
+    /** `http` null = no hubo respuesta que leer. Devuelve si es seguro que la venta NO quedo. */
+    fun fallo(http: Int?): Boolean {
+        val seguro = http != null && http in 400..499 && http != 408 && http != 409 && http != 429
+        if (seguro) cerrar()
+        return seguro
     }
 
     fun cerrar() {

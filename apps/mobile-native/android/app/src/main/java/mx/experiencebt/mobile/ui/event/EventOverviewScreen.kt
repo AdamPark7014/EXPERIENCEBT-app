@@ -11,6 +11,10 @@ import mx.experiencebt.mobile.ui.components.EbtAnillo
 import mx.experiencebt.mobile.ui.components.EbtCifraPrincipal
 import mx.experiencebt.mobile.ui.components.EbtPortada
 import android.app.Application
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -182,7 +186,9 @@ fun EventHomeScreen(
     val r = remember(ui.hub, event) { ui.hub?.let { Resumen(it, event) } }
 
     EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { onRefreshEvent(); if (veResumen) vm.refresh(event.id, orgId) }) {
-        LazyColumn(Modifier.fillMaxSize()) {
+        val lista = rememberLazyListState()
+        val sinFoto by remember { derivedStateOf { lista.firstVisibleItemIndex > 0 } }
+        LazyColumn(Modifier.fillMaxSize(), state = lista) {
             item(key = "foto") {
                 EbtPortadaASangre(
                     url = event.image,
@@ -222,6 +228,8 @@ fun EventHomeScreen(
                 }
             }
         }
+        // Pasada la foto, lo que sube no se encima con la hora.
+        if (sinFoto) Box(Modifier.fillMaxWidth().background(EbtColors.Ink).statusBarsPadding())
     }
 }
 

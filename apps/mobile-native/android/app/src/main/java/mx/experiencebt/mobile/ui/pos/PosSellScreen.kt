@@ -234,8 +234,9 @@ class PosSellViewModel(app: Application) : AndroidViewModel(app) {
                     _state.update { it.copy(submitting = false, sale = sale) }
                 }
                 .onFailure { e ->
-                    claves.fallo((e as? HttpException)?.code())
-                    _state.update { it.copy(submitting = false, payError = e.toUserMessage()) }
+                    val seguro = claves.fallo((e as? HttpException)?.code())
+                    val aviso = if (seguro) "" else " Vuelve a tocar Cobrar: si la venta ya quedó, no se cobra dos veces."
+                    _state.update { it.copy(submitting = false, payError = e.toUserMessage() + aviso) }
                     // Si el rechazo fue porque cambio el precio, el total nuevo ya queda en pantalla.
                     refreshOffers(eventId)
                 }
@@ -351,7 +352,7 @@ private fun Venta(state: PosSellUiState, vm: PosSellViewModel, shiftState: PosSh
             EbtPrimaryButton(
                 text = when {
                     state.offer == null -> "Elige un boleto"
-                    state.method == PosPayment.COMP -> if (state.quantity == 1) "Dar cortesía" else "Dar ${state.quantity} cortesías"
+                    state.method == PosPayment.COMP -> "Emitir cortesía"
                     else -> "Cobrar ${pesos(state.total)}"
                 },
                 onClick = {
@@ -375,6 +376,7 @@ private fun Boleto(offer: PosOffer, method: String, selected: Boolean, enabled: 
     val shape = RoundedCornerShape(EbtDimens.Radius)
     val quedan = offer.remaining
     val agotado = (quedan ?: 1) <= 0
+    val pocos = !agotado && quedan != null && quedan < 50
     val tinta = if (agotado) EbtColors.Faint else EbtColors.Paper
     Row(
         modifier.clip(shape)
@@ -389,14 +391,14 @@ private fun Boleto(offer: PosOffer, method: String, selected: Boolean, enabled: 
                 offer.zone?.takeIf { it.isNotBlank() && !it.equals(offer.name, true) },
                 when {
                     agotado -> "Agotado"
-                    quedan != null -> if (quedan < 50) "Últimos $quedan" else "Quedan ${formatInt(quedan)}"
+                    quedan != null && !pocos -> "Quedan ${formatInt(quedan)}"
                     else -> null
                 },
+                offer.cashPrice?.let { if (method == PosPayment.CASH) "Con tarjeta ${formatMoneyCorto(offer.unitTotal, offer.currency)}" else "En efectivo ${formatMoneyCorto(it, offer.currency)}" },
                 if (offer.fees > 0.0) "incluye ${formatMoneyCorto(offer.fees, offer.currency)} de cargos" else null,
             ).joinToString(" · ")
-            if (detalle.isNotBlank()) {
-                Text(detalle, style = MaterialTheme.typography.bodySmall, color = if (!agotado && quedan != null && quedan < 50) EbtColors.Warning else EbtColors.Muted)
-            }
+            if (detalle.isNotBlank()) Text(detalle, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+            if (pocos) Text("Últimos $quedan", style = MaterialTheme.typography.labelMedium, color = EbtColors.Warning)
         }
         Text(formatMoneyCorto(offer.forMethod(method).unitTotal, offer.currency), style = MaterialTheme.typography.titleLarge, color = tinta, modifier = Modifier.padding(start = 12.dp))
     }
@@ -482,7 +484,7 @@ private fun Cobrada(sale: PosSale, vm: PosSellViewModel, shift: PosShiftViewMode
                         if (sale.pending) Icons.Outlined.CloudOff else Icons.Outlined.CheckCircle, contentDescription = null,
                         tint = if (sale.pending) EbtColors.Warning else EbtColors.Success, modifier = Modifier.size(28.dp),
                     )
-                    Text(if (sale.pending) "Venta guardada" else "Venta cobrada", style = MaterialTheme.typography.titleLarge, color = EbtColors.Paper, modifier = Modifier.padding(start = 10.dp))
+                    Text(if (sale.pending) "Venta guardada sin red" else "Venta hecha", style = MaterialTheme.typography.titleLarge, color = EbtColors.Paper, modifier = Modifier.padding(start = 10.dp))
                 }
                 if (sale.paymentMethod == PosPayment.CASH) {
                     Text("Cambio", style = MaterialTheme.typography.labelMedium, color = EbtColors.Muted, modifier = Modifier.padding(top = 20.dp))

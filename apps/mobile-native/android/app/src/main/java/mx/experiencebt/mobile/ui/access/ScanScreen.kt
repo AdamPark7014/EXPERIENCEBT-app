@@ -59,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -110,6 +111,7 @@ val SENTIDOS = listOf(DIRECTION_ENTRY to "Entrada", DIRECTION_EXIT to "Salida")
 /** Sobre la camara: oscuro de dia y de noche, porque lo de atras es una foto. */
 private val Placa = Color(0xE6101216)
 private val BotonEnPlaca = Color(0xFF2B2F36)
+private val VeloCamara = Brush.verticalGradient(0f to Color(0x99000000), 0.2f to Color(0x33000000), 1f to Color(0x33000000))
 private val TextoSuave = Color(0xFFC3C8D0)
 
 /**
@@ -182,6 +184,8 @@ fun ScanScreen(
                     modifier = Modifier.fillMaxSize(),
                 )
                 if (!grande) EbtBarraDeEstadoClara()
+                // Hora, bateria y mira se leen tambien con una pared blanca enfrente.
+                Box(Modifier.fillMaxSize().background(VeloCamara))
                 flash?.let { VeloDeVeredicto(it.verdict) }
             }
             Column(Modifier.fillMaxSize().then(if (grande) Modifier else Modifier.statusBarsPadding().navigationBarsPadding())) {
@@ -212,7 +216,7 @@ fun ScanScreen(
                         error != null -> EbtError(error, onRetry = vm::reload)
                         camError != null -> EbtError(camError, onRetry = { cameraError = null })
                         else -> {
-                            Mira(state, flash)
+                            if (!hoja) Mira(state, flash)
                             if (flash != null) {
                                 Veredicto(flash, Modifier.align(Alignment.BottomCenter).padding(EbtDimens.Gap).columna(560.dp), onClick = { vm.quitar(flash.id) })
                             }
@@ -336,17 +340,17 @@ private fun Mira(state: AccessUiState, flash: ScanFlash?) {
                 val trazo = 5.dp.toPx()
                 val brazo = size.width * 0.22f
                 val radio = 22.dp.toPx()
-                val stroke = Stroke(trazo, cap = StrokeCap.Round)
                 val w = size.width - trazo
                 val o = trazo / 2
-                for ((x, y, angulo) in listOf(Triple(0f, 0f, 180f), Triple(1f, 0f, 270f), Triple(1f, 1f, 0f), Triple(0f, 1f, 90f))) {
+                // Primero un borde oscuro y encima el color: la mira se ve sobre papel blanco.
+                for ((tinta, grueso) in listOf(Color(0x80000000) to trazo + 4.dp.toPx(), color to trazo)) for ((x, y, angulo) in listOf(Triple(0f, 0f, 180f), Triple(1f, 0f, 270f), Triple(1f, 1f, 0f), Triple(0f, 1f, 90f))) {
                     val px = o + x * w
                     val py = o + y * w
                     val dx = if (x == 0f) 1f else -1f
                     val dy = if (y == 0f) 1f else -1f
-                    drawArc(color, angulo, 90f, false, Offset(if (x == 0f) px else px - 2 * radio, if (y == 0f) py else py - 2 * radio), Size(2 * radio, 2 * radio), style = stroke)
-                    drawLine(color, Offset(px + dx * radio, py), Offset(px + dx * (radio + brazo), py), trazo, StrokeCap.Round)
-                    drawLine(color, Offset(px, py + dy * radio), Offset(px, py + dy * (radio + brazo)), trazo, StrokeCap.Round)
+                    drawArc(tinta, angulo, 90f, false, Offset(if (x == 0f) px else px - 2 * radio, if (y == 0f) py else py - 2 * radio), Size(2 * radio, 2 * radio), style = Stroke(grueso, cap = StrokeCap.Round))
+                    drawLine(tinta, Offset(px + dx * radio, py), Offset(px + dx * (radio + brazo), py), grueso, StrokeCap.Round)
+                    drawLine(tinta, Offset(px, py + dy * radio), Offset(px, py + dy * (radio + brazo)), grueso, StrokeCap.Round)
                 }
             }
             // Una respuesta normal llega antes de que esto se vea; con red lenta dice que ya se leyo.
@@ -361,10 +365,10 @@ private fun Mira(state: AccessUiState, flash: ScanFlash?) {
             if (flash == null) {
                 Text(
                     when {
-                        tarda -> "Revisando el boleto…"
+                        tarda -> "Validando…"
                         state.needsZone -> "Elige la zona para empezar."
                         !state.canScan -> "Preparando la puerta…"
-                        state.isExit -> "Apunta al código. Registra salidas."
+                        state.isExit -> "Salida: apunta al código de quien se va."
                         else -> "Apunta al código. Se lee solo."
                     },
                     style = MaterialTheme.typography.titleSmall, color = Color.White, textAlign = TextAlign.Center,
@@ -441,7 +445,7 @@ private fun HojaPuerta(
             .verticalScroll(rememberScrollState()).padding(20.dp),
     ) {
         Text(
-            if (state.zoneId == null && state.zones.isNotEmpty()) "¿Qué zona cuidas?" else "Esta puerta",
+            "¿Qué cuentas aquí?",
             style = MaterialTheme.typography.headlineSmall, color = EbtColors.Paper, modifier = Modifier.semantics { heading() },
         )
         Spacer(Modifier.height(EbtDimens.Gap))

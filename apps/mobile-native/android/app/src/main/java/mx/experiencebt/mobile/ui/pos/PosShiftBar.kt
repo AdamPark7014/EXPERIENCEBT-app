@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import mx.experiencebt.mobile.ui.util.formatInt
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +41,8 @@ fun PosVendido(state: PosShiftUiState) {
     Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         EbtStatusDot(if (state.online) EbtTone.Success else EbtTone.Warning)
         Text(
-            "$ventas · ${formatMoneyCorto(summary.revenue)}",
+            // Con letra grande va en dos renglones completos, no partido donde caiga.
+            ventas + (if (LocalDensity.current.fontScale > 1.15f) "\n" else " · ") + formatMoneyCorto(summary.revenue),
             style = MaterialTheme.typography.labelMedium, color = EbtColors.Paper, textAlign = TextAlign.End, maxLines = 2,
             modifier = Modifier.widthIn(max = 150.dp),
         )

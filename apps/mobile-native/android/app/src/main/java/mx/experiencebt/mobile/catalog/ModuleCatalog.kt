@@ -88,7 +88,7 @@ object ModuleCatalog {
             listOf(
                 ModuleDef("orders", "Órdenes", EbtIconos.Ordenes, art = R.drawable.mod_ventas),
                 ModuleDef("accounting", "Cuentas", EbtIconos.Pago, art = R.drawable.mod_pago),
-                ModuleDef("payouts", "Liquidaciones", EbtIconos.Liquidaciones, art = R.drawable.mod_pago),
+                ModuleDef("payouts", "Liquidaciones", EbtIconos.Liquidaciones, art = R.drawable.mod_cortes),
                 ModuleDef("reports", "Reportes", EbtIconos.Reportes, art = R.drawable.mod_reportes),
             ),
         ),
