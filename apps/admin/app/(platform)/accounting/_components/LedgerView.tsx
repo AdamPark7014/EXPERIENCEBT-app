@@ -52,20 +52,23 @@ function Thumb({ src, name }: { src: string | null; name: string }) {
 
 function when(iso: string): string {
   const d = new Date(iso);
-  return d.toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
-    // «p. m.» no se queda solo en otro renglón.
-    .replace(/\s+([ap])\.\s?m\./, '\u00a0$1.\u00a0m.');
+  // En un solo bloque: ni «p. m.» ni la hora se quedan solas en otro renglón.
+  return d
+    .toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+    .replace(/\s+/g, '\u00a0');
 }
 
 /** Un renglón de evento: su día y cuánto vendió. */
 function eventNote(e: LedgerEvent): string {
-  const day = new Date(e.startsAt).toLocaleDateString('es-MX', {
+  const date = new Date(e.startsAt);
+  const day = date.toLocaleDateString('es-MX', {
     day: 'numeric',
     month: 'short',
-    year: 'numeric',
+    // El año solo cuando no es este: el renglón cabe completo en el teléfono.
+    year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
     timeZone: e.timezone || 'America/Mexico_City',
   });
-  if (e.orders === 0 && e.refundCount === 0) return `${day} · Sin ventas en el periodo`;
+  if (e.orders === 0 && e.refundCount === 0) return `${day} · Sin ventas`;
   return `${day} · ${count(e.orders)}\u00a0${e.orders === 1 ? 'compra' : 'compras'}`;
 }
 
@@ -149,14 +152,12 @@ function Breakdown({ clients, href, solo }: { clients: LedgerClient[]; href: Hre
             {solo ? null : (
               <Link href={href(c.organizationId)} className={styles.clientRow}>
                 <Logo src={c.logoUrl} name={c.name} />
-                <span className={styles.clientRowMain}>
-                  <b>{c.name}</b>
-                  <small>{c.balance > 0 ? `Por liquidar ${money(c.balance)}` : 'Sin saldo pendiente'}</small>
-                </span>
-                <span className={styles.rowMoney}>
-                  <b>{money(c.total)}</b>
-                  <small>margen {money(c.margin)}</small>
-                </span>
+                <b className={styles.rowName}>{c.name}</b>
+                <b className={styles.rowTotal}>{money(c.total)}</b>
+                <small className={styles.rowNote}>
+                  <span>{c.balance > 0 ? `Por liquidar ${money(c.balance)}` : 'Sin saldo pendiente'}</span>
+                  {c.margin > 0 ? <span>Margen{'\u00a0'}{money(c.margin)}</span> : null}
+                </small>
               </Link>
             )}
             <ul className={solo ? styles.eventListSolo : styles.eventList}>
@@ -164,14 +165,12 @@ function Breakdown({ clients, href, solo }: { clients: LedgerClient[]; href: Hre
                 <li key={e.eventId}>
                   <Link href={href(c.organizationId, e.eventId)} className={styles.eventRow}>
                     <Thumb src={e.image} name={e.title} />
-                    <span className={styles.clientRowMain}>
-                      <b>{e.title}</b>
-                      <small>{eventNote(e)}</small>
-                    </span>
-                    <span className={styles.rowMoney}>
-                      <b>{money(e.total)}</b>
-                      <small>margen {money(e.margin)}</small>
-                    </span>
+                    <b className={styles.rowName}>{e.title}</b>
+                    <b className={styles.rowTotal}>{money(e.total)}</b>
+                    <small className={styles.rowNote}>
+                      <span>{eventNote(e)}</span>
+                      {e.margin > 0 ? <span>Margen{'\u00a0'}{money(e.margin)}</span> : null}
+                    </small>
                   </Link>
                 </li>
               ))}
@@ -304,7 +303,7 @@ export function LedgerView({ organizationId, eventId }: { organizationId?: strin
               iconColor={ICON_COLORS.green}
             />
             <KpiCard
-              label="Nuestro margen"
+              label="Margen"
               href="#reparto"
               value={moneyShort(t.margin)}
               hint="Cargo por servicio + comisión"
@@ -414,7 +413,13 @@ export function LedgerView({ organizationId, eventId }: { organizationId?: strin
                             when(m.createdAt),
                           ]
                             .filter(Boolean)
-                            .join(' · ')}
+                            // Si no cabe, baja de renglón entre datos y no a media fecha.
+                            .map((part, i) => (
+                              <span key={i}>{part}</span>
+                            ))}
+                          <span className={styles.phoneOnly}>
+                            Margen{'\u00a0'}{money(m.serviceFees + m.commission)}
+                          </span>
                         </small>
                       </span>
                       <span className={styles.moveTags}>

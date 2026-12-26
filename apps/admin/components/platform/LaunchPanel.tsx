@@ -278,29 +278,49 @@ function OfferRow({
 function EventBlock({
   orgId,
   event,
+  dirty,
   onDirty,
 }: {
   orgId: string;
   event: LaunchEvent;
+  dirty: boolean;
   onDirty: (offerId: string, dirty: boolean) => void;
 }) {
+  // Abierta de entrada solo la que pide algo (sin abrir o con un boleto en 0); las demás se resumen en un renglón.
+  const [open, setOpen] = useState(() => !event.onSale || event.offers.some((o) => o.quantity === 0));
+  const sold = event.offers.reduce((n, o) => n + o.sold, 0);
+  const total = event.offers.reduce((n, o) => n + o.quantity, 0);
   return (
-    <div className={styles.event}>
-      <div className={styles.eventHead}>
+    // Con un cupo escrito y sin guardar no se cierra: se perdería de vista.
+    <details
+      className={styles.event}
+      open={open || dirty}
+      onToggle={(e) => {
+        if (dirty && !e.currentTarget.open) e.currentTarget.open = true;
+        else setOpen(e.currentTarget.open);
+      }}
+    >
+      <summary className={styles.eventHead}>
         <span>
           <b>{event.title}</b>
           <small>{when.format(new Date(event.startsAt))}</small>
+          <small>
+            {count.format(sold)} de {count.format(total)} vendidos
+          </small>
         </span>
         <span className={styles.eventChip} data-on={event.onSale}>
           {event.onSale ? 'A la venta' : 'Sin abrir'}
         </span>
-      </div>
+        <span className={styles.eventChevron} aria-hidden="true">
+          <ShellIcon name="chevronRight" size={16} />
+        </span>
+      </summary>
       <ul className={styles.offers}>
         {event.offers.map((offer) => (
           <OfferRow key={offer.id} orgId={orgId} offer={offer} seated={event.seated} onDirty={onDirty} />
         ))}
       </ul>
-    </div>
+    </details>
   );
 }
 
@@ -496,7 +516,13 @@ export function LaunchPanel({ orgId, saleHost }: { orgId: string; saleHost: stri
           {report.events.length ? (
             <>
               {events.map((e) => (
-                <EventBlock key={e.id} orgId={orgId} event={e} onDirty={onDirty} />
+                <EventBlock
+                  key={e.id}
+                  orgId={orgId}
+                  event={e}
+                  dirty={e.offers.some((o) => dirtyIds.has(o.id))}
+                  onDirty={onDirty}
+                />
               ))}
               {report.events.length > 3 ? (
                 <button type="button" className={styles.more} onClick={() => setShowAll((v) => !v)}>

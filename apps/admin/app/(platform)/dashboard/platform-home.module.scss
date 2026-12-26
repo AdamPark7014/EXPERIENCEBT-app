@@ -697,7 +697,12 @@
 
 /* El lugar de los canales de hoy está tomado desde el principio: la cartelera no baja al llegar la cifra. */
 .heroStat {
+  justify-content: center;
   min-height: 176px;
+
+  @media (max-width: 640px) {
+    min-height: 152px;
+  }
 }
 
 @media (min-width: 641px) {
@@ -782,5 +787,16 @@
 
   &:focus-visible {
     outline: 2px solid var(--bl-focus-ring, #3d8fd1);
+  }
+}
+
+/* Teléfono: la dirección cabe en un renglón; su página se abre desde la ficha («Ver su página»). */
+@media (max-width: 640px) {
+  .clientRow {
+    gap: 12px;
+  }
+
+  .clientStore {
+    display: none;
   }
 }

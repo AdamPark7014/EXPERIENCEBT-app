@@ -74,6 +74,19 @@ export function PlatformHome() {
         label: 'Próximo evento',
         value: nextDays ? `${nextDays} ${nextDays === 1 ? 'día' : 'días'}` : '—',
         hint: nextEvent?.title ?? 'Sin fechas por venir',
+        detail: nextEvent
+          ? [
+              new Date(nextEvent.startsAt).toLocaleDateString('es-MX', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                timeZone: 'America/Mexico_City',
+              }),
+              nextEvent.venue?.name,
+            ]
+              .filter(Boolean)
+              .join(' · ')
+          : null,
         href: nextEvent ? `/events/${nextEvent.id}` : '/events',
         loading: eventsQuery.isPending,
       }
@@ -81,6 +94,7 @@ export function PlatformHome() {
         label: 'Ventas de hoy',
         value: formatMxn(data?.revenueToday),
         hint: 'En línea y taquilla',
+        detail: null,
         href: '/accounting',
         loading: overview.isPending,
       };
@@ -119,6 +133,7 @@ export function PlatformHome() {
             <span className={styles.statLabel}>{heroStat.label}</span>
             <span className={styles.heroValue}>{heroStat.loading ? '—' : heroStat.value}</span>
             <span className={styles.statHint}>{heroStat.hint}</span>
+            {heroStat.detail ? <span className={styles.statHint}>{heroStat.detail}</span> : null}
             {!quietDay && channelTotal > 0 ? (
               <span className={styles.split} aria-label="Ventas de hoy por canal">
                 <span className={styles.splitBars} aria-hidden="true">

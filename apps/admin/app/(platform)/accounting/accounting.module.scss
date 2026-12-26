@@ -358,7 +358,6 @@
   /* Cuatro periodos en un renglón, también a 360 px. */
   .range {
     display: flex;
-    gap: 0;
   }
 
   .rangeTab {
@@ -382,34 +381,53 @@
   list-style: none;
 }
 
-.clientRow {
-  display: flex;
+/* Nombre y cobrado en el primer renglón; fecha, compras y margen usan todo el ancho en el segundo. */
+.clientRow,
+.eventRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  align-content: center;
+  gap: 2px 12px;
   min-height: 56px;
   padding: 8px 0;
-  border-top: 1px solid var(--bl-border, #e1e4e9);
   color: inherit;
   text-decoration: none;
-}
 
-.clientList li:first-child .clientRow {
-  border-top: 0;
-}
-
-.clientRowMain {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-width: 0;
-
-  b {
-    overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
+  > :first-child {
+    grid-row: 1 / span 2;
   }
+}
 
-  small {
-    color: var(--bl-text-secondary, #4d535d);
-    font-size: 0.875rem;
+.rowName {
+  align-self: end;
+  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
+}
+
+.rowTotal {
+  align-self: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.rowNote {
+  grid-column: 2 / -1;
+}
+
+/* Datos separados por un punto que no se queda solo al bajar de renglón. */
+.rowNote,
+.moveMain small {
+  color: var(--bl-text-secondary, #4d535d);
+  font-size: 0.875rem;
+
+  > span + span::before {
+    content: ' · ';
+  }
+}
+
+/* En el teléfono el margen va junto a los demás datos y no en columna aparte. */
+@media (min-width: 641px) {
+  .moveMain .phoneOnly {
+    display: none;
   }
 }
 
@@ -483,10 +501,6 @@
     padding-top: 8px;
     border-top: 1px solid var(--bl-border-subtle, #eceef2);
   }
-
-  .clientRow {
-    border-top: 0;
-  }
 }
 
 /* Teléfono: el apoyo de cada movimiento usa todo el ancho en vez de tres renglones en media columna. */
@@ -495,13 +509,24 @@
     gap: 4px 1rem;
   }
 
-  .move .moveMain {
+  .move .moveMain,
+  .move .moveMoney {
     display: contents;
   }
 
   .move .moveMain small {
     grid-column: 1 / -1;
     grid-row: 2;
+  }
+
+  .move .moveMoney b {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+
+  .move .moveMoney small {
+    display: none;
   }
 }
 
@@ -626,19 +651,6 @@
   }
 }
 
-.rowMoney {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: flex-end;
-  font-variant-numeric: tabular-nums;
-
-  small {
-    color: var(--bl-text-secondary, #4d535d);
-    font-size: 0.875rem;
-  }
-}
-
 .eventList,
 .eventListSolo {
   margin: 0;
@@ -648,6 +660,7 @@
 
 /* La línea de la izquierda dice de quién son. */
 .eventList {
+  margin-top: 8px;
   margin-left: 14px;
   padding-left: 14px;
   border-left: 2px solid var(--bl-border, #e1e4e9);
@@ -656,20 +669,23 @@
   .eventThumb {
     display: none;
   }
+
+  .eventRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    > :first-child {
+      grid-row: auto;
+    }
+  }
+
+  .rowNote {
+    grid-column: 1 / -1;
+  }
 }
 
-.eventRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  color: inherit;
-  text-decoration: none;
-
-  b {
-    font-size: 0.875rem;
-    font-weight: 600;
-  }
+.eventRow b {
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .moreButton {
