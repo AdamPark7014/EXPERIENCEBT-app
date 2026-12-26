@@ -63,7 +63,7 @@ export function fromPrice(
   value: string | number | null | undefined,
   currency: string = DEFAULT_CURRENCY,
 ): string {
-  return `Desde ${money(value, currency)}`;
+  return `Desde ${moneyAuto(value, currency)}`;
 }
 
 const dateCache = new Map<string, Intl.DateTimeFormat>();

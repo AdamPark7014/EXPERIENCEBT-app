@@ -18,7 +18,7 @@ import {
 import type { Venue3DViewerProps } from '@boletera/venue-3d';
 import { API_BASE, errorMessage } from '@/lib/api';
 import { useCartStore, type CartOfferLine } from '@/lib/cart-store';
-import { money, moneyAuto, plural } from '@/lib/format';
+import { moneyAuto, plural } from '@/lib/format';
 import { queueHeaders } from '@/lib/queue';
 import type { CartPricing, HoldResponse, OfferSummary } from '@/lib/storefront-types';
 import styles from './event.module.scss';
@@ -75,6 +75,7 @@ export function EventPurchaseClient({
   mapData,
   offers,
   minPrice = 0,
+  preciosFinales = false,
   currency = 'MXN',
   focusZone = null,
   canPurchase = true,
@@ -90,6 +91,8 @@ export function EventPurchaseClient({
   mapData: unknown;
   offers: OfferSummary[];
   minPrice?: number;
+  /** Los precios de las zonas ya traen cargos e impuestos. */
+  preciosFinales?: boolean;
   currency?: string;
   focusZone?: string | null;
   canPurchase?: boolean;
@@ -515,20 +518,24 @@ export function EventPurchaseClient({
   const buyDisabled =
     loading || !canPurchase || (buyMode === 'map' ? !canPayMap : !canPayQty);
 
+  const sumaCopy = (n: number) =>
+    preciosFinales
+      ? `Total ${moneyAuto(n, currency)} · cargos incluidos`
+      : `${moneyAuto(n, currency)} · los cargos se suman antes de pagar`;
   const stickySubtitle = (() => {
     if (!canPurchase) return saleMessage ?? 'La venta no está abierta';
     if (livePricing) {
-      return `Estimado ${moneyAuto(livePricing.total, currency)} (con cargos)`;
+      return `Total ${moneyAuto(livePricing.total, currency)} · cargos incluidos`;
     }
     if (pricingLoading) return 'Calculando cargos…';
     if (buyMode === 'map') {
       return selected.length
-        ? `Subtotal ${money(estimate, currency)} · cargos en checkout`
+        ? sumaCopy(estimate)
         : minPrice > 0
-          ? `Desde ${money(minPrice, currency)}`
+          ? `Desde ${moneyAuto(minPrice, currency)}`
           : 'Elige asientos en el mapa';
     }
-    return `Subtotal ${money(bestEstimate, currency)} · cargos en checkout`;
+    return sumaCopy(bestEstimate);
   })();
 
   return (
@@ -617,7 +624,7 @@ export function EventPurchaseClient({
               {buyMode === 'ga' ? 'Entrada general' : 'Los mejores lugares'}
             </p>
             <p className={styles.qtyMeta}>
-              {offerLabel(focusedOffer)} · {money(focusedOffer.basePrice, currency)} c/u
+              {offerLabel(focusedOffer)} · {moneyAuto(focusedOffer.basePrice, currency)} c/u
             </p>
           </div>
           <label className={styles.qtyStepper}>
@@ -689,30 +696,27 @@ export function EventPurchaseClient({
             offers={mapOffers}
             currency={currency}
             focusZone={focusZone}
+            maxSelect={ticketCap}
             onToggle={toggleSeat}
-            onClear={() => {
-              setSelected([]);
-              setError(null);
-            }}
           />
         )
       )}
 
       {buyMode === 'map' && selectedInfo.length > 0 && (
-        // Minuta 11-12-2026: al elegir asiento debe quedar clarísimo cómo comprarlo.
+        // Lo elegido, una sola vez; comprar es el botón de la barra fija, siempre a la vista junto al total.
         <div className={styles.selectionCallout} role="status" aria-live="polite">
           <div className={styles.selectionList}>
             <p className={styles.selectionTitle}>
               {selectedInfo.length === 1 ? 'Elegiste tu asiento' : `Elegiste ${selectedInfo.length} asientos`}
             </p>
             <ul>
-              {selectedInfo.slice(0, 6).map((info) => (
+              {selectedInfo.map((info) => (
                 <li key={info.seatId}>
                   <span>
                     {info.sectionName ? `${info.sectionName} · ` : ''}
                     {info.label}
                   </span>
-                  {info.price > 0 && <strong>{money(info.price, currency)}</strong>}
+                  {info.price > 0 && <strong>{moneyAuto(info.price, currency)}</strong>}
                   <button
                     type="button"
                     className={styles.selectionRemove}
@@ -723,21 +727,20 @@ export function EventPurchaseClient({
                   </button>
                 </li>
               ))}
-              {selectedInfo.length > 6 && <li>y {selectedInfo.length - 6} más</li>}
             </ul>
+            {selectedInfo.length > 1 && (
+              <button
+                type="button"
+                className={styles.selectionClear}
+                onClick={() => {
+                  setSelected([]);
+                  setError(null);
+                }}
+              >
+                Quitar todos
+              </button>
+            )}
           </div>
-          <button
-            type="button"
-            className={`${styles.cta} ${styles.selectionCta}`}
-            disabled={buyDisabled}
-            onClick={() => checkoutMap()}
-          >
-            {loading
-              ? 'Reservando…'
-              : !canPurchase
-                ? 'Venta no disponible'
-                : `Comprar ${plural(selectedInfo.length, 'boleto')}${estimate > 0 ? ` · ${money(estimate, currency)}` : ''}`}
-          </button>
         </div>
       )}
 
@@ -752,7 +755,7 @@ export function EventPurchaseClient({
           <p className={styles.stickyTitle}>
             {buyMode === 'map'
               ? selected.length
-                ? `${plural(selected.length, 'asiento')} · listos`
+                ? `${plural(selected.length, 'asiento')} ${selected.length === 1 ? 'elegido' : 'elegidos'}`
                 : 'Selecciona asientos en el mapa'
               : `${plural(qty, 'boleto')} · ${focusedOffer ? offerLabel(focusedOffer) : 'zona'}`}
           </p>

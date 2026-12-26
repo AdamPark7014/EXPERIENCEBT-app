@@ -28,6 +28,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - `capturas/api-falsa.mjs` ya responde 400 sin cliente, como producción, y escribe «SIN CLIENTE» en el registro: revisarlo en cada corrida.
 - Publicado desde 30d2742 a TestFlight y Play interno: público 1.4.0 y EBT Equipo 1.2.0. Visto en capturas; sin probar en aparatos reales.
 
+## 26-12-2026 05:30–06:10 UTC (claude-code, nube): logotipo y menú en toda la compra, precio final en elegir asiento (SIN subir)
+- Adam (05:28 UTC): «Tu elige todo porfa»: el diseño lo elige Claude; subir y borrar sigue pidiendo su sí escrito en el hilo.
+- `/boletos` lleva logotipo y menú arriba en vez de «Volver al inicio». Carrito, pago, orden y cuenta usan el mismo logotipo de la portada (`SiteLogo.tsx`), no solo el nombre. En el menú, la página actual salía blanca sobre blanco: corregido.
+- **Elegir asiento (`/events/<evento>`):** los precios eran los base y el cargo aparecía hasta el pago; ahora son finales desde el inicio, iguales a `/boletos` y al cobro, con centavos. Probado con cargo de $25 más 10 %: $1,210.20 en la zona, la barra y el pago.
+- Lo elegido y el botón de comprar salían tres y dos veces; quedan una sola. Tope de boletos del evento también en el mapa.
+- Solo tienda, sin migración.
+
 ## 26-12-2026 05:13–05:30 UTC (claude-code, nube y PC de Adam): API, panel, taquilla y tienda ab24e766 EN PRODUCCIÓN
 - Adam: tarjeta «Subir todo junto» (03:53 UTC) y «Sube a producción y borra versión anterior va» (05:13 UTC). Excepción al 10, sin migraciones, sin abrir ventas.
 - En vivo: API `c4051819489d` (05:15), panel `3e3a4c9af5ae` (05:18), taquilla `44e375fd4889` (05:19), tienda `77b14c00a36d` (05:23). Sanos, igual que Nexara. Boletos atorados: 0.

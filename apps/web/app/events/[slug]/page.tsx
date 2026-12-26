@@ -10,7 +10,7 @@ import { AvailabilityBadge } from '@/components/storefront/AvailabilityBadge';
 import { Breadcrumbs } from '@/components/storefront/Breadcrumbs';
 import { EventCard } from '@/components/storefront/EventCard';
 import { JsonLd } from '@/components/storefront/JsonLd';
-import { PriceBreakdown } from '@/components/storefront/PriceBreakdown';
+import { finalUnitPrices } from '@/lib/final-prices';
 import {
   TRUST_OFFICIAL,
   TRUST_QR,
@@ -24,7 +24,6 @@ import {
   categoryLabel,
   fromPrice,
   longDateTime,
-  money,
   timeOfDay,
   toAmount,
 } from '@/lib/format';
@@ -36,7 +35,6 @@ import {
 } from '@/lib/seo';
 import { resolveSiteNameForTenant } from '@/lib/tenant-page';
 import type {
-  CartPricing,
   EventDetail,
   EventListItem,
   GatewayConfig,
@@ -83,26 +81,17 @@ async function loadRelated(event: EventDetail, slug: string): Promise<EventListI
   return others.slice(0, 4);
 }
 
-/** Sample fee quote for 1 boleto of the cheapest available offer — never invents numbers. */
-async function samplePricing(event: EventDetail): Promise<CartPricing | null> {
-  const offer =
-    event.offers
-      .filter((o) => {
-        if (o.isAvailable === false) return false;
-        if (typeof o.remainingQuantity === 'number' && o.remainingQuantity <= 0) return false;
-        return toAmount(o.basePrice) > 0;
-      })
-      .sort((a, b) => toAmount(a.basePrice) - toAmount(b.basePrice))[0] ?? event.offers[0];
-
-  if (!offer || !event.sale?.canPurchase) return null;
-
-  return apiSafe<CartPricing>('/pricing/calculate-cart', {
-    method: 'POST',
-    body: JSON.stringify({
-      eventId: event.id,
-      items: [{ offerId: offer.id, quantity: 1 }],
-    }),
-  });
+/**
+ * Precio final desde el primer clic (PROFECO, feb-2026), igual que en /boletos: cada zona trae ya el cargo por servicio y
+ * los impuestos, calculados por la misma API que cobra. Si la API no contesta quedan los precios base y se dice.
+ */
+async function withFinalPrices(event: EventDetail): Promise<{ event: EventDetail; preciosFinales: boolean }> {
+  const finals = await finalUnitPrices(event.id, event.offers.map((o) => o.id));
+  if (event.offers.length === 0 || !event.offers.every((o) => finals.has(o.id))) return { event, preciosFinales: false };
+  return {
+    event: { ...event, offers: event.offers.map((o) => ({ ...o, basePrice: String(finals.get(o.id)!.total) })) },
+    preciosFinales: true,
+  };
 }
 
 export async function generateMetadata({
@@ -161,10 +150,10 @@ export default async function EventPage({
 }) {
   const { slug } = await params;
   const { zone } = await searchParams;
-  const event = await loadEvent(slug);
-  const [related, feeSample, payments] = await Promise.all([
-    loadRelated(event, slug),
-    samplePricing(event),
+  const loaded = await loadEvent(slug);
+  const [related, { event, preciosFinales }, payments] = await Promise.all([
+    loadRelated(loaded, slug),
+    withFinalPrices(loaded),
     apiSafe<GatewayConfig>('/payments/config'),
   ]);
 
@@ -244,7 +233,6 @@ export default async function EventPage({
           <div className={styles.heroShade} aria-hidden />
           <div className={styles.heroCopy}>
             <Breadcrumbs trail={crumbTrail} tone="dark" />
-            {event.organization?.name && <p className={styles.brandMark}>{event.organization.name}</p>}
             <p className={styles.eyebrow}>
               {categoryLabel(event.category, true)}
               {event.organization?.name ? ` · ${event.organization.name}` : ''}
@@ -318,8 +306,9 @@ export default async function EventPage({
                 <section className={styles.offers} aria-label="Zonas y precios">
                   <h2>Zonas y precios</h2>
                   <p className={styles.sectionLead}>
-                    Elige una zona para filtrar el mapa. Los precios base se muestran aquí;
-                    los cargos de servicio e impuestos se confirman al pagar.
+                    {preciosFinales
+                      ? 'Elige una zona para verla en el mapa. El precio es final: ya incluye cargos e impuestos.'
+                      : 'Elige una zona para verla en el mapa. Los cargos se suman antes de pagar y los verás desglosados.'}
                   </p>
                   <ZoneOfferButtons
                     offers={event.offers}
@@ -327,21 +316,6 @@ export default async function EventPage({
                     activeZone={zone}
                     disabled={!canPurchase}
                   />
-                  <div className={styles.feeNote}>
-                    {feeSample ? (
-                      <>
-                        <p className={styles.feeLead}>
-                          Ejemplo con 1 boleto · {money(feeSample.subtotal, currency)} + cargos
-                        </p>
-                        <PriceBreakdown pricing={feeSample} currency={currency} />
-                      </>
-                    ) : (
-                      <p className={styles.feeLead}>
-                        Los cargos de servicio e impuestos se calculan al ir al pago. Sin
-                        sorpresas: verás el desglose completo antes de confirmar.
-                      </p>
-                    )}
-                  </div>
                 </section>
               )}
 
@@ -376,6 +350,7 @@ export default async function EventPage({
                     mapData={event.seatMap?.snapshotData}
                     offers={event.offers}
                     minPrice={minPrice}
+                    preciosFinales={preciosFinales}
                     currency={currency}
                     focusZone={zone ?? null}
                     canPurchase={canPurchase}

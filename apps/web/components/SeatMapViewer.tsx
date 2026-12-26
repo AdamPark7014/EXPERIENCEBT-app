@@ -13,13 +13,11 @@ import {
   sectionBounds,
 } from '@boletera/venue-engine';
 import type { AnalysisOverlay, ColorMode } from '@boletera/venue-engine/render';
-import { money } from '@/lib/format';
+import { moneyAuto, plural } from '@/lib/format';
 import { GpuViewport, dispatchSeatMapCommand } from './seatmap/GpuViewport';
 import { useSeatAvailability } from './seatmap/useSeatAvailability';
 import {
-  selectionTotal as sumSelection,
   type SeatMapOffer,
-  type SelectedSeatInfo,
 } from './seatmap/types';
 import styles from './SeatMapViewer.module.scss';
 
@@ -31,7 +29,6 @@ export function SeatMapViewer({
   mapData,
   selected,
   onToggle,
-  onClear,
   offers = [],
   maxSelect = 8,
   currency = 'MXN',
@@ -42,7 +39,6 @@ export function SeatMapViewer({
   mapData: unknown;
   selected: string[];
   onToggle: (seatId: string) => void;
-  onClear?: () => void;
   offers?: SeatMapOffer[];
   maxSelect?: number;
   currency?: string;
@@ -210,30 +206,6 @@ export function SeatMapViewer({
     return { available, held, sold };
   }, [seats, statusBySeat, dimmedIds]);
 
-  const selectedInfo: SelectedSeatInfo[] = useMemo(() => {
-    return selected
-      .map((id) => {
-        const seat = seats.find((s) => s.id === id);
-        if (!seat) return null;
-        const meta = sectionMeta.get(seat.sectionId);
-        const offer = resolveOfferForSection(
-          offers,
-          meta?.slug ?? seat.sectionId,
-          seat.sectionName,
-        );
-        return {
-          seatId: id,
-          label: seat.label,
-          sectionName: seat.sectionName,
-          sectionSlug: meta?.slug ?? '',
-          price: offer ? Number(offer.basePrice) : 0,
-          offerId: offer?.id ?? '',
-        };
-      })
-      .filter((x): x is SelectedSeatInfo => Boolean(x));
-  }, [selected, seats, sectionMeta, offers]);
-
-  const total = sumSelection(selectedInfo);
   const focused = seats.find((s) => s.id === focusedId);
 
   const colorMode: ColorMode =
@@ -360,12 +332,12 @@ export function SeatMapViewer({
         <div className={styles.heatBar}>
           <div className={styles.heatScale} aria-hidden />
           <div className={styles.heatLabels}>
-            <span>{money(priceRange.min, currency)}</span>
+            <span>{moneyAuto(priceRange.min, currency)}</span>
             <span>Precio</span>
-            <span>{money(priceRange.max, currency)}</span>
+            <span>{moneyAuto(priceRange.max, currency)}</span>
           </div>
           <label className={styles.priceFilter}>
-            Máx. {money(priceCap ?? priceRange.max, currency)}
+            Máx. {moneyAuto(priceCap ?? priceRange.max, currency)}
             <input
               type="range"
               min={priceRange.min}
@@ -446,7 +418,7 @@ export function SeatMapViewer({
                   }}
                 />
                 {sec.name}
-                {price > 0 && <em>{money(price, currency)}</em>}
+                {price > 0 && <em>{moneyAuto(price, currency)}</em>}
               </button>
             );
           })}
@@ -494,7 +466,7 @@ export function SeatMapViewer({
                   {taken ? '✓ ' : ''}
                   {s.label}
                   {s.row ? ` · Fila ${s.row}` : ''} · {s.sectionName}
-                  {price ? ` · ${money(price, currency)}` : ''}
+                  {price ? ` · ${moneyAuto(price, currency)}` : ''}
                 </option>
               );
             })}
@@ -503,52 +475,14 @@ export function SeatMapViewer({
 
       <p className={styles.focus} aria-live="polite">
         {focused
-          ? `${focused.label}${focused.row ? ` · Fila ${focused.row}` : ''} · ${focused.sectionName} · ${money(priceOf(focused.sectionId), currency)}`
+          ? `${focused.label}${focused.row ? ` · Fila ${focused.row}` : ''} · ${focused.sectionName} · ${moneyAuto(priceOf(focused.sectionId), currency)}`
           : `${seats.length.toLocaleString('es-MX')} asientos`}
       </p>
 
-      <aside className={styles.tray} aria-label="Selección">
-        <div className={styles.trayHead}>
-          <div>
-            <p className={styles.trayTitle}>
-              {selectedInfo.length
-                ? `${selectedInfo.length} asiento${selectedInfo.length === 1 ? '' : 's'}`
-                : 'Ninguno seleccionado'}
-            </p>
-            <p className={styles.traySub}>
-              {selectedInfo.length
-                ? `Total ${money(total, currency)}`
-                : `Máx. ${maxSelect} · elige en el mapa`}
-            </p>
-          </div>
-          {selectedInfo.length > 0 && onClear && (
-            <button type="button" className={styles.trayClear} onClick={onClear}>
-              Limpiar
-            </button>
-          )}
-        </div>
-        {selectedInfo.length > 0 && (
-          <ul className={styles.trayList}>
-            {selectedInfo.map((item) => (
-              <li key={item.seatId}>
-                <div>
-                  <strong>{item.label}</strong>
-                  <span>
-                    {item.sectionName} · {money(item.price, currency)}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  aria-label={`Quitar ${item.label}`}
-                  onClick={() => onToggle(item.seatId)}
-                >
-                  ×
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </aside>
+      {/* Con asientos elegidos, la lista y el total salen una sola vez: en el cuadro de compra. */}
+      {selected.length === 0 && (
+        <p className={styles.tray}>Elige hasta {plural(maxSelect, 'asiento')} en el mapa o en la lista.</p>
+      )}
     </div>
   );
 }

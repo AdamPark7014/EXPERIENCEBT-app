@@ -18,6 +18,7 @@ import { headers } from 'next/headers';
 import { CartBar } from '@/components/CartBar';
 import { SiteFooterHost } from '@/components/SiteFooterHost';
 import { SiteBrandProvider } from '@/components/SiteBrand';
+import { SiteLogo } from '@/components/SiteLogo';
 import { autoBrandCss } from '@/lib/auto-brand-css';
 import { loadTenantStorefront, resolveEventConfigForTenant } from '@/lib/tenant-page';
 import { OG_IMAGE_SIZE, absoluteUrl, resolveOgImage, resolveSiteName, siteUrlForHost } from '@/lib/seo';
@@ -161,9 +162,11 @@ export default async function RootLayout({
   // Evento armado por IA: sus colores visten toda la tienda (compra, pago,
   // orden), no solo la portada. La ficha ya está en caché de esta petición.
   let brandCss = '';
+  let logo: React.ReactNode = null;
   if (event.brand === 'auto' && tenantSlug) {
     const sf = await loadTenantStorefront(tenantSlug);
     if (sf) {
+      if (sf.brand.logotipo || sf.brand.logoUrl) logo = <SiteLogo sf={sf} nombre={event.siteName ?? event.name} />;
       brandCss = autoBrandCss(
         { primary: sf.brand.primary, secondary: sf.brand.secondary, accent: sf.brand.accent },
         sf.page?.theme.surface ?? 'claro',
@@ -200,7 +203,7 @@ export default async function RootLayout({
         </a>
         <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
           <div id="contenido" style={{ flex: 1 }}>
-            <SiteBrandProvider name={event.brand === 'auto' ? event.siteName ?? event.name : null}>
+            <SiteBrandProvider name={event.brand === 'auto' ? event.siteName ?? event.name : null} logo={logo}>
               {children}
             </SiteBrandProvider>
           </div>

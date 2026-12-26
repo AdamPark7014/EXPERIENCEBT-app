@@ -102,8 +102,9 @@
   align-items: center;
   gap: 1rem;
   height: 64px;
-  padding: 0 clamp(1rem, 4vw, 2rem);
-  max-width: 72rem;
+  // Mismo ancho y márgenes que el contenido de la página.
+  padding: 0 var(--shell-pad, clamp(1rem, 4vw, 2rem));
+  max-width: var(--shell-max, 72rem);
   margin: 0 auto;
 }
 
@@ -254,6 +255,14 @@
     font-size: 1rem;
     letter-spacing: 0.06em;
   }
+}
+
+.logoImg {
+  display: block;
+  width: auto;
+  max-width: min(180px, 45vw);
+  height: 44px;
+  object-fit: contain;
 }
 
 /* Nav */
@@ -542,6 +551,7 @@
   .brand,
   .brandText,
   .navLink,
+  .navActive,
   .iconLink,
   .userLink,
   .menuBtn {
@@ -574,6 +584,28 @@
 
     &:active {
       background: color-mix(in srgb, var(--accent) 24%, transparent);
+    }
+  }
+}
+
+/* Con el logotipo del evento, en el teléfono caben él, «Entrar» y el menú: comprar ya está en el menú y en la página. */
+.header[data-logo] {
+  .brand {
+    min-width: 0;
+  }
+
+  .actions {
+    flex: none;
+  }
+
+  @media (max-width: 640px) {
+    .cta {
+      display: none;
+    }
+
+    // Tan grande como quepa: `--n` letras del renglón más largo, `--em` lo que mide cada una (ver Logotipo).
+    .brand [data-letra] {
+      font-size: clamp(12px, (100vw - 232px) / (var(--n) * var(--em)), 20px);
     }
   }
 }

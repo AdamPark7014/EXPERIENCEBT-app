@@ -1,6 +1,6 @@
 'use client';
 
-import { useSiteBrandName } from './SiteBrand';
+import { useSiteBrand } from './SiteBrand';
 import Link from 'next/link';
 import { PumpkinMark } from '@boletera/ui';
 import {
@@ -72,7 +72,7 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const [surface, setSurface] = useState<SurfaceBrand>(defaultSurfaceBrand);
   // Tienda de un evento armado por IA: su nombre, no el de la plataforma.
-  const eventName = useSiteBrandName();
+  const { name: eventName, logo } = useSiteBrand();
   const brand = brandName ?? eventName ?? surface.name;
   const showPumpkinMark = surface.id === 'pumpkin';
   const navItems = eventName ? autoNav : surface.id === 'feria' ? feriaNav : surface.id === 'terror' ? terrorNav : pumpkinNav;
@@ -122,6 +122,7 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
         scrolled ? styles.scrolled : ''
       } ${theme === 'dark' && !scrolled ? styles.overHero : ''}`}
       data-brand={surface.id}
+      data-logo={logo && !brandName ? '' : undefined}
     >
       <div className={styles.inner}>
         <Link href="/" className={styles.brand} aria-label={`${brand} inicio`}>
@@ -130,7 +131,7 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
               <PumpkinMark size={30} aria-hidden="true" />
             </span>
           )}
-          <span className={styles.brandText}>{brand}</span>
+          {logo && !brandName ? logo : <span className={styles.brandText}>{brand}</span>}
         </Link>
 
         <nav id="menu-principal" aria-label="Menú principal" className={`${styles.nav} ${open ? styles.navOpen : ''}`}>
@@ -155,13 +156,12 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
         </nav>
 
         <div className={styles.actions}>
-          <Link
-            href="/boletos"
-            className={styles.cta}
-            onClick={() => setOpen(false)}
-          >
-            {surface.id === 'terror' ? 'Reservar turno' : 'Comprar'}
-          </Link>
+          {/* En la propia página de boletos ese botón no llevaría a ningún lado. */}
+          {pathname === '/boletos' ? null : (
+            <Link href="/boletos" className={styles.cta} onClick={() => setOpen(false)}>
+              {surface.id === 'terror' ? 'Reservar turno' : 'Comprar'}
+            </Link>
+          )}
           {loggedIn ? (
             <Link href="/cuenta" className={styles.userLink}>
               <span className={styles.avatar}>{(name || 'M').charAt(0).toUpperCase()}</span>

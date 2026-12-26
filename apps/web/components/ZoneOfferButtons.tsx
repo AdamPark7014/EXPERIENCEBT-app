@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { AvailabilityBadge } from '@/components/storefront/AvailabilityBadge';
-import { money } from '@/lib/format';
+import { moneyAuto } from '@/lib/format';
 import type { OfferSummary } from '@/lib/storefront-types';
 import styles from './ZoneOfferButtons.module.scss';
 
@@ -60,7 +60,7 @@ export function ZoneOfferButtons({
                   )}
                 </span>
               </div>
-              <em className={styles.price}>{money(o.basePrice, currency)}</em>
+              <em className={styles.price}>{moneyAuto(o.basePrice, currency)}</em>
             </button>
           </li>
         );

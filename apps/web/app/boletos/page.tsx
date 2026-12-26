@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import Link from 'next/link';
 import { QueueGate } from '@/components/QueueGate';
 import { CartNotice } from '@/components/CartNotice';
+import { SiteHeader } from '@/components/SiteHeader';
 import { TicketPicker } from '@/components/TicketPicker';
 import { resolveEventConfigForTenant, scheduleLabel } from '@/lib/tenant-page';
 import type { TicketTier } from '@/lib/event-config';
@@ -210,11 +211,9 @@ export default async function BoletosPage({
 
   return (
     <div className={styles.root}>
+      <SiteHeader theme="dark" />
       <header className={styles.head}>
         <div className={styles.shell}>
-          <Link href="/" className={styles.back}>
-            ← Volver al inicio
-          </Link>
           <p className={styles.kicker}>
             {showSlots
               ? eventConfig.brand === 'terror'
