@@ -325,9 +325,12 @@ export function GpuViewport({
       onPointerCancel={onPointerUp}
       onPointerLeave={onPointerLeave}
     >
-      <div className={styles.stageBanner}>
-        <span>Escenario</span>
-      </div>
+      {/* El mapa ya dibuja su escenario con nombre; el letrero solo hace falta cuando no lo trae. */}
+      {map.venue?.stage ? null : (
+        <div className={styles.stageBanner}>
+          <span>Escenario</span>
+        </div>
+      )}
       <canvas
         ref={canvasRef}
         className={styles.canvas}

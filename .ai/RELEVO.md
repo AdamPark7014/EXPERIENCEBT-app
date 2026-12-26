@@ -6,6 +6,10 @@
 - **HEAD:** (ver git log)
 - **Tarea:** diseño y funciones de tienda, apps y panel; íconos 3D en todos los módulos.
 
+## 26-12-2026 04:05 UTC (claude-code, nube): compra simultánea, asiento perdido, página de elegir asiento y panel en teléfono; sin desplegar
+
+- En main, **sin desplegar**, sin migración. Orden: API, panel, taquilla, tienda. Detalle en la bitácora.
+
 ## 26-12-2026 00:35 UTC (claude, nube): arte con IA probado con la IA real; tres arreglos en la API sin desplegar
 
 - Detalle en la bitácora. Sin migración ni cambio de formato.

@@ -481,8 +481,18 @@
   border: 1px solid var(--ink-200);
   border-radius: 16px;
 
+  // Las cuatro opciones caben en un renglón desde 360 px.
+  @media (max-width: 640px) {
+    gap: 4px;
+  }
+
   button {
     padding: var(--space-2) var(--space-3);
+
+    @media (max-width: 640px) {
+      padding-inline: 8px;
+    }
+
     border: 1px solid transparent;
     border-radius: 12px;
     background: transparent;

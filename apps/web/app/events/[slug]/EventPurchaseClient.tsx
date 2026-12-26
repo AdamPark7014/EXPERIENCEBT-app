@@ -553,7 +553,7 @@ export function EventPurchaseClient({
               className={buyMode === 'map' ? styles.active : undefined}
               disabled={!canPurchase}
             >
-              Elegir en mapa
+              En el mapa
             </button>
             <button
               type="button"

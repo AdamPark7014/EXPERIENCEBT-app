@@ -10,6 +10,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 26-12-2026 03:15–04:05 UTC (claude-code, nube): compra con mucha gente a la vez, asiento perdido y panel en teléfono (SIN subir)
+- Adam (26-12 03:15 UTC): «Continúa subiendo de nivel todo porfa».
+- **Compra simultánea (API, sin migración).** Con 30 personas pidiendo la misma zona a la vez solo entraban de 1 a 4; las demás veían «el asiento A-150 lo está apartando otra persona» sin haberlo elegido. Ahora «lo mejor disponible» busca otro lugar (hasta 8 intentos) y la entrada general salta los boletos que otra compra está tomando (`take-ga-ticket.ts`, SKIP LOCKED). Lo mismo al confirmar el pago y al soltar apartados: antes, si muchos vencían juntos, quedaban boletos apartados para siempre (165 en la prueba local). Medido en local: 150 apartados de 3 generales y 100 de 4 asientos, todos bien; 40 compras completas a la vez, 80 boletos vendidos.
+- **Al subir:** revisar en producción, solo lectura, si hay boletos sin asiento en HELD sin apartado ACTIVE; esos no se liberan solos.
+- **Asiento perdido:** si otra caja o la página se lleva un asiento elegido, se quita solo ese y se dice cuál (taquilla y tienda).
+- **Elegir asiento (`/events/<evento>`):** página clara, botones de 44 px y sin palabras técnicas. Un asiento reembolsado o revendido se pintaba libre y al comprar fallaba; ya sale vendido.
+- **Panel en teléfono:** Contabilidad con nombre y cobrado arriba y el apoyo a todo el ancho; en la ficha de cliente cada función va plegada; Inicio sin hueco en «Próximo evento».
+- Pruebas: API 631 bien, panel 7 bien. Sin nota nueva del capataz (Docker de la PC sigue cerrado).
+
 ## 26-12-2026 (claude-code, nube): páginas con IA más cortas en teléfono, sin quitar contenido (SIN subir)
 - Adam (26-12 03:15 UTC): «Continúa subiendo de nivel todo porfa». Solo plantilla general, nada por evento.
 - Teléfono: letra y aire propios, zonas de boletos en un renglón con su botón, datos en una línea y fotos de 240 a 260 px. Con fichas iguales a las reales, a 390 px: Payasos de 8.9 a 7.7 pantallas y Noche de 9.9 a 8.1; a 360x640, de 12.1 a 10.3 y de 13.2 a 10.7.

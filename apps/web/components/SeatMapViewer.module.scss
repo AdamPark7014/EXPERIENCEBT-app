@@ -267,6 +267,12 @@
   position: relative;
   height: min(58vh, 520px);
   min-height: 300px;
+
+  // En vertical el lugar se dibuja a lo ancho: más alto solo agregaba negro vacío.
+  @media (max-width: 640px) {
+    height: 340px;
+  }
+
   overflow: hidden;
   touch-action: none;
   cursor: grab;

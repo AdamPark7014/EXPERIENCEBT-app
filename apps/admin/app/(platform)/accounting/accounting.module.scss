@@ -410,18 +410,21 @@
 }
 
 .rowNote {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
   grid-column: 2 / -1;
 }
 
-/* Datos separados por un punto que no se queda solo al bajar de renglón. */
+/* Apoyo de cada renglón. */
 .rowNote,
 .moveMain small {
   color: var(--bl-text-secondary, #4d535d);
   font-size: 0.875rem;
+}
 
-  > span + span::before {
-    content: ' · ';
-  }
+.moveMain small > span + span::before {
+  content: ' · ';
 }
 
 /* En el teléfono el margen va junto a los demás datos y no en columna aparte. */

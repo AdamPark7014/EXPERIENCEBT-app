@@ -232,10 +232,14 @@ export class Canvas2DRenderer {
     c.fillStyle = 'rgba(226, 232, 240, 0.85)';
     c.fillRect(-w / 2, -h / 2, w, h);
     c.fillStyle = '#0f172a';
-    c.font = `${Math.max(10, 12 * Math.min(ctx.camera.zoom / 1, 1.4))}px ui-sans-serif`;
+    const size = Math.max(10, 12 * Math.min(ctx.camera.zoom / 1, 1.4));
+    c.font = `${size}px ui-sans-serif`;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText('STAGE', 0, 0);
+    // De lejos la barra es más baja que la letra: el nombre va encima, en claro, y no partido.
+    const inside = h >= size + 2 && w >= c.measureText('Escenario').width + 8;
+    if (!inside) c.fillStyle = 'rgba(226, 232, 240, 0.9)';
+    c.fillText('Escenario', 0, inside ? 0 : -h / 2 - size * 0.8);
     c.restore();
     return 1;
   }
