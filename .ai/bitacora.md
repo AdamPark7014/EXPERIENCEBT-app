@@ -10,6 +10,12 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 26-12-2026 01:33 UTC (claude-code, PC de Adam): 2.6 GB liberados en el servidor sin borrar datos
+- Con el sí de Adam: reserva de ext4 en `/dev/sda1` de 4 % a 1 % (volver: `tune2fs -r 808307 /dev/sda1`) y caché de apt. De 8.29 a 10.91 GB libres (87 %). Nada se reinició.
+- La imagen `go2rtc` 1.9.7 NO se quitó: la usa Acrobat.
+- **Antes de la próxima subida** (3.3 GB) hay que quitar las `antes-0fdd6f52` con el sí de Adam; si no, NEXARA vuelve a marcar falla (límite de unos 8.03 GB). La versión en vivo queda como la de regreso.
+- Se consultó ampliar: volumen de Hetzner de 50 GB por unos €3 al mes (precio de terceros, por confirmar). Cambiar de plan aplica precios nuevos.
+
 ## 26-12-2026 01:17 UTC (claude-code, PC de Adam): respaldos viejos pasados del servidor a la PC
 - Con el sí de Adam (01:13 UTC): 8 respaldos previos a subidas de NEXARA y la copia de correo del 7-12 están en `C:\dev\datos\respaldos-servidor\20261226` (sha256 iguales) y ya no en el servidor. Es su única copia. Se quedó el de NEXARA del 25-12 23:20.
 - Servidor: 8.29 GB libres (90 %). La salud de NEXARA volvió a 200, pero falla si baja de unos 8.03 GB. Subir API, panel y tienda ocupa unos 3 GB: **antes de otra subida hay que liberar más o ampliar el disco**.
