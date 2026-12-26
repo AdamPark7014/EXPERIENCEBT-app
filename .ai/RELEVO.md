@@ -4,7 +4,7 @@
 - **Fecha:** 2026-12-26
 - **Rama:** main
 - **HEAD:** (ver git log)
-- **Tarea:** panel y taquilla rehechos, en main; falta subir API, panel y taquilla con el sí de Adam. También la tienda rehecha (d4e0571).
+- **Tarea:** API, panel y taquilla aaba1ca en producción; la tienda espera 1 GB libre en el servidor (ver bitácora).
 
 ## 26-12-2026 21:05 UTC (claude-code, nube): panel y taquilla rehechos, sin desplegar
 

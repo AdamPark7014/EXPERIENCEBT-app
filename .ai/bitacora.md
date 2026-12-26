@@ -10,6 +10,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 26-12-2026 21:43–21:55 UTC (claude-code, nube + PC de Adam): API, panel y taquilla aaba1ca EN PRODUCCIÓN; la tienda no cupo
+- Adam (21:43 UTC): «Sí, por favor. Igual ya limpié Docker por si ocupas espacio.»
+- **En vivo:** API `56e6f49bef83` (21:47), panel `cdc190f0452d` (21:49), taquilla `11e6c0ea5b3c` (21:50). Tienda sin cambio: `ad726cf13e5f` (8819322). Sanos, sin 5xx, Nexara sana, «avisos registrados» a los 15 s, venta cerrada.
+- **Volver atrás:** etiqueta `antes-aaba1ca` en las cuatro (única copia por parte) y `remote-recreate.sh`. Si regresa la API, regresa también el panel.
+- **Quitado del servidor:** `antes-8819322` de API, panel y tienda (dos etiquetas cada una). Copia comprobada en `C:\dev\datos\respaldos-servidor\imagenes-antes-8819322`.
+- **Tienda aaba1ca detenida:** cargada ocupa 1.6 a 1.9 GB y dejaría unos 8.0 GB de los 9.9 libres; Nexara falla bajo unos 8.03. Falta liberar 1 GB: se le pidió a Adam quitar `ebt-api-copia` y su imagen `experiencebt-api:6bd3bd6` (copia de prueba, pendiente de su respuesta desde el 24-12).
+- La dirección de Payasos es `pruebapayasos.experiencebt.com.mx`; `payasos.` no existe en el DNS.
+
 ## 26-12-2026 21:40 UTC (claude-code, nube): regla de copias en el servidor y subida aaba1ca en espera
 - **Regla de Adam (21:37 UTC):** «Igual asegúrate que cada que hagas una copia en el server elimine la anterior para no hacer espacio a lo menso.» Queda una sola copia de regreso por parte; sustituye al máximo de 2 del 13-12. Pasos en `docs/DEPLOY-ITERATE.md`.
 - **Subida aaba1ca (API, panel, taquilla, tienda; corrida 52008608555, caduca el 27-12 a las 21:07 UTC):** producción sin cambios. Adam la aprobó en dos tarjetas (21:10 UTC), pero la sesión de su PC pide su sí escrito en el hilo.
@@ -4029,9 +4037,9 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-26 21:40 UTC.
+Actualizado: 2026-12-26 21:55 UTC.
 
-- **(26-12, 21:05 UTC) Panel y taquilla rehechos, sin subir:** API, panel y taquilla, en ese orden, sin migración, junto con la tienda. Falta el sí escrito de Adam en el hilo; lo demás está listo (entrada 21:40).
+- **(26-12, 21:55 UTC) Tienda aaba1ca sin subir por espacio:** aprobada por Adam; falta su sí para quitar `ebt-api-copia` (1 GB). La imagen de la corrida 52008608555 ya está en la PC. API, panel y taquilla ya están en producción.
 - **(26-12, 21:00 UTC) Tienda rehecha (adf9d75 y d4e0571), sin subir:** falta el sí de Adam, revisar una portada con mapa y medir con el capataz. 8819322 ya está en producción (26-12 20:58 UTC).
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
 - **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play
