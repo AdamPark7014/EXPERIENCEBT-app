@@ -10,6 +10,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 26-12-2026 21:00 UTC (claude-code, nube): tienda rehecha de fondo, Payasos, Noche y Feria (SIN subir)
+- Adam (20:39 UTC): «Todo está aún muy feo y poco ineficiente, entonces trata de llevarlo a su peak». Reparto: este hilo la tienda; otros dos hilos, panel/taquilla y apps.
+- adf9d75: portada y rutas de los eventos armados (`apps/web/components/auto/{Portada,Rutas}`). Un solo fondo, fotos completas, boletos justo después de la portada, el botón cabe en la primera pantalla. Antes de abrir la venta los botones dicen «Ver precios» y `/boletos` enseña los precios. La compra usa el mismo fondo oscuro de la portada.
+- d4e0571: portada de la Feria (`apps/web/components/feria`) con foto real en vez de la rueda dibujada; sin cuenta regresiva ni las 18 fechas vacías (la cartelera sale sola al llenar `FERIA_2027_TEATRO`). Con un solo boleto ya viene puesto en 1 y se va el aviso que tapaba el precio en teléfono.
+- El título de la Feria pasa de 34/44 px (escala del 20-12) a 52 en teléfono y hasta 104 en computadora.
+- Comprobado en local con datos públicos de producción: tipos, build, 2 pruebas de la tienda, 360 a 2560 px sin desborde. Feria con venta abierta simulada: portada, boletos con 1 puesto y botón «Continuar»; no se hizo el pago. Sin medir con el capataz (pide Docker) y sin probar un evento con mapa ni Payasos/Noche con venta abierta.
+- **Pendientes:** el sí de Adam para subir esta tienda (va después de 8819322, con imagen nueva desde main); que las portadas con mapa se revisen antes. La subida de 8819322, que Adam aprobó a las 20:33 y 20:38 UTC, corre en su PC; su resultado va en otra entrada.
+
 ## 2026-12-26 (05:45 UTC) — Páginas de evento: la cabecera de las rutas ya no abre con una foto sin describir
 
 - La tienda ab24e766 está en vivo; Payasos y Noche de Rock revisadas en Chrome (portada, /evento, /como-llegar, /preguntas).
