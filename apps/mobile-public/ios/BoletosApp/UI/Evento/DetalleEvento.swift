@@ -53,7 +53,7 @@ struct DetalleEvento: View {
         .toolbar { botones(e) }
         .toolbarBackground(p.fondo, for: .navigationBar)
         .toolbarBackground(sobreFoto(e) ? .hidden : .visible, for: .navigationBar)
-        .background(GestoAtras(horaBlanca: sobreFoto(e)))
+        .background(GestoAtras(horaBlanca: sobreFoto(e) && !modelo.otraPantallaEncima))
         .modifier(MotorCompra(flujo: modelo.flujo, activo: enCompra && completo && arriba))
         .sheet(isPresented: $agendar) {
             if let e, let inicio = e.startsAt {

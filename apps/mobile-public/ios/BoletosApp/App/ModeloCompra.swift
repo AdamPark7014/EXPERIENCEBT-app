@@ -3,6 +3,9 @@ import Foundation
 /// Lo que la compra enseña antes de cobrar: precio con cargos por boleto, lugares elegidos en una frase y los datos de
 /// quien compra ya puestos.
 extension Modelo {
+    /// Pagar, la fila, un boleto o la cuenta cubren la pantalla: la hora vuelve a su color.
+    var otraPantallaEncima: Bool { flujo.pagando || filaVisible || boletoAbierto != nil || cuentaAbierta }
+
     /// Cotiza un boleto de cada oferta disponible (`POST /pricing/calculate-cart`) para enseñar el precio con cargos. Lo
     /// que falle se queda sin dato y la pantalla dice «más cargos».
     func cotizarOfertas() async {

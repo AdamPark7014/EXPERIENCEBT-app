@@ -74,7 +74,7 @@ struct ElegirLugares: View {
         }
         .toolbarBackground(p.fondo, for: .navigationBar)
         .toolbarBackground(ancho.grande ? .visible : .hidden, for: .navigationBar)
-        .background(GestoAtras(horaBlanca: !ancho.grande && !sin3D))
+        .background(GestoAtras(horaBlanca: !ancho.grande && !sin3D && !modelo.otraPantallaEncima))
         .task { arte = await ArteRecinto.datos(evento.imagenRef(host: modelo.hostCompra)) }
         .task(id: Lectura(zona: activa, perdidos: modelo.lugaresPerdidos, intento: intento)) { await cargar() }
         .onAppear(perform: entrar)
