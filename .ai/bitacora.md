@@ -16,7 +16,10 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Falla: /evento de Noche abría con mariachis y /como-llegar con un puesto de tacos. `fotosDeRuta` ponía de cabecera las fotos del cliente que la página no usó, y de esas no hay descripción.
 - Arreglo general en `apps/web/components/auto/Rutas.tsx`: abre una foto descrita del cliente que no sea comida, boletos ni filas; si no alcanzan, el banco del tema; solo sin banco, una sin describir. Las sin describir quedan para la galería.
 - Tipos, eslint, build y capturas a 1367 px bien. SIN desplegar ni medir con el capataz: va en la siguiente subida de la tienda, con el sí de Adam.
-- Fotos grandes: ocho candidatas CC0 en revisión de Adam; nada descargado.
+- Fotos grandes: Adam eligió las que no tienen caras claras y luego dijo «Tu elige todo porfa». Las de PxHere piden captcha para bajar el original, así que se cambiaron por CC0 de Wikimedia Commons con autor: rock (Daniel Robert; Yvette de Wit, dos) y circo (Fabiocrotti67, carpa de noche; Syced, pista). Se descartó «Spectacle clown à IFC» porque se reconocen los artistas.
+- Panel: las fotos de la página se guardan hasta 3840 px (antes 1920), sin los datos del archivo original (traían GPS), y caben 12 por cliente (antes 8).
+- API: al publicar se guardan las fotos de ese momento; subir o quitar una ya no cambia la página en vivo, y al quitar una el borrador y las versiones siguen a su foto. Sin migraciones. API y panel suben juntos.
+- Después de subir: poner las 5 fotos desde el panel, rearmar las dos páginas con la IA y publicarlas con el sí de Adam.
 
 
 ## 26-12-2026 03:20–05:35 UTC (claude-code, nube): apps, «Todos los clientes» y venta sin salir de la app (PUBLICADO en prueba interna)
