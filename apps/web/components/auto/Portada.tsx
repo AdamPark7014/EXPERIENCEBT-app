@@ -55,7 +55,7 @@ export type EventoDePortada = {
 
 type Texto = { name: string; text: string };
 /** Un momento de la página: título, textos y, si hay, su foto. El molde lo decide `moldes`. */
-type Momento = { id: string; tipo: 'lista' | 'dato' | 'frase'; title: string; lead: string; items: Texto[]; foto: Shot | null; ancho: boolean; remate?: { id: string; title: string; items: Texto[] } };
+type Momento = { id: string; tipo: 'lista' | 'dato' | 'frase'; title: string; lead: string; items: Texto[]; foto: Shot | null; ancho: boolean; mapa?: string; remate?: { id: string; title: string; items: Texto[] } };
 type Molde = 'plena' | 'banda' | 'bloque' | 'collage' | 'renglones' | 'frase';
 
 const SEDE = /llegando|caminando|carpas|vest[ií]bulo|puestos|aire libre|butacas y palcos|recinto|gimnasio/i;
@@ -145,7 +145,7 @@ export function Portada({
   // Las fotos del cliente que nadie más usa salen todas (hasta seis): con tres o más, el collage va primero.
   const faltan = momentos.filter((m) => !m.foto && m !== collage).length;
   const propias = Math.min(6, Math.max(libres.length - faltan, libres.length >= 3 ? 3 : 0));
-  const fotosCollage = propias > 0 ? libres.splice(0, propias) : collage && banco.length >= (sinFotos ? 5 : 3) ? ordenarCollage(banco).map((f) => tomar((x) => x === f)!) : [];
+  const fotosCollage = propias > 0 ? libres.splice(0, propias) : collage && banco.length >= (sinFotos ? 5 : 3) ? ordenarCollage(banco, banco.length > 4 + faltan ? 4 : 3).map((f) => tomar((x) => x === f)!) : [];
   for (const m of momentos) if (!m.foto && m !== collage) m.foto = libres.shift() ?? tomar((x) => bancoAncho(x.src));
   if (forma === 'escenario') {
     // Un concierto abre con la foto más grande, no con la lista.
@@ -190,6 +190,11 @@ export function Portada({
   if (primero) bloques.push(<Bloque key={primero.m.id} {...primero} collage={fotosCollage} />);
   const programa = seccion(page, 'schedule');
   if (programa) bloques.push(<Fechas key={programa.id} p={programa} sf={sf} />);
+  // Entre la lista de lo que se vive y la de boletos va una foto: en teléfono salían tres listas seguidas.
+  if (resto[0]?.m.foto) {
+    const puente = resto.shift()!;
+    bloques.push(<Bloque key={puente.m.id} {...puente} collage={fotosCollage} />);
+  }
   const boletos = seccion(page, 'tickets');
   bloques.push(
     hasMap ? (
@@ -213,9 +218,11 @@ export function Portada({
     ),
   );
   for (const x of resto) bloques.push(<Bloque key={x.m.id} {...x} collage={fotosCollage} />);
-  // Entre la última foto grande y la de la llegada, para que no salgan dos seguidas.
+  const galeria = !collage && fotosCollage.length ? <Collage key="fotos" title={seccion(page, 'gallery')?.title ?? 'Así se vive'} lead={seccion(page, 'gallery')?.lead ?? ''} fotos={fotosCollage} /> : null;
+  // El horario queda entre dos fotos: la galería va antes si nada más lo separa de los boletos, y después si ya hay una.
+  if (!resto.length) bloques.push(galeria);
   bloques.push(<Recorrido key="recorrido" sf={sf} page={page} />);
-  if (!collage && fotosCollage.length) bloques.push(<Collage key="fotos" title={seccion(page, 'gallery')?.title ?? 'Así se vive'} lead={seccion(page, 'gallery')?.lead ?? ''} fotos={fotosCollage} />);
+  if (resto.length) bloques.push(galeria);
   bloques.push(<Llegar key="llegar" a={llegada} sf={sf} shot={deSede} href={liga('/como-llegar')} />);
   bloques.push(
     <section key="dudas" id="dudas" className={s.dudas} aria-labelledby="dudas-h">
@@ -372,10 +379,10 @@ function moldes(momentos: Momento[], forma: Forma, collage?: Momento, fotoAntes 
   });
 }
 
-/** Collage: la primera con gente o cosas de cerca, luego dos del espectáculo. */
-function ordenarCollage(banco: readonly Shot[]): Shot[] {
+/** Collage: la primera con gente o cosas de cerca, luego dos o tres del espectáculo. */
+function ordenarCollage(banco: readonly Shot[], cuantas: number): Shot[] {
   const gente = banco.find((x) => /familia|amigos|gente|m[uú]sico|ponente/i.test(x.alt)) ?? banco[0];
-  return [gente, ...banco.filter((x) => x !== gente)].slice(0, 3);
+  return [gente, ...banco.filter((x) => x !== gente)].slice(0, cuantas);
 }
 
 /**
@@ -547,9 +554,16 @@ export function Bloque({ m, molde, lado, collage }: { m: Momento; molde: Molde; 
         <Titulo id={id}>{m.title}</Titulo>
         {lead}
         {textos}
+        {m.mapa ? <a className={s.boton} data-mapa="" href={m.mapa} target="_blank" rel="noreferrer noopener">Abrir en el mapa</a> : null}
       </div>
     </section>
   );
+}
+
+/** Liga al mapa de la sede: la del panel o, si no hay, una búsqueda con su nombre y dirección. */
+export function mapaDe(v: PublicStorefront['facts']['venue']): string {
+  const busca = v?.name && !/por anunciar/i.test(v.name) ? [v.name, v.address, v.city, v.state].filter(Boolean).join(', ') : '';
+  return v?.mapsUrl || (busca ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(busca)}` : '');
 }
 
 export function Collage({ id = 'fotos', title, lead, fotos }: { id?: string; title: string; lead: string; fotos: Shot[] }) {
@@ -761,8 +775,7 @@ function Otros({ eventos }: { eventos: readonly EventListItem[] }) {
 
 function Llegar({ a, sf, shot, href }: { a?: Extract<StorefrontPage['sections'][number], { type: 'arrive' }>; sf: PublicStorefront; shot: Shot | null; href: string }) {
   const v = sf.facts.venue;
-  const busca = v?.name && !/por anunciar/i.test(v.name) ? [v.name, v.address, v.city, v.state].filter(Boolean).join(', ') : '';
-  const mapa = v?.mapsUrl || (busca ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(busca)}` : '');
+  const mapa = mapaDe(v);
   const id = a?.id ?? 'llegar';
   return (
     <section id={id} className={s.llegar} data-foto={shot ? '' : undefined} aria-labelledby={`${id}-h`}>

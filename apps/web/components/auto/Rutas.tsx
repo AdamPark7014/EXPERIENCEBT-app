@@ -6,7 +6,7 @@ import { scheduleLabel, showtimesLabel, type PublicStorefront } from '@/lib/tena
 import { AutoRoot, autoScene, type AutoRouteKey } from './AutoRoot';
 import { aLas, aTodoLoAncho, diaLargo, esDeNoche, fechaLarga, horaDeInicio, preguntasDeDatos, textoDelEvento } from './arte';
 import { bancoAncho, bancoDe, bancoDePortada, esCartel, foto, SIZES, type Shot } from './photo';
-import { Bloque, Boletos, Collage, Elenco, Fechas, Foto, Ilustrativa, medida, FORMA, seccion, Titulo } from './Portada';
+import { Bloque, Boletos, Collage, Elenco, Fechas, Foto, Ilustrativa, mapaDe, medida, FORMA, seccion, Titulo } from './Portada';
 import p from './Portada.module.scss';
 import s from './Rutas.module.scss';
 
@@ -45,10 +45,10 @@ function fotosDeRuta(sf: PublicStorefront, page: StorefrontPage, ruta: number) {
   return {
     cabeza,
     otra: (): Shot | null => fila.shift() ?? null,
-    /** Tres para un collage, o ninguna. */
-    tres: (): Shot[] => (fila.length >= 3 ? fila.splice(0, 3) : []),
-    /** Para cerrar la ruta: tres si alcanzan; si no, una. */
-    cierre: (): Shot[] => fila.splice(0, fila.length >= 3 ? 3 : 1),
+    /** Cuatro para un collage (tres si no alcanza), o ninguna. */
+    galeria: (): Shot[] => (fila.length >= 3 ? fila.splice(0, 4) : []),
+    /** Para cerrar la ruta: las de un collage si alcanzan; si no, una. */
+    cierre: (): Shot[] => fila.splice(0, fila.length >= 3 ? 4 : 1),
     usar: (src: string) => {
       const k = fila.findIndex((f) => f.src === src);
       if (k !== -1) fila.splice(k, 1);
@@ -149,7 +149,7 @@ export function RutaEvento({ sf, page, salesOpen, preview = null }: Props) {
   const galeria = seccion(page, 'gallery');
   const llegada = seccion(page, 'arrive');
   const deDonde = fotos.otra();
-  const collage = fotos.tres();
+  const collage = fotos.galeria();
   return (
     <Marco sf={sf} page={page} salesOpen={salesOpen} preview={preview} active="evento" shot={fotos.cabeza} titulo={facts.eventName} dato={fechaLarga(facts)} nota={facts.venue ? [facts.venue.name, facts.venue.city].filter(Boolean).join(', ') : ''}>
       <section className={s.relato} aria-labelledby="acerca-h">
@@ -204,8 +204,8 @@ export function RutaEvento({ sf, page, salesOpen, preview = null }: Props) {
           </div>
         </section>
       ) : null}
-      <Boletos t={seccion(page, 'tickets')} sf={sf} salesOpen={salesOpen} forma={forma} />
       {collage.length ? <Collage title={galeria?.title ?? 'Así se vive'} lead={galeria?.lead ?? ''} fotos={collage} /> : null}
+      <Boletos t={seccion(page, 'tickets')} sf={sf} salesOpen={salesOpen} forma={forma} />
       {facts.venue ? (
         <Bloque
           m={{
@@ -215,6 +215,7 @@ export function RutaEvento({ sf, page, salesOpen, preview = null }: Props) {
             lead: '',
             items: [[facts.venue.address, facts.venue.city].filter(Boolean).join(', '), llegada && !soloRepiteHoras(llegada.hours, horas) ? llegada.hours : ''].filter(Boolean).map((text) => ({ name: '', text })),
             foto: deDonde,
+            mapa: mapaDe(facts.venue),
             ancho: true,
           }}
           molde={deDonde ? 'banda' : 'renglones'}
@@ -240,8 +241,7 @@ export function RutaLlegar({ sf, page, salesOpen, preview = null }: Props) {
   const info = infoDe(page);
   const a = seccion(page, 'arrive');
   const v = facts.venue;
-  const busca = v?.name && !/por anunciar/i.test(v.name) ? [v.name, v.address, v.city, v.state].filter(Boolean).join(', ') : '';
-  const mapa = v?.mapsUrl || (busca ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(busca)}` : '');
+  const mapa = mapaDe(v);
   const fotos = fotosDeRuta(sf, page, 2);
   const suya = a?.image && sf.assets[a.image.asset] ? { src: sf.assets[a.image.asset], alt: a.image.alt } : null;
   if (suya) fotos.usar(suya.src);
@@ -380,6 +380,7 @@ export function RutaPreguntas({ sf, page, salesOpen, preview = null }: Props) {
         </div>
       </section>
     ) : null;
+  const mapa = mapaDe(sf.facts.venue);
   return (
     <Marco sf={sf} page={page} salesOpen={salesOpen} preview={preview} active="preguntas" shot={fotos.cabeza} titulo="Preguntas frecuentes" dato={sf.facts.eventName} nota={fechaLarga(sf.facts)}>
       {grupo('evento', 'Sobre el evento', delEvento, deEvento)}
@@ -409,6 +410,7 @@ export function RutaPreguntas({ sf, page, salesOpen, preview = null }: Props) {
         <ul>
           <li><Link href="/ayuda" className={p.liga}>Centro de ayuda</Link> Cómo comprar, entrar al evento y pasarle un boleto a alguien más.</li>
           <li><Link href="/recuperar" className={p.liga}>Recuperar mis boletos</Link> Escribe el correo de tu compra y te reenviamos el enlace.</li>
+          {mapa ? <li><a href={mapa} data-mapa="" target="_blank" rel="noreferrer noopener" className={p.liga}>Abrir en el mapa</a> {[sf.facts.venue!.name, sf.facts.venue!.city].filter(Boolean).join(', ')}.</li> : null}
         </ul>
       </section>
     </Marco>

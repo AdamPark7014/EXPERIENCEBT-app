@@ -443,15 +443,19 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
 
 .rotulo {
   display: grid;
-  align-content: start;
+  // La foto termina donde terminan las preguntas: no queda un hueco debajo de una de las dos columnas.
+  grid-template-rows: auto 1fr;
   gap: 40px;
   figure {
-    aspect-ratio: 16 / 10;
+    min-height: 240px;
+    contain: size;
     border-radius: var(--r);
   }
   @media #{$chico} {
     gap: 24px;
     figure {
+      min-height: 0;
+      contain: none;
       aspect-ratio: 16 / 9;
     }
   }

@@ -9,7 +9,12 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   --u: min(1vw, 16px);
   // El contenido mide 1440 px como máximo; los colores y las fotos siguen de orilla a orilla.
   --m: max(clamp(20px, 5vw, 80px), (100vw - 1440px) / 2);
-  --aire: clamp(48px, 7 * var(--u), 112px);
+  --aire: clamp(48px, 5.6 * var(--u), 88px);
+  // En múltiplos de 4 px, como el resto de las medidas.
+  @supports (width: round(1px, 4px)) {
+    --m: round(max(clamp(20px, 5vw, 80px), (100vw - 1440px) / 2), 4px);
+    --aire: round(clamp(48px, 5.6 * var(--u), 88px), 4px);
+  }
   // Toda la letra de la página sale de esta escala; aparte solo van el nombre del evento, el cierre y las horas enormes.
   --f1: 16px;
   --f2: 20px;
@@ -165,7 +170,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   right: 16px;
   bottom: 16px;
   z-index: 1;
-  padding: 3px 10px;
+  padding: 4px 12px;
   border-radius: 4px;
   background: rgb(0 0 0 / 74%);
   color: #fff;
@@ -854,21 +859,18 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     top: 16px;
     bottom: auto;
   }
-  // En teléfono y tablet el texto baja a su propia franja y la foto queda limpia.
   @media #{$chico} {
-    display: block;
-    min-height: 0;
-    figure {
-      position: relative;
-      height: clamp(300px, 56vw, 520px);
-    }
+    min-height: 480px;
+  }
+  @media #{$tel} {
+    min-height: 380px;
   }
   > div {
     display: grid;
     grid-template-columns: 1.5fr 1fr;
     gap: 24px 60px;
     align-items: end;
-    padding: 240px var(--m) 56px;
+    padding: 240px var(--m) 72px;
     // La sombra va solo detrás del texto; el resto de la foto queda en su color.
     background: linear-gradient(transparent, color-mix(in srgb, var(--c-noche) 94%, transparent) 78%);
   }
@@ -881,12 +883,16 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   .apoyo:has(+ .textos) {
     grid-column: 1;
   }
+  .boton {
+    justify-self: start;
+  }
   @media (max-width: 999px) {
     > div {
       grid-template-columns: minmax(0, 1fr);
-      padding-top: 32px;
+      padding-top: 160px;
       padding-bottom: 48px;
-      background: none;
+      // Sombra pareja desde donde empieza el título, tenga las líneas que tenga.
+      background: linear-gradient(transparent, color-mix(in srgb, var(--c-noche) 64%, transparent) 152px, color-mix(in srgb, var(--c-noche) 86%, transparent));
     }
     .textos {
       font-size: var(--f2);
@@ -1039,7 +1045,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     flex-direction: column;
     justify-content: center;
     gap: 8px;
-    padding: clamp(28px, 3 * var(--u), 56px) clamp(20px, 3 * var(--u), 56px) clamp(28px, 3 * var(--u), 56px) var(--m);
+    padding: clamp(28px, 4 * var(--u), 64px) clamp(20px, 3 * var(--u), 56px) clamp(28px, 4 * var(--u), 64px) var(--m);
     background: var(--c-fuerte);
     color: var(--c-en-fuerte);
   }
@@ -1056,8 +1062,23 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   > img:nth-of-type(n + 4) {
     grid-row: 8 / span 4;
   }
-  &[data-fotos='4'] > img:nth-of-type(4) {
-    grid-column: 1 / 13;
+  // Cuatro: la grande con el título abajo y tres a su lado.
+  &[data-fotos='4'] {
+    > img:nth-of-type(1) {
+      grid-area: 1 / 1 / 6 / 7;
+    }
+    > img:nth-of-type(2) {
+      grid-area: 1 / 7 / 5 / 13;
+    }
+    > img:nth-of-type(3) {
+      grid-area: 5 / 7 / 8 / 10;
+    }
+    > img:nth-of-type(4) {
+      grid-area: 5 / 10 / 8 / 13;
+    }
+    > div {
+      grid-area: 6 / 1 / 8 / 7;
+    }
   }
   &[data-fotos='5'] > img:nth-of-type(n + 4) {
     grid-column-end: span 6;
@@ -1098,6 +1119,23 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     }
     > img:nth-of-type(n + 4) {
       grid-row: auto / span 3;
+    }
+    &[data-fotos='4'] {
+      > img:nth-of-type(1) {
+        grid-area: 1 / 1 / 4 / 7;
+      }
+      > img:nth-of-type(2) {
+        grid-area: 1 / 7 / 4 / 13;
+      }
+      > img:nth-of-type(3) {
+        grid-area: 4 / 1 / 7 / 7;
+      }
+      > img:nth-of-type(4) {
+        grid-area: 4 / 7 / 7 / 13;
+      }
+      > div {
+        grid-area: 7 / 1 / 9 / 13;
+      }
     }
     &[data-fotos='6'] > img:nth-of-type(4) {
       grid-column: 1 / 13;
@@ -1270,7 +1308,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   @media (max-width: 1199px) {
     --talon: 190px;
     .tal {
-      padding-inline: 22px !important;
+      padding-inline: 24px !important;
     }
     .tal .boton {
       padding: 0 6px;
@@ -1285,10 +1323,10 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
       gap: 16px;
     }
     > ul[data-count] > li > div {
-      padding: 22px;
+      padding: 20px;
     }
     > ul[data-count] > li > .tal {
-      padding-inline: 14px !important;
+      padding-inline: 12px !important;
     }
     .tal .boton {
       font-size: var(--f1);
@@ -1894,9 +1932,6 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   }
   .textos {
     gap: 20px;
-    p {
-      font-size: var(--f1);
-    }
   }
   .bloque {
     figure,
@@ -1911,14 +1946,9 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
       gap: 16px;
     }
   }
-  .banda {
-    figure {
-      height: 260px;
-    }
-    > div {
-      gap: 16px;
-      padding-block: 28px 32px;
-    }
+  .banda > div {
+    gap: 16px;
+    padding-bottom: 32px;
   }
   .boletos > header {
     gap: 8px;
@@ -1929,7 +1959,9 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
       grid-template-columns: minmax(0, 1fr) auto;
       gap: 12px;
       padding-block: 20px;
-      font-size: var(--f1);
+    }
+    li p {
+      text-wrap: balance;
     }
     h3 {
       margin-bottom: 4px;
@@ -1955,7 +1987,6 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   .pasos {
     gap: 12px;
     margin-top: 28px !important;
-    font-size: var(--f1);
     strong {
       font-size: var(--f2);
     }
@@ -2005,19 +2036,15 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   }
   .dudas {
     gap: 20px;
-    details + details {
-      margin-top: 0;
-    }
     summary {
       padding-block: 12px;
     }
     details > p,
     details > ul {
       padding-bottom: 16px;
-      font-size: var(--f1);
     }
     .liga {
-      margin-top: 4px;
+      margin-top: 8px;
     }
   }
   .final p {

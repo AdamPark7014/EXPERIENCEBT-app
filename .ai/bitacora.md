@@ -24,6 +24,8 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Teléfono: letra y aire propios, zonas de boletos en un renglón con su botón, datos en una línea y fotos de 240 a 260 px. Con fichas iguales a las reales, a 390 px: Payasos de 8.9 a 7.7 pantallas y Noche de 9.9 a 8.1; a 360x640, de 12.1 a 10.3 y de 13.2 a 10.7.
 - La barra de compra se esconde al llegar al cierre (repetía el mismo botón) y ya no deja un hueco antes del pie.
 - Escritorio: el texto del bloque con foto va centrado y la franja del collage tiene más aire.
+- Capataz local de 8da1579 (la misma medición de 0fdd6f52 da lo de producción): Payasos 5.0 y Noche 3.9, por preguntas pegadas y letra de 16 px en teléfono; /como-llegar y /preguntas suben a 7.6. Corregido en el commit siguiente: letra de 18 px, preguntas separadas, título sobre la foto en teléfono y tableta, galerías de cuatro fotos, mapa en /evento y /preguntas, foto entre listas, aire de 88 px y medidas en múltiplos de 4.
+- Medir otro commit (unos 15 min): `node C:\dev\temporal\ebt-medir-local\medir.mjs <commit>`.
 - Pendiente: medir con el capataz junto con 90333fe y subir una sola vez, con un sí nuevo de Adam.
 
 ## 26-12-2026 01:33 UTC (claude-code, PC de Adam): 2.6 GB liberados en el servidor sin borrar datos
