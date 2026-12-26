@@ -35,7 +35,6 @@ struct LoginView: View {
                     Spacer(minLength: 24)
                     if recentEmails.count > 1 { recentChips }
                     form
-                    footer
                     Spacer(minLength: 32)
                 }
                 .frame(maxWidth: 420)
@@ -114,14 +113,6 @@ struct LoginView: View {
             EbtPrimaryButton("Entrar", isEnabled: canSubmit, isLoading: isLoading, action: submit)
                 .padding(.top, 4)
         }
-    }
-
-    private var footer: some View {
-        Text("Un solo acceso para plataforma, organizadores, taquilla y control de acceso.")
-            .font(.footnote)
-            .foregroundStyle(EbtColors.faint)
-            .multilineTextAlignment(.center)
-            .padding(.top, 24)
     }
 
     private static func shortName(_ email: String) -> String {

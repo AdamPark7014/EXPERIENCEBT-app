@@ -100,20 +100,16 @@ struct PlatformEventsScreen: View {
     }
 
     private var statusBar: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            EbtEyebrow("Estado")
-                .padding(.horizontal, EbtDimens.gutter)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: EbtDimens.gapSmall) {
-                    EbtFilterChip("Todos", isSelected: status == nil) { status = nil }
-                    ForEach(statuses, id: \.self) { value in
-                        EbtFilterChip(EbtFormat.eventStatusLabel(value), isSelected: status == value) {
-                            status = (status == value) ? nil : value
-                        }
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: EbtDimens.gapSmall) {
+                EbtFilterChip("Todos", isSelected: status == nil) { status = nil }
+                ForEach(statuses, id: \.self) { value in
+                    EbtFilterChip(EbtFormat.eventStatusLabel(value), isSelected: status == value) {
+                        status = (status == value) ? nil : value
                     }
                 }
-                .padding(.horizontal, EbtDimens.gutter)
             }
+            .padding(.horizontal, EbtDimens.gutter)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

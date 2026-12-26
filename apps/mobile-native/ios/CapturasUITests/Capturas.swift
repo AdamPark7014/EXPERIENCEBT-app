@@ -30,6 +30,8 @@ final class Capturas: XCTestCase {
         entrar()
 
         plataforma()
+        // Si algo de la plataforma quedó abierto, lo demás no se pierde.
+        if !app.buttons["Taquilla"].firstMatch.waitForExistence(timeout: 5) { tema("claro") }
         evento()
         puerta()
         taquilla()
@@ -130,7 +132,7 @@ final class Capturas: XCTestCase {
         foto("plataforma-cliente-nuevo")
         if tocar("Fotos") {
             let fotos = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo' OR label BEGINSWITH 'Foto'"))
-            _ = fotos.firstMatch.waitForExistence(timeout: 15)
+            _ = fotos.firstMatch.waitForExistence(timeout: 60)
             foto("selector-de-fotos", espera: 2)
             // El selector corre en otro proceso y dice que nada se puede tocar: se toca por posición. La primera es el cartel.
             func tocarEnCentro(_ e: XCUIElement) { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
@@ -150,6 +152,11 @@ final class Capturas: XCTestCase {
             // Si se quedó abierto, se cierra para que el recorrido siga.
             Thread.sleep(forTimeInterval: 2)
             if fotos.firstMatch.exists, app.buttons["Cancel"].exists { tocarEnCentro(app.buttons["Cancel"].firstMatch) }
+            // A veces el selector tarda tanto que ni aparece en la lista: se cierra por la posición de su «X».
+            for _ in 0..<3 where !app.buttons["Volver"].firstMatch.isHittable {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.09, dy: 0.18)).tap()
+                Thread.sleep(forTimeInterval: 2)
+            }
         }
         if !app.buttons["Deshacer"].waitForExistence(timeout: 20) { pendientes.append("la IA no llenó el formulario") }
         foto("plataforma-cliente-nuevo-ia")

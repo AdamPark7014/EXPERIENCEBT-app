@@ -495,6 +495,7 @@ private struct EbtStateBlock: View {
             }
             if let actionLabel, let onAction {
                 EbtSecondaryButton(actionLabel, action: onAction)
+                    .frame(maxWidth: 360)
                     .padding(.top, 4)
             }
         }

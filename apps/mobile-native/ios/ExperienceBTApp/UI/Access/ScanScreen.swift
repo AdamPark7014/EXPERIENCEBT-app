@@ -195,11 +195,11 @@ struct ScanScreen: View {
     // MARK: Arriba
 
     private var arriba: some View {
-        HStack(spacing: EbtDimens.gapSmall) {
+        HStack(spacing: 0) {
             circulo("chevron.left", etiqueta: "Volver", accion: onBack)
-            Spacer(minLength: 0)
+            Spacer(minLength: 6)
             if puedeOperar { pastilla }
-            Spacer(minLength: 0)
+            Spacer(minLength: 6)
             if puedeOperar {
                 circulo(
                     state.torch ? "bolt.fill" : "bolt.slash",
@@ -236,8 +236,14 @@ struct ScanScreen: View {
                         .fill(state.needsZone ? EbtColors.warning : Color(ebtHex: 0x34D399))
                         .frame(width: 8, height: 8)
                 }
-                Text(state.puerta).lineLimit(1)
-                Text("· \(accessDirectionLabel(state.direction))").fixedSize()
+                // Si no cabe en un renglón, el sentido baja: nunca se corta.
+                ViewThatFits(in: .horizontal) {
+                    Text("\(state.puerta) · \(accessDirectionLabel(state.direction))").lineLimit(1).fixedSize()
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(state.puerta).lineLimit(1)
+                        Text(accessDirectionLabel(state.direction)).fixedSize()
+                    }
+                }
                 Image(systemName: "chevron.down")
                     .font(.footnote.weight(.bold))
                     .accessibilityHidden(true)
@@ -245,6 +251,7 @@ struct ScanScreen: View {
             .font(.subheadline.weight(.bold))
             .foregroundStyle(.white)
             .padding(.horizontal, 14)
+            .padding(.vertical, 4)
             .frame(minHeight: EbtDimens.touch)
             .background(state.isExit ? Color(ebtHex: 0x1D4ED8) : Color.black.opacity(0.62), in: Capsule())
             .contentShape(Capsule())

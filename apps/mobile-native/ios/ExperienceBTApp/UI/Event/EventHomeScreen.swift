@@ -75,8 +75,9 @@ struct EventHomeScreen: View {
                 LinearGradient(
                     stops: [
                         .init(color: .black.opacity(0.28), location: 0),
-                        .init(color: .black.opacity(0.10), location: 0.35),
-                        .init(color: .black.opacity(0.82), location: 1)
+                        .init(color: .black.opacity(0.12), location: 0.3),
+                        .init(color: .black.opacity(0.58), location: 0.65),
+                        .init(color: .black.opacity(0.85), location: 1)
                     ],
                     startPoint: .top, endPoint: .bottom
                 )
