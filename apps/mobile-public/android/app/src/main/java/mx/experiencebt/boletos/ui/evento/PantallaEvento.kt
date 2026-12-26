@@ -1,6 +1,7 @@
 package mx.experiencebt.boletos.ui.evento
 
 import kotlinx.coroutines.launch
+import mx.experiencebt.boletos.ui.components.IconosSistema
 import mx.experiencebt.boletos.ui.home.ChipCategoria
 import mx.experiencebt.boletos.data.cliente.PaginaTienda
 import androidx.compose.foundation.lazy.LazyListScope
@@ -9,7 +10,6 @@ import mx.experiencebt.boletos.ui.tickets.AvisosDeVenta
 import mx.experiencebt.boletos.ui.components.TituloSeccion
 import androidx.compose.ui.graphics.vector.ImageVector
 import mx.experiencebt.boletos.ui.components.TopeLetra
-import androidx.compose.runtime.DisposableEffect
 import mx.experiencebt.boletos.ui.components.BotonRedondo
 import mx.experiencebt.boletos.ui.tickets.BarraEleccion
 import androidx.compose.foundation.rememberScrollState
@@ -149,7 +149,8 @@ private fun Detalle(modelo: AppModelo, flujo: FlujoCompra?, error: Carga.Error?,
     val densidad = LocalDensity.current
     var altoFoto by remember { mutableIntStateOf(0) }
     val sobreFoto by remember { derivedStateOf { lista.firstVisibleItemIndex == 0 && lista.firstVisibleItemScrollOffset < altoFoto - with(densidad) { 72.dp.roundToPx() } } }
-    IconosClaros(sobreFoto)
+    // En dos columnas la hora y la batería quedan sobre el menú y la compra, no sobre la foto.
+    IconosSistema(sobreFoto && !doble)
 
     BoxWithConstraints(Modifier.fillMaxSize().background(p.fondo)) {
         val alto = maxHeight
@@ -242,18 +243,6 @@ private fun BotonesEvento(modelo: AppModelo, e: Evento?, titulo: String?, enlace
             vidrio = sobreFoto,
         )
         BotonRedondo(Icons.Outlined.Share, "Compartir evento", { Acciones.compartir(ctx, listOfNotNull(titulo, enlace).joinToString("\n")) }, vidrio = sobreFoto)
-    }
-}
-
-/** Íconos de la barra de estado en blanco mientras debajo hay una foto. */
-@Composable
-private fun IconosClaros(si: Boolean) {
-    val ctx = LocalContext.current
-    DisposableEffect(si) {
-        val barras = (ctx as? android.app.Activity)?.window?.let { androidx.core.view.WindowCompat.getInsetsController(it, it.decorView) }
-        val antes = barras?.isAppearanceLightStatusBars
-        if (si) barras?.isAppearanceLightStatusBars = false
-        onDispose { if (barras != null && antes != null) barras.isAppearanceLightStatusBars = antes }
     }
 }
 

@@ -66,6 +66,7 @@ class MainActivity : ComponentActivity() {
                     SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
                 }
                 enableEdgeToEdge(statusBarStyle = barra, navigationBarStyle = barra)
+                mx.experiencebt.boletos.ui.components.barrasDelTema(window, oscuro)
             }
             TemaBoletos(apariencia, modelo.acento) { mx.experiencebt.boletos.ui.components.ConAncho {
                 val pantalla = if (BuildConfig.DEMO) mx.experiencebt.boletos.ui.Demo.pantalla else null

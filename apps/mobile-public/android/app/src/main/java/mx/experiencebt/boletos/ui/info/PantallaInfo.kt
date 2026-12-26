@@ -1,5 +1,6 @@
 package mx.experiencebt.boletos.ui.info
 
+import mx.experiencebt.boletos.ui.components.IconosSistema
 import mx.experiencebt.boletos.ui.components.TituloSeccion
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -93,6 +94,7 @@ private enum class Hoja { Llegar, Estacionar, Comer, Acceso, Reglas, Servicios, 
  */
 @Composable
 fun PantallaInfo(modelo: AppModelo, abrirAsistente: () -> Unit = {}, abrirCuenta: () -> Unit = {}, cerrar: (() -> Unit)? = null) {
+    if (cerrar != null) IconosSistema()
     val p = LocalPaleta.current
     val c = modelo.catalogo
     val ctx = LocalContext.current

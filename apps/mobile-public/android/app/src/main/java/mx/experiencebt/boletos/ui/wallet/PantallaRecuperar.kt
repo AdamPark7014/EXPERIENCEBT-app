@@ -52,6 +52,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import mx.experiencebt.boletos.ui.components.IconosSistema
 import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.ui.Recuperacion
 import mx.experiencebt.boletos.ui.components.BotonPrimario
@@ -79,6 +80,7 @@ import mx.experiencebt.boletos.ui.util.Acciones
  */
 @Composable
 fun PantallaRecuperar(modelo: AppModelo, cerrar: () -> Unit) {
+    IconosSistema()
     val p = LocalPaleta.current
     val ctx = LocalContext.current
     val estado by modelo.recuperacion.collectAsStateWithLifecycle()

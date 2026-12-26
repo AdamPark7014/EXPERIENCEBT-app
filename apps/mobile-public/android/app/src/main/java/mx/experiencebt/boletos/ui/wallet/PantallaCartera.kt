@@ -3,6 +3,7 @@ package mx.experiencebt.boletos.ui.wallet
 import androidx.compose.runtime.LongState
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.pager.PagerState
+import mx.experiencebt.boletos.ui.components.IconosSistema
 import mx.experiencebt.boletos.data.cliente.Fechas
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -377,20 +378,13 @@ private fun PantallaBoletoContenido(
 ) {
     val p = LocalPaleta.current
     val ctx = LocalContext.current
+    IconosSistema(todoOscuro = true)
     DisposableEffect(Unit) {
         val w = (ctx as? Activity)?.window
         val antes = w?.attributes?.screenBrightness
         w?.attributes = w?.attributes?.apply { screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL }
         w?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val barras = w?.let { androidx.core.view.WindowCompat.getInsetsController(it, it.decorView) }
-        val claras = barras?.isAppearanceLightStatusBars
-        barras?.isAppearanceLightStatusBars = false
-        barras?.isAppearanceLightNavigationBars = false
         onDispose {
-            if (barras != null && claras != null) {
-                barras.isAppearanceLightStatusBars = claras
-                barras.isAppearanceLightNavigationBars = claras
-            }
             w?.attributes = w?.attributes?.apply { screenBrightness = antes ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE }
             w?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }

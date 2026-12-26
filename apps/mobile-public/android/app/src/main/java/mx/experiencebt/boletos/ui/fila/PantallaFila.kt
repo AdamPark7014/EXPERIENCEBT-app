@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.delay
+import mx.experiencebt.boletos.ui.components.IconosSistema
 import mx.experiencebt.boletos.data.EstadoFila
 import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.ui.PasoFila
@@ -80,6 +81,7 @@ import java.util.Locale
  */
 @Composable
 fun PantallaFila(modelo: AppModelo, alUsarTurno: () -> Unit) {
+    IconosSistema()
     val estado by modelo.fila.collectAsStateWithLifecycle()
     val p = LocalPaleta.current
     val ctx = LocalContext.current

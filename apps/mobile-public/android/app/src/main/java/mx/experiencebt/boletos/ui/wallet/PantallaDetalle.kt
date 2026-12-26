@@ -1,5 +1,6 @@
 package mx.experiencebt.boletos.ui.wallet
 
+import mx.experiencebt.boletos.ui.components.IconosSistema
 import mx.experiencebt.boletos.ui.components.linea
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -80,6 +81,7 @@ import mx.experiencebt.boletos.ui.util.Acciones
  */
 @Composable
 fun PantallaDetalle(modelo: AppModelo, o: OrdenGuardada, cerrar: () -> Unit, recuperar: () -> Unit, abrirQr: (() -> Unit)? = null) {
+    IconosSistema()
     ConClienteApp(modelo) { PantallaDetalleContenido(modelo, o, cerrar, recuperar, abrirQr) }
 }
 

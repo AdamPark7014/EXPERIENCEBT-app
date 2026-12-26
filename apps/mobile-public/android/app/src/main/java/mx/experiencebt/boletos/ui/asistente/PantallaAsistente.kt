@@ -55,6 +55,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import mx.experiencebt.boletos.ui.components.IconosSistema
 import mx.experiencebt.boletos.data.AsistenteIa
 import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.ui.components.BotonTonal
@@ -79,6 +80,7 @@ fun PantallaAsistente(
     comprar: () -> Unit,
     recuperar: () -> Unit,
 ) {
+    IconosSistema()
     val p = LocalPaleta.current
     val ctx = LocalContext.current
     val c = modelo.catalogo
