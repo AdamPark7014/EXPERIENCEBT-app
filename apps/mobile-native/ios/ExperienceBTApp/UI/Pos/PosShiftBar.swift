@@ -35,10 +35,18 @@ struct PosResumenDeTurno: View {
             Button(action: onTap) {
                 HStack(spacing: 6) {
                     EbtStatusDot(state.online ? .success : .warning)
-                    Text("\(EbtFormat.int(resumen.transactions)) ventas · \(EbtFormat.moneyCorto(resumen.revenue))")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(EbtColors.paper)
-                        .lineLimit(1)
+                    let ventas = "\(EbtFormat.int(resumen.transactions)) ventas"
+                    let total = EbtFormat.moneyCorto(resumen.revenue)
+                    ViewThatFits(in: .horizontal) {
+                        Text("\(ventas) · \(total)").lineLimit(1).fixedSize()
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(ventas).lineLimit(1)
+                            Text(total).lineLimit(1)
+                        }
+                        .minimumScaleFactor(0.7)
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(EbtColors.paper)
                 }
                 .padding(.horizontal, EbtDimens.gapSmall)
                 .frame(minHeight: 44)

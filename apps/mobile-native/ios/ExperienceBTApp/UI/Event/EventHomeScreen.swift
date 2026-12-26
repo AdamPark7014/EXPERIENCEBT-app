@@ -15,6 +15,9 @@ struct EventHomeScreen: View {
     @StateObject private var viewModel = EventOverviewViewModel()
     @Environment(\.colorScheme) private var tema
 
+    /// La foto ya subió: los botones necesitan un fondo para no tapar las filas.
+    @State private var sinFoto = false
+
     private var state: OverviewUiState { viewModel.state }
     private var modulos: [ModuleDef] { groups.flatMap(\.modules) }
     /// Los que ya están en la pantalla con otro botón.
@@ -45,7 +48,7 @@ struct EventHomeScreen: View {
         .background(EbtColors.ink.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         // En claro, la hora iría en negro sobre la foto.
-        .statusBarHidden(tema == .light)
+        .statusBarHidden(tema == .light && !sinFoto)
         .task(id: event.id) { await viewModel.bind(eventId: event.id, organizationId: event.organization.id) }
     }
 
@@ -70,6 +73,11 @@ struct EventHomeScreen: View {
         .padding(.bottom, 18)
         .frame(maxWidth: .infinity, minHeight: 300, alignment: .bottomLeading)
         .background {
+            GeometryReader { geo in
+                Color.clear.onChange(of: geo.frame(in: .global).maxY < 130) { _, subio in sinFoto = subio }
+            }
+        }
+        .background {
             ZStack {
                 EbtFotoEvento(url: event.image)
                 LinearGradient(
@@ -86,22 +94,35 @@ struct EventHomeScreen: View {
     }
 
     private var botones: some View {
-        HStack {
+        HStack(spacing: 4) {
             redondo("chevron.left", "Volver", onExit)
-            Spacer()
+            if sinFoto {
+                Text(event.title)
+                    .font(EbtTipo.modulo)
+                    .foregroundStyle(EbtColors.paper)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            Spacer(minLength: 4)
             if hay("settings") { redondo("gearshape", "Configuración") { onOpenModule("settings") } }
         }
-        .padding(.horizontal, 12)
-        .padding(.top, 6)
+        .padding(.horizontal, sinFoto ? 6 : 12)
+        .padding(.vertical, 6)
+        .background {
+            if sinFoto { EbtColors.ink.ignoresSafeArea(edges: .top) }
+        }
+        .overlay(alignment: .bottom) {
+            if sinFoto { EbtDivider() }
+        }
     }
 
     private func redondo(_ icono: String, _ etiqueta: String, _ accion: @escaping () -> Void) -> some View {
         Button(action: accion) {
             Image(systemName: icono)
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(sinFoto ? EbtColors.paper : Color.white)
                 .frame(width: 44, height: 44)
-                .background(Color.black.opacity(0.6), in: Circle())
+                .background(sinFoto ? Color.clear : Color.black.opacity(0.6), in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

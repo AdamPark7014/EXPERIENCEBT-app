@@ -138,7 +138,7 @@ struct ArteConIa: View {
                         .font(.body.weight(.semibold))
                         .foregroundStyle(EbtColors.paper)
                         .frame(maxWidth: .infinity, minHeight: EbtDimens.touch)
-                        .overlay(Capsule().strokeBorder(EbtColors.borderStrong, lineWidth: 1))
+                        .background(EbtColors.surfaceHigh, in: Capsule())
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)

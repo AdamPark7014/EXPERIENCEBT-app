@@ -78,7 +78,7 @@ struct PosRootView: View {
         .actions {
             // Con el turno abierto, cerrar sesión vive en «Ajustes»: aquí se tocaba sin querer.
             if state.ready {
-                if tab == PosTabs.sell { PosResumenDeTurno(state: state) { tab = PosTabs.cash } }
+                if tab == PosTabs.sell { PosResumenDeTurno(state: state) { ir(a: PosTabs.cash) } }
             } else {
                 Button {
                     confirmLogout = true
@@ -99,7 +99,7 @@ struct PosRootView: View {
         }
         .pestanas {
             if state.ready {
-                EbtBottomBar(tabs: Self.tabs, selected: tab) { tab = $0 }
+                EbtBottomBar(tabs: Self.tabs, selected: tab) { ir(a: $0) }
             }
         }
         .task(id: bindKey) {
@@ -119,6 +119,12 @@ struct PosRootView: View {
                  ? "Tienes un turno abierto. Se queda abierto y lo retomas al volver a entrar, pero el corte sigue pendiente."
                  : "Se cerrará tu sesión en este dispositivo. La terminal dada de alta se conserva.")
         }
+    }
+
+    /// Con un cobro en camino se espera su resultado: nadie cierra el turno ni
+    /// atiende otra cosa sin saber si se cobró.
+    private func ir(a destino: String) {
+        if !venta.state.submitting { tab = destino }
     }
 
     /// Reenlaza cuando cambia el evento o cuando llega un bootstrap nuevo: los

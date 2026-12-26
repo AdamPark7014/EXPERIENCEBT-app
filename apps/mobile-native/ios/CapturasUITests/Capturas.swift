@@ -180,6 +180,8 @@ final class Capturas: XCTestCase {
         }
         tocar("Más")
         if tocar(modulo) { hacer(); tocar("Volver") }
+        // Un toque a media transición se pierde: se insiste hasta ver la barra.
+        for _ in 0..<2 where !app.buttons["Más"].firstMatch.waitForExistence(timeout: 2) { tocar("Volver") }
     }
 
     private func evento() {

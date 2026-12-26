@@ -501,6 +501,8 @@ private struct PanelDePuerta: View {
         .task(id: eventId) {
             guard canReadReports else { return }
             await aforo.bind(eventId: eventId, organizationId: organizationId)
+            // De regreso de otra pantalla: se ve lo último y se actualiza detrás.
+            if let leido = aforo.state.updatedAt, Date().timeIntervalSince(leido) > 10 { await aforo.load(silent: true) }
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 30_000_000_000)
                 guard !Task.isCancelled else { return }

@@ -86,8 +86,6 @@ struct PlatformMoreFooter: View {
             }
             if hasMore {
                 EbtPrimaryButton("Cargar más", isEnabled: !loading, isLoading: loading, action: onMore)
-            } else {
-                Text("No hay más.").font(.footnote).foregroundStyle(EbtColors.faint)
             }
         }
         .padding(EbtDimens.gutter)
