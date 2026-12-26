@@ -1,4 +1,5 @@
-import { TicketStatus } from '@prisma/client';
+import { TicketStatus, type Prisma } from '@prisma/client';
+import { takeGaTicket } from './take-ga-ticket';
 
 export type LiberateHoldRef = {
   eventId: string;
@@ -7,38 +8,7 @@ export type LiberateHoldRef = {
   quantity?: number;
 };
 
-type TicketUpdateMany = (args: {
-  where:
-    | {
-        eventId: string;
-        seatId: string;
-        status: typeof TicketStatus.HELD;
-      }
-    | {
-        id: string;
-        status: typeof TicketStatus.HELD;
-      };
-  data: { status: typeof TicketStatus.AVAILABLE };
-}) => Promise<{ count: number }>;
-
-type TicketFindMany = (args: {
-  where: {
-    eventId: string;
-    offerId: string;
-    status: typeof TicketStatus.HELD;
-    seatId: null;
-  };
-  select: { id: true };
-  orderBy: { updatedAt: 'asc' };
-  take: number;
-}) => Promise<Array<{ id: string }>>;
-
-export type LiberateTicketClient = {
-  ticket: {
-    updateMany: TicketUpdateMany;
-    findMany: TicketFindMany;
-  };
-};
+export type LiberateTicketClient = Pick<Prisma.TransactionClient, 'ticket' | '$queryRaw'>;
 
 /**
  * Restore HELD tickets after a hold expires or is released.
@@ -64,20 +34,16 @@ export async function liberateHeldInventory(
   if (!hold.offerId) return 0;
 
   const qty = Math.max(1, hold.quantity ?? 1);
-  const held = await tx.ticket.findMany({
-    where: {
+  let freed = 0;
+  // De uno en uno y saltando los que otra compra está tocando: cuando vencían muchos apartados a la vez
+  // todos soltaban el mismo boleto y los demás se quedaban apartados para siempre, sin poder venderse.
+  for (let i = 0; i < qty; i++) {
+    const ticket = await takeGaTicket(tx, {
       eventId: hold.eventId,
       offerId: hold.offerId,
       status: TicketStatus.HELD,
-      seatId: null,
-    },
-    select: { id: true },
-    orderBy: { updatedAt: 'asc' },
-    take: qty,
-  });
-
-  let freed = 0;
-  for (const ticket of held) {
+    });
+    if (!ticket) break;
     const result = await tx.ticket.updateMany({
       where: { id: ticket.id, status: TicketStatus.HELD },
       data: { status: TicketStatus.AVAILABLE },

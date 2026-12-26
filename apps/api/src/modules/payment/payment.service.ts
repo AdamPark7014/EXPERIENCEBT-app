@@ -43,6 +43,7 @@ import {
   gatewayEnumFor,
   providerIdForGateway,
 } from './payment-gateway.service';
+import { takeGaTicket } from '../inventory/take-ga-ticket';
 
 initDefaultProviders();
 
@@ -623,16 +624,7 @@ export class PaymentService {
         if (soldForLine >= orderItem.quantity) {
           newlySold = 0;
         } else {
-          const held = await tx.ticket.findFirst({
-            where: {
-              eventId: opts.order.eventId,
-              offerId,
-              status: source,
-              seatId: null,
-            },
-            select: { id: true },
-            orderBy: { updatedAt: 'asc' },
-          });
+          const held = await takeGaTicket(tx, { eventId: opts.order.eventId, offerId, status: source });
           if (!held) {
             throw new ConflictException('Held GA ticket missing after payment');
           }

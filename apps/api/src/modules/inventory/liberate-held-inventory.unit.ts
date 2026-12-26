@@ -1,5 +1,5 @@
 import { TicketStatus } from '@prisma/client';
-import { liberateHeldInventory, type LiberateHoldRef } from './liberate-held-inventory';
+import { liberateHeldInventory, type LiberateHoldRef, type LiberateTicketClient } from './liberate-held-inventory';
 
 type FakeTicket = {
   id: string;
@@ -40,31 +40,16 @@ function createFakeTx(tickets: FakeTicket[]) {
         }
         return { count };
       },
-      async findMany(args: {
-        where: {
-          eventId: string;
-          offerId: string;
-          status: typeof TicketStatus.HELD;
-          seatId: null;
-        };
-        select: { id: true };
-        orderBy: { updatedAt: 'asc' };
-        take: number;
-      }) {
-        return tickets
-          .filter(
-            (ticket) =>
-              ticket.eventId === args.where.eventId &&
-              ticket.offerId === args.where.offerId &&
-              ticket.status === args.where.status &&
-              ticket.seatId === args.where.seatId,
-          )
-          .sort((a, b) => a.updatedAt.getTime() - b.updatedAt.getTime())
-          .slice(0, args.take)
-          .map((ticket) => ({ id: ticket.id }));
-      },
     },
-  };
+    // takeGaTicket: evento, oferta y estado, en ese orden.
+    async $queryRaw(_sql: TemplateStringsArray, eventId: string, offerId: string, status: string) {
+      return tickets
+        .filter((t) => t.eventId === eventId && t.offerId === offerId && t.status === status && t.seatId === null)
+        .sort((a, b) => a.updatedAt.getTime() - b.updatedAt.getTime())
+        .slice(0, 1)
+        .map((t) => ({ id: t.id }));
+    },
+  } as unknown as LiberateTicketClient;
 }
 
 describe('liberateHeldInventory', () => {

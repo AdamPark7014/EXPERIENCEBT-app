@@ -68,6 +68,7 @@ import type {
   OrderLineGroup,
   PricedLine,
 } from './orders.types';
+import { takeGaTicket } from '../inventory/take-ga-ticket';
 
 initDefaultProviders();
 
@@ -1001,16 +1002,7 @@ export class OrdersService {
             throw new ConflictException(`Seat ${hold.seatId} could not be sold`);
           }
         } else {
-          const available = await tx.ticket.findFirst({
-            where: {
-              eventId: opts.eventId,
-              offerId: line.offerId,
-              status: TicketStatus.HELD,
-              seatId: null,
-            },
-            select: { id: true },
-            orderBy: { updatedAt: 'asc' },
-          });
+          const available = await takeGaTicket(tx, { eventId: opts.eventId, offerId: line.offerId, status: TicketStatus.HELD });
           if (!available) {
             throw new ConflictException('Held GA ticket missing');
           }

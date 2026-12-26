@@ -28,6 +28,11 @@ const HOLD_TTL_WEB_SECONDS = 900;
 const HOLD_TTL_TAQUILLA_SECONDS = 300;
 const EXPIRE_BATCH_SIZE = 200;
 const MAX_SEATS_PER_HOLD = 20;
+/** Veces que «lo mejor disponible» busca otro lugar antes de pedirle al comprador que lo intente de nuevo. */
+const BEST_AVAILABLE_ATTEMPTS = 8;
+
+/** Alguien más tiene ese asiento: quien eligió ese lugar debe saberlo; «lo mejor disponible» busca otro. */
+class SeatTakenException extends ConflictException {}
 
 type TxClient = Prisma.TransactionClient;
 
@@ -261,7 +266,7 @@ export class InventoryService {
       const redisKey = `hold:${opts.eventId}:${seatId}`;
       const locked = await this.redis.setHold(redisKey, opts.sessionId ?? 'anon', opts.ttl);
       if (!locked && this.redis.isReady) {
-        throw new ConflictException(`Seat ${seatId} held by another user`);
+        throw new SeatTakenException(`Seat ${seatId} held by another user`);
       }
       if (locked) opts.redisKeys.push(redisKey);
 
@@ -274,7 +279,7 @@ export class InventoryService {
         data: { status: TicketStatus.HELD },
       });
       if (claimed.count === 0) {
-        throw new ConflictException(`Seat ${seatId} not available`);
+        throw new SeatTakenException(`Seat ${seatId} not available`);
       }
 
       const ticket = await tx.ticket.findFirst({
@@ -327,17 +332,17 @@ export class InventoryService {
     });
     if (!offer) throw new NotFoundException('Offer not found');
 
-    const candidates = await tx.ticket.findMany({
-      where: {
-        eventId: opts.eventId,
-        offerId: opts.offerId,
-        status: TicketStatus.AVAILABLE,
-        seatId: null,
-      },
-      select: { id: true },
-      take: opts.quantity,
-      orderBy: { createdAt: 'asc' },
-    });
+    // Los boletos que otra compra está tomando en este momento se saltan (SKIP LOCKED): antes todos
+    // pedían los mismos primeros boletos y, con mucha gente a la vez, solo entraba una compra.
+    const candidates = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "Ticket"
+      WHERE "eventId" = ${opts.eventId}
+        AND "offerId" = ${opts.offerId}
+        AND "status" = 'AVAILABLE'
+        AND "seatId" IS NULL
+      ORDER BY "createdAt" ASC, "id" ASC
+      LIMIT ${opts.quantity}
+      FOR UPDATE SKIP LOCKED`;
     if (candidates.length < opts.quantity) {
       throw new BadRequestException('Not enough tickets');
     }
@@ -391,54 +396,68 @@ export class InventoryService {
     });
     if (!offer) throw new NotFoundException('Offer not found');
 
-    const candidates = await this.prisma.ticket.findMany({
-      where: {
-        eventId: event.id,
-        offerId: offer.id,
-        status: TicketStatus.AVAILABLE,
-      },
-      select: {
-        id: true,
-        seatId: true,
-        section: true,
-        row: true,
-        seatNumber: true,
-      },
-      orderBy: [{ section: 'asc' }, { row: 'asc' }, { seatNumber: 'asc' }],
-      take: Math.max(quantity * 8, 40),
-    });
-    if (candidates.length < quantity) {
-      throw new BadRequestException('Not enough tickets available');
-    }
+    // Al abrir la venta muchos piden la misma zona a la vez y a todos les tocan los mismos primeros
+    // asientos: antes solo ganaba uno y los demás veían «lo está apartando otra persona» de un asiento
+    // que nunca eligieron. Aquí se busca otro lugar sin molestar al comprador.
+    for (let attempt = 0; attempt < BEST_AVAILABLE_ATTEMPTS; attempt++) {
+      const candidates = await this.prisma.ticket.findMany({
+        where: {
+          eventId: event.id,
+          offerId: offer.id,
+          status: TicketStatus.AVAILABLE,
+        },
+        select: {
+          id: true,
+          seatId: true,
+          section: true,
+          row: true,
+          seatNumber: true,
+        },
+        orderBy: [{ section: 'asc' }, { row: 'asc' }, { seatNumber: 'asc' }],
+        take: attempt === 0 ? Math.max(quantity * 8, 40) : 400 * attempt,
+      });
+      if (candidates.length < quantity) {
+        throw new BadRequestException('Not enough tickets available');
+      }
 
-    const withSeats = candidates.filter((t) => t.seatId);
-    if (withSeats.length >= quantity) {
+      const withSeats = candidates.filter((t) => t.seatId);
+      if (withSeats.length < quantity) break;
+
+      // Tras un choque se empieza en otro punto al azar, para no volver a chocar con los mismos.
+      const start = attempt === 0 ? 0 : Math.floor(Math.random() * (withSeats.length - quantity + 1));
+      const pool = withSeats.slice(start);
       const picked =
         dto.contiguous === false
-          ? withSeats.slice(0, quantity)
-          : this.pickContiguousSeats(withSeats, quantity) ?? withSeats.slice(0, quantity);
-      const seatIds = picked.map((t) => t.seatId!).filter(Boolean);
-      const result = await this.createHold({
-        eventId: event.id,
-        seatIds,
-        offerId: offer.id,
-        sessionId: dto.sessionId,
-        userId: dto.userId,
-        channel: dto.channel,
-        cashierId: dto.cashierId,
-        saleCode: dto.saleCode,
-      });
-      return {
-        ...result,
-        seats: picked.map((t) => ({
-          seatId: t.seatId,
-          section: t.section,
-          row: t.row,
-          seatNumber: t.seatNumber,
-          label: [t.section, t.row, t.seatNumber].filter(Boolean).join(' · '),
-        })),
-        mode: 'RESERVED' as const,
-      };
+          ? pool.slice(0, quantity)
+          : this.pickContiguousSeats(pool, quantity) ??
+            this.pickContiguousSeats(withSeats, quantity) ??
+            pool.slice(0, quantity);
+      try {
+        const result = await this.createHold({
+          eventId: event.id,
+          seatIds: picked.map((t) => t.seatId!),
+          offerId: offer.id,
+          sessionId: dto.sessionId,
+          userId: dto.userId,
+          channel: dto.channel,
+          cashierId: dto.cashierId,
+          saleCode: dto.saleCode,
+        });
+        return {
+          ...result,
+          seats: picked.map((t) => ({
+            seatId: t.seatId,
+            section: t.section,
+            row: t.row,
+            seatNumber: t.seatNumber,
+            label: [t.section, t.row, t.seatNumber].filter(Boolean).join(' · '),
+          })),
+          mode: 'RESERVED' as const,
+        };
+      } catch (error) {
+        if (!(error instanceof SeatTakenException)) throw error;
+        if (attempt === BEST_AVAILABLE_ATTEMPTS - 1) throw new ConflictException('Ticket conflict — retry');
+      }
     }
 
     const result = await this.createHold({
