@@ -342,25 +342,24 @@ struct PayoutsView: Equatable, Sendable {
 
     /// Todos los clientes: los canales se suman (por moneda) y las liquidaciones van de la más nueva a la más vieja.
     init(juntando partes: [(cliente: String, vista: PayoutsView)]) {
-        let filas = partes.flatMap { $0.vista.byChannel }
-        byChannel = Dictionary(grouping: filas) { "\($0.channel) \($0.currency ?? "")" }.values
-            .map { grupo in
-                ChannelTotal(
-                    channel: grupo[0].channel, currency: grupo[0].currency,
-                    gross: grupo.reduce(0) { $0 + ($1.gross ?? 0) },
-                    commission: grupo.reduce(0) { $0 + ($1.commission ?? 0) },
-                    orders: grupo.reduce(0) { $0 + ($1.orders ?? 0) }
-                )
+        var porCanal: [String: ChannelTotal] = [:]
+        var todas: [PayoutRow] = []
+        for parte in partes {
+            for fila in parte.vista.byChannel {
+                let clave = fila.channel + " " + (fila.currency ?? "")
+                let previa = porCanal[clave]
+                let bruto: Double = (previa?.gross ?? 0) + (fila.gross ?? 0)
+                let comision: Double = (previa?.commission ?? 0) + (fila.commission ?? 0)
+                let ordenes: Int = (previa?.orders ?? 0) + (fila.orders ?? 0)
+                porCanal[clave] = ChannelTotal(channel: fila.channel, currency: fila.currency, gross: bruto, commission: comision, orders: ordenes)
             }
-            .sorted { ($0.gross ?? 0) > ($1.gross ?? 0) }
-        payouts = partes.flatMap { parte in
-            parte.vista.payouts.map { fila -> PayoutRow in
-                var fila = fila
+            for var fila in parte.vista.payouts {
                 fila.cliente = parte.cliente
-                return fila
+                todas.append(fila)
             }
         }
-        .sorted { ($0.createdAt ?? "") > ($1.createdAt ?? "") }
+        byChannel = porCanal.values.sorted { ($0.gross ?? 0) > ($1.gross ?? 0) }
+        payouts = todas.sorted { ($0.createdAt ?? "") > ($1.createdAt ?? "") }
     }
 }
 
