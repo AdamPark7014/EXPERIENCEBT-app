@@ -270,7 +270,7 @@ export default async function EventPage({
             )}
             <div className={styles.heroCta}>
               {canPurchase && !soldOut ? (
-                <a href="#compra" className={`${styles.cta} ${styles.ctaGhost}`}>
+                <a href="#compra" className={styles.cta}>
                   Comprar boletos
                 </a>
               ) : (
@@ -319,7 +319,7 @@ export default async function EventPage({
                   <h2>Zonas y precios</h2>
                   <p className={styles.sectionLead}>
                     Elige una zona para filtrar el mapa. Los precios base se muestran aquí;
-                    los cargos de servicio e impuestos se confirman en el checkout.
+                    los cargos de servicio e impuestos se confirman al pagar.
                   </p>
                   <ZoneOfferButtons
                     offers={event.offers}
@@ -405,7 +405,7 @@ export default async function EventPage({
                 <ul>
                   {event.venue && (
                     <li>
-                      <strong>Venue</strong>
+                      <strong>Lugar</strong>
                       <span>
                         {[
                           event.venue.name,
@@ -465,12 +465,12 @@ export default async function EventPage({
                   <li>
                     <strong>Reserva</strong>
                     <span>
-                      Los asientos se reservan {holdMinutes} minutos durante el checkout
+                      Los asientos se reservan {holdMinutes} minutos mientras pagas
                     </span>
                   </li>
                   {event.venue?.website && (
                     <li>
-                      <strong>Sitio del venue</strong>
+                      <strong>Sitio del lugar</strong>
                       <span>
                         <a href={event.venue.website} target="_blank" rel="noreferrer">
                           {event.venue.website.replace(/^https?:\/\//, '')}
@@ -509,15 +509,6 @@ export default async function EventPage({
                     {soldOut ? 'Agotado' : saleMessage ?? 'Venta cerrada'}
                   </p>
                 )}
-                <ul className={styles.railTrust}>
-                  <li>Boletos oficiales</li>
-                  <li>Pago seguro en línea</li>
-                  <li>Entrada con QR</li>
-                  <li>Apartamos tus boletos {holdMinutes} min</li>
-                  {event.organization?.name && (
-                    <li>Organiza {event.organization.name}</li>
-                  )}
-                </ul>
               </div>
             </aside>
           </div>

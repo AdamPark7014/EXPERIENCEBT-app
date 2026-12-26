@@ -473,7 +473,7 @@ export function SeatMapViewer({
 
       {/* Lista accesible: el canvas GPU no expone nodos enfocables por asiento. */}
       <label className={styles.a11ySelect}>
-        <span>Elegir asiento (teclado / lector de pantalla)</span>
+        <span>O elige tu asiento de la lista</span>
         <select
           value=""
           onChange={(e) => {
@@ -504,7 +504,7 @@ export function SeatMapViewer({
       <p className={styles.focus} aria-live="polite">
         {focused
           ? `${focused.label}${focused.row ? ` · Fila ${focused.row}` : ''} · ${focused.sectionName} · ${money(priceOf(focused.sectionId), currency)}`
-          : `${seats.length.toLocaleString('es-MX')} asientos · pasa el cursor o elige en el mapa`}
+          : `${seats.length.toLocaleString('es-MX')} asientos`}
       </p>
 
       <aside className={styles.tray} aria-label="Selección">

@@ -31,7 +31,10 @@ export function useSeatAvailability(eventId: string): AvailabilityState {
     function applyAvailability(data: AvailabilitySnapshot) {
       const next: Record<string, string> = {};
       for (const t of data.tickets ?? []) {
-        if (t.seatId) next[t.seatId] = String(t.status ?? '').toLowerCase();
+        if (!t.seatId) continue;
+        // Libre es solo AVAILABLE: los reembolsados y revendidos se pintaban libres y al comprar fallaban.
+        const st = String(t.status ?? '').toLowerCase();
+        next[t.seatId] = st === 'available' || st === 'held' ? st : 'sold';
       }
       const prev = statusRef.current;
       const changed: Record<string, number> = {};

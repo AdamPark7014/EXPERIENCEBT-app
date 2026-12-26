@@ -334,7 +334,7 @@ export function GpuViewport({
         role="img"
         aria-label="Mapa de asientos interactivo"
       />
-      <p className={styles.hint}>Scroll zoom · Arrastra pan · Toca un asiento</p>
+      <p className={styles.hint}>Acerca con dos dedos o la rueda y toca un asiento</p>
     </div>
   );
 }

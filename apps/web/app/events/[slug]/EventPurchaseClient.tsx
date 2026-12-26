@@ -59,6 +59,12 @@ function offerLabel(o: Pick<OfferSummary, 'name' | 'zone'>): string {
   return o.name?.trim() || `Zona ${o.zone.toUpperCase()}`;
 }
 
+/** Reembolsado, revendido o cualquier otro estado no está a la venta: en 3D se pinta vendido, no libre. */
+function seatStatus3d(status?: string): 'available' | 'held' | 'sold' | 'blocked' {
+  if (!status || status === 'available') return 'available';
+  return status === 'held' || status === 'blocked' ? status : 'sold';
+}
+
 export function EventPurchaseClient({
   eventId,
   eventTitle,
@@ -235,7 +241,7 @@ export function EventPurchaseClient({
         status:
           seat.visibility?.blocked
             ? ('blocked' as const)
-            : (seats3dStatus[seat.id] as 'available' | 'held' | 'sold' | 'blocked') || 'available',
+            : seatStatus3d(seats3dStatus[seat.id]),
       };
     });
   }, [seats2d, normalized.sections, mapOffers, seats3dStatus]);
@@ -672,7 +678,7 @@ export function EventPurchaseClient({
             />
           ) : (
             <p className={styles.mapLoading} role="status">
-              Cargando vista 3D del venue…
+              Cargando vista 3D del lugar…
             </p>
           )
         ) : (

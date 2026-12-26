@@ -150,6 +150,7 @@
   // Letra sobre el botón según el color de la marca (blanca o casi negra, lo que dé ≥ 4.5:1).
   color: var(--pz-on-accent, var(--paper-50));
   border: none;
+  border-radius: 999px;
   font-size: var(--text-sm);
   font-weight: 700;
   cursor: pointer;
@@ -168,7 +169,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid #fff;
+    outline: 2px solid currentcolor;
     outline-offset: 2px;
   }
 }
@@ -196,6 +197,11 @@
 }
 
 .trustWrap {
+  // En el teléfono eran cuatro tarjetas entre la portada y los precios; ahí manda comprar.
+  @include m.below-md {
+    display: none;
+  }
+
   border-block: 1px solid var(--ink-200);
   background: var(--paper-0);
 
@@ -250,10 +256,12 @@
   padding: var(--space-3);
   background: var(--paper-0);
   border: 1px solid var(--ink-200);
+  border-radius: 16px;
   box-shadow: var(--shadow-md);
 }
 
 .railArt {
+  border-radius: 12px;
   overflow: hidden;
 }
 
@@ -286,21 +294,6 @@
   font-weight: 600;
 }
 
-.railTrust {
-  list-style: none;
-  margin: var(--space-2) 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-
-  li {
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: var(--ink-500);
-  }
-}
-
 .saleBanner {
   display: flex;
   flex-direction: column;
@@ -330,6 +323,7 @@
 .offers {
   background: var(--paper-0);
   border: 1px solid var(--ink-200);
+  border-radius: 16px;
   padding: var(--space-4);
 
   > h2 {
@@ -355,10 +349,11 @@
 }
 
 .purchase {
-  background: var(--ink-950);
-  border: 1px solid var(--ink-900);
+  background: var(--paper-0);
+  border: 1px solid var(--ink-200);
+  border-radius: 16px;
   overflow: hidden;
-  color: var(--paper-50);
+  color: var(--ink-950);
 }
 
 .purchaseHead {
@@ -370,14 +365,14 @@
     font-size: var(--text-xl);
     letter-spacing: 0.04em;
     line-height: 1;
-    color: var(--paper-50);
+    color: var(--ink-950);
   }
 }
 
 .purchaseLead {
   margin: var(--space-2) 0 0;
   font-size: var(--text-base);
-  color: color-mix(in srgb, var(--paper-50) 72%, transparent);
+  color: var(--ink-600);
 }
 
 .purchaseBody {
@@ -387,6 +382,7 @@
 .about {
   background: var(--paper-0);
   border: 1px solid var(--ink-200);
+  border-radius: 16px;
   padding: var(--space-4);
 
   > h2 {
@@ -409,6 +405,7 @@
 .info {
   background: var(--paper-0);
   border: 1px solid var(--ink-200);
+  border-radius: 16px;
   padding: var(--space-1) var(--space-4) var(--space-4);
 
   summary {
@@ -477,18 +474,20 @@
 
 .toggle {
   display: flex;
-  gap: var(--space-1);
+  gap: var(--space-2);
   flex-wrap: wrap;
   padding: var(--space-1);
-  background: var(--ink-900);
-  border: 1px solid var(--ink-800);
+  background: var(--paper-50);
+  border: 1px solid var(--ink-200);
+  border-radius: 16px;
 
   button {
     padding: var(--space-2) var(--space-3);
     border: 1px solid transparent;
+    border-radius: 12px;
     background: transparent;
-    color: color-mix(in srgb, var(--paper-50) 72%, transparent);
-    font-size: var(--text-xs);
+    color: var(--ink-600);
+    font-size: 0.875rem;
     font-weight: 600;
     letter-spacing: 0.01em;
     cursor: pointer;
@@ -496,8 +495,8 @@
     @include m.tap-target;
 
     &:hover:not(:disabled) {
-      color: var(--paper-50);
-      background: color-mix(in srgb, var(--paper-50) 6%, transparent);
+      color: var(--ink-950);
+      background: color-mix(in srgb, var(--ink-950) 6%, transparent);
     }
 
     &:active:not(:disabled) {
@@ -518,13 +517,13 @@
 
 // Opción elegida: pastilla con tinte y borde del acento, no relleno sólido (el único botón lleno es «Comprar»).
 .active {
-  background: color-mix(in srgb, var(--accent) 16%, var(--ink-950)) !important;
-  color: var(--paper-50) !important;
+  background: color-mix(in srgb, var(--accent) 16%, var(--paper-0)) !important;
+  color: var(--ink-950) !important;
   border-color: var(--accent) !important;
   box-shadow: inset 0 0 0 1px var(--accent);
 
   &:hover {
-    background: color-mix(in srgb, var(--accent) 24%, var(--ink-950)) !important;
+    background: color-mix(in srgb, var(--accent) 24%, var(--paper-0)) !important;
   }
 }
 
@@ -533,7 +532,7 @@
   padding: var(--space-5);
   text-align: center;
   font-size: var(--text-sm);
-  color: color-mix(in srgb, var(--paper-50) 72%, transparent);
+  color: var(--ink-600);
 }
 
 .inlineError {
@@ -553,21 +552,22 @@
   justify-content: space-between;
   gap: var(--space-4);
   padding: var(--space-4);
-  background: var(--ink-900);
-  border: 1px solid var(--ink-800);
+  background: var(--paper-50);
+  border: 1px solid var(--ink-200);
+  border-radius: 16px;
 }
 
 .qtyTitle {
   margin: 0 0 var(--space-1);
   font-size: var(--text-base);
   font-weight: 700;
-  color: var(--paper-50);
+  color: var(--ink-950);
 }
 
 .qtyMeta {
   margin: 0;
   font-size: var(--text-sm);
-  color: color-mix(in srgb, var(--paper-50) 72%, transparent);
+  color: var(--ink-600);
 }
 
 .qtyStepper {
@@ -578,7 +578,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--paper-50) 72%, transparent);
+  color: var(--ink-600);
 
   > div {
     display: flex;
@@ -589,20 +589,21 @@
   button {
     width: 2.75rem;
     height: 2.75rem;
-    border: 1px solid var(--ink-700);
-    background: var(--ink-950);
-    color: var(--paper-50);
+    border: 1px solid var(--ink-300);
+    border-radius: 12px;
+    background: var(--paper-0);
+    color: var(--ink-950);
     font-size: 1.1rem;
     cursor: pointer;
     transition: background 0.15s ease, transform 0.1s ease;
 
     &:hover:not(:disabled) {
-      background: var(--ink-900);
+      background: var(--ink-100);
     }
 
     &:active:not(:disabled) {
       transform: scale(0.94);
-      background: var(--ink-800);
+      background: var(--ink-200);
     }
     @include m.tap-target;
 
@@ -616,7 +617,7 @@
     min-width: 1.5rem;
     text-align: center;
     font-size: 1.1rem;
-    color: var(--paper-50);
+    color: var(--ink-950);
     letter-spacing: 0;
     text-transform: none;
   }
@@ -631,9 +632,10 @@
   align-items: stretch;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  background: var(--ink-950);
-  color: var(--paper-50);
-  border: 1px solid var(--ink-900);
+  background: var(--paper-0);
+  color: var(--ink-950);
+  border: 1px solid var(--ink-200);
+  border-radius: 16px;
   box-shadow: var(--shadow-lg);
 
   @include m.below-md {
@@ -681,7 +683,7 @@
 .stickyMeta {
   margin: var(--space-1) 0 0;
   font-size: var(--text-xs);
-  color: color-mix(in srgb, var(--paper-50) 72%, transparent);
+  color: var(--ink-600);
 }
 
 .buyBarSpacer {
@@ -745,13 +747,14 @@
   }
 
   @include m.lg {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 .waitlist {
   padding: var(--space-4);
   border: 1px solid var(--ink-200);
+  border-radius: 16px;
   background: var(--paper-0);
   color: var(--ink-950);
 
@@ -840,6 +843,7 @@
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border: 2px solid var(--accent);
+  border-radius: 16px;
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   animation: selectionIn 0.22s ease-out;
 
