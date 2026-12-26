@@ -513,7 +513,7 @@ export default async function EventPage({
                   <li>Boletos oficiales</li>
                   <li>Pago seguro en línea</li>
                   <li>Entrada con QR</li>
-                  <li>Hold {holdMinutes} min al elegir</li>
+                  <li>Apartamos tus boletos {holdMinutes} min</li>
                   {event.organization?.name && (
                     <li>Organiza {event.organization.name}</li>
                   )}

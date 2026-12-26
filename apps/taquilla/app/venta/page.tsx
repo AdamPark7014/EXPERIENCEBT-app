@@ -464,6 +464,30 @@ function VentaForm() {
     }
   }, []);
 
+  /**
+   * Otra caja o la página se llevó un asiento elegido: se quita solo ese y se dice cuál, con los demás
+   * todavía elegidos. Antes seguía marcado y «Cobrar» volvía a fallar con el mismo asiento.
+   */
+  const dropLostSeats = useCallback(async (): Promise<string | null> => {
+    try {
+      const res = await apiFetch(`/inventory/${eventId}/availability`, { cache: 'no-store' });
+      if (!res.ok) return null;
+      const { tickets = [] } = (await res.json()) as { tickets?: Array<{ seatId?: string | null; status?: string }> };
+      const free = new Set(tickets.filter((t) => t.status === 'AVAILABLE').map((t) => t.seatId));
+      const lost = selectedSeats.filter((id) => !free.has(id));
+      if (!lost.length) return null;
+      selectionVersionRef.current += 1;
+      setSelectedSeats((prev) => prev.filter((id) => !lost.includes(id)));
+      const labels = new Map((mapData?.sections ?? []).flatMap((sec) => (sec.seats ?? []).map((st) => [st.id, st.label] as const)));
+      const names = lost.map((id) => labels.get(id) ?? id).join(', ');
+      return lost.length === 1
+        ? `El asiento ${names} ya lo tomó alguien más y se quitó. Elige otro.`
+        : `Los asientos ${names} ya los tomó alguien más y se quitaron. Elige otros.`;
+    } catch {
+      return null;
+    }
+  }, [eventId, selectedSeats, mapData]);
+
   const ensureHolds = useCallback(async () => {
     if (holdRef.current.length) return holdRef.current;
     if (!seatMode || !selectedSeats.length) return [];
@@ -493,13 +517,14 @@ function VentaForm() {
       showToast(hold.holdIds.length === 1 ? 'Asiento apartado' : `${hold.holdIds.length} asientos apartados`, 'ok');
       return hold.holdIds;
     } catch (e: unknown) {
-      showToast(errMessage(e, 'No se pudieron apartar los asientos'), 'err');
+      const lost = await dropLostSeats();
+      showToast(lost ?? errMessage(e, 'No se pudieron apartar los asientos'), 'err');
       throw e;
     } finally {
       holdingRef.current = false;
       setHolding(false);
     }
-  }, [seatMode, selectedSeats, eventId, offerId, showToast]);
+  }, [seatMode, selectedSeats, eventId, offerId, dropLostSeats, showToast]);
 
   const resetAfterSale = useCallback(() => {
     // El siguiente cliente empieza en 1: heredar la cantidad del anterior cobraba boletos de más.

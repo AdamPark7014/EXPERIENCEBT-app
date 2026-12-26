@@ -77,7 +77,6 @@ export function SeatMapViewer({
   const [priceCap, setPriceCap] = useState<number | null>(null);
   const [fitToken, setFitToken] = useState(0);
   const [fitBounds, setFitBounds] = useState(bounds);
-  const [backendLabel, setBackendLabel] = useState<string>('');
 
   const sectionMeta = useMemo(() => {
     const m = new Map<string, { slug: string; name: string; levelId?: string }>();
@@ -264,19 +263,6 @@ export function SeatMapViewer({
     onToggle(seatId);
   }
 
-  // Announce GPU backend once after first paint (for support / perf debugging).
-  useEffect(() => {
-    const t = window.setTimeout(() => {
-      const canvas = document.querySelector<HTMLCanvasElement>(
-        '[data-seatmap-viewport] canvas',
-      );
-      if (!canvas) return;
-      const gl = canvas.getContext('webgl2');
-      setBackendLabel(gl ? 'WebGL2' : 'Canvas2D');
-    }, 400);
-    return () => clearTimeout(t);
-  }, [eventId]);
-
   if (!seats.length) {
     return <p className={styles.empty}>Mapa no disponible para este evento.</p>;
   }
@@ -302,7 +288,7 @@ export function SeatMapViewer({
           </li>
           <li>
             <span className={styles.dot} style={{ background: SEAT_STATUS_COLORS.held }} />
-            Hold <em>{counts.held}</em>
+            Apartado <em>{counts.held}</em>
           </li>
           <li>
             <span className={styles.dot} style={{ background: SEAT_STATUS_COLORS.sold }} />
@@ -310,14 +296,11 @@ export function SeatMapViewer({
           </li>
           <li>
             <span className={styles.dot} style={{ background: SEAT_STATUS_COLORS.selected }} />
-            Sel. <em>{selected.length}</em>
+            Elegido <em>{selected.length}</em>
           </li>
         </ul>
         <div className={styles.zoomBtns}>
-          <span className={live ? styles.liveOn : styles.liveOff} aria-live="polite">
-            {live ? 'En vivo' : 'Polling'}
-            {backendLabel ? ` · ${backendLabel}` : ''}
-          </span>
+          {live ? <span className={styles.liveOn}>En vivo</span> : null}
           <button
             type="button"
             className={heatMode === 'price' ? styles.toggleOn : undefined}
@@ -331,7 +314,7 @@ export function SeatMapViewer({
             className={heatMode === 'view' ? styles.toggleOn : undefined}
             onClick={() => setHeatMode((v) => (v === 'view' ? 'off' : 'view'))}
             aria-pressed={heatMode === 'view'}
-            title="Calor de calidad de vista"
+            title="Colorear según qué tan bien se ve"
           >
             Vista
           </button>
@@ -378,7 +361,7 @@ export function SeatMapViewer({
           <div className={styles.heatScale} aria-hidden />
           <div className={styles.heatLabels}>
             <span>{money(priceRange.min, currency)}</span>
-            <span>Heat de precio</span>
+            <span>Precio</span>
             <span>{money(priceRange.max, currency)}</span>
           </div>
           <label className={styles.priceFilter}>
@@ -400,8 +383,8 @@ export function SeatMapViewer({
           <div className={styles.viewHeatScale} aria-hidden />
           <div className={styles.heatLabels}>
             <span>Restringida</span>
-            <span>Heat de vista</span>
-            <span>Premium</span>
+            <span>Qué tan bien se ve</span>
+            <span>La mejor</span>
           </div>
         </div>
       )}
@@ -443,7 +426,7 @@ export function SeatMapViewer({
             className={sectionFilter === 'ALL' ? styles.secActive : styles.sec}
             onClick={() => selectSection('ALL')}
           >
-            Todo el venue
+            Todo el lugar
           </button>
           {visibleSections.map((sec) => {
             const price = priceOf(sec.id);

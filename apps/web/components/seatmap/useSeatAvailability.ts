@@ -11,6 +11,9 @@ type AvailabilityState = {
   flashIds: Record<string, number>;
 };
 
+/** Lo lee el comprador: sin códigos ni direcciones del servidor. */
+const SIN_LUGARES = 'No pudimos cargar los lugares libres. Revisa tu internet y vuelve a cargar la página.';
+
 /**
  * Inventario en vivo: snapshot REST + stream SSE + polling de respaldo.
  * Nunca inventa estados — sólo refleja lo que responde la API.
@@ -64,17 +67,13 @@ export function useSeatAvailability(eventId: string): AvailabilityState {
         });
         if (cancelled) return;
         if (!res.ok) {
-          setConnError(
-            `Disponibilidad HTTP ${res.status}. Revisa que la API esté en ${API_BASE}.`,
-          );
+          setConnError(SIN_LUGARES);
           return;
         }
         applyAvailability((await res.json()) as AvailabilitySnapshot);
       } catch {
         if (!cancelled) {
-          setConnError(
-            `Sin conexión a la API (${API_BASE}). Arranca el backend en :4000 y recarga.`,
-          );
+          setConnError(SIN_LUGARES);
         }
       }
     }

@@ -381,6 +381,25 @@ export function EventPurchaseClient({
     router.push(`/checkout?${params}`);
   }
 
+  /** Si alguien más se llevó un asiento elegido, se quita solo ese y se dice cuál; los demás siguen elegidos. */
+  async function dropLostSeats(): Promise<string | null> {
+    try {
+      const res = await fetch(`${API_BASE}/inventory/${eventId}/availability`, { cache: 'no-store', headers: queueHeaders(eventId) });
+      if (!res.ok) return null;
+      const { tickets = [] } = (await res.json()) as { tickets?: { seatId?: string | null; status?: string }[] };
+      const free = new Set(tickets.filter((t) => t.status === 'AVAILABLE').map((t) => t.seatId));
+      const lost = selectedInfo.filter((info) => !free.has(info.seatId));
+      if (!lost.length) return null;
+      setSelected((prev) => prev.filter((id) => !lost.some((info) => info.seatId === id)));
+      const names = lost.map((info) => info.label).join(', ');
+      return lost.length === 1
+        ? `El asiento ${names} ya lo tomó alguien más y lo quitamos. Elige otro.`
+        : `Los asientos ${names} ya los tomó alguien más y los quitamos. Elige otros.`;
+    } catch {
+      return null;
+    }
+  }
+
   async function checkoutMap() {
     if (!canPurchase || !selected.length) return;
     setLoading(true);
@@ -410,7 +429,8 @@ export function EventPurchaseClient({
       }
       goCheckout(lines, holdData.expiresAt);
     } catch (e) {
-      setError(errorMessage(e, 'No se pudieron reservar los asientos. Inténtalo de nuevo.'));
+      const lost = await dropLostSeats();
+      setError(lost ?? errorMessage(e, 'No se pudieron reservar los asientos. Inténtalo de nuevo.'));
     } finally {
       setLoading(false);
     }
