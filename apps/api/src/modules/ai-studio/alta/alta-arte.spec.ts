@@ -1,4 +1,5 @@
 import sharp from 'sharp';
+import { FONDOS_LOGO, LETRAS_LOGO, SIMBOLO_IDS } from '@boletera/shared';
 import { AltaArteService } from './alta-arte.service';
 import { limpiarLectura } from './lectura-arte';
 
@@ -43,8 +44,13 @@ describe('lectura del arte adjunto', () => {
     expect(pasada.avisos[0]).toMatch(/ya pasó/);
   });
 
-  it('aguanta una respuesta vacía o rota', () => {
+  it('avisa si el cartel trae más fechas, porque solo se llena la primera', () => {
+    expect(limpiarLectura({ ...cruda, otherDates: 'domingo 15 de marzo, 6 p.m.' }, 1, NOW).avisos).toEqual([expect.stringContaining('domingo 15 de marzo')]);
+  });
+
+  it('aguanta una respuesta vacía o rota y lo dice', () => {
     const l = limpiarLectura(null, 1, NOW);
+    expect(l.avisos).toEqual([expect.stringMatching(/no trae datos/)]);
     expect(l.evento).toMatchObject({ title: '', date: '', showtimes: [], tickets: [], category: 'OTHER' });
     expect(l.contacto).toEqual({ organizador: '', correo: '', sitio: '' });
   });
@@ -73,6 +79,15 @@ describe('interpretar', () => {
     const r = await s.interpretar({ images: ['a', 'b'] });
     expect(analyze).toHaveBeenCalledWith(expect.objectContaining({ imageDataUrls: ['a', 'b'] }));
     expect(r).toMatchObject({ mode: 'ai', aviso: null, lectura: { contacto: { organizador: 'Producciones Risa' } } });
+  });
+
+  it('la marca del cliente lleva el nombre de quien presenta, no el del evento', async () => {
+    const { s, analyze } = servicio();
+    const receta = { simbolo: SIMBOLO_IDS[0], letra: LETRAS_LOGO[0], lineas: ['Chispitas'], fondo: FONDOS_LOGO[0] };
+    analyze.mockResolvedValue({ mode: 'ai', suggestion: { wordmark: 'CHISPITAS', displayName: 'Chispitas' }, logotipo: receta });
+    const r = await s.interpretar({ images: ['a'] });
+    expect(r.marca).toMatchObject({ suggestion: { displayName: 'Producciones Risa', wordmark: 'PRODUCCIONES RISA' }, logotipo: null });
+    expect((await s.interpretar({ images: ['a'], nameHint: 'Chispitas' })).marca).toMatchObject({ suggestion: { wordmark: 'CHISPITAS' }, logotipo: receta });
   });
 
   it('si la lectura falla conserva la marca y lo dice', async () => {

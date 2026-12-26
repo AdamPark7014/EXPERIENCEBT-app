@@ -10,6 +10,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 26-12-2026 00:20–00:35 UTC (claude, nube): arte con IA probado con la IA real; tres arreglos SIN desplegar
+- Probado en el panel en vivo (0fdd6f52) con la sesión de Adam, sin crear nada ni dejar borradores: cartel con logotipo, cartel en PDF y dos logos sin datos. De 4 a 7 s por lectura.
+  Leyó bien nombre, fecha, horas, recinto, dirección, precios, correo y tipo de archivo; no inventó nada cuando el arte no traía datos. Los carteles eran inventados y limpios:
+  falta uno real, con foto de fondo o tomado con el teléfono.
+- Arreglos en main (solo API, mismo formato de respuesta, sin migración): si el cartel trae varias fechas lo avisa (antes llenaba la primera y callaba); si no trae datos lo dice;
+  al dar de alta un cliente, el nombre en pantalla y el logotipo toman el de quien presenta y no el del evento.
+- **Pendiente:** subir la API con el sí de Adam.
+
 ## 26-12-2026 00:10–00:16 UTC (claude-code, nube y PC de Adam): API, panel y tienda EN PRODUCCIÓN (0fdd6f52)
 - **Adam** (00:02 UTC): «Va si continuar», a la tarjeta de subir panel y tienda como excepción al 10. Sin migración ni respaldos; taquilla, worker, corporate y `.env` sin tocar.
 - En vivo: API 00:10 (`7c52ed6d203c`), panel 00:14 (`5efa559c5264`), tienda 00:14 (`0a197f0b7f4b`). Imágenes de la corrida 51868149774, sha256 comprobados.

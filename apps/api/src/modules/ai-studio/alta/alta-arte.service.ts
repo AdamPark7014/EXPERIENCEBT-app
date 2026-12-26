@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { conEncuadre, type RecetaLogo } from '@boletera/shared';
+import { conEncuadre, sanearReceta, type RecetaLogo } from '@boletera/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { decodeImageDataUrl, TenantAssetsService } from '../../tenant/tenant-assets.service';
 import { TenantScopeService } from '../../tenant/tenant-scope.service';
@@ -44,9 +44,13 @@ export class AltaArteService {
       conIa ? this.leer(input).catch((e: Error) => void this.logger.warn(`Lectura del arte: ${e.message}`)) : undefined,
     ]);
     const sinMarca = Boolean(marca?.aiError);
+    // El cliente es quien presenta, no el evento del cartel: su nombre en pantalla y su logotipo llevan el de la productora.
+    const organizador = input.nameHint ? '' : (lectura?.contacto.organizador ?? '');
+    const suggestion = marca && organizador ? { ...marca.suggestion, displayName: organizador, wordmark: organizador.toUpperCase() } : marca?.suggestion;
+    const logotipo = organizador ? sanearReceta(marca?.logotipo, organizador) : (marca?.logotipo ?? null);
     return {
       mode: conIa && (lectura || marca?.mode === 'ai') ? 'ai' : 'heuristic',
-      marca: marca ? { suggestion: marca.suggestion, logotipo: marca.logotipo ?? null } : null,
+      marca: suggestion ? { suggestion, logotipo } : null,
       lectura: lectura ?? null,
       aviso: !conIa
         ? 'La IA está apagada en este servidor: solo se midieron los colores.'
