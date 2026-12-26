@@ -8,20 +8,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.WifiOff
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -53,13 +47,7 @@ import mx.experiencebt.boletos.data.cliente.EventoCatalogo
 import mx.experiencebt.boletos.data.cliente.Fechas
 import mx.experiencebt.boletos.ui.components.PastillaVidrio
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.QuestionAnswer
-import androidx.compose.material.icons.outlined.Restore
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.ViewInAr
 import mx.experiencebt.boletos.ui.components.ImagenCliente
-import mx.experiencebt.boletos.ui.components.colorProfundo
 import mx.experiencebt.boletos.ui.evento.ContextoSecciones
 import mx.experiencebt.boletos.ui.evento.seccionesPagina
 import mx.experiencebt.boletos.data.OrdenGuardada
@@ -68,13 +56,11 @@ import mx.experiencebt.boletos.ui.Carga
 import mx.experiencebt.boletos.ui.components.BotonPrimario
 import mx.experiencebt.boletos.ui.components.BotonTonal
 import mx.experiencebt.boletos.ui.components.ControlAviso
-import mx.experiencebt.boletos.ui.components.Etiqueta
 import mx.experiencebt.boletos.ui.components.Fila
 import mx.experiencebt.boletos.ui.components.Franja
 import mx.experiencebt.boletos.ui.components.Grupo
 import androidx.compose.material.icons.outlined.CheckCircle
 import mx.experiencebt.boletos.ui.components.SelloEbt
-import mx.experiencebt.boletos.ui.components.Tarjeta
 import mx.experiencebt.boletos.ui.components.TituloSeccion
 import mx.experiencebt.boletos.ui.components.TopeLetra
 import mx.experiencebt.boletos.ui.components.pesos
@@ -90,7 +76,7 @@ import java.time.Instant
 internal val AperturaVenta: Instant = Instant.parse("2027-01-15T16:00:00Z")
 
 /**
- * Inicio de evento único: saludo y lo pendiente en una línea → el cartel del evento con su único botón («Abrir QR» si ya
+ * Inicio de evento único: saludo (y lo pendiente, si pide hacer algo) → el cartel del evento con su único botón («Abrir QR» si ya
  * hay boleto, «Comprar boletos» o «Avisarme») → mosaico de accesos → «Lo que sigue» con fechas → la ficha del cliente.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -141,25 +127,22 @@ fun PantallaInicio(
         sede = c.sede, sedeDetalle = c.direccion, abrirMapa = abrirMapa, irAInfo = irAInfo, comprar = irABoletos,
         ofertas = evento?.ofertas.orEmpty(), enInicio = true,
     )
-    val resumen = when {
-        porAceptar == 1 -> "Te enviaron un boleto: acéptalo en Mis boletos"
-        porAceptar > 1 -> "Te enviaron $porAceptar boletos: acéptalos en Mis boletos"
-        propio != null && inicia != null -> "Tu boleto está listo. Es ${cuantoFalta(inicia, instante)}"
-        propio != null -> "Tu boleto está listo para la entrada"
-        apertura != null -> "La venta abre ${cuantoFalta(apertura, instante)}"
-        abierta -> "Los boletos ya están a la venta"
-        else -> c.titulo
+    // Solo lo que pide hacer algo.
+    val pendiente = when (porAceptar) {
+        0 -> null
+        1 -> "Te enviaron un boleto: acéptalo en Mis boletos"
+        else -> "Te enviaron $porAceptar boletos: acéptalos en Mis boletos"
     }
     val hitos = buildList {
-        apertura?.let { add(Hito(it, "Abre la venta en línea", "${Fechas.hora(it)} · ${cuantoFalta(it, instante)}", ColorModulo.Boleto)) }
+        apertura?.let { add(Hito(it, "Abre la venta en línea", "${Fechas.hora(it)} · ${cuantoFalta(it, instante)}")) }
         inicia?.let { i ->
             val fin = termina?.takeIf { Fechas.diaDe(it, esFin = true).isAfter(Fechas.diaDe(i)) }
             evento?.extra?.puertas?.takeIf { fin == null && it.isBefore(i) }?.let {
-                add(Hito(it, "Abren las puertas", Fechas.hora(it), ColorModulo.Aviso))
+                add(Hito(it, "Abren las puertas", Fechas.hora(it)))
             }
-            add(Hito(i, if (fin != null) "Primer día" else "Empieza", "${Fechas.hora(i)} · ${c.sede.ifBlank { c.titulo }}", ColorModulo.Fecha))
+            add(Hito(i, if (fin != null) "Primer día" else "Empieza", "${Fechas.hora(i)} · ${c.sede.ifBlank { c.titulo }}"))
             // Cierra de madrugada: la hoja enseña el último día del evento, no el siguiente.
-            if (fin != null) add(Hito(fin.minusSeconds(6 * 3600), "Último día", "Cierra a las ${Fechas.hora(fin)}", ColorModulo.Mapa))
+            if (fin != null) add(Hito(fin.minusSeconds(6 * 3600), "Último día", "Cierra a las ${Fechas.hora(fin)}"))
         }
     }
     val accesos = buildList {
@@ -196,7 +179,7 @@ fun PantallaInicio(
     ) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Medidas.l)) {
             item {
-                CabeceraInicio(cuenta?.nombre, resumen, abrirCuenta, Modifier.statusBarsPadding().padding(horizontal = Medidas.margen))
+                CabeceraInicio(cuenta?.nombre, pendiente, abrirCuenta, Modifier.statusBarsPadding().padding(horizontal = Medidas.margen))
             }
 
             val error = carga as? Carga.Error
@@ -212,7 +195,7 @@ fun PantallaInicio(
             }
 
             if (ajeno != null) {
-                item { TuAcceso(ajeno, foto = null, abrir = { abrirBoleto(ajeno.publicId) }) }
+                item { FranjaBoleto(modelo, ajeno, Modifier.padding(horizontal = Medidas.margen).padding(bottom = Medidas.l)) { abrirBoleto(ajeno.publicId) } }
             }
 
             item {
@@ -224,7 +207,7 @@ fun PantallaInicio(
                 }
             }
 
-            item { MosaicoAccesos(accesos, Modifier.padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.l)) }
+            item { MosaicoAccesos(accesos, Modifier.padding(start = Medidas.s, end = Medidas.s, top = Medidas.l)) }
 
             if (hitos.isNotEmpty()) {
                 item {
@@ -256,44 +239,6 @@ fun PantallaInicio(
 internal fun abrirSede(ctx: android.content.Context, c: EventoCatalogo) {
     val url = c.mapsUrl
     if (url != null) Acciones.abrirWeb(ctx, url) else Acciones.abrirMapa(ctx, c.mapsQuery)
-}
-
-
-
-/** «Tu acceso»: el pase en miniatura y un solo primario para abrir el QR en la puerta. */
-@Composable
-internal fun TuAcceso(o: OrdenGuardada, foto: String?, abrir: () -> Unit) {
-    val p = LocalPaleta.current
-    Tarjeta(Modifier.padding(start = Medidas.margen, end = Medidas.margen, bottom = Medidas.l).fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(56.dp).clip(RoundedCornerShape(Medidas.radioFila)),
-            ) {
-                // La foto del evento si es de este cliente; si no, la superficie de su marca.
-                Box(Modifier.matchParentSize().background(colorProfundo(o)))
-                if (foto != null) {
-                    ImagenCliente(foto, null, Modifier.matchParentSize())
-                } else {
-                    // Boleto de otro cliente: sin su foto, el ícono de boleto; antes quedaba un cuadro vacío.
-                    Icon(Icons.Outlined.ConfirmationNumber, null, Modifier.align(Alignment.Center).size(28.dp), tint = Color.White)
-                }
-            }
-            Spacer(Modifier.width(Medidas.m))
-            Column(Modifier.weight(1f)) {
-                Etiqueta("Tu acceso")
-                Text(o.titulo, style = MaterialTheme.typography.titleMedium, color = p.texto, maxLines = 2)
-                // Sin pases descargados todavía accesos es 0: mejor no mostrar «0 accesos».
-                if (o.accesos > 0) {
-                    Text(
-                        if (o.accesos == 1) "1 boleto" else "${o.accesos} boletos",
-                        style = MaterialTheme.typography.bodyMedium, color = p.apagado,
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(Medidas.l))
-        BotonPrimario("Abrir QR", onClick = abrir, icono = Icons.Outlined.QrCode2, modifier = Modifier.fillMaxWidth())
-    }
 }
 
 /**
@@ -343,7 +288,7 @@ private fun CartelEvento(
         }
     }
 
-    Column(Modifier.padding(horizontal = Medidas.margen).fillMaxWidth().superficie(28.dp)) {
+    Column(Modifier.padding(horizontal = Medidas.margen).fillMaxWidth().superficie(Medidas.radioPase)) {
         if (encima) {
             Box(Modifier.fillMaxWidth().heightIn(min = if (!conFoto) 180.dp else if (compacto) 220.dp else 300.dp).background(p.profundo)) {
                 if (conFoto) ImagenCliente(c.portada, null, Modifier.matchParentSize(), respaldo = {})

@@ -1,5 +1,9 @@
 package mx.experiencebt.boletos.ui.plataforma
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import mx.experiencebt.boletos.ui.home.iniciales
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -13,7 +17,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -52,7 +55,6 @@ import mx.experiencebt.boletos.avisos.AvisosApertura
 import mx.experiencebt.boletos.data.EventoTrabajo
 import mx.experiencebt.boletos.data.Puesto
 import mx.experiencebt.boletos.data.Sesion
-import mx.experiencebt.boletos.data.Trabajo
 import mx.experiencebt.boletos.data.cliente.Fechas
 import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.ui.EstadoCuenta
@@ -64,19 +66,17 @@ import mx.experiencebt.boletos.ui.components.FilasContacto
 import mx.experiencebt.boletos.ui.components.Franja
 import mx.experiencebt.boletos.ui.components.GrupoModulos
 import mx.experiencebt.boletos.ui.components.HojaSimple
-import mx.experiencebt.boletos.ui.components.MarcaEbt
 import mx.experiencebt.boletos.ui.components.Modulo
 import mx.experiencebt.boletos.ui.components.TituloGrande
 import mx.experiencebt.boletos.ui.components.TituloSeccion
+import mx.experiencebt.boletos.ui.components.TintaCromo
 import mx.experiencebt.boletos.ui.components.TopeLetra
-import mx.experiencebt.boletos.ui.components.bordeCromo
 import mx.experiencebt.boletos.ui.cuenta.DialogoBorrar
 import mx.experiencebt.boletos.ui.cuenta.HojaCodigo
 import mx.experiencebt.boletos.ui.cuenta.SIN_PERMISO
 import mx.experiencebt.boletos.ui.home.AccesoRapido
 import mx.experiencebt.boletos.ui.home.MosaicoAccesos
 import mx.experiencebt.boletos.ui.info.Segmentado
-import mx.experiencebt.boletos.ui.theme.Cromo
 import mx.experiencebt.boletos.ui.theme.Dato
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
@@ -194,7 +194,7 @@ private fun Titulo(texto: String) = TituloSeccion(texto, Modifier.padding(top = 
 
 @Composable
 private fun SinSesion(entrar: () -> Unit, recuperar: () -> Unit, irAGuardados: () -> Unit) {
-    val forma = RoundedCornerShape(28.dp)
+    val forma = RoundedCornerShape(Medidas.radioPase)
     Box(Modifier.fillMaxWidth().heightIn(min = 300.dp).clip(forma).background(TintaCromo)) {
         Image(painterResource(R.drawable.foto_ebt), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.4f to Color.Black.copy(alpha = 0.45f), 0.8f to Color.Black.copy(alpha = 0.92f))))
@@ -215,32 +215,29 @@ private fun SinSesion(entrar: () -> Unit, recuperar: () -> Unit, irAGuardados: (
     }
 }
 
-/** La credencial: quién es, qué tipo de cuenta tiene y sus cifras. El mismo cromo del logo, en claro y en oscuro. */
+/** Quién es, su puesto y sus cifras, en plano. */
 @Composable
 private fun Credencial(s: Sesion, tipo: String, cifras: List<Pair<String, String>>) {
     val p = LocalPaleta.current
-    val tinta = if (p.oscuro) Color.White else TintaCromo
-    val segunda = if (p.oscuro) Color(0xFFC3C9D1) else Color(0xFF3F4650)
-    val forma = RoundedCornerShape(28.dp)
-    Column(Modifier.fillMaxWidth().clip(forma).background(if (p.oscuro) Cromo.grafito else Cromo.suave).bordeCromo(28.dp).padding(20.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AvatarCromo(s.nombre.ifBlank { s.correo }, 60.dp)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(s.nombre.ifBlank { s.correo }, style = MaterialTheme.typography.headlineSmall, color = tinta, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(tipo, style = MaterialTheme.typography.titleSmall, color = segunda)
-            }
-            MarcaEbt(Modifier.align(Alignment.Top), lado = 28.dp)
+    val quien = s.nombre.ifBlank { s.correo }
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(60.dp).clip(CircleShape).background(p.superficie2), contentAlignment = Alignment.Center) {
+            TopeLetra(1f) { Text(iniciales(quien), style = MaterialTheme.typography.headlineSmall, color = p.texto, modifier = Modifier.clearAndSetSemantics { }) }
         }
-        if (cifras.isNotEmpty()) TopeLetra(1.3f) {
-            Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(Medidas.l)) {
-                cifras.forEach { (n, que) ->
-                    // El nombre del cliente es más largo que una cifra: lleva más ancho y letra de texto.
-                    val cifra = n.all(Char::isDigit)
-                    Column(Modifier.weight(if (cifra) 1f else 1.5f).semantics(mergeDescendants = true) { }) {
-                        Text(n, style = if (cifra) Dato.medio else MaterialTheme.typography.titleMedium, color = tinta, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(que, style = MaterialTheme.typography.bodySmall, color = segunda)
-                    }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(quien, style = MaterialTheme.typography.headlineSmall, color = p.texto, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(if (s.puesto.trabaja || s.nombre.isBlank()) tipo else s.correo, style = MaterialTheme.typography.bodyMedium, color = p.apagado, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+    if (cifras.isNotEmpty()) TopeLetra(1.3f) {
+        Row(Modifier.fillMaxWidth().padding(top = Medidas.l), horizontalArrangement = Arrangement.spacedBy(Medidas.l)) {
+            cifras.forEach { (n, que) ->
+                // El nombre del cliente es más largo que una cifra: lleva más ancho y letra de texto.
+                val cifra = n.all(Char::isDigit)
+                Column(Modifier.weight(if (cifra) 1f else 1.5f).semantics(mergeDescendants = true) { }) {
+                    Text(n, style = if (cifra) Dato.medio else MaterialTheme.typography.titleMedium, color = p.texto, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(que, style = MaterialTheme.typography.bodySmall, color = p.apagado)
                 }
             }
         }
@@ -263,7 +260,7 @@ private fun CuentaComprador(
     porAceptar.forEach { AvisoRecibido(modelo, it, Modifier.padding(top = Medidas.m)) }
     MosaicoAccesos(
         listOf(
-            AccesoRapido("Mis boletos", Modulo.Boletos, accion = irABoletos),
+            AccesoRapido("Boletos", Modulo.Boletos, accion = irABoletos),
             AccesoRapido("Guardados", Modulo.Corazon, accion = irAGuardados),
             AccesoRapido("Tengo un código", Modulo.Regalo, accion = codigo),
             AccesoRapido("Recuperar", Modulo.Recuperar, accion = recuperar),

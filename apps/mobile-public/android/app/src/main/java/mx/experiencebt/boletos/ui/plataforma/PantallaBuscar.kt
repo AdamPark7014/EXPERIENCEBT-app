@@ -1,5 +1,6 @@
 package mx.experiencebt.boletos.ui.plataforma
 
+import mx.experiencebt.boletos.ui.home.FilaCartelera
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,11 +34,8 @@ import mx.experiencebt.boletos.data.cliente.Cartelera
 import mx.experiencebt.boletos.data.cliente.EventoResumen
 import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.ui.Demo
-import mx.experiencebt.boletos.ui.components.Divisor
 import mx.experiencebt.boletos.ui.components.Franja
-import mx.experiencebt.boletos.ui.components.RadioMaqueta
 import mx.experiencebt.boletos.ui.components.TituloGrande
-import mx.experiencebt.boletos.ui.components.superficie
 import mx.experiencebt.boletos.ui.home.CampoBuscar
 import mx.experiencebt.boletos.ui.home.ChipCategoria
 import mx.experiencebt.boletos.ui.home.EsqueletoEvento
@@ -126,13 +124,8 @@ internal fun PantallaBuscar(modelo: AppModelo, filtro: String?, filtrar: (String
                 // Sin texto se hojea con fotos; con texto, una lista que se compara de corrido.
                 if (grande || texto.isEmpty() && lista.size > 1 && letraNormal) item("rejilla") {
                     RejillaEventos(lista, ::guardado, menu = { menu = it }, abrir = verEvento)
-                } else item("lista") {
-                    Column(Modifier.padding(horizontal = Medidas.margen).fillMaxWidth().superficie(RadioMaqueta)) {
-                        lista.forEachIndexed { i, e ->
-                            if (i > 0) Divisor(sangria = 98.dp)
-                            FilaCartelera(e, guardado(e), menu = { menu = e }) { verEvento(e) }
-                        }
-                    }
+                } else items(lista, key = { it.host + it.id }) { e ->
+                    FilaCartelera(e, guardado(e), e != lista.first(), { menu = e }, Modifier.padding(horizontal = Medidas.margen)) { verEvento(e) }
                 }
                 // La página siguiente se pide al llegar al final.
                 if (texto.isEmpty() && estado.cursor != null) item("mas-" + estado.cursor) {

@@ -1,18 +1,13 @@
 package mx.experiencebt.boletos.ui.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -57,11 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -74,7 +65,6 @@ import mx.experiencebt.boletos.data.cliente.EventoResumen
 import mx.experiencebt.boletos.data.cliente.PastillaVenta
 import mx.experiencebt.boletos.data.cliente.TonoVenta
 import mx.experiencebt.boletos.ui.AppModelo
-import mx.experiencebt.boletos.ui.components.Etiqueta
 import mx.experiencebt.boletos.ui.components.Fila
 import mx.experiencebt.boletos.ui.components.Grupo
 import mx.experiencebt.boletos.ui.components.HojaSimple
@@ -82,11 +72,9 @@ import mx.experiencebt.boletos.ui.components.TituloHoja
 import mx.experiencebt.boletos.ui.components.Franja
 import mx.experiencebt.boletos.ui.components.ImagenCliente
 import mx.experiencebt.boletos.ui.components.SelloEbt
-import mx.experiencebt.boletos.ui.components.TituloSeccion
 import mx.experiencebt.boletos.ui.components.TopeLetra
 import mx.experiencebt.boletos.ui.components.pesos
 import mx.experiencebt.boletos.ui.components.superficie
-import mx.experiencebt.boletos.ui.theme.Dato
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
 import mx.experiencebt.boletos.ui.util.Acciones
@@ -183,7 +171,7 @@ fun PantallaCartelera(modelo: AppModelo, abrirEvento: (EventoResumen) -> Unit, a
                             Text("Prueba con el nombre del evento, el lugar o la ciudad.", style = MaterialTheme.typography.bodyMedium, color = p.apagado)
                         }
                     }
-                    else -> items(lista, key = { "busca-" + it.id }) { e -> FilaEvento(e, guardado(e), menu = { menu = e }) { abrirEvento(e) } }
+                    else -> items(lista, key = { "busca-" + it.id }) { e -> FilaCartelera(e, guardado(e), e != lista.first(), { menu = e }, Modifier.padding(horizontal = Medidas.margen)) { abrirEvento(e) } }
                 }
                 return@LazyColumn
             }
@@ -201,12 +189,12 @@ fun PantallaCartelera(modelo: AppModelo, abrirEvento: (EventoResumen) -> Unit, a
 
             if (acceso != null) {
                 item {
-                    TuAcceso(acceso, foto = null, abrir = { abrirBoleto(acceso.publicId) })
+                    FranjaBoleto(modelo, acceso, Modifier.padding(horizontal = Medidas.margen).padding(bottom = Medidas.l)) { abrirBoleto(acceso.publicId) }
                 }
             }
 
             if (destacado != null) {
-                item { Destacado(destacado) { abrirEvento(destacado) } }
+                item(key = "destacado") { Cartel(destacado, Modifier.padding(horizontal = Medidas.margen)) { abrirEvento(destacado) } }
             }
 
             val categorias = estado.facetas?.categorias.orEmpty().filter { (k, n) -> n > 0 && Cartelera.categoria(k) != null }
@@ -237,47 +225,22 @@ fun PantallaCartelera(modelo: AppModelo, abrirEvento: (EventoResumen) -> Unit, a
             }
 
             if (estado.categoria == null && !soloGuardados && estado.semana.isNotEmpty()) {
-                item {
-                    TituloSeccion(
-                        "Esta semana",
-                        Modifier.padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.xl, bottom = Medidas.m),
-                    )
-                }
-                item {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = Medidas.margen),
-                        horizontalArrangement = Arrangement.spacedBy(Medidas.m),
-                    ) {
-                        items(estado.semana, key = { "semana-" + it.id }) { e -> TarjetaSemana(e) { abrirEvento(e) } }
-                    }
-                }
+                item(key = "semana-titulo") { EncabezadoCarril("Esta semana") }
+                item(key = "semana") { Carril(estado.semana, abrirEvento) }
             }
 
             if (estado.categoria == null && !soloGuardados && paraTi.size >= 2) {
-                item {
-                    TituloSeccion(
-                        "Para ti",
-                        Modifier.padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.xl, bottom = Medidas.m),
-                    )
-                }
-                item {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = Medidas.margen),
-                        horizontalArrangement = Arrangement.spacedBy(Medidas.m),
-                    ) {
-                        items(paraTi, key = { "parati-" + it.id }) { e -> TarjetaSemana(e) { abrirEvento(e) } }
-                    }
-                }
+                item(key = "paraTi-titulo") { EncabezadoCarril("Para ti") }
+                item(key = "paraTi") { Carril(paraTi, abrirEvento) }
             }
 
             item {
-                TituloSeccion(
+                EncabezadoCarril(
                     when {
                         soloGuardados -> "Guardados"
                         estado.categoria == null -> "Próximos"
                         else -> Cartelera.categoria(estado.categoria) ?: "Próximos"
                     },
-                    Modifier.padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.xl, bottom = Medidas.m),
                 )
             }
 
@@ -291,7 +254,7 @@ fun PantallaCartelera(modelo: AppModelo, abrirEvento: (EventoResumen) -> Unit, a
                         texto = if (estado.categoria == null) "Te avisamos cuando publique uno." else "Prueba con «Todo» para ver toda la cartelera.",
                     )
                 }
-                else -> items(resto, key = { it.id }) { e -> FilaEvento(e, guardado(e), menu = { menu = e }) { abrirEvento(e) } }
+                else -> items(resto, key = { it.id }) { e -> FilaCartelera(e, guardado(e), e != resto.first(), { menu = e }, Modifier.padding(horizontal = Medidas.margen)) { abrirEvento(e) } }
             }
 
             if (estado.cargandoMas) {
@@ -406,92 +369,6 @@ internal fun descripcionEvento(e: EventoResumen): String = listOfNotNull(
     Cartelera.pastilla(e.venta, e.restantes)?.texto,
 ).joinToString(", ")
 
-/** El destacado: foto grande y, debajo, título, fecha y lugar, precio y estado de venta. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Destacado(e: EventoResumen, abrir: () -> Unit) {
-    val p = LocalPaleta.current
-    Column(
-        Modifier
-            .padding(horizontal = Medidas.margen)
-            .fillMaxWidth()
-            .superficie(Medidas.radioPase)
-            .clickable(role = Role.Button, onClick = abrir)
-            .clearAndSetSemantics { contentDescription = "Destacado: " + descripcionEvento(e) },
-    ) {
-        ImagenCliente(e.imagen, null, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
-        Column(Modifier.fillMaxWidth().padding(Medidas.l), verticalArrangement = Arrangement.spacedBy(Medidas.xs)) {
-            Text(e.titulo, style = MaterialTheme.typography.headlineSmall, color = p.texto, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(e.renglon, style = MaterialTheme.typography.bodyMedium, color = p.apagado, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            FlowRow(
-                Modifier.fillMaxWidth().padding(top = Medidas.xs),
-                horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(Medidas.xs),
-            ) {
-                e.precioMin?.let { Text("Desde " + pesos(it), style = Dato.normal, color = p.texto, maxLines = 1) }
-                Cartelera.pastilla(e.venta, e.restantes)?.let { PastillaEvento(it) }
-            }
-        }
-    }
-}
-
-/** Tarjeta chica de «Esta semana» (cartel 4:5 de 148 de ancho). */
-@Composable
-internal fun TarjetaSemana(e: EventoResumen, abrir: () -> Unit) {
-    val p = LocalPaleta.current
-    Column(
-        Modifier.width(148.dp).clip(RoundedCornerShape(Medidas.radioTarjeta)).clickable(role = Role.Button, onClick = abrir)
-            .clearAndSetSemantics { contentDescription = descripcionEvento(e) },
-    ) {
-        ImagenCliente(e.cartel ?: e.imagen, null, Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(Medidas.radioTarjeta)))
-        Spacer(Modifier.height(Medidas.s))
-        Text(e.titulo, style = MaterialTheme.typography.titleSmall, color = p.texto, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        e.inicia?.let { Text(mx.experiencebt.boletos.data.cliente.Fechas.diaCorto(it), style = Dato.etiqueta, color = p.apagado) }
-    }
-}
-
-/** Fila de «Próximos»: cartel 4:5, título, renglón «sáb 24 abr · Sede», pastilla y precio en mono. */
-@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
-@Composable
-internal fun FilaEvento(e: EventoResumen, guardado: Boolean, menu: () -> Unit, abrir: () -> Unit) {
-    val p = LocalPaleta.current
-    Row(
-        Modifier
-            .padding(horizontal = Medidas.margen, vertical = Medidas.xs)
-            .fillMaxWidth()
-            .superficie()
-            .combinedClickable(role = Role.Button, onClick = abrir, onLongClick = menu, onLongClickLabel = "Más opciones")
-            .clearAndSetSemantics {
-                contentDescription = descripcionEvento(e) + if (guardado) ", guardado" else ""
-                customActions = listOf(CustomAccessibilityAction("Más opciones") { menu(); true })
-            }
-            .padding(Medidas.m),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ImagenCliente(e.cartel ?: e.imagen, null, Modifier.width(80.dp).aspectRatio(0.8f).clip(RoundedCornerShape(Medidas.radioFila)))
-        Spacer(Modifier.width(Medidas.m))
-        Column(Modifier.weight(1f)) {
-            Cartelera.categoria(e.categoria)?.let { Etiqueta(it) }
-            Text(e.titulo, style = MaterialTheme.typography.titleMedium, color = p.texto, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(e.renglon, style = MaterialTheme.typography.bodyMedium, color = p.apagado, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(Medidas.xs))
-            // Si pastilla y precio no caben juntos (letra grande, teléfono angosto), el precio baja entero, sin partirse.
-            FlowRow(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(Medidas.xs),
-            ) {
-                Cartelera.pastilla(e.venta, e.restantes)?.let { PastillaEvento(it) }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (guardado) {
-                        Icon(Icons.Outlined.Favorite, null, tint = p.texto, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(Medidas.s))
-                    }
-                    e.precioMin?.let { Text("Desde " + pesos(it), style = Dato.chico, color = p.texto, maxLines = 1) }
-                }
-            }
-        }
-    }
-}
-
 /** Pastilla de venta: verde solo para «A la venta»; preventa y últimos en el texto de acento; el resto neutro. */
 @Composable
 internal fun PastillaEvento(v: PastillaVenta, sobreFoto: Boolean = false) {
@@ -533,19 +410,6 @@ internal fun ChipCategoria(texto: String, activo: Boolean, alTocar: () -> Unit) 
             texto, style = MaterialTheme.typography.labelLarge, color = if (activo) p.fondo else p.texto,
             modifier = Modifier.clip(CircleShape).background(if (activo) p.texto else p.superficie2).padding(horizontal = 16.dp, vertical = 10.dp),
         )
-    }
-}
-
-@Composable
-internal fun EsqueletoEvento() {
-    val p = LocalPaleta.current
-    Row(Modifier.padding(horizontal = Medidas.margen, vertical = Medidas.xs).fillMaxWidth().superficie().padding(Medidas.m)) {
-        Box(Modifier.width(80.dp).aspectRatio(0.8f).clip(RoundedCornerShape(Medidas.radioFila)).background(p.superficie2))
-        Spacer(Modifier.width(Medidas.m))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Medidas.s)) {
-            Box(Modifier.fillMaxWidth(0.8f).height(16.dp).clip(CircleShape).background(p.superficie2))
-            Box(Modifier.fillMaxWidth(0.5f).height(12.dp).clip(CircleShape).background(p.superficie2))
-        }
     }
 }
 

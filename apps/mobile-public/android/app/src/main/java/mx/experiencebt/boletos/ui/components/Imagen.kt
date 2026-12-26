@@ -1,5 +1,12 @@
 package mx.experiencebt.boletos.ui.components
 
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CoroutineScope
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableIntStateOf
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
@@ -71,29 +78,38 @@ fun ImagenCliente(
         if (id != 0) Image(painterResource(id), descripcion, contentScale = ajuste, alignment = alineacion, modifier = marco) else respaldo()
         return
     }
-    var bitmap by remember(url) { mutableStateOf(Imagenes.enMemoria(url)) }
-    var fallo by remember(url) { mutableStateOf(false) }
-    LaunchedEffect(url) {
-        if (bitmap == null) {
-            bitmap = Imagenes.cargar(ctx, url)
-            fallo = bitmap == null
-        }
+    // Se decodifica del tamaño de la caja; mientras, sirve la misma foto de otro tamaño si ya está en memoria.
+    var lado by remember { mutableIntStateOf(0) }
+    var bitmap by remember(e.src) { mutableStateOf(Imagenes.enMemoria(e.src)) }
+    var fallo by remember(e.src) { mutableStateOf(false) }
+    LaunchedEffect(e.src, lado) {
+        if (lado == 0) return@LaunchedEffect
+        val justa = Imagenes.cargar(ctx, e.src, lado)
+        if (justa != null) bitmap = justa
+        fallo = bitmap == null
     }
+    val medida = marco.onSizeChanged { lado = Imagenes.cubeta(maxOf(it.width, it.height)) }
     val b = bitmap
     when {
-        b != null -> Image(b, descripcion, contentScale = ajuste, alignment = alineacion, modifier = marco)
+        b != null -> Image(b, descripcion, contentScale = ajuste, alignment = alineacion, modifier = medida)
         fallo -> respaldo()
         else -> Box(
-            modifier.background(Color.Gray.copy(alpha = 0.12f)).semantics { if (descripcion != null) contentDescription = descripcion },
+            medida.background(Color.Gray.copy(alpha = 0.12f)).semantics { if (descripcion != null) contentDescription = descripcion },
         )
     }
 }
 
 object Imagenes {
-    private const val LADO_MAX = 1600
-    private val memoria = object : LruCache<String, ImageBitmap>(24 * 1024 * 1024) {
+    /** Lados a los que se guarda una imagen, en píxeles: pocas medidas para que dos cajas parecidas compartan la misma. */
+    private val LADOS = intArrayOf(160, 320, 640, 1080, 1600)
+    private val memoria = object : LruCache<String, ImageBitmap>((Runtime.getRuntime().maxMemory() / 6).coerceIn(24L * 1024 * 1024, 96L * 1024 * 1024).toInt()) {
         override fun sizeOf(key: String, value: ImageBitmap): Int = value.width * value.height * 4
     }
+    private val alcance = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Lo que ya se está bajando o decodificando: quien pide lo mismo espera ese resultado. */
+    private val bajando = HashMap<String, Deferred<ByteArray?>>()
+    private val abriendo = HashMap<String, Deferred<ImageBitmap?>>()
 
     @Volatile private var cliente: OkHttpClient? = null
 
@@ -103,19 +119,25 @@ object Imagenes {
             .build().also { cliente = it }
     }
 
-    /** La llave es la imagen sin su encuadre: la misma foto con otro punto no se baja dos veces. */
-    fun enMemoria(url: String): ImageBitmap? = memoria.get(url.substringBefore('#'))
+    fun cubeta(px: Int): Int = LADOS.firstOrNull { it >= px } ?: LADOS.last()
+
+    private fun llave(src: String, lado: Int) = "$lado $src"
+
+    /** La imagen ya decodificada, de [lado] o más; si no hay, la más grande que se tenga. */
+    fun enMemoria(src: String, lado: Int = LADOS.last()): ImageBitmap? =
+        LADOS.filter { it >= lado }.firstNotNullOfOrNull { memoria.get(llave(src, it)) } ?: LADOS.reversed().firstNotNullOfOrNull { memoria.get(llave(src, it)) }
 
     @SuppressLint("DiscouragedApi")
     fun recurso(ctx: Context, nombre: String): Int = ctx.resources.getIdentifier(nombre, "drawable", ctx.packageName)
 
     /** La imagen como `data:` JPEG de 1280 px a lo más, para la escena 3D (que no tiene red). */
     suspend fun comoDatos(ctx: Context, url: String): String? {
+        val src = url.substringBefore('#')
         val mapa = withContext(Dispatchers.IO) {
-            if (url.startsWith("res:")) {
-                recurso(ctx, url.substringBefore('#').removePrefix("res:")).takeIf { it != 0 }?.let { BitmapFactory.decodeResource(ctx.resources, it) }
+            if (src.startsWith("res:")) {
+                recurso(ctx, src.removePrefix("res:")).takeIf { it != 0 }?.let { BitmapFactory.decodeResource(ctx.resources, it) }
             } else {
-                (enMemoria(url) ?: cargar(ctx, url))?.asAndroidBitmap()
+                cargar(ctx, src, LADOS.last())?.asAndroidBitmap()
             }
         } ?: return null
         return withContext(Dispatchers.Default) {
@@ -127,22 +149,46 @@ object Imagenes {
         }
     }
 
-    /** Baja y decodifica a lo más [LADO_MAX] px de lado; null si no hay red o no es imagen. */
-    suspend fun cargar(ctx: Context, url: String): ImageBitmap? = withContext(Dispatchers.IO) {
-        if (!url.startsWith("https://")) return@withContext null
-        runCatching {
-            cliente(ctx).newCall(Request.Builder().url(url.substringBefore('#')).header("Accept", "image/*").build()).execute().use { r ->
-                if (!r.isSuccessful) return@use null
-                val bytes = r.body?.bytes() ?: return@use null
-                val limites = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, limites)
-                var muestra = 1
-                while (maxOf(limites.outWidth, limites.outHeight) / muestra > LADO_MAX) muestra *= 2
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = muestra })
-                    ?.asImageBitmap()
-            }
-        }.getOrNull()?.also { memoria.put(url.substringBefore('#'), it) }
+    /** La imagen decodificada para una caja de [lado] px; null si no hay red o no es imagen. */
+    suspend fun cargar(ctx: Context, src: String, lado: Int): ImageBitmap? {
+        if (!src.startsWith("https://")) return null
+        val llave = llave(src, lado)
+        LADOS.filter { it >= lado }.firstNotNullOfOrNull { memoria.get(llave(src, it)) }?.let { return it }
+        return unir(abriendo, llave) {
+            bajar(ctx.applicationContext, src)?.let { bytes -> withContext(Dispatchers.Default) { abrir(bytes, lado) } }?.also { memoria.put(llave, it) }
+        }
     }
+
+    private suspend fun bajar(ctx: Context, src: String): ByteArray? = unir(bajando, src) {
+        cliente(ctx).newCall(Request.Builder().url(src).header("Accept", "image/*").build()).execute().use { r -> if (r.isSuccessful) r.body?.bytes() else null }
+    }
+
+    /** Un solo trabajo por [llave]. Sigue aunque la fila que lo pidió ya no esté a la vista: lo bajado queda en caché. */
+    private suspend fun <T> unir(curso: HashMap<String, Deferred<T?>>, llave: String, trabajo: suspend () -> T?): T? = synchronized(curso) {
+        curso.getOrPut(llave) {
+            alcance.async(start = CoroutineStart.LAZY) {
+                try {
+                    runCatching { trabajo() }.getOrNull()
+                } finally {
+                    synchronized(curso) { curso.remove(llave) }
+                }
+            }
+        }
+    }.await()
+
+    private fun abrir(bytes: ByteArray, lado: Int): ImageBitmap? {
+        val limites = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, limites)
+        val opciones = BitmapFactory.Options().apply { inSampleSize = muestraDe(limites.outWidth, limites.outHeight, lado) }
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opciones)?.asImageBitmap()
+    }
+}
+
+/** Cuánto reducir: a la mitad cuantas veces se pueda sin que el lado corto quede menor que [lado] (llena la caja sin verse borrosa). */
+internal fun muestraDe(ancho: Int, alto: Int, lado: Int, maximo: Int = 1600): Int {
+    var m = 1
+    while (minOf(ancho, alto) / (m * 2) >= lado || maxOf(ancho, alto) / m > maximo) m *= 2
+    return m
 }
 
 /** Superficie de marca de una orden (cabecera del pase sin foto): la de su cliente o la de la app. */

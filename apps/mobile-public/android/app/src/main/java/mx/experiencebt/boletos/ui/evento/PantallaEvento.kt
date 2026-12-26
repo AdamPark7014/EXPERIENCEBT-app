@@ -1,5 +1,34 @@
 package mx.experiencebt.boletos.ui.evento
 
+import kotlinx.coroutines.launch
+import mx.experiencebt.boletos.ui.home.ChipCategoria
+import mx.experiencebt.boletos.data.cliente.PaginaTienda
+import androidx.compose.foundation.lazy.LazyListScope
+import mx.experiencebt.boletos.ui.tickets.FilasBoletos
+import mx.experiencebt.boletos.ui.tickets.AvisosDeVenta
+import mx.experiencebt.boletos.ui.components.TituloSeccion
+import androidx.compose.ui.graphics.vector.ImageVector
+import mx.experiencebt.boletos.ui.components.TopeLetra
+import androidx.compose.runtime.DisposableEffect
+import mx.experiencebt.boletos.ui.components.BotonRedondo
+import mx.experiencebt.boletos.ui.tickets.BarraEleccion
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import mx.experiencebt.boletos.ui.tickets.EsqueletoBoletos
+import mx.experiencebt.boletos.ui.home.abrirSede
+import mx.experiencebt.boletos.ui.tickets.ErrorEvento
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.remember
+import mx.experiencebt.boletos.ui.tickets.FlujoCompra
+import mx.experiencebt.boletos.ui.tickets.ConCompra
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,17 +37,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -29,9 +55,8 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.DoorFront
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.EventBusy
-import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Place
@@ -39,12 +64,8 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.Verified
-import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,27 +79,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mx.experiencebt.boletos.data.Evento
-import mx.experiencebt.boletos.data.cliente.Cartelera
 import mx.experiencebt.boletos.data.cliente.Fechas
 import mx.experiencebt.boletos.data.cliente.VentaResumen
 import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.ui.Carga
-import mx.experiencebt.boletos.ui.EstadoEspera
-import mx.experiencebt.boletos.ui.components.IconoCirculo
-import mx.experiencebt.boletos.ui.components.BotonPrimario
 import mx.experiencebt.boletos.ui.components.BotonTonal
-import mx.experiencebt.boletos.ui.components.ControlAviso
-import mx.experiencebt.boletos.ui.components.Etiqueta
 import mx.experiencebt.boletos.ui.components.Fila
 import mx.experiencebt.boletos.ui.components.Franja
 import mx.experiencebt.boletos.ui.components.Grupo
@@ -86,161 +97,230 @@ import mx.experiencebt.boletos.ui.components.FilaModulo
 import mx.experiencebt.boletos.ui.components.GrupoModulos
 import mx.experiencebt.boletos.ui.components.HojaSimple
 import mx.experiencebt.boletos.ui.components.Modulo
-import mx.experiencebt.boletos.ui.plataforma.VolverPlataforma
 import mx.experiencebt.boletos.ui.components.ImagenCliente
-import mx.experiencebt.boletos.ui.components.Pastilla
 import mx.experiencebt.boletos.ui.components.TextoHoja
-import mx.experiencebt.boletos.ui.components.Tono
 import mx.experiencebt.boletos.ui.components.TituloHoja
 import mx.experiencebt.boletos.ui.components.Divisor
-import mx.experiencebt.boletos.ui.components.pesos
-import mx.experiencebt.boletos.ui.components.sinCortes
-import mx.experiencebt.boletos.ui.home.PastillaEvento
 import mx.experiencebt.boletos.ui.theme.Dato
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
 import mx.experiencebt.boletos.ui.util.Acciones
 import mx.experiencebt.boletos.ui.components.LocalAncho
-import mx.experiencebt.boletos.ui.components.superficie
 
-/** Pestañas internas del detalle del evento principal (ronda 9 §1.5); las tres últimas solo si `info` trae algo. */
+/** Pestañas internas del evento principal (ronda 9 §1.5); las tres últimas solo si `info` trae algo. */
 private enum class PestanaEvento(val titulo: String) { Resumen("Resumen"), ElEvento("El evento"), ComoLlegar("Cómo llegar"), Preguntas("Preguntas") }
 
+private val SolapeHoja = 24.dp
+private val AnchoCompra = 400.dp
+
 /**
- * Detalle de un evento cualquiera del cliente (ronda 9 §1.4): cartel, fecha en mono, puertas, sede con «Cómo llegar»,
- * organizador, descripción, boletos, políticas y, si es el evento principal, las secciones de la ficha IA. Barra fija
- * con «Desde $X» y un solo primario según el estado de la venta.
+ * Un evento: la foto a sangre y, sobre su orilla, la hoja con el nombre, cuándo y dónde. Los boletos se eligen ahí
+ * mismo y la barra de abajo lleva el total; con lugares numerados abre el plano y, si no, va directo a Pagar. Mientras
+ * llega el detalle se ve lo que ya decía la cartelera.
  */
 @Composable
-fun PantallaEvento(modelo: AppModelo, cerrar: () -> Unit, comprar: () -> Unit, irAInfo: () -> Unit = {}, abrirAsistente: () -> Unit = {}) {
-    val p = LocalPaleta.current
+fun PantallaEvento(
+    modelo: AppModelo, cerrar: () -> Unit, verBoleto: (String) -> Unit, irAInfo: () -> Unit = {}, abrirAsistente: () -> Unit = {},
+) {
     val carga by modelo.carga.collectAsStateWithLifecycle()
-    val config by modelo.configEvento.collectAsStateWithLifecycle()
     val listo = carga as? Carga.Listo
-    val ctx = LocalContext.current
-    val enlace = "https://${modelo.eventoHost}/events/${modelo.eventoSlug}"
-    val favoritos by modelo.favoritos.collectAsStateWithLifecycle()
-    val guardado = mx.experiencebt.boletos.ui.AppModelo.llaveFavorito(modelo.eventoHost, modelo.eventoSlug) in favoritos
+    if (listo != null) {
+        ConCompra(modelo, listo, verBoleto) { flujo -> Detalle(modelo, flujo, null, cerrar, irAInfo, abrirAsistente) }
+    } else {
+        Detalle(modelo, null, carga as? Carga.Error, cerrar, irAInfo, abrirAsistente)
+    }
+}
 
-    val doble = LocalAncho.current.doble
-    Box(Modifier.fillMaxSize().background(p.fondo)) {
-        // En horizontal la compra va en su propia columna, siempre a la vista, como en la web.
-        LazyColumn(
-            Modifier.fillMaxSize().padding(end = if (doble && listo != null) AnchoCompra else 0.dp),
-            contentPadding = PaddingValues(bottom = if (doble) Medidas.xxl else 112.dp),
-        ) {
-            item {
-                Row(
-                    Modifier.statusBarsPadding().fillMaxWidth()
-                        .padding(start = if (modelo.marketplace) Medidas.margen else Medidas.s, end = Medidas.s, top = Medidas.xs, bottom = Medidas.s),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    // El evento lleva la marca de su cliente; la salida siempre dice en qué app se está.
-                    if (modelo.marketplace) {
-                        VolverPlataforma(cerrar)
-                    } else {
-                        IconButton(onClick = cerrar) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Volver", tint = p.texto) }
-                    }
-                    Spacer(Modifier.weight(1f))
-                    val e = listo?.evento
-                    if (e?.inicia != null) {
-                        IconButton(onClick = { Acciones.agendar(ctx, e.titulo, e.inicia, enlace) }) {
-                            Icon(Icons.Outlined.CalendarMonth, "Agregar al calendario", tint = p.texto)
+@Composable
+private fun Detalle(modelo: AppModelo, flujo: FlujoCompra?, error: Carga.Error?, cerrar: () -> Unit, irAInfo: () -> Unit, abrirAsistente: () -> Unit) {
+    val p = LocalPaleta.current
+    val ctx = LocalContext.current
+    val config by modelo.configEvento.collectAsStateWithLifecycle()
+    val evento = flujo?.listo?.evento
+    val resumen = if (evento == null) remember(modelo.eventoHost, modelo.eventoSlug) { modelo.resumenAbierto() } else null
+    val ancho = LocalAncho.current
+    val doble = ancho.doble
+    val lista = rememberLazyListState()
+    val alcance = rememberCoroutineScope()
+    val enlace = "https://${modelo.eventoHost}/events/${modelo.eventoSlug}"
+    val foto = evento?.extra?.let { it.banner ?: it.imagen } ?: resumen?.imagen
+        ?: modelo.catalogo.takeIf { modelo.activoEsPrincipal && it.portadaEsFoto }?.portada
+    val titulo = evento?.titulo ?: resumen?.titulo
+    val densidad = LocalDensity.current
+    var altoFoto by remember { mutableIntStateOf(0) }
+    val sobreFoto by remember { derivedStateOf { lista.firstVisibleItemIndex == 0 && lista.firstVisibleItemScrollOffset < altoFoto - with(densidad) { 72.dp.roundToPx() } } }
+    IconosClaros(sobreFoto)
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(p.fondo)) {
+        val alto = maxHeight
+        val fotoAlto = if (foto == null && (evento != null || error != null)) 120.dp else if (ancho.grande) minOf(alto * 0.42f, 460.dp) else minOf(maxWidth * 0.92f, alto * 0.42f)
+        // Nada puede quedar bajo la barra: la lista termina donde ella empieza.
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.weight(1f)) {
+                LazyColumn(Modifier.weight(1f).fillMaxHeight(), state = lista, contentPadding = PaddingValues(bottom = Medidas.xl)) {
+                    item(key = "foto") {
+                        Box {
+                            Box(Modifier.fillMaxWidth().height(fotoAlto).background(p.profundo).onSizeChanged { altoFoto = it.height }) {
+                                if (foto != null) ImagenCliente(foto, titulo, Modifier.matchParentSize(), respaldo = {})
+                                Box(Modifier.fillMaxWidth().height(110.dp).background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.4f), Color.Transparent))))
+                            }
+                            Column(
+                                Modifier.padding(top = fotoAlto - SolapeHoja).fillMaxWidth()
+                                    .clip(RoundedCornerShape(topStart = SolapeHoja, topEnd = SolapeHoja)).background(p.fondo)
+                                    .padding(horizontal = Medidas.margen).padding(top = Medidas.xl),
+                            ) {
+                                when {
+                                    evento != null -> Cabecera(
+                                        evento.titulo, evento.inicia, evento.termina, evento.extra.sede?.nombre, evento.extra.sede?.ciudad,
+                                        agendar = { evento.inicia?.let { Acciones.agendar(ctx, evento.titulo, it, enlace) } },
+                                        llegar = { evento.extra.sede?.let { Acciones.abrirMapa(ctx, it.consultaMapa) } },
+                                    )
+                                    resumen != null -> Cabecera(resumen.titulo, resumen.inicia, resumen.termina, resumen.sede, resumen.ciudad)
+                                    error == null -> EsqueletoCabecera()
+                                }
+                            }
                         }
                     }
-                    // Guardados (§2.6): local, por host y slug.
-                    IconButton(onClick = {
-                        val estado = e?.venta?.estado?.uppercase()
-                        val apertura = if (e != null && !e.venta.puedeComprar && (estado == "ANNOUNCED" || estado == "PRESALE")) {
-                            e.ventaInicia ?: e.venta.siguienteCambio
-                        } else {
-                            null
+                    if (error != null) item(key = "error") {
+                        Column(Modifier.padding(horizontal = Medidas.margen).padding(top = Medidas.l)) {
+                            ErrorEvento(error, modelo::recargar)
+                            if (error.noEncontrado) BotonTonal("Ver otros eventos", onClick = cerrar, modifier = Modifier.fillMaxWidth().padding(top = Medidas.l))
                         }
-                        modelo.alternarFavorito(modelo.eventoHost, modelo.eventoSlug, e?.titulo, apertura)
-                    }) {
-                        Icon(
-                            if (guardado) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
-                            if (guardado) "Quitar de Guardados" else "Guardar evento", tint = p.texto,
+                    }
+                    if (flujo != null && evento != null) {
+                        estadoEvento(evento)
+                        if (!doble) item(key = "boletos") { Boletos(flujo, Modifier.padding(horizontal = Medidas.margen).padding(top = Medidas.xl)) }
+                        cuerpoEvento(
+                            modelo, evento, config.pagina?.takeIf { modelo.activoEsPrincipal && !it.versionNueva },
+                            abrirMapa = { evento.extra.sede?.let { Acciones.abrirMapa(ctx, it.consultaMapa) } ?: abrirSede(ctx, modelo.catalogo) }, irAInfo,
                         )
+                        if (modelo.marketplace) item(key = "tu-dia") {
+                            GrupoModulos(Modifier.padding(horizontal = Medidas.margen).padding(top = Medidas.xl)) {
+                                Divisor()
+                                FilaModulo(Modulo.Calendario, "Tu día en el evento", "Horarios, reglas y cómo llegar", onClick = irAInfo)
+                                FilaModulo(Modulo.Asistente, "Pregúntale al asistente", "Responde con lo que publicó el organizador", divisor = true, onClick = abrirAsistente)
+                            }
+                        }
+                    } else if (error == null) {
+                        item(key = "esqueleto") { Column(Modifier.padding(horizontal = Medidas.margen).padding(top = Medidas.xl)) { EsqueletoBoletos() } }
                     }
-                    IconButton(onClick = { Acciones.compartir(ctx, listOfNotNull(e?.titulo, enlace).joinToString("\n")) }) {
-                        Icon(Icons.Outlined.Share, "Compartir evento", tint = p.texto)
+                }
+                // En horizontal la compra va en su propia columna, siempre a la vista.
+                if (doble && flujo != null) {
+                    Box(Modifier.width(1.dp).fillMaxHeight().background(p.linea))
+                    Column(Modifier.width(AnchoCompra).fillMaxHeight().statusBarsPadding()) {
+                        Boletos(flujo, Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Medidas.margen, vertical = Medidas.xl))
+                        BarraEleccion(flujo, elegir = if (flujo.mapa != null) ({ flujo.abrirLugares(null) }) else null)
                     }
                 }
             }
-            when {
-                listo != null -> {
-                    val sede = listo.evento.extra.sede
-                    val abrirMapa = {
-                        if (sede != null) Acciones.abrirMapa(ctx, sede.consultaMapa) else mx.experiencebt.boletos.ui.home.abrirSede(ctx, modelo.catalogo)
-                    }
-                    contenidoEvento(
-                        modelo, listo, config.pagina?.takeIf { modelo.activoEsPrincipal && !it.versionNueva }, comprar, abrirMapa, irAInfo,
-                    )
-                    if (modelo.marketplace) item(key = "tu-dia") {
-                        GrupoModulos(Modifier.padding(horizontal = Medidas.margen).padding(top = Medidas.xl)) {
-                            FilaModulo(Modulo.Calendario, "Tu día en el evento", "Horarios, reglas y cómo llegar", onClick = irAInfo)
-                            FilaModulo(Modulo.Asistente, "Pregúntale al asistente", "Responde con lo que publicó el organizador", divisor = true, onClick = abrirAsistente)
-                        }
-                    }
-                }
-                carga is Carga.Error -> item {
-                    val e = carga as Carga.Error
-                    Column(Modifier.padding(horizontal = Medidas.margen, vertical = Medidas.xl)) {
-                        Franja(
-                            if (e.noEncontrado) Icons.Outlined.EventBusy else Icons.Outlined.WifiOff,
-                            when {
-                                e.noEncontrado -> "Este evento ya no está disponible"
-                                e.sinRed -> "Sin conexión"
-                                else -> "No pudimos cargar el evento"
-                            },
-                            texto = if (e.noEncontrado) "Puede que ya haya pasado o que el organizador lo haya retirado." else e.mensaje,
-                        )
-                        Spacer(Modifier.height(Medidas.l))
-                        if (e.noEncontrado) {
-                            BotonTonal("Ver otros eventos", onClick = cerrar, modifier = Modifier.fillMaxWidth())
-                        } else {
-                            BotonTonal("Reintentar", onClick = modelo::recargar, modifier = Modifier.fillMaxWidth())
-                        }
-                    }
-                }
-                else -> item { EsqueletoDetalle() }
+            if (!doble && flujo != null) {
+                BarraEleccion(flujo, elegir = { if (flujo.mapa != null) flujo.abrirLugares(null) else alcance.launch { lista.animateScrollToItem(0, altoFoto) } })
             }
         }
+        // Ya sin foto debajo, los botones y la hora van sobre el fondo de la pantalla.
+        BotonesEvento(modelo, evento, titulo, enlace, sobreFoto, cerrar, Modifier.background(if (sobreFoto) Color.Transparent else p.fondo).padding(end = if (doble && flujo != null) AnchoCompra else 0.dp))
+    }
+}
 
-        if (listo != null) {
-            if (doble) PanelCompra(modelo, listo, comprar, Modifier.align(Alignment.TopEnd)) else BarraCompra(modelo, listo, comprar, Modifier.align(Alignment.BottomCenter))
+/** Atrás, guardar y compartir, siempre a la mano sobre la foto. */
+@Composable
+private fun BotonesEvento(modelo: AppModelo, e: Evento?, titulo: String?, enlace: String, sobreFoto: Boolean, cerrar: () -> Unit, modifier: Modifier) {
+    val ctx = LocalContext.current
+    val favoritos by modelo.favoritos.collectAsStateWithLifecycle()
+    val guardado = AppModelo.llaveFavorito(modelo.eventoHost, modelo.eventoSlug) in favoritos
+    Row(modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(Medidas.s)) {
+        BotonRedondo(Icons.AutoMirrored.Outlined.ArrowBack, "Volver", cerrar, vidrio = sobreFoto)
+        Spacer(Modifier.weight(1f))
+        BotonRedondo(
+            if (guardado) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, if (guardado) "Quitar de Guardados" else "Guardar evento",
+            {
+                val estado = e?.venta?.estado?.uppercase()
+                val apertura = if (e != null && !e.venta.puedeComprar && (estado == "ANNOUNCED" || estado == "PRESALE")) e.ventaInicia ?: e.venta.siguienteCambio else null
+                modelo.alternarFavorito(modelo.eventoHost, modelo.eventoSlug, titulo, apertura)
+            },
+            vidrio = sobreFoto,
+        )
+        BotonRedondo(Icons.Outlined.Share, "Compartir evento", { Acciones.compartir(ctx, listOfNotNull(titulo, enlace).joinToString("\n")) }, vidrio = sobreFoto)
+    }
+}
+
+/** Íconos de la barra de estado en blanco mientras debajo hay una foto. */
+@Composable
+private fun IconosClaros(si: Boolean) {
+    val ctx = LocalContext.current
+    DisposableEffect(si) {
+        val barras = (ctx as? android.app.Activity)?.window?.let { androidx.core.view.WindowCompat.getInsetsController(it, it.decorView) }
+        val antes = barras?.isAppearanceLightStatusBars
+        if (si) barras?.isAppearanceLightStatusBars = false
+        onDispose { if (barras != null && antes != null) barras.isAppearanceLightStatusBars = antes }
+    }
+}
+
+/** El nombre y, en renglones de ícono, cuándo es y dónde. */
+@Composable
+private fun Cabecera(
+    titulo: String, inicia: java.time.Instant?, termina: java.time.Instant?, sede: String?, ciudad: String?, agendar: (() -> Unit)? = null, llegar: (() -> Unit)? = null,
+) {
+    val p = LocalPaleta.current
+    TopeLetra(1.5f) {
+        Text(
+            titulo, style = MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp, lineHeight = 34.sp), color = p.texto,
+            modifier = Modifier.semantics { heading() },
+        )
+    }
+    Spacer(Modifier.height(Medidas.s))
+    if (inicia != null) {
+        val varios = termina != null && Fechas.diaDe(termina, esFin = true) != Fechas.diaDe(inicia)
+        Dato(Icons.Outlined.CalendarMonth, if (varios) Fechas.rango(inicia, termina) else Fechas.larga(inicia), null, agendar, "Agregar al calendario")
+    }
+    val lugar = listOfNotNull(sede, ciudad).filter { it.isNotBlank() }.distinct().joinToString(", ")
+    if (lugar.isNotEmpty()) Dato(Icons.Outlined.Place, lugar, "Cómo llegar", llegar)
+}
+
+@Composable
+private fun Dato(icono: ImageVector, texto: String, accion: String?, tocar: (() -> Unit)?, queHace: String? = accion) {
+    val p = LocalPaleta.current
+    Row(
+        Modifier.fillMaxWidth().then(if (tocar != null) Modifier.clickable(role = Role.Button, onClickLabel = queHace, onClick = tocar) else Modifier).heightIn(min = 48.dp).padding(vertical = Medidas.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icono, null, tint = p.apagado, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(Medidas.m))
+        // Con letra grande la acción baja a su propio renglón.
+        val grande = accion != null && LocalDensity.current.fontScale >= 1.4f
+        Column(Modifier.weight(1f)) {
+            Text(texto, style = MaterialTheme.typography.bodyLarge, color = p.texto)
+            if (tocar != null && grande) Text(accion.orEmpty(), style = MaterialTheme.typography.titleSmall, color = p.acentoTexto)
+        }
+        if (tocar != null && accion != null && !grande) {
+            Spacer(Modifier.width(Medidas.m))
+            Text(accion, style = MaterialTheme.typography.titleSmall, color = p.acentoTexto)
         }
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.contenidoEvento(
-    modelo: AppModelo,
-    listo: Carga.Listo,
-    pagina: mx.experiencebt.boletos.data.cliente.PaginaTienda?,
-    comprar: () -> Unit,
-    abrirMapa: () -> Unit,
-    irAInfo: () -> Unit,
-) {
-    val e = listo.evento
-    val x = e.extra
-    item(key = "estado") {
-        when (x.estado.uppercase()) {
-            "CANCELLED" -> Franja(
-                Icons.Outlined.EventBusy, "Este evento fue cancelado",
-                Modifier.padding(start = Medidas.margen, end = Medidas.margen, bottom = Medidas.l),
-                texto = "Si compraste, te escribiremos al correo de tu compra.",
-            )
-            "RESCHEDULED", "POSTPONED" -> Franja(
-                Icons.Outlined.CalendarMonth, "Cambió de fecha",
-                Modifier.padding(start = Medidas.margen, end = Medidas.margen, bottom = Medidas.l),
-                texto = "Tus boletos siguen siendo válidos.",
-            )
-        }
+@Composable
+private fun Boletos(flujo: FlujoCompra, modifier: Modifier) {
+    Column(modifier) {
+        TituloSeccion("Boletos")
+        Spacer(Modifier.height(Medidas.xs))
+        AvisosDeVenta(flujo.modelo, flujo.listo)
+        FilasBoletos(flujo)
     }
-    item(key = "cartel") { Cartel(e) }
-    item(key = "cabecera") { Cabecera(modelo, e, pagina) }
+}
 
+/** Cancelado o con otra fecha: lo primero que se dice. */
+private fun LazyListScope.estadoEvento(e: Evento) {
+    val (icono, titulo, texto) = when (e.extra.estado.uppercase()) {
+        "CANCELLED" -> Triple(Icons.Outlined.EventBusy, "Este evento fue cancelado", "Si compraste, te escribiremos al correo de tu compra.")
+        "RESCHEDULED", "POSTPONED" -> Triple(Icons.Outlined.CalendarMonth, "Cambió de fecha", "Tus boletos siguen siendo válidos.")
+        else -> return
+    }
+    item(key = "estado") { Franja(icono, titulo, Modifier.padding(horizontal = Medidas.margen).padding(top = Medidas.l), texto = texto) }
+}
+
+private fun LazyListScope.cuerpoEvento(modelo: AppModelo, e: Evento, pagina: PaginaTienda?, abrirMapa: () -> Unit, irAInfo: () -> Unit) {
     val info = pagina?.info
     val pestanas = buildList {
         add(PestanaEvento.Resumen)
@@ -253,82 +333,28 @@ private fun androidx.compose.foundation.lazy.LazyListScope.contenidoEvento(
         Column {
             if (pestanas.size > 1) {
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = Medidas.margen),
-                    horizontalArrangement = Arrangement.spacedBy(Medidas.s),
-                    modifier = Modifier.padding(top = Medidas.l),
-                ) {
-                    items(pestanas) { t -> ChipPestana(t.titulo, t == activa) { activa = t } }
-                }
+                    contentPadding = PaddingValues(horizontal = Medidas.margen), horizontalArrangement = Arrangement.spacedBy(Medidas.s),
+                    modifier = Modifier.padding(top = Medidas.xl),
+                ) { items(pestanas, key = { it.name }) { t -> ChipCategoria(t.titulo, t == activa) { activa = t } } }
             }
             when (activa) {
-                PestanaEvento.Resumen -> Resumen(modelo, e)
+                PestanaEvento.Resumen -> Resumen(e)
                 PestanaEvento.ElEvento -> info?.let { ElEvento(it) }
-                PestanaEvento.ComoLlegar -> info?.let { ComoLlegar(modelo, e, it) }
+                PestanaEvento.ComoLlegar -> info?.let { ComoLlegar(e, it) }
                 PestanaEvento.Preguntas -> info?.let { Acordeon(it.faq, Modifier.padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.xl)) }
             }
         }
     }
     if (pagina != null) {
-        val ctxSecciones = ContextoSecciones(
-            sede = x.sede?.nombre ?: modelo.catalogo.sede,
-            sedeDetalle = x.sede?.direccion ?: modelo.catalogo.direccion,
-            abrirMapa = abrirMapa,
-            irAInfo = irAInfo,
-            comprar = comprar,
-            ofertas = e.ofertas,
+        val x = e.extra
+        seccionesPagina(
+            pagina.secciones,
             // Las ofertas ya van arriba; el cierre no: la barra fija tiene el primario.
-            enInicio = true,
-            cierre = false,
+            ContextoSecciones(
+                sede = x.sede?.nombre ?: modelo.catalogo.sede, sedeDetalle = x.sede?.direccion ?: modelo.catalogo.direccion,
+                abrirMapa = abrirMapa, irAInfo = irAInfo, comprar = null, ofertas = e.ofertas, enInicio = true, cierre = false,
+            ),
         )
-        seccionesPagina(pagina.secciones, ctxSecciones)
-    }
-}
-
-/** Cartel 4:5 (`bannerImage` > `image`); sin imagen, la superficie `deep` con el título. */
-@Composable
-private fun Cartel(e: Evento) {
-    val p = LocalPaleta.current
-    val url = e.extra.banner ?: e.extra.imagen
-    val ancho = LocalAncho.current
-    Box(Modifier.fillMaxWidth().padding(horizontal = Medidas.margen), contentAlignment = Alignment.Center) {
-        val forma = RoundedCornerShape(Medidas.radioPase)
-        Box(Modifier.fillMaxWidth().aspectRatio(if (ancho.grande) 1.9f else if (url != null) 1.4f else 1.6f).clip(forma).background(p.profundo)) {
-            if (url != null) {
-                ImagenCliente(url, e.titulo, Modifier.matchParentSize())
-            } else {
-                Text(
-                    e.titulo, style = MaterialTheme.typography.headlineMedium, color = Color.White,
-                    modifier = Modifier.align(Alignment.BottomStart).padding(Medidas.xl),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun Cabecera(modelo: AppModelo, e: Evento, pagina: mx.experiencebt.boletos.data.cliente.PaginaTienda?) {
-    val p = LocalPaleta.current
-    val x = e.extra
-    Column(Modifier.padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.xl)) {
-        val kicker = pagina?.heroe?.kicker?.takeIf { it.isNotBlank() } ?: Cartelera.categoria(x.categoria)
-        if (kicker != null) Etiqueta(kicker)
-        Text(
-            e.titulo, style = MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp, lineHeight = 34.sp), color = p.texto,
-            modifier = Modifier.padding(top = Medidas.xs).semantics { heading() },
-        )
-        val fecha = e.inicia?.let { i ->
-            val t = e.termina
-            if (t != null && Fechas.diaDe(t, esFin = true) != Fechas.diaDe(i)) Fechas.rango(i, t) else Fechas.diaYHora(i)
-        }
-        // Baja por el «·» si no cabe: con todo pegado, la letra grande partía la hora («20:3 / 0»).
-        if (fecha != null) Text(sinCortes(fecha).replace("\u00A0·\u00A0", " ·\u00A0"), style = Dato.normal, color = p.texto, modifier = Modifier.padding(top = Medidas.s))
-        x.puertas?.let { Text("Puertas " + Fechas.hora(it), style = MaterialTheme.typography.bodyMedium, color = p.apagado) }
-        val venta = ventaDe(e)
-        val restantes = e.ofertas.sumOf { it.restantes.coerceAtLeast(0) }.takeIf { e.ofertas.isNotEmpty() }
-        Cartelera.pastilla(venta, restantes)?.let {
-            Spacer(Modifier.height(Medidas.m))
-            PastillaEvento(it)
-        }
     }
 }
 
@@ -338,9 +364,8 @@ internal fun ventaDe(e: Evento): VentaResumen = VentaResumen(
 )
 
 @Composable
-private fun Resumen(modelo: AppModelo, e: Evento) {
+private fun Resumen(e: Evento) {
     val p = LocalPaleta.current
-    val ctx = LocalContext.current
     val x = e.extra
     var verMas by rememberSaveable { mutableStateOf(false) }
     var terminos by rememberSaveable { mutableStateOf(false) }
@@ -360,46 +385,14 @@ private fun Resumen(modelo: AppModelo, e: Evento) {
             }
         }
 
-        val sede = x.sede
-        Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Detalles", seccion = true) {
-            var primera = true
-            if (sede != null) {
-                Fila(
-                    sede.nombre, icono = Icons.Outlined.Place,
-                    subtitulo = listOfNotNull(sede.direccion?.takeIf { it.isNotBlank() } ?: sede.ciudad, "Cómo llegar").joinToString(" · "),
-                    chevron = true, onClick = { Acciones.abrirMapa(ctx, sede.consultaMapa) },
-                )
-                primera = false
-            }
-            x.puertas?.let {
-                Fila("Puertas", icono = Icons.Outlined.DoorFront, dato = Fechas.hora(it), divisor = !primera)
-                primera = false
-            }
-            x.organizacion?.let { org ->
-                Fila(
-                    org, icono = if (x.verificado) Icons.Outlined.Verified else Icons.Outlined.Info,
-                    subtitulo = if (x.verificado) "Organizador verificado" else "Organizador", divisor = !primera,
-                )
-            }
-        }
-
-        if (e.ofertas.isNotEmpty()) {
-            val ordenadas = e.ofertas.sortedBy { if (it.disponible && it.restantes != 0) 0 else 1 }
-            Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Boletos", seccion = true) {
-                ordenadas.forEachIndexed { i, o ->
-                    val agotada = !o.disponible || o.restantes == 0
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = Medidas.l, vertical = Medidas.m),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(o.nombre, style = MaterialTheme.typography.titleMedium, color = if (agotada) p.apagado else p.texto, modifier = Modifier.weight(1f))
-                        if (agotada) {
-                            Pastilla("Agotado")
-                        } else {
-                            Text(pesos(o.precio), style = Dato.chico, color = p.texto)
-                        }
-                    }
-                    if (i < ordenadas.lastIndex) Divisor()
+        if (x.puertas != null || x.organizacion != null) {
+            Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Detalles", seccion = true) {
+                x.puertas?.let { Fila("Puertas", icono = Icons.Outlined.DoorFront, dato = Fechas.hora(it)) }
+                x.organizacion?.let { org ->
+                    Fila(
+                        org, icono = if (x.verificado) Icons.Outlined.Verified else Icons.Outlined.Info,
+                        subtitulo = if (x.verificado) "Organizador verificado" else "Organizador", divisor = x.puertas != null,
+                    )
                 }
             }
         }
@@ -438,7 +431,7 @@ private fun ElEvento(info: mx.experiencebt.boletos.data.cliente.InfoPagina) {
     val p = LocalPaleta.current
     Column(Modifier.padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.xl), verticalArrangement = Arrangement.spacedBy(Medidas.m)) {
         info.acerca.forEach { Text(it, style = MaterialTheme.typography.bodyLarge, color = p.texto) }
-        if (info.publico.isNotBlank()) Fila("Para quién", subtitulo = info.publico, modifier = Modifier.clip(RoundedCornerShape(Medidas.radioFila)).background(p.superficie2))
+        if (info.publico.isNotBlank()) Fila("Para quién", subtitulo = info.publico)
         if (info.programa.isNotEmpty()) {
             Grupo(encabezado = "Programa") {
                 info.programa.forEachIndexed { i, m ->
@@ -451,7 +444,7 @@ private fun ElEvento(info: mx.experiencebt.boletos.data.cliente.InfoPagina) {
 }
 
 @Composable
-private fun ComoLlegar(modelo: AppModelo, e: Evento, info: mx.experiencebt.boletos.data.cliente.InfoPagina) {
+private fun ComoLlegar(e: Evento, info: mx.experiencebt.boletos.data.cliente.InfoPagina) {
     val ctx = LocalContext.current
     Column(Modifier.padding(start = Medidas.margen, end = Medidas.margen, top = Medidas.xl), verticalArrangement = Arrangement.spacedBy(Medidas.xl)) {
         e.extra.sede?.let { s ->
@@ -478,158 +471,11 @@ private fun ComoLlegar(modelo: AppModelo, e: Evento, info: mx.experiencebt.bolet
 }
 
 @Composable
-private fun ChipPestana(texto: String, activa: Boolean, alTocar: () -> Unit) {
+private fun EsqueletoCabecera() {
     val p = LocalPaleta.current
-    Box(
-        Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(role = Role.Tab, onClick = alTocar).semantics { selected = activa },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            texto, style = MaterialTheme.typography.labelLarge, color = if (activa) p.fondo else p.texto,
-            modifier = Modifier.clip(CircleShape).background(if (activa) p.texto else p.superficie2).padding(horizontal = 16.dp, vertical = 10.dp),
-        )
-    }
-}
-
-/**
- * Barra fija: «Desde $450» en mono y el primario según `sale` (ronda 9 §1.4): se puede comprar → «Comprar boletos»;
- * anunciado o preventa del evento principal → «Avisarme»; cerrado, en pausa o agotado → el mensaje, sin primario.
- */
-@Composable
-private fun BarraCompra(modelo: AppModelo, listo: Carga.Listo, comprar: () -> Unit, modifier: Modifier) {
-    val p = LocalPaleta.current
-    val e = listo.evento
-    val desde = e.precioMin ?: e.ofertas.filter { it.disponible }.minOfOrNull { it.precio }
-    Column(modifier.fillMaxWidth().background(p.superficie)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(p.linea))
-        Row(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Medidas.margen, vertical = Medidas.m),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                if (desde != null) {
-                    Etiqueta("Desde")
-                    Text(pesos(desde), style = Dato.medio, color = p.texto, maxLines = 1)
-                }
-            }
-            Spacer(Modifier.width(Medidas.m))
-            AccionCompra(modelo, listo, comprar)
-        }
-    }
-}
-
-/** La única acción de compra según la venta; la comparten la barra de abajo y la columna de tableta. */
-@Composable
-private fun AccionCompra(modelo: AppModelo, listo: Carga.Listo, comprar: () -> Unit, completo: Boolean = false) {
-    val p = LocalPaleta.current
-    val e = listo.evento
-    val agotado = e.ofertas.isNotEmpty() && e.ofertas.none { it.disponible && it.restantes != 0 }
-    val estado = e.venta.estado.uppercase()
-    var espera by rememberSaveable { mutableStateOf(false) }
-    if (espera) HojaEspera(modelo) { espera = false }
-    fun ancho(minimo: androidx.compose.ui.unit.Dp): Modifier = if (completo) Modifier.fillMaxWidth() else Modifier.widthIn(min = minimo)
-    when {
-        estado == "CANCELLED" || estado == "PAST" -> Unit
-        // Agotado (§2.5): la lista de espera es la única acción; la pastilla dice por qué.
-        agotado && completo -> BotonPrimario("Lista de espera", onClick = { espera = true }, modifier = Modifier.fillMaxWidth())
-        agotado -> Row(verticalAlignment = Alignment.CenterVertically) {
-            Pastilla("Agotado", tono = Tono.Neutro)
-            Spacer(Modifier.width(Medidas.s))
-            BotonPrimario("Lista de espera", onClick = { espera = true }, modifier = ancho(160.dp))
-        }
-        listo.ventaAbierta -> BotonPrimario("Comprar boletos", onClick = comprar, modifier = ancho(180.dp))
-        e.extra.requiereCodigo -> Text("Venta con código", style = MaterialTheme.typography.bodyMedium, color = p.apagado)
-        (estado == "ANNOUNCED" || estado == "PRESALE") && modelo.puedeAvisar ->
-            ControlAviso(modelo, primario = true, compacto = !completo, modifier = ancho(160.dp))
-        else -> Text(
-            e.extra.mensajeVenta ?: Cartelera.pastilla(ventaDe(e), null)?.texto ?: "Venta no disponible",
-            style = MaterialTheme.typography.bodyMedium, color = p.apagado, maxLines = if (completo) 4 else 2,
-            modifier = if (completo) Modifier else Modifier.widthIn(max = 200.dp),
-        )
-    }
-}
-
-private val AnchoCompra = 372.dp
-
-/** Tableta en horizontal: la compra en una tarjeta a la derecha, fija mientras el evento se desplaza. */
-@Composable
-private fun PanelCompra(modelo: AppModelo, listo: Carga.Listo, comprar: () -> Unit, modifier: Modifier) {
-    val p = LocalPaleta.current
-    val e = listo.evento
-    Column(
-        modifier.width(AnchoCompra).statusBarsPadding().padding(start = Medidas.xs, end = Medidas.margen, top = 68.dp)
-            .superficie(Medidas.radioPase).padding(Medidas.margen),
-    ) {
-        val desde = e.precioMin ?: e.ofertas.filter { it.disponible }.minOfOrNull { it.precio }
-        if (desde != null) {
-            Etiqueta("Desde")
-            Text(pesos(desde), style = MaterialTheme.typography.displaySmall, color = p.texto, maxLines = 1)
-            Text("Por boleto. El total con cargos lo ves antes de pagar.", style = MaterialTheme.typography.bodyMedium, color = p.apagado)
-            Spacer(Modifier.height(Medidas.l))
-        }
-        AccionCompra(modelo, listo, comprar, completo = true)
-    }
-}
-
-/** «Avisarme si se liberan» (§2.5): correo y `POST /waitlist/join`. */
-@Composable
-private fun HojaEspera(modelo: AppModelo, cerrar: () -> Unit) {
-    val p = LocalPaleta.current
-    val estado by modelo.espera.collectAsStateWithLifecycle()
-    var correo by rememberSaveable { mutableStateOf("") }
-    var intento by rememberSaveable { mutableStateOf(false) }
-    val correoOk = android.util.Patterns.EMAIL_ADDRESS.matcher(correo.trim()).matches()
-    HojaSimple(onCerrar = {
-        if (estado is EstadoEspera.Lista) modelo.reiniciarEspera()
-        cerrar()
-    }) {
-        if (estado is EstadoEspera.Lista) {
-            IconoCirculo(Icons.Outlined.CheckCircle, lado = 64.dp, tinta = p.exito)
-            Spacer(Modifier.height(Medidas.l))
-            TituloHoja("Te anotamos en la lista de espera")
-            Spacer(Modifier.height(Medidas.s))
-            TextoHoja("Si se liberan boletos, te escribimos a tu correo. Apartarte en la lista no tiene costo.")
-            Spacer(Modifier.height(Medidas.xl))
-            BotonTonal("Entendido", onClick = {
-                modelo.reiniciarEspera()
-                cerrar()
-            }, modifier = Modifier.fillMaxWidth())
-            return@HojaSimple
-        }
-        TituloHoja("Avisarme si se liberan")
-        Spacer(Modifier.height(Medidas.s))
-        TextoHoja("Cuando alguien libere boletos de este evento, te escribimos. Solo eso.")
-        Spacer(Modifier.height(Medidas.l))
-        OutlinedTextField(
-            value = correo, onValueChange = { correo = it.take(255) }, label = { Text("Correo electrónico") }, singleLine = true,
-            isError = intento && !correoOk, supportingText = if (intento && !correoOk) ({ Text("Revisa tu correo") }) else null,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = p.foco, unfocusedBorderColor = p.linea, focusedLabelColor = p.foco,
-                unfocusedLabelColor = p.apagado, focusedTextColor = p.texto, unfocusedTextColor = p.texto, cursorColor = p.foco,
-            ),
-            shape = RoundedCornerShape(Medidas.radioFila), modifier = Modifier.fillMaxWidth(),
-        )
-        (estado as? EstadoEspera.Error)?.let {
-            Text(it.mensaje, style = MaterialTheme.typography.bodyMedium, color = p.error, modifier = Modifier.padding(top = Medidas.xs))
-        }
-        Spacer(Modifier.height(Medidas.l))
-        BotonPrimario(
-            "Anotarme", cargando = estado is EstadoEspera.Enviando, modifier = Modifier.fillMaxWidth(),
-            onClick = {
-                intento = true
-                if (correoOk) modelo.unirseEspera(correo)
-            },
-        )
-    }
-}
-
-@Composable
-private fun EsqueletoDetalle() {
-    val p = LocalPaleta.current
-    Column(Modifier.padding(horizontal = Medidas.margen), verticalArrangement = Arrangement.spacedBy(Medidas.m)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(Medidas.radioPase)).background(p.superficie2))
-        Box(Modifier.fillMaxWidth(0.7f).height(24.dp).clip(CircleShape).background(p.superficie2))
-        Box(Modifier.fillMaxWidth(0.4f).height(16.dp).clip(CircleShape).background(p.superficie2))
+    Column(verticalArrangement = Arrangement.spacedBy(Medidas.m)) {
+        Box(Modifier.fillMaxWidth(0.7f).height(28.dp).clip(CircleShape).background(p.superficie2))
+        Box(Modifier.fillMaxWidth(0.55f).height(16.dp).clip(CircleShape).background(p.superficie2))
+        Box(Modifier.fillMaxWidth(0.45f).height(16.dp).clip(CircleShape).background(p.superficie2))
     }
 }

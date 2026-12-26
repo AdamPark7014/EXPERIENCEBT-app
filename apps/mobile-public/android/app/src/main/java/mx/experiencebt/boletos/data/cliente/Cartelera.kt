@@ -261,6 +261,10 @@ object Cartelera {
 object Fechas {
     val ZONA: ZoneId = ZoneId.of("America/Mexico_City")
     private val MESES = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+    private val MESES_LARGOS = listOf(
+        "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+    )
+    private val DIAS_LARGOS = listOf("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
     private val DIAS = listOf("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
 
     /**
@@ -294,6 +298,15 @@ object Fechas {
     fun diaYHora(i: Instant): String {
         val d: ZonedDateTime = i.atZone(ZONA)
         return "${diaCorto(i)} ${d.year} · " + String.format(Locale.ROOT, "%02d:%02d", d.hour, d.minute)
+    }
+
+    /** «Sáb 24 abr, 20:30». */
+    fun corta(i: Instant): String = diaCorto(i).replaceFirstChar(Char::uppercase) + ", " + hora(i)
+
+    /** «Sábado 20 de febrero, 20:00». */
+    fun larga(i: Instant): String {
+        val d = i.atZone(ZONA)
+        return "${DIAS_LARGOS[d.dayOfWeek.value - 1]} ${d.dayOfMonth} de ${MESES_LARGOS[d.monthValue - 1]}, ${hora(i)}"
     }
 
     /** «19:00». */

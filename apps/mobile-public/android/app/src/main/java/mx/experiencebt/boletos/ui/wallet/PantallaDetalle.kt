@@ -1,5 +1,6 @@
 package mx.experiencebt.boletos.ui.wallet
 
+import mx.experiencebt.boletos.ui.components.linea
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -17,17 +18,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import mx.experiencebt.boletos.data.cliente.Fechas
 import mx.experiencebt.boletos.ui.components.BotonRedondo
-import mx.experiencebt.boletos.ui.components.Etiqueta
-import mx.experiencebt.boletos.ui.components.Icono3D
 import mx.experiencebt.boletos.ui.components.Modulo
 import mx.experiencebt.boletos.ui.components.TopeLetra
 import mx.experiencebt.boletos.ui.components.fechaSinRomper
-import mx.experiencebt.boletos.ui.components.superficie
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,7 +45,6 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.LinkOff
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,9 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mx.experiencebt.boletos.data.DetalleOrden
@@ -73,7 +67,6 @@ import mx.experiencebt.boletos.ui.components.FilasContacto
 import mx.experiencebt.boletos.ui.components.Franja
 import mx.experiencebt.boletos.ui.components.Grupo
 import mx.experiencebt.boletos.ui.components.Pastilla
-import mx.experiencebt.boletos.ui.components.TituloGrande
 import mx.experiencebt.boletos.ui.components.pesos
 import mx.experiencebt.boletos.ui.theme.Dato
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
@@ -126,9 +119,9 @@ private fun PantallaDetalleContenido(modelo: AppModelo, o: OrdenGuardada, cerrar
             ) {
                 // Resumen: foto, nombre, fecha y el estado de la compra.
                 val grande = LocalDensity.current.fontScale >= 1.4f
-                Column(Modifier.fillMaxWidth().superficie(22.dp).padding(Medidas.m)) {
+                Column(Modifier.fillMaxWidth().padding(top = Medidas.s)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        FondoEvento(o, Modifier.size(if (grande) 64.dp else 84.dp).clip(RoundedCornerShape(18.dp)))
+                        FondoEvento(o, Modifier.size(if (grande) 64.dp else 84.dp).clip(RoundedCornerShape(Medidas.radioTarjeta)))
                         Spacer(Modifier.width(Medidas.m))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(d?.eventoTitulo ?: o.titulo, style = MaterialTheme.typography.titleLarge, color = p.texto, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -144,7 +137,7 @@ private fun PantallaDetalleContenido(modelo: AppModelo, o: OrdenGuardada, cerrar
                 }
                 val fecha = (d?.creadaEn ?: o.creadaEn?.let(java.time.Instant::ofEpochMilli))
                 if (fecha != null || (d != null && fallo != null && o.detalleEn > 0)) {
-                    Column(Modifier.padding(horizontal = Medidas.xs)) {
+                    Column {
                         if (fecha != null) Text("Comprada el ${fechaRecibo(fecha)}", style = Dato.chico, color = p.apagado)
                         if (d != null && fallo != null && o.detalleEn > 0) {
                             Text(
@@ -173,7 +166,7 @@ private fun PantallaDetalleContenido(modelo: AppModelo, o: OrdenGuardada, cerrar
                 val pases = o.pases?.pases.orEmpty()
                 if (o.pagada && pases.isNotEmpty()) {
                     val ahora = System.currentTimeMillis()
-                    Column(Modifier.fillMaxWidth().superficie(22.dp)) {
+                    Column(Modifier.fillMaxWidth()) {
                         pases.forEachIndexed { i, pase ->
                             val enviado = buzon.enviadas.firstOrNull { it.ticketId == pase.ticketId && it.pendiente(ahora) }
                             if (i > 0) Divisor()
@@ -195,11 +188,10 @@ private fun PantallaDetalleContenido(modelo: AppModelo, o: OrdenGuardada, cerrar
 
                 // Total pagado.
                 if (d != null) {
-                    Row(Modifier.fillMaxWidth().superficie(22.dp).padding(horizontal = Medidas.l, vertical = Medidas.m), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Etiqueta("Total pagado")
-                            Text(pesos(d.total), style = MaterialTheme.typography.headlineMedium, color = p.texto)
-                        }
+                    Divisor()
+                    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
+                        Text("Total pagado", style = MaterialTheme.typography.titleMedium, color = p.texto, modifier = Modifier.weight(1f))
+                        Text(pesos(d.total), style = MaterialTheme.typography.headlineMedium, color = p.texto)
                     }
                 }
 
@@ -233,15 +225,13 @@ private fun PantallaDetalleContenido(modelo: AppModelo, o: OrdenGuardada, cerrar
     }
 }
 
-/** Un lugar de la compra: ícono 3D, «VIP · Fila C · Asiento 7», su estado y, si ya se puede, el botón «QR». */
+/** Un lugar de la compra: «VIP · Fila C · Asiento 7», su estado y, si ya se puede, el botón «QR». */
 @Composable
 private fun FilaLugar(titulo: String, subtitulo: String, modulo: Modulo, pendiente: Boolean, alQr: (() -> Unit)?) {
     val p = LocalPaleta.current
     TopeLetra(1.3f) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = Medidas.m, vertical = Medidas.s), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(p.superficie2), contentAlignment = Alignment.Center) {
-                Icono3D(modulo, lado = 38.dp)
-            }
+        Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(vertical = Medidas.s), verticalAlignment = Alignment.CenterVertically) {
+            Icon(modulo.linea, null, tint = p.texto, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(Medidas.m))
             Column(Modifier.weight(1f)) {
                 Text(titulo, style = MaterialTheme.typography.titleMedium, color = p.texto, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -273,7 +263,7 @@ private fun FilaFolio(folio: String, alCopiar: () -> Unit) {
             .fillMaxWidth()
             .combinedClickable(role = Role.Button, onClickLabel = "Copiar folio", onLongClickLabel = "Copiar folio", onLongClick = alCopiar, onClick = alCopiar)
             .heightIn(min = 56.dp)
-            .padding(horizontal = Medidas.l, vertical = Medidas.m),
+            .padding(vertical = Medidas.m),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("Folio", style = MaterialTheme.typography.titleMedium, color = p.texto, modifier = Modifier.weight(1f))

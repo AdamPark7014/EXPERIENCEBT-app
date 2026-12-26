@@ -1,5 +1,6 @@
 package mx.experiencebt.boletos.ui.info
 
+import mx.experiencebt.boletos.ui.components.TituloSeccion
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -46,7 +47,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -65,7 +65,6 @@ import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.ui.Carga
 import mx.experiencebt.boletos.ui.components.BotonPrimario
 import mx.experiencebt.boletos.ui.components.Divisor
-import mx.experiencebt.boletos.ui.components.Etiqueta
 import mx.experiencebt.boletos.ui.components.Fila
 import mx.experiencebt.boletos.ui.components.FilaModulo
 import mx.experiencebt.boletos.ui.components.FilasContacto
@@ -126,7 +125,7 @@ fun PantallaInfo(modelo: AppModelo, abrirAsistente: () -> Unit = {}, abrirCuenta
     val abrirMapa: () -> Unit = { abrirSede(ctx, c) }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = Medidas.l),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = Medidas.margen),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         if (cerrar != null) BotonRedondo(Icons.AutoMirrored.Outlined.ArrowBack, "Volver al evento", onClick = cerrar, modifier = Modifier.padding(top = Medidas.s))
@@ -173,7 +172,7 @@ fun PantallaInfo(modelo: AppModelo, abrirAsistente: () -> Unit = {}, abrirCuenta
             )
             if (c.preguntas.isNotEmpty()) FilaModulo(Modulo.Preguntas, "Preguntas frecuentes", divisor = true) { hoja = Hoja.Preguntas }
             FilaModulo(Modulo.Compartir, "Comparte el evento", divisor = true, chevron = false) {
-                Acciones.compartir(ctx, "${c.titulo} · ${c.fechas}. Boletos oficiales: ${c.web}/events/${c.slug}")
+                Acciones.compartir(ctx, "${c.titulo} · ${c.fechas}. Boletos: ${c.web}/events/${c.slug}")
             }
         }
 
@@ -186,12 +185,12 @@ fun PantallaInfo(modelo: AppModelo, abrirAsistente: () -> Unit = {}, abrirCuenta
         }
 
         if (cerrar == null) Column {
-            Etiqueta("Apariencia", Modifier.padding(start = Medidas.l, top = Medidas.s, bottom = Medidas.s))
+            TituloSeccion("Apariencia", Modifier.padding(top = Medidas.s, bottom = Medidas.m))
             Segmentado(apariencia) { modelo.cambiarApariencia(it) }
         }
 
         if (cerrar == null) Column {
-            Etiqueta("Ayuda", Modifier.padding(start = Medidas.l, top = Medidas.s, bottom = Medidas.s))
+            TituloSeccion("Ayuda", Modifier.padding(top = Medidas.s))
             GrupoModulos {
                 // WhatsApp y correo de soporte salen solos cuando `data/Contacto.kt` tenga los datos oficiales.
                 FilasContacto(c, folio = ordenes.firstOrNull()?.publicId)
@@ -252,7 +251,7 @@ private class Atajo(val titulo: String, val modulo: Modulo, val accion: () -> Un
 private fun Atajos(lista: List<Atajo>) {
     val p = LocalPaleta.current
     TopeLetra(1.15f) {
-        Row(Modifier.fillMaxWidth().superficie(RadioMaqueta).padding(horizontal = 6.dp, vertical = 8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
             lista.forEach { a ->
                 Column(
                     Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = a.accion).padding(vertical = 6.dp),
@@ -272,7 +271,7 @@ private fun Atajos(lista: List<Atajo>) {
 private fun LineaDelDia(momentos: List<Momento>, actual: Int) {
     val p = LocalPaleta.current
     val escala = LocalDensity.current.fontScale
-    Column(Modifier.fillMaxWidth().superficie(RadioMaqueta).padding(horizontal = Medidas.l, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(Medidas.l)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = Medidas.s), verticalArrangement = Arrangement.spacedBy(Medidas.l)) {
         momentos.forEachIndexed { i, m ->
             Row(Modifier.semantics(mergeDescendants = true) { }) {
                 Text(m.hora, style = Dato.normal, color = p.texto, modifier = Modifier.widthIn(min = 52.dp * escala, max = 96.dp * escala))
@@ -351,9 +350,8 @@ internal fun Segmentado(actual: Apariencia, elegir: (Apariencia) -> Unit) {
                 Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
-                    .then(if (activa) Modifier.shadow(1.dp, CircleShape) else Modifier)
                     .clip(CircleShape)
-                    .background(if (activa) p.superficie else Color.Transparent)
+                    .background(if (activa) p.fondo else Color.Transparent)
                     .selectable(selected = activa, role = Role.RadioButton) { elegir(a) },
                 contentAlignment = Alignment.Center,
             ) {

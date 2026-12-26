@@ -1,5 +1,7 @@
 package mx.experiencebt.boletos.ui.plataforma
 
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -16,7 +18,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -35,7 +36,6 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mx.experiencebt.boletos.data.cliente.EventoResumen
@@ -50,7 +50,6 @@ import mx.experiencebt.boletos.ui.fila.PantallaFila
 import mx.experiencebt.boletos.ui.info.PantallaInfo
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.TemaAcento
-import mx.experiencebt.boletos.ui.tickets.PantallaBoletos
 import mx.experiencebt.boletos.ui.wallet.PantallaBoleto
 import mx.experiencebt.boletos.ui.wallet.PantallaCartera
 import mx.experiencebt.boletos.ui.wallet.PantallaDetalle
@@ -78,7 +77,6 @@ fun AppPlataforma(
     var filtro by rememberSaveable { mutableStateOf<String?>(null) }
     // Del evento hacia arriba: detalle, su compra, su día y su asistente.
     var evento by rememberSaveable { mutableStateOf(false) }
-    var comprar by rememberSaveable { mutableStateOf(false) }
     var dia by rememberSaveable { mutableStateOf(false) }
     var asistente by rememberSaveable { mutableStateOf(false) }
     var boleto by rememberSaveable { mutableStateOf<String?>(null) }
@@ -86,7 +84,8 @@ fun AppPlataforma(
     var recuperar by rememberSaveable { mutableStateOf(false) }
     var entrar by rememberSaveable { mutableStateOf(false) }
 
-    val fila by modelo.fila.collectAsStateWithLifecycle()
+    // Solo si hay fila o no: su avance lo lee la pantalla de la fila, no toda la app.
+    val enFila by remember(modelo) { modelo.fila.map { it !is PasoFila.Fuera }.distinctUntilChanged() }.collectAsStateWithLifecycle(modelo.fila.value !is PasoFila.Fuera)
     val ordenes by modelo.cartera.ordenes.collectAsStateWithLifecycle()
     val sesion by modelo.cuenta.collectAsStateWithLifecycle()
     val buzon by modelo.buzon.collectAsStateWithLifecycle()
@@ -96,7 +95,7 @@ fun AppPlataforma(
     val pendientes = ordenes.count { it.pagada && !it.vista } + buzon.recibidas.count { it.pendiente(System.currentTimeMillis()) }
 
     val limpiar = {
-        evento = false; comprar = false; dia = false; asistente = false
+        evento = false; dia = false; asistente = false
         boleto = null; detalle = null; recuperar = false; entrar = false
     }
     val verEvento: (EventoResumen) -> Unit = { e ->
@@ -168,10 +167,7 @@ fun AppPlataforma(
             "asistente" -> { evento = true; asistente = true }
             "recuperar" -> { lugar = Lugar.Boletos; recuperar = true }
             "detalle-compra" -> { lugar = Lugar.Boletos; detalle = Demo.ORDEN }
-            "comprar-varias", "datos-asistentes", "comprar-mapa", "comprar-zona", "comprar-lugares", "comprar-pagar", "comprar-desglose" -> {
-                evento = true
-                comprar = true
-            }
+            "comprar-varias", "datos-asistentes", "comprar-mapa", "comprar-zona", "comprar-lugares", "comprar-pagar", "comprar-desglose" -> evento = true
             else -> if (pantallaDemo?.startsWith("cuenta-") == true) lugar = Lugar.Cuenta
         }
     }
@@ -180,13 +176,12 @@ fun AppPlataforma(
     BackHandler(enabled = lugar != Lugar.Inicio) { lugar = Lugar.Inicio }
     BackHandler(enabled = evento) { evento = false }
     BackHandler(enabled = dia) { dia = false }
-    BackHandler(enabled = comprar) { comprar = false }
     BackHandler(enabled = boleto != null) { boleto = null }
     BackHandler(enabled = detalle != null) { detalle = null }
     BackHandler(enabled = asistente) { asistente = false }
     BackHandler(enabled = recuperar) { recuperar = false }
     BackHandler(enabled = entrar) { entrar = false }
-    BackHandler(enabled = fila !is PasoFila.Fuera) { modelo.salirFila() }
+    BackHandler(enabled = enFila) { modelo.salirFila() }
 
     val ancho = LocalAncho.current
     // En tableta el menú sigue a la vista con un evento abierto: elegir un lugar cierra lo que haya encima.
@@ -228,10 +223,6 @@ fun AppPlataforma(
                         }
                     }
                 }
-                Box(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(20.dp)
-                        .background(Brush.verticalGradient(listOf(p.fondo.copy(alpha = 0f), p.fondo))),
-                )
             }
         }
         // El contenido que sube no choca con la hora y la batería.
@@ -241,11 +232,10 @@ fun AppPlataforma(
         TemaAcento(modelo.acentoEvento) {
             Encima(evento, maximo = if (ancho.doble) 1200.dp else 760.dp) {
                 PantallaEvento(
-                    modelo, cerrar = { evento = false }, comprar = { comprar = true }, irAInfo = { dia = true }, abrirAsistente = { asistente = true },
+                    modelo, cerrar = { evento = false }, verBoleto = verBoleto, irAInfo = { dia = true }, abrirAsistente = { asistente = true },
                 )
             }
             Encima(dia, maximo = 760.dp) { PantallaInfo(modelo, abrirAsistente = { asistente = true }, cerrar = { dia = false }) }
-            Encima(comprar, maximo = Dp.Unspecified, conMenu = false) { PantallaBoletos(modelo, verBoleto = verBoleto, cerrar = { comprar = false }) }
         }
 
         AnimatedContent(
@@ -273,7 +263,6 @@ fun AppPlataforma(
                         } else {
                             modelo.abrirEvento(orden.host, slug)
                             evento = true
-                            comprar = true
                         }
                     },
                     recuperar = { recuperar = true },
@@ -300,7 +289,7 @@ fun AppPlataforma(
             Encima(asistente, maximo = 760.dp) {
                 PantallaAsistente(
                     modelo, cerrar = { asistente = false }, abrirBoleto = verBoleto,
-                    comprar = { asistente = false; comprar = true }, recuperar = { recuperar = true },
+                    comprar = { asistente = false; dia = false; evento = true }, recuperar = { recuperar = true },
                 )
             }
         }
@@ -308,8 +297,8 @@ fun AppPlataforma(
         Encima(entrar && sesion == null, maximo = Dp.Unspecified, conMenu = false) { PantallaCuenta(modelo, cerrar = { entrar = false }) }
 
         TemaAcento(modelo.acentoEvento) {
-            AnimatedVisibility(visible = fila !is PasoFila.Fuera, enter = fadeIn(tween(180)), exit = fadeOut(tween(140))) {
-                PantallaFila(modelo, fila, alUsarTurno = { evento = true; comprar = true })
+            AnimatedVisibility(visible = enFila, enter = fadeIn(tween(180)), exit = fadeOut(tween(140))) {
+                PantallaFila(modelo, alUsarTurno = { evento = true })
             }
         }
         SnackbarHost(avisos, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 84.dp))

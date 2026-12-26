@@ -1,5 +1,6 @@
 package mx.experiencebt.boletos.ui.fila
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.app.Activity
 import android.view.WindowManager
 import androidx.compose.foundation.background
@@ -78,7 +79,8 @@ import java.util.Locale
  * encendida mientras espera; al volver a primer plano pregunta de inmediato.
  */
 @Composable
-fun PantallaFila(modelo: AppModelo, fila: PasoFila, alUsarTurno: () -> Unit) {
+fun PantallaFila(modelo: AppModelo, alUsarTurno: () -> Unit) {
+    val estado by modelo.fila.collectAsStateWithLifecycle()
     val p = LocalPaleta.current
     val ctx = LocalContext.current
     DisposableEffect(Unit) {
@@ -99,7 +101,7 @@ fun PantallaFila(modelo: AppModelo, fila: PasoFila, alUsarTurno: () -> Unit) {
                 Modifier.align(Alignment.CenterHorizontally).widthIn(max = 480.dp).fillMaxWidth()
                     .padding(horizontal = Medidas.margen).padding(bottom = Medidas.xl),
             ) {
-                when (fila) {
+                when (val fila = estado) {
                     PasoFila.Fuera -> Unit
                     PasoFila.Entrando -> Entrando()
                     is PasoFila.Esperando -> Esperando(fila.e)

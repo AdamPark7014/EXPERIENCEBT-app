@@ -38,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
@@ -198,7 +197,7 @@ fun TituloGrande(
     accion: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val p = LocalPaleta.current
-    Column(modifier.fillMaxWidth().padding(top = Medidas.l, bottom = Medidas.xl)) {
+    Column(modifier.fillMaxWidth().padding(top = Medidas.m, bottom = Medidas.l)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // Como el título grande de iOS: crece con la letra del sistema hasta 1.3× y no más; a 2.0 un título de
             // 68 sp partía «Mis boletos» en dos renglones. El subtítulo y el resto de la pantalla siguen la letra completa.
@@ -237,23 +236,15 @@ fun TituloSeccion(texto: String, modifier: Modifier = Modifier) {
 
 // --- Superficies --------------------------------------------------------------------------
 
-/**
- * Superficie de tarjeta sobre el fondo: sin borde en claro (sombra suave), y en oscuro superficie más clara con
- * un filo de 1 px al 8 %.
- */
+/** Un grupo de cosas que se tocan (campos, una lista corta): borde de 1 px sobre el fondo de la pantalla, sin sombra. */
 @Composable
-fun Modifier.superficie(radio: Dp = Medidas.radioTarjeta, color: Color? = null): Modifier {
+fun Modifier.superficie(radio: Dp = Medidas.radioTarjeta): Modifier {
     val p = LocalPaleta.current
     val forma = RoundedCornerShape(radio)
-    val base = if (p.oscuro) {
-        this.border(1.dp, p.linea, forma)
-    } else {
-        this.shadow(2.dp, forma, clip = false, ambientColor = Color.Black.copy(alpha = 0.06f), spotColor = Color.Black.copy(alpha = 0.10f))
-    }
-    return base.clip(forma).background(color ?: p.superficie)
+    return this.clip(forma).background(p.fondo).border(1.dp, p.linea, forma)
 }
 
-/** Tarjeta lisa: superficie con radio 16, sin tarjetas dentro de tarjetas. */
+/** Grupo con borde y relleno; nunca una dentro de otra. */
 @Composable
 fun Tarjeta(
     modifier: Modifier = Modifier,
@@ -271,8 +262,7 @@ fun Tarjeta(
 }
 
 /**
- * Lista agrupada tipo Ajustes: un encabezado en mayúsculas y una sola superficie con las filas; los divisores los
- * pone [Fila] con sangría (nunca filas con borde propio).
+ * Lista de filas planas, alineadas al margen de la pantalla y separadas por una línea (la pone [Fila]). Sin tarjeta.
  */
 @Composable
 fun Grupo(
@@ -288,16 +278,16 @@ fun Grupo(
         if (encabezado != null && seccion) {
             Text(
                 encabezado, style = MaterialTheme.typography.headlineSmall, color = p.texto,
-                modifier = Modifier.padding(bottom = Medidas.m).semantics { heading() },
+                modifier = Modifier.padding(bottom = Medidas.xs).semantics { heading() },
             )
         } else if (encabezado != null) {
-            Etiqueta(encabezado, Modifier.padding(start = Medidas.l, end = Medidas.l, bottom = Medidas.s).semantics { heading() })
+            Etiqueta(encabezado, Modifier.padding(bottom = Medidas.xs).semantics { heading() })
         }
-        Column(Modifier.fillMaxWidth().superficie(), content = content)
+        Column(Modifier.fillMaxWidth(), content = content)
         if (pie != null) {
             Text(
                 pie, style = MaterialTheme.typography.bodyMedium, color = p.apagado,
-                modifier = Modifier.padding(start = Medidas.l, end = Medidas.l, top = Medidas.s),
+                modifier = Modifier.padding(top = Medidas.s),
             )
         }
     }
@@ -312,13 +302,14 @@ fun IconoCirculo(icono: ImageVector, modifier: Modifier = Modifier, lado: Dp = 3
     }
 }
 
-/** Ícono de una fila: el 3D de su módulo, para encontrarlo de un vistazo. */
+/** Ícono de una fila: de línea y de un solo color. Los 3D se quedan en categorías, lanzadores y pantallas vacías. */
 @Composable
-fun IconoFila(icono: ImageVector, modifier: Modifier = Modifier, lado: Dp = 38.dp) = Icono3D(Modulo.de(icono), modifier, lado)
+fun IconoFila(icono: ImageVector, modifier: Modifier = Modifier, lado: Dp = 24.dp) =
+    Icon(icono, null, modifier.size(lado), tint = LocalPaleta.current.texto)
 
 /**
- * Fila de lista agrupada: ícono con color, título, texto secundario, dato en mono a la derecha y chevrón si
- * abre algo. Mínimo 56 de alto. [divisor] dibuja la línea de arriba con sangría hasta el texto.
+ * Fila plana: ícono de línea, título, texto secundario, dato a la derecha y chevrón si abre algo. Mínimo 56 de alto.
+ * [divisor] dibuja la línea de arriba.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -334,18 +325,18 @@ fun Fila(
 ) {
     val p = LocalPaleta.current
     Column(modifier.fillMaxWidth()) {
-        if (divisor) Divisor(sangria = if (icono != null) Medidas.l + 36.dp + Medidas.m else Medidas.l)
+        if (divisor) Divisor()
         Row(
             Modifier
                 .fillMaxWidth()
                 .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
                 .heightIn(min = 56.dp)
-                .padding(horizontal = Medidas.l, vertical = Medidas.m),
+                .padding(vertical = Medidas.m),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icono != null) {
                 IconoFila(icono)
-                Spacer(Modifier.width(Medidas.m))
+                Spacer(Modifier.width(Medidas.l))
             }
             if (dato != null && subtitulo == null) {
                 // Dato a la derecha en un renglón (como Ajustes); si no cabe, baja completo bajo el título en vez de
@@ -378,9 +369,9 @@ fun Fila(
     }
 }
 
-/** Divisor de 1 px con sangría, dentro de una lista agrupada. */
+/** Línea de 1 px entre filas o secciones. */
 @Composable
-fun Divisor(modifier: Modifier = Modifier, sangria: Dp = Medidas.l) {
+fun Divisor(modifier: Modifier = Modifier, sangria: Dp = 0.dp) {
     Box(modifier.padding(start = sangria).fillMaxWidth().height(1.dp).background(LocalPaleta.current.linea))
 }
 
@@ -450,20 +441,6 @@ fun MarcaEbt(modifier: Modifier = Modifier, lado: Dp = 28.dp) {
     Image(painterResource(R.drawable.ebt_marca), contentDescription = null, modifier = modifier.size(lado))
 }
 
-/** Encabezado compacto de la app: el boleto de ExperienceBT (28) y su nombre. */
-@Composable
-fun EncabezadoMarca(modifier: Modifier = Modifier) {
-    val p = LocalPaleta.current
-    Row(
-        modifier.fillMaxWidth().heightIn(min = 56.dp).semantics(mergeDescendants = true) { heading() },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MarcaEbt(lado = 28.dp)
-        Spacer(Modifier.width(Medidas.s))
-        Text("ExperienceBT", style = MaterialTheme.typography.titleMedium, color = p.texto)
-    }
-}
-
 /** Sello de plataforma, el mismo pie que llevan las tiendas de los clientes. */
 @Composable
 fun SelloEbt(modifier: Modifier = Modifier) {
@@ -511,12 +488,6 @@ fun Perforacion(color: Color, modifier: Modifier = Modifier) {
  */
 fun datoSinCortes(dato: String): String =
     dato.replace(' ', '\u00A0').replace("\u00A0–\u00A0", " – ").replace("\u00A0a\u00A0", " a ")
-
-/** El dato entero como una sola pieza (subtítulos): baja completo al siguiente renglón en vez de dejar «2027» huérfano. */
-fun sinCortes(texto: String): String = texto.replace(' ', '\u00A0')
-
-/** Fecha corta en mayúsculas para la cabecera de un pase o del héroe: «22 ABR – 9 MAY 2027» (sin la coma de prosa). */
-fun fechaPase(fechas: String): String = fechas.replace(",", "").uppercase()
 
 fun pesos(monto: Double): String {
     val entero = monto % 1.0 == 0.0

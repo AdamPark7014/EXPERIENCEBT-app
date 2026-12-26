@@ -1,7 +1,6 @@
 package mx.experiencebt.boletos.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -18,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -49,10 +47,8 @@ fun BotonRedondo(
     Box(
         modifier
             .size(lado)
-            .then(if (vidrio) Modifier else Modifier.shadow(if (p.oscuro) 0.dp else 2.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = 0.06f)))
             .clip(CircleShape)
-            .background(if (vidrio) VidrioFoto else p.superficie)
-            .then(if (!vidrio && p.oscuro) Modifier.border(1.dp, p.linea, CircleShape) else Modifier)
+            .background(if (vidrio) VidrioFoto else p.superficie2)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = descripcion },
         contentAlignment = Alignment.Center,
@@ -85,27 +81,6 @@ fun PildoraVidrio(
         Text(
             texto, style = MaterialTheme.typography.labelMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-    }
-}
-
-/** Píldora de texto sobre el fondo de la pantalla (chip de la hoja, reloj del apartado). */
-@Composable
-fun PildoraTexto(texto: String, modifier: Modifier = Modifier, icono: ImageVector? = null, color: Color = LocalPaleta.current.texto) {
-    val p = LocalPaleta.current
-    Row(
-        modifier
-            .heightIn(min = 36.dp)
-            .clip(CircleShape)
-            .background(p.superficie)
-            .then(if (p.oscuro) Modifier.border(1.dp, p.linea, CircleShape) else Modifier)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icono != null) {
-            Icon(icono, null, tint = color, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-        }
-        Text(texto, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)
     }
 }
 

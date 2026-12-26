@@ -12,8 +12,8 @@ data class Butaca(
     val punto: Punto,
     val libre: Boolean,
 ) {
-    /** «Fila A · 12». */
-    val nombre: String get() = if (fila.isBlank()) "Lugar $numero" else "Fila $fila · $numero"
+    /** «D 25». */
+    val corto: String get() = if (fila.isBlank()) "lugar $numero" else "$fila $numero"
 }
 
 /** Un boleto de `GET /inventory/:eventId/availability`. */
@@ -84,6 +84,64 @@ object LectorButacas {
         val ds = muestra.map { a -> butacas.filter { it !== a }.minOf { distancia2(it.punto, a.punto) } }.sorted()
         return kotlin.math.sqrt(ds[ds.size / 2]).coerceAtLeast(0.001)
     }
+
+    /**
+     * Los [n] mejores lugares libres y juntos: cerca del escenario ([foco]) y de frente. Los puntos llegan con el escenario
+     * arriba. Si no hay [n] seguidos en una fila, los más cercanos al mejor lugar.
+     */
+    fun mejores(butacas: List<Butaca>, n: Int, foco: Punto?): List<Butaca> = elegir(butacas, n, foco, null)
+
+    /** El grupo de [n] juntos que incluye a [tocada]: tocar un lugar mueve ahí a todos. */
+    fun mejoresCon(butacas: List<Butaca>, tocada: Butaca, n: Int, foco: Punto?): List<Butaca> = elegir(butacas, n, foco, tocada)
+
+    private fun elegir(butacas: List<Butaca>, n: Int, foco: Punto?, tocada: Butaca?): List<Butaca> {
+        val libres = butacas.filter { it.libre }
+        if (n <= 0 || libres.isEmpty()) return emptyList()
+        val f = foco ?: Punto(butacas.sumOf { it.punto.x } / butacas.size, butacas.minOf { it.punto.y } - separacion(butacas) * 8)
+        fun costo(l: List<Butaca>): Double {
+            val dx = l.sumOf { it.punto.x } / l.size - f.x
+            val dy = l.sumOf { it.punto.y } / l.size - f.y
+            val d = kotlin.math.hypot(dx, dy).coerceAtLeast(0.001)
+            // De lado se ve peor que de frente; detrás del escenario, mucho peor.
+            return d * (1 + 0.8 * kotlin.math.abs(dx) / d) * if (dy < 0) 3 else 1
+        }
+        val juntos = grupos(butacas, n).filter { g -> tocada == null || g.any { it.id == tocada.id } }.minByOrNull(::costo)
+        if (juntos != null) return juntos
+        val base = tocada?.takeIf { it.libre } ?: libres.minBy { costo(listOf(it)) }
+        return libres.sortedBy { distancia2(it.punto, base.punto) }.take(n)
+    }
+
+    /** Cada tramo de [n] lugares libres seguidos en una fila, sin pasillo ni ocupado en medio. */
+    private fun grupos(butacas: List<Butaca>, n: Int): List<List<Butaca>> {
+        val paso = separacion(butacas)
+        val junto = paso * paso * 3.24
+        // La misma letra se repite en otros tramos y las filas pueden ir en curva: se sigue la fila de vecino en vecino.
+        return butacas.groupBy { if (it.fila.isBlank()) "y" + kotlin.math.round(it.punto.y / paso) else it.fila.trim().uppercase() }.values.flatMap { fila ->
+            val vecinos = fila.associate { a -> a.id to fila.filter { it.id != a.id && distancia2(it.punto, a.punto) <= junto } }
+            val vistos = HashSet<String>()
+            fila.sortedBy { vecinos.getValue(it.id).size }.flatMap { inicio ->
+                val tramo = ArrayList<Butaca>()
+                var x: Butaca? = inicio.takeIf { it.id !in vistos }
+                while (x != null) {
+                    vistos += x.id
+                    tramo += x
+                    x = vecinos.getValue(x.id).filter { it.id !in vistos }.minByOrNull { distancia2(it.punto, tramo.last().punto) }
+                }
+                tramo.windowed(n).filter { g -> g.all { it.libre } }
+            }
+        }
+    }
+
+    /** «VIP, fila D, 25 y 26»: la parte de los lugares; de varias filas, «D 25, E 3». */
+    fun frase(butacas: List<Butaca>): String {
+        val orden = butacas.sortedWith(compareBy<Butaca> { it.fila }.thenBy { it.numero.toIntOrNull() ?: 0 })
+        val fila = orden.firstOrNull()?.fila.orEmpty()
+        return if (fila.isNotBlank() && orden.all { it.fila == fila }) "fila $fila, ${enLista(orden.map { it.numero })}"
+        else enLista(orden.map { it.corto })
+    }
+
+    /** «25, 26 y 27». */
+    fun enLista(t: List<String>): String = if (t.size < 2) t.firstOrNull().orEmpty() else t.dropLast(1).joinToString(", ") + " y " + t.last()
 
     private fun distancia2(a: Punto, b: Punto): Double = (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)
 }

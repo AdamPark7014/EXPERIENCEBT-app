@@ -78,13 +78,15 @@ class MainActivity : ComponentActivity() {
                             verPublico = { modelo.verComoPublico(true) }, salir = modelo::salirCuenta,
                         )
                     }
-                } else if (modelo.marketplace) {
-                    AppPlataforma(modelo, ordenPorAbrir, pestanaPorAbrir, pantalla, eventoPorAbrir, cuentaPorAbrir, listo)
-                } else {
-                    AppBoletos(
-                        modelo, ordenPorAbrir, pestanaPorAbrir, pantallaDemo = pantalla, abrirEventoEnlace = eventoPorAbrir,
-                        abrirCuenta = cuentaPorAbrir, alAbrirOrden = listo,
-                    )
+                } else CompositionLocalProvider(LocalAdelantar provides remember(modelo) { { e -> modelo.adelantar(e.host, e.slug) } }) {
+                    if (modelo.marketplace) {
+                        AppPlataforma(modelo, ordenPorAbrir, pestanaPorAbrir, pantalla, eventoPorAbrir, cuentaPorAbrir, listo)
+                    } else {
+                        AppBoletos(
+                            modelo, ordenPorAbrir, pestanaPorAbrir, pantallaDemo = pantalla, abrirEventoEnlace = eventoPorAbrir,
+                            abrirCuenta = cuentaPorAbrir, alAbrirOrden = listo,
+                        )
+                    }
                 }
             } }
         }

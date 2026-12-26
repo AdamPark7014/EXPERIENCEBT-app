@@ -1,8 +1,12 @@
 package mx.experiencebt.boletos.ui.plataforma
 
-import androidx.compose.foundation.ExperimentalFoundationApi
+import mx.experiencebt.boletos.ui.home.desde
+import mx.experiencebt.boletos.ui.home.cuandoEs
+import mx.experiencebt.boletos.ui.home.avisoVenta
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import mx.experiencebt.boletos.ui.home.abreEvento
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,22 +22,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import mx.experiencebt.boletos.data.cliente.Cartelera
 import mx.experiencebt.boletos.data.cliente.EventoResumen
-import mx.experiencebt.boletos.data.cliente.Fechas
 import mx.experiencebt.boletos.ui.components.ImagenCliente
 import mx.experiencebt.boletos.ui.components.LocalAncho
-import mx.experiencebt.boletos.ui.components.RadioMaqueta
-import mx.experiencebt.boletos.ui.components.pesos
-import mx.experiencebt.boletos.ui.components.superficie
+import mx.experiencebt.boletos.ui.components.TintaCromo
 import mx.experiencebt.boletos.ui.home.PastillaEvento
-import mx.experiencebt.boletos.ui.home.descripcionEvento
-import mx.experiencebt.boletos.ui.theme.Dato
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
 
@@ -53,31 +48,20 @@ internal fun RejillaEventos(lista: List<EventoResumen>, guardado: (EventoResumen
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+/** Foto y, debajo, nombre, cuándo y dónde, y desde cuánto. Sin caja. */
 @Composable
 private fun TarjetaCartelera(e: EventoResumen, guardado: Boolean, modifier: Modifier, menu: () -> Unit, abrir: () -> Unit) {
     val p = LocalPaleta.current
     val grande = LocalAncho.current.grande
-    val pastilla = Cartelera.pastilla(e.venta, e.restantes)
-    val varios = e.inicia != null && e.termina != null && Fechas.diaDe(e.termina, esFin = true) != Fechas.diaDe(e.inicia)
-    val cuando = if (varios) Fechas.rango(e.inicia, e.termina) else e.inicia?.let { Fechas.diaCorto(it) }
-    Column(
-        modifier.superficie(RadioMaqueta)
-            .combinedClickable(role = Role.Button, onClick = abrir, onLongClick = menu, onLongClickLabel = "Más opciones")
-            .clearAndSetSemantics { contentDescription = descripcionEvento(e) + if (guardado) ", guardado" else "" },
-    ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(if (grande) 1.6f else 1.1f).background(TintaCromo)) {
+    Column(modifier.abreEvento(e, guardado, menu, abrir)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(if (grande) 1.6f else 1.1f).clip(RoundedCornerShape(Medidas.radioTarjeta)).background(TintaCromo)) {
             ImagenCliente(e.imagen ?: e.cartel, null, Modifier.matchParentSize(), respaldo = {})
-            // «A la venta» es lo normal: solo se dice lo que cambia algo.
-            pastilla?.takeIf { it.texto != "A la venta" }?.let { Box(Modifier.padding(if (grande) Medidas.m else Medidas.s)) { PastillaEvento(it, sobreFoto = true) } }
+            avisoVenta(e)?.let { Box(Modifier.padding(if (grande) Medidas.m else Medidas.s)) { PastillaEvento(it, sobreFoto = true) } }
         }
-        Column(Modifier.padding(horizontal = if (grande) Medidas.l else Medidas.m, vertical = if (grande) 14.dp else Medidas.m)) {
-            Text(e.titulo, style = if (grande) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium, color = p.texto, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(
-                listOfNotNull(cuando, e.ciudad ?: e.sede).joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = p.apagado,
-                maxLines = 2, modifier = Modifier.padding(top = 2.dp),
-            )
-            e.precioMin?.takeIf { it > 0 }?.let { Text("Desde " + pesos(it), style = Dato.chico, color = p.texto, modifier = Modifier.padding(top = Medidas.s)) }
+        Column(Modifier.padding(top = Medidas.s, bottom = Medidas.m)) {
+            Text(e.titulo, style = MaterialTheme.typography.titleMedium, color = p.texto, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(listOfNotNull(cuandoEs(e), e.ciudad ?: e.sede).joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = p.apagado, maxLines = 2)
+            desde(e)?.takeIf { e.restantes != 0 }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = p.texto, modifier = Modifier.padding(top = 2.dp)) }
         }
     }
 }

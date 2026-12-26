@@ -18,18 +18,18 @@ import mx.experiencebt.boletos.ui.theme.LocalPaleta
  * Una pantalla completa encima de la compra (Lugares, Pagar). No es un diálogo del sistema: va en la misma ventana,
  * así llega hasta los bordes en cualquier Android (con cámara o muesca incluida), hereda el ancho de lectura de la
  * pantalla de Comprar y «Atrás» llama a [cerrar]. Tapa y bloquea lo que queda debajo, y mientras está arriba los
- * íconos de la barra de estado siguen el tema (la escena de abajo puede ser oscura).
+ * íconos de la barra de estado siguen el tema, o van claros si arriba hay una foto ([sobreFoto]).
  */
 @Composable
-internal fun PantallaCompleta(cerrar: () -> Unit, content: @Composable () -> Unit) {
+internal fun PantallaCompleta(cerrar: () -> Unit, sobreFoto: Boolean = false, content: @Composable () -> Unit) {
     val p = LocalPaleta.current
     val ctx = LocalContext.current
     BackHandler(onBack = cerrar)
-    DisposableEffect(p.oscuro) {
+    DisposableEffect(p.oscuro, sobreFoto) {
         val w = (ctx as? Activity)?.window
         val barras = w?.let { WindowCompat.getInsetsController(it, it.decorView) }
         val antes = barras?.isAppearanceLightStatusBars
-        barras?.isAppearanceLightStatusBars = !p.oscuro
+        barras?.isAppearanceLightStatusBars = !p.oscuro && !sobreFoto
         onDispose { if (barras != null && antes != null) barras.isAppearanceLightStatusBars = antes }
     }
     Box(

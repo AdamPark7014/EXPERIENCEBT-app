@@ -22,7 +22,7 @@ class ButacasTest {
         assertEquals("m2", l[1].mapaId)
         // Ocupada, y sin boleto: ninguna se puede elegir.
         assertEquals(listOf(true, false, false), l.map { it.libre })
-        assertEquals("Fila A · 1", l[0].nombre)
+        assertEquals("A 1", l[0].corto)
     }
 
     @Test fun `una zona sin boletos numerados no ofrece elegir`() {
@@ -41,5 +41,30 @@ class ButacasTest {
         assertEquals("m2", LectorButacas.cercana(l, Punto(18.0, 3.0), 10.0)?.mapaId)
         assertNull(LectorButacas.cercana(l, Punto(18.0, 40.0), 10.0))
         assertEquals(20.0, LectorButacas.separacion(l), 0.001)
+    }
+
+    /** Dos filas de seis con el escenario arriba; en la A está ocupado el 4. */
+    private val sala = listOf("A" to 0.0, "B" to 40.0).flatMap { (fila, y) ->
+        (1..6).map { Butaca("$fila$it", "$fila$it", fila, "$it", Punto(it * 20.0, y), libre = !(fila == "A" && it == 4)) }
+    }
+    private val foco = Punto(70.0, -120.0)
+
+    @Test fun `los mejores juntos son los del frente y al centro sin ocupados en medio`() {
+        assertEquals(listOf("A2", "A3"), LectorButacas.mejores(sala, 2, foco).map { it.id }.sorted())
+        assertEquals(listOf("B2", "B3", "B4", "B5"), LectorButacas.mejores(sala, 4, foco).map { it.id }.sorted())
+        assertTrue(LectorButacas.mejores(sala, 0, foco).isEmpty())
+    }
+
+    @Test fun `tocar otro lugar mueve ahi al grupo`() {
+        val g = LectorButacas.mejoresCon(sala, sala.first { it.id == "B1" }, 2, foco).map { it.id }.sorted()
+        assertEquals(listOf("B1", "B2"), g)
+        // Junto a un ocupado y a la orilla no caben tres: los más cercanos.
+        assertTrue(LectorButacas.mejoresCon(sala, sala.first { it.id == "A5" }, 3, foco).map { it.id }.contains("A5"))
+    }
+
+    @Test fun `la frase dice la fila una vez si es la misma`() {
+        assertEquals("fila B, 1 y 2", LectorButacas.frase(sala.filter { it.id in setOf("B1", "B2") }))
+        assertEquals("fila B, 1, 2 y 3", LectorButacas.frase(sala.filter { it.id in setOf("B3", "B1", "B2") }))
+        assertEquals("A 1 y B 2", LectorButacas.frase(sala.filter { it.id in setOf("A1", "B2") }))
     }
 }

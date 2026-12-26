@@ -366,7 +366,7 @@ fun Acordeon(preguntas: List<Pair<String, String>>, modifier: Modifier = Modifie
                     .animateContentSize(tween(200))
                     .clickable(role = Role.Button, onClickLabel = if (abierta == i) "Cerrar" else "Abrir") { abierta = if (abierta == i) -1 else i }
                     .heightIn(min = 56.dp)
-                    .padding(horizontal = Medidas.l, vertical = Medidas.m),
+                    .padding(vertical = Medidas.m),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(q, style = MaterialTheme.typography.titleMedium, color = p.texto, modifier = Modifier.weight(1f))

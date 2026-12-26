@@ -27,12 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -42,7 +39,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import mx.experiencebt.boletos.data.cliente.Fechas
-import mx.experiencebt.boletos.ui.components.MarcaEbt
 import mx.experiencebt.boletos.ui.components.TopeLetra
 import mx.experiencebt.boletos.ui.components.superficie
 import mx.experiencebt.boletos.ui.theme.Dato
@@ -52,21 +48,8 @@ import mx.experiencebt.boletos.ui.components.Icono3D
 import mx.experiencebt.boletos.ui.components.Modulo
 import java.time.Duration
 import java.time.Instant
-import java.time.LocalDate
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
-
-/** Colores de los módulos: el mismo tema tiene el mismo color en toda la app. Dan ≥ 4.5:1 con el blanco del ícono. */
-internal object ColorModulo {
-    val Boleto = Color(0xFF6741D9)
-    val Lugar = Color(0xFF0B7A4B)
-    val Fecha = Color(0xFFC2255C)
-    val Persona = Color(0xFF1864AB)
-    val Magia = Color(0xFF9C36B5)
-    val Mapa = Color(0xFF0B7285)
-    val Aviso = Color(0xFFC2410C)
-    val Neutro = Color(0xFF495057)
-}
 
 /** Un acceso del mosaico: siempre abre algo que ya existe en la app. */
 internal data class AccesoRapido(
@@ -77,7 +60,7 @@ internal data class AccesoRapido(
 )
 
 /** Algo con fecha en «Lo que sigue». */
-internal data class Hito(val cuando: Instant, val titulo: String, val detalle: String, val color: Color)
+internal data class Hito(val cuando: Instant, val titulo: String, val detalle: String)
 
 internal fun saludo(hora: LocalTime = LocalTime.now()): String = when (hora.hour) {
     in 5..11 -> "Buenos días"
@@ -101,60 +84,53 @@ internal fun cuantoFalta(cuando: Instant, ahora: Instant = Instant.now()): Strin
     }
 }
 
-private val DIAS_LARGOS = listOf("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
 private val MESES_LARGOS = listOf(
     "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
 )
 
-/** Fecha, saludo y lo que está pendiente en una línea; a la derecha, la cuenta. */
+/** El saludo en una línea y, a la derecha, la cuenta; debajo, solo lo que pide hacer algo. */
 @Composable
-internal fun CabeceraInicio(nombre: String?, resumen: String, abrirCuenta: () -> Unit, modifier: Modifier = Modifier) {
+internal fun CabeceraInicio(nombre: String?, pendiente: String?, abrirCuenta: () -> Unit, modifier: Modifier = Modifier) {
     val p = LocalPaleta.current
-    val hoy = LocalDate.now()
     val propio = nombre?.trim()?.substringBefore(' ')?.takeIf { it.isNotBlank() }
-    Column(modifier.fillMaxWidth().padding(top = Medidas.s, bottom = Medidas.l)) {
+    Column(modifier.fillMaxWidth().padding(top = Medidas.m, bottom = Medidas.l)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            MarcaEbt(lado = 24.dp)
-            Spacer(Modifier.width(Medidas.s))
-            Text(
-                "${DIAS_LARGOS[hoy.dayOfWeek.value - 1]} ${hoy.dayOfMonth} de ${MESES_LARGOS[hoy.monthValue - 1]}",
-                style = MaterialTheme.typography.bodyMedium, color = p.apagado, modifier = Modifier.weight(1f),
-            )
-            Box(
-                Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = abrirCuenta)
-                    .semantics { contentDescription = if (propio == null) "Entrar a tu cuenta" else "Tu cuenta" },
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    Modifier.size(40.dp).clip(CircleShape).background(if (propio == null) p.superficie else ColorModulo.Persona),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (propio == null) {
-                        Icon(Icons.Outlined.PersonOutline, null, Modifier.size(22.dp), tint = p.texto)
-                    } else {
-                        TopeLetra(1.3f) {
-                            Text(
-                                propio.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, color = Color.White,
-                                modifier = Modifier.clearAndSetSemantics {},
-                            )
-                        }
-                    }
+            TopeLetra(1.4f) {
+                Text(
+                    if (propio == null) saludo() else "${saludo()}, $propio", style = MaterialTheme.typography.headlineLarge, color = p.texto,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                )
+            }
+            BotonCuenta(nombre?.takeIf { it.isNotBlank() }, abrirCuenta)
+        }
+        if (pendiente != null) Text(pendiente, style = MaterialTheme.typography.bodyLarge, color = p.apagado, modifier = Modifier.padding(top = Medidas.xs))
+    }
+}
+
+/** La cuenta: las iniciales en un círculo gris o, sin sesión, una persona. */
+@Composable
+internal fun BotonCuenta(nombre: String?, abrir: () -> Unit) {
+    val p = LocalPaleta.current
+    Box(
+        Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = abrir)
+            .semantics { contentDescription = if (nombre == null) "Entrar a tu cuenta" else "Tu cuenta" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(p.superficie2), contentAlignment = Alignment.Center) {
+            if (nombre == null) {
+                Icon(Icons.Outlined.PersonOutline, null, Modifier.size(22.dp), tint = p.texto)
+            } else {
+                TopeLetra(1f) {
+                    Text(iniciales(nombre), style = MaterialTheme.typography.labelLarge, color = p.texto, modifier = Modifier.clearAndSetSemantics {})
                 }
             }
         }
-        Spacer(Modifier.height(Medidas.xs))
-        TopeLetra(1.5f) {
-            Text(
-                if (propio == null) saludo() else "${saludo()}, $propio",
-                style = MaterialTheme.typography.headlineLarge, color = p.texto, modifier = Modifier.semantics { heading() },
-            )
-        }
-        Text(resumen, style = MaterialTheme.typography.bodyLarge, color = p.apagado, modifier = Modifier.padding(top = 2.dp))
     }
 }
+
+/** «Mariana Torres» → «MT»; con solo el correo, su primera letra. */
+internal fun iniciales(nombre: String): String =
+    nombre.substringBefore('@').split(' ', '.').filter { it.isNotBlank() && !it.equals("de", true) }.take(2).joinToString("") { it.take(1) }.uppercase()
 
 /** Días que faltan dentro de un anillo que se va llenando conforme se acerca la fecha. */
 @Composable
@@ -194,7 +170,7 @@ internal fun MosaicoAccesos(accesos: List<AccesoRapido>, modifier: Modifier = Mo
         else -> 4
     }.coerceAtMost(accesos.size.coerceAtLeast(1))
     Column(
-        modifier.fillMaxWidth().superficie(Medidas.radioPase).padding(horizontal = Medidas.s, vertical = Medidas.m),
+        modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(Medidas.xs),
     ) {
         accesos.chunked(columnas).forEach { renglon ->
@@ -246,13 +222,13 @@ internal fun Globo(n: Int, modifier: Modifier = Modifier) {
 @Composable
 internal fun LoQueSigue(hitos: List<Hito>, modifier: Modifier = Modifier) {
     val p = LocalPaleta.current
-    Column(modifier.fillMaxWidth().superficie(Medidas.radioPase).padding(vertical = Medidas.s)) {
+    Column(modifier.fillMaxWidth()) {
         hitos.forEach { h ->
             Row(
-                Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(horizontal = Medidas.l, vertical = Medidas.s),
+                Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(vertical = Medidas.s),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                HojaFecha(h.cuando, h.color)
+                HojaFecha(h.cuando)
                 Spacer(Modifier.width(Medidas.m))
                 Column(Modifier.weight(1f)) {
                     Text(h.titulo, style = MaterialTheme.typography.titleMedium, color = p.texto)
@@ -264,7 +240,7 @@ internal fun LoQueSigue(hitos: List<Hito>, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun HojaFecha(cuando: Instant, color: Color) {
+private fun HojaFecha(cuando: Instant) {
     val p = LocalPaleta.current
     val dia = Fechas.diaDe(cuando)
     TopeLetra(1.15f) {
@@ -273,8 +249,8 @@ private fun HojaFecha(cuando: Instant, color: Color) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                MESES_LARGOS[dia.monthValue - 1].take(3).uppercase(), style = MaterialTheme.typography.labelSmall, color = Color.White,
-                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().background(color).padding(vertical = 2.dp),
+                MESES_LARGOS[dia.monthValue - 1].take(3).uppercase(), style = MaterialTheme.typography.labelSmall, color = p.fondo,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().background(p.texto).padding(vertical = 2.dp),
             )
             Text("${dia.dayOfMonth}", style = Dato.medio, color = p.texto, modifier = Modifier.padding(vertical = 2.dp))
         }

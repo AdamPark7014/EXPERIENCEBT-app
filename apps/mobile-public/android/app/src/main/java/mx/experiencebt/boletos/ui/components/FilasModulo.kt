@@ -25,25 +25,25 @@ import androidx.compose.ui.unit.dp
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
 
-/** Radio de las tarjetas de «Tu día», «Tu cuenta», Comprar y Mis boletos. */
-internal val RadioMaqueta = 22.dp
+/** Radio de lo que lleva borde: grupos de campos y tarjetas de la cartelera. */
+internal val RadioMaqueta = 18.dp
 
-/** Tarjeta de filas con ícono 3D propio. */
+/** Filas planas de una pantalla de ajustes, con una línea entre ellas. */
 @Composable
 fun GrupoModulos(modifier: Modifier = Modifier, contenido: @Composable () -> Unit) {
-    Column(modifier.fillMaxWidth().superficie(RadioMaqueta)) { contenido() }
+    Column(modifier.fillMaxWidth()) { contenido() }
 }
 
-/** Fila con el ícono 3D de su módulo: cada fila uno distinto, para encontrarla sin leer. */
+/** Fila con el ícono de línea de su módulo. */
 @Composable
 fun FilaModulo(
     modulo: Modulo, titulo: String, subtitulo: String? = null, divisor: Boolean = false, chevron: Boolean = true, onClick: (() -> Unit)? = null,
 ) {
     Column {
-        if (divisor) Divisor(sangria = 0.dp)
+        if (divisor) Divisor()
         Row(
             Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-                .heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 11.dp),
+                .heightIn(min = 60.dp).padding(vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Cuerpo(modulo, titulo, subtitulo, Modifier.weight(1f))
@@ -57,10 +57,10 @@ fun FilaModulo(
 fun FilaInterruptor(modulo: Modulo, titulo: String, subtitulo: String?, activo: Boolean, divisor: Boolean = false, cambiar: (Boolean) -> Unit) {
     val p = LocalPaleta.current
     Column {
-        if (divisor) Divisor(sangria = 0.dp)
+        if (divisor) Divisor()
         Row(
             Modifier.fillMaxWidth().toggleable(value = activo, role = Role.Switch, onValueChange = cambiar)
-                .heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 11.dp),
+                .heightIn(min = 60.dp).padding(vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Cuerpo(modulo, titulo, subtitulo, Modifier.weight(1f))
@@ -81,8 +81,8 @@ fun FilaInterruptor(modulo: Modulo, titulo: String, subtitulo: String?, activo: 
 private fun Cuerpo(modulo: Modulo, titulo: String, subtitulo: String?, modifier: Modifier) {
     val p = LocalPaleta.current
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Icono3D(modulo, lado = 40.dp)
-        Spacer(Modifier.width(Medidas.m))
+        IconoFila(modulo.linea)
+        Spacer(Modifier.width(Medidas.l))
         Column(Modifier.weight(1f)) {
             Text(titulo, style = MaterialTheme.typography.titleMedium, color = p.texto)
             if (!subtitulo.isNullOrBlank()) Text(subtitulo, style = MaterialTheme.typography.bodyMedium, color = p.apagado)

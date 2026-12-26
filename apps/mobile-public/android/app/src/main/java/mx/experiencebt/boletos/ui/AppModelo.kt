@@ -4,7 +4,11 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -140,7 +144,7 @@ data class Cotizacion(
     /** Desglose de la API para [carrito]; null mientras carga o si no se pudo calcular. */
     val desglose: Desglose? = null,
     val cargando: Boolean = false,
-    /** Oferta → cantidad. Vacío = una sola oferta (la de la Feria) con [cantidad]. */
+    /** Oferta → cantidad. */
     val carrito: Map<String, Int> = emptyMap(),
 )
 
@@ -294,6 +298,18 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     private val _cotizacion = MutableStateFlow(Cotizacion())
     val cotizacion: StateFlow<Cotizacion> = _cotizacion
     private val totales = mutableMapOf<Map<String, Int>, Desglose>()
+
+    /** Lo que cuesta un boleto de cada oferta ya con cargos, según la cotización de la API. Sin dato: «más cargos». */
+    private val _conCargos = MutableStateFlow<Map<String, Double>>(emptyMap())
+    val conCargos: StateFlow<Map<String, Double>> = _conCargos
+    private var trabajoPrecios: Job? = null
+
+    /** Eventos ya vistos en esta sesión: se abren al instante y se ponen al día en segundo plano. */
+    private class Detalle(val listo: Carga.Listo, val campos: CamposCompra, val mapa: JSONObject?)
+    private val detalles = object : LinkedHashMap<String, Detalle>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Detalle>?) = size > 12
+    }
+    private val adelantos = mutableMapOf<String, Deferred<Detalle>>()
     private var trabajoTotal: Job? = null
 
     private val _fila = MutableStateFlow<PasoFila>(PasoFila.Fuera)
@@ -327,12 +343,16 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     private val _mapa = MutableStateFlow<JSONObject?>(null)
     val mapa: StateFlow<JSONObject?> = _mapa
 
-    /** Lugares que la persona eligió en el plano, por oferta. Solo cuentan si son tantos como sus boletos. */
+    /** El evento vende por zonas y su mapa aún no llega. */
+    private val _mapaPendiente = MutableStateFlow(false)
+    val mapaPendiente: StateFlow<Boolean> = _mapaPendiente
+
+    /** Lugares elegidos en el plano, por oferta. Solo cuentan si son tantos como sus boletos. */
     private val _butacas = MutableStateFlow<Map<String, List<Butaca>>>(emptyMap())
     val butacas: StateFlow<Map<String, List<Butaca>>> = _butacas
 
     fun elegirButacas(ofertaId: String, lugares: List<Butaca>) {
-        _butacas.value = if (lugares.isEmpty()) emptyMap() else mapOf(ofertaId to lugares)
+        _butacas.value = if (lugares.isEmpty()) _butacas.value - ofertaId else _butacas.value + (ofertaId to lugares)
     }
 
     /** Las butacas de una zona con su disponibilidad del momento. */
@@ -561,23 +581,26 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         if (host.equals(eventoHost, ignoreCase = true) && slug == eventoSlug && _carga.value is Carga.Listo) return
         eventoHost = host.lowercase()
         eventoSlug = slug
-        _carga.value = Carga.Cargando
+        val visto = detalles[llaveFavorito(eventoHost, slug)]
+        _carga.value = visto?.listo ?: Carga.Cargando
         _charla.value = emptyList()
         if (marketplace) {
             prefs.edit().putString("evento", llaveFavorito(eventoHost, slug)).apply()
             aplicarEvento(clienteDe(eventoHost))
             bajarCliente(eventoHost)
         }
-        _campos.value = CamposCompra()
+        _campos.value = visto?.campos ?: CamposCompra()
         _cotizacion.value = Cotizacion()
         totales.clear()
+        _conCargos.value = emptyMap()
         sondeo?.cancel()
         _fila.value = PasoFila.Fuera
         soltarApartado()
         codigoVenta = null
         codigoRechazado = false
         _promo.value = EstadoPromo()
-        _mapa.value = null
+        _mapa.value = visto?.mapa
+        _mapaPendiente.value = false
         _butacas.value = emptyMap()
         _espera.value = EstadoEspera.Quieta
         llaveEspera = null
@@ -670,16 +693,16 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         }
         trabajo = viewModelScope.launch {
             if (_carga.value !is Carga.Listo) _carga.value = Carga.Cargando
+            val llave = llaveFavorito(host, slug)
             _carga.value = try {
-                val a = apiDe(host)
-                val evento = a.evento(slug)
-                val pago = runCatching { a.configPago() }.getOrNull()
-                _campos.value = runCatching { a.camposCompra(evento.slug) }.getOrNull() ?: CamposCompra(maxPorOrden = evento.extra.maxPorOrden)
+                val d = (adelantos.remove(llave) ?: pedirDetalle(host, slug)).await()
+                _campos.value = d.campos
                 // Los precios pudieron cambiar: el total se vuelve a pedir.
                 totales.clear()
-                // Mapa de zonas (§2.1): sin mapa (404) o sin red, la compra cae a la lista de ofertas.
-                _mapa.value = if (evento.extra.modoMapa) runCatching { a.mapa(evento.id) }.getOrNull() else null
-                Carga.Listo(evento, pago).also { if (activoEsPrincipal && !marketplace) sincronizarAviso(it) }
+                if (d.mapa != null) _mapa.value = d.mapa
+                _mapaPendiente.value = d.listo.evento.extra.modoMapa && _mapa.value == null
+                detalles[llave] = d
+                d.listo.also { if (activoEsPrincipal && !marketplace) sincronizarAviso(it) }
             } catch (e: ApiError) {
                 if (_carga.value is Carga.Listo) return@launch
                 Carga.Error(e.message ?: "No pudimos cargar el evento.", e.sinRed, noEncontrado = e.status == 404)
@@ -691,9 +714,65 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                 aplicarEvento(_configEvento.value)
                 revisarAvisoEvento()
             }
+            val listo = _carga.value as? Carga.Listo
+            if (listo != null) {
+                cotizarOfertas(listo.evento)
+                // Mapa de zonas (§2.1): sin mapa (404) o sin red, la compra cae a la lista de ofertas.
+                if (listo.evento.extra.modoMapa) {
+                    runCatching { apiDe(host).mapa(listo.evento.id) }.getOrNull()?.let { m ->
+                        _mapa.value = m
+                        detalles[llave] = Detalle(listo, _campos.value, m)
+                    }
+                    _mapaPendiente.value = false
+                }
+            }
             refrescarBoletos()
         }
     }
+
+    /** Evento, cobro y campos a la vez: antes iban en fila y cada uno sumaba su espera. */
+    private fun pedirDetalle(host: String, slug: String): Deferred<Detalle> = viewModelScope.async(SupervisorJob()) {
+        val a = apiDe(host)
+        val pago = async { runCatching { a.configPago() }.getOrNull() }
+        val campos = async { runCatching { a.camposCompra(slug) }.getOrNull() }
+        val evento = a.evento(slug)
+        Detalle(Carga.Listo(evento, pago.await()), campos.await() ?: CamposCompra(maxPorOrden = evento.extra.maxPorOrden), null)
+    }
+
+    /** Lo que la cartelera ya sabe del evento abierto, para enseñarlo mientras llega su detalle. */
+    fun resumenAbierto(): EventoResumen? =
+        (_cartelera.value.eventos + _cartelera.value.semana).firstOrNull { it.host == eventoHost && it.slug == eventoSlug }
+
+    /** El dedo ya está sobre la tarjeta: se adelanta el detalle para que la pantalla abra con él. */
+    fun adelantar(host: String, slug: String) {
+        val llave = llaveFavorito(host, slug)
+        if (BuildConfig.DEMO && Demo.sinRed || llave in detalles || llave in adelantos || !Catalogo.permitido(host)) return
+        adelantos[llave] = pedirDetalle(host.lowercase(), slug).also { d -> d.invokeOnCompletion { if (it != null) viewModelScope.launch { adelantos.remove(llave) } } }
+        // Si no lo abre enseguida, ese adelanto ya no vale: un evento cambia de precio y de cupo.
+        viewModelScope.launch {
+            delay(30_000)
+            adelantos.remove(llave)
+        }
+    }
+
+    /** Cotiza un boleto de cada oferta (`POST /pricing/calculate-cart`) para enseñar su precio con cargos. */
+    private fun cotizarOfertas(evento: Evento) {
+        trabajoPrecios?.cancel()
+        val libres = evento.ofertas.filter { it.disponible && it.precio > 0 }.take(MAX_COTIZADAS)
+        if (libres.isEmpty()) return
+        val a = api
+        trabajoPrecios = viewModelScope.launch {
+            _conCargos.value = libres.map { o -> async { o.id to runCatching { a.cotizar(evento.id, mapOf(o.id to 1)).total }.getOrNull() } }
+                .awaitAll().mapNotNull { (id, t) -> t?.takeIf { it > 0 }?.let { id to it } }.toMap()
+        }
+    }
+
+    /** Nombre y correo de quien compra: los de su cuenta o los de su última compra en este teléfono. */
+    val datosComprador: Pair<String, String>
+        get() = _cuenta.value?.let { it.nombre to it.correo }
+            ?: cartera.ordenes.value.sortedByDescending { it.guardadaEn }.firstNotNullOfOrNull { o -> o.detalle?.takeIf { !it.correo.isNullOrBlank() } }
+                ?.let { it.nombre.orEmpty() to it.correo.orEmpty() }
+            ?: ("" to "")
 
     /** Tope de boletos por compra del evento activo (ronda 9 §1.6): `checkout-fields` > evento > 10. */
     fun topePorCompra(): Int {
@@ -714,36 +793,28 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     // --- Total real (ronda 8 §4.1) ----------------------------------------------------------------
 
     /**
-     * Pide el total de la API para [cantidad] con 300 ms de espera (cancela el anterior). Sin red se queda el último
-     * total válido de esa cantidad; si nunca lo hubo, «Pagar» va sin monto.
+     * Pide el total de la API para el [carrito] con 300 ms de espera (cancela el anterior). Sin red se queda sin total y
+     * la pantalla dice «más cargos».
      */
-    fun cotizar(cantidad: Int) {
-        val listo = _carga.value as? Carga.Listo ?: return
-        val oferta = listo.evento.ofertas.firstOrNull { it.disponible } ?: return
-        cotizarCarrito(mapOf(oferta.id to cantidad), unaOferta = true)
-    }
-
-    /**
-     * Total de un carrito de varias ofertas (`items[]`, ronda 9 §1.6), con la misma espera y caché que [cotizar].
-     * [unaOferta] deja el carrito vacío en [Cotizacion] (la pantalla de una oferta compara por cantidad).
-     */
-    fun cotizarCarrito(carrito: Map<String, Int>, unaOferta: Boolean = false) {
+    fun cotizarCarrito(carrito: Map<String, Int>) {
         val listo = _carga.value as? Carga.Listo ?: return
         val limpio = carrito.filterValues { it > 0 }
         val cantidad = limpio.values.sum()
-        val clave = if (unaOferta) emptyMap() else limpio
         if (cantidad == 0) {
             trabajoTotal?.cancel()
-            _cotizacion.value = Cotizacion(0, null, cargando = false, carrito = clave)
+            _cotizacion.value = Cotizacion(0, null, cargando = false, carrito = limpio)
             return
         }
         totales[limpio]?.let {
             trabajoTotal?.cancel()
-            _cotizacion.value = Cotizacion(cantidad, it, cargando = false, carrito = clave)
+            _cotizacion.value = Cotizacion(cantidad, it, cargando = false, carrito = limpio)
             return
         }
-        if (BuildConfig.DEMO && (Demo.pantalla == "comprar-desglose" || Demo.armado)) return
-        _cotizacion.value = Cotizacion(cantidad, null, cargando = true, carrito = clave)
+        if (BuildConfig.DEMO && Demo.armado) {
+            _cotizacion.value = Cotizacion(cantidad, Demo.cobro(listo.evento.ofertas, limpio), carrito = limpio)
+            return
+        }
+        _cotizacion.value = Cotizacion(cantidad, null, cargando = true, carrito = limpio)
         trabajoTotal?.cancel()
         trabajoTotal = viewModelScope.launch {
             delay(300)
@@ -755,7 +826,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                 null
             }
             if (d != null) totales[limpio] = d
-            _cotizacion.value = Cotizacion(cantidad, d, cargando = false, carrito = clave)
+            _cotizacion.value = Cotizacion(cantidad, d, cargando = false, carrito = limpio)
         }
     }
 
@@ -958,11 +1029,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     private fun recotizar() {
         totales.clear()
         val c = _cotizacion.value
-        if (c.carrito.isNotEmpty()) {
-            cotizarCarrito(c.carrito)
-        } else if (c.cantidad > 0) {
-            cotizar(c.cantidad)
-        }
+        if (c.carrito.isNotEmpty()) cotizarCarrito(c.carrito)
     }
 
     /**
@@ -977,7 +1044,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         _compra.value = Compra.Apartando
         val cantidad = ap.cantidad
         val mostrado = _cotizacion.value.desglose?.takeIf {
-            it.cantidad == cantidad && (_cotizacion.value.carrito.isEmpty() || _cotizacion.value.carrito == ap.carrito)
+            it.cantidad == cantidad && _cotizacion.value.carrito == ap.carrito
         }
         val campos = _campos.value
         val host = eventoHost
@@ -1909,25 +1976,23 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     // --- Capturas (DEMO) -------------------------------------------------------------------------
 
     internal fun demoFila(f: PasoFila) { _fila.value = f }
-    internal fun demoCotizacion(c: Cotizacion) {
-        _cotizacion.value = c
-        val clave = c.carrito.ifEmpty {
-            val oferta = (_carga.value as? Carga.Listo)?.evento?.ofertas?.firstOrNull { it.disponible }?.id ?: return
-            mapOf(oferta to c.cantidad)
-        }
-        totales[clave] = c.desglose ?: return
+    internal fun demoCarrito(carrito: Map<String, Int>) = cotizarCarrito(carrito)
+
+    internal fun demoPrecios() {
+        val e = (_carga.value as? Carga.Listo)?.evento ?: return
+        _conCargos.value = e.ofertas.filter { it.disponible }.associate { it.id to Demo.cobro(e.ofertas, mapOf(it.id to 1)).total }
     }
     internal fun demoMapa() {
         _mapa.value = JSONObject(getApplication<Application>().assets.open("muestra.json").bufferedReader().use { it.readText() })
     }
     internal fun demoConfig(c: ConfigCliente) = aplicarConfig(c)
     internal fun demoCartelera(e: EstadoCartelera) { _cartelera.value = e }
-    internal fun demoCarga(c: Carga) { _carga.value = c }
     internal fun demoEvento(host: String, slug: String, c: Carga.Listo, campos: CamposCompra) {
         eventoHost = host
         eventoSlug = slug
         _campos.value = campos
         _carga.value = c
+        demoPrecios()
         if (marketplace) aplicarEvento(clienteDe(host))
     }
     internal fun demoEventoPlataforma(host: String, slug: String) =
@@ -1957,6 +2022,8 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         /** Un apartado al que le queda menos de esto no se reusa: se pide uno nuevo. */
         private const val MARGEN_APARTADO_S = 30L
         private const val LIMITE_CARTELERA = 40
+        /** Ofertas que se cotizan al abrir un evento; con más, las demás dicen «más cargos». */
+        private const val MAX_COTIZADAS = 16
 
         /** Apertura de la venta si la API aún no la manda: 15 ene 2027, 10:00 en Puebla. */
         val AperturaPorOmision: Instant = Instant.parse("2027-01-15T16:00:00Z")
@@ -2026,6 +2093,14 @@ object Demo {
 
     /** Compra con recinto 3D: `comprar-mapa`, `comprar-zona` (una zona elegida) y `comprar-lugares` (butacas). */
     val conMapa: Boolean get() = pantalla in setOf("comprar-mapa", "comprar-zona", "comprar-lugares", "comprar-pagar")
+
+    /** Total de muestra: 10 % de cargo por servicio y su IVA. */
+    fun cobro(ofertas: List<Oferta>, carrito: Map<String, Int>): Desglose {
+        val sub = ofertas.sumOf { it.precio * (carrito[it.id] ?: 0) }
+        val cargos = Math.round(sub * 10) / 100.0
+        val iva = Math.round(cargos * 16) / 100.0
+        return Desglose(carrito.values.sum(), sub, cargos, iva, 0.0, sub + cargos + iva)
+    }
 
     /** Butacas de muestra: una de cada cuatro ocupada. */
     fun butacas(mapa: JSONObject?, ofertas: List<Oferta>, ofertaId: String): List<Butaca> {
@@ -2116,21 +2191,11 @@ object Demo {
             "fila-turno" -> m.demoFila(
                 PasoFila.Turno(EstadoFila.Admitida("demo-fila", 1_520, "demo-pase", Instant.now().plusSeconds(9 * 60 + 41))),
             )
-            "comprar-varias", "datos-asistentes" -> if (armado) m.demoCotizacion(
-                Cotizacion(
-                    3, Desglose(cantidad = 3, subtotal = 2_250.0, cargos = 180.0, iva = 28.8, descuento = 0.0, total = 2_458.8),
-                    carrito = mapOf("o-vip" to 2, "o-gen" to 1),
-                ),
-            )
-            "comprar-zona", "comprar-lugares", "comprar-pagar" -> m.demoCotizacion(
-                Cotizacion(
-                    2, Desglose(cantidad = 2, subtotal = 1_800.0, cargos = 144.0, iva = 23.04, descuento = 0.0, total = 1_967.04),
-                    carrito = mapOf("o-vip" to 2),
-                ),
-            )
-            "comprar-desglose" -> m.demoCotizacion(
-                Cotizacion(2, Desglose(cantidad = 2, subtotal = 100.0, cargos = 12.0, iva = 1.92, descuento = 0.0, total = 113.92)),
-            )
+            "comprar-varias", "datos-asistentes" -> if (armado) m.demoCarrito(mapOf("o-vip" to 2, "o-gen" to 1))
+            "comprar-pagar" -> m.demoCarrito(mapOf("o-vip" to 2))
+            // Sin nada elegido: se ve la propuesta de los mejores juntos.
+            "comprar-zona", "comprar-lugares", "comprar-mapa" -> m.demoCarrito(emptyMap())
+            "comprar-desglose" -> m.demoCarrito(mapOf("o-gen" to 2))
         }
         m.demoAviso(pantalla == "aviso-activo")
     }

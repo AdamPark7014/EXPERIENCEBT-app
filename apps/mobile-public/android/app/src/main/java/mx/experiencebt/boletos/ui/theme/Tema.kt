@@ -25,18 +25,18 @@ import mx.experiencebt.boletos.R
 /**
  * Canon de la ronda 6 (`.ai/drafts/app-publica-ronda-6.md`): neutros y un solo acento de la Feria, el rosa mexicano,
  * que solo pinta el botón primario de cada pantalla y el foco. Verde solo para «válido / a la venta». El cromo del
- * logo solo va en el pase (nombre y filo) y en la marca. Claro por omisión (regla de Adam); el oscuro es negro de sala.
+ * logo solo va en el pase (nombre y filo) y en la marca. Fondo blanco y secciones planas, claro por omisión.
  */
 @Immutable
 data class Paleta(
     val oscuro: Boolean,
     /** Fondo de pantalla. */
     val fondo: Color,
-    /** Tarjetas y listas agrupadas sobre el fondo. */
+    /** Hojas y diálogos: en claro es el mismo blanco del fondo; en oscuro, un gris apenas más claro. */
     val superficie: Color,
     /** Superficie elevada: botón tonal, pista del segmentado, círculo de ícono, indicador de la barra. */
     val superficie2: Color,
-    /** Divisores (con sangría) y el filo de 1 px de las tarjetas en oscuro. */
+    /** Líneas de 1 px: lo que separa las filas y agrupa los campos. No hay sombras. */
     val linea: Color,
     val texto: Color,
     val apagado: Color,
@@ -59,10 +59,10 @@ data class Paleta(
 
 val PaletaClara = Paleta(
     oscuro = false,
-    fondo = Color(0xFFF2F3F5),
+    fondo = Color(0xFFFFFFFF),
     superficie = Color(0xFFFFFFFF),
-    superficie2 = Color(0xFFE9EBEE),
-    linea = Color(0xFFE0E3E7),
+    superficie2 = Color(0xFFF0F1F3),
+    linea = Color(0xFFE3E6EA),
     texto = Color(0xFF0B0D10),
     apagado = Color(0xFF4F5661),
     acento = Color(0xFFE6007E),
@@ -75,10 +75,10 @@ val PaletaClara = Paleta(
 
 val PaletaOscura = Paleta(
     oscuro = true,
-    fondo = Color(0xFF000000),
-    superficie = Color(0xFF111316),
-    superficie2 = Color(0xFF1D2025),
-    linea = Color(0x14FFFFFF),
+    fondo = Color(0xFF0A0B0D),
+    superficie = Color(0xFF14161A),
+    superficie2 = Color(0xFF1F2227),
+    linea = Color(0xFF2A2E34),
     texto = Color(0xFFF4F6F8),
     apagado = Color(0xFFA3AAB4),
     acento = Color(0xFFFF3FA4),
@@ -135,18 +135,6 @@ object Cromo {
             0.45f to Color(0xFFDDE1E6),
             0.7f to Color(0xFFF1F3F6),
             1f to Color(0xFFCDD2D9),
-        ),
-        start = Offset.Zero,
-        end = Offset(1100f, 700f),
-    )
-
-    /** El mismo producto en «negro de sala»: cromo grafito, apenas más claro que la superficie, con tinta clara. */
-    val grafito: Brush = Brush.linearGradient(
-        colorStops = arrayOf(
-            0f to Color(0xFF2A2E34),
-            0.45f to Color(0xFF181B1F),
-            0.7f to Color(0xFF24282D),
-            1f to Color(0xFF15171A),
         ),
         start = Offset.Zero,
         end = Offset(1100f, 700f),

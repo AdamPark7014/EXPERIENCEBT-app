@@ -222,9 +222,6 @@ data class EventoCatalogo(
     val mapsUrl: String?,
     val preguntas: List<Pair<String, String>>,
     val beneficios: List<String>,
-    val avisoExclusividad: String,
-    val ventaCerradaTitulo: String,
-    val ventaCerradaTexto: String,
     val correoSoporte: String?,
     val cliente: String,
     /** Foto del héroe (`hero.image` > `cover` > portada del tema); `res:` en la copia empaquetada. */
@@ -241,9 +238,6 @@ data class EventoCatalogo(
     val titulo: String get() = listOf(nombre, edicion).filter { it.isNotBlank() }.joinToString(" ")
 
     companion object {
-        const val AVISO_EXCLUSIVIDAD = "Compra solo aquí o en taquillas autorizadas. Cada QR entra una sola vez."
-        const val VENTA_CERRADA_TITULO = "La venta abre pronto"
-        const val VENTA_CERRADA_TEXTO = "Ese día podrás comprar aquí y recibir tu QR al instante."
 
         /**
          * Los textos de un evento del cliente que no es el de su ficha: solo lo que dice ese evento. La historia, las
@@ -286,9 +280,6 @@ data class EventoCatalogo(
                 mapsUrl = sede?.mapsUrl?.takeIf { it.startsWith("https://") },
                 preguntas = preguntas,
                 beneficios = boletos?.beneficios.orEmpty(),
-                avisoExclusividad = AVISO_EXCLUSIVIDAD,
-                ventaCerradaTitulo = VENTA_CERRADA_TITULO,
-                ventaCerradaTexto = VENTA_CERRADA_TEXTO,
                 correoSoporte = c.correoSoporte,
                 cliente = c.nombre,
                 portada = heroe?.imagen?.url ?: c.imagenes["cover"] ?: c.portadaUrl ?: principal?.imagen,
