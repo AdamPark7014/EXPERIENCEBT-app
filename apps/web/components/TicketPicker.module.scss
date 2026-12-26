@@ -7,6 +7,9 @@
   @media (max-width: 900px) {
     grid-template-columns: 1fr;
   }
+  &[data-cerrada] {
+    grid-template-columns: 1fr;
+  }
 }
 
 .tiers {

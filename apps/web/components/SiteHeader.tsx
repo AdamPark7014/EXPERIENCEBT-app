@@ -38,7 +38,7 @@ const terrorNav: { href: string; label: string }[] = [
 const feriaNav: { href: string; label: string }[] = [
   { href: '/#recintos', label: 'Atracciones' },
   { href: '/#teatro', label: 'Teatro del Pueblo' },
-  { href: '/#cartelera', label: 'Palenque' },
+  { href: '/#palenque', label: 'Palenque' },
   { href: '/#llegar', label: 'Cómo llegar' },
   { href: '/ayuda', label: 'Ayuda' },
 ];

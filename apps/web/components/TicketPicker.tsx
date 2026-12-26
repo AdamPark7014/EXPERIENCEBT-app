@@ -113,18 +113,20 @@ export function TicketPicker({
       tiers.find((t) => (t.zone ?? t.id).toLowerCase() === wanted && t.remaining > 0) ?? null
     );
   }, [initialZone, tiers]);
-  const [qty, setQty] = useState<Record<string, number>>(() =>
-    preselected && canPurchase
-      ? { [preselected.id]: Math.max(1, Math.min(initialQuantity, preselected.maxPerOrder, preselected.remaining)) }
-      : {},
-  );
+  const [qty, setQty] = useState<Record<string, number>>(() => {
+    // Con un solo tipo de boleto no hay nada que escoger: ya viene uno puesto.
+    const puesto = preselected ?? (tiers.length === 1 && tiers[0].remaining > 0 ? tiers[0] : null);
+    return puesto && canPurchase
+      ? { [puesto.id]: Math.max(1, Math.min(initialQuantity, puesto.maxPerOrder, puesto.remaining)) }
+      : {};
+  });
 
   useEffect(() => {
-    if (!preselected) return;
+    if (!preselected || tiers.length < 2) return;
     document
       .getElementById(`boleto-${preselected.id}`)
       ?.scrollIntoView({ block: 'center', behavior: 'auto' });
-  }, [preselected]);
+  }, [preselected, tiers.length]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -245,14 +247,15 @@ export function TicketPicker({
   }
 
   return (
-    <div className={styles.layout}>
+    <div className={styles.layout} data-cerrada={canPurchase ? undefined : ''}>
       <ul className={styles.tiers}>
         {tiers.map((tier) => {
           const n = qty[tier.id] ?? 0;
           const cap = Math.min(tier.maxPerOrder, tier.remaining);
           const soldOut = tier.remaining <= 0;
 
-          const chosen = preselected?.id === tier.id;
+          // Con un solo boleto no hay de cuál distinguirlo.
+          const chosen = tiers.length > 1 && preselected?.id === tier.id;
           return (
             <li
               key={tier.id}
@@ -265,7 +268,7 @@ export function TicketPicker({
               {/* La zona que tocó en el mapa se marca aunque la venta en línea aún no abra. */}
               {chosen && !soldOut ? (
                 <span className={styles.flag}>Tu zona</span>
-              ) : tier.featured && !soldOut && !preselected ? (
+              ) : tier.featured && tiers.length > 1 && !soldOut && !preselected ? (
                 <span className={styles.flag}>El más elegido</span>
               ) : null}
 
@@ -295,7 +298,7 @@ export function TicketPicker({
 
                 {soldOut ? (
                   <p className={styles.soldOutTag}>Agotado</p>
-                ) : (
+                ) : !canPurchase ? null : (
                   <>
                     <div className={styles.stepper}>
                       <button
@@ -360,7 +363,9 @@ export function TicketPicker({
         />
       ) : null}
 
-      {/* Resumen pegajoso: el total siempre visible mientras se eligen accesos. */}
+      {/* Resumen pegajoso: el total siempre visible mientras se eligen accesos. Con la venta cerrada no hay nada que
+          sumar, y en el teléfono la barra tapaba el precio: el aviso de arriba ya dice cuándo abre. */}
+      {canPurchase ? (
       <aside className={styles.summary} aria-label="Resumen de compra">
         <h2>Tu compra</h2>
 
@@ -381,16 +386,11 @@ export function TicketPicker({
           </ul>
         )}
 
-        {/* Con la venta cerrada no hay nada que sumar: sin «Total $0». */}
-        {canPurchase && (
-          <>
-            <div className={styles.total}>
-              <span>Total</span>
-              <strong>{formatPrice(subtotal)}</strong>
-            </div>
-            <p className={styles.totalNote}>Impuestos incluidos · Sin cargos ocultos</p>
-          </>
-        )}
+        <div className={styles.total}>
+          <span>Total</span>
+          <strong>{formatPrice(subtotal)}</strong>
+        </div>
+        <p className={styles.totalNote}>Impuestos incluidos · Sin cargos ocultos</p>
 
         {error && (
           <p className={styles.error} role="alert">
@@ -402,11 +402,9 @@ export function TicketPicker({
           type="button"
           className={styles.cta}
           onClick={() => void reserve()}
-          disabled={!canPurchase || totalTickets === 0 || loading}
+          disabled={totalTickets === 0 || loading}
         >
-          {!canPurchase
-            ? 'Venta en línea muy pronto'
-            : loading
+          {loading
             ? 'Reservando…'
             : totalTickets === 0
               ? startsAt
@@ -417,12 +415,11 @@ export function TicketPicker({
                 : `Continuar · ${totalTickets} ${totalTickets === 1 ? 'boleto' : 'boletos'}`}
         </button>
 
-        {canPurchase && (
-          <p className={styles.reassure}>
-            Tus boletos se apartan el tiempo que indique la reserva mientras completas el pago.
-          </p>
-        )}
+        <p className={styles.reassure}>
+          Tus boletos se apartan el tiempo que indique la reserva mientras completas el pago.
+        </p>
       </aside>
+      ) : null}
     </div>
   );
 }

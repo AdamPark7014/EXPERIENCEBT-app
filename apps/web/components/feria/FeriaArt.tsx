@@ -2,18 +2,12 @@ import type { CSSProperties } from 'react';
 import styles from './FeriaHome.module.scss';
 
 /**
- * Ilustración propia de la noche de feria (SVG y CSS, sin imágenes externas):
+ * Adornos propios de la feria (SVG y CSS, sin imágenes externas):
  * no usa el logotipo ni el arte oficial de la Feria de Puebla.
  */
 
 const CABINS = 12;
-const BULBS = 36;
 const PALETTE = ['#ff3fa4', '#ffb000', '#2fd3c5', '#7b8cff', '#fff6e5'];
-
-/** Rueda de la fortuna iluminada. `compact` = marca del menú, sin animación. */
-export function FerrisWheel({ compact = false }: { compact?: boolean }) {
-  return compact ? <WheelMark /> : <WheelAnimated />;
-}
 
 const CX = 200;
 const CY = 200;
@@ -23,10 +17,10 @@ const at = (i: number, n: number, r = R) => {
   return { x: CX + Math.cos(a) * r, y: CY + Math.sin(a) * r };
 };
 
-/** Marca del menú: un solo SVG estático. */
-function WheelMark() {
+/** Rueda de la fortuna, marca del menú: un solo SVG estático. */
+export function FerrisWheel() {
   return (
-    <svg viewBox="0 0 400 440" className={styles.wheelCompact} focusable="false" aria-hidden="true">
+    <svg viewBox="0 0 400 440" className={styles.wheel} focusable="false" aria-hidden="true">
       <defs>
         <radialGradient id="feria-hub-mark" cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor="#fff6e5" />
@@ -54,79 +48,8 @@ function WheelMark() {
   );
 }
 
-/** Focos de la rueda; dos capas alternas que se encienden por turnos (solo opacidad, sin repintar el SVG). */
-function Bulbs({ odd }: { odd: boolean }) {
-  return (
-    <svg viewBox="0 0 400 440" className={`${styles.wheelLayer} ${odd ? styles.bulbsB : styles.bulbsA}`} focusable="false" aria-hidden="true">
-      {Array.from({ length: BULBS }, (_, i) =>
-        i % 2 === (odd ? 1 : 0) ? (
-          <circle key={i} cx={at(i, BULBS).x} cy={at(i, BULBS).y} r="3.2" fill={PALETTE[i % PALETTE.length]} />
-        ) : null,
-      )}
-    </svg>
-  );
-}
-
-/**
- * Rueda animada. Todo lo que se mueve es transform u opacidad sobre capas propias: el navegador la gira en la
- * tarjeta gráfica sin repintar cada cuadro (antes giraba un grupo dentro del SVG, con 36 focos animados y un
- * drop-shadow, y en teléfonos modestos y monitores 2K se trababa y retrasaba la respuesta de los botones).
- */
-function WheelAnimated() {
-  return (
-    <div className={styles.wheel}>
-      <svg
-        viewBox="0 0 400 440"
-        className={styles.wheelLayer}
-        focusable="false"
-        aria-hidden="true"
-      >
-        <path
-          d={`M${CX} ${CY} L${CX - 110} 432 M${CX} ${CY} L${CX + 110} 432 M${CX - 130} 432 H${CX + 130}`}
-          stroke="#3b2a78"
-          strokeWidth={8}
-          strokeLinecap="round"
-          fill="none"
-        />
-      </svg>
-      <div className={styles.wheelRotor} aria-hidden="true">
-        <svg viewBox="0 0 400 440" className={styles.wheelLayer} focusable="false">
-          <defs>
-            <radialGradient id="feria-hub" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#fff6e5" />
-              <stop offset="100%" stopColor="#ffb000" />
-            </radialGradient>
-          </defs>
-          <circle cx={CX} cy={CY} r={R} fill="none" stroke="#ff3fa4" strokeWidth={8} />
-          <circle cx={CX} cy={CY} r={R - 18} fill="none" stroke="#7b8cff" strokeWidth="3" opacity="0.7" />
-          {Array.from({ length: CABINS }, (_, i) => {
-            const { x, y } = at(i, CABINS);
-            return <line key={`s${i}`} x1={CX} y1={CY} x2={x} y2={y} stroke="#fff6e5" strokeOpacity={0.5} strokeWidth={3} />;
-          })}
-          <circle cx={CX} cy={CY} r={16} fill="url(#feria-hub)" />
-        </svg>
-        <Bulbs odd={false} />
-        <Bulbs odd />
-        {Array.from({ length: CABINS }, (_, i) => {
-          const { x, y } = at(i, CABINS);
-          return (
-            <span
-              key={`c${i}`}
-              className={styles.cabin}
-              style={
-                {
-                  left: `${((x - 13) / 400) * 100}%`,
-                  top: `${((y + 2) / 440) * 100}%`,
-                  background: PALETTE[i % 4],
-                } as CSSProperties
-              }
-            />
-          );
-        })}
-      </div>
-    </div>
-  );
-}
+// Sobre el amarillo de la portada: sin la bandera amarilla, que no se veía.
+const BANDERAS = ['#e6007e', '#5b2a86', '#00a99d', '#fff6e5', '#1f2a5c'];
 
 /** Guirnalda de papel picado. Cada bandera se recorta con un patrón propio. */
 export function PapelPicado({ className }: { className?: string }) {
@@ -142,7 +65,7 @@ export function PapelPicado({ className }: { className?: string }) {
             key={i}
             style={
               {
-                '--flag': PALETTE[i % PALETTE.length],
+                '--flag': BANDERAS[i % BANDERAS.length],
                 '--sway': `${2.6 + (i % 3) * 0.4}s`,
                 '--drop': `${Math.sin((i / (flags - 1)) * Math.PI) * 18}px`,
               } as CSSProperties
@@ -158,59 +81,6 @@ export function PapelPicado({ className }: { className?: string }) {
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-const BURSTS = [
-  { x: '14%', y: '22%', c: '#ff3fa4', d: '0s', s: 1 },
-  { x: '78%', y: '16%', c: '#ffb000', d: '1.4s', s: 1.2 },
-  { x: '62%', y: '38%', c: '#2fd3c5', d: '2.6s', s: 0.8 },
-  { x: '30%', y: '10%', c: '#7b8cff', d: '3.5s', s: 0.9 },
-  { x: '90%', y: '44%', c: '#fff6e5', d: '4.4s', s: 0.7 },
-];
-
-/** Fuegos artificiales en CSS: 16 chispas por estallido, en bucle. */
-export function Fireworks() {
-  return (
-    <div className={styles.fireworks} aria-hidden="true">
-      {BURSTS.map((b, i) => (
-        <span
-          key={i}
-          className={styles.burst}
-          style={
-            { left: b.x, top: b.y, '--c': b.c, '--delay': b.d, '--scale': b.s } as CSSProperties
-          }
-        >
-          {Array.from({ length: 16 }, (_, k) => (
-            <i key={k} style={{ '--a': `${k * 22.5}deg` } as CSSProperties} />
-          ))}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-const CONFETTI = ['#e6007e', '#1f2a5c', '#00a99d', '#3dae2b', '#5b2a86', '#ffffff'];
-
-/** Confeti que cae despacio sobre el panel amarillo. */
-export function Confetti() {
-  return (
-    <div className={styles.confetti} aria-hidden="true">
-      {Array.from({ length: 18 }, (_, i) => (
-        <i
-          key={i}
-          style={
-            {
-              left: `${(i * 37) % 100}%`,
-              '--c': CONFETTI[i % CONFETTI.length],
-              '--d': `${7 + (i % 5) * 1.3}s`,
-              '--delay': `${-(i * 0.9)}s`,
-              '--r': `${(i * 47) % 360}deg`,
-            } as CSSProperties
-          }
-        />
-      ))}
     </div>
   );
 }
