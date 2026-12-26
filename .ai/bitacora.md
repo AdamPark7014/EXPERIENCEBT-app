@@ -10,6 +10,10 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 26-12-2026 01:17 UTC (claude-code, PC de Adam): respaldos viejos pasados del servidor a la PC
+- Con el sí de Adam (01:13 UTC): 8 respaldos previos a subidas de NEXARA y la copia de correo del 7-12 están en `C:\dev\datos\respaldos-servidor\20261226` (sha256 iguales) y ya no en el servidor. Es su única copia. Se quedó el de NEXARA del 25-12 23:20.
+- Servidor: 8.29 GB libres (90 %). La salud de NEXARA volvió a 200, pero falla si baja de unos 8.03 GB. Subir API, panel y tienda ocupa unos 3 GB: **antes de otra subida hay que liberar más o ampliar el disco**.
+
 ## 26-12-2026 01:02 UTC (claude-code, PC de Adam): versiones viejas borradas del servidor
 - **Adam** eligió «Borrar las versiones viejas». Solo había una sin uso: la tienda `441ca7098157` (`antes-78ce13bd`, `55d4a817`). De 94 % a 92 % (6.53 GB libres). `antes-1225` ya no existía; la API `6bd3bd6` la usa `ebt-api-copia`.
 - Se conservan las tres `antes-0fdd6f52`. Nada se reinició; API, panel, tienda y taquilla sanos.
