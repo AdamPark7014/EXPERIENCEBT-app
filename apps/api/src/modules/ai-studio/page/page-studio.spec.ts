@@ -332,7 +332,31 @@ describe('estudio de páginas: flujo', () => {
     expect(pages.current.job?.status).toBe('done');
   });
 
-  it('fotos: máximo 8 y quedan como photo:N', async () => {
+  it('subir o quitar fotos no cambia la página publicada y el borrador sigue a sus fotos', async () => {
+    const { svc, pages } = service({ jsonWithUsage: jest.fn(), researchText: jest.fn() });
+    const foto = (url: string) => ({ url, addedAt: '' });
+    const page = goodPage();
+    page.hero.image = { asset: 'photo:1', alt: 'Escenario' };
+    const v = { id: 'v1', page, createdAt: '', by: null, kind: 'generate' as const, note: '', usage: null, warnings: [] };
+    pages.current.photos = [foto('/a'), foto('/b')];
+    pages.current.draft = structuredClone(v);
+    pages.current.published = { ...structuredClone(v), publishedAt: '' };
+
+    await svc.addPhoto('org12345', 'data:image/webp;base64,AAAA');
+    expect(pages.current.photos).toHaveLength(3);
+    expect(pages.current.published?.photos?.map((p) => p.url)).toEqual(['/a', '/b']);
+
+    await svc.removePhoto('org12345', 0);
+    expect(pages.current.draft?.page.hero.image?.asset).toBe('photo:0');
+    expect(pages.current.published?.page.hero.image?.asset).toBe('photo:1');
+    await svc.removePhoto('org12345', 0);
+    expect(pages.current.draft?.page.hero.image).toBeNull();
+
+    await svc.publish('org12345', null);
+    expect(pages.current.published?.photos).toHaveLength(1);
+  });
+
+  it('fotos: máximo 12 y quedan como photo:N', async () => {
     const { svc, pages } = service({ jsonWithUsage: jest.fn(), researchText: jest.fn() });
     const view = await svc.addPhoto('org12345', 'data:image/webp;base64,AAAA');
     expect(pages.current.photos).toHaveLength(1);

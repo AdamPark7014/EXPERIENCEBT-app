@@ -115,3 +115,32 @@ export async function logoCompletoDataUrl(file: File, lado = 512): Promise<strin
   ctx.drawImage(img, (lado - w) / 2, (lado - h) / 2, w, h);
   return canvas.toDataURL('image/webp', 0.92);
 }
+
+/** Lo que cabe en el cuerpo de 1 MB y en los 700 KB por imagen del servidor. */
+const MAX_FOTO = 940_000;
+
+/**
+ * Foto para la página de venta (26-12-2026): hasta 3840 px para que no se vea borrosa en pantallas 4K o de doble resolución.
+ * Primero baja la calidad y solo si no cabe, el tamaño. WebP; donde el navegador no lo sabe escribir, JPG.
+ */
+export function fotoDataUrl(img: CanvasImageSource, w: number, h: number): string | null {
+  for (const lado of [3840, 3200, 2560, 1920, 1280]) {
+    const k = Math.min(1, lado / Math.max(w, h));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w * k));
+    canvas.height = Math.max(1, Math.round(h * k));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    // Sin fondo, un PNG transparente saldría sobre negro.
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    for (const q of [0.84, 0.76, 0.68]) {
+      let url = canvas.toDataURL('image/webp', q);
+      if (!url.startsWith('data:image/webp')) url = canvas.toDataURL('image/jpeg', q);
+      if (url.length <= MAX_FOTO) return url;
+    }
+  }
+  return null;
+}

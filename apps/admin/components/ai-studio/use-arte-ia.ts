@@ -4,20 +4,19 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RecetaLogo } from '@boletera/shared';
 import { http } from '@/lib/http';
 import type { BrandSuggestion } from '@/lib/queries/ai-studio';
-import { extractPalette, fileToImage, logoCompletoDataUrl } from './image-tools';
+import { extractPalette, fileToImage, fotoDataUrl, logoCompletoDataUrl } from './image-tools';
 import { paginasDePdf } from './lib-pdf';
 
 export const MAX_ARTE = 4;
 export const ACEPTA_ARTE = 'image/png,image/jpeg,image/webp,image/svg+xml,application/pdf';
 /** El cuerpo de la petición tope 1 MB: entre todas las imágenes no pasan de aquí. */
 const PRESUPUESTO_IA = 880_000;
-const MAX_GUARDADO = 940_000;
 
 export type TipoArte = 'cartel' | 'foto' | 'logo';
 export type Arte = {
   id: string;
   nombre: string;
-  /** Como se guarda: hasta 1920 px en JPG. */
+  /** Como se guarda: hasta 3840 px, en WebP o JPG. */
   dataUrl: string;
   /** Versión cuadrada y sin fondo inventado, por si es el logo. */
   logoUrl: string;
@@ -94,7 +93,7 @@ async function preparar(file: File, nombre: string): Promise<Arte> {
   const k = svg ? 1200 / Math.max(img.naturalWidth || 300, img.naturalHeight || 300) : 1;
   const w = (img.naturalWidth || 300) * k;
   const h = (img.naturalHeight || 300) * k;
-  const dataUrl = aJpeg(img, w, h, 1920, MAX_GUARDADO);
+  const dataUrl = fotoDataUrl(img, w, h);
   if (!dataUrl) throw new Error(`${nombre} pesa demasiado. Prueba con otra versión.`);
   const [paleta, logoUrl] = await Promise.all([extractPalette(file), logoCompletoDataUrl(file)]);
   return { id: crypto.randomUUID(), nombre, dataUrl, logoUrl, paleta, tipo: svg || transparente(img) ? 'logo' : 'cartel' };

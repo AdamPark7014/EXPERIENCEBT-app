@@ -5,24 +5,17 @@ import { PANTALLAS_ARTE, avisoDeArte, leerEncuadre, posicionDe, type ArteLeido, 
 import { useToast } from '@/components/Toast/ToastProvider';
 import { useStorefrontPage, useStorefrontPageActions } from '@/lib/queries/storefront-page';
 import page from '@/components/gallery/page.module.scss';
+import { fotoDataUrl } from '../ai-studio/image-tools';
 import styles from './ArteDelEvento.module.scss';
 
-const MAX = 8;
+const MAX = 12;
 type Punto = { x: number; y: number };
 
-/** Achica la foto en el navegador (lado mayor 1920 px, JPEG) para que suba en menos de 1 MB. */
 async function photoDataUrl(file: File): Promise<string> {
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  for (const q of [0.86, 0.78, 0.68, 0.58]) {
-    const url = canvas.toDataURL('image/jpeg', q);
-    if (url.length < 940_000) return url;
-  }
-  throw new Error('La foto pesa demasiado aun reducida. Prueba con otra.');
+  const url = fotoDataUrl(bitmap, bitmap.width, bitmap.height);
+  if (!url) throw new Error('La foto pesa demasiado aun reducida. Prueba con otra.');
+  return url;
 }
 
 const hallazgo = (a: ArteLeido) => {
@@ -168,7 +161,7 @@ export function ArteDelEvento({ orgId }: { orgId: string }) {
               disabled={!!subiendo || data.photos.length >= MAX}
               onChange={(e) => void subir(e.target.files)}
             />
-            {data.photos.length >= MAX ? 'Llegaste a 8 fotos' : 'Subir imagen'}
+            {data.photos.length >= MAX ? `Llegaste a ${MAX} fotos` : 'Subir imagen'}
           </label>
         </div>
       </div>

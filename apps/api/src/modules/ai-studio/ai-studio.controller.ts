@@ -169,7 +169,7 @@ export class AiStudioController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Roles('SUPER_ADMIN')
   @Permissions('tenant:manage')
-  @ApiOperation({ summary: 'Sube una foto para la página (máximo 8)' })
+  @ApiOperation({ summary: 'Sube una foto para la página (máximo 12)' })
   addPagePhoto(@Param('orgId') orgId: string, @Body() body: PagePhotoDto) {
     return this.pageStudio.addPhoto(orgId, body.dataUrl);
   }

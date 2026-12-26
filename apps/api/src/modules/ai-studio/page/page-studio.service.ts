@@ -20,7 +20,10 @@ import {
   PAGE_HISTORY_MAX,
   PAGE_PHOTOS_MAX,
   StorefrontPageService,
+  congelarPublicadas,
   pageAssets,
+  reubicarFotos,
+  type PagePhoto,
   type PageUsageSummary,
   type PageVersion,
   type StorefrontPageState,
@@ -181,7 +184,7 @@ export class PageStudioService {
     const { bannerUrl } = await this.pages.state(orgId);
     const state = await this.pages.update(orgId, (s) => {
       if (!s.draft) throw new BadRequestException('No hay borrador que publicar.');
-      s.published = { ...s.draft, publishedAt: new Date().toISOString(), by: userId ?? s.draft.by };
+      s.published = { ...s.draft, publishedAt: new Date().toISOString(), by: userId ?? s.draft.by, photos: [...s.photos] };
     });
     await this.pages.asegurarLogotipo(orgId);
     return this.view(orgId, state, bannerUrl);
@@ -199,10 +202,13 @@ export class PageStudioService {
   async restore(orgId: string, versionId: string, userId: string | null) {
     const { bannerUrl } = await this.pages.state(orgId);
     const state = await this.pages.update(orgId, (s) => {
-      const found = s.history.find((v) => v.id === versionId) ?? (s.published?.id === versionId ? s.published : null);
+      const viva = s.published?.id === versionId ? s.published : null;
+      const found = s.history.find((v) => v.id === versionId) ?? viva;
       if (!found) throw new NotFoundException('Esa versión ya no existe.');
+      const { photos: conFotos, ...version } = found as PageVersion & { photos?: PagePhoto[] };
       pushDraft(s, {
-        ...found,
+        ...version,
+        page: conFotos ? reubicarFotos(version.page, conFotos, s.photos) : version.page,
         id: newId(),
         createdAt: new Date().toISOString(),
         by: userId,
@@ -221,6 +227,7 @@ export class PageStudioService {
     }
     const saved = await this.assets.save(orgId, 'photo', dataUrl);
     await this.pages.update(orgId, (s) => {
+      congelarPublicadas(s);
       if (!s.photos.some((p) => p.url === saved.url)) s.photos.push({ url: saved.url, addedAt: new Date().toISOString() });
     });
     // Si la IA no contesta, la foto queda subida igual y el panel deja reintentar la lectura.
@@ -279,7 +286,10 @@ export class PageStudioService {
   async removePhoto(orgId: string, index: number) {
     await this.pages.update(orgId, (s) => {
       if (index < 0 || index >= s.photos.length) throw new NotFoundException('Esa foto no existe.');
+      congelarPublicadas(s);
+      const antes = [...s.photos];
       s.photos.splice(index, 1);
+      for (const v of [s.draft, ...s.history]) if (v) v.page = reubicarFotos(v.page, antes, s.photos);
     });
     return this.get(orgId);
   }

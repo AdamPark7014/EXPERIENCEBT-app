@@ -50,7 +50,8 @@ export type StorefrontPageState = {
   /** Encuadre de cada imagen por su URL (el nombre del archivo es su contenido: nunca se lee dos veces). */
   arte: Record<string, ArteLeido>;
   draft: PageVersion | null;
-  published: (PageVersion & { publishedAt: string }) | null;
+  /** `photos`: las que había al publicar. Subir o quitar fotos después no cambia lo que ve el público. */
+  published: (PageVersion & { publishedAt: string; photos?: PagePhoto[] }) | null;
   history: PageVersion[];
   job: PageJob | null;
   /** Lo último que se le pidió a la IA (para volver a generar con lo mismo). */
@@ -58,7 +59,7 @@ export type StorefrontPageState = {
 };
 
 export const PAGE_HISTORY_MAX = 10;
-export const PAGE_PHOTOS_MAX = 8;
+export const PAGE_PHOTOS_MAX = 12;
 /** Un trabajo que lleva más de esto «corriendo» se cayó con el servidor. */
 export const PAGE_JOB_STALE_MS = 10 * 60_000;
 
@@ -131,6 +132,31 @@ export function pageAssets(bannerUrl: string | null, state: Pick<StorefrontPageS
     out[`photo:${i}`] = con(p.url);
   });
   return out;
+}
+
+/** Fotos de la página en vivo. Las publicadas antes del 26-12-2026 no las traen: valen las de la ficha. */
+export const fotosPublicadas = (s: Pick<StorefrontPageState, 'photos' | 'published'>): PagePhoto[] => s.published?.photos ?? s.photos;
+
+/** Congela las fotos de una página publicada antes de que se guardaran con ella. Va antes de cambiar `photos`. */
+export function congelarPublicadas(s: StorefrontPageState): void {
+  if (s.published && !s.published.photos) s.published.photos = [...s.photos];
+}
+
+/** La ficha nombra sus fotos por posición (`photo:N`): si la lista cambia, cada una sigue a su foto y la que ya no está se quita. */
+export function reubicarFotos(page: StorefrontPage, antes: readonly PagePhoto[], ahora: readonly PagePhoto[]): StorefrontPage {
+  const cambia = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(cambia);
+    if (!v || typeof v !== 'object') return v;
+    const o = v as Record<string, unknown>;
+    const n = typeof o.asset === 'string' ? /^photo:(\d+)$/.exec(o.asset) : null;
+    if (n) {
+      const url = antes[Number(n[1])]?.url;
+      const i = ahora.findIndex((p) => p.url === url);
+      return i === -1 ? null : { ...o, asset: `photo:${i}` };
+    }
+    return Object.fromEntries(Object.entries(o).map(([k, x]) => [k, cambia(x)]));
+  };
+  return cambia(page) as StorefrontPage;
 }
 
 function sameToken(a: string, b: string): boolean {
@@ -226,7 +252,7 @@ export class StorefrontPageService implements OnApplicationBootstrap {
         facts: await this.facts(orgId),
         page: state.published.page,
         marca: marcaDe(t),
-        assets: await this.imagenes(org.bannerUrl ?? null, state),
+        assets: await this.imagenes(org.bannerUrl ?? null, { ...state, photos: fotosPublicadas(state) }),
       });
       return await this.archivos.guardarLogotipo(orgId, propuesta, papeles, true);
     } catch (e) {
@@ -405,7 +431,7 @@ export class StorefrontPageService implements OnApplicationBootstrap {
         logotipo: recetaVigente(org.settings, t?.logoUrl ?? null),
         ...marcaDe(t),
       },
-      assets: await this.imagenes(org.bannerUrl ?? null, state),
+      assets: await this.imagenes(org.bannerUrl ?? null, preview ? state : { ...state, photos: fotosPublicadas(state) }),
     };
   }
 }
