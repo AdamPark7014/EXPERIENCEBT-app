@@ -21,9 +21,12 @@ const infoDe = (page: StorefrontPage): PageInfo => page.info ?? EMPTY_PAGE_INFO;
 const conPreview = (href: string, preview?: string | null) => (preview ? `${href}?preview=${encodeURIComponent(preview)}` : href);
 
 /**
- * Fotos de una ruta, cada una una sola vez. La cabecera lleva una que la portada no usó, si el cliente la tiene. Luego las
- * del cliente y al final el banco. Los carteles no entran: traen letras y no se recortan.
+ * Fotos de una ruta, cada una una sola vez. De una foto que la página no usó no se sabe qué enseña: unos mariachis abrían una
+ * noche de rock (26-12-2026). Por eso la cabecera lleva una foto descrita del cliente que hable del evento; si no alcanzan, una
+ * del banco de su tema, y solo sin banco una sin describir. Abajo van las descritas, las sin describir y al final el banco.
+ * Los carteles no entran: traen letras y no se recortan.
  */
+const NO_ABRE = /\btac(o|os)\b|comida|food ?truck|cociner|bebida|cerveza|boletos?\b|\bqr\b|taquilla|estacionamiento|\bfilas?\b|mapa/i;
 function fotosDeRuta(sf: PublicStorefront, page: StorefrontPage, ruta: number) {
   const usadas = new Map(
     [page.hero.image, ...page.sections.map((x) => (x as { image?: PageImageRef | null }).image ?? null)]
@@ -38,16 +41,19 @@ function fotosDeRuta(sf: PublicStorefront, page: StorefrontPage, ruta: number) {
   const delTema = bancoDePortada(autoScene(sf, page), textoDelEvento(sf, page), !propias.length && !usadas.size);
   const todas = delTema.length ? delTema : bancoDe(autoScene(sf, page), textoDelEvento(sf, page)).slice(0, 1);
   const banco = todas.map((_, i) => todas[(ruta - 1 + i) % todas.length]);
-  const propia = libres.filter((x) => aTodoLoAncho(x.src))[Math.min(ruta, 3) - 1];
-  if (propia) libres.splice(libres.indexOf(propia), 1);
-  const cabeza = propia ?? banco.splice(Math.max(0, banco.findIndex((b) => bancoAncho(b.src))), 1)[0];
-  const fila = [...libres, ...propias.filter((k) => usadas.has(k)).map(shot), ...banco];
+  const descritas = propias.filter((k) => usadas.has(k));
+  const abre = descritas.filter((k) => k !== page.hero.image?.asset && aTodoLoAncho(sf.assets[k]) && !NO_ABRE.test(usadas.get(k)!));
+  const suya = abre[ruta - 1];
+  const suelta = suya || delTema.length ? undefined : libres.filter((x) => aTodoLoAncho(x.src))[Math.min(ruta, 3) - 1];
+  if (suelta) libres.splice(libres.indexOf(suelta), 1);
+  const cabeza = suya ? shot(suya) : (suelta ?? banco.splice(Math.max(0, banco.findIndex((b) => bancoAncho(b.src))), 1)[0]);
+  const fila = [...descritas.filter((k) => k !== suya).map(shot), ...libres, ...banco];
   return {
     cabeza,
     otra: (): Shot | null => fila.shift() ?? null,
     /** Para el nombre de la sede: una que enseñe un lugar, sin caras de frente que el título taparía. */
     lugar: (): Shot | null => {
-      const k = fila.findIndex((f) => !leerEncuadre(f.src).cara && /pista|escenario|gradas|carpa|recinto|butacas|festival|estadio|cancha|teatro|sal[oó]n/i.test(f.alt) && !/en alto|frente al p[uú]blico|familia|amigos|j[oó]venes|ni[nñ]os/i.test(f.alt));
+      const k = fila.findIndex((f) => !leerEncuadre(f.src).cara && !NO_ABRE.test(f.alt) && /pista|escenario|gradas|carpa|recinto|butacas|festival|estadio|cancha|teatro|sal[oó]n/i.test(f.alt) && !/en alto|frente al p[uú]blico|familia|amigos|j[oó]venes|ni[nñ]os/i.test(f.alt));
       return fila.splice(Math.max(0, k), 1)[0] ?? null;
     },
     /** Cuatro para un collage (tres si no alcanza), o ninguna. */

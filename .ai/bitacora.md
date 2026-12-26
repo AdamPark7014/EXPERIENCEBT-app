@@ -10,6 +10,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-26 (05:45 UTC) — Páginas de evento: la cabecera de las rutas ya no abre con una foto sin describir
+
+- La tienda ab24e766 está en vivo; Payasos y Noche de Rock revisadas en Chrome (portada, /evento, /como-llegar, /preguntas).
+- Falla: /evento de Noche abría con mariachis y /como-llegar con un puesto de tacos. `fotosDeRuta` ponía de cabecera las fotos del cliente que la página no usó, y de esas no hay descripción.
+- Arreglo general en `apps/web/components/auto/Rutas.tsx`: abre una foto descrita del cliente que no sea comida, boletos ni filas; si no alcanzan, el banco del tema; solo sin banco, una sin describir. Las sin describir quedan para la galería.
+- Tipos, eslint, build y capturas a 1367 px bien. SIN desplegar ni medir con el capataz: va en la siguiente subida de la tienda, con el sí de Adam.
+- Fotos grandes: ocho candidatas CC0 en revisión de Adam; nada descargado.
+
+
 ## 26-12-2026 03:20–05:35 UTC (claude-code, nube): apps, «Todos los clientes» y venta sin salir de la app (PUBLICADO en prueba interna)
 - Adam (26-12 03:19 UTC): en su iPhone, Reportes con «Todos» decía «organizationId es requerido…». Causa: metrics, payouts y el detalle o reembolso de una orden exigen cliente al superadministrador. Las apps ahora preguntan por cada cliente y suman (sin cambio de API). También fallaba en iPhone al abrir o reembolsar una orden dentro de un evento.
 - Nuevo en Android, iPhone y iPad: precios (normal y en efectivo), reglas de compra, fechas de venta, reparto por canal, ventas a Excel, página pública dentro de la app, órdenes con búsqueda y filtro, cobro de taquilla en una pantalla.
