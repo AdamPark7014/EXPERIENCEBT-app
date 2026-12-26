@@ -566,7 +566,7 @@ export function EventPurchaseClient({
               className={buyMode === 'best' ? styles.active : undefined}
               disabled={!canPurchase}
             >
-              Mejor disponible
+              Los mejores
             </button>
           </>
         )}
@@ -614,7 +614,7 @@ export function EventPurchaseClient({
         <div className={styles.qtyPanel}>
           <div>
             <p className={styles.qtyTitle}>
-              {buyMode === 'ga' ? 'Entrada general' : 'Mejor disponible'}
+              {buyMode === 'ga' ? 'Entrada general' : 'Los mejores lugares'}
             </p>
             <p className={styles.qtyMeta}>
               {offerLabel(focusedOffer)} · {money(focusedOffer.basePrice, currency)} c/u
@@ -654,7 +654,7 @@ export function EventPurchaseClient({
       {buyMode === 'map' && !isGaOffer && (
         seats2d.length === 0 ? (
           <p className={styles.qtyMeta}>
-            Este evento aún no tiene mapa de asientos publicado. Usa «Mejor disponible» o
+            Este evento aún no tiene mapa de asientos publicado. Usa «Los mejores» o
             vuelve más tarde.
           </p>
         ) : view3d ? (
