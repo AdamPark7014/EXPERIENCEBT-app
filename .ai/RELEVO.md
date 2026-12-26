@@ -4,7 +4,7 @@
 - **Fecha:** 2026-12-26
 - **Rama:** main
 - **HEAD:** (ver git log)
-- **Tarea:** API, panel y taquilla aaba1ca en producción; la tienda espera 1 GB libre en el servidor (ver bitácora).
+- **Tarea:** aaba1ca en producción en API, panel, taquilla y tienda. Regreso: `antes-aaba1ca`. Detalle en la bitácora.
 
 ## 26-12-2026 21:05 UTC (claude-code, nube): panel y taquilla rehechos, sin desplegar
 

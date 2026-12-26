@@ -10,6 +10,12 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 26-12-2026 21:53–22:00 UTC (claude-code, nube + PC de Adam): tienda aaba1ca EN PRODUCCIÓN; las cuatro partes en el mismo commit
+- Adam (21:53 UTC): «Si quita API copia y su imagen y sube la tienda».
+- **En vivo:** tienda `3927de433339` (21:56). Con API `56e6f49bef83`, panel `cdc190f0452d` y taquilla `11e6c0ea5b3c`, todo es aaba1ca. Sanos, sin 5xx, Nexara sana, venta cerrada. 200 en feriapuebla, /boletos, pruebapayasos, prueba-noche, experiencebt.com.mx, panel y taquilla.
+- **Quitado:** contenedor `ebt-api-copia` e imagen `experiencebt-api:6bd3bd6`. Se revisó que ningún dominio ni servicio lo usaba y que su único montaje era una carpeta temporal en memoria; **no se corrió `docker diff`**, así que no consta si tenía archivos propios. `ebt-copia-db`, `ebt-copia-redis` y los volúmenes siguen ahí.
+- **Regreso:** `antes-aaba1ca`, una sola copia por parte. 9.4 GB libres.
+
 ## 26-12-2026 21:43–21:55 UTC (claude-code, nube + PC de Adam): API, panel y taquilla aaba1ca EN PRODUCCIÓN; la tienda no cupo
 - Adam (21:43 UTC): «Sí, por favor. Igual ya limpié Docker por si ocupas espacio.»
 - **En vivo:** API `56e6f49bef83` (21:47), panel `cdc190f0452d` (21:49), taquilla `11e6c0ea5b3c` (21:50). Tienda sin cambio: `ad726cf13e5f` (8819322). Sanos, sin 5xx, Nexara sana, «avisos registrados» a los 15 s, venta cerrada.
@@ -4037,10 +4043,9 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-26 21:55 UTC.
+Actualizado: 2026-12-26 22:00 UTC.
 
-- **(26-12, 21:55 UTC) Tienda aaba1ca sin subir por espacio:** aprobada por Adam; falta su sí para quitar `ebt-api-copia` (1 GB). La imagen de la corrida 52008608555 ya está en la PC. API, panel y taquilla ya están en producción.
-- **(26-12, 21:00 UTC) Tienda rehecha (adf9d75 y d4e0571), sin subir:** falta el sí de Adam, revisar una portada con mapa y medir con el capataz. 8819322 ya está en producción (26-12 20:58 UTC).
+- **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
 - **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play
   (Ola 2 incluida). Faltan capturas de tienda, ficha y privacidad; Adam debe agregarse a un grupo interno de TestFlight. Faltan de Adam: WhatsApp y correo oficiales, razón social
