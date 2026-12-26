@@ -146,6 +146,8 @@ export function Portada({
   const faltan = momentos.filter((m) => !m.foto && m !== collage).length;
   const propias = Math.min(6, Math.max(libres.length - faltan, libres.length >= 3 ? 3 : 0));
   const fotosCollage = propias > 0 ? libres.splice(0, propias) : collage && banco.length >= (sinFotos ? 5 : 3) ? ordenarCollage(banco, banco.length > 4 + faltan ? 4 : 3).map((f) => tomar((x) => x === f)!) : [];
+  // Una a tres del cliente se completan hasta cuatro con el banco: una sola no enseña cómo se vive el evento.
+  if (propias > 0 && propias < 4 && banco.length + propias >= 4 + faltan) fotosCollage.push(...banco.splice(0, 4 - propias));
   for (const m of momentos) if (!m.foto && m !== collage) m.foto = libres.shift() ?? tomar((x) => bancoAncho(x.src));
   if (forma === 'escenario') {
     // Un concierto abre con la foto más grande, no con la lista.
@@ -571,7 +573,7 @@ export function Collage({ id = 'fotos', title, lead, fotos }: { id?: string; tit
   if (fotos.length === 1 && aTodoLoAncho(fotos[0].src)) {
     return <Bloque m={{ id, tipo: 'dato', title, lead, items: [], foto: fotos[0], ancho: true }} molde="banda" lado={false} collage={[]} />;
   }
-  const ilustrativas = fotos.every((f) => esDelBanco(f.src));
+  const deMuestra = fotos.filter((f) => esDelBanco(f.src) || /ilustrativa/i.test(f.alt)).length;
   return (
     <section id={id} className={s.collage} data-fotos={fotos.length} aria-labelledby={`${id}-h`}>
       {fotos.map((f) => (
@@ -581,7 +583,7 @@ export function Collage({ id = 'fotos', title, lead, fotos }: { id?: string; tit
       <div>
         <Titulo id={`${id}-h`}>{title}</Titulo>
         {lead ? <p>{lead}</p> : null}
-        {ilustrativas ? <p className={s.aviso}>Imágenes ilustrativas</p> : null}
+        {deMuestra ? <p className={s.aviso}>{deMuestra === fotos.length ? 'Imágenes ilustrativas' : 'Algunas imágenes son ilustrativas'}</p> : null}
       </div>
     </section>
   );

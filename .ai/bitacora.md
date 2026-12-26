@@ -25,6 +25,8 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - La barra de compra se esconde al llegar al cierre (repetía el mismo botón) y ya no deja un hueco antes del pie.
 - Escritorio: el texto del bloque con foto va centrado y la franja del collage tiene más aire.
 - Capataz local de 8da1579 (la misma medición de 0fdd6f52 da lo de producción): Payasos 5.0 y Noche 3.9, por preguntas pegadas y letra de 16 px en teléfono; /como-llegar y /preguntas suben a 7.6. Corregido en el commit siguiente: letra de 18 px, preguntas separadas, título sobre la foto en teléfono y tableta, galerías de cuatro fotos, mapa en /evento y /preguntas, foto entre listas, aire de 88 px y medidas en múltiplos de 4.
+- Capataz local de b166860: Payasos 6.9 y Noche 5.8 (en vivo 6.5 y 5.7); rutas interiores de 8.2 a 9.1. Después se corrigió la franja junto a la foto de «Llega a…» entre 390 y 999 px, la portada con una a tres fotos del cliente completa su galería con el banco (y lo dice) y el nombre de la sede va sobre la foto de un lugar, no de caras.
+- Adam (03:53 UTC) eligió «Subir todo junto»: lo sube el hilo «Llevar todo el sistema a 10».
 - Medir otro commit (unos 15 min): `node C:\dev\temporal\ebt-medir-local\medir.mjs <commit>`.
 - Pendiente: medir con el capataz junto con 90333fe y subir una sola vez, con un sí nuevo de Adam.
 

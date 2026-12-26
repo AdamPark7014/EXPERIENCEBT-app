@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { atraccionDe, atraccionesSinRepetir, EMPTY_PAGE_INFO, eventDays, fitWords, PAGE_LIMITS, repartirHistoria, repartirPreguntas, repartirReglas, soloRepiteHoras, type PageImageRef, type PageInfo, type StorefrontPage } from '@boletera/shared';
+import { atraccionDe, atraccionesSinRepetir, EMPTY_PAGE_INFO, eventDays, fitWords, leerEncuadre, PAGE_LIMITS, repartirHistoria, repartirPreguntas, repartirReglas, soloRepiteHoras, type PageImageRef, type PageInfo, type StorefrontPage } from '@boletera/shared';
 import { formatPrice } from '@/lib/event-config';
 import { scheduleLabel, showtimesLabel, type PublicStorefront } from '@/lib/tenant-page';
 import { AutoRoot, autoScene, type AutoRouteKey } from './AutoRoot';
@@ -45,6 +45,11 @@ function fotosDeRuta(sf: PublicStorefront, page: StorefrontPage, ruta: number) {
   return {
     cabeza,
     otra: (): Shot | null => fila.shift() ?? null,
+    /** Para el nombre de la sede: una que enseñe un lugar, sin caras de frente que el título taparía. */
+    lugar: (): Shot | null => {
+      const k = fila.findIndex((f) => !leerEncuadre(f.src).cara && /pista|escenario|gradas|carpa|recinto|butacas|festival|estadio|cancha|teatro|sal[oó]n/i.test(f.alt) && !/en alto|frente al p[uú]blico|familia|amigos|j[oó]venes|ni[nñ]os/i.test(f.alt));
+      return fila.splice(Math.max(0, k), 1)[0] ?? null;
+    },
     /** Cuatro para un collage (tres si no alcanza), o ninguna. */
     galeria: (): Shot[] => (fila.length >= 3 ? fila.splice(0, 4) : []),
     /** Para cerrar la ruta: las de un collage si alcanzan; si no, una. */
@@ -148,7 +153,7 @@ export function RutaEvento({ sf, page, salesOpen, preview = null }: Props) {
   const elenco = seccion(page, 'lineup');
   const galeria = seccion(page, 'gallery');
   const llegada = seccion(page, 'arrive');
-  const deDonde = fotos.otra();
+  const deDonde = fotos.lugar();
   const collage = fotos.galeria();
   return (
     <Marco sf={sf} page={page} salesOpen={salesOpen} preview={preview} active="evento" shot={fotos.cabeza} titulo={facts.eventName} dato={fechaLarga(facts)} nota={facts.venue ? [facts.venue.name, facts.venue.city].filter(Boolean).join(', ') : ''}>

@@ -120,7 +120,7 @@
   display: flex;
   align-items: center;
   gap: 28px;
-  padding: 10px max(clamp(20px, 5vw, 80px), (100% - 1440px) / 2);
+  padding: 12px max(clamp(20px, 5vw, 80px), (100% - 1440px) / 2);
   // El mismo color hondo en todas las rutas; sobre la foto de la portada, transparente.
   --auto-ink: #fff;
   --auto-soft: rgb(255 255 255 / 16%);
@@ -142,7 +142,7 @@
 .navBrand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-height: 48px;
   min-width: 0;
   text-decoration: none;
@@ -183,7 +183,7 @@
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    padding: 0 10px;
+    padding: 0 12px;
     border-radius: 16px;
     color: var(--auto-ink);
     text-decoration: none;

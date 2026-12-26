@@ -225,7 +225,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
     gap: 4px 32px;
     align-items: baseline;
-    padding: 22px 0;
+    padding: 24px 0;
     border-top: 3px solid var(--c-fuerte);
     span {
       grid-row: span 2;
@@ -315,7 +315,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     display: grid;
     align-content: center;
     justify-items: start;
-    gap: 22px;
+    gap: 24px;
     padding: var(--aire) clamp(24px, 5 * var(--u), 96px) var(--aire) var(--m);
     strong {
       display: block;

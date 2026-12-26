@@ -872,7 +872,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     align-items: end;
     padding: 240px var(--m) 72px;
     // La sombra va solo detrás del texto; el resto de la foto queda en su color.
-    background: linear-gradient(transparent, color-mix(in srgb, var(--c-noche) 94%, transparent) 78%);
+    background: linear-gradient(transparent, color-mix(in srgb, var(--c-noche) 84%, transparent) 78%);
   }
   .textos {
     grid-template-columns: 1fr;
@@ -892,7 +892,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
       padding-top: 160px;
       padding-bottom: 48px;
       // Sombra pareja desde donde empieza el título, tenga las líneas que tenga.
-      background: linear-gradient(transparent, color-mix(in srgb, var(--c-noche) 64%, transparent) 152px, color-mix(in srgb, var(--c-noche) 86%, transparent));
+      background: linear-gradient(transparent, color-mix(in srgb, var(--c-noche) 64%, transparent) 152px, color-mix(in srgb, var(--c-noche) 80%, transparent));
     }
     .textos {
       font-size: var(--f2);
@@ -1570,6 +1570,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     font-size: var(--f6);
   }
   @media #{$chico} {
+    align-items: stretch;
     display: block;
     min-height: 0;
     figure {
