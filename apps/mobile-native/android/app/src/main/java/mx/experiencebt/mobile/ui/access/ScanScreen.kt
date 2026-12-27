@@ -37,6 +37,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBackIos
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FlashlightOff
 import androidx.compose.material.icons.outlined.FlashlightOn
 import androidx.compose.material.icons.outlined.Keyboard
@@ -388,17 +389,32 @@ private fun Veredicto(flash: ScanFlash, modifier: Modifier, onClick: () -> Unit)
         ticket?.seatNumber?.takeIf { it.isNotBlank() }?.let { "lugar $it" },
     ).joinToString(" · ")
     val pasa = flash.verdict == ScanVerdict.ADMITTED || flash.verdict == ScanVerdict.EXITED
-    Column(
+    // La marca acompaña al color: quien no distingue verde de rojo tambien lo sabe.
+    val marca = when {
+        pasa -> Icons.Outlined.Check
+        flash.verdict == ScanVerdict.OFFLINE_QUEUED -> null
+        else -> Icons.Outlined.Close
+    }
+    Row(
         modifier.clip(RoundedCornerShape(EbtDimens.Radius)).background(flash.verdict.relleno()).clickable(onClick = onClick)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive }
-            .padding(horizontal = 20.dp, vertical = 18.dp),
+            .padding(horizontal = 18.dp, vertical = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(flash.verdict.title(), style = MaterialTheme.typography.displaySmall, color = Color.White)
-        if (lugar.isNotBlank()) Text(lugar, style = MaterialTheme.typography.titleLarge, color = Color.White, modifier = Modifier.padding(top = 2.dp))
-        // Con lugar y luz verde sobra la frase; en un rechazo es el motivo.
-        if (!pasa) Text(flash.message, style = MaterialTheme.typography.bodyLarge, color = Color.White, modifier = Modifier.padding(top = 4.dp))
-        ticket?.code?.takeIf { it.isNotBlank() }?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = Color.White, modifier = Modifier.padding(top = 4.dp))
+        marca?.let {
+            Box(Modifier.size(48.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(it, contentDescription = null, tint = flash.verdict.relleno(), modifier = Modifier.size(32.dp))
+            }
+            Spacer(Modifier.width(14.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(flash.verdict.title(), style = MaterialTheme.typography.displaySmall, color = Color.White)
+            if (lugar.isNotBlank()) Text(lugar, style = MaterialTheme.typography.titleLarge, color = Color.White, modifier = Modifier.padding(top = 2.dp))
+            // Con lugar y luz verde sobra la frase; en un rechazo es el motivo.
+            if (!pasa) Text(flash.message, style = MaterialTheme.typography.bodyLarge, color = Color.White, modifier = Modifier.padding(top = 4.dp))
+            ticket?.code?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = Color.White, modifier = Modifier.padding(top = 4.dp))
+            }
         }
     }
 }

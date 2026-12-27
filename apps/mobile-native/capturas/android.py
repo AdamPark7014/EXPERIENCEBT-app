@@ -252,7 +252,7 @@ for codigo, nombre in (('BOL-410', 'adelante'), ('BOL-USADO', 'rechazo')):
         if nodo:
             sh(f'input tap {nodo[1]} {nodo[2]}')
         # El veredicto dura poco: la foto va enseguida.
-        foto(f'accesos-{nombre}', .35)
+        foto(f'accesos-{nombre}', .05)
         time.sleep(3)
 for t, n in (('Actividad', 'actividad'), ('Aforo', 'aforo'), ('Ajustes', 'ajustes')):
     tocar(t); foto(f'accesos-{n}')
