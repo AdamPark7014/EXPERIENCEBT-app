@@ -6,9 +6,9 @@
 - **HEAD:** (ver git log)
 - **Tarea:** aaba1ca en producción en API, panel, taquilla y tienda. Regreso: `antes-aaba1ca`. Detalle en la bitácora.
 
-## 27-12-2026 02:55 UTC (claude-code, nube): diseño nuevo en panel y taquilla, sin desplegar
+## 27-12-2026 02:55 UTC (claude-code, nube): diseño nuevo en panel y taquilla, EN PRODUCCIÓN desde las 03:46 (87e9d30e)
 
-- Sin migración. Orden: API, panel, taquilla. Espera el sí de Adam. Detalle en la bitácora.
+- Regreso: `antes-87e9d30e`. 8.8 GB libres. Detalle en la bitácora.
 
 ## 26-12-2026 21:05 UTC (claude-code, nube): panel y taquilla rehechos, sin desplegar
 

@@ -10,6 +10,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 27-12-2026 03:43–03:46 UTC (claude, nube y PC de Adam): API, panel y taquilla 87e9d30e EN PRODUCCIÓN (diseño nuevo)
+- Adam (02:50 UTC): «Si», a «Escribe aquí «sí, súbelo» y lo pongo en vivo». Corrida 52046616161. La tienda no se tocó.
+- **En vivo:** API `b290cce77465` (03:43), panel `5b83cbbfa93f` (03:45), taquilla `e4c26c3cf21d` (03:46). Sanos, sin 5xx, Nexara sana, venta cerrada hasta el 15 de enero.
+- **Regreso:** `antes-87e9d30e` (aaba1ca: API `56e6f49bef83`, panel `cdc190f0452d`, taquilla `11e6c0ea5b3c`), única copia por parte. Copia en `C:\dev\datos\respaldos-servidor\imagenes-aaba1ca`.
+- **8.8 GB libres.** Nexara falla bajo unos 8.03 y la tienda cargada ocupa 1.6 a 1.9 GB: hay que liberar antes de subirla.
+- El primer `docker load` por ssh se trabó 40 min; sirvió subir el archivo con scp y cargarlo en el servidor (temporales borrados).
+- **Sin revisar en vivo:** pantallas con sesión del panel y la taquilla.
+
 ## 27-12-2026 02:40–03:50 UTC (claude, nube): apps, fotos en el equipo; público 1.5.1 en TestFlight y Play de prueba, equipo 1.3.1 en Play
 - Adam (02:40 UTC, con captura de su iPhone): «No se ven las fotos en la app».
 - **Causa:** `GET /mobile/bootstrap` solo daba el cartel propio del evento; la Feria y «Prueba de pago» usan la foto de la página de su cliente (`heredarArte`), que solo aplicaba la cartelera pública. Las capturas no lo mostraban porque la API de prueba sí mandaba foto; ya imita a producción.
@@ -4099,7 +4107,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-27 03:00 UTC.
 
-- **(27-12, 02:55 UTC) Panel y taquilla con el diseño aprobado, en main y SIN subir:** falta el sí de Adam; orden API, panel, taquilla. Decidir si la cuenta de plataforma puede cobrar en taquilla eventos de cualquier cliente.
+- **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión y probar en taquilla tarjeta, cortesía y mapa real. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
 - **(27-12) Tienda, página de boletos igualada a la portada (967fa2d):** en main, sin subir; falta el sí escrito de Adam (04e5bac4, imagen lista en la PC). En producción sigue 9910006e. Después: subir las correcciones del capataz y volver a medir.
 - **(27-12) Apps rediseñadas (público 1.5.1, equipo 1.3.1):** aligerar la apertura del evento; subir la API con la foto heredada en `/mobile/bootstrap`; probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
