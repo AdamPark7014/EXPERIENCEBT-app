@@ -67,7 +67,7 @@ struct Comprar: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: Medida.l) {
                 if !apilado { TituloPantalla("Comprar") }
-                queEvento(pr)
+                QueEvento(pr: pr)
                 contenido(pr)
             }
             .padding(.horizontal, Medida.margen).padding(.bottom, Medida.xl)
@@ -82,27 +82,6 @@ struct Comprar: View {
                     .environment(\.paleta, p)
             }
         }
-    }
-
-    /// Qué evento se compra: su foto, cuándo es y dónde.
-    private func queEvento(_ pr: Presentacion) -> some View {
-        HStack(alignment: .center, spacing: Medida.l) {
-            if !letra.isAccessibilitySize {
-                Color.clear.frame(width: 96, height: 96)
-                    .overlay { ImagenCliente(ref: pr.portada, nombre: pr.titulo) }
-                    .clipShape(RoundedRectangle(cornerRadius: Medida.radioTarjeta, style: .continuous))
-                    .accessibilityHidden(true)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(pr.titulo).font(Tipo.renglon()).foregroundStyle(p.texto).lineLimit(3)
-                if let fechas = pr.fechas, !fechas.isEmpty { Text(fechas).font(Tipo.secundario()).foregroundStyle(p.apagado) }
-                if let lugar = pr.sede ?? pr.lugarCorto, !lugar.isEmpty {
-                    Text(lugar).font(Tipo.secundario()).foregroundStyle(p.apagado).lineLimit(2)
-                }
-            }
-            Spacer(minLength: 0)
-        }
-        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private func contenido(_ pr: Presentacion) -> some View {

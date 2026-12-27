@@ -21,17 +21,20 @@ struct HojaAsistente: View {
             ScrollViewReader { lector in
                 ScrollView {
                     VStack(alignment: .leading, spacing: Medida.m) {
-                        TituloPantalla("Pregúntale a \(pr.titulo)",
-                                       subtitulo: "Horarios, accesos, cómo llegar o dónde está tu boleto. Responde con lo que publicó \(modelo.cliente.nombre).")
+                        QueEvento(pr: pr, lado: charla.isEmpty ? 96 : 56)
                         if charla.isEmpty {
-                            Grupo(titulo: "Prueba con") {
+                            TituloPantalla("¿Qué quieres saber?",
+                                           subtitulo: "Horarios, accesos, cómo llegar o dónde está tu boleto. Responde con lo que publicó \(modelo.cliente.nombre).")
+                            Grupo {
                                 let s = AsistenteIa.sugerencias(faq: faq, conBoletos: !modelo.ordenes.isEmpty)
                                 ForEach(Array(s.enumerated()), id: \.offset) { i, sug in
                                     if i > 0 { DivisorFila() }
-                                    Button { preguntar(sug) } label: { FilaGrupo(titulo: sug) }
+                                    Button { preguntar(sug) } label: { FilaGrupo(icono: "bubble.left", titulo: sug, accesorio: .flecha) }
                                         .buttonStyle(PresionFila())
                                 }
                             }
+                        } else {
+                            Raya()
                         }
                         ForEach(charla) { turno in burbuja(turno, mapa: pr.mapa) }
                         if pensando {

@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 
 /// «Tu compra»: resumen con la foto del evento y su estado, los boletos de la compra (con «QR» o su estado de envío),
-/// «El día del evento» (cómo llegar y calendario, solo con datos reales), el total pagado con su recibo desplegable y
-/// los datos de la compra. Se abre desde el boleto («Compra») y desde el menú «…» de Mis boletos. Sin señal enseña la
+/// el recibo con el total en grande, los datos de la compra y, juntas al final, las acciones: cómo llegar, calendario
+/// (solo con datos reales) y ayuda. Se abre desde el boleto («Compra») y desde el menú «…» de Mis boletos. Sin señal enseña la
 /// última copia guardada.
 struct DetalleCompra: View {
     @Environment(Modelo.self) private var modelo
@@ -12,7 +12,6 @@ struct DetalleCompra: View {
     @Environment(\.openURL) private var abrirURL
     let publicId: String
     @State private var mensaje: String?
-    @State private var verRecibo = false
     @State private var transferir = false
     @State private var agendar = false
 
@@ -25,15 +24,14 @@ struct DetalleCompra: View {
                     // Con letra gigante estas filas partían el folio y la fecha: crecen hasta donde aún se leen enteras.
                     resumen(orden).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     boletos(orden).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    if orden.pagada { diaDelEvento(orden) }
                     if let d = orden.detalle {
-                        total(orden, d)
-                        if verRecibo || d.totalAmount?.valor == nil { importes(d) }
+                        recibo(orden, d)
                         compra(orden, d)
                     } else {
                         sinDetalle(orden)
                     }
-                    GrupoAyudaCompra(folio: orden.publicId) { mensaje = "Folio copiado" }
+                    if orden.pagada { diaDelEvento(orden) }
+                    GrupoAyudaCompra(folio: orden.publicId, conCopiar: false) { mensaje = "Folio copiado" }
                     pie(orden)
                 } else {
                     FranjaInfo(icono: "questionmark.folder", titulo: "No encontramos esta compra",
@@ -85,10 +83,6 @@ struct DetalleCompra: View {
                     Text(fechas).font(Tipo.secundario()).foregroundStyle(p.apagado).multilineTextAlignment(.leading)
                 }
                 estado(orden)
-                if let creada = orden.detalle?.createdAt {
-                    Text("Comprada el \(Formato.fechaCompra(creada))").font(Tipo.dato(13, relativeTo: .footnote))
-                        .foregroundStyle(p.apagado).multilineTextAlignment(.leading)
-                }
             }
             Spacer(minLength: 0)
         }
@@ -222,103 +216,62 @@ struct DetalleCompra: View {
 
     // MARK: Total y recibo
 
-    @ViewBuilder
-    private func total(_ orden: OrdenGuardada, _ d: DetalleOrden) -> some View {
-        if let monto = d.totalAmount?.valor {
-            HStack(spacing: Medida.m) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(orden.pagada ? "Total pagado" : "Total").font(Tipo.nota()).foregroundStyle(p.apagado)
-                    Text(Formato.pesos(monto)).font(Tipo.dato(24, relativeTo: .title2)).fontWeight(.bold)
-                        .foregroundStyle(p.texto).lineLimit(1).minimumScaleFactor(0.7)
-                }
-                .accessibilityElement(children: .combine)
-                Spacer(minLength: Medida.s)
-                Button {
-                    withAnimation(.snappy(duration: 0.2)) { verRecibo.toggle() }
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "doc.text")
-                        Text("Recibo")
-                        Image(systemName: verRecibo ? "chevron.up" : "chevron.down").font(.caption.weight(.bold))
-                    }
-                    .font(Tipo.etiqueta()).foregroundStyle(p.texto)
-                    .padding(.horizontal, Medida.l)
-                    .frame(minHeight: 44)
-                    .background(Capsule().fill(p.superficie2))
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(Presionable())
-                .accessibilityLabel("Recibo")
-                .accessibilityValue(verRecibo ? "Desplegado" : "Plegado")
-                .accessibilityHint("Muestra el desglose de la compra")
+    /// Cada boleto, los cargos y, al final y en grande, el total.
+    private func recibo(_ orden: OrdenGuardada, _ d: DetalleOrden) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Raya().padding(.bottom, Medida.s)
+            ForEach(Array((d.items ?? []).enumerated()), id: \.offset) { _, item in
+                let cantidad = item.quantity ?? 1
+                let monto = item.subtotal?.valor ?? (item.unitPrice?.valor ?? 0) * Double(cantidad)
+                RenglonCompra(etiqueta: "\(item.offer?.name ?? "Acceso") × \(cantidad)", valor: Formato.pesos(monto))
             }
-            .padding(.vertical, Medida.m)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(alignment: .top) { Raya() }
+            if let cargos = d.fees?.valor, cargos > 0.004 {
+                RenglonCompra(etiqueta: "Cargo por servicio", valor: Formato.pesos(cargos))
+            }
+            if let iva = d.taxAmount?.valor, iva > 0.004 {
+                RenglonCompra(etiqueta: "IVA", valor: Formato.pesos(iva))
+            }
+            if let descuento = d.discountAmount?.valor, descuento > 0.004 {
+                RenglonCompra(etiqueta: "Descuento", valor: Formato.pesos(-descuento))
+            }
+            if let monto = d.totalAmount?.valor {
+                HStack(alignment: .firstTextBaseline, spacing: Medida.s) {
+                    Text(orden.pagada ? "Total pagado" : "Total").font(Tipo.renglon())
+                    Spacer(minLength: Medida.s)
+                    Text(Formato.pesos(monto)).font(Tipo.titulo()).tracking(Tipo.apretado(34))
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                }
+                .foregroundStyle(p.texto)
+                .padding(.top, Medida.s)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .accessibilityElement(children: .combine)
+            }
         }
     }
 
     private func compra(_ orden: OrdenGuardada, _ d: DetalleOrden) -> some View {
-        Grupo(titulo: "Compra") {
-            FilaGrupo(icono: "number", titulo: "Folio", valor: orden.publicId)
-                .contentShape(Rectangle())
-                .onLongPressGesture { copiarFolio(orden.publicId) }
-                .contextMenu {
-                    Button("Copiar folio", systemImage: "doc.on.doc") { copiarFolio(orden.publicId) }
-                }
-                .accessibilityAction(named: "Copiar folio") { copiarFolio(orden.publicId) }
-                .accessibilityHint("Mantén presionado para copiar")
-            if let nombre = d.buyerName, !nombre.isEmpty {
-                DivisorFila()
-                FilaGrupo(icono: "person", titulo: "A nombre de", detalle: nombre)
-            }
-            if let correo = d.buyerEmail, !correo.isEmpty {
-                DivisorFila()
-                FilaGrupo(icono: "envelope", titulo: "Correo", detalle: correo)
-            }
-            if let metodo = d.metodoPago {
-                DivisorFila()
-                FilaGrupo(icono: "creditcard", titulo: "Método de pago", valor: metodo)
-            }
+        VStack(alignment: .leading, spacing: 0) {
+            Raya().padding(.bottom, Medida.s)
+            folio(orden)
+            if let creada = d.createdAt { RenglonCompra(etiqueta: "Comprada", valor: Formato.fechaCompra(creada)) }
+            if let nombre = d.buyerName, !nombre.isEmpty { RenglonCompra(etiqueta: "A nombre de", valor: nombre) }
+            if let correo = d.buyerEmail, !correo.isEmpty { RenglonCompra(etiqueta: "Correo", valor: correo) }
+            if let metodo = d.metodoPago { RenglonCompra(etiqueta: "Pago", valor: metodo) }
         }
     }
 
-    /// «Entrada General × 2», cargo por servicio, IVA, descuento y el total en mono.
-    private func importes(_ d: DetalleOrden) -> some View {
-        Grupo(titulo: "Accesos") {
-            ForEach(Array((d.items ?? []).enumerated()), id: \.offset) { i, item in
-                if i > 0 { Raya() }
-                let cantidad = item.quantity ?? 1
-                let monto = item.subtotal?.valor ?? (item.unitPrice?.valor ?? 0) * Double(cantidad)
-                LineaImporte(titulo: "\(item.offer?.name ?? "Acceso") × \(cantidad)", monto: monto)
-            }
-            if let cargos = d.fees?.valor, cargos > 0.004 {
-                Raya()
-                LineaImporte(titulo: "Cargo por servicio", monto: cargos)
-            }
-            if let iva = d.taxAmount?.valor, iva > 0.004 {
-                Raya()
-                LineaImporte(titulo: "IVA", monto: iva)
-            }
-            if let descuento = d.discountAmount?.valor, descuento > 0.004 {
-                Raya()
-                LineaImporte(titulo: "Descuento", monto: -descuento)
-            }
-            if let total = d.totalAmount?.valor {
-                Raya()
-                LineaImporte(titulo: "Total", monto: total, fuerte: true)
-            }
+    /// Tocar el folio lo copia.
+    private func folio(_ orden: OrdenGuardada) -> some View {
+        Button { copiarFolio(orden.publicId) } label: {
+            RenglonCompra(etiqueta: "Folio", valor: orden.publicId, copiar: true)
         }
+        .buttonStyle(PresionFila())
+        .accessibilityHint("Copia el folio")
     }
 
     @ViewBuilder
     private func sinDetalle(_ orden: OrdenGuardada) -> some View {
-        Grupo(titulo: "Compra") {
-            FilaGrupo(icono: "number", titulo: "Folio", valor: orden.publicId)
-                .contentShape(Rectangle())
-                .onLongPressGesture { copiarFolio(orden.publicId) }
-                .accessibilityAction(named: "Copiar folio") { copiarFolio(orden.publicId) }
-        }
+        folio(orden)
         if modelo.detalleError[publicId] == 404 {
             FranjaInfo(icono: "questionmark.folder", titulo: "No encontramos esta compra",
                        detalle: "Revisa el enlace de tu correo o escríbenos con tu folio.")
@@ -349,27 +302,33 @@ struct DetalleCompra: View {
     }
 }
 
-/// Renglón de importe: concepto a la izquierda, monto en mono a la derecha (el total en negrita).
-private struct LineaImporte: View {
+/// Un dato de la compra en una línea: etiqueta a la izquierda y valor a la derecha. Con letra muy grande, uno sobre otro.
+private struct RenglonCompra: View {
     @Environment(\.paleta) private var p
     @Environment(\.dynamicTypeSize) private var letra
-    let titulo: String
-    let monto: Double
-    var fuerte = false
+    let etiqueta: String
+    let valor: String
+    var copiar = false
 
     var body: some View {
-        let pila = letra.isAccessibilitySize
+        let grande = letra.isAccessibilitySize
+        let pila = grande
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Medida.s))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Medida.l))
         pila {
-            Text(titulo).font(fuerte ? Tipo.renglon() : Tipo.cuerpo()).foregroundStyle(p.texto)
-            if !letra.isAccessibilitySize { Spacer(minLength: Medida.s) }
-            Text(Formato.pesos(monto)).font(Tipo.dato(fuerte ? 18 : 15, relativeTo: fuerte ? .headline : .subheadline))
-                .fontWeight(fuerte ? .bold : nil)
-                .foregroundStyle(fuerte ? p.texto : p.apagado)
+            Text(etiqueta).font(Tipo.secundario()).foregroundStyle(p.apagado).multilineTextAlignment(.leading)
+            if !grande { Spacer(minLength: 0) }
+            HStack(spacing: Medida.s) {
+                Text(valor).font(Tipo.cuerpo()).foregroundStyle(p.texto)
+                    .multilineTextAlignment(grande ? .leading : .trailing)
+                if copiar {
+                    Image(systemName: "doc.on.doc").font(.footnote).foregroundStyle(p.apagado).accessibilityHidden(true)
+                }
+            }
         }
-        .padding(.vertical, Medida.m)
-        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+        .padding(.vertical, Medida.s)
+        .frame(maxWidth: .infinity, minHeight: copiar ? 44 : 40, alignment: .leading)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 }

@@ -2,9 +2,7 @@ package mx.experiencebt.boletos.ui.wallet
 
 import mx.experiencebt.boletos.ui.components.IconosSistema
 import mx.experiencebt.boletos.ui.components.linea
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.size
@@ -69,7 +67,6 @@ import mx.experiencebt.boletos.ui.components.Franja
 import mx.experiencebt.boletos.ui.components.Grupo
 import mx.experiencebt.boletos.ui.components.Pastilla
 import mx.experiencebt.boletos.ui.components.pesos
-import mx.experiencebt.boletos.ui.theme.Dato
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
 import mx.experiencebt.boletos.ui.util.Acciones
@@ -137,17 +134,11 @@ private fun PantallaDetalleContenido(modelo: AppModelo, o: OrdenGuardada, cerrar
                         PastillaSituacion(o)
                     }
                 }
-                val fecha = (d?.creadaEn ?: o.creadaEn?.let(java.time.Instant::ofEpochMilli))
-                if (fecha != null || (d != null && fallo != null && o.detalleEn > 0)) {
-                    Column {
-                        if (fecha != null) Text("Comprada el ${fechaRecibo(fecha)}", style = Dato.chico, color = p.apagado)
-                        if (d != null && fallo != null && o.detalleEn > 0) {
-                            Text(
-                                "Actualizado ${haceTiempo(o.detalleEn)}" + if (fallo.sinRed) " · sin señal" else "",
-                                style = MaterialTheme.typography.bodyMedium, color = p.apagado,
-                            )
-                        }
-                    }
+                if (d != null && fallo != null && o.detalleEn > 0) {
+                    Text(
+                        "Actualizado ${haceTiempo(o.detalleEn)}" + if (fallo.sinRed) " · sin señal" else "",
+                        style = MaterialTheme.typography.bodyMedium, color = p.apagado,
+                    )
                 }
 
                 when {
@@ -188,13 +179,18 @@ private fun PantallaDetalleContenido(modelo: AppModelo, o: OrdenGuardada, cerrar
                     }
                 }
 
-                // Total pagado.
                 if (d != null) {
                     Divisor()
-                    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
-                        Text("Total pagado", style = MaterialTheme.typography.titleMedium, color = p.texto, modifier = Modifier.weight(1f))
-                        Text(pesos(d.total), style = MaterialTheme.typography.headlineMedium, color = p.texto)
-                    }
+                    Recibo(d, if (o.pagada) "Total pagado" else "Total")
+                }
+
+                Column(Modifier.fillMaxWidth().padding(top = Medidas.s)) {
+                    Divisor(Modifier.padding(bottom = Medidas.s))
+                    Renglon("Folio", o.publicId, alCopiar = copiar)
+                    (d?.creadaEn ?: o.creadaEn?.let(java.time.Instant::ofEpochMilli))?.let { Renglon("Comprada", fechaRecibo(it)) }
+                    d?.nombre?.takeIf { it.isNotBlank() }?.let { Renglon("A nombre de", it) }
+                    d?.correo?.takeIf { it.isNotBlank() }?.let { Renglon("Correo", it) }
+                    d?.metodoTexto?.let { Renglon("Pago", it) }
                 }
 
                 val destino = listOfNotNull(d?.sede, d?.direccion ?: d?.ciudad).joinToString(", ").takeIf { it.isNotBlank() }
@@ -207,20 +203,8 @@ private fun PantallaDetalleContenido(modelo: AppModelo, o: OrdenGuardada, cerrar
                     }
                 }
 
-                Grupo(Modifier.padding(top = Medidas.s), encabezado = "Compra") {
-                    FilaFolio(o.publicId, alCopiar = copiar)
-                    d?.nombre?.let { Fila("A nombre de", subtitulo = it, divisor = true) }
-                    d?.correo?.let { Fila("Correo", subtitulo = it, divisor = true) }
-                    d?.metodoTexto?.let { Fila("Método de pago", dato = it, divisor = true) }
-                }
-
-                if (d != null) {
-                    Grupo(Modifier.padding(top = Medidas.s), encabezado = "Recibo") { Importes(d) }
-                }
-
                 Grupo(Modifier.padding(top = Medidas.s), encabezado = "Ayuda con esta compra") {
                     FilasContacto(modelo.catalogoApp, o.publicId)
-                    Fila("Copiar folio", icono = Icons.Outlined.ContentCopy, divisor = true, onClick = copiar)
                 }
             }
         }
@@ -255,37 +239,55 @@ private fun FilaLugar(titulo: String, subtitulo: String, modulo: Modulo, pendien
     }
 }
 
-/** Folio en mono; tocarlo o dejarlo presionado lo copia. */
-@OptIn(ExperimentalFoundationApi::class)
+/** Un dato de la compra en una línea: etiqueta a la izquierda y valor a la derecha. Con letra muy grande, uno sobre otro. */
 @Composable
-private fun FilaFolio(folio: String, alCopiar: () -> Unit) {
+private fun Renglon(etiqueta: String, valor: String, alCopiar: (() -> Unit)? = null) {
     val p = LocalPaleta.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .combinedClickable(role = Role.Button, onClickLabel = "Copiar folio", onLongClickLabel = "Copiar folio", onLongClick = alCopiar, onClick = alCopiar)
-            .heightIn(min = 56.dp)
-            .padding(vertical = Medidas.m),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("Folio", style = MaterialTheme.typography.titleMedium, color = p.texto, modifier = Modifier.weight(1f))
-        Text(folio, style = Dato.normal, color = p.texto)
+    val toque = if (alCopiar == null) Modifier else {
+        Modifier.clickable(role = Role.Button, onClickLabel = "Copiar ${etiqueta.lowercase()}", onClick = alCopiar)
+    }
+    val base = Modifier.fillMaxWidth().then(toque).heightIn(min = if (alCopiar == null) 40.dp else 48.dp)
+        .padding(vertical = Medidas.s).semantics(mergeDescendants = true) { }
+    val copia: @Composable () -> Unit = {
+        if (alCopiar != null) {
+            Icon(Icons.Outlined.ContentCopy, null, tint = p.apagado, modifier = Modifier.padding(start = Medidas.s).size(18.dp))
+        }
+    }
+    if (LocalDensity.current.fontScale >= 1.6f) {
+        Column(base) {
+            Text(etiqueta, style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(valor, style = MaterialTheme.typography.bodyLarge, color = p.texto, modifier = Modifier.weight(1f, fill = false))
+                copia()
+            }
+        }
+    } else {
+        Row(base, verticalAlignment = Alignment.CenterVertically) {
+            Text(etiqueta, style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+            Spacer(Modifier.width(Medidas.l))
+            Text(valor, style = MaterialTheme.typography.bodyLarge, color = p.texto, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+            copia()
+        }
     }
 }
 
-/** Renglones del recibo: cada acceso, cargos, IVA, descuento y el total en mono negrita. */
+/** El recibo: cada boleto, los cargos y, al final y en grande, el total. */
 @Composable
-private fun Importes(d: DetalleOrden) {
+private fun Recibo(d: DetalleOrden, total: String) {
     val p = LocalPaleta.current
-    d.lineas.forEachIndexed { i, l ->
-        Fila(
-            "${l.nombre} × ${l.cantidad}", subtitulo = "${pesos(l.precioUnitario)} c/u",
-            dato = pesos(l.precioUnitario * l.cantidad), divisor = i > 0,
-        )
+    Column(Modifier.fillMaxWidth()) {
+        d.lineas.forEach { l -> Renglon("${l.nombre} × ${l.cantidad}", pesos(l.precioUnitario * l.cantidad)) }
+        if (d.cargos > 0.004) Renglon("Cargo por servicio", pesos(d.cargos))
+        if (d.iva > 0.004) Renglon("IVA", pesos(d.iva))
+        if (d.descuento > 0.004) Renglon("Descuento", "−" + pesos(d.descuento))
+        Row(
+            Modifier.fillMaxWidth().padding(top = Medidas.s).semantics(mergeDescendants = true) { },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(total, style = MaterialTheme.typography.titleMedium, color = p.texto, modifier = Modifier.weight(1f))
+            TopeLetra(1.3f) { Text(pesos(d.total), style = MaterialTheme.typography.headlineLarge, color = p.texto, maxLines = 1) }
+        }
     }
-    if (d.cargos > 0.004) Fila("Cargo por servicio", dato = pesos(d.cargos), divisor = true)
-    if (d.iva > 0.004) Fila("IVA", dato = pesos(d.iva), divisor = true)
-    if (d.descuento > 0.004) Fila("Descuento", dato = "−" + pesos(d.descuento), divisor = true)
 }
 
 /** Pastilla del estado de la orden (la misma de la tarjeta de la cartera). */

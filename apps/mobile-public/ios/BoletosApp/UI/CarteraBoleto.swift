@@ -137,13 +137,13 @@ struct BoletoPantalla: View {
             } else if orden.vencida {
                 EmptyView()
             } else {
-                CarteraAvisoBoleto(icono: "antenna.radiowaves.left.and.right", titulo: "Conéctate una vez para activar tu QR", texto: textoSinPases) {
+                CarteraAvisoBoleto(orden: orden, icono: "antenna.radiowaves.left.and.right", titulo: "Conéctate una vez para activar tu QR", texto: textoSinPases) {
                     BotonPrimario(texto: "Reintentar", icono: "arrow.clockwise", cargando: actualizando) { actualizar() }
                 }
                 .padding(Medida.margen)
             }
         case .confirmando:
-            CarteraAvisoBoleto(icono: "hourglass", titulo: "Confirmando tu pago",
+            CarteraAvisoBoleto(orden: orden, icono: "hourglass", titulo: "Confirmando tu pago",
                   texto: orden.pagoVigente() != nil
                     ? "Tu QR aparece aquí en cuanto se acredite el pago. Si cerraste la página de cobro, puedes continuar mientras tus accesos sigan apartados."
                     : "Tu QR aparece aquí en cuanto se acredite el pago. Abre la app con señal para actualizar.") {
@@ -156,14 +156,15 @@ struct BoletoPantalla: View {
             }
             .padding(Medida.margen)
         case .pendiente:
-            CarteraAvisoBoleto(icono: "clock", titulo: "Pago pendiente",
+            CarteraAvisoBoleto(orden: orden, icono: "clock", titulo: "Pago pendiente",
                   texto: "Tu pago no se confirmó. Si se hizo un cargo, se refleja en minutos.") {
                 BotonPrimario(texto: "Actualizar", icono: "arrow.clockwise", cargando: actualizando) { actualizar() }
                 BotonTonal(texto: "Quitar de este equipo", icono: "trash") { confirmarQuitar = true }
             }
             .padding(Medida.margen)
         case .noCompletada:
-            CarteraAvisoBoleto(icono: "xmark.circle", titulo: "Pago no completado", texto: "No se completó el pago. No se hizo ningún cargo.") {
+            CarteraAvisoBoleto(orden: orden, icono: "xmark.circle", titulo: "No se completó el pago",
+                  texto: "No se hizo ningún cargo. Puedes intentarlo de nuevo.") {
                 BotonPrimario(texto: "Comprar de nuevo", icono: "ticket") {
                     cerrar()
                     modelo.comprarDeNuevo(orden)
@@ -172,7 +173,7 @@ struct BoletoPantalla: View {
             }
             .padding(Medida.margen)
         case .atencion:
-            CarteraAvisoBoleto(icono: "exclamationmark.triangle", titulo: "Requiere atención",
+            CarteraAvisoBoleto(orden: orden, icono: "exclamationmark.triangle", titulo: "Requiere atención",
                   texto: "Tu pago llegó cuando ya no había lugar. Te contactaremos para devolverlo.") {
                 BotonTonal(texto: "Ver detalle de la compra", icono: "doc.text") { verDetalle = true }
             }
@@ -180,8 +181,9 @@ struct BoletoPantalla: View {
             GrupoAyudaCompra(folio: orden.publicId) { mensaje = "Folio copiado" }
                 .padding(.horizontal, Medida.margen)
         case .reembolsada:
-            CarteraAvisoBoleto(icono: "arrow.uturn.backward.circle", titulo: "Compra reembolsada",
-                  texto: "Esta compra fue reembolsada; sus accesos ya no entran.") {
+            CarteraAvisoBoleto(orden: orden, icono: "arrow.uturn.backward.circle", titulo: "Esta compra fue reembolsada",
+                  texto: "Sus accesos ya no entran. Si tienes dudas, revisa el detalle de la compra.") {
+                if !orden.recibida { BotonTonal(texto: "Ver detalle", icono: "doc.text") { verDetalle = true } }
                 BotonTonal(texto: "Quitar de este equipo", icono: "trash") { confirmarQuitar = true }
             }
             .padding(Medida.margen)
@@ -369,6 +371,8 @@ private struct AccionBoleto: View {
 
 /// Aviso a pantalla del boleto (sin QR todavía o una orden sin pagar): nunca se muestra un código que no entraría.
 private struct CarteraAvisoBoleto<Acciones: View>: View {
+    @Environment(Modelo.self) private var modelo
+    let orden: OrdenGuardada
     let icono: String
     let titulo: String
     let texto: String
@@ -376,20 +380,60 @@ private struct CarteraAvisoBoleto<Acciones: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Image(systemName: icono).font(.system(size: 26, weight: .semibold)).foregroundStyle(Color.white)
-                .frame(width: 56, height: 56).background(Circle().fill(Color.white.opacity(0.1)))
-                .accessibilityHidden(true)
-            Text(titulo).font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(Color.white).padding(.top, Medida.l)
-                .accessibilityAddTraits(.isHeader)
-            Text(texto).font(Tipo.cuerpo()).foregroundStyle(Color(hex: 0xA3AAB4)).padding(.top, Medida.s)
-                .fixedSize(horizontal: false, vertical: true)
-            VStack(spacing: Medida.m) { acciones }
-                .padding(.top, Medida.xl)
+            queCompra
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: Medida.m) {
+                    Image(systemName: icono).font(.system(size: 19, weight: .semibold)).foregroundStyle(Color.white)
+                        .frame(width: 40, height: 40).background(Circle().fill(Color.white.opacity(0.1)))
+                        .accessibilityHidden(true)
+                    Text(titulo).font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(Color.white)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                Text(texto).font(Tipo.cuerpo()).foregroundStyle(Color(hex: 0xA3AAB4)).padding(.top, Medida.m)
+                    .fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: Medida.m) { acciones }
+                    .padding(.top, Medida.xl)
+            }
+            .padding(Medida.xl)
         }
-        .padding(Medida.xl)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous).fill(Color(hex: 0x15181D)))
+        .clipShape(RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous).strokeBorder(Color.white.opacity(0.08)))
+    }
+
+    /// De qué era la compra: la foto del evento con su nombre y fecha y, si se sabe, qué boletos y cuánto.
+    @ViewBuilder private var queCompra: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(orden.detalle?.event?.title ?? orden.titulo).font(Tipo.seccion()).tracking(Tipo.apretado(22)).lineLimit(3)
+            if let fechas = modelo.fechas(de: orden) { Text(fechas).font(Tipo.secundario()) }
+        }
+        .foregroundStyle(Color.white)
+        .padding(.horizontal, Medida.xl).padding(.vertical, Medida.l)
+        .frame(maxWidth: .infinity, minHeight: 148, alignment: .bottomLeading)
+        .background {
+            GeometryReader { g in CarteraFoto(orden: orden, alto: g.size.height) }
+                .overlay(LinearGradient(colors: [.black.opacity(0.1), .black.opacity(0.8)], startPoint: .top, endPoint: .bottom))
+        }
+        .accessibilityElement(children: .combine)
+        if let boletos {
+            HStack(alignment: .firstTextBaseline, spacing: Medida.m) {
+                Text(boletos).font(Tipo.fila()).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if let total = orden.detalle?.totalAmount?.valor { Text(Formato.pesos(total)).font(Tipo.dato()) }
+            }
+            .foregroundStyle(Color.white)
+            .padding(.horizontal, Medida.xl).padding(.vertical, Medida.l)
+            .accessibilityElement(children: .combine)
+            Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1)
+        }
+    }
+
+    /// «2 × VIP, 1 × General».
+    private var boletos: String? {
+        let lineas = (orden.detalle?.items ?? []).map { "\($0.quantity ?? 1) × \($0.offer?.name ?? "Acceso")" }
+        return lineas.isEmpty ? nil : lineas.joined(separator: ", ")
     }
 }
 

@@ -33,13 +33,17 @@ struct FilaVirtual: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
+                    QueEvento(pr: modelo.presentacion, lado: 72)
+                    Raya().padding(.vertical, Medida.xl)
                     contenido
                 }
-                .padding(.horizontal, Medida.margen).padding(.top, Medida.l).padding(.bottom, Medida.xxl)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Medida.margen).padding(.top, Medida.s).padding(.bottom, Medida.xxl)
+                .columna(480)
                 .animation(Movimiento.corto(quieto), value: modelo.fila)
             }
             .scrollBounceBehavior(.basedOnSize)
+            pie
         }
         .background(p.fondo.ignoresSafeArea())
         .sensoryFeedback(.success, trigger: esTurno) { _, nuevo in nuevo }
@@ -71,7 +75,7 @@ struct FilaVirtual: View {
     @ViewBuilder private var contenido: some View {
         switch modelo.fila {
         case .fuera, .entrando:
-            encabezado(etiqueta: "Fila virtual", titulo: "Te estamos formando…")
+            encabezado("Te estamos formando…")
             ProgressView().controlSize(.large).frame(maxWidth: .infinity).padding(.top, Medida.xxl)
             nota("Hay mucha demanda en la apertura. En unos segundos verás tu lugar.")
         case let .esperando(turno, delante, segundos):
@@ -79,27 +83,38 @@ struct FilaVirtual: View {
         case let .turno(vence):
             turnoListo(vence: vence)
         case .vencida:
-            estadoFinal(icono: "clock.badge.xmark", titulo: "Tu turno venció",
-                        texto: "Los turnos duran unos minutos para que todos alcancen a comprar. Vuelve a formarte: es rápido.",
-                        boton: "Volver a formarme", iconoBoton: "arrow.clockwise") {
-                Task { await modelo.reformarse() }
-            }
+            estadoFinal(titulo: "Tu turno venció",
+                        texto: "Los turnos duran unos minutos para que todos alcancen a comprar. Vuelve a formarte: es rápido.")
         case let .error(mensaje, sinRed):
-            estadoFinal(icono: sinRed ? "wifi.slash" : "exclamationmark.triangle",
-                        titulo: sinRed ? "Sin conexión" : "No pudimos formarte",
-                        texto: mensaje, boton: "Reintentar", iconoBoton: "arrow.clockwise") {
-                Task { await modelo.entrarFila() }
-            }
+            estadoFinal(titulo: sinRed ? "Sin conexión" : "No pudimos formarte", texto: mensaje)
         }
     }
 
-    private func encabezado(etiqueta: String, titulo: String) -> some View {
-        VStack(alignment: .leading, spacing: Medida.xs) {
-            Etiqueta(texto: etiqueta)
-            Text(titulo).font(Tipo.titulo()).tracking(Tipo.apretado(34)).foregroundStyle(p.texto)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
+    /// La acción, siempre abajo y al alcance del pulgar.
+    @ViewBuilder private var pie: some View {
+        switch modelo.fila {
+        case .fuera, .entrando, .esperando:
+            EmptyView()
+        case .turno:
+            barra { BotonPrimario(texto: "Apartar mis boletos", icono: "ticket") { modelo.irAComprarConTurno() } }
+        case .vencida:
+            barra { BotonPrimario(texto: "Volver a formarme", icono: "arrow.clockwise") { Task { await modelo.reformarse() } } }
+        case .error:
+            barra { BotonPrimario(texto: "Reintentar", icono: "arrow.clockwise") { Task { await modelo.entrarFila() } } }
         }
+    }
+
+    private func barra(@ViewBuilder _ boton: () -> some View) -> some View {
+        VStack(spacing: 0) {
+            Raya()
+            boton().padding(.horizontal, Medida.margen).padding(.vertical, Medida.m).columna(480)
+        }
+    }
+
+    private func encabezado(_ titulo: String) -> some View {
+        Text(titulo).font(Tipo.titulo()).tracking(Tipo.apretado(34)).foregroundStyle(p.texto)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private func nota(_ texto: String) -> some View {
@@ -111,18 +126,18 @@ struct FilaVirtual: View {
     @ViewBuilder
     private func esperando(turno: Int, delante: Int, segundos: Double?) -> some View {
         let avance = turno > 0 ? min(1, max(0, Double(turno - delante) / Double(turno))) : 0
-        encabezado(etiqueta: "Fila virtual", titulo: "Estás en la fila")
+        encabezado("Estás en la fila")
 
         VStack(alignment: .leading, spacing: Medida.xs) {
             Text(Self.numero(delante))
-                .font(Tipo.dato(56, relativeTo: .largeTitle)).foregroundStyle(p.texto)
+                .font(Tipo.dato(64, relativeTo: .largeTitle)).foregroundStyle(p.texto)
                 .lineLimit(1).minimumScaleFactor(0.5)
                 .contentTransition(.numericText())
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             Text(delante == 1 ? "persona delante de ti" : "personas delante de ti")
                 .font(Tipo.cuerpo()).foregroundStyle(p.apagado)
         }
-        .padding(.top, Medida.xl)
+        .padding(.top, Medida.l)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(Self.numero(delante)) \(delante == 1 ? "persona" : "personas") delante de ti")
 
@@ -148,15 +163,11 @@ struct FilaVirtual: View {
 
     @ViewBuilder
     private func turnoListo(vence: Date) -> some View {
-        Image(systemName: "checkmark.circle.fill").font(.system(size: 34, weight: .semibold)).foregroundStyle(p.exito)
-            .frame(width: 72, height: 72).background(Circle().fill(p.superficie2))
-            .accessibilityHidden(true)
-        encabezado(etiqueta: "Fila virtual", titulo: "Es tu turno").padding(.top, Medida.xl)
+        encabezado("Es tu turno")
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
             let faltan = Int(vence.timeIntervalSince(ctx.date).rounded(.down))
             VStack(alignment: .leading, spacing: Medida.xs) {
-                Text("Tienes").font(Tipo.cuerpo()).foregroundStyle(p.apagado)
-                Text(Formato.minutosSegundos(faltan)).font(Tipo.dato(48, relativeTo: .largeTitle)).foregroundStyle(p.texto)
+                Text(Formato.minutosSegundos(faltan)).font(Tipo.dato(64, relativeTo: .largeTitle)).foregroundStyle(p.texto)
                     .monospacedDigit()
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 Text("para apartar tus boletos").font(Tipo.cuerpo()).foregroundStyle(p.apagado)
@@ -166,22 +177,15 @@ struct FilaVirtual: View {
             .accessibilityLabel("Tienes \(max(0, faltan) / 60) minutos y \(max(0, faltan) % 60) segundos para apartar tus boletos")
         }
         .padding(.top, Medida.l)
-        BotonPrimario(texto: "Apartar mis boletos", icono: "ticket") { modelo.irAComprarConTurno() }
-            .padding(.top, Medida.xl)
         nota("Tu turno también sirve si cierras esta pantalla: toca «Pagar» en Comprar antes de que venza.")
     }
 
     @ViewBuilder
-    private func estadoFinal(icono: String, titulo: String, texto: String, boton: String, iconoBoton: String,
-                             accion: @escaping () -> Void) -> some View {
-        Image(systemName: icono).font(.system(size: 28, weight: .semibold)).foregroundStyle(p.texto)
-            .frame(width: 72, height: 72).background(Circle().fill(p.superficie2))
-            .accessibilityHidden(true)
-        encabezado(etiqueta: "Fila virtual", titulo: titulo).padding(.top, Medida.xl)
+    private func estadoFinal(titulo: String, texto: String) -> some View {
+        encabezado(titulo)
         Text(texto).font(Tipo.cuerpo()).foregroundStyle(p.apagado)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, Medida.s)
-        BotonPrimario(texto: boton, icono: iconoBoton, accion: accion).padding(.top, Medida.xl)
     }
 
     /// «Es tu turno» se anuncia de inmediato; el cambio de lugar, como mucho cada 30 s.

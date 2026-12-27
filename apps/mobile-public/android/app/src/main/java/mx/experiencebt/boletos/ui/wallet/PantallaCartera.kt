@@ -1,5 +1,6 @@
 package mx.experiencebt.boletos.ui.wallet
 
+import mx.experiencebt.boletos.ui.components.pesos
 import androidx.compose.runtime.LongState
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.pager.PagerState
@@ -442,6 +443,7 @@ private fun PantallaBoletoContenido(
                     Situacion.CONFIRMANDO -> {
                         val continuar = o.puedeContinuarPago(ahora)
                         EstadoBoleto(
+                            o,
                             Icons.Outlined.HourglassTop, "Confirmando tu pago",
                             "Tu QR aparece aquí en cuanto se acredite el pago. Si cerraste la página de cobro, puedes continuar.",
                             detalle = fallo?.message,
@@ -452,18 +454,21 @@ private fun PantallaBoletoContenido(
                         )
                     }
                     Situacion.PAGO_PENDIENTE -> EstadoBoleto(
+                        o,
                         Icons.Outlined.Schedule, "Tu pago no se confirmó",
                         "Si se hizo un cargo, se refleja en minutos. Actualiza para revisar.",
                         detalle = fallo?.message, primario = "Actualizar", alPrimario = actualizar, cargando = trabajando,
                         terciario = "Quitar de este equipo", alTerciario = pedirQuitar,
                     )
                     Situacion.NO_COMPLETADA -> EstadoBoleto(
+                        o,
                         Icons.Outlined.Block, "No se completó el pago",
                         "No se hizo ningún cargo. Puedes intentarlo de nuevo.",
                         primario = "Comprar de nuevo", alPrimario = comprarDeNuevo,
                         terciario = "Quitar de este equipo", alTerciario = pedirQuitar,
                     )
                     Situacion.REQUIERE_ATENCION -> EstadoBoleto(
+                        o,
                         Icons.Outlined.ErrorOutline, "Tu pago llegó cuando ya no había lugar",
                         "Te contactaremos para devolverlo. Ten a la mano tu folio ${o.publicId}.",
                         tinta = p.error,
@@ -475,6 +480,7 @@ private fun PantallaBoletoContenido(
                         },
                     )
                     Situacion.REEMBOLSADA -> EstadoBoleto(
+                        o,
                         Icons.Outlined.CurrencyExchange, "Esta compra fue reembolsada",
                         "Sus accesos ya no entran. Si tienes dudas, revisa el detalle de la compra.",
                         secundario = "Ver detalle", alSecundario = detalles,
@@ -482,10 +488,12 @@ private fun PantallaBoletoContenido(
                     )
                     Situacion.PAGADA, Situacion.REEMBOLSO_PARCIAL -> when {
                         datos == null && o.enlaceVencido -> EstadoBoleto(
+                            o,
                             Icons.Outlined.LinkOff, "Enlace vencido", vencido,
                             primario = "Recuperar mis boletos", alPrimario = recuperar,
                         )
                         datos == null -> EstadoBoleto(
+                            o,
                             Icons.Outlined.CloudOff, "Conéctate una vez para activar tu QR",
                             "Tu QR es dinámico: cambia cada 15 s y lo firma este equipo. Lo descargamos una sola vez con señal; " +
                                 "después funciona sin señal en la puerta.",
@@ -494,6 +502,7 @@ private fun PantallaBoletoContenido(
                             iconoPrimario = Icons.Outlined.Refresh,
                         )
                         datos.pases.isEmpty() -> EstadoBoleto(
+                            o,
                             Icons.Outlined.QrCode2,
                             if (o.pago == EstadoPago.REEMBOLSO_PARCIAL) "No quedan accesos vigentes" else "No hay boletos en esta compra",
                             if (o.pago == EstadoPago.REEMBOLSO_PARCIAL) "Los accesos reembolsados ya no entran." else "Si los transferiste, ya los tiene la otra persona. Si acabas de pagar, espera unos segundos e inténtalo de nuevo.",
@@ -556,6 +565,7 @@ private fun PantallaBoletoContenido(
  */
 @Composable
 private fun EstadoBoleto(
+    o: OrdenGuardada,
     icono: ImageVector,
     titulo: String,
     texto: String,
@@ -577,36 +587,66 @@ private fun EstadoBoleto(
             .padding(Medidas.margen)
             .fillMaxWidth()
             .clip(RoundedCornerShape(Medidas.radioPase))
-            .background(p.superficie)
-            .padding(Medidas.xl),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .background(p.superficie),
     ) {
-        IconoCirculo(icono, lado = 64.dp, tinta = tinta)
-        Spacer(Modifier.height(Medidas.l))
-        Text(
-            titulo, style = MaterialTheme.typography.headlineSmall, color = p.texto, textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { heading() },
-        )
-        Spacer(Modifier.height(Medidas.s))
-        Text(texto, style = MaterialTheme.typography.bodyMedium, color = p.apagado, textAlign = TextAlign.Center)
-        if (detalle != null) {
-            Spacer(Modifier.height(Medidas.s))
-            Text(detalle, style = MaterialTheme.typography.bodyMedium, color = p.aviso, textAlign = TextAlign.Center)
-        }
-        if (extra != null) extra()
-        if (primario != null || secundario != null || terciario != null) Spacer(Modifier.height(Medidas.xl))
-        if (primario != null) {
-            BotonPrimario(primario, onClick = alPrimario, cargando = cargando, icono = iconoPrimario, modifier = Modifier.fillMaxWidth())
-        }
-        if (secundario != null) {
-            if (primario != null) Spacer(Modifier.height(Medidas.s))
-            BotonTonal(secundario, onClick = alSecundario, cargando = cargando && primario == null, modifier = Modifier.fillMaxWidth())
-        }
-        if (terciario != null) {
-            Spacer(Modifier.height(Medidas.xs))
-            BotonTexto(terciario, onClick = alTerciario, color = p.apagado, modifier = Modifier.fillMaxWidth())
+        QueCompra(o)
+        Column(Modifier.fillMaxWidth().padding(Medidas.xl)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconoCirculo(icono, lado = 40.dp, tinta = tinta)
+                Spacer(Modifier.width(Medidas.m))
+                Text(
+                    titulo, style = MaterialTheme.typography.titleLarge, color = p.texto,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                )
+            }
+            Spacer(Modifier.height(Medidas.m))
+            Text(texto, style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+            if (detalle != null) {
+                Spacer(Modifier.height(Medidas.s))
+                Text(detalle, style = MaterialTheme.typography.bodyMedium, color = p.aviso)
+            }
+            if (extra != null) extra()
+            if (primario != null || secundario != null || terciario != null) Spacer(Modifier.height(Medidas.xl))
+            if (primario != null) {
+                BotonPrimario(primario, onClick = alPrimario, cargando = cargando, icono = iconoPrimario, modifier = Modifier.fillMaxWidth())
+            }
+            if (secundario != null) {
+                if (primario != null) Spacer(Modifier.height(Medidas.s))
+                BotonTonal(secundario, onClick = alSecundario, cargando = cargando && primario == null, modifier = Modifier.fillMaxWidth())
+            }
+            if (terciario != null) {
+                Spacer(Modifier.height(Medidas.xs))
+                BotonTexto(terciario, onClick = alTerciario, color = p.apagado, modifier = Modifier.fillMaxWidth())
+            }
         }
     }
+}
+
+/** De qué era la compra: la foto del evento con su nombre y fecha y, si se sabe, qué boletos y cuánto. */
+@Composable
+private fun QueCompra(o: OrdenGuardada) {
+    val p = LocalPaleta.current
+    val cuando = fechasPase(o)
+    Box(Modifier.fillMaxWidth().heightIn(min = 148.dp), contentAlignment = Alignment.BottomStart) {
+        FondoEvento(o, Modifier.matchParentSize())
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.1f), Color.Black.copy(alpha = 0.8f)))))
+        Column(Modifier.padding(horizontal = Medidas.xl, vertical = Medidas.l)) {
+            Text(
+                o.detalle?.eventoTitulo ?: o.titulo, style = MaterialTheme.typography.headlineSmall, color = Color.White,
+                maxLines = 3, overflow = TextOverflow.Ellipsis,
+            )
+            if (cuando.isNotBlank()) Text(fechaSinRomper(cuando), style = MaterialTheme.typography.bodyMedium, color = Color.White)
+        }
+    }
+    val d = o.detalle ?: return
+    val boletos = d.lineas.joinToString(", ") { "${it.cantidad} × ${it.nombre}" }
+    if (boletos.isEmpty()) return
+    Row(Modifier.fillMaxWidth().padding(horizontal = Medidas.xl, vertical = Medidas.l), verticalAlignment = Alignment.CenterVertically) {
+        Text(boletos, style = MaterialTheme.typography.titleMedium, color = p.texto, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(Medidas.m))
+        Text(pesos(d.total), style = Dato.normal, color = p.texto)
+    }
+    Divisor()
 }
 
 /** Alto de la barra de arriba del boleto (cerrar, número de boleto y quitar). */

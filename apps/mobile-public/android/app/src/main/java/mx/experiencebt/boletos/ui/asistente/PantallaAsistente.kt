@@ -1,7 +1,11 @@
 package mx.experiencebt.boletos.ui.asistente
 
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import mx.experiencebt.boletos.ui.Carga
+import mx.experiencebt.boletos.ui.components.Divisor
+import mx.experiencebt.boletos.ui.components.Fila
+import mx.experiencebt.boletos.ui.components.QueEvento
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +14,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -59,7 +62,6 @@ import mx.experiencebt.boletos.ui.components.IconosSistema
 import mx.experiencebt.boletos.data.AsistenteIa
 import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.ui.components.BotonTonal
-import mx.experiencebt.boletos.ui.components.Etiqueta
 import mx.experiencebt.boletos.ui.components.FilasContacto
 import mx.experiencebt.boletos.ui.components.Grupo
 import mx.experiencebt.boletos.ui.components.TituloGrande
@@ -86,6 +88,7 @@ fun PantallaAsistente(
     val c = modelo.catalogo
     val charla by modelo.charla.collectAsStateWithLifecycle()
     val pensando by modelo.pensando.collectAsStateWithLifecycle()
+    val carga by modelo.carga.collectAsStateWithLifecycle()
     val ordenes by modelo.cartera.ordenes.collectAsStateWithLifecycle()
     var texto by rememberSaveable { mutableStateOf("") }
     val lista = rememberLazyListState()
@@ -129,21 +132,14 @@ fun PantallaAsistente(
             ) {
                 item("titulo") {
                     Column(Modifier.padding(horizontal = Medidas.margen)) {
-                        TituloGrande(
-                            "Pregúntale a ${c.titulo}",
-                            subtitulo = "Horarios, accesos, cómo llegar o dónde está tu boleto. Responde con lo que publicó ${c.cliente}.",
-                        )
+                        QueEvento((carga as? Carga.Listo)?.evento, c, lado = if (charla.isEmpty()) 96.dp else 56.dp)
                         if (charla.isEmpty()) {
-                            Etiqueta("Prueba con", Modifier.padding(start = Medidas.l, bottom = Medidas.s))
-                            Column(Modifier.fillMaxWidth().superficie()) {
-                                AsistenteIa.sugerencias(modelo.faqAsistente, ordenes.isNotEmpty()).forEach { s ->
-                                    Text(
-                                        s, style = MaterialTheme.typography.bodyLarge, color = p.texto,
-                                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { enviar(s) }
-                                            .padding(horizontal = Medidas.l, vertical = Medidas.m),
-                                    )
-                                }
+                            TituloGrande("¿Qué quieres saber?", subtitulo = "Horarios, accesos, cómo llegar o dónde está tu boleto. Responde con lo que publicó ${c.cliente}.")
+                            AsistenteIa.sugerencias(modelo.faqAsistente, ordenes.isNotEmpty()).forEachIndexed { i, s ->
+                                Fila(s, icono = Icons.Outlined.ChatBubbleOutline, chevron = true, divisor = i > 0, onClick = { enviar(s) })
                             }
+                        } else {
+                            Divisor(Modifier.padding(top = Medidas.l))
                         }
                     }
                 }
