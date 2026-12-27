@@ -17,7 +17,8 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Equipo:** escáner a pantalla completa que no deja de leer (`ScanGate` en Android, regla pura en iPhone, con pruebas); taquilla en una pantalla; menú y resumen del evento juntos.
 - **Fallas viejas corregidas:** en iPhone cada reintento de cobro llevaba `clientSaleId` nuevo (riesgo de doble cobro). Los apartados previos de taquilla siempre daban 400 por falta de `terminalId` y `sessionId`; se quitó esa llamada en las dos apps porque el cobro ya aparta en el servidor.
 - Commits: 549f820, ccf9ca2, 52d34c7 (público Android); bc66cb0, fedf80b, 6e87553 (público iPhone); d1d7256, d240dd1, 6f7f2e1 (equipo Android); 67e675a, b8cdfd0, 198a439, e12a54b (equipo iPhone); a78f06a (letras de fila y capturas del rechazo). Corridas en verde hasta 6e87553.
-- **Subida a prueba interna en curso:** público 1.5.0 y equipo 1.3.0. Sin cambios de API ni despliegue al servidor.
+- **Publicado en prueba interna (27-12 02:20 UTC):** público 1.5.0 y equipo 1.3.0, en TestFlight y Play, con los envíos de GitHub en verde. Sin cambios de API ni despliegue al servidor.
+- 6d57cbb: el veredicto de la puerta en Android lleva palomita o tache además del color. Entró en equipo 1.3.0 de Play; el módulo de puerta dentro de la app del público lo recibe en la siguiente versión. Al cerrar, las corridas de iPhone de ese commit seguían en fila (no cambia código de iPhone).
 - **Pendiente:** probar en teléfonos reales (lectura, linterna, sonido, fluidez y una compra completa); nada de la velocidad se midió. El límite de escaneo es de 60 por minuto por IP (`THROTTLE_SCAN_LIMIT_PER_MIN`): varias puertas en el mismo wifi pueden toparlo; subirlo antes de un evento.
 
 ## 26-12-2026 22:15 UTC (claude-code, nube y PC de Adam): tienda aaba1ca revisada en vivo; tres detalles corregidos SIN subir
