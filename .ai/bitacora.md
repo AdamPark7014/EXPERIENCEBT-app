@@ -10,6 +10,16 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 27-12-2026 05:08–05:36 UTC (claude, nube): otra ronda de panel y taquilla, en main (6f029dd1) SIN subir
+- Adam (05:08 UTC): «Continúa mejorando». No nombró subida: falta su visto bueno por escrito.
+- **Panel:** rehechas ficha del cliente, resumen/mensajes/configuración/fechas del evento, nuevo cliente, compra, escáner, Aforo, Acceso en vivo y mapa del recinto: secciones con línea en vez de cajas, mismos botones y pestañas, foto o iniciales con color (`packages/ui` EventThumb). `/tenants`, `/themes`, `/domains` y `/billing` repetían otras pantallas y no estaban en el menú: ahora redirigen a Clientes y Contabilidad.
+- La ficha del cliente decía «A la venta» en eventos que abren después; ya dice «Venta abre 15 ene».
+- Auditoría: abrir Liquidaciones salía como «Generó una liquidación»; solo la consultaba. Corregido el texto.
+- **Taquilla, probada con datos de prueba en un evento de 270 asientos:** tarjeta, efectivo y cortesía cobraron bien. Corregido: el cobro decía «General» con asientos VIP (el total sí era correcto) y ahora lista zona y asientos; el error de PIN se borraba solo; cerrar la pestaña dejaba el asiento apartado 5 minutos; en celular el primer toque acerca el mapa.
+- **Verificado:** tipos de panel, taquilla y tienda; pruebas 6/6 y 7/7; compilan panel y taquilla; capturas en computadora, celular y oscuro. **Sin probar:** terminal bancaria e impresora reales.
+- Sin cambios de API ni migraciones. Capturas en `panel-ronda-nueva/` de los archivos del proyecto.
+- **Pendiente:** visto bueno para subir panel y taquilla; antes, liberar espacio (8.8 GB; Nexara falla bajo unos 8.03).
+
 ## 27-12-2026 05:13 UTC (claude-code, nube): la compra completa (boletos, pago y orden) rehecha en main SIN subir
 - Adam (05:08 UTC): «Continúa mejorando». Se recorrió por primera vez la compra hasta el QR, con API simulada, en los tres eventos.
 - Pago: en el teléfono el formulario sube (resumen compacto, título en un renglón), sin menú que distraiga, y «Cambiar» suelta los boletos y regresa a elegir en un paso (antes pasaba por el carrito). Orden: pases a la izquierda y compra y ayuda al lado en computadora; fuera migas y fichas repetidas. Pasos de la compra con nombre siempre visible.
@@ -4112,9 +4122,10 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-27 03:00 UTC.
+Actualizado: 2026-12-27 05:36 UTC.
 
-- **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión y probar en taquilla tarjeta, cortesía y mapa real. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
+- **(27-12) Panel y taquilla, ronda nueva (6f029dd1):** en main sin subir; faltan el sí escrito de Adam y liberar espacio. Probar terminal bancaria e impresora reales.
+- **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
 - **(27-12) Tienda, página de boletos igualada a la portada (967fa2d):** en main, sin subir; falta el sí escrito de Adam (04e5bac4, imagen lista en la PC). En producción sigue 9910006e. Después: subir las correcciones del capataz y volver a medir.
 - **(27-12) Apps rediseñadas (público 1.5.1, equipo 1.3.1):** aligerar la apertura del evento; subir la API con la foto heredada en `/mobile/bootstrap`; probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
