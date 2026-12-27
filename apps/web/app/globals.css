@@ -277,3 +277,8 @@ body:has([data-tienda]) {
     padding-bottom: 48px;
   }
 }
+
+/* La letra de los títulos de la Feria solo tiene un peso: en negritas el navegador la engorda y se empasta. */
+html[data-brand='feria'] h1 {
+  font-weight: 400;
+}

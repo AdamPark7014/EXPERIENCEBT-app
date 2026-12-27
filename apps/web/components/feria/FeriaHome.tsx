@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SiteHeader } from '@/components/SiteHeader';
 import { formatPrice, type EventConfig } from '@/lib/event-config';
 import {
   FERIA_2026_LINEUP,
@@ -10,7 +11,6 @@ import {
   feriaNights,
 } from './feria-content';
 import { PapelPicado } from './FeriaArt';
-import { FerrisWheel } from './FeriaRueda';
 import styles from './FeriaHome.module.scss';
 
 // `sizes` pide el ancho de la foto entera: los huecos son más altos que 16:9 y la recortan.
@@ -38,34 +38,7 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
         Saltar a boletos
       </a>
 
-      <nav className={styles.nav} aria-label="Principal">
-        <Link href="/" className={styles.navBrand}>
-          <span className={styles.navMark} aria-hidden>
-            <FerrisWheel />
-          </span>
-          <span className={styles.navWord}>Feria de Puebla</span>
-        </Link>
-        <ul className={styles.navLinks}>
-          <li>
-            <a href="#teatro">Teatro del Pueblo</a>
-          </li>
-          <li>
-            <a href="#palenque">Palenque</a>
-          </li>
-          <li>
-            <a href="#recintos">Atracciones</a>
-          </li>
-          <li>
-            <a href="#llegar">Cómo llegar</a>
-          </li>
-          <li>
-            <Link href="/recuperar">Mis boletos</Link>
-          </li>
-        </ul>
-        <Link href={comprar} className={styles.navCta}>
-          {salesOpen ? 'Comprar' : 'Boletos'}
-        </Link>
-      </nav>
+      <SiteHeader />
 
       <header className={styles.hero}>
         <PapelPicado className={styles.heroPicado} />

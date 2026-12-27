@@ -76,7 +76,8 @@ function Marco({ sf, page, salesOpen, preview, active, shot, titulo, dato, nota,
   const forma = FORMA[scene];
   const par = page.theme.fontPair;
   const precios = sf.facts.offers.filter((o) => o.available).map((o) => o.price);
-  const boton = sf.pronto ? 'Muy pronto a la venta' : precios.length ? `${salesOpen ? 'Comprar' : 'Ver boletos'}, ${new Set(precios).size > 1 ? 'desde ' : ''}${formatPrice(Math.min(...precios))}` : 'Ver boletos';
+  // «Muy pronto a la venta» es un aviso, no una acción: el botón dice a dónde lleva.
+  const boton = sf.pronto ? (precios.length ? 'Ver precios' : 'Ver boletos') : precios.length ? `${salesOpen ? 'Comprar' : 'Ver boletos'}, ${new Set(precios).size > 1 ? 'desde ' : ''}${formatPrice(Math.min(...precios))}` : 'Ver boletos';
   const otras = [
     { href: '/evento', key: 'evento', title: 'El evento', detail: 'De qué se trata, programa y precios' },
     { href: '/como-llegar', key: 'llegar', title: 'Cómo llegar', detail: 'La sede, el camino y la entrada' },
@@ -96,6 +97,7 @@ function Marco({ sf, page, salesOpen, preview, active, shot, titulo, dato, nota,
             <p>
               <strong>{dato}</strong> {nota ? <span>{nota}</span> : null}
             </p>
+            {sf.pronto ? <p>Muy pronto a la venta</p> : null}
             <Link href="/boletos" className={p.boton} data-cta-cabecera="">{boton}</Link>
           </div>
         </section>

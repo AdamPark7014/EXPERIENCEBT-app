@@ -531,3 +531,18 @@
   margin: 0;
   color: var(--pz-dim);
 }
+
+/* Los mismos márgenes que el encabezado y la portada de cada tienda: el logotipo y el contenido arrancan en la misma línea. */
+:global(html[data-brand='auto']) .root {
+  --shell-pad: clamp(20px, 5vw, 80px);
+  --shell-max: calc(1440px + 2 * var(--shell-pad));
+}
+
+:global(html[data-brand='feria']) .root {
+  --shell-pad: 20px;
+  --shell-max: 1240px;
+
+  @media (min-width: 2200px) {
+    --shell-max: 1480px;
+  }
+}

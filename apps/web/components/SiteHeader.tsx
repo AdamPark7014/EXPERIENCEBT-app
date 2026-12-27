@@ -158,13 +158,19 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
               </Link>
             );
           })}
+          {/* En las tiendas de un evento la cuenta va dentro del menú: la barra queda igual que la de su portada. */}
+          {deEvento ? (
+            <Link href={loggedIn ? '/cuenta' : '/login'} data-cuenta="" className={styles.navLink} onClick={() => setOpen(false)}>
+              {loggedIn ? 'Mi cuenta' : 'Entrar'}
+            </Link>
+          ) : null}
         </nav>
 
         <div className={styles.actions}>
           {/* En la propia página de boletos ese botón no llevaría a ningún lado. */}
           {pathname === '/boletos' || pathname === '/cart' || pagando ? null : (
             <Link href="/boletos" data-comprar="" className={styles.cta} onClick={() => setOpen(false)}>
-              {surface.id === 'terror' ? 'Reservar turno' : 'Comprar'}
+              {deEvento ? 'Boletos' : surface.id === 'terror' ? 'Reservar turno' : 'Comprar'}
             </Link>
           )}
           {loggedIn ? (
@@ -172,7 +178,7 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
               <span className={styles.avatar}>{(name || 'M').charAt(0).toUpperCase()}</span>
               <span className={styles.userText}>{name || 'Cuenta'}</span>
             </Link>
-          ) : (
+          ) : deEvento && !pagando ? null : (
             <Link href="/login" className={styles.userLink}>
               Entrar
             </Link>
@@ -181,18 +187,22 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
             type="button"
             className={styles.menuBtn}
             onClick={() => setOpen((v) => !v)}
-            aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
+            aria-label={deEvento ? undefined : open ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={open}
             aria-controls="menu-principal"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d={open ? 'M6 6l12 12M6 18L18 6' : 'M4 6h16M4 12h16M4 18h16'}
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              />
-            </svg>
+            {deEvento ? (
+              open ? 'Cerrar' : 'Menú'
+            ) : (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d={open ? 'M6 6l12 12M6 18L18 6' : 'M4 6h16M4 12h16M4 18h16'}
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+              </svg>
+            )}
           </button>
         </div>
       </div>

@@ -153,7 +153,7 @@ export function AutoRoot({
             ))}
           </ul>
           <Link href={irABoletos} className={styles.navCta}>
-            {salesOpen ? 'Comprar boletos' : 'Boletos'}
+            Boletos
           </Link>
           <MenuRutas nombre={wordmark} links={[{ href: `/${q}`, label: 'Inicio', current: active === 'inicio' }, ...links]} />
         </nav>

@@ -615,3 +615,41 @@
     outline-offset: 2px;
   }
 }
+
+/* Antes de abrir la venta no hay cantidad ni total: el precio va grande en su talón, como en la portada. */
+@media (min-width: 761px) {
+  .layout[data-cerrada] {
+    .tier {
+      grid-template-columns: 1fr minmax(220px, 26%);
+      gap: 0;
+      padding: 0;
+    }
+
+    .tierMain {
+      padding: var(--space-6);
+    }
+
+    .tierBuy {
+      align-items: center;
+      padding: var(--space-6);
+      border-left: 2px dashed color-mix(in srgb, currentColor 22%, transparent);
+    }
+
+    .price {
+      align-items: center;
+      gap: 8px;
+      font-size: 3.5rem;
+    }
+  }
+}
+
+/* «Por persona» en minúsculas y a 14 px: en versalitas de 12 px casi no se leía. */
+.price span {
+  font-size: 0.875rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:global(html[data-brand='feria']) .tierName {
+  font-weight: 400;
+}

@@ -589,31 +589,121 @@
   }
 }
 
-/* Tiendas de un evento: el mismo menú que su portada, a la derecha y de 16 px. */
+/* Tiendas de un evento: la misma barra que su portada (alto, márgenes, letra y botón), para que al pasar de la portada a
+   los boletos no parezca otro sitio. */
 .header[data-evento] {
-  @media (min-width: 1101px) {
-    .nav {
-      margin-left: auto;
-      gap: 0;
-    }
+  --alto-barra: 72px;
 
-    .navLink,
-    .navActive {
-      font-size: 1rem;
-    }
+  .inner {
+    max-width: none;
+    padding: 0 max(clamp(20px, 5vw, 80px), (100% - 1440px) / 2);
+  }
 
-    // El logotipo ya lleva al inicio.
-    [data-inicio] {
-      display: none;
-    }
+  .menuBtn {
+    width: auto;
+    min-height: 48px;
+    padding: 0 8px;
+    margin-right: -8px;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 800;
 
-    .actions {
-      margin-left: 0.5rem;
+    &:hover {
+      background: transparent;
+      text-decoration: underline;
+      text-underline-offset: 4px;
     }
+  }
+
+  .cta {
+    min-height: 48px;
+    padding: 0 24px;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 700;
   }
 
   .userLink {
     font-size: 1rem;
+  }
+
+  @media (min-width: 1101px) {
+    --alto-barra: 86px;
+
+    .nav {
+      margin-left: auto;
+      gap: 8px;
+    }
+
+    .navLink,
+    .navActive {
+      font-size: 16px;
+      font-weight: 800;
+
+      @media (min-width: 1360px) {
+        font-size: 20px;
+      }
+    }
+
+    // El logotipo ya lleva al inicio, y a la cuenta se entra desde «Mis boletos» y el pie.
+    [data-inicio],
+    [data-cuenta] {
+      display: none;
+    }
+
+    .actions {
+      margin-left: 8px;
+    }
+
+    // Sin botón ni cuenta que mostrar, el último enlace cierra en el margen de la página.
+    .actions:not(:has(a)) {
+      display: none;
+    }
+
+    .inner:not(:has(.actions a)) .nav {
+      margin-right: -12px;
+    }
+  }
+}
+
+/* Feria de Puebla: barra blanca, menú más ligero y botón de cápsula. */
+:global(html[data-brand='feria']) .header[data-evento] {
+  background: #fff;
+  border-bottom-color: transparent;
+  --alto-barra: 72px;
+
+  .inner {
+    padding: 0 max(20px, (100% - 1200px) / 2);
+
+    @media (min-width: 2200px) {
+      padding: 0 calc((100% - 1440px) / 2);
+    }
+  }
+
+  .nav {
+    @media (max-width: 1100px) {
+      background: #fff;
+    }
+  }
+
+  .cta {
+    padding: 0 20px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 2px var(--ink-950);
+
+    &:hover {
+      background: var(--ink-950);
+      color: #fff;
+    }
+  }
+
+  @media (min-width: 1101px) {
+    .navLink,
+    .navActive {
+      padding: 0 10px;
+      font-size: 16px;
+      font-weight: 600;
+    }
   }
 }
 
@@ -629,11 +719,8 @@
   }
 }
 
-/* Con el logotipo del evento, en el teléfono caben él, «Entrar» y el menú: comprar ya está en el menú y en la página. */
+/* Con el logotipo del evento, en el teléfono caben él y el menú: comprar ya está en el menú y en la página. */
 .header[data-logo] {
-  // El logotipo mide 58 px: con 64 llenaba todo el alto.
-  --alto-barra: 76px;
-
   .brand {
     min-width: 0;
   }
@@ -649,7 +736,11 @@
 
     // Tan grande como quepa: `--n` letras del renglón más largo, `--em` lo que mide cada una (ver Logotipo).
     .brand [data-letra] {
-      font-size: clamp(12px, (100vw - 232px) / (var(--n) * var(--em)), 20px);
+      font-size: clamp(12px, (100vw - var(--ocupa, 176px)) / (var(--n) * var(--em)), 20px);
+    }
+
+    &:has(.avatar) {
+      --ocupa: 232px;
     }
   }
 }
