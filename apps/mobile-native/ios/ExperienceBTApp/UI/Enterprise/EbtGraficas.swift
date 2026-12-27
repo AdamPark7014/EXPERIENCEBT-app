@@ -393,7 +393,7 @@ private struct EbtImagenRemota: View {
 
     var body: some View {
         // Lo que ya está en memoria sale en el primer cuadro, sin parpadeo.
-        let imagen = cargada?.clave == clave ? cargada?.imagen : EbtImagenes.shared.enMemoria(clave)
+        let imagen = cargada?.clave == clave ? cargada?.imagen : EbtImagenes.shared.enMemoria(clave) ?? EbtImagenes.shared.deOtroTamano(ruta)
         ZStack {
             if let imagen {
                 Image(uiImage: imagen)

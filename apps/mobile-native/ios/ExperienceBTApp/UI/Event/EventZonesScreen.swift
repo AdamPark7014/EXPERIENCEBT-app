@@ -229,7 +229,7 @@ struct EventZonesScreen: View {
             EbtTablero(espacio: EbtDimens.gap) {
                 liveSection
 
-                EbtSectionHeader("Zonas del recinto", subtitle: event.venue?.name ?? "Puertas y capacidades")
+                EbtSectionHeader("Zonas del recinto", subtitle: [event.venue?.name, canManage ? "Toca una para cambiarla" : nil].joinedNonEmpty())
                     .padding(.horizontal, EbtDimens.gutter)
 
                 if state.zones.isEmpty {
@@ -282,34 +282,22 @@ struct EventZonesScreen: View {
         let gates = JsonMaps.stringList(zone, "gateLabels")
         let name = JsonMaps.str(zone, "name")
 
-        return EbtCard {
-            EbtSectionHeader(
-                name.isEmpty ? "Zona sin nombre" : name
-            ) {
-                EbtChip(
+        return VStack(spacing: 0) {
+            EbtRow(
+                title: name.isEmpty ? "Zona sin nombre" : name,
+                subtitle: [
                     capacity.map { "\(EbtFormat.int($0)) lugares" } ?? "Sin cupo fijo",
-                    tone: capacity != nil ? .brand : .neutral
-                )
-            }
-            if !gates.isEmpty {
-                DataRow("Puertas", gates.joined(separator: ", "))
-            }
-            if let scans {
-                DataRow("Escaneos registrados", EbtFormat.int(scans))
-            }
-            if canManage {
-                EbtTextButton("Editar capacidad") {
+                    gates.isEmpty ? nil : (gates.count == 1 ? "Puerta " : "Puertas ") + gates.joined(separator: ", ")
+                ].joinedNonEmpty(),
+                meta: scans.map { "\(EbtFormat.int($0)) escaneos registrados" },
+                icon: "mappin.circle",
+                action: canManage ? {
                     guard !state.working else { return }
-                    editing = ZoneEditTarget(
-                        id: JsonMaps.str(zone, "id"),
-                        name: name,
-                        capacity: capacity
-                    )
-                }
-                .padding(.top, EbtDimens.gapSmall)
-            }
+                    editing = ZoneEditTarget(id: JsonMaps.str(zone, "id"), name: name, capacity: capacity)
+                } : nil
+            )
+            EbtRowDivider()
         }
-        .padding(.horizontal, EbtDimens.gutter)
         .celda()
     }
 

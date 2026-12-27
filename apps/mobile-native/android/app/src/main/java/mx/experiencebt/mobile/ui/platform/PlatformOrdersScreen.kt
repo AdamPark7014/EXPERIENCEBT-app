@@ -364,14 +364,20 @@ fun PlatformOrderDetailScreen(
                                 trailing = { EbtChip(statusLabel(order.status), statusTone(order.status)) },
                             )
                             Spacer(Modifier.height(EbtDimens.Gap))
-                            PlatformField("Total", formatMoney(order.total, order.currency))
-                            PlatformField("Subtotal", formatMoney(order.subtotal, order.currency))
-                            PlatformField("Cargos", formatMoney(order.fees, order.currency))
-                            PlatformField("Descuento", formatMoney(order.discount, order.currency))
-                            PlatformField("Impuestos", formatMoney(order.tax, order.currency))
-                            PlatformField("Comisión", formatMoney(order.commission, order.currency))
+                            // Se lee como un recibo: lo que suma arriba y el total al final. Un cargo en cero no se menciona.
                             PlatformField("Boletos", formatInt(order.ticketsCount))
+                            PlatformField("Subtotal", formatMoney(order.subtotal, order.currency))
+                            PlatformField("Cargos", order.fees.sinCero(order.currency))
+                            PlatformField("Impuestos", order.tax.sinCero(order.currency))
+                            PlatformField("Descuento", order.discount.sinCero(order.currency)?.let { "−$it" })
+                            EbtDivider(Modifier.padding(vertical = EbtDimens.GapSmall))
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("Total", style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper, modifier = Modifier.weight(1f))
+                                Text(formatMoney(order.total, order.currency), style = MaterialTheme.typography.headlineSmall, color = EbtColors.Paper)
+                            }
+                            Spacer(Modifier.height(EbtDimens.GapSmall))
                             PlatformField("Canal", channelLabel(order.channel))
+                            PlatformField("Comisión de ExperienceBT", order.commission.sinCero(order.currency))
                         }
                     }
                     item {
@@ -530,3 +536,6 @@ private fun RefundDialog(
         textContentColor = EbtColors.Muted,
     )
 }
+
+/** Un importe en cero no dice nada en un recibo. */
+private fun Double?.sinCero(moneda: String?): String? = this?.takeIf { it != 0.0 }?.let { formatMoney(it, moneda) }

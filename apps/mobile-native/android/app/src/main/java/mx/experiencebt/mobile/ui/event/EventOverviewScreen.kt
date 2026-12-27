@@ -48,6 +48,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
@@ -65,6 +69,7 @@ import mx.experiencebt.mobile.core.model.ExecutiveMetrics
 import mx.experiencebt.mobile.core.net.JsonMaps
 import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtEmpty
+import mx.experiencebt.mobile.ui.components.EbtEyebrow
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
@@ -188,6 +193,9 @@ fun EventHomeScreen(
 
     EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { onRefreshEvent(); if (veResumen) vm.refresh(event.id, orgId) }) {
         val lista = rememberLazyListState()
+        // Primero la foto y la venta; los modulos, un cuadro despues. Al volver ya estan, para no perder el lugar.
+        var listo by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(Unit) { withFrameNanos { }; withFrameNanos { }; listo = true }
         val sinFoto by remember { derivedStateOf { lista.firstVisibleItemIndex > 0 } }
         LazyColumn(Modifier.fillMaxSize(), state = lista) {
             item(key = "foto") {
@@ -219,8 +227,12 @@ fun EventHomeScreen(
                 }
             }
             // Vender, escanear y ajustes ya estan a la vista; el resumen es esta pantalla.
-            val filas = modulos.filter { it.key !in YA_A_LA_VISTA }.sortedBy { ORDEN.indexOf(it.key).let { i -> if (i < 0) ORDEN.size else i } }
-            items(filas, key = { it.key }) { m -> EbtRow(title = m.label, icon = m.icon, onClick = { onOpenModule(m.key) }) }
+            if (listo) groups.forEach { grupo ->
+                val filas = grupo.modules.filter { it.key !in YA_A_LA_VISTA }
+                if (filas.isEmpty()) return@forEach
+                item(key = "grupo-${grupo.id}") { EbtEyebrow(grupo.label, Modifier.padding(horizontal = EbtDimens.Gutter).padding(top = 20.dp, bottom = 2.dp)) }
+                items(filas, key = { it.key }) { m -> EbtRow(title = m.label, icon = m.icon, onClick = { onOpenModule(m.key) }) }
+            }
             if (r != null && r.canales.isNotEmpty()) item(key = "canales") { Canales(r, Modifier.padding(horizontal = EbtDimens.Gutter).padding(top = EbtDimens.Gutter)) }
             item(key = "fin") {
                 Column(Modifier.padding(horizontal = EbtDimens.Gutter).navigationBarsPadding().padding(bottom = 24.dp)) {
@@ -235,7 +247,6 @@ fun EventHomeScreen(
 }
 
 private val YA_A_LA_VISTA = setOf("overview", "pos", "scan", "settings")
-private val ORDEN = listOf("orders", "reports", "schedule")
 
 @Composable
 private fun Venta(ui: OverviewUiState, r: Resumen?, onRetry: () -> Unit) {

@@ -1,6 +1,7 @@
 package mx.experiencebt.mobile.ui.platform
 
 import android.app.Application
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -33,6 +34,7 @@ import mx.experiencebt.mobile.ui.components.EbtEmpty
 import mx.experiencebt.mobile.ui.components.EbtEyebrow
 import mx.experiencebt.mobile.ui.components.EbtLoading
 import mx.experiencebt.mobile.ui.components.EbtModuleScaffold
+import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
 import mx.experiencebt.mobile.ui.theme.EbtColors
@@ -44,6 +46,7 @@ import mx.experiencebt.mobile.ui.util.formatMoneyCorto
 import mx.experiencebt.mobile.ui.util.statusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
 import mx.experiencebt.mobile.ui.components.EbtTablero
+import mx.experiencebt.mobile.ui.util.formatDayShort
 
 data class PlatformPayoutsUiState(
     val loading: Boolean = true,
@@ -174,22 +177,22 @@ fun PlatformPayoutsScreen(onBack: () -> Unit) {
                         }
                     } else {
                         items(data.payouts, key = { it.id }) { payout ->
-                            EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                                EbtSectionHeader(
-                                    listOfNotNull(formatDay(payout.periodStart), formatDay(payout.periodEnd))
-                                        .joinToString(" al ")
-                                        .ifBlank { "Periodo sin fecha" },
+                            EbtRow(
+                                title = listOfNotNull(formatDayShort(payout.periodStart), formatDay(payout.periodEnd))
+                                    .joinToString(" al ")
+                                    .ifBlank { "Periodo sin fecha" },
+                                subtitle = listOfNotNull(
                                     listOfNotNull(payout.cliente, payout.method).joinToString(" · ").ifEmpty { null },
-                                    trailing = { EbtChip(statusLabel(payout.status), statusTone(payout.status)) },
-                                )
-                                Spacer(Modifier.height(EbtDimens.GapSmall))
-                                PlatformField("Bruto", formatMoney(payout.gross))
-                                PlatformField("Comisión", formatMoney(payout.commission))
-                                PlatformField("Neto", formatMoney(payout.net))
-                                PlatformField("Referencia", payout.referenceId)
-                                PlatformField("Procesada", formatDay(payout.processedAt))
-                                PlatformField("Creada", formatDay(payout.createdAt))
-                            }
+                                    "Venta ${formatMoneyCorto(payout.gross)}, comisión ${formatMoneyCorto(payout.commission)}",
+                                ).joinToString("\n"),
+                                meta = listOfNotNull(formatDay(payout.processedAt)?.let { "Procesada el $it" }, payout.referenceId).joinToString(" · ").ifEmpty { null },
+                                trailing = {
+                                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(formatMoneyCorto(payout.net), style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper)
+                                        EbtChip(statusLabel(payout.status), statusTone(payout.status))
+                                    }
+                                },
+                            )
                         }
                     }
                 }

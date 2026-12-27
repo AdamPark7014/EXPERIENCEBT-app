@@ -21,7 +21,7 @@ struct EventHomeScreen: View {
     private var state: OverviewUiState { viewModel.state }
     private var modulos: [ModuleDef] { groups.flatMap(\.modules) }
     /// Los que ya están en la pantalla con otro botón.
-    private var filas: [ModuleDef] { modulos.filter { !["overview", "pos", "scan", "settings"].contains($0.key) } }
+    private func enFila(_ modulo: ModuleDef) -> Bool { !["overview", "pos", "scan", "settings"].contains(modulo.key) }
 
     private func hay(_ key: String) -> Bool { modulos.contains { $0.key == key } }
 
@@ -193,9 +193,18 @@ struct EventHomeScreen: View {
                 body: "Tu cuenta puede ver este evento, pero no tiene permisos para nada más. Pídele acceso a quien lo administra."
             )
         }
-        ForEach(filas) { modulo in
-            EbtRow(title: modulo.label, icon: modulo.icon, action: { onOpenModule(modulo.key) })
-            EbtRowDivider()
+        ForEach(groups) { grupo in
+            let suyos = grupo.modules.filter(enFila)
+            if !suyos.isEmpty {
+                EbtEyebrow(grupo.label)
+                    .padding(.horizontal, EbtDimens.gutter)
+                    .padding(.top, 20)
+                    .padding(.bottom, 2)
+                ForEach(suyos) { modulo in
+                    EbtRow(title: modulo.label, icon: modulo.icon, action: { onOpenModule(modulo.key) })
+                    EbtRowDivider()
+                }
+            }
         }
     }
 

@@ -677,7 +677,7 @@ private struct PosDoneStep: View {
                     .font(.body)
                     .foregroundStyle(EbtColors.muted)
                 if let folio = sale.localizador ?? sale.pendingReference {
-                    Text("Folio \(folio)")
+                    Text("Folio \(EbtFormat.folio(folio))")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(EbtColors.paper)
                         .textSelection(.enabled)

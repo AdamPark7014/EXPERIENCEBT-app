@@ -264,7 +264,7 @@ fun EbtLeyenda(nombre: String, valor: String, color: Color, modifier: Modifier =
 @Composable
 fun EbtFotoEvento(url: String?, modifier: Modifier = Modifier, nombre: String = "", letra: TextUnit = 26.sp) {
     val context = LocalContext.current
-    val pedido = remember(url) { toAbsoluteUrl(url).takeIf { it.isNotBlank() }?.let { ImageRequest.Builder(context).data(it).crossfade(180).build() } }
+    val pedido = remember(url) { toAbsoluteUrl(url).takeIf { it.isNotBlank() }?.let { ImageRequest.Builder(context).data(it).memoryCacheKey(it).placeholderMemoryCacheKey(it).crossfade(180).build() } }
     var sinFoto by remember(pedido) { mutableStateOf(pedido == null) }
     val grande = letra > 40.sp
     Box(modifier.background(remember(nombre) { EbtColors.sinFoto(nombre) })) {

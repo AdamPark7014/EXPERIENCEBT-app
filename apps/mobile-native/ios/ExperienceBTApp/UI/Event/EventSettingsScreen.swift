@@ -100,7 +100,7 @@ struct EventSettingsScreen: View {
                 title.isEmpty ? event.title : title,
                 subtitle: event.organization.name
             ) {
-                EbtChip(EbtFormat.eventStatusLabel(status), tone: EbtFormat.statusTone(status))
+                EbtChip(EbtFormat.eventStatusLabel(event, status: status), tone: EbtFormat.eventTone(event, status: status))
             }
             if let description = JsonMaps.optionalStr(eventMap, "description") {
                 DataRow("Descripción", description)

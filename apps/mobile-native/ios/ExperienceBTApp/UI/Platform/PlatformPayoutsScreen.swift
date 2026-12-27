@@ -20,7 +20,7 @@ struct PlatformPayoutsScreen: View {
                     if data.payouts.isEmpty {
                         EbtEmpty("Sin liquidaciones", body: scope.selected == nil ? "Ningún cliente tiene liquidaciones registradas." : "Este cliente no tiene liquidaciones registradas.")
                     }
-                    ForEach(data.payouts) { payoutCard($0).celda() }
+                    ForEach(data.payouts) { payoutRow($0).celda() }
                 }
                 .padding(.horizontal, EbtDimens.gutter)
                 .padding(.bottom, 32)
@@ -65,18 +65,35 @@ struct PlatformPayoutsScreen: View {
         .padding(.vertical, 6)
     }
 
-    private func payoutCard(_ payout: PayoutRow) -> some View {
-        let period = [EbtFormat.day(payout.periodStart), EbtFormat.day(payout.periodEnd)].joinedNonEmpty(separator: " — ")
-        return EbtCard {
-            EbtSectionHeader(period ?? "Periodo sin fecha", subtitle: [payout.cliente, payout.method].joinedNonEmpty()) {
-                EbtChip(EbtFormat.statusLabel(payout.status), tone: EbtFormat.statusTone(payout.status))
+    /// Un renglón por liquidación: a la derecha, lo que recibe el cliente.
+    private func payoutRow(_ payout: PayoutRow) -> some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: EbtDimens.gap) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text([EbtFormat.dayShort(payout.periodStart), EbtFormat.day(payout.periodEnd)].joinedNonEmpty(separator: " al ") ?? "Periodo sin fecha")
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(EbtColors.paper)
+                    if let quien = [payout.cliente, payout.method].joinedNonEmpty() {
+                        Text(quien).font(.footnote).foregroundStyle(EbtColors.muted)
+                    }
+                    Text("Venta \(EbtFormat.moneyCorto(payout.gross)), comisión \(EbtFormat.moneyCorto(payout.commission))")
+                        .font(.footnote)
+                        .foregroundStyle(EbtColors.muted)
+                    if let cierre = [EbtFormat.day(payout.processedAt).map { "Procesada el \($0)" }, payout.referenceId].joinedNonEmpty() {
+                        Text(cierre).font(.footnote).foregroundStyle(EbtColors.faint)
+                    }
+                }
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text(EbtFormat.moneyCorto(payout.net))
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(EbtColors.paper)
+                    EbtChip(EbtFormat.statusLabel(payout.status), tone: EbtFormat.statusTone(payout.status))
+                }
             }
-            PlatformField("Bruto", EbtFormat.money(payout.gross))
-            PlatformField("Comisión", EbtFormat.money(payout.commission))
-            PlatformField("Neto", EbtFormat.money(payout.net))
-            PlatformField("Referencia", payout.referenceId)
-            PlatformField("Procesada", EbtFormat.day(payout.processedAt))
-            PlatformField("Creada", EbtFormat.day(payout.createdAt))
+            .padding(.vertical, 12)
+            .accessibilityElement(children: .combine)
+            EbtDivider()
         }
     }
 

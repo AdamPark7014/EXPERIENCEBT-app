@@ -11,12 +11,15 @@ final class EbtImagenes: @unchecked Sendable {
     static let shared = EbtImagenes()
 
     private let listas = NSCache<NSString, UIImage>()
+    /// La última versión lista de cada foto, del tamaño que sea: la chica de la lista se ve mientras llega la grande.
+    private let ultimas = NSCache<NSString, UIImage>()
     private let sesion: URLSession
     private let candado = NSLock()
     private var bajando: [URL: Task<Data?, Never>] = [:]
 
     private init() {
         listas.totalCostLimit = 80 * 1024 * 1024
+        ultimas.countLimit = 60
         let ajustes = URLSessionConfiguration.default
         let carpeta = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
             .appendingPathComponent("ebt-imagenes", isDirectory: true)
@@ -37,6 +40,8 @@ final class EbtImagenes: @unchecked Sendable {
 
     func enMemoria(_ clave: String) -> UIImage? { listas.object(forKey: clave as NSString) }
 
+    func deOtroTamano(_ ruta: URL) -> UIImage? { ultimas.object(forKey: ruta.absoluteString as NSString) }
+
     func imagen(_ ruta: URL, pixeles: CGSize) async -> UIImage? {
         let clave = Self.clave(ruta, pixeles)
         if let lista = enMemoria(clave) { return lista }
@@ -45,6 +50,7 @@ final class EbtImagenes: @unchecked Sendable {
         guard let imagen else { return nil }
         let costo = (imagen.cgImage?.bytesPerRow ?? 0) * (imagen.cgImage?.height ?? 0)
         listas.setObject(imagen, forKey: clave as NSString, cost: costo)
+        ultimas.setObject(imagen, forKey: ruta.absoluteString as NSString)
         return imagen
     }
 

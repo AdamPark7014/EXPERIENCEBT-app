@@ -66,6 +66,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import mx.experiencebt.mobile.ui.components.EbtTablero
+import mx.experiencebt.mobile.ui.util.eventTone
 
 /**
  * Fechas, ventanas de venta y fases.
@@ -170,7 +171,7 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
                             "Horario del evento",
                             trailing = {
                                 val st = JsonMaps.str(eventMap, "status").ifBlank { event.status }
-                                EbtChip(eventStatusLabel(st), statusTone(st))
+                                EbtChip(eventStatusLabel(event, st), eventTone(event, st))
                             },
                         )
                         DataRow("Inicio", formatEventDate(startsAt) ?: "Sin definir")

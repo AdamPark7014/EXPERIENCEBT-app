@@ -34,6 +34,7 @@ import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
 
 /*
  * Piezas que repiten las siete pantallas de la consola de plataforma. Nada de
@@ -139,12 +140,13 @@ internal fun PlatformField(label: String, value: String?, modifier: Modifier = M
     // Un dato que no existe se omite: una lista de guiones no dice nada.
     if (value.isNullOrBlank() || value == "—") return
     Row(modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.Top) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = EbtColors.Faint, modifier = Modifier.width(132.dp))
+        Text(label, style = MaterialTheme.typography.bodySmall, color = EbtColors.Faint, modifier = Modifier.widthIn(max = 150.dp))
         Spacer(Modifier.width(EbtDimens.GapSmall))
         Text(
             value,
             style = MaterialTheme.typography.bodyMedium,
             color = EbtColors.Paper,
+            textAlign = TextAlign.End,
             modifier = Modifier.weight(1f),
         )
     }

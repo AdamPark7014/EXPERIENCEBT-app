@@ -1,7 +1,5 @@
 package mx.experiencebt.mobile.ui.event
 
-import androidx.compose.foundation.layout.offset
-import mx.experiencebt.mobile.ui.components.EbtTextButton
 import android.app.Application
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -31,10 +29,10 @@ import kotlinx.coroutines.launch
 import mx.experiencebt.mobile.core.model.EventCard
 import mx.experiencebt.mobile.core.net.JsonMaps
 import mx.experiencebt.mobile.core.net.toUserMessage
-import mx.experiencebt.mobile.ui.components.EbtCard
-import mx.experiencebt.mobile.ui.components.EbtChip
 import mx.experiencebt.mobile.ui.components.EbtEmpty
+import mx.experiencebt.mobile.ui.components.EbtIconos
 import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
+import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
 import mx.experiencebt.mobile.ui.components.EbtTextField
@@ -205,7 +203,7 @@ fun EventZonesScreen(event: EventCard, padding: PaddingValues) {
                 item(key = "header", ancho = true) {
                     EbtSectionHeader(
                         "Zonas del recinto",
-                        event.venue?.name ?: "Puertas y capacidades",
+                        listOfNotNull(event.venue?.name, if (canManage) "Toca una para cambiarla" else null).joinToString(" · ").ifEmpty { null },
                         Modifier.padding(horizontal = EbtDimens.Gutter),
                     )
                 }
@@ -228,22 +226,16 @@ fun EventZonesScreen(event: EventCard, padding: PaddingValues) {
                         val capacity = JsonMaps.int(zone, "capacity")
                         val scans = JsonMaps.int(JsonMaps.map(zone, "_count"), "scans")
                         val gates = (zone["gateLabels"] as? List<*>)?.filterIsInstance<String>().orEmpty()
-                        EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                            EbtSectionHeader(
-                                JsonMaps.str(zone, "name").ifBlank { "Zona sin nombre" },
-                                trailing = {
-                                    EbtChip(
-                                        if (capacity != null) "${formatInt(capacity)} lugares" else "Sin cupo fijo",
-                                        if (capacity != null) EbtTone.Brand else EbtTone.Neutral,
-                                    )
-                                },
-                            )
-                            if (gates.isNotEmpty()) DataRow("Puertas", gates.joinToString(", "))
-                            if (scans != null) DataRow("Escaneos registrados", formatInt(scans))
-                            if (canManage) {
-                                EbtTextButton("Editar capacidad", { if (!ui.working) editing = zone }, Modifier.offset(x = (-12).dp))
-                            }
-                        }
+                        EbtRow(
+                            title = JsonMaps.str(zone, "name").ifBlank { "Zona sin nombre" },
+                            subtitle = listOfNotNull(
+                                if (capacity != null) "${formatInt(capacity)} lugares" else "Sin cupo fijo",
+                                gates.takeIf { it.isNotEmpty() }?.let { (if (it.size == 1) "Puerta " else "Puertas ") + it.joinToString(", ") },
+                            ).joinToString(" · "),
+                            meta = scans?.let { "${formatInt(it)} escaneos registrados" },
+                            icon = EbtIconos.Lugar,
+                            onClick = if (canManage) ({ if (!ui.working) editing = zone }) else null,
+                        )
                     }
                 }
 

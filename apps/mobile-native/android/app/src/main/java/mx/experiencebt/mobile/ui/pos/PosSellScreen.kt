@@ -86,6 +86,7 @@ import mx.experiencebt.mobile.ui.components.lineaAbajo
 import mx.experiencebt.mobile.ui.components.lineaArriba
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
+import mx.experiencebt.mobile.ui.util.folio
 import mx.experiencebt.mobile.ui.util.formatInt
 import mx.experiencebt.mobile.ui.util.formatMoneyCorto
 import retrofit2.HttpException
@@ -492,8 +493,8 @@ private fun Cobrada(sale: PosSale, vm: PosSellViewModel, shift: PosShiftViewMode
                 }
             }
             Column(Modifier.fillMaxWidth()) {
-                val folio = if (sale.pending) sale.pendingReference else sale.localizador ?: sale.receiptNumber
-                if (!folio.isNullOrBlank()) Dato(if (sale.pending) "Referencia" else "Folio", folio)
+                val localizador = if (sale.pending) sale.pendingReference else sale.localizador ?: sale.receiptNumber
+                if (!localizador.isNullOrBlank()) Dato(if (sale.pending) "Referencia" else "Folio", folio(localizador))
                 Dato("Total", formatMoneyCorto(sale.total))
                 Dato("Pago", PosPayment.label(sale.paymentMethod))
                 Dato("Boletos", "${sale.quantity} × ${sale.offerName}")

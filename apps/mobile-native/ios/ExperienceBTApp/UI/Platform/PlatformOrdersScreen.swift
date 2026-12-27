@@ -275,18 +275,32 @@ struct PlatformOrderDetailScreen: View {
 
     private func summary(_ order: OrderDetailView) -> some View {
         EbtCard {
-            EbtSectionHeader("Orden \(EbtFormat.folio(order.publicId))", subtitle: order.eventTitle) {
+            EbtSectionHeader(order.eventTitle ?? "Orden", subtitle: "Folio \(EbtFormat.folio(order.publicId))") {
                 EbtChip(EbtFormat.statusLabel(order.status), tone: EbtFormat.statusTone(order.status))
             }
-            PlatformField("Total", EbtFormat.money(order.total, currency: order.currency))
-            PlatformField("Subtotal", EbtFormat.money(order.subtotal, currency: order.currency))
-            PlatformField("Cargos", EbtFormat.money(order.fees, currency: order.currency))
-            PlatformField("Descuento", EbtFormat.money(order.discount, currency: order.currency))
-            PlatformField("Impuestos", EbtFormat.money(order.tax, currency: order.currency))
-            PlatformField("Comisión", EbtFormat.money(order.commission, currency: order.currency))
+            // Se lee como un recibo: lo que suma arriba y el total al final. Un cargo en cero no se menciona.
             PlatformField("Boletos", EbtFormat.int(order.ticketsCount))
+            PlatformField("Subtotal", EbtFormat.money(order.subtotal, currency: order.currency))
+            PlatformField("Cargos", sinCero(order.fees, order.currency))
+            PlatformField("Impuestos", sinCero(order.tax, order.currency))
+            PlatformField("Descuento", sinCero(order.discount, order.currency).map { "−\($0)" })
+            EbtDivider().padding(.vertical, 6)
+            HStack(alignment: .firstTextBaseline) {
+                Text("Total").font(.headline)
+                Spacer(minLength: EbtDimens.gapSmall)
+                Text(EbtFormat.money(order.total, currency: order.currency)).font(EbtTipo.cifra)
+            }
+            .foregroundStyle(EbtColors.paper)
+            .accessibilityElement(children: .combine)
             PlatformField("Canal", platformChannelLabel(order.channel))
+            PlatformField("Comisión de ExperienceBT", sinCero(order.commission, order.currency))
         }
+    }
+
+    /// Un importe en cero no dice nada en un recibo.
+    private func sinCero(_ importe: Double?, _ moneda: String?) -> String? {
+        guard let importe, importe != 0 else { return nil }
+        return EbtFormat.money(importe, currency: moneda)
     }
 
     private func buyer(_ order: OrderDetailView) -> some View {

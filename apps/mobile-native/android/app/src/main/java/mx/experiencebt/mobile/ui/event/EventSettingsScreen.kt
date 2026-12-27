@@ -35,6 +35,7 @@ import mx.experiencebt.mobile.ui.util.formatInt
 import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
 import mx.experiencebt.mobile.ui.components.EbtTablero
+import mx.experiencebt.mobile.ui.util.eventTone
 
 /** Ficha del evento: precios y reglas de compra se cambian aqui; fechas, canales y zonas, en su modulo. */
 
@@ -113,7 +114,7 @@ fun EventSettingsScreen(
                         EbtSectionHeader(
                             JsonMaps.str(e, "title").ifBlank { event.title },
                             event.organization.name,
-                            trailing = { EbtChip(eventStatusLabel(status), statusTone(status)) },
+                            trailing = { EbtChip(eventStatusLabel(event, status), eventTone(event, status)) },
                         )
                         val description = JsonMaps.str(e, "description")
                         if (description.isNotBlank()) DataRow("Descripción", description)
