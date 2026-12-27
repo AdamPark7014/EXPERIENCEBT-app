@@ -6,6 +6,10 @@
 - **HEAD:** (ver git log)
 - **Tarea:** aaba1ca en producción en API, panel, taquilla y tienda. Regreso: `antes-aaba1ca`. Detalle en la bitácora.
 
+## 27-12-2026 07:38 UTC (claude-code): panel y taquilla fd829cb1 EN PRODUCCIÓN
+
+- Regreso: `antes-fd829cb1`. 10.35 GB libres. La ronda siguiente (API, panel, taquilla) está en main sin subir.
+
 ## 27-12-2026 07:05 UTC (claude-code, nube): ronda nueva de API, panel y taquilla en main, SIN desplegar
 
 - Sin migraciones. Panel y taquilla fd829cb1 sí están aprobados y en espera de la tienda. Detalle en la bitácora.

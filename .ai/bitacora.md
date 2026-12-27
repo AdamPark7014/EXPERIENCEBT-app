@@ -10,6 +10,11 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 27-12-2026 07:09–07:38 UTC (claude, PC de Adam): panel y taquilla fd829cb1 EN PRODUCCIÓN
+- Adam (06:36 UTC): «Sí, sube panel y taquilla.» Panel `bc659c7c3bee` (07:09), taquilla `ff0ec591d800` (07:38). Los ocho contenedores y Nexara sanos, sin 5xx; la venta de la Feria sigue cerrada hasta el 15 de enero. **Sin revisar:** pantallas con sesión en vivo.
+- **Regreso:** `antes-fd829cb1` (panel `5b83cbbfa93f`, taquilla `e4c26c3cf21d`, versión 87e9d30e), con copia en `C:\dev\datos\respaldos-servidor\imagenes-87e9d30e`. Se quitaron las copias viejas (aaba1ca).
+- **Espacio:** bajó a 7.46 GB a las 07:12 porque Nexara compila en el mismo servidor; la taquilla esperó. Quedó en 10.35 GB. Medir siempre antes de cargar.
+
 ## 27-12-2026 07:00–07:20 UTC (claude-code, nube): el mismo encabezado en toda la tienda, en main SIN subir
 - Sigue «Y continúa mejorando todo va» (06:36 UTC). Sale de la revisión en vivo de 56a1ea5e.
 - **Encabezado:** boletos, ayuda, cuenta y compra usan el alto, márgenes, letra y botón «Boletos» de la portada de cada evento; en celular todas dicen «Menú». La portada de la Feria ya usa el mismo componente (`SiteHeader`) y por fin tiene menú en celular. «Entrar» pasó al menú del celular; en computadora se entra por «Mi cuenta» del pie.
@@ -4166,7 +4171,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-27 05:36 UTC.
 
-- **(27-12) Panel y taquilla (fd829cb1):** aprobados; se suben al terminar la tienda. Probar terminal bancaria e impresora reales.
+- **(27-12) Panel y taquilla (fd829cb1):** en producción; falta verlos con sesión. Probar terminal bancaria e impresora reales.
 - **(27-12) Ronda siguiente de API, panel y taquilla:** en main sin subir; falta el sí escrito de Adam. Decidir cómo contar las compras con reembolso parcial.
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
 - **(27-12) Tienda:** en producción 56a1ea5e. En main sin subir: mi cuenta, ayuda, entrar, carrito y página no encontrada (02d9cf6, 76a29c6) y el mismo encabezado en todas las páginas; falta el sí escrito de Adam. Después: volver a medir con el capataz.
