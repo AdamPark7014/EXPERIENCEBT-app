@@ -10,6 +10,11 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 27-12-2026 02:40 UTC (claude-code, nube): `/boletos` igualada a la portada, en main (967fa2d) SIN subir
+- Mismo menú que la portada (con «Mis boletos»), la rueda de la Feria en su menú, botón «Comprar» con los colores del evento y precios a todo el ancho cuando la venta aún no abre. `SiteHeader.tsx`, `boletos/page.tsx`, `FeriaRueda.tsx` (la rueda salió de `FeriaArt.tsx`), `auto-brand-css.ts`. El menú ya recibe el evento desde el servidor (antes la Feria cambiaba de marca al cargar).
+- Revisado en local: tsc y build limpios, 2 pruebas en verde, `/boletos` y `/recuperar` de los tres eventos de 360 a 2560 px sin desborde ni errores; con venta simulada, Payasos y Noche llegan a «Continuar · 1 boleto». Sin capataz ni pago.
+- **Pendiente:** el sí de Adam para subir solo la tienda. Imágenes en `/mnt/project-files/tienda-peak/boletos-*.jpg`.
+
 ## 27-12-2026 02:40 UTC (claude-code, nube y PC de Adam): tienda 9910006e EN PRODUCCIÓN (tres detalles visuales)
 - Adam (01:41 UTC): «Sí, sube los 3 detalles visuales…». Solo la tienda; API, panel y taquilla siguen en aaba1ca. Venta cerrada, sin cobros de prueba.
 - **En vivo:** `b289b3e5b945` (02:33 UTC), corrida 52039554369. **Regreso:** `antes-9910006e` (`3927de433339`, aaba1ca), la única de la tienda. Se quitó `antes-aaba1ca` (8819322); copia comprobada en `C:\dev\datos\respaldos-servidor\imagenes-antes-aaba1ca`.
@@ -4067,8 +4072,9 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-26 22:00 UTC.
+Actualizado: 2026-12-27 03:00 UTC.
 
+- **(27-12) Tienda, página de boletos igualada a la portada (967fa2d):** en main, sin subir; falta el sí de Adam. En producción sigue 9910006e.
 - **(27-12) Apps rediseñadas (público 1.5.0, equipo 1.3.0):** probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
