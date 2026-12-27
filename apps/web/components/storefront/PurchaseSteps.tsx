@@ -7,7 +7,7 @@ export type PurchaseStepId = 'choose' | 'pay' | 'done';
 const STEPS: readonly { id: PurchaseStepId; label: string; href: string }[] = [
   { id: 'choose', label: 'Elegir', href: '/boletos' },
   { id: 'pay', label: 'Pagar', href: '/checkout' },
-  { id: 'done', label: 'Listos', href: '#' },
+  { id: 'done', label: 'Tus boletos', href: '#' },
 ];
 
 /**
@@ -34,7 +34,7 @@ export function PurchaseSteps({
           const content = (
             <>
               <span className={styles.index} aria-hidden="true">
-                {done ? '✓' : i + 1}
+                {done ? '✓' : `${i + 1}.`}
               </span>
               <span className={styles.label}>{step.label}</span>
             </>

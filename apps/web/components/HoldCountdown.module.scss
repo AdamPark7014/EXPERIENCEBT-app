@@ -5,8 +5,8 @@
     'label time'
     'hint hint';
   gap: 0.15rem 1rem;
-  margin-bottom: 1.25rem;
-  padding: 0.85rem 1rem;
+  margin-bottom: 0;
+  padding: 0.5rem 1rem;
   // Toma los colores de la página (clara u oscura); antes el reloj era casi negro sobre fondo oscuro.
   color: inherit;
   background: color-mix(in srgb, currentColor 5%, transparent);
@@ -23,7 +23,7 @@
 
 .time {
   grid-area: time;
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   // Las letras de título traen un solo grosor: engrosarlas a la fuerza empalmaba los números.

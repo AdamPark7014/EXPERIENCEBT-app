@@ -19,7 +19,7 @@ function fontCss(pair: StorefrontPage['theme']['fontPair']): string {
   const own = "html[data-brand='auto'] :is(h1,h2,h3):not([data-fonts] *)";
   return (
     `body:not(#ebt-auto){--font-heading:var(--font-${v}-heading);--font-body:var(--font-${v}-body)}` +
-    `${own}{text-transform:none;letter-spacing:-0.01em;line-height:1.15;font-weight:${weight}}`
+    `${own}{font-family:var(--font-heading),sans-serif;text-transform:none;letter-spacing:-0.01em;line-height:1.15;font-weight:${weight}}`
   );
 }
 
@@ -104,6 +104,9 @@ export function autoBrandCss(
     '--bl-border': line,
     '--bl-text-primary': ink,
     '--bl-text-secondary': muted,
+    '--bl-text-tertiary': muted,
+    // Sobre fondo oscuro el verde de siempre casi no se leía.
+    ...(dark ? { '--success': '#7ddc9a', '--success-strong': '#7ddc9a', '--success-soft': 'rgb(125 220 154 / 14%)' } : {}),
   };
   const body = Object.entries(vars)
     .map(([k, v]) => `${k}:${v}`)
@@ -115,7 +118,7 @@ export function autoBrandCss(
     (noche
       ? `html[data-brand='auto'] [data-barra],html[data-brand='auto'] [data-barra] *{--paper-50:${noche};--ink-950:#fff;--ink-900:#fff;--ink-800:#fff;--ink-700:#fff;--ink-600:#fff;--ink-500:#fff;--ink-400:#fff;--auto-ink:#fff}` +
         `html[data-brand='auto'] [data-barra]{background:${noche};color:#fff}` +
-        `html[data-brand='auto'] [data-barra] a[data-comprar]{background:transparent;border:2px solid ${fondos?.luz};color:#fff}` +
+        `html[data-brand='auto'] [data-barra] a[data-comprar]{background:transparent;border:0;box-shadow:inset 0 0 0 2px ${fondos?.luz};color:#fff}` +
         `html[data-brand='auto'] [data-barra] a[data-comprar]:is(:hover,:active){background:${fondos?.luz};color:${fondos?.enLuz}}`
       : '') +
     (fondos && !dark ? `html[data-brand='auto']{--cabeza:${fondos.crema}}` : '') +

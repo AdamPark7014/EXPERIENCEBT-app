@@ -102,21 +102,22 @@ export function shortDate(value: string | number | Date | null | undefined): str
   return dateFormatter({ weekday: 'short', day: 'numeric', month: 'short' }).format(d);
 }
 
-/** `20:30 h` */
+/** `8:30 p. m.`, `3 p. m.`: como en la portada y en los carteles, no en 24 horas. */
 export function timeOfDay(value: string | number | Date | null | undefined): string {
   const d = toDate(value);
   if (!d) return '';
-  return `${dateFormatter({ hour: '2-digit', minute: '2-digit', hour12: false }).format(d)}\u00a0h`;
+  const [h, m] = dateFormatter({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d).split(':').map(Number);
+  return `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''}\u00a0${h < 12 ? 'a' : 'p'}.\u00a0m.`;
 }
 
-/** `sáb 14 mar · 20:30 h` */
+/** `sáb 14 mar · 8:30 p. m.` */
 export function dateTime(value: string | number | Date | null | undefined): string {
   const d = toDate(value);
   if (!d) return '';
   return `${shortDate(d)} · ${timeOfDay(d)}`;
 }
 
-/** `sábado, 14 de marzo de 2026 · 20:30 h` — encabezados de evento y orden. */
+/** `sábado, 14 de marzo de 2026 · 8:30 p. m.` — encabezados de evento y orden. */
 export function longDateTime(value: string | number | Date | null | undefined): string {
   const d = toDate(value);
   if (!d) return '';

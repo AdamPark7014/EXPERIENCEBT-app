@@ -112,6 +112,9 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
     };
   }, [open]);
 
+  // Pagando no hay nada más que hacer en el menú: queda el logotipo (que lleva al inicio) y la cuenta.
+  const pagando = pathname === '/checkout' || pathname.endsWith('/pago');
+
   const effectiveTheme = theme === 'dark' && !scrolled ? 'dark' : 'light';
 
   return (
@@ -123,6 +126,7 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
       data-logo={logo && !brandName ? '' : undefined}
       data-barra=""
       data-evento={deEvento ? '' : undefined}
+      data-pagando={pagando ? '' : undefined}
     >
       <div className={styles.inner}>
         <Link href="/" className={styles.brand} aria-label={logo && !brandName ? undefined : `${brand} inicio`}>
@@ -158,7 +162,7 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
 
         <div className={styles.actions}>
           {/* En la propia página de boletos ese botón no llevaría a ningún lado. */}
-          {pathname === '/boletos' ? null : (
+          {pathname === '/boletos' || pathname === '/cart' || pagando ? null : (
             <Link href="/boletos" data-comprar="" className={styles.cta} onClick={() => setOpen(false)}>
               {surface.id === 'terror' ? 'Reservar turno' : 'Comprar'}
             </Link>

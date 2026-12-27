@@ -616,6 +616,18 @@
   }
 }
 
+/* Pagando: sin menú que distraiga. */
+.header[data-pagando] {
+  .nav,
+  .menuBtn {
+    display: none;
+  }
+
+  .actions {
+    margin-left: auto;
+  }
+}
+
 /* Con el logotipo del evento, en el teléfono caben él, «Entrar» y el menú: comprar ya está en el menú y en la página. */
 .header[data-logo] {
   // El logotipo mide 58 px: con 64 llenaba todo el alto.

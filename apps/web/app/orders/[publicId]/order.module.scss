@@ -10,7 +10,8 @@
 }
 
 .page {
-  @include m.shell(var(--shell-narrow));
+  // Mismo ancho que boletos y pago.
+  @include m.shell(68rem);
   padding-block: var(--space-5) var(--space-8);
 }
 
@@ -68,6 +69,20 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: var(--text-sm);
     color: var(--ink-700);
+  }
+}
+
+// Compra hecha: los pases y, a su lado en computadora, la compra y la ayuda.
+.listo {
+  @media (min-width: 960px) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    gap: var(--space-6);
+    align-items: start;
+
+    &[data-uno] {
+      grid-template-columns: 24rem minmax(0, 1fr);
+    }
   }
 }
 
@@ -141,7 +156,7 @@
 }
 
 .nextStep {
-  margin: var(--space-3) 0 0;
+  margin: var(--space-3) 0 var(--space-4);
   font-size: var(--text-base);
   color: var(--ink-700);
   line-height: 1.45;
@@ -256,7 +271,7 @@
 .eventCard {
   border-radius: 12px;
   display: flex;
-  flex-direction: column;
+  justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-4);
   margin-bottom: var(--space-4);
@@ -274,10 +289,6 @@
     color: var(--ink-600);
   }
 
-  @include m.sm {
-    flex-direction: row;
-    justify-content: space-between;
-  }
 }
 
 .kicker {
@@ -290,19 +301,16 @@
 }
 
 .eventSide {
+  flex: none;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: flex-end;
   gap: var(--space-2);
+  text-align: right;
 
   strong {
     font-size: var(--text-md);
     font-variant-numeric: tabular-nums;
-  }
-
-  @include m.sm {
-    align-items: flex-end;
-    text-align: right;
   }
 }
 
@@ -470,8 +478,7 @@
 
   h2 {
     margin: 0 0 var(--space-3);
-    font-size: var(--text-sm);
-    font-weight: 700;
+    font-size: var(--text-md);
   }
 
   ul {
@@ -505,10 +512,6 @@
       }
     }
   }
-}
-
-.trustWrap {
-  margin-top: var(--space-6);
 }
 
 .instructions {

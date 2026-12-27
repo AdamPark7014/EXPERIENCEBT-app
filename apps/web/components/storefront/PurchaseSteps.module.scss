@@ -1,106 +1,48 @@
-@use '../../styles/media' as m;
-
+// Tres tramos de una misma línea: lo hecho y lo actual van llenos, lo que falta en gris. Siempre con su nombre.
 .steps {
+  max-width: 26rem;
+
   ol {
-    display: flex;
-    align-items: center;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-2);
+    margin: 0;
+    padding: 0;
     list-style: none;
-    overflow-x: auto;
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-      display: none;
-    }
   }
 
-  li {
-    flex: 0 0 auto;
-
-    > a,
-    > span {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--space-2);
-      min-height: 44px;
-      padding: var(--space-2) var(--space-3);
-      border-radius: var(--radius-pill);
-      font-size: var(--text-xs);
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      white-space: nowrap;
-    }
-  }
-
-  li + li::before {
-    content: '';
+  li > a,
+  li > span {
+    display: flex;
+    gap: 0.35em;
+    min-height: 44px;
+    padding-top: var(--space-2);
+    border-top: 4px solid var(--ink-200);
+    color: var(--ink-500);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.3;
+    text-decoration: none;
+    white-space: nowrap;
   }
 }
 
-.index {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 50%;
-  font-size: var(--text-xs);
-  line-height: 1;
-}
+.done > a,
+.done > span {
+  border-top-color: var(--accent) !important;
 
-.label {
-  @include m.below-md {
-    @include m.visually-hidden;
-  }
-}
-
-.done > a {
-  background: var(--success-soft);
-  // Letra con el color del texto: el verde sobre verde claro no llegaba a 4.5:1; el círculo conserva el verde.
-  color: var(--ink-950);
-
-  .index {
-    background: var(--success-strong);
-    color: var(--paper-0);
-  }
-
-  &:hover {
-    background: color-mix(in srgb, var(--success-strong) 22%, transparent);
+  &:hover .label {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
 
   &:active {
-    transform: scale(0.98);
+    opacity: 0.7;
   }
 }
 
 .active > span {
-  background: var(--ink-950);
-  color: var(--paper-0);
-
-  .index {
-    background: var(--accent);
-    color: var(--paper-0);
-  }
-
-  .label {
-    @include m.below-md {
-      position: static;
-      width: auto;
-      height: auto;
-      margin: 0;
-      overflow: visible;
-      clip: auto;
-      clip-path: none;
-    }
-  }
-}
-
-.todo > span {
-  background: var(--paper-100);
-  color: var(--ink-500);
-
-  .index {
-    background: var(--ink-200);
-    color: var(--ink-600);
-  }
+  border-top-color: var(--accent) !important;
+  color: var(--ink-950) !important;
+  font-weight: 700 !important;
 }

@@ -24,7 +24,9 @@ $accent: var(--accent, #ff6a13);
   // Teléfono: la marca a todo el ancho y «Compra» y «Legal» lado a lado (listas cortas, sin cajas): el pie
   // baja ~150 px y la portada no pasa de 8 pantallas (regla `pagina-larga`).
   @media (max-width: 520px) {
-    grid-template-columns: 1fr 1fr;
+    // «Recuperar mis boletos» cabe en un renglón.
+    grid-template-columns: auto 1fr;
+    column-gap: 2.5rem;
     > :first-child {
       grid-column: 1 / -1;
     }

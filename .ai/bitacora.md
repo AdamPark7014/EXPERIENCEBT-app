@@ -10,6 +10,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 27-12-2026 05:13 UTC (claude-code, nube): la compra completa (boletos, pago y orden) rehecha en main SIN subir
+- Adam (05:08 UTC): «Continúa mejorando». Se recorrió por primera vez la compra hasta el QR, con API simulada, en los tres eventos.
+- Pago: en el teléfono el formulario sube (resumen compacto, título en un renglón), sin menú que distraiga, y «Cambiar» suelta los boletos y regresa a elegir en un paso (antes pasaba por el carrito). Orden: pases a la izquierda y compra y ayuda al lado en computadora; fuera migas y fichas repetidas. Pasos de la compra con nombre siempre visible.
+- Horas como en los carteles («3 p. m.», `lib/format.ts`), títulos con la letra del evento en todas las pantallas, verdes y ayudas legibles sobre fondo oscuro, «¿Buscas otro evento?» después de los boletos, pie de la Feria sin renglones partidos.
+- Revisado: tsc, build y 2 pruebas; 360, 390, 820, 1024 y 1366 px sin desborde ni errores de JavaScript; «Cambiar» libera cada apartado. **No probado:** cobro real con CentumPay ni capataz.
+- Espacio del servidor (03:48 UTC): 9.41 GB libres (límite de Nexara 8.03). La tienda cabe si primero se quita `antes-9910006e` (3927de433339, tres etiquetas; copia verificada en la PC): punto más bajo unos 9.4 GB.
+
 ## 27-12-2026 03:43–03:46 UTC (claude, nube y PC de Adam): API, panel y taquilla 87e9d30e EN PRODUCCIÓN (diseño nuevo)
 - Adam (02:50 UTC): «Si», a «Escribe aquí «sí, súbelo» y lo pongo en vivo». Corrida 52046616161. La tienda no se tocó.
 - **En vivo:** API `b290cce77465` (03:43), panel `5b83cbbfa93f` (03:45), taquilla `e4c26c3cf21d` (03:46). Sanos, sin 5xx, Nexara sana, venta cerrada hasta el 15 de enero.

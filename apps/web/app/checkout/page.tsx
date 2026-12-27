@@ -12,8 +12,6 @@ import {
   type FormEvent,
 } from 'react';
 import { Button, Input } from '@boletera/ui';
-import {
-} from '@boletera/shared';
 import { SiteHeader } from '@/components/SiteHeader';
 import { HoldCountdown } from '@/components/HoldCountdown';
 import { PriceBreakdown } from '@/components/storefront/PriceBreakdown';
@@ -404,6 +402,13 @@ function CheckoutForm() {
     gatewayInfo?.gatewayName ||
     (gatewayInfo?.gateway === 'MERCADOPAGO' ? 'Mercado Pago' : 'nuestro proveedor de pagos');
   const recoverHref = eventTicketsHref(cartItem?.slug);
+  // «Cambiar boletos» suelta estos y vuelve a elegir, sin pasar por el carrito.
+  function changeTickets() {
+    const { items, removeAt } = useCartStore.getState();
+    const index = items.findIndex((i) => i.eventId === eventId);
+    if (index >= 0) removeAt(index);
+    router.push(recoverHref);
+  }
   const payLabel = !mpReady
     ? gatewayInfo === null
       ? 'Comprobando pago…'
@@ -439,7 +444,7 @@ function CheckoutForm() {
         <PurchaseSteps current="pay" />
 
         <header className={styles.hero}>
-          <h1>Completa tu compra</h1>
+          <h1>Paga tus boletos</h1>
         </header>
 
         <HoldCountdown expiresAt={expiresAt} onExpire={handleHoldExpire} />
@@ -586,14 +591,20 @@ function CheckoutForm() {
           <aside className={styles.summaryCol} aria-label="Resumen del pedido">
             {cartItem ? (
               <div className={styles.lineItems}>
-                <h2>{cartItem.eventTitle}</h2>
-                {(cartItem.venueName || cartItem.startsAt) && (
-                  <p className={styles.lineMeta}>
-                    {cartItem.venueName}
-                    {cartItem.venueCity ? ` · ${cartItem.venueCity}` : ''}
-                    {cartItem.startsAt ? ` · ${dateTime(cartItem.startsAt)}` : ''}
-                  </p>
-                )}
+                <div className={styles.lineHead}>
+                  <div>
+                    <h2>{cartItem.eventTitle}</h2>
+                    {cartItem.startsAt && <p className={styles.lineMeta}>{dateTime(cartItem.startsAt)}</p>}
+                    {cartItem.venueName && (
+                      <p className={styles.lineMeta}>
+                        {[cartItem.venueName, cartItem.venueCity].filter(Boolean).join(', ')}
+                      </p>
+                    )}
+                  </div>
+                  <button type="button" className={styles.backCart} onClick={changeTickets} disabled={loading} aria-label="Cambiar boletos">
+                    Cambiar
+                  </button>
+                </div>
                 {orderLines.length > 0 && (
                   <ul className={styles.zoneList}>
                     {orderLines.map((line) => (
@@ -634,10 +645,6 @@ function CheckoutForm() {
                 loading={pricingState === 'loading'}
               />
             </div>
-
-            <Link href="/cart" className={styles.backCart}>
-              ← Cambiar boletos
-            </Link>
           </aside>
         </div>
       </main>

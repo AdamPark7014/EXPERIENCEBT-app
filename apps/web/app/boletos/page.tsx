@@ -289,21 +289,6 @@ export default async function BoletosPage({
             <p>Estos son los boletos de {event.title ?? eventConfig.name}.</p>
           </div>
         )}
-        {otros.length > 0 && (
-          <nav className={styles.otros} aria-label="Otros eventos a la venta">
-            <p>¿Buscas otro evento?</p>
-            <ul>
-              {otros.map((o) => (
-                <li key={o.id}>
-                  <Link href={`/boletos?evento=${encodeURIComponent(o.slug)}`}>
-                    <strong>{o.title}</strong>
-                    <span>{longDateTime(o.startsAt)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
         {!salesOpen && (showSlots || !loadError) && (
           <div className={styles.notice} role="status">
             <h2>{closedCopy.title}</h2>
@@ -391,6 +376,22 @@ export default async function BoletosPage({
             }))}
           />
           </QueueGate>
+        )}
+        {/* Al final: quien ya está aquí viene por este evento. */}
+        {otros.length > 0 && (
+          <nav className={styles.otros} aria-label="Otros eventos a la venta">
+            <p>¿Buscas otro evento?</p>
+            <ul>
+              {otros.map((o) => (
+                <li key={o.id}>
+                  <Link href={`/boletos?evento=${encodeURIComponent(o.slug)}`}>
+                    <strong>{o.title}</strong>
+                    <span>{longDateTime(o.startsAt)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         )}
       </main>
     </div>

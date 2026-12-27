@@ -21,7 +21,7 @@
 }
 
 .hero {
-  margin: 1rem 0 1rem;
+  margin: 0.25rem 0 0.75rem;
 
   h1 {
     margin: 0 0 0.3rem;
@@ -57,6 +57,8 @@
 
   @media (max-width: 860px) {
     grid-template-columns: 1fr;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
   }
 }
 
@@ -347,7 +349,8 @@
   top: 5rem;
 
   @media (max-width: 860px) {
-    position: static;
+    position: relative;
+    top: auto;
     order: -1;
   }
 }
@@ -359,6 +362,12 @@
   border: 1px solid color-mix(in srgb, var(--ink-950, #f5efe6) 14%, transparent);
   border-bottom: 0;
   border-radius: 16px 16px 0 0;
+}
+
+.lineHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
 }
 
 .lineItems h2 {
@@ -436,16 +445,29 @@
 }
 
 .backCart {
+  flex: none;
+  align-self: flex-start;
+  margin-top: -0.625rem;
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--ink-500, #b3a89e);
-  text-decoration: none;
+  color: var(--ink-700, #d5c8b8);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
 
   &:hover {
-    color: var(--accent, #ff6a13);
+    text-decoration-thickness: 2px;
+  }
+
+  &:active {
+    opacity: 0.7;
   }
 }
 

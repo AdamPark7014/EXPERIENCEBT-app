@@ -1,86 +1,89 @@
-import type { Metadata } from 'next';
-import { headers } from 'next/headers';
-import Link from 'next/link';
-import { api } from '@/lib/api';
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import Link from "next/link";
+import { api } from "@/lib/api";
 import {
   longDateTime,
   moneyExact,
   orderStatusLabel,
   paymentMethodLabel,
-} from '@/lib/format';
-import { resolveSiteNameForTenant } from '@/lib/tenant-page';
-import type { OrderDetail } from '@/lib/storefront-types';
-import { SiteHeader } from '@/components/SiteHeader';
-import { OrderQrCards } from '@/components/OrderQrCards';
-import { PaymentReturnWatcher } from '@/components/PaymentReturnWatcher';
-import { SimulateDemoPaymentButton } from '@/components/SimulateDemoPaymentButton';
-import { OrderTokenRecovery } from '@/components/OrderTokenRecovery';
-import { isOrderToken, withOrderToken } from '@/lib/order-access';
-import { Breadcrumbs } from '@/components/storefront/Breadcrumbs';
-import { PurchaseSteps } from '@/components/storefront/PurchaseSteps';
-import { eventTicketsHref } from '@/lib/purchase-routes';
-import {
-  TrustRow,
-  TRUST_OFFICIAL,
-  TRUST_QR,
-  trustPayment,
-  trustTransfer,
-} from '@/components/storefront/TrustRow';
-import styles from './order.module.scss';
+} from "@/lib/format";
+import { resolveSiteNameForTenant } from "@/lib/tenant-page";
+import type { OrderDetail } from "@/lib/storefront-types";
+import { SiteHeader } from "@/components/SiteHeader";
+import { OrderQrCards } from "@/components/OrderQrCards";
+import { PaymentReturnWatcher } from "@/components/PaymentReturnWatcher";
+import { SimulateDemoPaymentButton } from "@/components/SimulateDemoPaymentButton";
+import { OrderTokenRecovery } from "@/components/OrderTokenRecovery";
+import { isOrderToken, withOrderToken } from "@/lib/order-access";
+import { PurchaseSteps } from "@/components/storefront/PurchaseSteps";
+import { eventTicketsHref } from "@/lib/purchase-routes";
+import styles from "./order.module.scss";
 
-function googleCalendarUrl(order: OrderDetail, siteName: string): string | null {
+function googleCalendarUrl(
+  order: OrderDetail,
+  siteName: string,
+): string | null {
   const ev = order.event;
   if (!ev?.startsAt) return null;
   const start = new Date(ev.startsAt);
-  const end = ev.endsAt ? new Date(ev.endsAt) : new Date(start.getTime() + 3 * 60 * 60 * 1000);
+  const end = ev.endsAt
+    ? new Date(ev.endsAt)
+    : new Date(start.getTime() + 3 * 60 * 60 * 1000);
   const fmt = (d: Date) =>
     d
       .toISOString()
-      .replace(/[-:]/g, '')
-      .replace(/\.\d{3}/, '');
+      .replace(/[-:]/g, "")
+      .replace(/\.\d{3}/, "");
   const params = new URLSearchParams({
-    action: 'TEMPLATE',
+    action: "TEMPLATE",
     text: ev.title,
     dates: `${fmt(start)}/${fmt(end)}`,
     details: `Orden ${order.publicId} · Boletos ${siteName}`,
-    location: [ev.venue?.name, ev.venue?.address, ev.venue?.city].filter(Boolean).join(', '),
+    location: [ev.venue?.name, ev.venue?.address, ev.venue?.city]
+      .filter(Boolean)
+      .join(", "),
   });
   return `https://calendar.google.com/calendar/render?${params}`;
 }
 
 function isFailedStatus(status: string): boolean {
   return (
-    status === 'FAILED' ||
-    status === 'EXPIRED' ||
-    status === 'CANCELLED' ||
-    status === 'CANCELED' ||
-    status === 'REFUNDED'
+    status === "FAILED" ||
+    status === "EXPIRED" ||
+    status === "CANCELLED" ||
+    status === "CANCELED" ||
+    status === "REFUNDED"
   );
 }
 
-function nextStepCopy(order: OrderDetail, completed: boolean, isDemoFlow: boolean): string {
+function nextStepCopy(
+  order: OrderDetail,
+  completed: boolean,
+  isDemoFlow: boolean,
+): string {
   if (completed) {
-    return 'Abre tus pases antes de llegar y muéstralos en el acceso: el QR cambia cada pocos segundos.';
+    return "Abre tus pases antes de llegar y muéstralos en el acceso: el QR cambia cada pocos segundos.";
   }
   if (isFailedStatus(order.status) && order.posOps?.paidUnfulfilled) {
-    return 'No tienes que hacer nada: te reembolsamos al mismo medio de pago. Si quieres ir, elige boletos de nuevo.';
+    return "No tienes que hacer nada: te reembolsamos al mismo medio de pago. Si quieres ir, elige boletos de nuevo.";
   }
   if (isFailedStatus(order.status)) {
-    return 'Esta orden ya no se puede pagar. Elige boletos de nuevo.';
+    return "Esta orden ya no se puede pagar. Elige boletos de nuevo.";
   }
-  if (order.paymentMethod === 'SPEI') {
+  if (order.paymentMethod === "SPEI") {
     return isDemoFlow
-      ? 'Compra de prueba: usa el botón de abajo para simular el pago.'
-      : 'Transfiere el monto exacto con la referencia de abajo. En cuanto llegue, tus boletos aparecen aquí.';
+      ? "Compra de prueba: usa el botón de abajo para simular el pago."
+      : "Transfiere el monto exacto con la referencia de abajo. En cuanto llegue, tus boletos aparecen aquí.";
   }
-  if (order.paymentMethod === 'OXXO') {
+  if (order.paymentMethod === "OXXO") {
     return isDemoFlow
-      ? 'Compra de prueba: usa el botón de abajo para simular el pago.'
-      : 'Paga en OXXO con la referencia exacta. Te avisamos cuando se confirme.';
+      ? "Compra de prueba: usa el botón de abajo para simular el pago."
+      : "Paga en OXXO con la referencia exacta. Te avisamos cuando se confirme.";
   }
   return isDemoFlow
-    ? 'Compra de prueba: continúa el pago para ver tus boletos.'
-    : 'Si no completaste el pago, reinténtalo. No se cobra dos veces por la misma orden.';
+    ? "Compra de prueba: continúa el pago para ver tus boletos."
+    : "Si no completaste el pago, reinténtalo. No se cobra dos veces por la misma orden.";
 }
 
 export async function generateMetadata({
@@ -89,7 +92,9 @@ export async function generateMetadata({
   params: Promise<{ publicId: string }>;
 }): Promise<Metadata> {
   const { publicId } = await params;
-  const siteName = await resolveSiteNameForTenant((await headers()).get('x-ebt-tenant'));
+  const siteName = await resolveSiteNameForTenant(
+    (await headers()).get("x-ebt-tenant"),
+  );
   return {
     title: `Orden ${publicId.slice(0, 8).toUpperCase()}`,
     description: `Tu orden en ${siteName}.`,
@@ -111,12 +116,14 @@ export default async function OrderPage({
   let order: OrderDetail | null = null;
   let gatewayDemo = false;
   try {
-    order = await api<OrderDetail>(withOrderToken(`/orders/${publicId}`, orderToken));
+    order = await api<OrderDetail>(
+      withOrderToken(`/orders/${publicId}`, orderToken),
+    );
   } catch {
     order = null;
   }
   try {
-    const cfg = await api<{ demo?: boolean }>('/payments/config');
+    const cfg = await api<{ demo?: boolean }>("/payments/config");
     gatewayDemo = Boolean(cfg?.demo);
   } catch {
     gatewayDemo = false;
@@ -132,8 +139,8 @@ export default async function OrderPage({
           <div className={styles.empty}>
             <h1>Orden no encontrada</h1>
             <p>
-              Si acabas de pagar, espera unos segundos y vuelve a abrir el enlace. Si no, te lo
-              reenviamos a tu correo.
+              Si acabas de pagar, espera unos segundos y vuelve a abrir el
+              enlace. Si no, te lo reenviamos a tu correo.
             </p>
             <div className={styles.actions}>
               <Link href="/recuperar" className={styles.link}>
@@ -148,10 +155,13 @@ export default async function OrderPage({
 
   const tickets = order.items.flatMap((item) => item.tickets);
   // El nombre sale del cliente que vende, no del que se usó al compilar.
-  const cal = googleCalendarUrl(order, await resolveSiteNameForTenant((await headers()).get('x-ebt-tenant')));
+  const cal = googleCalendarUrl(
+    order,
+    await resolveSiteNameForTenant((await headers()).get("x-ebt-tenant")),
+  );
   const pendingMeta = order.pendingPayment?.metadata;
-  const completed = order.status === 'COMPLETED';
-  const pending = order.status === 'PENDING';
+  const completed = order.status === "COMPLETED";
+  const pending = order.status === "PENDING";
   const failed = isFailedStatus(order.status);
   // Pagó, pero el lugar ya no existía (apartado vencido o agotado): no es «falló», es «te devolvemos tu dinero».
   const paidNoSeat = failed && Boolean(order.posOps?.paidUnfulfilled);
@@ -160,61 +170,53 @@ export default async function OrderPage({
   // Pasarelas con liga de pago (Mercado Pago, CentumPay): retomar el pago es
   // volver a su liga; Banorte: la página /pago.
   const tieneLiga =
-    pendingMeta?.type === 'MERCADOPAGO' || pendingMeta?.type === 'CENTUMPAY';
-  const paymentHref = tieneLiga && pendingMeta?.redirectUrl
-    ? pendingMeta.redirectUrl
-    : withOrderToken(
-        `/orders/${publicId}/pago${order.paymentMethod ? `?method=${order.paymentMethod}` : ''}`,
-        orderToken,
-      );
+    pendingMeta?.type === "MERCADOPAGO" || pendingMeta?.type === "CENTUMPAY";
+  const paymentHref =
+    tieneLiga && pendingMeta?.redirectUrl
+      ? pendingMeta.redirectUrl
+      : withOrderToken(
+          `/orders/${publicId}/pago${order.paymentMethod ? `?method=${order.paymentMethod}` : ""}`,
+          orderToken,
+        );
   const speiReference =
-    pendingMeta?.concept || pendingMeta?.reference || order.pendingPayment?.reference || publicId;
+    pendingMeta?.concept ||
+    pendingMeta?.reference ||
+    order.pendingPayment?.reference ||
+    publicId;
   const oxxoReference =
     pendingMeta?.reference || order.pendingPayment?.reference || publicId;
 
   const timeline = [
-    { id: 'order', label: 'Orden creada', done: true, current: false },
+    { id: "order", label: "Orden creada", done: true, current: false },
     {
-      id: 'pay',
+      id: "pay",
       label: completed
-        ? 'Pago confirmado'
+        ? "Pago confirmado"
         : pending
-          ? 'Esperando pago'
+          ? "Esperando pago"
           : paidNoSeat
-            ? 'Pago recibido, se reembolsa'
+            ? "Pago recibido, se reembolsa"
             : orderStatusLabel(order.status),
       done: completed,
       current: pending,
     },
     {
-      id: 'tickets',
-      label: completed ? 'Boletos listos' : paidNoSeat ? 'Sin lugares disponibles' : 'Entrega de QR',
+      id: "tickets",
+      label: completed
+        ? "Boletos listos"
+        : paidNoSeat
+          ? "Sin lugares disponibles"
+          : "Entrega de QR",
       done: completed && tickets.length > 0,
       current: completed && tickets.length === 0,
     },
-  ];
-
-  const trustItems = [
-    TRUST_OFFICIAL,
-    TRUST_QR,
-    trustPayment(isDemoFlow),
-    trustTransfer(true),
   ];
 
   return (
     <div className={styles.shell}>
       <SiteHeader theme="dark" />
       <main className={styles.page}>
-        <PurchaseSteps current={completed ? 'done' : 'pay'} />
-
-        <Breadcrumbs
-          trail={[
-            { name: 'Inicio', path: '/' },
-            { name: 'Mi cuenta', path: '/cuenta' },
-            // Folio corto: el completo no cabía en el teléfono y se cortaba con «…» (está completo abajo).
-            { name: `Orden ${order.publicId.slice(0, 8).toUpperCase()}` },
-          ]}
-        />
+        <PurchaseSteps current={completed ? "done" : "pay"} />
 
         <header className={styles.hero}>
           {completed ? (
@@ -222,7 +224,9 @@ export default async function OrderPage({
           ) : pending ? (
             <p className={styles.pending}>
               Pago pendiente
-              {order.paymentMethod ? ` · ${paymentMethodLabel(order.paymentMethod)}` : ''}
+              {order.paymentMethod
+                ? ` · ${paymentMethodLabel(order.paymentMethod)}`
+                : ""}
             </p>
           ) : paidNoSeat ? (
             <p className={styles.pending}>Pago recibido · sin lugares</p>
@@ -231,222 +235,254 @@ export default async function OrderPage({
           )}
           <h1>
             {completed
-              ? 'Tus boletos están listos'
+              ? "Tus boletos están listos"
               : pending
-                ? 'Completa tu pago'
+                ? "Completa tu pago"
                 : paidNoSeat
-                  ? 'Te devolvemos tu dinero'
-                  : order.status === 'REFUNDED'
-                    ? 'Tu orden fue reembolsada'
-                    : 'Esta compra no se completó'}
+                  ? "Te devolvemos tu dinero"
+                  : order.status === "REFUNDED"
+                    ? "Tu orden fue reembolsada"
+                    : "Esta compra no se completó"}
           </h1>
           <p className={styles.sub}>
             Orden <code>{order.publicId.slice(0, 8).toUpperCase()}</code>
-            {order.buyerEmail ? ` · ${order.buyerEmail}` : ''}
+            {order.buyerEmail ? ` · ${order.buyerEmail}` : ""}
           </p>
         </header>
 
-        {/* Compra confirmada: lo primero son los pases; luego qué hacer con ellos. */}
-        {completed && (
-          <>
-            <OrderQrCards
-              publicId={order.publicId}
-              event={
-                order.event
-                  ? {
-                      title: order.event.title,
-                      startsAt: order.event.startsAt,
-                      venueName: order.event.venue?.name ?? null,
-                      city: order.event.venue?.city ?? null,
-                    }
-                  : undefined
-              }
-            />
-            <div className={`${styles.actions} ${styles.passActions}`}>
-              {cal && (
-                <a className={styles.link} href={cal} target="_blank" rel="noreferrer">
-                  Agregar al calendario
-                </a>
-              )}
-              <Link href="/cuenta?transfer=" className={styles.ghost}>
-                Transferir boleto
-              </Link>
-            </div>
-          </>
-        )}
-
-        {!completed && (
-        <section className={styles.timeline} aria-label="Estado de la compra">
-          <ol>
-            {timeline.map((step) => (
-              <li
-                key={step.id}
-                className={
-                  step.done ? styles.tlDone : step.current ? styles.tlCurrent : styles.tlTodo
-                }
-              >
-                <span>{step.label}</span>
-              </li>
-            ))}
-          </ol>
-          {!failed && (
-            <p className={styles.nextStep} role="status">
-              {nextStepCopy(order, completed, isDemoFlow)}
-            </p>
-          )}
-          {pending && order.paymentMethod !== 'SPEI' && order.paymentMethod !== 'OXXO' && (
-            <Link href={paymentHref} className={styles.link}>
-              Continuar con el pago
-            </Link>
-          )}
-        </section>
-        )}
-
-        <PaymentReturnWatcher
-          publicId={publicId}
-          initialStatus={order.status}
-          resumeUrl={tieneLiga ? pendingMeta?.redirectUrl ?? null : null}
-        />
-
-        {order.event && (
-          <section className={styles.eventCard} aria-label="Tu compra">
+        {/* Compra confirmada: lo primero son los pases; en computadora, lo demás va a su lado. */}
+        <div
+          className={completed ? styles.listo : undefined}
+          data-uno={tickets.length === 1 ? "" : undefined}
+        >
+          {completed && (
             <div>
-              <p className={styles.kicker}>Tu compra</p>
-              {/* Con los pases a la vista, evento, fecha y sede ya están en cada boleto. */}
-              {completed ? (
-                <h2>
-                  {tickets.length} {tickets.length === 1 ? 'boleto' : 'boletos'}
-                </h2>
-              ) : (
-                <>
-                  <h2>{order.event.title}</h2>
-                  <p>{longDateTime(order.event.startsAt)}</p>
-                  {order.event.venue && (
-                    <p>
-                      {order.event.venue.name}
-                      {order.event.venue.city ? ` · ${order.event.venue.city}` : ''}
-                    </p>
-                  )}
-                </>
-              )}
-            </div>
-            <div className={styles.eventSide}>
-              <strong>
-                {moneyExact(order.totalAmount, order.currency)}
-              </strong>
-              {order.paymentMethod && (
-                <span className={styles.methodChip}>
-                  {paymentMethodLabel(order.paymentMethod)}
-                </span>
-              )}
-              {order.event.slug && (
-                <Link href={`/events/${order.event.slug}`} className={styles.textLink}>
-                  Ver evento
+              <OrderQrCards
+                publicId={order.publicId}
+                event={
+                  order.event
+                    ? {
+                        title: order.event.title,
+                        startsAt: order.event.startsAt,
+                        venueName: order.event.venue?.name ?? null,
+                        city: order.event.venue?.city ?? null,
+                      }
+                    : undefined
+                }
+              />
+              <div className={`${styles.actions} ${styles.passActions}`}>
+                {cal && (
+                  <a
+                    className={styles.link}
+                    href={cal}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Agregar al calendario
+                  </a>
+                )}
+                <Link href="/cuenta?transfer=" className={styles.ghost}>
+                  Transferir boleto
                 </Link>
-              )}
+              </div>
             </div>
-          </section>
-        )}
+          )}
 
-        {pending && (order.paymentMethod === 'SPEI' || order.paymentMethod === 'OXXO') && (
-          <section className={styles.section}>
-            <h2>Instrucciones de pago</h2>
-            {order.paymentMethod === 'SPEI' && (
-              <div className={styles.instructions}>
-                <p>
-                  {isDemoFlow
-                    ? 'Datos de prueba, no transfieras dinero real:'
-                    : 'Transfiere por SPEI a la siguiente cuenta:'}
-                </p>
-                {pendingMeta?.clabe && (
-                  <p>
-                    <strong>CLABE:</strong> <code>{pendingMeta.clabe}</code>
+          <div>
+            {!completed && (
+              <section
+                className={styles.timeline}
+                aria-label="Estado de la compra"
+              >
+                {/* Pendiente: los pasos de arriba ya dicen en cuál va; aquí queda qué hacer y el botón. */}
+                {!pending && (
+                  <ol>
+                    {timeline.map((step) => (
+                      <li
+                        key={step.id}
+                        className={
+                          step.done
+                            ? styles.tlDone
+                            : step.current
+                              ? styles.tlCurrent
+                              : styles.tlTodo
+                        }
+                      >
+                        <span>{step.label}</span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                {!failed && (
+                  <p className={styles.nextStep} role="status">
+                    {nextStepCopy(order, completed, isDemoFlow)}
                   </p>
                 )}
-                <p>
-                  <strong>Referencia / concepto:</strong> <code>{speiReference}</code>
+                {pending &&
+                  order.paymentMethod !== "SPEI" &&
+                  order.paymentMethod !== "OXXO" && (
+                    <Link href={paymentHref} className={styles.link}>
+                      Continuar con el pago
+                    </Link>
+                  )}
+              </section>
+            )}
+
+            <PaymentReturnWatcher
+              publicId={publicId}
+              initialStatus={order.status}
+              resumeUrl={tieneLiga ? (pendingMeta?.redirectUrl ?? null) : null}
+            />
+
+            {order.event && (
+              <section className={styles.eventCard} aria-label="Tu compra">
+                <div>
+                  <p className={styles.kicker}>Tu compra</p>
+                  {/* Con los pases a la vista, evento, fecha y sede ya están en cada boleto. */}
+                  {completed ? (
+                    <h2>
+                      {tickets.length}{" "}
+                      {tickets.length === 1 ? "boleto" : "boletos"}
+                    </h2>
+                  ) : (
+                    <>
+                      <h2>{order.event.title}</h2>
+                      <p>{longDateTime(order.event.startsAt)}</p>
+                      {order.event.venue && (
+                        <p>
+                          {order.event.venue.name}
+                          {order.event.venue.city
+                            ? ` · ${order.event.venue.city}`
+                            : ""}
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
+                <div className={styles.eventSide}>
+                  <strong>
+                    {moneyExact(order.totalAmount, order.currency)}
+                  </strong>
+                  {order.paymentMethod && (
+                    <span className={styles.methodChip}>
+                      {paymentMethodLabel(order.paymentMethod)}
+                    </span>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {pending &&
+              (order.paymentMethod === "SPEI" ||
+                order.paymentMethod === "OXXO") && (
+                <section className={styles.section}>
+                  <h2>Instrucciones de pago</h2>
+                  {order.paymentMethod === "SPEI" && (
+                    <div className={styles.instructions}>
+                      <p>
+                        {isDemoFlow
+                          ? "Datos de prueba, no transfieras dinero real:"
+                          : "Transfiere por SPEI a la siguiente cuenta:"}
+                      </p>
+                      {pendingMeta?.clabe && (
+                        <p>
+                          <strong>CLABE:</strong>{" "}
+                          <code>{pendingMeta.clabe}</code>
+                        </p>
+                      )}
+                      <p>
+                        <strong>Referencia / concepto:</strong>{" "}
+                        <code>{speiReference}</code>
+                      </p>
+                      <p>
+                        Monto exacto:{" "}
+                        <strong>
+                          {moneyExact(order.totalAmount, order.currency)}
+                        </strong>
+                      </p>
+                    </div>
+                  )}
+                  {order.paymentMethod === "OXXO" && (
+                    <div className={styles.instructions}>
+                      <p>
+                        {isDemoFlow
+                          ? "Referencia OXXO de prueba:"
+                          : "Paga en cualquier OXXO con esta referencia:"}
+                      </p>
+                      <p>
+                        <code>{oxxoReference}</code>
+                      </p>
+                      <p>
+                        Monto exacto:{" "}
+                        <strong>
+                          {moneyExact(order.totalAmount, order.currency)}
+                        </strong>
+                      </p>
+                    </div>
+                  )}
+                  {isDemoFlow && (
+                    <SimulateDemoPaymentButton
+                      orderId={order.id}
+                      publicId={order.publicId}
+                    />
+                  )}
+                </section>
+              )}
+
+            {failed && (
+              <section className={styles.section} aria-live="polite">
+                <h2>
+                  {paidNoSeat
+                    ? "Tu pago llegó cuando ya no había lugar"
+                    : "¿Qué sigue?"}
+                </h2>
+                <p className={styles.mutedBlock}>
+                  {paidNoSeat
+                    ? `Recibimos ${moneyExact(order.totalAmount, order.currency)}, pero tu apartado ya había vencido y esos boletos se vendieron. No pierdes tu dinero: lo reembolsamos al mismo medio de pago. Si tienes dudas, escríbenos desde Ayuda con tu orden ${order.publicId.slice(0, 8).toUpperCase()}.`
+                    : order.status === "REFUNDED"
+                      ? "Te devolvimos el dinero al mismo medio de pago. El banco puede tardar unos días en mostrarlo."
+                      : "Esta orden ya no se puede pagar. Elige tus boletos de nuevo."}
                 </p>
-                <p>
-                  Monto exacto:{' '}
-                  <strong>{moneyExact(order.totalAmount, order.currency)}</strong>
-                </p>
+                <div className={styles.actions}>
+                  <Link href={recoverEventHref} className={styles.link}>
+                    Elegir boletos de nuevo
+                  </Link>
+                  <Link href="/ayuda" className={styles.ghost}>
+                    Ayuda
+                  </Link>
+                </div>
+              </section>
+            )}
+
+            {completed && (
+              <section className={styles.help} aria-label="Ayuda post-compra">
+                <h2>¿Necesitas ayuda?</h2>
+                <ul>
+                  <li>
+                    <strong>Tus boletos:</strong> el correo de confirmación te
+                    trae a esta página. Si no llegó,{" "}
+                    <Link href="/recuperar">recupéralos aquí</Link>.
+                  </li>
+                  <li>
+                    <strong>Acceso, pago o entrega:</strong> escríbenos desde{" "}
+                    <Link href="/ayuda">Ayuda</Link>.
+                  </li>
+                </ul>
+              </section>
+            )}
+
+            {completed && (
+              <div className={styles.actions}>
+                <Link href="/cuenta" className={styles.ghost}>
+                  Ver todos mis boletos
+                </Link>
+                <Link href={recoverEventHref} className={styles.ghost}>
+                  Comprar más boletos
+                </Link>
               </div>
             )}
-            {order.paymentMethod === 'OXXO' && (
-              <div className={styles.instructions}>
-                <p>
-                  {isDemoFlow
-                    ? 'Referencia OXXO de prueba:'
-                    : 'Paga en cualquier OXXO con esta referencia:'}
-                </p>
-                <p>
-                  <code>{oxxoReference}</code>
-                </p>
-                <p>
-                  Monto exacto:{' '}
-                  <strong>{moneyExact(order.totalAmount, order.currency)}</strong>
-                </p>
-              </div>
-            )}
-            {isDemoFlow && (
-              <SimulateDemoPaymentButton orderId={order.id} publicId={order.publicId} />
-            )}
-          </section>
-        )}
-
-        {failed && (
-          <section className={styles.section} aria-live="polite">
-            <h2>{paidNoSeat ? 'Tu pago llegó cuando ya no había lugar' : '¿Qué sigue?'}</h2>
-            <p className={styles.mutedBlock}>
-              {paidNoSeat
-                ? `Recibimos ${moneyExact(order.totalAmount, order.currency)}, pero tu apartado ya había vencido y esos boletos se vendieron. No pierdes tu dinero: lo reembolsamos al mismo medio de pago. Si tienes dudas, escríbenos desde Ayuda con tu orden ${order.publicId.slice(0, 8).toUpperCase()}.`
-                : order.status === 'REFUNDED'
-                  ? 'Te devolvimos el dinero al mismo medio de pago. El banco puede tardar unos días en mostrarlo.'
-                  : 'Esta orden ya no se puede pagar. Elige tus boletos de nuevo.'}
-            </p>
-            <div className={styles.actions}>
-              <Link href={recoverEventHref} className={styles.link}>
-                Elegir boletos de nuevo
-              </Link>
-              <Link href="/ayuda" className={styles.ghost}>
-                Ayuda
-              </Link>
-            </div>
-          </section>
-        )}
-
-        {completed && (
-          <section className={styles.help} aria-label="Ayuda post-compra">
-            <h2>¿Necesitas ayuda?</h2>
-            <ul>
-              <li>
-                <strong>Tus boletos:</strong> el correo de confirmación te trae a esta página. Si no llegó,{' '}
-                <Link href="/recuperar">recupéralos aquí</Link>.
-              </li>
-              <li>
-                <strong>Acceso, pago o entrega:</strong> escríbenos desde <Link href="/ayuda">Ayuda</Link>.
-              </li>
-            </ul>
-          </section>
-        )}
-
-        {completed && (
-          <div className={styles.actions}>
-            <Link href="/cuenta" className={styles.ghost}>
-              Ver todos mis boletos
-            </Link>
-            <Link href={recoverEventHref} className={styles.ghost}>
-              Comprar más boletos
-            </Link>
           </div>
-        )}
-
-        {/* Con la compra hecha ya no hay nada que garantizar: esas cuatro fichas solo alargaban la página. */}
-        {!completed && (
-          <div className={styles.trustWrap}>
-            <TrustRow items={trustItems} label="Garantías de tu compra" />
-          </div>
-        )}
+        </div>
       </main>
     </div>
   );
