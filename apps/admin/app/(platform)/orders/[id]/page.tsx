@@ -1,6 +1,6 @@
 'use client';
 
-import { gatewayLabel, paymentLabel, paymentStatusLabel } from '@/lib/payment-labels';
+import { buyerName, gatewayLabel, paymentLabel, paymentStatusLabel } from '@/lib/payment-labels';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -454,7 +454,7 @@ export default function OrderDetailPage() {
             <dl className={styles.metaList}>
               <div>
                 <dt>Nombre</dt>
-                <dd>{order.buyerName || 'Sin nombre'}</dd>
+                <dd>{buyerName(order.buyerName)}</dd>
               </div>
               <div>
                 <dt>Correo</dt>

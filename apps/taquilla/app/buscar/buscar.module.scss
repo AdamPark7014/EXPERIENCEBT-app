@@ -269,16 +269,77 @@
   }
 }
 
+.matches {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    border-bottom: 1px solid var(--border);
+  }
+}
+
 .pickOrder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   width: 100%;
-  padding: 0.75rem 1rem;
+  min-height: 60px;
+  padding: 0.625rem 0.5rem;
   font: inherit;
+  font-size: 0.875rem;
   text-align: left;
   color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--panel-radius-sm, 8px);
+  background: none;
+  border: 0;
+  border-radius: 8px;
   cursor: pointer;
+
+  &:hover {
+    background: rgba(var(--ink-rgb), 0.04);
+  }
+
+  strong,
+  small {
+    display: block;
+  }
+
+  strong,
+  b {
+    font-weight: 600;
+  }
+
+  small {
+    margin-top: 0.125rem;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  b {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.back {
+  min-height: var(--tap, 44px);
+  margin-bottom: 0.25rem;
+  padding: 0;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--data);
+  background: none;
+  border: 0;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.recent {
+  margin-top: 1.5rem;
 }
 
 .pinField {

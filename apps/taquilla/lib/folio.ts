@@ -11,3 +11,11 @@ export function folioOf(publicId: string | null | undefined): string {
 export function searchTerm(raw: string): string {
   return raw.trim().replace(/^RCP-/i, '');
 }
+
+/** Nombre de quien compró; la caja guarda «Taquilla» o «Comp · house» cuando no se escribió uno. */
+export function buyerLabel(name: string | null | undefined): string {
+  const raw = (name ?? '').trim();
+  if (!raw) return '';
+  if (raw === 'Taquilla') return 'Venta en mostrador';
+  return raw.startsWith('Comp ·') ? 'Cortesía' : raw;
+}

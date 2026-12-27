@@ -2,15 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import {
-  Badge,
-  Button,
-  Card,
-  CardHeader,
-  EmptyState,
-  PageHeader,
-  StatusDot,
-} from '@boletera/ui';
+import { Button, EmptyState, PageHeader, Skeleton, StatusDot } from '@boletera/ui';
 import { useAccessDevices } from '@/lib/queries';
 import {
   getPrintAgentPrinter,
@@ -23,24 +15,36 @@ import {
 } from '@/lib/print-agent';
 import { RequireAccessOps } from '@/components/shell/RequireAccessOps';
 import { formatRelative } from '../../scanner/format';
-import styles from '../../access-control/access-control.module.scss';
+import { errorMessage } from '../../dashboard/format';
+import page from '@/components/gallery/page.module.scss';
+import styles from './devices.module.scss';
 
-function toneForStatus(status: string): 'success' | 'warning' | 'danger' | 'neutral' {
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+type Tone = 'success' | 'warning' | 'danger' | 'neutral';
+
+/** El estado llega como código interno; en pantalla va en español. */
+function deviceState(status: string, lastUseAt: string): { tone: Tone; label: string } {
   const s = status.toUpperCase();
-  if (s === 'READY' || s === 'ONLINE' || s === 'ACTIVE') return 'success';
-  if (s === 'OFFLINE' || s === 'DISABLED') return 'danger';
-  if (s.includes('SYNC') || s === 'BUSY') return 'warning';
-  return 'neutral';
+  // La caja solo avisa al abrir turno y al cobrar: tras un día sin hacerlo, «Lista» en verde sería mentira.
+  const idle = Date.now() - new Date(lastUseAt).getTime() > DAY_MS;
+  if (idle && s !== 'DISABLED') return { tone: 'neutral', label: 'Sin uso reciente' };
+  if (s === 'READY' || s === 'ONLINE' || s === 'ACTIVE') return { tone: 'success', label: 'Lista' };
+  if (s === 'BUSY') return { tone: 'success', label: 'En uso' };
+  if (s.includes('SYNC')) return { tone: 'warning', label: 'Sincronizando' };
+  if (s === 'DISABLED') return { tone: 'neutral', label: 'Apagada' };
+  if (s === 'OFFLINE') return { tone: 'danger', label: 'Sin conexión' };
+  return { tone: 'neutral', label: 'Sin datos' };
 }
 
-/** Canonical devices page — POS terminals + scanner stations (próximamente). */
+/** Cajas de taquilla y la impresora de gafetes conectada a esta computadora. */
 export default function AccessDevicesPage() {
   const devices = useAccessDevices();
   const rows = devices.data?.devices ?? [];
   const [agentUrl, setAgentUrl] = useState(() => getPrintAgentUrl());
   const [printerName, setPrinterName] = useState(() => getPrintAgentPrinter());
   const [printerOptions, setPrinterOptions] = useState<string[]>([]);
-  const [agentMsg, setAgentMsg] = useState<string | null>(null);
+  const [agentMsg, setAgentMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [agentBusy, setAgentBusy] = useState(false);
 
   async function refreshPrinters(base: string) {
@@ -73,19 +77,20 @@ export default function AccessDevicesPage() {
     const res = await probePrintAgent(agentUrl);
     setAgentBusy(false);
     if (res.ok && res.reachable) {
-      const src = res.printerSource ? ` (${res.printerSource})` : '';
-      setAgentMsg(
-        `Agente OK${res.printerName ? ` · ${res.printerName}${src}` : ''}${
-          res.label?.widthMm ? ` · ${res.label.widthMm}×${res.label.heightMm} mm` : ''
+      setAgentMsg({
+        ok: true,
+        text: `Impresora lista${res.printerName ? `: ${res.printerName}` : ''}${
+          res.label?.widthMm ? `, etiqueta de ${res.label.widthMm} × ${res.label.heightMm} mm` : ''
         }`,
-      );
+      });
       return;
     }
-    if (res.ok) {
-      setAgentMsg('Agente responde, pero no ve la impresora (USB QL-800 / driver Brother).');
-      return;
-    }
-    setAgentMsg(`Sin agente: ${res.error ?? 'corre tools/print-bridge/start.cmd en esta PC'}`);
+    setAgentMsg({
+      ok: false,
+      text: res.ok
+        ? 'El programa responde, pero no encuentra la impresora. Revisa que esté encendida y conectada por USB.'
+        : 'No encontré el programa de impresión. Ábrelo en esta computadora (tools/print-bridge/start.cmd) y vuelve a buscar.',
+    });
   }
 
   async function onTestLabel() {
@@ -96,177 +101,120 @@ export default function AccessDevicesPage() {
     setAgentBusy(false);
     setAgentMsg(
       res.ok
-        ? 'Etiqueta de prueba enviada ✓'
-        : (res.error ?? 'No se pudo imprimir'),
+        ? { ok: true, text: 'Etiqueta de prueba enviada' }
+        : { ok: false, text: 'No se pudo imprimir. Busca primero la impresora.' },
     );
   }
 
   return (
     <RequireAccessOps>
-      <div className={styles.page}>
-        <PageHeader bordered={false}
-          title="Dispositivos y terminales"
-          description="Estado de terminales de piso y estaciones de puerta."
+      <div className={page.page}>
+        <PageHeader
+          bordered={false}
+          title="Dispositivos"
+          description="Las cajas de taquilla y la impresora de gafetes de esta computadora."
+          actions={
+            <Link href="/scanner" className={page.ghostButton}>
+              Abrir escáner
+            </Link>
+          }
         />
 
-        <Card padding="md">
-          <CardHeader
-            title="Impresora de etiquetas (local)"
-            description="Agente en esta laptop (localhost). Portable: driver Brother + USB + start.cmd. Ver docs/IMPRESORA-QL800.md."
-            actions={
-              <Badge tone="neutral" variant="soft" size="sm">
-                PRINT_AGENT_URL
-              </Badge>
-            }
-          />
-          <div
-            className={styles.deviceMeta}
-            style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}
-          >
-            <label className={styles.note} htmlFor="print-agent-url">
-              URL del agente
-            </label>
-            <input
-              id="print-agent-url"
-              type="url"
-              value={agentUrl}
-              onChange={(e) => setAgentUrl(e.target.value)}
-              placeholder="http://127.0.0.1:9631"
-              style={{
-                padding: '0.55rem 0.75rem',
-                borderRadius: 8,
-                border: '1px solid var(--border, #ccc)',
-                fontSize: '0.875rem',
-              }}
-            />
-            <label className={styles.note} htmlFor="print-agent-printer">
-              Impresora Windows
-            </label>
-            <select
-              id="print-agent-printer"
-              value={printerName}
-              onChange={(e) => {
-                setPrinterName(e.target.value);
-                setPrintAgentPrinter(e.target.value);
-              }}
-              style={{
-                padding: '0.55rem 0.75rem',
-                borderRadius: 8,
-                border: '1px solid var(--border, #ccc)',
-                fontSize: '0.875rem',
-              }}
-            >
-              <option value="">
-                {printerOptions.length ? 'Auto-detectar QL-800' : 'Probar agente para listar…'}
-              </option>
-              {printerOptions.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              <Button type="button" size="sm" disabled={agentBusy} onClick={() => void onProbeAgent()}>
-                Probar agente
-              </Button>
-              <Button type="button" size="sm" disabled={agentBusy} onClick={() => void onTestLabel()}>
-                Imprimir prueba
-              </Button>
-            </div>
-            {agentMsg ? <p className={styles.note}>{agentMsg}</p> : null}
+        <section aria-labelledby="cajas">
+          <div className={page.panelHead}>
+            <h2 id="cajas">Cajas de taquilla</h2>
+            {rows.length ? <p>{rows.length === 1 ? '1 caja' : `${rows.length} cajas`}</p> : null}
           </div>
-        </Card>
-
-        <Card padding="md">
-          <CardHeader
-            title="Terminales POS"
-            description="Terminales de taquilla · último sync como heartbeat"
-            actions={
-              <Badge tone={rows.length ? 'success' : 'neutral'} variant="soft" size="sm">
-                {rows.length} dispositivo(s)
-              </Badge>
-            }
-          />
-
           {devices.isError ? (
             <EmptyState
-              title="No se pudieron cargar dispositivos"
-              description={
-                devices.error instanceof Error ? devices.error.message : 'Error de API'
-              }
+              title="No se pudieron cargar las cajas"
+              description={errorMessage(devices.error, 'Reintenta en unos segundos.')}
               illustration="error"
               tone="danger"
               action={
-                <Button type="button" size="sm" onClick={() => void devices.refetch()}>
+                <Button type="button" size="sm" variant="outline" onClick={() => void devices.refetch()}>
                   Reintentar
                 </Button>
               }
             />
           ) : devices.isPending && rows.length === 0 ? (
-            <EmptyState title="Cargando terminales…" illustration="inbox" size="sm" />
+            <div className={styles.skeletons} role="status" aria-label="Cargando cajas">
+              <Skeleton height={56} />
+              <Skeleton height={56} />
+              <Skeleton height={56} />
+            </div>
           ) : rows.length === 0 ? (
             <EmptyState
-              title="Sin terminales registrados"
-              description="No hay terminales de taquilla en esta organización. Se registran al iniciar caja en el POS."
+              title="Todavía no hay cajas"
+              description="Cada caja aparece aquí la primera vez que abre turno en la taquilla."
               illustration="inbox"
-              hints={[
-                'Abrir taquilla e iniciar terminal',
-                'El escáner web opera como estación de puerta local',
-              ]}
-              action={
-                <Link href="/scanner" className={styles.note}>
-                  Ir al escáner →
-                </Link>
-              }
-              secondaryAction={
-                <Link href="/settings/team" className={styles.note}>
-                  Invitar personal de acceso
-                </Link>
-              }
             />
           ) : (
-            <ul className={styles.deviceList} aria-label="Terminales">
-              {rows.map((device) => (
-                <li key={device.id} className={styles.deviceRow}>
-                  <div className={styles.deviceMeta}>
-                    <StatusDot
-                      tone={toneForStatus(device.status)}
-                      pulse={device.status.toUpperCase() === 'READY'}
-                      label={device.name}
-                    />
-                    <span>
-                      {device.locationName}
-                      {device.offlineMode ? ' · offline' : ''}
+            <ul className={styles.list}>
+              {rows.map((device) => {
+                const state = deviceState(device.status, device.lastHeartbeatAt);
+                return (
+                  <li key={device.id} className={styles.row}>
+                    <span className={styles.who}>
+                      <b>{device.name}</b>
+                      {device.locationName && device.locationName !== device.name ? <small>{device.locationName}</small> : null}
                     </span>
-                  </div>
-                  <div className={styles.deviceMeta} style={{ textAlign: 'right' }}>
-                    <Badge tone={toneForStatus(device.status)} variant="soft" size="sm">
-                      {device.status}
-                    </Badge>
-                    <span>Sync {formatRelative(device.lastHeartbeatAt)}</span>
-                  </div>
-                </li>
-              ))}
+                    <StatusDot tone={state.tone} size="sm" label={device.offlineMode ? 'Vendiendo sin conexión' : state.label} />
+                    <span className={styles.when}>Último uso {formatRelative(device.lastHeartbeatAt)}</span>
+                  </li>
+                );
+              })}
             </ul>
           )}
-        </Card>
+        </section>
 
-        <Card padding="md">
-          <CardHeader
-            title="Estaciones de escáner"
-            description="Registro y heartbeat de dispositivos de puerta en el servidor"
-          />
-          <EmptyState
-            title="Próximamente"
-            description="El nombre de estación se configura hoy en el escáner del navegador. El inventario centralizado de puertas llegará en una próxima versión."
-            illustration="inbox"
-            action={
-              <Link href="/scanner" className={styles.note}>
-                Abrir escáner →
-              </Link>
-            }
-          />
-        </Card>
+        <section className={page.panel} aria-labelledby="impresora">
+          <div className={page.panelHead}>
+            <h2 id="impresora">Impresora de gafetes</h2>
+            <p>Solo se guarda en esta computadora</p>
+          </div>
+          <div className={styles.printer}>
+            <label className={styles.field}>
+              <span>Impresora</span>
+              <select
+                value={printerName}
+                onChange={(e) => {
+                  setPrinterName(e.target.value);
+                  setPrintAgentPrinter(e.target.value);
+                }}
+              >
+                <option value="">{printerOptions.length ? 'Elegir sola la Brother QL-800' : 'Busca primero la impresora'}</option>
+                {printerOptions.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={styles.field}>
+              <span>Dirección del programa de impresión</span>
+              <input
+                type="url"
+                value={agentUrl}
+                onChange={(e) => setAgentUrl(e.target.value)}
+                placeholder="http://127.0.0.1:9631"
+              />
+            </label>
+            <div className={styles.actions}>
+              <Button type="button" size="sm" disabled={agentBusy} onClick={() => void onProbeAgent()}>
+                {agentBusy ? 'Buscando…' : 'Buscar impresora'}
+              </Button>
+              <Button type="button" size="sm" variant="outline" disabled={agentBusy} onClick={() => void onTestLabel()}>
+                Imprimir prueba
+              </Button>
+            </div>
+          </div>
+          {agentMsg ? (
+            <p className={styles.result} data-tone={agentMsg.ok ? 'ok' : 'warn'} role="status">
+              {agentMsg.text}
+            </p>
+          ) : null}
+        </section>
       </div>
     </RequireAccessOps>
   );

@@ -336,6 +336,13 @@ const PAYOUT_SELECT = {
 
 type OrderDetail = Prisma.OrderGetPayload<{ select: typeof ORDER_DETAIL_SELECT }>;
 
+/**
+ * Lo que se pagó por los boletos de una orden. Una cortesía guarda su precio normal en `subtotal` con total 0:
+ * contarla como venta inflaba lo que se le debe al cliente (27-12-2026).
+ */
+const paidTickets = (o: { subtotal: unknown; totalAmount: unknown }) =>
+  Number(o.totalAmount) > 0 ? Number(o.subtotal) : 0;
+
 @Injectable()
 export class AdminService {
   private readonly logger = new Logger(AdminService.name);
@@ -574,7 +581,7 @@ export class AdminService {
     const add = (m: Money, o: (typeof orders)[number]) => {
       m.orders += 1;
       m.tickets += o.items.reduce((n, i) => n + i.quantity, 0);
-      m.gross += Number(o.subtotal);
+      m.gross += paidTickets(o);
       m.serviceFees += Number(o.fees);
       m.commission += Number(o.commissionAmount);
       m.total += Number(o.totalAmount);
@@ -596,7 +603,7 @@ export class AdminService {
       for (const item of o.items) {
         const row = soldByOffer.get(item.offerId) ?? { tickets: 0, gross: 0 };
         row.tickets += item.quantity;
-        row.gross += Number(item.subtotal);
+        row.gross += Number(o.totalAmount) > 0 ? Number(item.subtotal) : 0;
         soldByOffer.set(item.offerId, row);
       }
     }
@@ -833,13 +840,14 @@ export class AdminService {
       this.prisma.order.groupBy({
         by: ['organizationId', 'eventId'],
         where: { status: 'COMPLETED', ...inRange, ...scoped },
-        _sum: { subtotal: true, fees: true, commissionAmount: true, totalAmount: true },
+        _sum: { fees: true, taxAmount: true, commissionAmount: true, totalAmount: true },
         _count: true,
       }),
       // El saldo es del cliente: se calcula con todos sus eventos aunque la vista sea de uno.
       this.prisma.order.groupBy({
         by: ['organizationId', 'eventId'],
-        where: { status: 'COMPLETED', ...byOrg },
+        // Las cortesías guardan su precio normal en `subtotal` pero nadie las pagó: no se le deben al cliente.
+        where: { status: 'COMPLETED', totalAmount: { gt: 0 }, ...byOrg },
         _sum: { subtotal: true, commissionAmount: true },
       }),
       this.prisma.order.groupBy({
@@ -904,8 +912,9 @@ export class AdminService {
     const eventRows = [...eventById.values()].map((e) => {
       const period = periodRow.get(e.id);
       const refund = refundRow.get(e.id);
-      const gross = num(period?._sum.subtotal);
       const serviceFees = num(period?._sum.fees);
+      // Lo pagado por boletos: así las cortesías cuentan como compra pero no como dinero.
+      const gross = num(period?._sum.totalAmount) - serviceFees - num(period?._sum.taxAmount);
       const commission = num(period?._sum.commissionAmount);
       return {
         organizationId: e.organizationId,
@@ -986,7 +995,7 @@ export class AdminService {
         paymentMethod: m.paymentMethod,
         gateway: m.payment?.gateway ?? null,
         buyerName: m.buyerName,
-        gross: num(m.subtotal),
+        gross: paidTickets(m),
         serviceFees: num(m.fees),
         commission: num(m.commissionAmount),
         total: num(m.totalAmount),
@@ -1748,7 +1757,7 @@ export class AdminService {
     const add = (b: Bucket, o: (typeof orders)[number]) => {
       b.orders += 1;
       b.tickets += o.items.reduce((n, i) => n + i.quantity, 0);
-      b.gross += Number(o.subtotal);
+      b.gross += paidTickets(o);
       b.serviceFees += Number(o.fees);
       b.total += Number(o.totalAmount);
     };

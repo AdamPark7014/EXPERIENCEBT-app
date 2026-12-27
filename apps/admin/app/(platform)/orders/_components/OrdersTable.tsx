@@ -1,9 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { gatewayLabel, paymentStatusLabel } from '@/lib/payment-labels';
+import { buyerName, gatewayLabel, paymentStatusLabel } from '@/lib/payment-labels';
 import type { OrderRow } from '@/lib/queries/orders';
-import { readableLabel } from '@/lib/readable-label';
 import { canResendEmail, channelLabel, formatShortDate, money, statusMeta } from '../_lib/format';
 import styles from './orders-table.module.scss';
 
@@ -88,7 +87,7 @@ export function OrdersTable({
         <tbody>
           {orders.map((order) => {
             const meta = statusMeta(order.status);
-            const name = order.buyerName ? readableLabel(order.buyerName, false) : order.buyerEmail || 'Sin nombre';
+            const name = order.buyerName ? buyerName(order.buyerName) : order.buyerEmail || 'Sin nombre';
             return (
               <tr key={order.id} data-selected={selected.has(order.id) || undefined}>
                 {selectable ? (

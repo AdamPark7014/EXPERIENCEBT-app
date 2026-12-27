@@ -4,11 +4,13 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getTaquillaToken } from '@/lib/auth';
 import { OrderTicketActions } from '@/components/OrderTicketActions';
+import { useMostrador } from '@/components/Mostrador';
+import { RecentSales } from '@/components/OperatorBoard';
 import { PosShell } from '@/components/PosShell';
 import { scanTicket, voidOrder, willcallLookup } from '@/lib/pos';
 import styles from './buscar.module.scss';
 import { apiErrorMessage } from '@/lib/api-error';
-import { folioOf, searchTerm } from '@/lib/folio';
+import { buyerLabel, folioOf, searchTerm } from '@/lib/folio';
 
 function money(n: number) {
   return `$${n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -57,11 +59,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 function looksLikeTicketCode(q: string): boolean {
   const v = q.trim();
-  return (
-    v.startsWith('BLT-') ||
-    v.startsWith('{') ||
-    /^[A-Z0-9-]{8,}$/i.test(v)
-  );
+  return v.startsWith('BLT-') || v.startsWith('{') || /^[A-Z0-9-]{8,}$/i.test(v);
 }
 
 /** La API pone un correo interno a las ventas sin correo: al cajero se le dice que no hay. */
@@ -72,7 +70,8 @@ function realEmail(email?: string | null): string {
 /** «General, General, VIP» → «General × 2, VIP». */
 function groupSeats(tickets: { code: string; seatInfo: string }[]): string {
   const count = new Map<string, number>();
-  for (const t of tickets) count.set(t.seatInfo || t.code, (count.get(t.seatInfo || t.code) ?? 0) + 1);
+  for (const t of tickets)
+    count.set(t.seatInfo || t.code, (count.get(t.seatInfo || t.code) ?? 0) + 1);
   return [...count].map(([name, n]) => (n > 1 ? `${name} × ${n}` : name)).join(', ') || '—';
 }
 
@@ -97,6 +96,7 @@ function rowToResult(row: WillcallRow): ScanResult {
 
 export default function BuscarPage() {
   const router = useRouter();
+  const { summary, summaryStatus } = useMostrador();
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<ScanResult | null>(null);
@@ -208,7 +208,9 @@ export default function BuscarPage() {
   }
 
   // Solo una venta completada se anula; a la anulada no se le pide PIN ni se le reimprime nada.
-  const voidable = Boolean(result?.orderId && (result.status === 'COMPLETED' || result.status === 'COMPLETADA'));
+  const voidable = Boolean(
+    result?.orderId && (result.status === 'COMPLETED' || result.status === 'COMPLETADA'),
+  );
 
   return (
     <PosShell title="Buscar boleto u orden" backHref="/">
@@ -219,7 +221,7 @@ export default function BuscarPage() {
       )}
 
       <p className={styles.hint}>
-        Escanea el QR del boleto o escribe su código, el nombre o correo del comprador, o el folio del recibo.
+        Escanea el boleto, o escribe el nombre, el correo o el folio del recibo.
       </p>
 
       <form onSubmit={(e) => void submit(e)} className={styles.search}>
@@ -246,9 +248,9 @@ export default function BuscarPage() {
       {error && <p className={styles.error}>{error}</p>}
 
       {orders.length > 1 && (
-        <ul className={styles.result} style={{ listStyle: 'none', padding: 0 }}>
+        <ul className={styles.matches} aria-label="Órdenes encontradas">
           {orders.map((row) => (
-            <li key={row.orderId} style={{ marginBottom: '0.75rem' }}>
+            <li key={row.orderId}>
               <button
                 type="button"
                 className={styles.pickOrder}
@@ -257,22 +259,46 @@ export default function BuscarPage() {
                   setResult(rowToResult(row));
                 }}
               >
-                <strong>{folioOf(row.publicId)}</strong> · {row.buyerName || realEmail(row.buyerEmail) || 'Sin nombre'}
-                <br />
-                <small>
-                  {row.eventTitle} · {money(row.total)}
-                </small>
+                <span>
+                  <strong>
+                    {buyerLabel(row.buyerName) || realEmail(row.buyerEmail) || 'Sin nombre'}
+                  </strong>
+                  <small>
+                    {row.eventTitle} · {folioOf(row.publicId)}
+                  </small>
+                </span>
+                <b>{money(row.total)}</b>
               </button>
             </li>
           ))}
         </ul>
       )}
 
+      {/* Lo más buscado es lo que se acaba de vender: se abre con un toque, sin escribir. */}
+      {!result && !orders.length && !loading && summary?.recentSales.length ? (
+        <div className={styles.recent}>
+          <RecentSales
+            summary={summary}
+            summaryStatus={summaryStatus}
+            limit={10}
+            onPick={(publicId) => void runLookup(folioOf(publicId))}
+          />
+        </div>
+      ) : null}
+
+      {result && !askVoid && summary?.recentSales.length ? (
+        <button type="button" className={styles.back} onClick={() => setResult(null)}>
+          Ver últimas ventas
+        </button>
+      ) : null}
+
       {result && (
         <section className={styles.result}>
           <header>
             <strong>{result.eventTitle}</strong>
-            <span className={result.valid ? styles.ok : styles.bad}>{STATUS_LABEL[result.status] ?? result.status}</span>
+            <span className={result.valid ? styles.ok : styles.bad}>
+              {STATUS_LABEL[result.status] ?? result.status}
+            </span>
           </header>
           <dl>
             <div>
@@ -324,7 +350,10 @@ export default function BuscarPage() {
               }}
             >
               <strong>
-                ¿Anular {result.tickets?.length === 1 ? 'este boleto' : `los ${result.tickets?.length ?? ''} boletos`}
+                ¿Anular{' '}
+                {result.tickets?.length === 1
+                  ? 'este boleto'
+                  : `los ${result.tickets?.length ?? ''} boletos`}
                 {result.total != null ? ` y devolver ${money(result.total)}` : ''}?
               </strong>
               <p>No se puede deshacer. Para cambiar boletos, anula aquí y cobra una venta nueva.</p>
@@ -343,7 +372,11 @@ export default function BuscarPage() {
                 <button type="button" onClick={() => setAskVoid(false)} disabled={voiding}>
                   Conservar venta
                 </button>
-                <button type="submit" className={styles.danger} disabled={voiding || !managerPin.trim()}>
+                <button
+                  type="submit"
+                  className={styles.danger}
+                  disabled={voiding || !managerPin.trim()}
+                >
                   {voiding ? 'Anulando…' : 'Sí, anular'}
                 </button>
               </div>

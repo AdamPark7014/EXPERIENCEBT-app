@@ -13,7 +13,6 @@ import {
 import { FilterBar, type FilterDefinition } from '@boletera/ui/src/components/FilterBar';
 import { KpiCard } from '@boletera/ui/src/components/KpiCard';
 import { PageHeader } from '@boletera/ui/src/components/PageHeader';
-import { Section } from '@boletera/ui/src/components/Section';
 import { SegmentedControl } from '@boletera/ui/src/components/SegmentedControl';
 import {
   useCancelOrder,
@@ -203,7 +202,7 @@ function OrdersOperationsCenter() {
             disabled={orders.length === 0}
             onClick={() => downloadOrdersCsv(orders)}
           >
-            Exportar CSV
+            Descargar para Excel
           </Button>
           <Button
             variant="secondary"
@@ -249,7 +248,7 @@ function OrdersOperationsCenter() {
       {header}
 
       {!scoped || (!ordersQuery.isPending && !hasOrders) ? null : (
-      <Section columns={allFree ? 2 : isPlatformRole(role) ? 4 : 3} gap="md" className={styles.kpiSection} aria-label="Indicadores">
+      <section className={styles.kpiSection} data-kpi-strip aria-label="Indicadores">
         <KpiCard
           icon={<ShellIcon name="orders" size={15} />}
           iconColor={iconColor('orders')}
@@ -320,7 +319,7 @@ function OrdersOperationsCenter() {
           }
         />
         )}
-      </Section>
+      </section>
       )}
 
       {hasOrders && scoped && exceptions.length > 0 ? <OrdersExceptions exceptions={exceptions} /> : null}

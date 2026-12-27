@@ -3,14 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  Badge,
-  Button,
-  EmptyState,
-  PageHeader,
-  Section,
-  Skeleton,
-} from '@boletera/ui';
+import { Button, EmptyState, PageHeader, Skeleton } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
 import { useToast } from '@/components/Toast/ToastProvider';
 import {
@@ -23,6 +16,7 @@ import {
 import { useVenues } from '@/lib/queries/venues';
 import { useSession } from '@/lib/use-session';
 import { isAccessOpsRole } from '@/components/shell/nav-config';
+import page from '@/components/gallery/page.module.scss';
 import styles from './access-zones.module.scss';
 
 type ZoneForm = {
@@ -157,188 +151,166 @@ export default function AccessZonesPage() {
     }
   }
 
+  const zones = zonesQuery.data ?? [];
+
   return (
-    <div className={styles.page}>
-      <PageHeader bordered={false}
+    <div className={page.page}>
+      <PageHeader
+        bordered={false}
         title="Zonas de acceso"
-        description="Alta y aforo de zonas. Solo personal interno — el promotor usa Informes de acceso."
+        description="Las áreas que valida el escáner, con sus puertas y su cupo."
         actions={
-          <Link href="/scanner" className={styles.scannerLink}>
-            Ir al escáner
+          <Link href="/scanner" className={page.ghostButton}>
+            Abrir escáner
           </Link>
         }
       />
 
-      <Section title="Recinto" description="Las zonas pertenecen a un recinto del cliente.">
-        {venuesQuery.isPending ? (
-          <Skeleton height={40} />
-        ) : venuesQuery.error ? (
-          <QueryError error={venuesQuery.error} onRetry={() => void venuesQuery.refetch()} />
-        ) : venues.length === 0 ? (
-          <EmptyState
-            title="Sin recintos"
-            description="Da de alta un recinto antes de configurar las zonas de acceso."
-            illustration="inbox"
-            size="sm"
-          />
-        ) : (
-          <label className={styles.field}>
-            <span>Recinto</span>
-            <select
-              value={venueId}
-              onChange={(e) => {
-                setVenueId(e.target.value);
-                resetForm();
-              }}
-            >
-              {venues.map((venue) => (
-                <option key={venue.id} value={venue.id}>
-                  {venue.name}
-                  {venue.city ? ` · ${venue.city}` : ''}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-      </Section>
-
-      {venueId ? (
-        <div className={styles.grid}>
-          <Section
-            title={editingId ? 'Editar zona' : 'Nueva zona'}
-            description={
-              canManage
-                ? 'Nombre, capacidad opcional y puertas/gates (separadas por coma).'
-                : 'Solo lectura: tu rol no puede editar zonas.'
-            }
-          >
-            <form className={styles.form} onSubmit={(e) => void onSubmit(e)}>
-              <label className={styles.field}>
-                <span>Nombre</span>
-                <input
-                  value={form.name}
-                  onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
-                  placeholder="General"
-                  disabled={!canManage || busy}
-                  required
-                />
-              </label>
-              <label className={styles.field}>
-                <span>Capacidad</span>
-                <input
-                  type="number"
-                  min={0}
-                  inputMode="numeric"
-                  value={form.capacity}
-                  onChange={(e) => setForm((prev) => ({ ...prev, capacity: e.target.value }))}
-                  placeholder="Opcional"
-                  disabled={!canManage || busy}
-                />
-              </label>
-              <label className={styles.field}>
-                <span>Puertas / gates</span>
-                <textarea
-                  value={form.gateLabels}
-                  onChange={(e) => setForm((prev) => ({ ...prev, gateLabels: e.target.value }))}
-                  placeholder="Puerta A, Puerta B, VIP-1"
-                  rows={3}
-                  disabled={!canManage || busy}
-                />
-              </label>
-              {canManage ? (
-                <div className={styles.formActions}>
-                  {editingId ? (
-                    <Button type="button" variant="ghost" size="sm" onClick={resetForm} disabled={busy}>
-                      Cancelar
-                    </Button>
-                  ) : null}
-                  <Button type="submit" size="sm" disabled={busy || !form.name.trim()}>
-                    {editingId ? 'Guardar cambios' : 'Crear zona'}
-                  </Button>
-                </div>
-              ) : null}
-            </form>
-          </Section>
-
-          <Section
-            title="Zonas del recinto"
-            description={
-              selectedVenue
-                ? `${selectedVenue.name}${selectedVenue.city ? ` · ${selectedVenue.city}` : ''}`
-                : undefined
-            }
-          >
-            {zonesQuery.isPending ? (
-              <div className={styles.list}>
-                <Skeleton height={64} />
-                <Skeleton height={64} />
-              </div>
-            ) : zonesQuery.error ? (
-              <QueryError error={zonesQuery.error} onRetry={() => void zonesQuery.refetch()} />
-            ) : (zonesQuery.data ?? []).length === 0 ? (
-              <EmptyState
-                title="Sin zonas"
-                description="Crea al menos una zona (General, VIP…) para vincular el escáner."
-                illustration="inbox"
-                size="sm"
-              />
-            ) : (
-              <ul className={styles.list}>
-                {(zonesQuery.data ?? []).map((zone) => (
-                  <li key={zone.id} className={styles.zoneCard}>
-                    <div className={styles.zoneHead}>
-                      <strong>{zone.name}</strong>
-                      <Badge tone="neutral" variant="outline" size="sm">
-                        {zone.slug}
-                      </Badge>
-                    </div>
-                    <div className={styles.zoneMeta}>
-                      <span>
-                        Capacidad:{' '}
-                        {zone.capacity != null ? zone.capacity.toLocaleString('es-MX') : '—'}
-                      </span>
-                      <span>Escaneos: {zone._count?.scans ?? 0}</span>
-                    </div>
-                    {zone.gateLabels.length > 0 ? (
-                      <div className={styles.gates}>
-                        {zone.gateLabels.map((label) => (
-                          <Badge key={label} tone="accent" variant="soft" size="sm">
-                            {label}
-                          </Badge>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className={styles.muted}>Sin etiquetas de puerta</p>
-                    )}
-                    {canManage ? (
-                      <div className={styles.zoneActions}>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => setEditingId(zone.id)}
-                        >
-                          Editar
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => void onDelete(zone)}
-                        >
-                          Eliminar
-                        </Button>
-                      </div>
-                    ) : null}
-                  </li>
+      {/* La consola de ExperienceBT no tiene un cliente activo y no pide recintos: antes se quedaba cargando. */}
+      {venuesQuery.isPending && venuesQuery.fetchStatus === 'idle' ? (
+        <EmptyState
+          title="Las zonas son de cada cliente"
+          description="Entra al evento y abre Accesos para ver su puerta."
+          illustration="inbox"
+        />
+      ) : venuesQuery.isPending ? (
+        <Skeleton height={40} />
+      ) : venuesQuery.error ? (
+        <QueryError error={venuesQuery.error} onRetry={() => void venuesQuery.refetch()} />
+      ) : venues.length === 0 ? (
+        <EmptyState
+          title="Sin recintos"
+          description="Las zonas pertenecen a un recinto. Se crea junto con el evento."
+          illustration="inbox"
+        />
+      ) : (
+        <>
+          {venues.length > 1 ? (
+            <label className={`${styles.field} ${styles.venue}`}>
+              <span>Recinto</span>
+              <select
+                value={venueId}
+                onChange={(e) => {
+                  setVenueId(e.target.value);
+                  resetForm();
+                }}
+              >
+                {venues.map((venue) => (
+                  <option key={venue.id} value={venue.id}>
+                    {venue.name}
+                    {venue.city ? `, ${venue.city}` : ''}
+                  </option>
                 ))}
-              </ul>
-            )}
-          </Section>
-        </div>
-      ) : null}
+              </select>
+            </label>
+          ) : null}
+
+          <div className={styles.grid} data-form={canManage || undefined}>
+            <section aria-labelledby="zonas">
+              <div className={page.panelHead}>
+                <h2 id="zonas">{selectedVenue?.name ?? 'Zonas'}</h2>
+                {zones.length ? <p>{zones.length === 1 ? '1 zona' : `${zones.length} zonas`}</p> : null}
+              </div>
+              {zonesQuery.isPending ? (
+                <div className={styles.skeletons} role="status" aria-label="Cargando zonas">
+                  <Skeleton height={56} />
+                  <Skeleton height={56} />
+                </div>
+              ) : zonesQuery.error ? (
+                <QueryError error={zonesQuery.error} onRetry={() => void zonesQuery.refetch()} />
+              ) : zones.length === 0 ? (
+                <EmptyState
+                  title="Este recinto no tiene zonas"
+                  description="Crea una para separar entradas, por ejemplo General y VIP."
+                  illustration="inbox"
+                  size="sm"
+                />
+              ) : (
+                <ul className={styles.list}>
+                  {zones.map((zone) => (
+                    <li key={zone.id} className={styles.row} data-editing={zone.id === editingId || undefined}>
+                      <span className={styles.who}>
+                        <b>{zone.name}</b>
+                        <small>{zone.gateLabels.length ? zone.gateLabels.join(', ') : 'Sin puertas asignadas'}</small>
+                      </span>
+                      <span className={styles.figures}>
+                        {zone.capacity != null ? `Cupo ${zone.capacity.toLocaleString('es-MX')}` : 'Sin cupo'}
+                        <small>
+                          {(zone._count?.scans ?? 0).toLocaleString('es-MX')} {zone._count?.scans === 1 ? 'lectura' : 'lecturas'}
+                        </small>
+                      </span>
+                      {canManage ? (
+                        <span className={styles.actions}>
+                          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setEditingId(zone.id)}>
+                            Editar
+                          </Button>
+                          <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void onDelete(zone)}>
+                            Eliminar
+                          </Button>
+                        </span>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            {canManage ? (
+              <section className={styles.side} aria-labelledby="zona-form">
+                <div className={page.panelHead}>
+                  <h2 id="zona-form">{editingZone ? `Editar ${editingZone.name}` : 'Nueva zona'}</h2>
+                </div>
+                <form className={styles.form} onSubmit={(e) => void onSubmit(e)}>
+                  <label className={styles.field}>
+                    <span>Nombre</span>
+                    <input
+                      value={form.name}
+                      onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
+                      placeholder="General"
+                      disabled={busy}
+                      required
+                    />
+                  </label>
+                  <label className={styles.field}>
+                    <span>
+                      Cupo <small>opcional</small>
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      inputMode="numeric"
+                      value={form.capacity}
+                      onChange={(e) => setForm((prev) => ({ ...prev, capacity: e.target.value }))}
+                      disabled={busy}
+                    />
+                  </label>
+                  <label className={styles.field}>
+                    <span>
+                      Puertas <small>separadas por coma</small>
+                    </span>
+                    <input
+                      value={form.gateLabels}
+                      onChange={(e) => setForm((prev) => ({ ...prev, gateLabels: e.target.value }))}
+                      placeholder="Puerta A, Puerta B"
+                      disabled={busy}
+                    />
+                  </label>
+                  <div className={styles.actions}>
+                    <Button type="submit" size="sm" disabled={busy || !form.name.trim()}>
+                      {editingId ? 'Guardar cambios' : 'Crear zona'}
+                    </Button>
+                    {editingId ? (
+                      <Button type="button" variant="ghost" size="sm" onClick={resetForm} disabled={busy}>
+                        Cancelar
+                      </Button>
+                    ) : null}
+                  </div>
+                </form>
+              </section>
+            ) : null}
+          </div>
+        </>
+      )}
     </div>
   );
 }

@@ -49,7 +49,9 @@ export function SellPanel({
           </button>
         </div>
       ) : events.length === 0 ? (
-        <p className={styles.empty}>No hay eventos a la venta en esta caja. Se activan desde el panel de administración.</p>
+        <p className={styles.empty}>
+          No hay eventos a la venta en esta caja. Se activan desde el panel de administración.
+        </p>
       ) : (
         <EventRows events={events} hrefFor={(e) => ventaHref(e.id)} keys />
       )}
@@ -61,11 +63,16 @@ export function SellPanel({
 export function RecentSales({
   summary,
   summaryStatus,
+  limit = 5,
+  onPick,
 }: {
   summary: SessionSummary | null;
   summaryStatus: SummaryStatus;
+  limit?: number;
+  /** Con esto cada venta se toca para abrirla (Buscar). */
+  onPick?: (publicId: string) => void;
 }) {
-  const recentSales = (summary?.recentSales ?? []).slice(0, 5);
+  const recentSales = (summary?.recentSales ?? []).slice(0, limit);
   return (
     <section className={styles.panel} aria-label="Últimas ventas del turno">
       <header className={styles.panelHead}>
@@ -79,26 +86,40 @@ export function RecentSales({
         </p>
       ) : (
         <ul className={styles.salesList}>
-          {recentSales.map((sale) => (
-            <li key={sale.orderId}>
-              <div className={styles.saleInfo}>
-                <strong>{sale.eventTitle}</strong>
-                <span>
-                  {[
-                    saleTime(sale.createdAt),
-                    `${sale.quantity} ${sale.quantity === 1 ? 'boleto' : 'boletos'}`,
-                    sale.isComp ? null : paymentLabel(sale.paymentMethod),
-                    folioOf(sale.publicId),
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-              </div>
-              <strong className={sale.isComp ? styles.saleComp : styles.saleTotal}>
-                {sale.isComp ? 'Cortesía' : formatMxn(sale.total)}
-              </strong>
-            </li>
-          ))}
+          {recentSales.map((sale) => {
+            const row = (
+              <>
+                <div className={styles.saleInfo}>
+                  <strong>{sale.eventTitle}</strong>
+                  <span>
+                    {[
+                      saleTime(sale.createdAt),
+                      `${sale.quantity} ${sale.quantity === 1 ? 'boleto' : 'boletos'}`,
+                      sale.isComp ? null : paymentLabel(sale.paymentMethod),
+                      // Guion que no se parte: el folio se lee de corrido.
+                      folioOf(sale.publicId).replace('-', '\u2011'),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </div>
+                <strong className={sale.isComp ? styles.saleComp : styles.saleTotal}>
+                  {sale.isComp ? 'Cortesía' : formatMxn(sale.total)}
+                </strong>
+              </>
+            );
+            return (
+              <li key={sale.orderId}>
+                {onPick ? (
+                  <button type="button" className={styles.salePick} onClick={() => onPick(sale.publicId)}>
+                    {row}
+                  </button>
+                ) : (
+                  row
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

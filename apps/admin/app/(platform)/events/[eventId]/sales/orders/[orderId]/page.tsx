@@ -1,6 +1,6 @@
 'use client';
 
-import { gatewayLabel, paymentStatusLabel } from '@/lib/payment-labels';
+import { buyerName, gatewayLabel, paymentStatusLabel } from '@/lib/payment-labels';
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { useParams } from 'next/navigation';
@@ -103,7 +103,7 @@ export default function EventSalesOrderDetailPage() {
         </div>
         <div className={styles.detailRow}>
           <dt>Comprador</dt>
-          <dd>{order.buyerName || '—'}</dd>
+          <dd>{buyerName(order.buyerName)}</dd>
         </div>
         <div className={styles.detailRow}>
           <dt>Email</dt>

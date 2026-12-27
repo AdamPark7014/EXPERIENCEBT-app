@@ -69,7 +69,8 @@ export function formatKpiValue(
 }
 
 export function kpiDeltaRatio(deltaPercent: number | null | undefined): number | undefined {
-  if (deltaPercent == null || !Number.isFinite(deltaPercent)) return undefined;
+  // Un «0.0% vs. periodo anterior» no dice nada: sin cambio, no se muestra.
+  if (!deltaPercent || !Number.isFinite(deltaPercent)) return undefined;
   return deltaPercent / 100;
 }
 

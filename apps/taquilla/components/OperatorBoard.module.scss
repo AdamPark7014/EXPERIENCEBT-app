@@ -108,6 +108,35 @@
   }
 }
 
+/* La venta entera es el botón: el renglón cede su relleno para que toda el área responda. */
+.salePick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 0;
+  min-height: 60px;
+  margin: 0;
+  padding: 0.625rem 0.5rem;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(var(--ink-rgb), 0.04);
+  }
+}
+
+.salesList li:has(> .salePick) {
+  padding: 2px 0;
+  margin-inline: -0.5rem;
+}
+
 .saleInfo {
   min-width: 0;
 

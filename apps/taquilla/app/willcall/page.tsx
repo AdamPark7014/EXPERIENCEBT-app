@@ -8,7 +8,7 @@ import { PosShell } from '@/components/PosShell';
 import { willcallFulfill, willcallLookup } from '@/lib/pos';
 import styles from './willcall.module.scss';
 import { apiErrorMessage } from '@/lib/api-error';
-import { folioOf } from '@/lib/folio';
+import { buyerLabel, folioOf } from '@/lib/folio';
 
 type Row = {
   orderId: string;
@@ -114,7 +114,7 @@ export default function WillcallPage() {
           <li key={r.orderId} className={r.pickedUpAt ? styles.picked : undefined}>
             <div className={styles.body}>
               <div className={styles.head}>
-                <strong>{r.buyerName || 'Sin nombre'}</strong>
+                <strong>{buyerLabel(r.buyerName) || 'Sin nombre'}</strong>
                 <span className={r.pickedUpAt ? styles.badgeDone : styles.badgeWait}>
                   {r.pickedUpAt ? 'Entregado' : 'Pendiente'}
                 </span>

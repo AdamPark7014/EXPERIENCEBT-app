@@ -98,6 +98,17 @@ describe('AdminService.eventReport', () => {
     expect(r.organization).not.toHaveProperty('commissionRate');
   });
 
+  it('una cortesía cuenta como boleto entregado, no como venta', async () => {
+    const { service, prisma } = setup(true);
+    prisma.order.findMany.mockResolvedValue([
+      ...ORDERS,
+      { ...ORDERS[1], totalAmount: 0, commissionAmount: 0, items: [{ quantity: 1, offerId: 'o2', subtotal: 200 }] },
+    ]);
+    const r = await service.eventReport('ev1', { role: 'SUPER_ADMIN' });
+    expect(r.totals).toMatchObject({ orders: 3, tickets: 4, gross: 1200, total: 1300, net: 1080 });
+    expect(r.zones.find((z) => z.id === 'o2')).toMatchObject({ gross: 200 });
+  });
+
   it('un promotor no ve el reporte de otro cliente', async () => {
     const { service, prisma } = setup(false, 'org-b');
     await expect(service.eventReport('ev1', { role: 'PROMOTER' })).rejects.toBeInstanceOf(ForbiddenException);
@@ -218,6 +229,13 @@ describe('AdminService.platformLedger', () => {
     const r = await ledger().service.platformLedger();
     expect(r.clients[0]).toMatchObject({ name: 'Feria', total: 1100, margin: 200, paid: 3000, inFlight: 700, balance: 1500 });
     expect(r.totals).toMatchObject({ collected: 1320, margin: 230, owedToClients: 1690, refunds: 50, refundCount: 1 });
+  });
+
+  it('las cortesías no se le deben al cliente', async () => {
+    const { service, prisma } = ledger();
+    await service.platformLedger();
+    const allTime = prisma.order.groupBy.mock.calls.map(([q]) => q.where).find((w) => w.status === 'COMPLETED' && !w.createdAt);
+    expect(allTime).toMatchObject({ totalAmount: { gt: 0 } });
   });
 
   it('cada cliente trae solo sus eventos y suman lo mismo que el cliente', async () => {

@@ -1,3 +1,5 @@
+import { readableLabel } from './readable-label';
+
 /** Métodos de pago en español: la API a veces manda la clave cruda (CASH). */
 export const PAYMENT_LABEL: Record<string, string> = {
   CASH: 'Efectivo',
@@ -53,4 +55,17 @@ export function gatewayLabel(key: string | null | undefined): string {
 export function paymentStatusLabel(key: string | null | undefined): string {
   if (!key) return '';
   return PAYMENT_STATUS_LABEL[key.toUpperCase()] ?? key;
+}
+
+const COMP_REASON: Record<string, string> = { house: 'Cortesía', press: 'Cortesía de prensa', artist: 'Cortesía de artista' };
+
+/** Quién compró, para leerse. La caja guarda «Taquilla» o «Comp · house» cuando no se escribió un nombre. */
+export function buyerName(name: string | null | undefined): string {
+  const raw = (name ?? '').trim();
+  if (!raw) return 'Sin nombre';
+  if (raw === 'Taquilla') return 'Venta en mostrador';
+  const comp = /^Comp · (.+)$/.exec(raw);
+  if (comp) return COMP_REASON[comp[1]!] ?? 'Cortesía';
+  // Mayúsculas sostenidas del registro («JUAN PEREZ») se leen como nombre.
+  return readableLabel(raw, false);
 }

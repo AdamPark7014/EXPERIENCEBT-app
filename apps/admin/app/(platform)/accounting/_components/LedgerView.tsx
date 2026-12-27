@@ -12,9 +12,8 @@ import { channelLabel, count, money, moneyShort } from '@/lib/event-art';
 import { usePlatformLedger, type LedgerClient, type LedgerEvent } from '@/lib/queries/event-report';
 import { useSession } from '@/lib/use-session';
 import page from '@/components/gallery/page.module.scss';
-import { paymentLabel } from '@/lib/payment-labels';
+import { buyerName, paymentLabel } from '@/lib/payment-labels';
 import styles from '../accounting.module.scss';
-import { readableLabel } from '@/lib/readable-label';
 
 const RANGES = [
   { days: 7, label: '7 días' },
@@ -60,10 +59,6 @@ function eventNote(e: LedgerEvent): string {
   });
   if (e.orders === 0 && e.refundCount === 0) return `${day} · Sin ventas`;
   return `${day} · ${count(e.orders)}\u00a0${e.orders === 1 ? 'compra' : 'compras'}`;
-}
-
-function buyer(name: string): string {
-  return name ? readableLabel(name, false) : 'Sin nombre';
 }
 
 type Href = (orgId?: string, eventId?: string) => string;
@@ -388,11 +383,11 @@ export function LedgerView({ organizationId, eventId }: { organizationId?: strin
                     <Link href={`/events/${m.event.id}/sales/orders/${m.id}`} className={styles.move}>
                       <EventThumb title={m.event.title} src={m.event.image} className={styles.thumb} />
                       <span className={styles.moveMain}>
-                        <b>{level === 'event' ? buyer(m.buyerName) : m.event.title}</b>
+                        <b>{level === 'event' ? buyerName(m.buyerName) : m.event.title}</b>
                         <small>
                           {[
                             level === 'all' ? m.organization.name : null,
-                            level === 'event' ? null : buyer(m.buyerName),
+                            level === 'event' ? null : buyerName(m.buyerName),
                             when(m.createdAt),
                           ]
                             .filter(Boolean)
