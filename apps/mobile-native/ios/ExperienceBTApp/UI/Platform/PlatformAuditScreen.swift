@@ -43,7 +43,7 @@ struct PlatformAuditScreen: View {
                         .foregroundStyle(EbtColors.paper)
                         .padding(EbtDimens.gutter)
                     ForEach(scope.orgs) { org in
-                        EbtRow(title: org.name, icon: "mod-clientes", action: { scope.select(org.id) })
+                        EbtRow(title: org.name, avatar: org.name, action: { scope.select(org.id) })
                         EbtRowDivider()
                     }
                 }

@@ -45,38 +45,50 @@ struct HitoEvento: Identifiable {
     }
 }
 
-/// El evento que sigue, con su arte a sangre y los días que faltan.
+/// El evento que sigue; toda la foto lleva a él.
 struct PortadaHito: View {
     let hito: HitoEvento
-    /// Espacio para los controles de arriba.
     var arriba: CGFloat = 150
     let abrir: () -> Void
 
     var body: some View {
         Button(action: abrir) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .bottom, spacing: 12) {
-                    if hito.dias > 0 {
-                        Text("\(hito.dias)")
-                            .font(.custom("InterTight-ExtraBold", size: 84, relativeTo: .largeTitle))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                            .padding(.vertical, -14)
-                        Text(hito.rotulo).font(.subheadline.weight(.semibold)).fixedSize()
-                    } else {
-                        Text(hito.hoy).font(EbtTipo.heroe)
-                    }
+            PortadaEvento(evento: hito.evento, hito: hito, arriba: arriba, flecha: true).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// El arte del evento a sangre y los días que faltan. Si ya pasó o no tiene fecha, solo su nombre.
+struct PortadaEvento: View {
+    let evento: EventCard
+    let hito: HitoEvento?
+    /// Espacio para los controles de arriba.
+    var arriba: CGFloat = 150
+    var alto: CGFloat = 400
+    /// La portada se toca y lleva al evento.
+    var flecha = false
+
+    private var linea: String? {
+        guard let hito else { return [EbtFormat.eventDate(evento.startsAt), EbtFormat.eventStatusLabel(evento)].joinedNonEmpty() }
+        return [
+            EbtFormat.fechaLarga(hito.fecha),
+            hito.abreVenta ? nil : evento.venue?.name,
+            flecha || hito.abreVenta ? nil : EbtFormat.eventStatusLabel(evento)
+        ].joinedNonEmpty()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if let hito { cuenta(hito).dynamicTypeSize(...DynamicTypeSize.xLarge) }
+            HStack(spacing: EbtDimens.gap) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(evento.title).font(hito == nil ? EbtTipo.pantalla : EbtTipo.cifra).lineLimit(3)
+                    if let linea { Text(linea).font(.footnote).opacity(0.9) }
                 }
-                .dynamicTypeSize(...DynamicTypeSize.xLarge)
-                HStack(spacing: EbtDimens.gap) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(hito.evento.title).font(EbtTipo.cifra).lineLimit(2)
-                        Text([EbtFormat.fechaLarga(hito.fecha), hito.abreVenta ? nil : hito.evento.venue?.name].joinedNonEmpty() ?? "")
-                            .font(.footnote)
-                            .opacity(0.9)
-                    }
-                    .multilineTextAlignment(.leading)
-                    Spacer(minLength: 0)
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                if flecha {
                     Image(systemName: "chevron.right")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(Color.black)
@@ -84,31 +96,69 @@ struct PortadaHito: View {
                         .background(Color.white, in: Circle())
                 }
             }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 20)
-            .padding(.top, arriba)
-            .padding(.bottom, 42)
-            .frame(maxWidth: .infinity, minHeight: 400, alignment: .bottomLeading)
-            .background {
-                ZStack {
-                    EbtFotoEvento(url: hito.evento.image, nombre: hito.evento.title, letra: 150)
-                    LinearGradient(
-                        stops: [
-                            .init(color: .black.opacity(0.42), location: 0),
-                            .init(color: .black.opacity(0.02), location: 0.28),
-                            .init(color: .black.opacity(0.10), location: 0.42),
-                            .init(color: .black.opacity(0.84), location: 0.9)
-                        ],
-                        startPoint: .top, endPoint: .bottom
-                    )
-                }
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 20)
+        .padding(.top, arriba)
+        .padding(.bottom, 42)
+        .frame(maxWidth: .infinity, minHeight: alto, alignment: .bottomLeading)
+        .background {
+            ZStack {
+                EbtFotoEvento(url: evento.image, nombre: evento.title, letra: 150)
+                LinearGradient(
+                    stops: [
+                        .init(color: .black.opacity(0.42), location: 0),
+                        .init(color: .black.opacity(0.02), location: 0.28),
+                        .init(color: .black.opacity(0.10), location: 0.42),
+                        .init(color: .black.opacity(0.84), location: 0.9)
+                    ],
+                    startPoint: .top, endPoint: .bottom
+                )
             }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([evento.title, hito.map { $0.dias > 0 ? "\($0.dias) \($0.rotulo)" : $0.hoy }, linea].joinedNonEmpty() ?? "")
+    }
+
+    @ViewBuilder
+    private func cuenta(_ hito: HitoEvento) -> some View {
+        if hito.dias > 0 {
+            HStack(alignment: .bottom, spacing: 12) {
+                Text("\(hito.dias)")
+                    .font(.custom("InterTight-ExtraBold", size: 84, relativeTo: .largeTitle))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .padding(.vertical, -14)
+                Text(hito.rotulo).font(.subheadline.weight(.semibold)).fixedSize()
+            }
+        } else {
+            Text(hito.hoy).font(EbtTipo.heroe)
+        }
+    }
+}
+
+/// Un módulo con su ícono 3D: se toca y se entra.
+struct EbtLanzador: View {
+    let nombre: String
+    let icono: String
+    let abrir: () -> Void
+
+    var body: some View {
+        Button(action: abrir) {
+            VStack(spacing: 6) {
+                EbtIcono3D(icono, size: 54)
+                Text(nombre)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(EbtColors.paper)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel([hito.evento.title, hito.dias > 0 ? "\(hito.dias) \(hito.rotulo)" : hito.hoy].joinedNonEmpty() ?? "")
-        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(nombre)
     }
 }
 
@@ -158,7 +208,10 @@ struct TarjetaVenta: View {
     /// A la derecha del número: la línea fuerte y la que la acompaña.
     var fuerte: String?
     var suave: String?
-    let puntos: [EbtPunto]
+    /// Debajo del número: lo que hay que saber cuando todavía no hay gráfica.
+    var detalle: String?
+    var oscura = false
+    var puntos: [EbtPunto] = []
     var alto: CGFloat = 40
     var conEjes = false
     var datos: [EbtDato] = []
@@ -177,6 +230,7 @@ struct TarjetaVenta: View {
                 }
                 .padding(.top, 2)
             }
+            if let detalle { Text(detalle).font(.subheadline).opacity(0.9).padding(.top, 4) }
             if puntos.count > 1 {
                 barras.padding(.top, 8)
                 if conEjes {
@@ -192,23 +246,9 @@ struct TarjetaVenta: View {
                     .padding(.top, 7)
                 }
             }
-            if !datos.isEmpty {
-                Rectangle().fill(.white.opacity(0.22)).frame(height: 1).padding(.vertical, 12)
-                HStack(alignment: .top) {
-                    ForEach(datos) { dato in
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(dato.cifra).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
-                            Text(dato.nombre).font(.caption).opacity(0.88)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-            }
+            DatosDeTarjeta(datos: datos)
         }
-        .foregroundStyle(.white)
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(EbtColors.cta, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .tarjetaEbt(oscura: oscura)
         .accessibilityElement(children: .combine)
     }
 
@@ -240,7 +280,7 @@ enum CierreCompra: CaseIterable {
 
     init(_ status: String?) {
         switch (status ?? "").uppercased() {
-        case "COMPLETED", "REFUNDED", "PARTIALLY_REFUNDED": self = .pagada
+        case "COMPLETED", "PAID", "REFUNDED", "PARTIALLY_REFUNDED": self = .pagada
         case "FAILED", "CANCELLED", "CANCELED": self = .rechazada
         default: self = .sinTerminar
         }
@@ -348,33 +388,62 @@ struct PildoraCliente: View {
 
     @ObservedObject private var scope = PlatformScope.shared
 
-    var body: some View {
-        if scope.orgs.count > 1 || scope.selected != nil {
-            Menu {
-                opcion("Todos los clientes", nil)
-                ForEach(scope.orgs) { opcion($0.name, $0.id) }
-            } label: {
-                HStack(spacing: 6) {
-                    Text(scope.name(of: scope.selected) ?? (sobreFoto ? "Todos los clientes" : "Todos")).lineLimit(1)
-                    Image(systemName: "chevron.down").font(.caption.weight(.bold))
-                }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(sobreFoto ? Color.white : EbtColors.paper)
-                .padding(.horizontal, 14)
-                .frame(height: 40)
-                .background(sobreFoto ? Color.black.opacity(0.5) : EbtColors.surfaceHigh, in: Capsule())
-                .frame(maxWidth: sobreFoto ? 230 : 150, minHeight: 44, alignment: sobreFoto ? .leading : .trailing)
-                .contentShape(Rectangle())
-            }
-            .dynamicTypeSize(...DynamicTypeSize.xLarge)
-            .accessibilityLabel("Cliente: \(scope.name(of: scope.selected) ?? "todos")")
-        }
+    private var opciones: [(id: String?, nombre: String)] {
+        var lista: [(id: String?, nombre: String)] = [(id: nil, nombre: "Todos los clientes")]
+        for org in scope.orgs { lista.append((id: org.id, nombre: org.name)) }
+        return lista
     }
 
-    private func opcion(_ nombre: String, _ id: String?) -> some View {
-        Button { scope.select(id) } label: {
-            if scope.selected == id { Label(nombre, systemImage: "checkmark") } else { Text(nombre) }
+    var body: some View {
+        if scope.orgs.count > 1 || scope.selected != nil {
+            EbtPildora(
+                opciones: opciones,
+                elegida: scope.selected,
+                nombre: "Cliente",
+                corto: sobreFoto || scope.selected != nil ? nil : "Todos",
+                sobreFoto: sobreFoto
+            ) { scope.select($0) }
+            .frame(maxWidth: sobreFoto ? 230 : 150, alignment: sobreFoto ? .leading : .trailing)
         }
+    }
+}
+
+/// Una opción de una lista larga, en un botón con menú.
+struct EbtPildora: View {
+    let opciones: [(id: String?, nombre: String)]
+    let elegida: String?
+    /// Qué se elige: lo dice VoiceOver.
+    let nombre: String
+    /// Lo que se lee en el botón, si no es el nombre completo.
+    var corto: String?
+    var sobreFoto = false
+    let elegir: (String?) -> Void
+
+    private var actual: String { opciones.first { $0.id == elegida }?.nombre ?? nombre }
+
+    var body: some View {
+        Menu {
+            ForEach(opciones.indices, id: \.self) { i in
+                let opcion = opciones[i]
+                Button { elegir(opcion.id) } label: {
+                    if opcion.id == elegida { Label(opcion.nombre, systemImage: "checkmark") } else { Text(opcion.nombre) }
+                }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(corto ?? actual).lineLimit(1)
+                Image(systemName: "chevron.down").font(.caption.weight(.bold))
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(sobreFoto ? Color.white : EbtColors.paper)
+            .padding(.horizontal, 14)
+            .frame(height: 40)
+            .background(sobreFoto ? Color.black.opacity(0.5) : EbtColors.surfaceHigh, in: Capsule())
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .accessibilityLabel("\(nombre): \(actual)")
     }
 }
 
@@ -403,6 +472,7 @@ struct EbtSegmentos<Valor: Hashable>: View {
             }
         }
         .padding(3)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .background(EbtColors.surfaceHigh, in: RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
     }
 }

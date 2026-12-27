@@ -372,12 +372,12 @@ private struct RescheduleSheet: View {
 
     var body: some View {
         if confirming {
-            ConsoleFormSheet(
-                title: "Confirmar reprogramación",
-                confirmLabel: "Sí, reprogramar",
-                working: working,
-                onConfirm: { onConfirm(iso, reason.trimmingCharacters(in: .whitespacesAndNewlines)) },
-                onDismiss: { if !working { confirming = false } }
+            EbtHoja(
+                titulo: "Confirmar reprogramación",
+                accion: "Sí, reprogramar",
+                cargando: working,
+                onAccion: { onConfirm(iso, reason.trimmingCharacters(in: .whitespacesAndNewlines)) },
+                onCerrar: { if !working { confirming = false } }
             ) {
                 Text("El evento pasa de \(EbtFormat.eventDate(currentStartsAt) ?? "sin fecha") a \(newDateLabel) (\(timeZone.identifier)).")
                     .font(.subheadline)
@@ -392,13 +392,13 @@ private struct RescheduleSheet: View {
                 }
             }
         } else {
-            ConsoleFormSheet(
-                title: "Reprogramar evento",
-                confirmLabel: "Continuar",
-                isConfirmEnabled: reasonOk && moved,
-                working: working,
-                onConfirm: { confirming = true },
-                onDismiss: onDismiss
+            EbtHoja(
+                titulo: "Reprogramar evento",
+                accion: "Continuar",
+                activa: reasonOk && moved,
+                cargando: working,
+                onAccion: { confirming = true },
+                onCerrar: onDismiss
             ) {
                 Text("Fecha actual: \(EbtFormat.eventDate(currentStartsAt) ?? "sin definir")")
                     .font(.footnote)

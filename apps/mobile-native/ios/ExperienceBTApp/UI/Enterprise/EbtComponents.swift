@@ -310,6 +310,7 @@ struct EbtRow<Trailing: View>: View {
     private let meta: String?
     private let icon: String?
     private let foto: String?
+    private let avatar: String?
     private let action: (() -> Void)?
     private let showsChevron: Bool?
     private let trailing: Trailing
@@ -321,6 +322,8 @@ struct EbtRow<Trailing: View>: View {
         icon: String? = nil,
         /// Foto del evento a la izquierda; "" pinta el degradado de la marca.
         foto: String? = nil,
+        /// Nombre de una persona o un cliente: sus iniciales a la izquierda.
+        avatar: String? = nil,
         action: (() -> Void)? = nil,
         showsChevron: Bool? = nil,
         @ViewBuilder trailing: () -> Trailing
@@ -330,6 +333,7 @@ struct EbtRow<Trailing: View>: View {
         self.meta = meta
         self.icon = icon
         self.foto = foto
+        self.avatar = avatar
         self.action = action
         self.showsChevron = showsChevron
         self.trailing = trailing()
@@ -349,6 +353,8 @@ struct EbtRow<Trailing: View>: View {
                 EbtFotoEvento(url: foto, nombre: title)
                     .frame(width: 56, height: 56)
                     .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
+            } else if let avatar {
+                EbtAvatar(nombre: avatar)
             } else if let icon {
                 EbtModuleIcon(icon, size: 24)
                     .foregroundStyle(EbtColors.paper)
@@ -406,6 +412,8 @@ extension EbtRow where Trailing == EmptyView {
         icon: String? = nil,
         /// Foto del evento a la izquierda; "" pinta el degradado de la marca.
         foto: String? = nil,
+        /// Nombre de una persona o un cliente: sus iniciales a la izquierda.
+        avatar: String? = nil,
         action: (() -> Void)? = nil,
         showsChevron: Bool? = nil
     ) {
@@ -415,6 +423,7 @@ extension EbtRow where Trailing == EmptyView {
             meta: meta,
             icon: icon,
             foto: foto,
+            avatar: avatar,
             action: action,
             showsChevron: showsChevron
         ) { EmptyView() }

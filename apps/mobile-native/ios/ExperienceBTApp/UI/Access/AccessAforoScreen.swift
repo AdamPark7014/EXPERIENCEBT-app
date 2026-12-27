@@ -157,6 +157,7 @@ struct AccessAforoScreen: View {
             label: "Dentro ahora",
             value: EbtFormat.int(data.insideNow),
             detalle: lugares > 0 ? "de \(EbtFormat.int(lugares)) lugares" : nil,
+            oscura: true,
             datos: [
                 EbtDato("Entradas", EbtFormat.int(data.entriesToday)),
                 EbtDato("Salidas", EbtFormat.int(data.exitsToday)),

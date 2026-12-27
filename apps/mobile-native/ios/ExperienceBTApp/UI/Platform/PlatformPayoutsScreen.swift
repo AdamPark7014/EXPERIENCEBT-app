@@ -15,7 +15,8 @@ struct PlatformPayoutsScreen: View {
         PlatformScoped(loader, what: "las liquidaciones", retry: { Task { await reload() } }) { data in
             ScrollView {
                 EbtTablero(espacio: EbtDimens.gap, separacion: EbtDimens.gap) {
-                    channels(data.byChannel)
+                    if !data.payouts.isEmpty { saldo(data.payouts).celda() }
+                    channels(data.byChannel).celda()
                     EbtEyebrow(data.payouts.count == 1 ? "1 liquidación" : "\(data.payouts.count) liquidaciones")
                     if data.payouts.isEmpty {
                         EbtEmpty("Sin liquidaciones", body: scope.selected == nil ? "Ningún cliente tiene liquidaciones registradas." : "Este cliente no tiene liquidaciones registradas.")
@@ -30,45 +31,43 @@ struct PlatformPayoutsScreen: View {
         .task(id: scope.selected) { await reload(clearing: true) }
     }
 
-    private func channels(_ rows: [ChannelTotal]) -> some View {
-        EbtCard {
-            EbtSectionHeader("Ventas por canal", subtitle: "Órdenes completadas")
-            if rows.isEmpty {
-                PlatformCardEmpty("Todavía no hay ventas completadas.")
-            }
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                channelRow(row)
-            }
-        }
+    private func saldo(_ payouts: [PayoutRow]) -> some View {
+        func suma(_ filas: [PayoutRow]) -> Double { filas.reduce(0) { $0 + ($1.net ?? 0) } }
+        // Una transferencia que falló se sigue debiendo; una cancelada, no.
+        let vigentes = payouts.filter { $0.status?.uppercased() != "CANCELLED" }
+        let pendiente = suma(vigentes.filter { CierreCompra($0.status) != .pagada })
+        return EbtCifraPrincipal(
+            label: "Por pagar",
+            value: pendiente > 0 ? EbtFormat.moneyCorto(pendiente) : "Todo pagado",
+            oscura: true,
+            datos: [
+                EbtDato("Pagado", EbtFormat.moneyCorto(suma(vigentes.filter { CierreCompra($0.status) == .pagada }))),
+                EbtDato("Comisiones", EbtFormat.moneyCorto(vigentes.reduce(0) { $0 + ($1.commission ?? 0) }))
+            ]
+        )
     }
 
-    private func channelRow(_ row: ChannelTotal) -> some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(platformChannelLabel(row.channel))
-                    .font(.subheadline)
-                    .foregroundStyle(EbtColors.paper)
-                Text("\(EbtFormat.int(row.orders)) órdenes")
-                    .font(.footnote)
-                    .foregroundStyle(EbtColors.muted)
-            }
-            Spacer(minLength: EbtDimens.gapSmall)
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(EbtFormat.money(row.gross, currency: row.currency))
-                    .font(.subheadline)
-                    .foregroundStyle(EbtColors.paper)
-                Text("Comisión \(EbtFormat.money(row.commission, currency: row.currency))")
-                    .font(.footnote)
-                    .foregroundStyle(EbtColors.muted)
+    private func channels(_ rows: [ChannelTotal]) -> some View {
+        let total = rows.reduce(0) { $0 + ($1.gross ?? 0) }
+        return EbtCard {
+            EbtSectionHeader("Ventas por canal", subtitle: total > 0 ? "\(EbtFormat.moneyCorto(total)) en total" : nil)
+            if rows.isEmpty { PlatformCardEmpty("Todavía no hay ventas completadas.") }
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                EbtBarra(
+                    nombre: platformChannelLabel(row.channel),
+                    valor: EbtFormat.moneyCorto(row.gross, currency: row.currency),
+                    ratio: total > 0 ? (row.gross ?? 0) / total : 0,
+                    detalle: "\(EbtFormat.int(row.orders)) \(row.orders == 1 ? "orden" : "órdenes") · comisión \(EbtFormat.moneyCorto(row.commission, currency: row.currency))"
+                )
             }
         }
-        .padding(.vertical, 6)
     }
 
     /// Un renglón por liquidación: a la derecha, lo que recibe el cliente.
     private func payoutRow(_ payout: PayoutRow) -> some View {
         VStack(spacing: 0) {
             HStack(alignment: .center, spacing: EbtDimens.gap) {
+                SelloCierre(cierre: CierreCompra(payout.status), lado: 36)
                 VStack(alignment: .leading, spacing: 2) {
                     Text([EbtFormat.dayShort(payout.periodStart), EbtFormat.day(payout.periodEnd)].joinedNonEmpty(separator: " al ") ?? "Periodo sin fecha")
                         .font(.body.weight(.medium))
@@ -88,7 +87,7 @@ struct PlatformPayoutsScreen: View {
                     Text(EbtFormat.moneyCorto(payout.net))
                         .font(.body.weight(.semibold))
                         .foregroundStyle(EbtColors.paper)
-                    EbtChip(EbtFormat.statusLabel(payout.status), tone: EbtFormat.statusTone(payout.status))
+                    Text(EbtFormat.statusLabel(payout.status)).font(.footnote).foregroundStyle(EbtColors.muted)
                 }
             }
             .padding(.vertical, 12)

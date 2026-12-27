@@ -252,30 +252,13 @@ struct PlatformHomeScreen: View {
 
     private var accesos: some View {
         HStack(alignment: .top, spacing: 4) {
-            acceso("Órdenes", "mod-ventas") { onOpenModule("orders") }
-            acceso("Reportes", "mod-reportes") { onOpenModule("reports") }
-            acceso("Cuentas", "mod-pago") { onOpenModule("accounting") }
-            acceso("Nuevo evento", "mod-eventos", onNewEvent)
+            EbtLanzador(nombre: "Órdenes", icono: "mod-ventas") { onOpenModule("orders") }
+            EbtLanzador(nombre: "Reportes", icono: "mod-reportes") { onOpenModule("reports") }
+            EbtLanzador(nombre: "Cuentas", icono: "mod-pago") { onOpenModule("accounting") }
+            EbtLanzador(nombre: "Nuevo evento", icono: "mod-eventos", abrir: onNewEvent)
         }
         .padding(.horizontal, EbtDimens.gapSmall)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-    }
-
-    private func acceso(_ nombre: String, _ icono: String, _ accion: @escaping () -> Void) -> some View {
-        Button(action: accion) {
-            VStack(spacing: 6) {
-                EbtIcono3D(icono, size: 54)
-                Text(nombre)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(EbtColors.paper)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-            }
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(nombre)
     }
 
     @ViewBuilder

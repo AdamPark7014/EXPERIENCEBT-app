@@ -226,6 +226,7 @@ struct OrderDetailView: Identifiable, Equatable, Sendable {
     let buyerName: String?
     let buyerEmail: String?
     let buyerPhone: String?
+    let eventId: String?
     let eventTitle: String?
     let currency: String?
     let subtotal: Double?
@@ -259,6 +260,7 @@ struct OrderDetailView: Identifiable, Equatable, Sendable {
         buyerName = JsonMaps.optionalStr(body, "buyerName")
         buyerEmail = JsonMaps.optionalStr(body, "buyerEmail")
         buyerPhone = JsonMaps.optionalStr(body, "buyerPhone")
+        eventId = JsonMaps.optionalStr(event, "id")
         eventTitle = JsonMaps.optionalStr(event, "title")
         currency = JsonMaps.optionalStr(body, "currency")
         subtotal = JsonMaps.num(body, "subtotal")

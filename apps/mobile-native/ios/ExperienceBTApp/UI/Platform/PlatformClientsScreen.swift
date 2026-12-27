@@ -141,7 +141,7 @@ struct PlatformClientsScreen: View {
                             title: client.name,
                             subtitle: client.storefront ?? client.email,
                             meta: count == 1 ? "1 evento" : "\(count) eventos",
-                            icon: "mod-clientes",
+                            avatar: client.name,
                             action: { onOpenClient(client.id) },
                             showsChevron: true
                         ) {
@@ -208,31 +208,14 @@ struct PlatformClientDetailScreen: View {
     private func loaded(_ client: PlatformClient) -> some View {
         ScrollView {
             EbtTablero(espacio: EbtDimens.gap) {
+                encabezado(client).padding(.horizontal, EbtDimens.gutter).celda()
+                eventos.celda()
+
                 EbtCard {
-                    EbtSectionHeader(client.name) {
-                        if client.verified == true {
-                            EbtChip("Verificado", tone: .success)
-                        }
-                    }
-                    .padding(.bottom, EbtDimens.gap)
+                    EbtSectionHeader("Datos")
                     PlatformField("Correo", client.email)
                     PlatformField("País", EbtFormat.pais(client.country))
                     PlatformField("Alta", EbtFormat.day(client.createdAt))
-                    PlatformField("Eventos visibles", events.count == 1 ? "1 evento" : "\(events.count) eventos")
-                    if scope.selected == client.id {
-                        EbtSecondaryButton("Ver órdenes de este cliente", action: onOpenOrders)
-                            .padding(.top, EbtDimens.gap)
-                        Text("Es el cliente activo: Inicio, Órdenes, Liquidaciones, Reportes y Auditoría ya usan sus datos.")
-                            .font(.footnote)
-                            .foregroundStyle(EbtColors.faint)
-                            .padding(.top, EbtDimens.gapSmall)
-                    } else {
-                        EbtPrimaryButton("Trabajar con este cliente") {
-                            scope.select(client.id)
-                            onOpenOrders()
-                        }
-                        .padding(.top, EbtDimens.gap)
-                    }
                 }
                 .padding(.horizontal, EbtDimens.gutter)
                 .celda()
@@ -260,37 +243,54 @@ struct PlatformClientDetailScreen: View {
                 }
                 .padding(.horizontal, EbtDimens.gutter)
                 .celda()
-
-                EbtSectionHeader(
-                    "Eventos",
-                    subtitle: events.isEmpty ? "Sin eventos visibles" : "\(events.count) en tu vista"
-                ) {
-                    EbtNuevo(que: "Nuevo evento", action: onNewEvent)
-                }
-                .padding(.horizontal, EbtDimens.gutter)
-
-                if events.isEmpty {
-                    EbtEmpty("Sin eventos", body: "Este cliente todavía no tiene eventos.")
-                } else {
-                    VStack(spacing: 0) {
-                        EbtRowDivider()
-                        ForEach(events) { event in
-                            EbtRow(
-                                title: event.title,
-                                subtitle: [EbtFormat.eventDate(event.startsAt), event.venue?.name].joinedNonEmpty(),
-                                foto: event.image ?? "",
-                                action: { onOpenEvent(event.id) }
-                            ) {
-                                EbtChip(EbtFormat.eventStatusLabel(event), tone: EbtFormat.eventTone(event))
-                            }
-                            EbtRowDivider()
-                        }
-                    }
-                }
             }
             .padding(.top, EbtDimens.gutter)
             .padding(.bottom, 32)
         }
         .refreshable { await viewModel.load(force: true) }
+    }
+
+    private func encabezado(_ client: PlatformClient) -> some View {
+        VStack(alignment: .leading, spacing: EbtDimens.gutter) {
+            HStack(spacing: 14) {
+                EbtAvatar(nombre: client.name, lado: 76)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(client.name).font(EbtTipo.pantalla).foregroundStyle(EbtColors.paper).lineLimit(3).minimumScaleFactor(0.8)
+                    if client.verified == true { EbtChip("Verificado", tone: .success) }
+                }
+                Spacer(minLength: 0)
+            }
+            if scope.selected == client.id {
+                EbtSecondaryButton("Ver órdenes de este cliente", action: onOpenOrders)
+            } else {
+                EbtPrimaryButton("Trabajar con este cliente") {
+                    scope.select(client.id)
+                    onOpenOrders()
+                }
+            }
+        }
+        .padding(.bottom, EbtDimens.gapSmall)
+    }
+
+    private var eventos: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            EbtSectionHeader(events.count == 1 ? "1 evento" : events.isEmpty ? "Eventos" : "\(events.count) eventos") {
+                EbtNuevo(que: "Nuevo evento", action: onNewEvent)
+            }
+            .padding(.horizontal, EbtDimens.gutter)
+            if events.isEmpty {
+                EbtEmpty("Sin eventos", body: "Este cliente todavía no tiene eventos.")
+            }
+            ForEach(events) { event in
+                EbtRow(
+                    title: event.title,
+                    subtitle: [EbtFormat.eventDate(event.startsAt), event.venue?.name].joinedNonEmpty(),
+                    foto: event.image ?? "",
+                    action: { onOpenEvent(event.id) }
+                ) {
+                    EbtChip(EbtFormat.eventStatusLabel(event), tone: EbtFormat.eventTone(event))
+                }
+            }
+        }
     }
 }

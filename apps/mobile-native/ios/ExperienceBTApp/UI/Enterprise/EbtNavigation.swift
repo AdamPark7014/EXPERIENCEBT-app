@@ -5,8 +5,13 @@ struct EbtCuenta {
     let nombre: String
     let abrir: () -> Void
 
+    var iniciales: String { nombre.iniciales }
+}
+
+extension String {
+    /// «Producciones Ágora» → «PÁ».
     var iniciales: String {
-        let letras = nombre.split(separator: " ").prefix(2).compactMap(\.first).map { String($0).uppercased() }.joined()
+        let letras = split(separator: " ").prefix(2).compactMap(\.first).map { String($0).uppercased() }.joined()
         return letras.isEmpty ? "·" : letras
     }
 }

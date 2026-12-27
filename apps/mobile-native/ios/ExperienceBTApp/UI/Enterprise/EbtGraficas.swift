@@ -17,97 +17,74 @@ struct EbtDato: Identifiable, Equatable {
     }
 }
 
-/// La cifra por la que se abre la pantalla, en tinta. Una por pantalla. `datos`: lo que la explica, a lo mas tres.
+/// La cifra por la que se abre la pantalla, en su tarjeta. Una por pantalla. `datos`: lo que la explica, a lo mas tres.
 struct EbtCifraPrincipal: View {
-    @Environment(\.ancho) private var ancho
-
     let label: String
     let value: String
     var detalle: String?
+    /// Negra donde ya hay un boton con degradado a la vista.
+    var oscura = false
     /// Un `nil` es un dato que no llego: se omite.
     var datos: [EbtDato?] = []
 
-    private var presentes: [EbtDato] { datos.compactMap { $0 } }
-
-    @ViewBuilder
     var body: some View {
-        if ancho.grande {
-            cifra.padding(20).superficie()
-        } else {
-            cifra.padding(.top, 4).padding(.bottom, 8)
-        }
-    }
-
-    private var cifra: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(label).font(.subheadline).foregroundStyle(EbtColors.muted)
-            Text(value)
-                .font(EbtTipo.heroe)
-                .foregroundStyle(EbtColors.paper)
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-            if let detalle, !detalle.isEmpty {
-                Text(detalle).font(.subheadline).foregroundStyle(EbtColors.muted)
-            }
-            if !presentes.isEmpty {
-                HStack(alignment: .top, spacing: EbtDimens.gap) {
-                    ForEach(presentes) { dato in
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(dato.cifra)
-                                .font(.headline)
-                                .foregroundStyle(EbtColors.paper)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                            Text(dato.nombre).font(.footnote).foregroundStyle(EbtColors.muted)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-                .padding(.top, 10)
-            }
+            Text(label).font(.footnote).opacity(0.88)
+            Text(value).font(EbtTipo.heroe).lineLimit(1).minimumScaleFactor(0.5)
+            if let detalle, !detalle.isEmpty { Text(detalle).font(.subheadline).opacity(0.88) }
+            DatosDeTarjeta(datos: datos.compactMap { $0 })
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .tarjetaEbt(oscura: oscura)
         .accessibilityElement(children: .combine)
     }
 }
 
-/// La venta por día en una línea: se ve la forma, el detalle está en Reportes.
-struct EbtLinea: View {
-    let puntos: [EbtPunto]
-    var alto: CGFloat = 68
+/// Lo que explica la cifra de una tarjeta, bajo una linea.
+struct DatosDeTarjeta: View {
+    let datos: [EbtDato]
 
     var body: some View {
-        if puntos.count > 1 {
-            GeometryReader { geo in
-                let trazo = linea(geo.size)
-                relleno(trazo, geo.size).fill(EbtColors.surfaceHigh)
-                trazo.stroke(EbtColors.paper, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+        if !datos.isEmpty {
+            Rectangle().fill(.white.opacity(0.22)).frame(height: 1).padding(.vertical, 12)
+            HStack(alignment: .top) {
+                ForEach(datos) { dato in
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(dato.cifra).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(dato.nombre).font(.caption).opacity(0.88)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
-            .frame(height: alto)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Venta por día. " + puntos.map { "\($0.eje): \($0.texto)" }.joined(separator: ". "))
         }
     }
+}
 
-    private func relleno(_ trazo: Path, _ tamano: CGSize) -> Path {
-        var area = trazo
-        area.addLine(to: CGPoint(x: tamano.width, y: tamano.height))
-        area.addLine(to: CGPoint(x: 0, y: tamano.height))
-        area.closeSubpath()
-        return area
+extension View {
+    /// La superficie con color de una pantalla: el degradado de la marca, o negra.
+    func tarjetaEbt(oscura: Bool = false) -> some View {
+        self
+            .foregroundStyle(.white)
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                oscura ? AnyShapeStyle(Color(claro: 0x0A0B0D, oscuro: 0x1C1F24)) : AnyShapeStyle(EbtColors.cta),
+                in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+            )
     }
+}
 
-    private func linea(_ tamano: CGSize) -> Path {
-        let tope = max(puntos.map(\.valor).max() ?? 0, 1)
-        let paso = tamano.width / CGFloat(puntos.count - 1)
-        // 2 puntos de aire: el trazo no se corta arriba ni abajo.
-        let util = tamano.height - 4
-        var trazo = Path()
-        for (i, punto) in puntos.enumerated() {
-            let lugar = CGPoint(x: paso * CGFloat(i), y: 2 + util * (1 - CGFloat(max(punto.valor, 0) / tope)))
-            if i == 0 { trazo.move(to: lugar) } else { trazo.addLine(to: lugar) }
-        }
-        return trazo
+/// Una persona o un cliente: sus iniciales sobre un color que siempre es el mismo.
+struct EbtAvatar: View {
+    let nombre: String
+    var lado: CGFloat = 44
+
+    var body: some View {
+        Text(nombre.iniciales)
+            .font(.system(size: lado * 0.36, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: lado, height: lado)
+            .background(EbtColors.sinFoto(nombre), in: Circle())
+            .accessibilityHidden(true)
     }
 }
 

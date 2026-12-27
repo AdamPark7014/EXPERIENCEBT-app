@@ -301,6 +301,7 @@ private struct TeamMemberRow: View {
                 title: member.displayName,
                 subtitle: member.email,
                 meta: [alcance, EbtFormat.day(member.lastLogin).map { "Último acceso: \($0)" } ?? "Nunca ha entrado"].joinedNonEmpty(),
+                avatar: member.displayName,
                 action: onOpen,
                 showsChevron: true
             ) {

@@ -155,22 +155,22 @@ struct EventReportsScreen: View {
 
             // Sin boletos vendidos no hay ritmo: el servidor diría «en ritmo» aunque la venta no haya abierto.
             if (JsonMaps.int(pace, "ticketsSold") ?? 0) > 0 {
-            EbtCard {
-                let real = JsonMaps.num(pace, "actualPace")
-                let esperado = JsonMaps.num(pace, "expectedPace")
-                EbtSectionHeader("Ritmo de venta", subtitle: fraseDeRitmo) {
-                    EbtChip(platformRiskLabel(risk), tone: platformRiskTone(risk))
+                EbtCard {
+                    let real = JsonMaps.num(pace, "actualPace")
+                    let esperado = JsonMaps.num(pace, "expectedPace")
+                    EbtSectionHeader("Ritmo de venta", subtitle: fraseDeRitmo) {
+                        EbtChip(platformRiskLabel(risk), tone: platformRiskTone(risk))
+                    }
+                    EbtBarra(nombre: "Vendido", valor: EbtFormat.percent(real), ratio: real ?? 0)
+                    EbtBarra(nombre: "Lo esperado a esta fecha", valor: EbtFormat.percent(esperado), ratio: esperado ?? 0, color: EbtColors.faint)
+                    if let quedan = JsonMaps.int(pace, "remainingCapacity") {
+                        Text("Quedan \(EbtFormat.int(quedan)) lugares por vender")
+                            .font(.footnote)
+                            .foregroundStyle(EbtColors.muted)
+                    }
                 }
-                EbtBarra(nombre: "Vendido", valor: EbtFormat.percent(real), ratio: real ?? 0)
-                EbtBarra(nombre: "Lo esperado a esta fecha", valor: EbtFormat.percent(esperado), ratio: esperado ?? 0, color: EbtColors.faint)
-                if let quedan = JsonMaps.int(pace, "remainingCapacity") {
-                    Text("Quedan \(EbtFormat.int(quedan)) lugares por vender")
-                        .font(.footnote)
-                        .foregroundStyle(EbtColors.muted)
-                }
-            }
-            .padding(.horizontal, EbtDimens.gutter)
-            .celda()
+                .padding(.horizontal, EbtDimens.gutter)
+                .celda()
             }
         }
     }
@@ -185,19 +185,14 @@ struct EventReportsScreen: View {
     }
 
     private var metricPicker: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: EbtDimens.gapSmall) {
-                ForEach(reportMetrics) { option in
-                    EbtFilterChip(option.label, isSelected: option.key == state.metric) {
-                        guard !state.seriesLoading else { return }
-                        Task {
-                            await viewModel.selectMetric(eventId: event.id, organizationId: organizationId, metric: option.key)
-                        }
-                    }
-                }
-            }
-            .padding(.horizontal, EbtDimens.gutter)
-        }
+        EbtSegmentos(
+            opciones: reportMetrics.map { ($0.key, $0.label) },
+            elegida: Binding(get: { state.metric }, set: { metrica in
+                guard !state.seriesLoading else { return }
+                Task { await viewModel.selectMetric(eventId: event.id, organizationId: organizationId, metric: metrica) }
+            })
+        )
+        .padding(.horizontal, EbtDimens.gutter)
     }
 
     private var seriesCard: some View {

@@ -14,36 +14,9 @@ private let ordersPageSize = 60
 private let ordersMaxPagesPerRequest = 5
 private let ordersMinRowsPerRequest = 12
 
-struct OrderRowUi: Identifiable, Equatable, Sendable {
-    let id: String
-    let publicId: String
-    let status: String
-    let channel: String
-    let total: Double?
-    let currency: String
-    let buyerName: String
-    let buyerEmail: String
-    let createdAt: String
-    let tickets: Int?
-
-    init(_ row: JsonObject) {
-        id = JsonMaps.str(row, "id")
-        publicId = JsonMaps.str(row, "publicId", "id")
-        status = JsonMaps.str(row, "status")
-        channel = JsonMaps.str(row, "channel")
-        total = JsonMaps.num(row, "totalAmount", "total")
-        let rawCurrency = JsonMaps.str(row, "currency")
-        currency = rawCurrency.isEmpty ? "MXN" : rawCurrency
-        buyerName = JsonMaps.str(row, "buyerName")
-        buyerEmail = JsonMaps.str(row, "buyerEmail")
-        createdAt = JsonMaps.str(row, "createdAt")
-        tickets = JsonMaps.int(row, "ticketsCount")
-    }
-}
-
 struct OrdersUiState: Equatable, Sendable {
     var load = LoadState()
-    var rows: [OrderRowUi] = []
+    var rows: [OrderRowView] = []
     var cursor: String?
     var endReached = false
     var loadingMore = false
@@ -92,7 +65,7 @@ final class EventOrdersViewModel: ObservableObject {
         var scanned = reset ? 0 : state.scanned
         var end = false
         var pages = 0
-        var accumulated: [OrderRowUi] = []
+        var accumulated: [OrderRowView] = []
 
         do {
             while pages < ordersMaxPagesPerRequest && !end && accumulated.count < ordersMinRowsPerRequest {
@@ -109,7 +82,7 @@ final class EventOrdersViewModel: ObservableObject {
                 if cursor == nil { end = true }
                 accumulated += raw
                     .filter { JsonMaps.str(JsonMaps.object($0, "event"), "slug") == eventSlug }
-                    .map(OrderRowUi.init)
+                    .compactMap(OrderRowView.init)
             }
             state.load = .idle
             state.loadingMore = false
@@ -135,25 +108,9 @@ struct EventOrdersScreen: View {
     let onOpenOrder: (String) -> Void
 
     @StateObject private var viewModel = EventOrdersViewModel()
-    @State private var buscar = ""
-    @State private var estado: String?
 
     private var state: OrdersUiState { viewModel.state }
 
-    /// Los estados que hay entre las órdenes cargadas, en el orden en que importan.
-    private var estados: [String] {
-        let hay = Set(state.rows.map(\.status))
-        let orden = ["COMPLETED", "PENDING", "REFUNDED", "FAILED"]
-        return orden.filter(hay.contains) + hay.subtracting(orden).sorted()
-    }
-
-    private var visibles: [OrderRowUi] {
-        let q = buscar.trimmingCharacters(in: .whitespacesAndNewlines)
-        return state.rows.filter { r in
-            (estado == nil || r.status == estado)
-                && (q.isEmpty || [r.buyerName, r.buyerEmail, r.publicId].contains { $0.localizedStandardContains(q) })
-        }
-    }
     private var organizationId: String { event.organization.id }
 
     var body: some View {
@@ -170,96 +127,43 @@ struct EventOrdersScreen: View {
         }
     }
 
+    @ViewBuilder
     private var content: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                if state.rows.isEmpty {
-                    EbtEmpty(
-                        "Sin órdenes de este evento",
-                        body: "Se revisaron \(EbtFormat.int(state.scanned)) órdenes de \(event.organization.name) y ninguna es de este evento. Puede haber más: sigue buscando.",
-                        actionLabel: state.endReached ? "Reintentar" : "Buscar en más páginas",
-                        onAction: {
-                            Task {
-                                if state.endReached {
-                                    await viewModel.reload(eventSlug: event.slug, organizationId: organizationId)
-                                } else {
-                                    await viewModel.loadMore(eventSlug: event.slug, organizationId: organizationId)
-                                }
-                            }
-                        }
-                    )
-                } else {
-                    EbtBuscador("Buscar por comprador, correo o folio", text: $buscar)
-                        .padding(.horizontal, EbtDimens.gutter)
-                    if estados.count > 1 {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: EbtDimens.gapSmall) {
-                                EbtFilterChip("Todas", isSelected: estado == nil) { estado = nil }
-                                ForEach(estados, id: \.self) { e in
-                                    EbtFilterChip(EbtFormat.statusLabel(e), isSelected: estado == e) { estado = e }
-                                }
-                            }
-                            .padding(.horizontal, EbtDimens.gutter)
-                        }
-                        .padding(.top, EbtDimens.gapSmall)
-                    }
-                    EbtSectionHeader(
-                        visibles.count == 1 ? "1 orden" : "\(EbtFormat.int(visibles.count)) órdenes",
-                        // Solo lo cobrado: una pendiente, fallida o reembolsada no es venta.
-                        subtitle: EbtFormat.money(
-                            visibles.filter { $0.status == "COMPLETED" }.reduce(0.0) { $0 + ($1.total ?? 0) },
-                            currency: state.rows.first?.currency ?? "MXN"
-                        ) + " en completadas"
-                    )
-                    .padding(.horizontal, EbtDimens.gutter)
-                    .padding(.vertical, 10)
-
-                    ForEach(visibles) { row in
-                        EbtRow(
-                            title: buyerLine(row),
-                            subtitle: [EbtFormat.folio(row.publicId.isEmpty ? row.id : row.publicId), channelLabel(row.channel)].joinedNonEmpty(),
-                            meta: EbtFormat.eventDate(row.createdAt),
-                            action: { onOpenOrder(row.id) }
-                        ) {
-                            VStack(alignment: .trailing, spacing: 5) {
-                                Text(EbtFormat.money(row.total, currency: row.currency))
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(EbtColors.paper)
-                                EbtChip(EbtFormat.statusLabel(row.status), tone: EbtFormat.statusTone(row.status))
-                            }
-                        }
-                        EbtRowDivider()
-                    }
-                    if visibles.isEmpty {
-                        Text(state.endReached ? "Ninguna orden coincide." : "Ninguna de las órdenes cargadas coincide. Carga más para seguir buscando.")
-                            .font(.subheadline)
-                            .foregroundStyle(EbtColors.muted)
-                            .padding(EbtDimens.gutter)
-                    }
-                }
-
+        if state.rows.isEmpty {
+            ScrollView {
+                EbtEmpty(
+                    "Sin órdenes de este evento",
+                    body: state.endReached
+                        ? "Aquí verás cada compra en cuanto llegue."
+                        : "Se revisaron \(EbtFormat.int(state.scanned)) órdenes de \(event.organization.name) y ninguna es de este evento. Puede haber más.",
+                    actionLabel: state.endReached ? "Recargar" : state.loadingMore ? "Buscando…" : "Seguir buscando",
+                    onAction: { Task { await seguir() } }
+                )
                 if let moreError = state.moreError {
-                    ConsoleNote(moreError, tone: .danger)
-                        .padding(.horizontal, EbtDimens.gutter)
-                }
-
-                if !state.endReached {
-                    EbtSecondaryButton(
-                        state.loadingMore ? "Buscando…" : "Cargar más",
-                        isEnabled: !state.loadingMore
-                    ) {
-                        Task { await viewModel.loadMore(eventSlug: event.slug, organizationId: organizationId) }
-                    }
-                    .padding(EbtDimens.gutter)
+                    ConsoleNote(moreError, tone: .danger).padding(.horizontal, EbtDimens.gutter)
                 }
             }
-            .padding(.bottom, 32)
+            .refreshable { await viewModel.refresh(eventSlug: event.slug, organizationId: organizationId) }
+        } else {
+            ListaOrdenes(
+                filas: state.rows,
+                hayMas: !state.endReached,
+                fotos: [event.id: event.image],
+                conEvento: false,
+                abrir: onOpenOrder
+            ) {
+                PlatformMoreFooter(hasMore: !state.endReached, loading: state.loadingMore, error: state.moreError) { Task { await seguir() } }
+            }
+            .refreshable { await viewModel.refresh(eventSlug: event.slug, organizationId: organizationId) }
         }
-        .refreshable { await viewModel.refresh(eventSlug: event.slug, organizationId: organizationId) }
     }
 
-    private func buyerLine(_ row: OrderRowUi) -> String {
-        [row.buyerName, row.buyerEmail].first { !$0.isEmpty } ?? "Sin datos del comprador"
+    private func seguir() async {
+        if state.endReached {
+            await viewModel.reload(eventSlug: event.slug, organizationId: organizationId)
+        } else {
+            await viewModel.loadMore(eventSlug: event.slug, organizationId: organizationId)
+        }
     }
 }
 
@@ -368,11 +272,20 @@ struct EventOrderDetailScreen: View {
     private var content: some View {
         ScrollView {
             EbtTablero(espacio: EbtDimens.gap) {
-                headerCard
+                CabeceraOrden(
+                    foto: event.image,
+                    evento: JsonMaps.optionalStr(JsonMaps.object(order, "event"), "title") ?? event.title,
+                    folio: JsonMaps.optionalStr(order, "publicId") ?? orderId,
+                    status: JsonMaps.str(order, "status"),
+                    createdAt: JsonMaps.optionalStr(order, "createdAt"),
+                    total: EbtFormat.money(JsonMaps.num(order, "totalAmount"), currency: currency)
+                )
+                .padding(.horizontal, EbtDimens.gutter)
+                .celda()
                 buyerCard
+                itemsSection
                 amountsCard
                 paymentCard
-                itemsSection
                 refundsSection
                 fraudSection
                 actionsSection
@@ -382,34 +295,6 @@ struct EventOrderDetailScreen: View {
             .padding(.bottom, 32)
         }
         .refreshable { await viewModel.load(orderId: orderId, organizationId: event.organization.id, initial: false) }
-    }
-
-    private var headerCard: some View {
-        let status = JsonMaps.str(order, "status")
-        let publicId = JsonMaps.str(order, "publicId", "id")
-        let eventTitle = JsonMaps.str(JsonMaps.object(order, "event"), "title")
-        return EbtCard {
-            EbtSectionHeader(
-                publicId.isEmpty ? orderId : publicId,
-                subtitle: eventTitle.isEmpty ? event.title : eventTitle
-            ) {
-                EbtChip(EbtFormat.statusLabel(status), tone: EbtFormat.statusTone(status))
-            }
-            DataRow("Total", EbtFormat.money(JsonMaps.num(order, "totalAmount"), currency: currency))
-            DataRow("Canal", channelLabel(JsonMaps.str(order, "channel")))
-            DataRow("Creada", EbtFormat.eventDate(JsonMaps.optionalStr(order, "createdAt")) ?? "—")
-            if let completed = EbtFormat.eventDate(JsonMaps.optionalStr(order, "completedAt")) {
-                DataRow("Completada", completed)
-            }
-            if let refunded = EbtFormat.eventDate(JsonMaps.optionalStr(order, "refundedAt")) {
-                DataRow("Reembolsada", refunded)
-            }
-            if let cashier = JsonMaps.optionalStr(order, "cashierName") {
-                DataRow("Cajero", cashier)
-            }
-        }
-        .padding(.horizontal, EbtDimens.gutter)
-        .celda()
     }
 
     private var buyerCard: some View {
@@ -431,46 +316,58 @@ struct EventOrderDetailScreen: View {
 
     private var amountsCard: some View {
         EbtCard {
-            EbtSectionHeader("Importes", subtitle: currency)
+            EbtSectionHeader("Desglose")
             DataRow("Subtotal", EbtFormat.money(JsonMaps.num(order, "subtotal"), currency: currency))
-            DataRow("Cargos por servicio", EbtFormat.money(JsonMaps.num(order, "fees"), currency: currency))
-            DataRow("Descuento", EbtFormat.money(JsonMaps.num(order, "discountAmount"), currency: currency))
-            DataRow("Impuestos", EbtFormat.money(JsonMaps.num(order, "taxAmount"), currency: currency))
-            DataRow("Comisión", EbtFormat.money(JsonMaps.num(order, "commissionAmount"), currency: currency))
+            // Un importe en cero no dice nada en un recibo.
+            importe("Cargos por servicio", "fees")
+            importe("Descuento", "discountAmount", signo: "−")
+            importe("Impuestos", "taxAmount")
             EbtDivider().padding(.vertical, 6)
-            DataRow("Total", EbtFormat.money(JsonMaps.num(order, "totalAmount"), currency: currency))
+            HStack(alignment: .firstTextBaseline) {
+                Text("Total").font(.headline)
+                Spacer(minLength: EbtDimens.gapSmall)
+                Text(EbtFormat.money(JsonMaps.num(order, "totalAmount"), currency: currency)).font(EbtTipo.cifra)
+            }
+            .foregroundStyle(EbtColors.paper)
+            .accessibilityElement(children: .combine)
+            importe("Comisión de ExperienceBT", "commissionAmount")
         }
         .padding(.horizontal, EbtDimens.gutter)
         .celda()
     }
 
     @ViewBuilder
+    private func importe(_ nombre: String, _ clave: String, signo: String = "") -> some View {
+        if let monto = JsonMaps.num(order, clave), monto != 0 {
+            DataRow(nombre, signo + EbtFormat.money(monto, currency: currency))
+        }
+    }
+
+    @ViewBuilder
+    private func fecha(_ nombre: String, _ clave: String) -> some View {
+        if let cuando = EbtFormat.eventDate(JsonMaps.optionalStr(order, clave)) { DataRow(nombre, cuando) }
+    }
+
     private var paymentCard: some View {
         let payment = JsonMaps.object(order, "payment")
-        if !payment.isEmpty {
-            EbtCard {
-                EbtSectionHeader("Pago", subtitle: JsonMaps.optionalStr(payment, "gateway")) {
-                    let status = JsonMaps.str(payment, "status")
-                    EbtChip(EbtFormat.statusLabel(status), tone: EbtFormat.statusTone(status))
-                }
-                DataRow(
-                    "Método",
-                    EbtFormat.paymentMethodLabel(JsonMaps.optionalStr(payment, "method") ?? JsonMaps.optionalStr(order, "paymentMethod"))
-                )
-                if let card = cardLine(payment) {
-                    DataRow("Tarjeta", card)
-                }
-                DataRow("Importe", EbtFormat.money(JsonMaps.num(payment, "amount"), currency: currency))
-                if let processed = EbtFormat.eventDate(JsonMaps.optionalStr(payment, "processedAt")) {
-                    DataRow("Procesado", processed)
-                }
-                if let failure = JsonMaps.optionalStr(payment, "errorMessage") {
-                    DataRow("Error del cobro", failure)
-                }
+        return EbtCard {
+            EbtSectionHeader("Pago", subtitle: JsonMaps.optionalStr(payment, "gateway"))
+            if let status = JsonMaps.optionalStr(payment, "status") { DataRow("Estado", EbtFormat.statusLabel(status)) }
+            DataRow("Canal", channelLabel(JsonMaps.str(order, "channel")))
+            if let metodo = JsonMaps.optionalStr(payment, "method") ?? JsonMaps.optionalStr(order, "paymentMethod") {
+                DataRow("Método", EbtFormat.paymentMethodLabel(metodo))
             }
-            .padding(.horizontal, EbtDimens.gutter)
-            .celda()
+            if let card = cardLine(payment) { DataRow("Tarjeta", card) }
+            if let cashier = JsonMaps.optionalStr(order, "cashierName") { DataRow("Cajero", cashier) }
+            fecha("Creada", "createdAt")
+            fecha("Completada", "completedAt")
+            fecha("Reembolsada", "refundedAt")
+            if let failure = JsonMaps.optionalStr(payment, "errorMessage") {
+                Text(failure).font(.footnote).foregroundStyle(EbtColors.danger)
+            }
         }
+        .padding(.horizontal, EbtDimens.gutter)
+        .celda()
     }
 
     private func cardLine(_ payment: JsonObject) -> String? {
@@ -601,15 +498,15 @@ private struct RefundSheet: View {
 
     var body: some View {
         if confirming {
-            ConsoleFormSheet(
-                title: "Confirmar reembolso",
-                confirmLabel: "Sí, reembolsar",
-                working: working,
-                onConfirm: {
+            EbtHoja(
+                titulo: "Confirmar reembolso",
+                accion: "Sí, reembolsar",
+                cargando: working,
+                onAccion: {
                     let clean = notes.trimmingCharacters(in: .whitespacesAndNewlines)
                     onConfirm(reason.trimmingCharacters(in: .whitespacesAndNewlines), clean.isEmpty ? nil : clean)
                 },
-                onDismiss: { if !working { confirming = false } }
+                onCerrar: { if !working { confirming = false } }
             ) {
                 Text("Se solicita el reembolso completo de la orden a la pasarela. La operación queda en la auditoría y no se puede deshacer desde la app.")
                     .font(.subheadline)
@@ -621,13 +518,13 @@ private struct RefundSheet: View {
                 }
             }
         } else {
-            ConsoleFormSheet(
-                title: "Solicitar reembolso",
-                confirmLabel: "Continuar",
-                isConfirmEnabled: reasonOk,
-                working: working,
-                onConfirm: { confirming = true },
-                onDismiss: onDismiss
+            EbtHoja(
+                titulo: "Solicitar reembolso",
+                accion: "Continuar",
+                activa: reasonOk,
+                cargando: working,
+                onAccion: { confirming = true },
+                onCerrar: onDismiss
             ) {
                 EbtTextField(
                     "Motivo",

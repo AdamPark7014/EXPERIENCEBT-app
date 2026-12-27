@@ -239,7 +239,8 @@ private struct PosWillCallCard: View {
 
     var body: some View {
         EbtCard {
-            HStack(alignment: .top) {
+            HStack(alignment: .top, spacing: EbtDimens.gap) {
+                if let nombre = order.buyerName, !nombre.isEmpty { EbtAvatar(nombre: nombre) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(order.buyerName?.isEmpty == false ? (order.buyerName ?? "") : "Sin nombre")
                         .font(.headline)

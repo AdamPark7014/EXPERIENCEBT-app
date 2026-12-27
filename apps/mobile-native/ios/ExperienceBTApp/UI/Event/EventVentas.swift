@@ -131,9 +131,9 @@ private struct PrecioSheet: View {
     private var efectivoMal: Bool { PrecioEscrito(efectivo) == .invalido }
 
     var body: some View {
-        ConsoleFormSheet(
-            title: oferta.nombre, confirmLabel: "Guardar", isConfirmEnabled: nuevoPrecio != nil && !efectivoMal, working: working,
-            onConfirm: { Task { await guardar() } }, onDismiss: onDismiss
+        EbtHoja(
+            titulo: oferta.nombre, accion: "Guardar", activa: nuevoPrecio != nil && !efectivoMal, cargando: working,
+            onAccion: { Task { await guardar() } }, onCerrar: onDismiss
         ) {
             EbtTextField(
                 "Precio con tarjeta y en línea", text: $precio,
@@ -286,9 +286,9 @@ private struct ReglasSheet: View {
     }
 
     var body: some View {
-        ConsoleFormSheet(
-            title: "Reglas de compra", confirmLabel: "Guardar", isConfirmEnabled: listo, working: working,
-            onConfirm: { Task { await guardar() } }, onDismiss: onDismiss
+        EbtHoja(
+            titulo: "Reglas de compra", accion: "Guardar", activa: listo, cargando: working,
+            onAccion: { Task { await guardar() } }, onCerrar: onDismiss
         ) {
             ElegirAlta(etiqueta: "Venta en línea", opciones: ReglasVenta.estados, elegido: estado) { estado = $0 }
             Text("La taquilla sigue vendiendo en cualquier estado.").font(.footnote).foregroundStyle(EbtColors.muted)
@@ -410,9 +410,9 @@ struct VentanasSheet: View {
     }
 
     var body: some View {
-        ConsoleFormSheet(
-            title: "Fechas de venta", confirmLabel: "Guardar", isConfirmEnabled: falta == nil && fechas != antes, working: working,
-            onConfirm: { Task { await guardar() } }, onDismiss: onDismiss
+        EbtHoja(
+            titulo: "Fechas de venta", accion: "Guardar", activa: falta == nil && fechas != antes, cargando: working,
+            onAccion: { Task { await guardar() } }, onCerrar: onDismiss
         ) {
             ForEach(Self.campos, id: \.clave) { c in
                 FechaOpcional(c.nombre, fecha: Binding(get: { fechas[c.clave] }, set: { fechas[c.clave] = $0 }))
@@ -478,9 +478,9 @@ struct RepartoSheet: View {
     private var suma: Int { Self.canales.reduce(0) { $0 + parte($1.clave) } }
 
     var body: some View {
-        ConsoleFormSheet(
-            title: "Repartir boletos", confirmLabel: "Repartir", isConfirmEnabled: suma == 100, working: working,
-            onConfirm: { Task { await guardar() } }, onDismiss: onDismiss
+        EbtHoja(
+            titulo: "Repartir boletos", accion: "Repartir", activa: suma == 100, cargando: working,
+            onAccion: { Task { await guardar() } }, onCerrar: onDismiss
         ) {
             Text("Qué parte de los \(EbtFormat.int(capacidad)) boletos vende cada canal. Reemplaza el reparto anterior.")
                 .font(.footnote).foregroundStyle(EbtColors.muted)

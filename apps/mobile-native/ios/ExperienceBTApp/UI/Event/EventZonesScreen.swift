@@ -354,13 +354,13 @@ private struct ZoneSheet: View {
     }
 
     var body: some View {
-        ConsoleFormSheet(
-            title: title,
-            confirmLabel: "Guardar",
-            isConfirmEnabled: nameOk && capacityOk,
-            working: working,
-            onConfirm: { onConfirm(trimmedName, capacity) },
-            onDismiss: onDismiss
+        EbtHoja(
+            titulo: title,
+            accion: "Guardar",
+            activa: nameOk && capacityOk,
+            cargando: working,
+            onAccion: { onConfirm(trimmedName, capacity) },
+            onCerrar: onDismiss
         ) {
             EbtTextField(
                 "Nombre de la zona",

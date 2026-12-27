@@ -114,6 +114,7 @@ struct PosCashScreen: View {
             EbtCifraPrincipal(
                 label: "Efectivo esperado en caja",
                 value: EbtFormat.moneyCorto(summary.expectedCash),
+                oscura: true,
                 datos: [
                     EbtDato("Fondo", EbtFormat.moneyCorto(summary.openingCash)),
                     EbtDato("Cobrado", EbtFormat.moneyCorto(summary.cashSales)),

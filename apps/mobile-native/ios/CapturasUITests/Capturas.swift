@@ -208,7 +208,7 @@ final class Capturas: XCTestCase {
             // Lo que se cambia de la venta sin salir de la app.
             let formas = ["fechas": [("Cambiar", "fechas-venta")], "canales": [("Repartir boletos", "reparto")],
                           "configuracion": [("Entrada general", "precio"), ("Cambiar", "reglas")]]
-            for (boton, forma) in formas[nombre] ?? [] where tocar(boton) { foto("evento-\(forma)"); tocar("Cancelar") }
+            for (boton, forma) in formas[nombre] ?? [] where tocar(boton) { foto("evento-\(forma)"); tocar("Cerrar") }
             if nombre == "ordenes", tocar("EBT-") { foto("evento-orden"); tocar("Volver") }
             if !esTableta { tocar("Volver") }
         }

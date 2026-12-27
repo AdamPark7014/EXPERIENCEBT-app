@@ -40,17 +40,6 @@ struct TeamStateHost<Content: View>: View {
     }
 }
 
-struct ChoiceChip: View {
-
-    let text: String
-    let isSelected: Bool
-    let onTap: () -> Void
-
-    var body: some View {
-        EbtFilterChip(text, isSelected: isSelected, action: onTap)
-    }
-}
-
 /// Selector de organización: solo aparece cuando el usuario alcanza varias.
 struct OrgSelectorBar: View {
 
@@ -60,21 +49,13 @@ struct OrgSelectorBar: View {
 
     var body: some View {
         if organizations.count >= 2 {
-            VStack(alignment: .leading, spacing: 6) {
-                EbtEyebrow("Organización")
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: EbtDimens.gapSmall) {
-                        ForEach(organizations) { org in
-                            ChoiceChip(text: org.name, isSelected: org.id == selectedId) {
-                                onSelect(org.id)
-                            }
-                        }
-                    }
-                }
-            }
+            EbtPildora(
+                opciones: organizations.map { ($0.id, $0.name) },
+                elegida: selectedId,
+                nombre: "Cliente"
+            ) { if let id = $0 { onSelect(id) } }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, EbtDimens.gutter)
-            .padding(.vertical, 8)
         }
     }
 }
@@ -298,39 +279,16 @@ struct TeamSheet<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        EbtScreen {
-            VStack(spacing: 0) {
-                EbtSectionHeader(title, subtitle: subtitle)
-                    .padding(EbtDimens.gutter)
-                EbtDivider()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: EbtDimens.gapSmall) {
-                        content()
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, EbtDimens.gutter)
-                    .padding(.vertical, EbtDimens.gap)
-                }
-                if let error, !error.isEmpty {
-                    Text(error)
-                        .font(.footnote)
-                        .foregroundStyle(EbtColors.danger)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, EbtDimens.gutter)
-                        .padding(.vertical, 6)
-                }
-                EbtDivider()
-                HStack(spacing: EbtDimens.gapSmall) {
-                    if let confirmLabel, let onConfirm {
-                        EbtSecondaryButton("Cancelar", isEnabled: !busy, action: onDismiss)
-                        EbtPrimaryButton(confirmLabel, isEnabled: isConfirmEnabled, isLoading: busy, action: onConfirm)
-                    } else {
-                        EbtSecondaryButton("Cerrar", isEnabled: !busy, action: onDismiss)
-                    }
-                }
-                .padding(EbtDimens.gutter)
-            }
-        }
-        .interactiveDismissDisabled(busy)
+        EbtHoja(
+            titulo: title,
+            subtitulo: subtitle,
+            accion: onConfirm == nil ? nil : confirmLabel,
+            activa: isConfirmEnabled,
+            cargando: busy,
+            error: error,
+            onAccion: { onConfirm?() },
+            onCerrar: onDismiss,
+            contenido: content
+        )
     }
 }

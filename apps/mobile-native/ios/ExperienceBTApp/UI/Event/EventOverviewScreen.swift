@@ -5,7 +5,7 @@ struct OverviewUiState: Equatable, Sendable {
     var hub: EventHub?
     var live: AforoSnapshot?
     var executive: ExecutiveMetrics?
-    /// Venta por día, para la línea de la portada en iPhone.
+    /// Venta por día, para la gráfica de su tarjeta.
     var serie: [EbtPunto] = []
 }
 
@@ -112,30 +112,17 @@ struct EventOverviewScreen: View {
         let eventMap = hub.event ?? [:]
         let inventory = hub.inventory ?? [:]
         let channels = hub.channels ?? []
-        let currencyRaw = JsonMaps.str(eventMap, "currency")
-        let currency = currencyRaw.isEmpty ? "MXN" : currencyRaw
+        let currency = monedaDe(hub)
         let revenue = channels.reduce(0.0) { $0 + channelRevenue($1) }
-        let orders = channels.reduce(0) { $0 + channelOrders($1) }
-        let porOrden: Double? = orders > 0 ? (revenue / Double(orders)).rounded() : nil
         let capacity = JsonMaps.int(inventory, "total")
-        let sold = JsonMaps.int(inventory, "sold")
 
         return ScrollView {
             EbtTablero(espacio: EbtDimens.gap) {
                 header(eventMap)
 
-                EbtCifraPrincipal(
-                    label: "Venta del evento",
-                    value: EbtFormat.moneyCorto(revenue, currency: currency),
-                    detalle: "Órdenes completadas en todos los canales",
-                    datos: [
-                        EbtDato("Órdenes", EbtFormat.int(orders)),
-                        EbtDato("Boletos", EbtFormat.int(sold)),
-                        porOrden.map { EbtDato("Por orden", EbtFormat.moneyCorto($0, currency: currency)) }
-                    ]
-                )
-                .padding(.horizontal, EbtDimens.gutter)
-                .celda()
+                VentaDelEvento(event: event, hub: hub, serie: state.serie, conDatos: true)
+                    .padding(.horizontal, EbtDimens.gutter)
+                    .celda()
 
                 EbtTarjetaAforo(titulo: "Aforo", linea: capacity.map { "\(EbtFormat.int($0)) lugares en total" }, inventario: inventory)
                     .padding(.horizontal, EbtDimens.gutter)
@@ -217,6 +204,48 @@ struct EventOverviewScreen: View {
             .padding(.horizontal, EbtDimens.gutter)
             .celda()
         }
+    }
+}
+
+func monedaDe(_ hub: EventHub?) -> String {
+    JsonMaps.optionalStr(hub?.event ?? [:], "currency") ?? "MXN"
+}
+
+/// Lo que lleva vendido el evento, con su gráfica por día. Sin ventas lo dice en
+/// palabras, y cuándo abre: una fila de ceros parece una falla.
+struct VentaDelEvento: View {
+    let event: EventCard
+    let hub: EventHub
+    let serie: [EbtPunto]
+    var oscura = false
+    /// En iPad cabe el promedio por orden.
+    var conDatos = false
+
+    var body: some View {
+        let canales = hub.channels ?? []
+        let moneda = monedaDe(hub)
+        let venta = canales.reduce(0.0) { $0 + channelRevenue($1) }
+        let ordenes = canales.reduce(0) { $0 + channelOrders($1) }
+        let boletos = JsonMaps.int(hub.inventory ?? [:], "sold") ?? 0
+        if venta > 0 || boletos > 0 || ordenes > 0 {
+            TarjetaVenta(
+                titulo: "Venta del evento",
+                cifra: EbtFormat.moneyCorto(venta, currency: moneda),
+                fuerte: boletos == 1 ? "1 boleto" : "\(EbtFormat.int(boletos)) boletos",
+                suave: ordenes == 1 ? "1 orden" : "\(EbtFormat.int(ordenes)) órdenes",
+                oscura: oscura,
+                puntos: serie,
+                datos: conDatos && ordenes > 0 ? [EbtDato("por orden", EbtFormat.moneyCorto((venta / Double(ordenes)).rounded(), currency: moneda))] : []
+            )
+        } else {
+            TarjetaVenta(titulo: "Venta del evento", cifra: "Aún sin ventas", detalle: queFalta, oscura: oscura)
+        }
+    }
+
+    private var queFalta: String {
+        if let hito = HitoEvento(event), hito.abreVenta { return "La venta abre el \(EbtFormat.fechaLarga(hito.fecha).lowercased())." }
+        if event.status.uppercased() == "DRAFT" { return "Publica el evento para empezar a vender." }
+        return "Aquí verás cada compra en cuanto llegue."
     }
 }
 
