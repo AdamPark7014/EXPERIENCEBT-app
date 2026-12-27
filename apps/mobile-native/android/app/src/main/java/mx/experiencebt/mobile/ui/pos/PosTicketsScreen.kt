@@ -52,6 +52,7 @@ import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.formatTime
 import mx.experiencebt.mobile.ui.util.statusLabel
 import mx.experiencebt.mobile.ui.components.columna
+import mx.experiencebt.mobile.ui.util.folio
 
 data class PosTicketsUiState(
     val query: String = "",
@@ -292,7 +293,7 @@ private fun WillCallCard(
                     Text(it, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
                 }
                 order.publicId?.let {
-                    Text("Folio $it", style = MaterialTheme.typography.labelSmall, color = EbtColors.Faint)
+                    Text("Folio ${folio(it)}", style = MaterialTheme.typography.labelSmall, color = EbtColors.Faint)
                 }
             }
             Column(horizontalAlignment = Alignment.End) {
@@ -368,7 +369,7 @@ private fun ScanResultCard(
                 if (result.valid) "Válido" else statusLabel(result.status),
                 if (result.valid) EbtTone.Success else EbtTone.Warning,
             )
-            result.publicId?.let { EbtChip("Folio $it", EbtTone.Neutral) }
+            result.publicId?.let { EbtChip("Folio ${folio(it)}", EbtTone.Neutral) }
         }
         if (result.total != null) {
             Spacer(Modifier.height(EbtDimens.GapSmall))

@@ -144,8 +144,8 @@ struct HubView: View {
                     url: event.image,
                     titulo: event.title,
                     linea: linea,
-                    estado: EbtFormat.eventStatusLabel(event.status),
-                    tono: EbtFormat.statusTone(event.status)
+                    estado: EbtFormat.eventStatusLabel(event),
+                    tono: EbtFormat.eventTone(event)
                 )
             }
             .buttonStyle(.plain)

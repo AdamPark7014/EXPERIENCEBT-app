@@ -169,8 +169,8 @@ struct EventOverviewScreen: View {
             url: event.image,
             titulo: title.isEmpty ? event.title : title,
             linea: [EbtFormat.eventDate(startsAt), venueName].joinedNonEmpty(),
-            estado: EbtFormat.eventStatusLabel(status),
-            tono: EbtFormat.statusTone(status)
+            estado: EbtFormat.eventStatusLabel(event, status: status),
+            tono: EbtFormat.eventTone(event, status: status)
         )
         .padding(.horizontal, EbtDimens.gutter)
         .celda()

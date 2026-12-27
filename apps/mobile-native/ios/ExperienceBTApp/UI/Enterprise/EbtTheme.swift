@@ -36,11 +36,13 @@ enum EbtColors {
     static let grafica = paper
     static let graficaSuave = paper.opacity(0.16)
 
-    /// Un evento sin foto, o mientras llega.
-    static let sinFoto = LinearGradient(
-        colors: [Color(ebtHex: 0x1A1E25), Color(ebtHex: 0x3A4250)],
-        startPoint: .topLeading, endPoint: .bottomTrailing
-    )
+    /// Un evento sin foto, o mientras llega. Cada evento conserva siempre el mismo color.
+    static func sinFoto(_ nombre: String) -> LinearGradient {
+        let pares: [(UInt32, UInt32)] = [(0x5B3FD6, 0x2A1C73), (0x1677C9, 0x0B3A6E), (0x0E8A6B, 0x07463A), (0xC2417C, 0x641C45), (0xC4581F, 0x6B2A10), (0x3F5BD9, 0x1D2A73)]
+        let suma = nombre.unicodeScalars.reduce(0) { ($0 + Int($1.value)) % 9973 }
+        let (a, b) = pares[suma % pares.count]
+        return LinearGradient(colors: [Color(ebtHex: a), Color(ebtHex: b)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
 
     /// Cromo del logo: la pestana activa, igual que en la app del publico.
     static let cromo = LinearGradient(

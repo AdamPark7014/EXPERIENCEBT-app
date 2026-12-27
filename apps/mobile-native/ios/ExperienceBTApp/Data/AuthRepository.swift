@@ -37,10 +37,34 @@ final class AuthRepository: ObservableObject {
     @MainActor
     @discardableResult
     func loadBootstrap() async throws -> BootstrapResponse {
-        let fresh = try await AuthApi.bootstrap()
-        SessionStore.shared.saveBootstrap(fresh)
-        bootstrap = fresh
+        var fresh = try await AuthApi.bootstrap()
+        // Lo que ya se sabía de cada evento sigue a la vista mientras llega la cartelera.
+        let previos = Dictionary((bootstrap?.events ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        // Sin `sale` la lista viene de una API que tampoco hereda la foto.
+        let faltaCartelera = fresh.events.contains { $0.sale == nil }
+        for i in fresh.events.indices {
+            if let previo = previos[fresh.events[i].id] { fresh.events[i].completar(con: previo) }
+        }
+        guardar(fresh)
+        if faltaCartelera { Task { await completarEventos() } }
         return fresh
+    }
+
+    /// Foto y venta de los eventos que la lista del equipo trajo sin ellas. Si falla no se nota: queda lo de antes.
+    @MainActor
+    private func completarEventos() async {
+        guard let cartelera = try? await AuthApi.cartelera(), var actual = bootstrap else { return }
+        let publicos = Dictionary(cartelera.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        for i in actual.events.indices {
+            if let publico = publicos[actual.events[i].id] { actual.events[i].actualizar(con: publico) }
+        }
+        if actual != bootstrap { guardar(actual) }
+    }
+
+    @MainActor
+    private func guardar(_ nuevo: BootstrapResponse) {
+        SessionStore.shared.saveBootstrap(nuevo)
+        bootstrap = nuevo
     }
 
     /// Refresco silencioso al volver a primer plano: nunca lanza.

@@ -18,6 +18,12 @@ enum AuthApi {
         return try ApiClient.decode(data)
     }
 
+    /// Cartelera pública, sin token: trae la foto que un evento sin cartel hereda de la página de su cliente.
+    static func cartelera() async throws -> [EventoPublico] {
+        let data = try await ApiClient.shared.getPublic("marketplace/events", query: ["limit": "60"])
+        return try ApiClient.decode(data)
+    }
+
     static func logout() async throws {
         _ = try await ApiClient.shared.post("auth/logout")
     }

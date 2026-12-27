@@ -345,20 +345,33 @@ struct EbtTarjetaAforo: View {
 
 // MARK: - Foto
 
-/// Foto del evento. Sin foto (o mientras carga) queda un fondo oscuro, nunca un hueco gris.
+/// Foto del evento. Si no tiene, o no se pudo bajar, queda su inicial sobre un color propio.
 struct EbtFotoEvento: View {
     let url: String?
+    var nombre = ""
+    var letra: CGFloat = 26
+
+    @State private var fallida: String?
 
     @Environment(\.displayScale) private var escala
 
     var body: some View {
         // El fondo manda en el tamano: una foto con `scaledToFill` empujaria a sus vecinos.
-        EbtColors.sinFoto
+        let ruta = ApiUrls.imageURL(url)
+        EbtColors.sinFoto(nombre)
             .overlay {
-                if let ruta = ApiUrls.imageURL(url) {
+                if let ruta {
                     GeometryReader { geo in
-                        EbtImagenRemota(ruta: ruta, tamano: geo.size, escala: escala)
+                        EbtImagenRemota(ruta: ruta, tamano: geo.size, escala: escala) { fallida = $0 ? ruta.absoluteString : nil }
                     }
+                }
+            }
+            .overlay(alignment: letra > 40 ? .topTrailing : .center) {
+                if ruta == nil || fallida == ruta?.absoluteString, let inicial = nombre.first(where: \.isLetter) {
+                    Text(String(inicial).uppercased())
+                        .font(.system(size: letra, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white.opacity(letra > 40 ? 0.28 : 0.95))
+                        .padding(letra > 40 ? 16 : 0)
                 }
             }
             .clipped()
@@ -370,6 +383,7 @@ private struct EbtImagenRemota: View {
     let ruta: URL
     let tamano: CGSize
     let escala: CGFloat
+    let alTerminar: (_ fallo: Bool) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var sinMovimiento
     @State private var cargada: (clave: String, imagen: UIImage)?
@@ -393,7 +407,10 @@ private struct EbtImagenRemota: View {
         .task(id: clave) {
             guard pixeles.width > 0, pixeles.height > 0, EbtImagenes.shared.enMemoria(clave) == nil else { return }
             let pedida = clave
-            guard let nueva = await EbtImagenes.shared.imagen(ruta, pixeles: pixeles), !Task.isCancelled else { return }
+            let nueva = await EbtImagenes.shared.imagen(ruta, pixeles: pixeles)
+            guard !Task.isCancelled else { return }
+            alTerminar(nueva == nil)
+            guard let nueva else { return }
             withAnimation(sinMovimiento ? nil : .easeOut(duration: 0.2)) { cargada = (pedida, nueva) }
         }
     }
@@ -423,7 +440,7 @@ struct EbtPortada: View {
         .frame(maxWidth: .infinity, minHeight: 196, alignment: .bottomLeading)
         .background {
             ZStack {
-                EbtFotoEvento(url: url)
+                EbtFotoEvento(url: url, nombre: titulo, letra: 96)
                 LinearGradient(
                     stops: [
                         .init(color: .black.opacity(0.10), location: 0),

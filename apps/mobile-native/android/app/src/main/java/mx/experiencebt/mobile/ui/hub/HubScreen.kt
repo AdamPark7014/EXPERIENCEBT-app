@@ -51,6 +51,7 @@ import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.util.formatEventDate
 import mx.experiencebt.mobile.ui.util.eventStatusLabel
+import mx.experiencebt.mobile.ui.util.eventTone
 import mx.experiencebt.mobile.ui.util.statusTone
 import mx.experiencebt.mobile.ui.components.EbtTablero
 
@@ -155,8 +156,8 @@ private fun EventHubRow(ev: EventCard, showOrg: Boolean, onOpen: () -> Unit, onA
                 ev.venue?.name,
                 if (showOrg) null else ev.station?.let { "Estación $it" },
             ).joinToString(" · "),
-            estado = eventStatusLabel(ev.status),
-            tono = statusTone(ev.status),
+            estado = eventStatusLabel(ev),
+            tono = eventTone(ev),
         )
         if (onAccess != null || onPos != null) {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -217,7 +217,7 @@ struct EventOrdersScreen: View {
                     ForEach(visibles) { row in
                         EbtRow(
                             title: buyerLine(row),
-                            subtitle: [row.publicId.isEmpty ? row.id : row.publicId, channelLabel(row.channel)].joinedNonEmpty(),
+                            subtitle: [EbtFormat.folio(row.publicId.isEmpty ? row.id : row.publicId), channelLabel(row.channel)].joinedNonEmpty(),
                             meta: EbtFormat.eventDate(row.createdAt),
                             action: { onOpenOrder(row.id) }
                         ) {

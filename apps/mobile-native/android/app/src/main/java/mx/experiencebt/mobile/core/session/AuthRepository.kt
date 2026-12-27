@@ -1,10 +1,13 @@
 package mx.experiencebt.mobile.core.session
 
 import android.content.Context
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -31,6 +34,7 @@ class AuthRepository private constructor(context: Context) {
     private val authApi: AuthApi = ApiClient.publicService()
     private val sessionApi: SessionApi by lazy { ApiClient.service<SessionApi>() }
     private val refreshMutex = Mutex()
+    private val fondo = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _bootstrap = MutableStateFlow(store.loadBootstrap())
     /** Ultimo bootstrap conocido (de disco o de red). Las pantallas lo observan. */
@@ -55,10 +59,28 @@ class AuthRepository private constructor(context: Context) {
 
     /** Pide el bootstrap fresco y lo guarda. Lanza si falla; la pantalla decide. */
     suspend fun loadBootstrap(): BootstrapResponse = withContext(Dispatchers.IO) {
-        val boot = sessionApi.bootstrap()
+        // Lo que ya se sabia de cada evento sigue a la vista mientras llega la cartelera.
+        val previos = _bootstrap.value?.events.orEmpty().associateBy { it.id }
+        val fresco = sessionApi.bootstrap()
+        val boot = fresco.copy(events = fresco.events.map { it.completar(previos[it.id]) })
+        guardar(boot)
+        // Sin `sale` la lista viene de una API que tampoco hereda la foto.
+        if (fresco.events.any { it.sale == null }) fondo.launch { completarEventos() }
+        boot
+    }
+
+    /** Foto y venta de los eventos que la lista del equipo trajo sin ellas. Si falla no se nota: queda lo de antes. */
+    private suspend fun completarEventos() {
+        val publicos = runCatching { authApi.cartelera() }.getOrNull()?.associateBy { it.id } ?: return
+        val actual = _bootstrap.value ?: return
+        val completo = actual.copy(events = actual.events.map { it.actualizar(publicos[it.id]) })
+        // Si mientras tanto se cerro la sesion, no se vuelve a guardar nada de ella.
+        if (completo != actual && _bootstrap.compareAndSet(actual, completo)) store.saveBootstrap(completo)
+    }
+
+    private fun guardar(boot: BootstrapResponse) {
         store.saveBootstrap(boot)
         _bootstrap.value = boot
-        boot
     }
 
     /** Refresco silencioso al volver a primer plano: nunca lanza. */

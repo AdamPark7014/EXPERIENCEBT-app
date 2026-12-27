@@ -88,7 +88,7 @@ struct PlatformEventsScreen: View {
                             foto: event.image ?? "",
                             action: { onOpenEvent(event.id) }
                         ) {
-                            EbtChip(EbtFormat.eventStatusLabel(event.status), tone: EbtFormat.statusTone(event.status))
+                            EbtChip(EbtFormat.eventStatusLabel(event), tone: EbtFormat.eventTone(event))
                         }
                         EbtRowDivider()
                     }

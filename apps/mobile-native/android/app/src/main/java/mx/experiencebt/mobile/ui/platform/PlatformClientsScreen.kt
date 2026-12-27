@@ -52,6 +52,7 @@ import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatDay
 import mx.experiencebt.mobile.ui.util.formatEventDate
 import mx.experiencebt.mobile.ui.util.eventStatusLabel
+import mx.experiencebt.mobile.ui.util.eventTone
 import mx.experiencebt.mobile.ui.util.statusTone
 import mx.experiencebt.mobile.ui.components.EbtTablero
 
@@ -281,7 +282,7 @@ fun PlatformClientDetailScreen(
                                 title = ev.title,
                                 foto = ev.image.orEmpty(),
                                 subtitle = listOfNotNull(formatEventDate(ev.startsAt), ev.venue?.name).joinToString(" · "),
-                                trailing = { EbtChip(eventStatusLabel(ev.status), statusTone(ev.status)) },
+                                trailing = { EbtChip(eventStatusLabel(ev), eventTone(ev)) },
                                 onClick = { onOpenEvent(ev.id) },
                             )
                         }

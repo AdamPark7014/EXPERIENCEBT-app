@@ -20,10 +20,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -63,6 +65,7 @@ import mx.experiencebt.mobile.ui.util.formatTime
 import mx.experiencebt.mobile.ui.util.paymentMethodLabel
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import mx.experiencebt.mobile.core.session.AuthRepository
 
 // --------------------------------------------------------------------- datos
 
@@ -375,10 +378,13 @@ private fun Cuentas(data: LedgerView, scope: LedgerScope, abrir: (LedgerClient, 
 
 @Composable
 private fun FilaEvento(e: LedgerEvent, onClick: () -> Unit) {
+    // El reporte solo trae el cartel propio; la foto heredada del cliente ya la tiene la lista de eventos.
+    val auth = AuthRepository.get(LocalContext.current)
+    val foto = e.image ?: remember(e) { auth.bootstrap.value?.events?.firstOrNull { it.id == e.id }?.image }
     EbtRow(
         title = e.title,
         subtitle = listOfNotNull(formatDay(e.startsAt), if (e.orders > 0) compras(e.orders) else "Sin ventas").joinToString(" · "),
-        foto = e.image.orEmpty(),
+        foto = foto.orEmpty(),
         trailing = { Montos(e.total, e.margin) },
         onClick = onClick,
     )

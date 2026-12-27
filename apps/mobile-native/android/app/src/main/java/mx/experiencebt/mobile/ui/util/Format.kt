@@ -1,6 +1,7 @@
 package mx.experiencebt.mobile.ui.util
 
 import androidx.compose.ui.graphics.vector.ImageVector
+import mx.experiencebt.mobile.core.model.EventCard
 import mx.experiencebt.mobile.ui.components.EbtIconos
 import mx.experiencebt.mobile.ui.theme.EbtTone
 import java.text.NumberFormat
@@ -13,6 +14,7 @@ private val mx = Locale("es", "MX")
 private val zone: ZoneId = ZoneId.of("America/Mexico_City")
 private val dateFmt = DateTimeFormatter.ofPattern("EEE d MMM · HH:mm", mx)
 private val dayFmt = DateTimeFormatter.ofPattern("d MMM yyyy", mx)
+private val dayShortFmt = DateTimeFormatter.ofPattern("d MMM", mx)
 private val timeFmt = DateTimeFormatter.ofPattern("HH:mm", mx)
 
 fun formatEventDate(iso: String?): String? {
@@ -21,6 +23,7 @@ fun formatEventDate(iso: String?): String? {
 }
 
 fun formatDay(iso: String?): String? = parseInstant(iso)?.let { dayFmt.format(it.atZone(zone)) }
+fun formatDayShort(iso: String?): String? = parseInstant(iso)?.let { dayShortFmt.format(it.atZone(zone)) }
 fun formatTime(iso: String?): String? = parseInstant(iso)?.let { timeFmt.format(it.atZone(zone)) }
 fun formatTime(epochMs: Long): String = timeFmt.format(Instant.ofEpochMilli(epochMs).atZone(zone))
 
@@ -66,6 +69,24 @@ fun eventStatusLabel(status: String?): String = when (status?.uppercase()) {
     "LIVE" -> "A la venta"; "COMPLETED" -> "Terminado"; "RESCHEDULED" -> "Reprogramado"
     else -> statusLabel(status)
 }
+
+/** Lo que se dice de un evento en las listas: publicado no es lo mismo que a la venta. */
+fun eventStatusLabel(event: EventCard, status: String? = event.status): String {
+    val sale = event.sale
+    if (status?.uppercase() != "LIVE" || sale == null) return eventStatusLabel(status)
+    return when (sale.state.uppercase()) {
+        "ANNOUNCED" -> formatDayShort(event.salesStartAt)?.let { "Venta el $it" } ?: "Anunciado"
+        "PRESALE" -> "Preventa"; "CLOSED" -> "Venta cerrada"; "PAST" -> "Terminado"; "PAUSED" -> "Venta en pausa"
+        else -> if (sale.canPurchase) "A la venta" else "Sin venta en línea"
+    }
+}
+
+/** Verde solo cuando de verdad se puede comprar. */
+fun eventTone(event: EventCard, status: String? = event.status): EbtTone =
+    if (status?.uppercase() == "LIVE" && event.sale?.canPurchase == false) EbtTone.Neutral else statusTone(status)
+
+/** Folio como se dice en voz alta: los largos se quedan en sus primeros ocho caracteres, igual que en el panel. */
+fun folio(publicId: String): String = if (publicId.length > 14) publicId.take(8).uppercase() else publicId
 
 fun roleName(role: String?): String = when (role?.uppercase()) {
     "SUPER_ADMIN" -> "Administración de ExperienceBT"; "ADMIN" -> "Administrador del cliente"

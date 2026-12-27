@@ -53,10 +53,13 @@ import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.formatPercent
 import mx.experiencebt.mobile.ui.util.parseInstant
 import mx.experiencebt.mobile.ui.util.eventStatusLabel
+import mx.experiencebt.mobile.ui.util.eventTone
 import mx.experiencebt.mobile.ui.util.statusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
 import java.time.Instant
 import mx.experiencebt.mobile.ui.components.EbtTablero
+import mx.experiencebt.mobile.ui.components.LocalAncho
+import mx.experiencebt.mobile.ui.util.folio
 
 data class PlatformHomeUiState(
     val loading: Boolean = true,
@@ -136,9 +139,10 @@ fun PlatformHomeScreen(
     val snapshot = state
 
     EbtModuleScaffold(
-        title = "Plataforma",
-        showBack = true,
-        onBack = onExit,
+        title = "Inicio",
+        // Es la primera pestana: no lleva flecha, sino el camino a los eventos por su nombre.
+        showBack = false,
+        actions = { if (!LocalAncho.current.grande) EbtTextButton("Mis eventos", onExit) },
         topExtra = {
             if (!online) {
                 EbtSyncBar("Sin conexión. Estás viendo la última carga.", EbtTone.Warning, onClick = { vm.refresh() })
@@ -190,7 +194,7 @@ fun PlatformHomeScreen(
                                         foto = ev.image.orEmpty(),
                                         title = ev.title,
                                         subtitle = listOfNotNull(formatEventDate(ev.startsAt), ev.venue?.name).joinToString(" · "),
-                                        trailing = { EbtChip(eventStatusLabel(ev.status), statusTone(ev.status)) },
+                                        trailing = { EbtChip(eventStatusLabel(ev), eventTone(ev)) },
                                         onClick = { onOpenEvent(ev.id) },
                                     )
                                 }
@@ -206,8 +210,8 @@ fun PlatformHomeScreen(
                                 Spacer(Modifier.height(EbtDimens.GapSmall))
                                 recent.forEach { order ->
                                     EbtRow(
-                                        title = order.publicId,
-                                        subtitle = listOfNotNull(order.eventTitle, channelLabel(order.channel)).joinToString(" · "),
+                                        title = order.eventTitle ?: "Orden ${folio(order.publicId)}",
+                                        subtitle = listOfNotNull("Folio ${folio(order.publicId)}", channelLabel(order.channel)).joinToString(" · "),
                                         meta = formatEventDate(order.createdAt),
                                         trailing = {
                                             Column(horizontalAlignment = Alignment.End) {

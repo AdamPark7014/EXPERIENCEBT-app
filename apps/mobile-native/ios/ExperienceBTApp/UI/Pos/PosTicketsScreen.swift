@@ -250,7 +250,7 @@ private struct PosWillCallCard: View {
                             .foregroundStyle(EbtColors.muted)
                     }
                     if let publicId = order.publicId {
-                        Text("Folio \(publicId)")
+                        Text("Folio \(EbtFormat.folio(publicId))")
                             .font(.footnote)
                             .foregroundStyle(EbtColors.faint)
                     }
@@ -344,7 +344,7 @@ private struct PosScanResultCard: View {
                     tone: result.valid ? .success : .warning
                 )
                 if let publicId = result.publicId {
-                    EbtChip("Folio \(publicId)", tone: .neutral)
+                    EbtChip("Folio \(EbtFormat.folio(publicId))", tone: .neutral)
                 }
             }
             .padding(.top, EbtDimens.gapSmall)

@@ -59,6 +59,7 @@ import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.statusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
 import mx.experiencebt.mobile.ui.components.EbtTablero
+import mx.experiencebt.mobile.ui.util.folio
 
 /**
  * Ordenes del evento.
@@ -262,7 +263,7 @@ fun EventOrdersScreen(event: EventCard, padding: PaddingValues, onOpenOrder: (St
                     items(visibles, key = { it.id }) { row ->
                         EbtRow(
                             title = row.buyerName.ifBlank { row.buyerEmail }.ifBlank { "Sin datos del comprador" },
-                            subtitle = listOf(row.publicId.ifBlank { row.id }, channelLabel(row.channel)).joinToString(" · "),
+                            subtitle = listOf(folio(row.publicId.ifBlank { row.id }), channelLabel(row.channel)).joinToString(" · "),
                             meta = formatEventDate(row.createdAt),
                             trailing = {
                                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {

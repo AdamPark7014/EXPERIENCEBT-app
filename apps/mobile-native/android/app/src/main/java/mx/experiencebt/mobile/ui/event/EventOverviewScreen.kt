@@ -74,6 +74,7 @@ import mx.experiencebt.mobile.ui.util.formatEventDate
 import mx.experiencebt.mobile.ui.util.formatInt
 import mx.experiencebt.mobile.ui.util.formatPercent
 import mx.experiencebt.mobile.ui.util.eventStatusLabel
+import mx.experiencebt.mobile.ui.util.eventTone
 import mx.experiencebt.mobile.ui.util.statusTone
 import mx.experiencebt.mobile.ui.components.EbtTablero
 
@@ -193,7 +194,7 @@ fun EventHomeScreen(
                 EbtPortadaASangre(
                     url = event.image,
                     titulo = r?.titulo ?: event.title,
-                    linea = listOfNotNull(r?.fecha ?: formatEventDate(event.startsAt), eventStatusLabel(r?.estado ?: event.status)).joinToString(" · "),
+                    linea = listOfNotNull(r?.fecha ?: formatEventDate(event.startsAt), eventStatusLabel(event, r?.estado ?: event.status)).joinToString(" · "),
                 ) {
                     EbtBotonRedondo(Icons.AutoMirrored.Outlined.ArrowBackIos, "Volver", onBack)
                     Spacer(Modifier.weight(1f))
@@ -341,7 +342,7 @@ fun EventOverviewScreen(event: EventCard, padding: PaddingValues) {
                 item(key = "cabecera") {
                     EbtPortada(
                         url = event.image, titulo = r.titulo, linea = listOfNotNull(r.fecha, r.lugar).joinToString(" · "),
-                        modifier = lado, estado = eventStatusLabel(r.estado), tono = statusTone(r.estado),
+                        modifier = lado, estado = eventStatusLabel(event, r.estado), tono = eventTone(event, r.estado),
                     )
                 }
                 item(key = "venta") {

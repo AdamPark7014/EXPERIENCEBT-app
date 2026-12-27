@@ -121,7 +121,7 @@ final class Capturas: XCTestCase {
         } else {
             tocar("Inicio")
             tocar("Tu cuenta"); foto("plataforma-cuenta"); tocar("Volver")
-            tocar("Volver")
+            tocar("Mis eventos")
         }
         foto("mis-eventos")
     }

@@ -107,6 +107,12 @@ final class ApiClient: @unchecked Sendable {
         try await send(path, method: "POST", body: body, query: [:], headers: [:], authenticated: false)
     }
 
+    /// GET sin token: lo que ve cualquiera.
+    func getPublic(_ path: String, query: [String: String?] = [:]) async throws -> Data {
+        let request = try buildRequest(path, method: "GET", query: query, headers: [:], authenticated: false)
+        return try await perform(request, authenticated: false, allowRefresh: false)
+    }
+
     // MARK: Renovacion
 
     /// La llama `TokenRefresher`, que es quien la serializa. No la llames desde

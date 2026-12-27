@@ -7,7 +7,7 @@ struct BootstrapResponse: Codable, Equatable, Sendable {
     let permissions: [String]
     let isPlatformOperator: Bool
     let organization: OrganizationCard?
-    let events: [EventCard]
+    var events: [EventCard]
     let app: AppInfo?
 
     enum CodingKeys: String, CodingKey {
@@ -174,6 +174,28 @@ struct Hosts: Codable, Equatable, Sendable {
     }
 }
 
+struct EventSale: Codable, Equatable, Sendable {
+    let state: String
+    let canPurchase: Bool
+
+    enum CodingKeys: String, CodingKey { case state, canPurchase }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        state = container.value(.state, or: "")
+        canPurchase = container.value(.canPurchase, or: true)
+    }
+}
+
+/// Lo que la cartelera pública sabe de un evento y la lista del equipo puede no traer.
+struct EventoPublico: Decodable, Sendable {
+    let id: String
+    let image: String?
+    let bannerImage: String?
+    let sale: EventSale?
+    let salesStartAt: String?
+}
+
 struct EventCard: Codable, Equatable, Identifiable, Sendable {
     let id: String
     let slug: String
@@ -181,7 +203,10 @@ struct EventCard: Codable, Equatable, Identifiable, Sendable {
     let status: String
     let startsAt: String?
     let endsAt: String?
-    let image: String?
+    var image: String?
+    /// Si la venta está abierta hoy; `status` solo dice si el evento está publicado.
+    var sale: EventSale?
+    var salesStartAt: String?
     let venue: VenueRef?
     let organization: OrgRef
     let station: String?
@@ -190,7 +215,7 @@ struct EventCard: Codable, Equatable, Identifiable, Sendable {
     let hosts: Hosts
 
     enum CodingKeys: String, CodingKey {
-        case id, slug, title, status, startsAt, endsAt, image
+        case id, slug, title, status, startsAt, endsAt, image, sale, salesStartAt
         case venue, organization, station, permissions, hosts
     }
 
@@ -203,6 +228,8 @@ struct EventCard: Codable, Equatable, Identifiable, Sendable {
         startsAt = container.trimmed(.startsAt)
         endsAt = container.trimmed(.endsAt)
         image = container.trimmed(.image)
+        sale = container.value(EventSale.self, .sale)
+        salesStartAt = container.trimmed(.salesStartAt)
         venue = container.value(VenueRef.self, .venue)
         organization = container.value(OrgRef.self, .organization) ?? OrgRef(id: "", name: "", slug: "")
         station = container.trimmed(.station)
@@ -211,6 +238,18 @@ struct EventCard: Codable, Equatable, Identifiable, Sendable {
     }
 
     func can(_ permission: String) -> Bool { permissions.contains(permission) }
+
+    /// Rellena lo que no vino con lo último que se supo del mismo evento.
+    mutating func completar(con previo: EventCard) {
+        if image == nil { image = previo.image }
+        if sale == nil { (sale, salesStartAt) = (previo.sale, previo.salesStartAt) }
+    }
+
+    /// La cartelera ya trae la foto heredada y la venta al momento.
+    mutating func actualizar(con publico: EventoPublico) {
+        image = publico.image ?? publico.bannerImage ?? image
+        if let venta = publico.sale { (sale, salesStartAt) = (venta, publico.salesStartAt) }
+    }
 }
 
 struct VenueRef: Codable, Equatable, Identifiable, Sendable {

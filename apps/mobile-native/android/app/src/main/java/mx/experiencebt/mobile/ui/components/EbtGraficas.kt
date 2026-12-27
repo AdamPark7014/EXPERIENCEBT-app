@@ -52,11 +52,15 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import mx.experiencebt.mobile.core.net.toAbsoluteUrl
@@ -256,13 +260,28 @@ fun EbtLeyenda(nombre: String, valor: String, color: Color, modifier: Modifier =
 
 // --------------------------------------------------------------- foto
 
-/** Foto del evento, decodificada al tamano en que se ve. Sin foto (o mientras carga) queda un degradado oscuro. */
+/** Foto del evento, decodificada al tamano en que se ve. Si no tiene, o no se pudo bajar, queda su inicial sobre un color propio. */
 @Composable
-fun EbtFotoEvento(url: String?, modifier: Modifier = Modifier) {
+fun EbtFotoEvento(url: String?, modifier: Modifier = Modifier, nombre: String = "", letra: TextUnit = 26.sp) {
     val context = LocalContext.current
     val pedido = remember(url) { toAbsoluteUrl(url).takeIf { it.isNotBlank() }?.let { ImageRequest.Builder(context).data(it).crossfade(180).build() } }
-    Box(modifier.background(EbtColors.SinFoto)) {
-        if (pedido != null) AsyncImage(model = pedido, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+    var sinFoto by remember(pedido) { mutableStateOf(pedido == null) }
+    val grande = letra > 40.sp
+    Box(modifier.background(remember(nombre) { EbtColors.sinFoto(nombre) })) {
+        if (pedido != null) {
+            AsyncImage(
+                model = pedido, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                onError = { sinFoto = true }, onSuccess = { sinFoto = false },
+            )
+        }
+        val inicial = nombre.firstOrNull { it.isLetter() }
+        if (sinFoto && inicial != null) {
+            Text(
+                inicial.uppercase(), fontSize = letra, fontWeight = FontWeight.Bold,
+                color = Color.White.copy(alpha = if (grande) 0.28f else 0.95f),
+                modifier = Modifier.align(if (grande) Alignment.TopEnd else Alignment.Center).padding(if (grande) 16.dp else 0.dp).clearAndSetSemantics {},
+            )
+        }
     }
 }
 
@@ -282,7 +301,7 @@ fun EbtPortada(
     tono: EbtTone = EbtTone.Neutral,
 ) {
     Box(modifier.fillMaxWidth().heightIn(min = 196.dp).clip(RoundedCornerShape(EbtDimens.Radius))) {
-        EbtFotoEvento(url, Modifier.matchParentSize())
+        EbtFotoEvento(url, Modifier.matchParentSize(), titulo, 96.sp)
         Box(Modifier.matchParentSize().background(Velo))
         if (estado != null) EbtEstadoSobreFoto(estado, tono, Modifier.align(Alignment.TopStart).padding(12.dp))
         RotuloSobreFoto(titulo, linea, Modifier.align(Alignment.BottomStart).padding(top = 56.dp))
@@ -294,7 +313,7 @@ fun EbtPortada(
 fun EbtPortadaASangre(url: String?, titulo: String, linea: String?, modifier: Modifier = Modifier, arriba: @Composable RowScope.() -> Unit) {
     EbtBarraDeEstadoClara()
     Box(modifier.fillMaxWidth().heightIn(min = 264.dp)) {
-        EbtFotoEvento(url, Modifier.matchParentSize())
+        EbtFotoEvento(url, Modifier.matchParentSize(), titulo, 96.sp)
         Box(Modifier.matchParentSize().background(VeloASangre))
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, content = arriba)
         RotuloSobreFoto(titulo, linea, Modifier.align(Alignment.BottomStart).padding(top = 120.dp))

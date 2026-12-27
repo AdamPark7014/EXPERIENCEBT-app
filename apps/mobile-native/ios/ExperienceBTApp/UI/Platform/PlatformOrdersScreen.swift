@@ -163,7 +163,7 @@ struct PlatformOrdersScreen: View {
     private func orderRow(_ row: OrderRowView) -> some View {
         EbtRow(
             title: row.buyerName ?? row.buyerEmail ?? "Sin datos del comprador",
-            subtitle: [row.eventTitle, row.publicId].joinedNonEmpty(),
+            subtitle: [row.eventTitle, EbtFormat.folio(row.publicId)].joinedNonEmpty(),
             meta: [EbtFormat.eventDate(row.createdAt), platformChannelLabel(row.channel)].joinedNonEmpty(),
             action: { onOpenOrder(row.id) }
         ) {
@@ -275,7 +275,7 @@ struct PlatformOrderDetailScreen: View {
 
     private func summary(_ order: OrderDetailView) -> some View {
         EbtCard {
-            EbtSectionHeader(order.publicId, subtitle: order.eventTitle) {
+            EbtSectionHeader("Orden \(EbtFormat.folio(order.publicId))", subtitle: order.eventTitle) {
                 EbtChip(EbtFormat.statusLabel(order.status), tone: EbtFormat.statusTone(order.status))
             }
             PlatformField("Total", EbtFormat.money(order.total, currency: order.currency))
@@ -393,7 +393,7 @@ private struct PlatformRefundSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: EbtDimens.gap) {
-                EbtSectionHeader("Reembolsar \(order.publicId)")
+                EbtSectionHeader("Reembolsar la orden \(EbtFormat.folio(order.publicId))")
                 Text("Se pedirá el reembolso completo de \(amount) a la pasarela. Queda en la auditoría a tu nombre.")
                     .font(.subheadline)
                     .foregroundStyle(EbtColors.muted)

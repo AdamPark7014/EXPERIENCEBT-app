@@ -37,11 +37,19 @@ const hosts = (slug) => ({
 });
 const EVENTOS = [
   { id: 'ev-feria', foto: 'feria-1', slug: 'feria-puebla-2027', title: 'Feria de Puebla 2027', status: 'LIVE', dias: 122, venue: { id: 've-expo', name: 'Centro Expositor de Puebla', city: 'Puebla' }, org: ORGS[0], total: 12000, sold: 7430, held: 86, min: 60, max: 450 },
-  { id: 'ev-noche', foto: 'concierto-1', slug: 'noche-de-bandas', title: 'Noche de bandas en la explanada', status: 'LIVE', dias: 18, venue: { id: 've-expl', name: 'Explanada', city: 'Puebla' }, org: ORGS[1], total: 3200, sold: 2964, held: 24, min: 350, max: 900 },
+  { id: 'ev-noche', propia: true, foto: 'concierto-1', slug: 'noche-de-bandas', title: 'Noche de bandas en la explanada', status: 'LIVE', dias: 18, venue: { id: 've-expl', name: 'Explanada', city: 'Puebla' }, org: ORGS[1], total: 3200, sold: 2964, held: 24, min: 350, max: 900 },
   { id: 'ev-risas', foto: 'circo-1', slug: 'gran-circo-de-risas', title: 'Gran circo de risas', status: 'DRAFT', dias: 47, venue: { id: 've-carpa', name: 'Carpa principal', city: 'Cholula' }, org: ORGS[2], total: 900, sold: 0, held: 0, min: 120, max: 280 },
 ];
 const evento = (id) => EVENTOS.find((e) => e.id === id) || EVENTOS[0];
-const tarjeta = (e) => ({ id: e.id, slug: e.slug, title: e.title, status: e.status, startsAt: fecha(e.dias), endsAt: fecha(e.dias + 1, 6), image: `/muestra/${e.foto}.webp`, venue: e.venue, organization: e.org, station: null, permissions: TODOS, hosts: hosts(e.org.slug) });
+const tarjeta = (e) => ({ id: e.id, slug: e.slug, title: e.title, status: e.status, startsAt: fecha(e.dias), endsAt: fecha(e.dias + 1, 6), image: e.propia ? `/muestra/${e.foto}.webp` : null, venue: e.venue, organization: e.org, station: null, permissions: TODOS, hosts: hosts(e.org.slug) });
+
+// Como en producción: un evento sin cartel propio llega sin foto a la lista del equipo, y solo la cartelera pública
+// trae la que hereda de su cliente. El borrador no está en la cartelera: se queda sin foto.
+const cartelera = () => EVENTOS.filter((e) => e.status === 'LIVE').map((e) => ({
+  id: e.id, slug: e.slug, title: e.title, status: e.status, image: `/muestra/${e.foto}.webp`, bannerImage: null,
+  sale: e.id === 'ev-feria' ? { state: 'ANNOUNCED', canPurchase: false } : { state: 'ON_SALE', canPurchase: true },
+  salesStartAt: e.id === 'ev-feria' ? fecha(19) : null,
+}));
 
 const USUARIO = { id: 'us-prueba', email: 'equipo@ejemplo.test', firstName: 'Mariana', lastName: 'Torres', role: 'SUPER_ADMIN', organizationId: null };
 // Lo que cada puesto puede (apps/api/src/modules/auth/role-permissions.ts). La sesión «prueba-TAQUILLA» entra como taquilla.
@@ -119,7 +127,7 @@ const ESTADOS = ['COMPLETED', 'COMPLETED', 'PENDING', 'COMPLETED', 'REFUNDED', '
 const ORDENES = NOMBRES.map((n, i) => {
   const e = EVENTOS[i % 2]; const cantidad = 1 + (i % 4); const precio = i % 2 ? 550 : 120; const subtotal = cantidad * precio; const fees = Math.round(subtotal * 0.1); const tax = +(fees * 0.16).toFixed(2);
   return {
-    id: `or-${i + 1}`, publicId: `EBT-${(48213 + i * 317).toString(36).toUpperCase()}`, status: ESTADOS[i], channel: CANALES[i], currency: 'MXN',
+    id: `or-${i + 1}`, publicId: i % 2 ? `EBT-${(48213 + i * 317).toString(36).toUpperCase()}` : `${(0x3d3df103 + i * 7919).toString(16)}-545e-4b47-9a23-0c1f5e7a90b${i % 10}`, status: ESTADOS[i], channel: CANALES[i], currency: 'MXN',
     buyerName: n, buyerEmail: `comprador${i + 1}@ejemplo.test`, buyerPhone: null, subtotal, fees, discountAmount: 0, taxAmount: tax, totalAmount: subtotal + fees + tax,
     commissionAmount: Math.round(subtotal * 0.05), paymentMethod: i % 2 ? 'CASH' : 'CARD', ticketsCount: cantidad, createdAt: hace(7 + i * 43), completedAt: ESTADOS[i] === 'COMPLETED' ? hace(6 + i * 43) : null,
     refundedAt: ESTADOS[i] === 'REFUNDED' ? hace(20) : null, event: { id: e.id, slug: e.slug, title: e.title },
@@ -236,6 +244,7 @@ const PIDEN_CLIENTE = /^(metrics\/|admin\/payouts$|admin\/orders\/)/;
 const RUTAS = [
   ['POST', /^auth\/(login|refresh)$/, () => ({ accessToken: 'prueba', refreshToken: 'prueba', expiresIn: 86400, user: { ...USUARIO, permissions: TODOS } })],
   ['GET', /^mobile\/bootstrap$/, bootstrap],
+  ['GET', /^marketplace\/events$/, cartelera],
   ['GET', /^mobile\/permissions\/catalog$/, catalogo],
   ['GET', /^mobile\/team$/, () => EQUIPO],
   ['GET', /^mobile\/roles$/, () => ROLES],

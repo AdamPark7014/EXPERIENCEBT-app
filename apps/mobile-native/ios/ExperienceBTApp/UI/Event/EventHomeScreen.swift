@@ -63,7 +63,7 @@ struct EventHomeScreen: View {
             Text(event.title)
                 .font(EbtTipo.pantalla)
                 .accessibilityAddTraits(.isHeader)
-            if let linea = [EbtFormat.eventDate(event.startsAt), EbtFormat.eventStatusLabel(event.status)].joinedNonEmpty() {
+            if let linea = [EbtFormat.eventDate(event.startsAt), EbtFormat.eventStatusLabel(event)].joinedNonEmpty() {
                 Text(linea).font(.subheadline.weight(.medium))
             }
         }
@@ -79,7 +79,7 @@ struct EventHomeScreen: View {
         }
         .background {
             ZStack {
-                EbtFotoEvento(url: event.image)
+                EbtFotoEvento(url: event.image, nombre: event.title, letra: 96)
                 LinearGradient(
                     stops: [
                         .init(color: .black.opacity(0.28), location: 0),

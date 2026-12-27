@@ -56,6 +56,7 @@ import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.statusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
 import mx.experiencebt.mobile.ui.components.EbtTablero
+import mx.experiencebt.mobile.ui.util.folio
 
 // --------------------------------------------------------------------- lista
 
@@ -215,7 +216,7 @@ fun PlatformOrdersScreen(
                         items(rows, key = { it.id }) { order ->
                             EbtRow(
                                 title = order.buyerName ?: order.buyerEmail ?: "Sin datos del comprador",
-                                subtitle = listOfNotNull(order.eventTitle, order.publicId).joinToString(" · "),
+                                subtitle = listOfNotNull(order.eventTitle, folio(order.publicId)).joinToString(" · "),
                                 meta = listOfNotNull(formatEventDate(order.createdAt), channelLabel(order.channel)).joinToString(" · "),
                                 trailing = {
                                     Column(horizontalAlignment = Alignment.End) {
@@ -339,7 +340,7 @@ fun PlatformOrderDetailScreen(
     val failure = state.error
 
     EbtModuleScaffold(
-        title = order?.publicId ?: "Orden",
+        title = order?.let { "Orden ${folio(it.publicId)}" } ?: "Orden",
         showBack = true,
         onBack = onBack,
     ) { padding ->
@@ -358,8 +359,8 @@ fun PlatformOrderDetailScreen(
                     item {
                         EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
                             EbtSectionHeader(
-                                order.publicId,
-                                order.eventTitle,
+                                order.eventTitle ?: "Orden",
+                                "Folio ${folio(order.publicId)}",
                                 trailing = { EbtChip(statusLabel(order.status), statusTone(order.status)) },
                             )
                             Spacer(Modifier.height(EbtDimens.Gap))
@@ -465,7 +466,7 @@ fun PlatformOrderDetailScreen(
 
     if (askRefund && order != null) {
         RefundDialog(
-            orderLabel = order.publicId,
+            orderLabel = folio(order.publicId),
             amount = formatMoney(order.total, order.currency),
             refunding = state.refunding,
             error = state.refundError,

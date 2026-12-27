@@ -1,15 +1,19 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma, UserRole } from '@prisma/client';
-import { eventHostnames, experienceHostRootsFromEnv } from '@boletera/shared';
+import { eventHostnames, experienceHostRootsFromEnv, resolveSaleStatus } from '@boletera/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   eventPermissions,
   organizationPermissions,
 } from '../auth/effective-permissions';
 import type { Permission } from '../auth/permissions.decorator';
+import { heredarArte } from '../discovery/event-art';
 
 /** Cuantos eventos se devuelven de una vez. La app pide mas si hace falta. */
 const EVENT_PAGE = 60;
+
+/** Lo que hace falta para saber si la venta está abierta. El código solo dice si la etapa es cerrada: no sale de aquí. */
+const SALE_PHASE = { id: true, name: true, kind: true, startsAt: true, endsAt: true, code: true } as const;
 
 type EventRow = Prisma.EventGetPayload<{
   select: {
@@ -20,6 +24,12 @@ type EventRow = Prisma.EventGetPayload<{
     startsAt: true;
     endsAt: true;
     image: true;
+    bannerImage: true;
+    announceAt: true;
+    publishAt: true;
+    salesStartAt: true;
+    salesEndAt: true;
+    salePhases: { select: typeof SALE_PHASE };
     organizationId: true;
     organization: { select: { id: true; name: true; slug: true } };
     venue: { select: { id: true; name: true; city: true } };
@@ -68,7 +78,11 @@ export class MobileService {
     ]);
 
     const byEvent = new Map(assignments.map((a) => [a.eventId, a]));
-    const events = await this.visibleEvents(user, isPlatformOperator, [...byEvent.keys()]);
+    // Sin cartel propio, la foto es la de la página de su cliente: la misma que ve el comprador.
+    const events = await heredarArte(
+      this.prisma,
+      await this.visibleEvents(user, isPlatformOperator, [...byEvent.keys()]),
+    );
 
     return {
       user: {
@@ -100,7 +114,10 @@ export class MobileService {
           status: event.status,
           startsAt: event.startsAt,
           endsAt: event.endsAt,
-          image: event.image,
+          image: event.image ?? event.bannerImage,
+          /** Publicado no es lo mismo que a la venta: la app dice «Venta el 15 ene» si aún no abre. */
+          sale: this.saleFor(event),
+          salesStartAt: event.salesStartAt,
           venue: event.venue,
           organization: event.organization,
           station: assignment?.station ?? null,
@@ -118,6 +135,11 @@ export class MobileService {
         minSupportedVersion: null as string | null,
       },
     };
+  }
+
+  private saleFor(event: EventRow) {
+    const { state, canPurchase } = resolveSaleStatus({ ...event, phases: event.salePhases });
+    return { state, canPurchase };
   }
 
   private permissionsFor(
@@ -150,6 +172,12 @@ export class MobileService {
       startsAt: true,
       endsAt: true,
       image: true,
+      bannerImage: true,
+      announceAt: true,
+      publishAt: true,
+      salesStartAt: true,
+      salesEndAt: true,
+      salePhases: { select: SALE_PHASE },
       organizationId: true,
       organization: { select: { id: true, name: true, slug: true } },
       venue: { select: { id: true, name: true, city: true } },

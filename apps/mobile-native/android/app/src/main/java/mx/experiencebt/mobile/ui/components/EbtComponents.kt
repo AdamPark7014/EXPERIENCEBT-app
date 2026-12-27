@@ -283,7 +283,7 @@ fun EbtRow(
     val m = if (onClick != null) base.clickable(role = Role.Button, onClick = onClick) else base
     Row(m.padding(horizontal = orilla, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (foto != null) {
-            EbtFotoEvento(foto, Modifier.size(56.dp).clip(RoundedCornerShape(EbtDimens.RadiusSmall)))
+            EbtFotoEvento(foto, nombre = title, modifier = Modifier.size(56.dp).clip(RoundedCornerShape(EbtDimens.RadiusSmall)))
             Spacer(Modifier.width(EbtDimens.Gap))
         } else if (icon != null) {
             Icon(icon, contentDescription = null, tint = EbtColors.Paper, modifier = Modifier.size(24.dp))

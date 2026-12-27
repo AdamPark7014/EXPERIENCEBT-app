@@ -293,7 +293,7 @@ struct PlatformHomeScreen: View {
                         foto: event.image ?? "",
                         action: { onOpenEvent(event.id) }
                     ) {
-                        EbtChip(EbtFormat.eventStatusLabel(event.status), tone: EbtFormat.statusTone(event.status))
+                        EbtChip(EbtFormat.eventStatusLabel(event), tone: EbtFormat.eventTone(event))
                     }
                     EbtRowDivider()
                 }
@@ -311,8 +311,8 @@ struct PlatformHomeScreen: View {
                     .padding(.horizontal, EbtDimens.gutter)
                 ForEach(recent) { order in
                     EbtRow(
-                        title: order.publicId,
-                        subtitle: [order.eventTitle, platformChannelLabel(order.channel)].joinedNonEmpty(),
+                        title: order.eventTitle ?? "Orden \(EbtFormat.folio(order.publicId))",
+                        subtitle: ["Folio \(EbtFormat.folio(order.publicId))", platformChannelLabel(order.channel)].joinedNonEmpty(),
                         meta: EbtFormat.eventDate(order.createdAt),
                         action: { onOpenOrder(order.publicId) }
                     ) {

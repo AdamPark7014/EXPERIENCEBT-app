@@ -82,6 +82,9 @@ data class EventCard(
     val startsAt: String? = null,
     val endsAt: String? = null,
     val image: String? = null,
+    /** Si la venta esta abierta hoy; `status` solo dice si el evento esta publicado. */
+    val sale: EventSale? = null,
+    val salesStartAt: String? = null,
     val venue: VenueRef? = null,
     val organization: OrgRef,
     val station: String? = null,
@@ -90,7 +93,34 @@ data class EventCard(
     val hosts: Hosts,
 ) {
     fun can(permission: String): Boolean = permissions.contains(permission)
+
+    /** Rellena lo que no vino con lo ultimo que se supo del mismo evento. */
+    fun completar(previo: EventCard?): EventCard = if (previo == null) this else copy(
+        image = image ?: previo.image,
+        sale = sale ?: previo.sale,
+        salesStartAt = if (sale == null) previo.salesStartAt else salesStartAt,
+    )
+
+    /** La cartelera ya trae la foto heredada y la venta al momento. */
+    fun actualizar(publico: EventoPublico?): EventCard = if (publico == null) this else copy(
+        image = publico.image ?: publico.bannerImage ?: image,
+        sale = publico.sale ?: sale,
+        salesStartAt = if (publico.sale != null) publico.salesStartAt else salesStartAt,
+    )
 }
+
+@JsonClass(generateAdapter = false)
+data class EventSale(val state: String = "", val canPurchase: Boolean = true)
+
+/** Lo que la cartelera publica sabe de un evento y la lista del equipo puede no traer. */
+@JsonClass(generateAdapter = false)
+data class EventoPublico(
+    val id: String,
+    val image: String? = null,
+    val bannerImage: String? = null,
+    val sale: EventSale? = null,
+    val salesStartAt: String? = null,
+)
 
 @JsonClass(generateAdapter = false)
 data class VenueRef(val id: String, val name: String, val city: String? = null)

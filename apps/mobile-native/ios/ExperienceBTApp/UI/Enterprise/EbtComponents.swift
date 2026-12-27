@@ -346,7 +346,7 @@ struct EbtRow<Trailing: View>: View {
     private var row: some View {
         HStack(spacing: EbtDimens.gap) {
             if let foto {
-                EbtFotoEvento(url: foto)
+                EbtFotoEvento(url: foto, nombre: title)
                     .frame(width: 56, height: 56)
                     .clipShape(RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
             } else if let icon {

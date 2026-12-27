@@ -20,6 +20,7 @@ enum EbtFormat {
 
     private static let eventDateFormatter = formatter("EEE d MMM · HH:mm")
     private static let dayFormatter = formatter("d MMM yyyy")
+    private static let dayShortFormatter = formatter("d MMM")
     private static let timeFormatter = formatter("HH:mm")
 
     private static let isoFractional: ISO8601DateFormatter = {
@@ -74,6 +75,12 @@ enum EbtFormat {
     static func day(_ iso: String?) -> String? {
         guard let date = parseDate(iso) else { return nil }
         return dayFormatter.string(from: date)
+    }
+
+    /// "9 sep"
+    static func dayShort(_ iso: String?) -> String? {
+        guard let date = parseDate(iso) else { return nil }
+        return dayShortFormatter.string(from: date)
     }
 
     /// "20:00"
@@ -199,6 +206,32 @@ enum EbtFormat {
         case "RESCHEDULED": return "Reprogramado"
         default: return statusLabel(status)
         }
+    }
+
+    /// Lo que se dice de un evento en las listas: publicado no es lo mismo que a la venta.
+    static func eventStatusLabel(_ event: EventCard, status: String? = nil) -> String {
+        let status = status ?? event.status
+        guard normalized(status) == "LIVE", let sale = event.sale else { return eventStatusLabel(status) }
+        switch normalized(sale.state) {
+        case "ANNOUNCED": return dayShort(event.salesStartAt).map { "Venta el \($0)" } ?? "Anunciado"
+        case "PRESALE": return "Preventa"
+        case "CLOSED": return "Venta cerrada"
+        case "PAST": return "Terminado"
+        case "PAUSED": return "Venta en pausa"
+        default: return sale.canPurchase ? "A la venta" : "Sin venta en línea"
+        }
+    }
+
+    /// Verde solo cuando de verdad se puede comprar.
+    static func eventTone(_ event: EventCard, status: String? = nil) -> EbtTone {
+        let status = status ?? event.status
+        guard normalized(status) == "LIVE", let sale = event.sale, !sale.canPurchase else { return statusTone(status) }
+        return .neutral
+    }
+
+    /// Folio como se dice en voz alta: los largos se quedan en sus primeros ocho caracteres, igual que en el panel.
+    static func folio(_ publicId: String) -> String {
+        publicId.count > 14 ? String(publicId.prefix(8)).uppercased() : publicId
     }
 
     static func roleName(_ role: String?) -> String {

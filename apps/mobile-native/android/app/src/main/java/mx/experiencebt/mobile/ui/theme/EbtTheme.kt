@@ -65,8 +65,16 @@ object EbtColors {
     val Grafica get() = Paper
     val GraficaSuave get() = Paper.copy(alpha = if (oscuro) 0.34f else 0.22f)
 
-    /** Mientras carga la foto del evento, o si no tiene. */
-    val SinFoto = Brush.linearGradient(listOf(Color(0xFF15181E), Color(0xFF333A47), Color(0xFF1C2027)))
+    /** Mientras carga la foto del evento, o si no tiene. Cada evento conserva siempre el mismo color. */
+    fun sinFoto(nombre: String): Brush {
+        val suma = nombre.codePoints().toArray().fold(0) { n, c -> (n + c) % 9973 }
+        val (a, b) = ParesSinFoto[suma % ParesSinFoto.size]
+        return Brush.linearGradient(listOf(Color(a), Color(b)))
+    }
+    private val ParesSinFoto = listOf(
+        0xFF5B3FD6 to 0xFF2A1C73, 0xFF1677C9 to 0xFF0B3A6E, 0xFF0E8A6B to 0xFF07463A,
+        0xFFC2417C to 0xFF641C45, 0xFFC4581F to 0xFF6B2A10, 0xFF3F5BD9 to 0xFF1D2A73,
+    )
 
     /** Cromo del logo: la pestana activa, igual que en la app del publico. */
     val Cromo = Brush.linearGradient(listOf(Color(0xFFF7F8FA), Color(0xFFC9CED6), Color(0xFFEDEFF2)))
