@@ -10,6 +10,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 27-12-2026 06:36–06:56 UTC (claude-code, nube y PC de Adam): tienda 56a1ea5e EN PRODUCCIÓN
+- Adam (06:35:53 UTC): «Sube a producción la tienda nueva, versión 56a1ea5e, y quita del servidor la copia de regreso anterior.» Corrida 52061328489, imagen 4c8dc4742fba.
+- Lleva la página de boletos igual a la portada (967fa2d), las correcciones del capataz (80d1ab7) y la compra completa (56a1ea5).
+- Se quitó `antes-9910006e` (3927de433339, tres etiquetas; copia en la PC). Regreso: `antes-56a1ea5e` (b289b3e5b945). Solo se recreó web.
+- La primera carga por SSH se cortó (el servidor cerró la conexión) sin afectar lo que estaba en vivo; entró por partes verificadas de 24 MB. Espacio: 9.39 GB libres, punto más bajo 8.88.
+- Verificado en vivo: 42 vistas de los tres eventos a 390 y 1366 px en 200, sin errores de JavaScript, desborde ni fotos rotas. **No probado:** un cobro real.
+
 ## 27-12-2026 06:34 UTC (claude-code, nube): mi cuenta, ayuda, entrar, carrito y página no encontrada, en main SIN subir
 - Adam (06:34 y 06:36 UTC): «Continúa mejorando todo va» y «Y continúa mejorando todo va». Va en la versión que siga a 56a1ea5e.
 - **Mi cuenta:** en eventos oscuros «Ver QR» salía blanco sobre blanco; corregido. Las cuatro pestañas caben desde 360 px, un boleto recibido se acepta con un botón (antes: copiar el código), «General» ya no se repite por boleto y se quitaron las fichas de confianza.
@@ -4153,7 +4160,7 @@ Actualizado: 2026-12-27 05:36 UTC.
 - **(27-12) Panel y taquilla (fd829cb1):** aprobados; se suben al terminar la tienda. Probar terminal bancaria e impresora reales.
 - **(27-12) Ronda siguiente de API, panel y taquilla:** en main sin subir; falta el sí escrito de Adam. Decidir cómo contar las compras con reembolso parcial.
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
-- **(27-12) Tienda, página de boletos igualada a la portada (967fa2d):** en main, sin subir; falta el sí escrito de Adam (04e5bac4, imagen lista en la PC). En producción sigue 9910006e. Después: subir las correcciones del capataz y volver a medir.
+- **(27-12) Tienda:** en producción 56a1ea5e. En main sin subir: mi cuenta, ayuda, entrar, carrito y página no encontrada (02d9cf6, 76a29c6); falta el sí escrito de Adam. Después: volver a medir con el capataz.
 - **(27-12) Apps rediseñadas (público 1.5.2, equipo 1.3.2):** confirmar las cuatro subidas y ver capturas de iPhone; aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
