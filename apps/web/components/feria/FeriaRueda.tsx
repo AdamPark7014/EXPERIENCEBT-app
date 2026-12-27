@@ -46,7 +46,7 @@ export function FeriaLogo() {
       <span style={{ flex: 'none', width: 38, height: 42 }}>
         <FerrisWheel />
       </span>
-      <span style={{ color: '#1f2a5c', fontFamily: 'var(--font-heading), sans-serif', fontSize: 'clamp(22px, 6.4vw, 28px)', lineHeight: 1, whiteSpace: 'nowrap' }}>Feria de Puebla</span>
+      <span style={{ color: '#1f2a5c', fontFamily: 'var(--font-heading), sans-serif', fontSize: 'clamp(24px, 2.2vw, 28px)', lineHeight: 1, whiteSpace: 'nowrap' }}>Feria de Puebla</span>
     </span>
   );
 }

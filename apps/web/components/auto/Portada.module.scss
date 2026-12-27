@@ -856,6 +856,15 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     inset: 0;
     z-index: -1;
   }
+  // La línea de la orilla va encima de la sombra del texto; debajo de ella se perdía con el fondo.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid rgb(255 255 255 / 30%);
+    border-radius: inherit;
+    pointer-events: none;
+  }
   .ilustrativa {
     top: 12px;
     bottom: auto;
