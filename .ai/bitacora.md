@@ -26,7 +26,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - «Egress y cumplimiento» ahora es «Salida del público», con estados y motivos en español claro. Equipo sin caja «Relacionado».
 - El permiso anterior de Adam quedó en el hilo de la tienda; la PC solo acepta el que escribe en este hilo.
 
-## 27-12-2026 21:16–21:45 UTC (claude-code, nube): compra abierta, cuenta y ayuda pulidas
+## 27-12-2026 21:16–21:22 UTC (claude-code, nube): compra abierta, cuenta y ayuda pulidas
 - Adam: «Cómo vas continúa mejorando todocporfa».
 - Revisadas con venta simulada en los tres eventos (390 y 1366): elegir, pagar, errores, boleto con QR, pago pendiente, cuenta, recuperar boletos, ayuda, contraseña y página no encontrada.
 - Errores del pago: en Noche casi no se leían (contraste 2.5); ahora el campo se marca en rojo y el aviso usa los colores del evento.
@@ -54,7 +54,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Al subir:** el servicio no debe tener un `command` que llame a `next start`; ahora arranca con `node apps/<app>/server.js`. Falta permiso de Adam.
 - Corrida 52164559818 (e61dfa43), en verde. Tamaño comprimido: panel 376 → 80 MB, taquilla 256 → 76 MB.
 
-## 27-12-2026 21:15–21:25 UTC (claude-code, nube y PC de Adam): capataz de 991eb681
+## 27-12-2026 21:12–21:16 UTC (claude-code, nube y PC de Adam): capataz de 991eb681
 - En vivo: páginas principales Feria 8.9, Payasos 9.1, Noche 9.5; entrar, carrito, pago y legales 9.2, 9.4 y 9.4.
 - Corregido en 7055fc93: título de 30 px en todas las páginas con el teléfono acostado (carrito y pago tenían 32 contra 42). Va en la próxima subida; no amerita una sola.
 - Servidor: 9.43 GB libres; Nexara compiló y dejó unos 3 GB de caché recuperable (no se toca).
