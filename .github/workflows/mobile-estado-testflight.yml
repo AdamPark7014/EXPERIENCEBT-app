@@ -1,0 +1,26 @@
+# Estado de las dos apps en TestFlight: versiones procesadas y grupos de prueba. Solo lee, no sube nada.
+name: Apps · estado en TestFlight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  estado:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Consultar App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          export ASC_KEY_PATH="$RUNNER_TEMP/asc.p8"
+          trap 'rm -f "$ASC_KEY_PATH"' EXIT
+          (umask 077; echo "$ASC_PRIVATE_KEY" | base64 --decode > "$ASC_KEY_PATH")
+          python3 scripts/mobile/asc_estado.py | tee -a "$GITHUB_STEP_SUMMARY"
