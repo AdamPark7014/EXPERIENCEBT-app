@@ -4,6 +4,7 @@ import { FormEvent, Suspense, useEffect, useMemo, useRef, useState } from 'react
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/SiteHeader';
+import { foto } from '@/components/auto/photo';
 import { api, API_BASE, errorMessage } from '@/lib/api';
 import { AuthUser, safeNextPath, saveSession } from '@/lib/auth';
 import styles from './login.module.scss';
@@ -192,7 +193,7 @@ function LoginForm({ event, providers }: { event: LoginEvent; providers: OauthPr
             <aside className={styles.event} aria-label="El evento">
               {/* `lazy`: en el teléfono la foto va oculta y así no se descarga. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img loading="lazy" src={event.photo} alt="" width={1440} height={810} />
+              <img loading="lazy" {...foto(event.photo)} sizes="1000px" alt="" width={1440} height={810} />
               <div className={styles.eventText}>
                 <p className={styles.eventName}>{event.name}</p>
                 <p>{event.tagline}</p>

@@ -408,6 +408,11 @@
 
   &:hover:not(:disabled) {
     text-decoration-thickness: 2px;
+    color: var(--ink-700);
+  }
+
+  &:active:not(:disabled) {
+    opacity: 0.7;
   }
 
   &:disabled {

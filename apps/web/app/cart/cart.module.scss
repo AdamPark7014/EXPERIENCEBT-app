@@ -203,6 +203,10 @@ $paper: var(--paper-50, #0b0709);
   &:hover {
     background: var(--accent-muted, #e05a0e);
   }
+
+  &:active {
+    opacity: 0.8;
+  }
 }
 
 :global(html[data-brand='terror']) {
@@ -442,7 +446,7 @@ $paper: var(--paper-50, #0b0709);
 
   p {
     margin: 0 0 1.5rem;
-    font-size: 1.0625rem;
+    font-size: 1rem;
     line-height: 1.5;
     color: var(--ink-700, #d5c8b8);
   }
@@ -451,6 +455,41 @@ $paper: var(--paper-50, #0b0709);
     min-height: 52px;
     padding: 0 2rem;
     font-size: 1rem;
+  }
+
+  // Teléfono acostado: la foto va a un lado y el botón cabe en la primera pantalla.
+  @media (max-width: 959px) and (max-height: 520px) and (orientation: landscape) {
+    &:has(> img) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: 1fr auto 1fr;
+      column-gap: 2rem;
+      justify-items: start;
+      max-width: 46rem;
+      margin-top: 0;
+      text-align: left;
+
+      > * {
+        grid-column: 2;
+      }
+
+      > img {
+        grid-area: 1 / 1 / -1 / 2;
+        height: 100%;
+        min-height: 200px;
+        max-height: 230px;
+        margin: 0;
+      }
+
+      > h1 {
+        font-size: 2rem;
+        align-self: end;
+      }
+
+      > a {
+        align-self: start;
+      }
+    }
   }
 }
 
