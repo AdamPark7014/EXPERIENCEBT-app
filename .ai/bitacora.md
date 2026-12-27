@@ -47,6 +47,12 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - «Egress y cumplimiento» ahora es «Salida del público», con estados y motivos en español claro. Equipo sin caja «Relacionado».
 - El permiso anterior de Adam quedó en el hilo de la tienda; la PC solo acepta el que escribe en este hilo.
 
+## 27-12-2026 22:23–22:35 UTC (claude-code, nube y PC de Adam): capataz de 5133f37f
+- Entrar, carrito, pago y legales: Feria 9.7, Payasos 9.9, Noche 9.9. Principales: 8.0, 7.7 y 8.5 (bajaron de 8.9, 9.1 y 9.5) por `imagen-estirada`: el capataz lee el tamaño declarado en `sizes`, no el del archivo. Informes en la PC: `ebt-vivo-*\2026-12-27_1544` y `ebt-resto-*` 1551, 1602 y 1603.
+- Algo era cierto: en celulares de 2x tres fotos quedaban en 1.4 veces. Corregido en a159a7d6: medido en 63 combinaciones, ninguna baja de 1.97. En pantallas de 3x sigue la versión ligera a propósito; el aviso del capataz ahí es falso.
+- CLS con las letras retrasadas 1.5 s: máximo 0.028 en 24 vistas; el 0.105 de boletos de la Feria no se repitió.
+- Sin subir a producción: va en la próxima subida.
+
 ## 27-12-2026 21:41–21:43 UTC (claude-code, nube y PC de Adam): tienda 5133f37f EN PRODUCCIÓN
 - Adam (21:41:47 UTC): «Sube a producción la tienda nueva, versión 5133f37f, y quita del servidor la copia de regreso anterior.» Corrida 52175309234, imagen 79a84c7dec01.
 - Lleva compra, cuenta, ayuda, velocidad en celular y vista de zona. Se quitó 759527d77764 (521e375e; copia en la PC). Regreso: `antes-5133f37f` de web (461c130d2278, la 991eb681). Solo se recreó web. Quedaron 13.49 GB.
@@ -4348,7 +4354,7 @@ Actualizado: 2026-12-27 05:36 UTC.
 - **(27-12) API, panel y taquilla a3414815:** en producción; falta verlos con sesión iniciada.
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03).
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
-- **(27-12) Tienda:** en producción 5133f37f, nada por subir. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
+- **(27-12) Tienda:** en producción 5133f37f; por subir: a159a7d6 (fotos nítidas en celulares de 2x). Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
 - **(27-12) Apps rediseñadas (público 1.5.5, equipo 1.4.2):** confirmar las dos en TestFlight y ver en iPhone las capturas de fila, entrar con correo y Fechas de c66e6fd4; aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
