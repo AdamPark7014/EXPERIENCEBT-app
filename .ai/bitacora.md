@@ -26,6 +26,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - «Egress y cumplimiento» ahora es «Salida del público», con estados y motivos en español claro. Equipo sin caja «Relacionado».
 - El permiso anterior de Adam quedó en el hilo de la tienda; la PC solo acepta el que escribe en este hilo.
 
+## 27-12-2026 21:16–21:45 UTC (claude-code, nube): compra abierta, cuenta y ayuda pulidas
+- Adam: «Cómo vas continúa mejorando todocporfa».
+- Revisadas con venta simulada en los tres eventos (390 y 1366): elegir, pagar, errores, boleto con QR, pago pendiente, cuenta, recuperar boletos, ayuda, contraseña y página no encontrada.
+- Errores del pago: en Noche casi no se leían (contraste 2.5); ahora el campo se marca en rojo y el aviso usa los colores del evento.
+- «Pagar» mide 54 px como «Continuar» (tenía 42); todo botón y enlace responde al tocarlo (`:where(...):active` en globals.css).
+- `--radio-boton`: la compra usa la forma de botón de la portada (Payasos 12 px, Noche 8 px, Feria cápsula). Fondo liso (`data-fondo-liso`) en vez de manchas de color. Margen de 20 px en teléfono en toda la compra.
+- Hasta dc50104f, con los títulos en teléfono acostado (7055fc93). tsc, jest 2/2, build y compras simuladas bien. Sin subir a producción: falta el sí de Adam.
+
 ## 27-12-2026 21:15 UTC (claude, nube): reembolsos parciales en Contabilidad y Liquidaciones (en main, SIN subir)
 - **Decisión de Adam (27-12, 21:05 UTC):** contar lo que queda pagado tras un reembolso parcial. Antes la compra completa desaparecía de las cifras.
 - Regla en `apps/api/src/common/client-money.ts` (`afterRefund`, `partialRefunds`, `groupMoney`): boletos, cargo por servicio y comisión bajan en la misma proporción que lo devuelto. La usan Contabilidad, Liquidaciones, Ventas, reporte del evento, serie de ventas y las liquidaciones mensuales. Las cifras quedan iguales si no hay reembolsos parciales.
@@ -4308,7 +4316,7 @@ Actualizado: 2026-12-27 05:36 UTC.
 - **(27-12) API y panel 9e7c5c49, taquilla 3c53bb66:** en producción; falta verlos con sesión. Por subir: 57a1a484 (Ventas, Equipo, Salida del público).
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03).
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
-- **(27-12) Tienda:** en producción 991eb681; por subir: 7055fc93 (títulos con el teléfono acostado). Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
+- **(27-12) Tienda:** en producción 991eb681; por subir: dc50104f (compra, cuenta y títulos acostados). Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
 - **(27-12) Apps rediseñadas (público 1.5.4, equipo 1.4.1):** confirmar las dos en TestFlight y ver `acceso.png` de iPhone en 4809c103 (la hoja debe llegar al borde de abajo); aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
