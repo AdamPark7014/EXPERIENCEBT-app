@@ -71,8 +71,7 @@
 
 .sold {
   display: grid;
-  grid-template-columns: auto auto;
-  justify-content: end;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: baseline;
   gap: 6px;
   flex: none;
