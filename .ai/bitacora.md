@@ -16,7 +16,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Errores encontrados con las capturas y corregidos (544a5a87):** en Android la app se cerraba al editar precios, reglas, fechas de venta y reparto (scroll dentro de la hoja nueva; no llegó a publicarse, 1.3.2 no lo trae), y abrir desde una liga con la app cerrada llevaba a Inicio en vez de al evento. El recorrido de capturas ahora falla si la app se cierra.
 - **Verificado:** compilan las dos apps en Android e iOS con 544a5a87; capturas revisadas en Android (normal, chico casi sin datos, letra grande, oscuro, tableta), iPhone y iPad. 8002eed9 son ajustes menores posteriores. **Sin probar:** teléfonos reales.
 - **Subidas confirmadas de antes:** público 1.5.2 y equipo 1.3.2 en TestFlight y Play interno.
-- **Subidas nuevas (sobre 8002eed9):** TestFlight equipo 52081153370 y público 52081182348; Play interno equipo 52081155338 y público 52081184403.
+- **Subidas nuevas (sobre 8002eed9), las cuatro terminaron bien:** TestFlight equipo 52081153370 y público 52081182348; Play interno equipo 52081155338 y público 52081184403.
 - **Para la API (sin tocar):** el ritmo de venta dice «en ritmo» sin ventas; las órdenes pendientes nunca vencen (la app dice «No terminó de pagar» a las 6 h); los días se cortan en UTC (la app agrupa por hora de México).
 
 ## 27-12-2026 07:09–07:38 UTC (claude, PC de Adam): panel y taquilla fd829cb1 EN PRODUCCIÓN
@@ -4196,7 +4196,7 @@ Actualizado: 2026-12-27 05:36 UTC.
 - **(27-12) Ronda siguiente de API, panel y taquilla:** en main sin subir; falta el sí escrito de Adam. Decidir cómo contar las compras con reembolso parcial.
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
 - **(27-12) Tienda:** en producción e9169305; **por subir: el menú en blanco de Payasos en celular**. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
-- **(27-12) Apps rediseñadas (público 1.5.3, equipo 1.4.0):** confirmar las cuatro subidas nuevas; aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
+- **(27-12) Apps rediseñadas (público 1.5.3, equipo 1.4.0):** ver en CI las capturas de 8002eed9; aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
 - **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play
