@@ -40,7 +40,7 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
 
       <SiteHeader />
 
-      <header className={styles.hero}>
+      <section aria-label="Portada" className={styles.hero}>
         <PapelPicado className={styles.heroPicado} />
         <div className={styles.heroGrid}>
           <figure className={styles.heroPhoto}>
@@ -73,7 +73,7 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
             </div>
           </div>
         </div>
-      </header>
+      </section>
 
       <main>
         <section id="boletos" className={styles.section} aria-labelledby="boletos-h">

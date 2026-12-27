@@ -6,7 +6,7 @@ import { scheduleLabel, showtimesLabel, type PublicStorefront } from '@/lib/tena
 import { AutoRoot, autoScene, type AutoRouteKey } from './AutoRoot';
 import { aLas, aTodoLoAncho, diaLargo, esDeNoche, fechaLarga, horaDeInicio, preguntasDeDatos, textoDelEvento } from './arte';
 import { bancoAncho, bancoDe, bancoDePortada, esCartel, foto, SIZES, type Shot } from './photo';
-import { Bloque, Boletos, Collage, Elenco, Fechas, Foto, Ilustrativa, mapaDe, medida, FORMA, seccion, Titulo } from './Portada';
+import { Bloque, Boletos, Collage, ConPareja, Elenco, Fechas, Foto, Ilustrativa, mapaDe, medida, FORMA, seccion, Titulo } from './Portada';
 import p from './Portada.module.scss';
 import s from './Rutas.module.scss';
 
@@ -100,7 +100,7 @@ function Marco({ sf, page, salesOpen, preview, active, shot, titulo, dato, nota,
             <Ilustrativa shot={shot} />
           </figure>
           <div>
-            <h1 style={medida(titulo, par, forma === 'cartel' ? { ancho: 42, max: 7, alto: 22 } : { ancho: 35, max: 7.4, alto: 24 }, { ancho: 88, max: 14.4, alto: 54 })}>{titulo}</h1>
+            <h1 style={medida(titulo, par, forma === 'cartel' ? { ancho: 42, max: 7, alto: 22 } : { ancho: 35, max: 7.4, alto: 24 }, { ancho: 88, max: 14.4, alto: 54 })}><ConPareja>{titulo}</ConPareja></h1>
             <p>
               <strong>{dato}</strong> {nota ? <span>{nota}</span> : null}
             </p>

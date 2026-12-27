@@ -183,6 +183,10 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   }
 }
 
+.pareja {
+  display: inline-block;
+}
+
 .apoyo {
   max-width: 56ch;
   color: var(--c-tinta-2);
@@ -694,7 +698,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     display: grid;
     justify-items: start;
     gap: 16px;
-    max-width: 68ch;
+    max-width: 58ch;
   }
   .entrada {
     font-size: var(--f5);

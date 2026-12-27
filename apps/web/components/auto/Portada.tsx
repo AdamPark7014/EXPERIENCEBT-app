@@ -307,7 +307,7 @@ export function Portada({
             ) : null}
             <div>
               <h1 style={medida(lineas.grande, par, { ancho: 40, max: 5.8, alto: 24 }, { ancho: 88, max: 11.5, alto: 44 })}>
-                {lineas.grande}
+                <ConPareja>{lineas.grande}</ConPareja>
                 {lineas.chico ? <small> {lineas.chico}</small> : null}
               </h1>
               {page.hero.intro ? <p className={s.intro}>{page.hero.intro}</p> : null}
@@ -435,6 +435,12 @@ export function Foto({ shot, className }: { shot: Shot; className?: string }) {
 
 /** Las dos últimas palabras bajan juntas: ningún título deja una palabra corta sola en el último renglón. */
 const sinViuda = (t: string) => (t.split(' ').length > 2 ? t.replace(/ (\S{1,8}) (\S{1,8})$/, ' $1\u00a0$2') : t);
+
+/** Título de página: las dos últimas palabras van juntas si caben en el renglón («Payasos Chispitas»); si no, se parten. */
+export function ConPareja({ children: t }: { children: string }) {
+  const m = t.match(/^(.+ )(\S+ \S{4,14})$/);
+  return m ? <>{m[1]}<span className={s.pareja}>{m[2]}</span></> : t;
+}
 
 /** «la explanada», «el escenario»: en pantallas anchas el artículo baja con su palabra; en teléfono no cabrían juntas. */
 function conArticulo(t: string): ReactNode {
