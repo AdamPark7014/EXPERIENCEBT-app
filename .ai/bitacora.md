@@ -30,6 +30,12 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Regreso:** `antes-fd829cb1` (panel `5b83cbbfa93f`, taquilla `e4c26c3cf21d`, versión 87e9d30e), con copia en `C:\dev\datos\respaldos-servidor\imagenes-87e9d30e`. Se quitaron las copias viejas (aaba1ca).
 - **Espacio:** bajó a 7.46 GB a las 07:12 porque Nexara compila en el mismo servidor; la taquilla esperó. Quedó en 10.35 GB. Medir siempre antes de cargar.
 
+## 27-12-2026 18:38–19:00 UTC (claude-code, nube y PC de Adam): tienda 4dda8b6b EN PRODUCCIÓN
+- Adam (18:38:14 UTC): «Sube a producción la tienda nueva, versión 4dda8b6b, y quita del servidor la copia de regreso anterior.» Corrida 52152613087, imagen 6f5cfa75acbd.
+- Lleva las fotos sin repetir entre páginas y la foto del evento en boletos, entrar, carrito y pago vacíos.
+- Se quitó 051e633ed403 (e9169305; copia en la PC). Regreso: `antes-4dda8b6b` de web (826e5337a37c, la e2d5f745). Solo se recreó web.
+- Se esperó a panel y taquilla, y a que Adam aprobara borrar dos imágenes viejas de Black Ticket. Mínimo en la carga 8.66 GB; quedaron 9.18.
+
 ## 27-12-2026 18:05–18:25 UTC (claude-code, nube y PC de Adam): tienda e2d5f745 EN PRODUCCIÓN (menú de Payasos en celular)
 - Adam (18:05:46 UTC): «Sube a producción la tienda nueva, versión e2d5f745, y quita del servidor la copia de regreso anterior.» Corrida 52077045370, imagen 826e5337a37c.
 - Se quitó 4c8dc4742fba (56a1ea5e; copia en la PC). Regreso: `antes-e2d5f745` de web (051e633ed403, la e9169305). Solo se recreó web.
@@ -4214,7 +4220,7 @@ Actualizado: 2026-12-27 05:36 UTC.
 - **(27-12) Panel y taquilla (fd829cb1):** en producción; falta verlos con sesión. Probar terminal bancaria e impresora reales.
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03). Decidir cómo contar las compras con reembolso parcial.
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
-- **(27-12) Tienda:** en producción e2d5f745; por subir: fotos sin repetir y foto en boletos, entrar, carrito y pago vacíos. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
+- **(27-12) Tienda:** en producción 4dda8b6b, nada por subir. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
 - **(27-12) Apps rediseñadas (público 1.5.3, equipo 1.4.0):** ver en CI las capturas de 8002eed9; aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
