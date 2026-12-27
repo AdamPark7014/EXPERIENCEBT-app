@@ -1,9 +1,9 @@
 """Mide la versión que se publica (R8, sin depuración) en el emulador de CI.
 
-    python3 rendimiento.py <publico|equipo> <apk> <salida.json>
+    python3 rendimiento.py <publico|equipo> <salida.json> <version=apk>...
 
-El emulador dibuja sin tarjeta gráfica: los tiempos sirven para comparar una versión contra otra en la misma máquina,
-no para decir cuánto tarda un teléfono. La app del público lee la cartelera real (solo consultas); la del equipo, `api-falsa.mjs`.
+El emulador dibuja sin tarjeta gráfica y cada máquina de CI corre a su paso: los tiempos solo sirven para comparar una
+versión contra otra en la misma máquina, por turnos (antes, ahora, antes, ahora), no para decir cuánto tarda un teléfono. La app del público lee la cartelera real (solo consultas); la del equipo, `api-falsa.mjs`.
 """
 import json
 import os
@@ -13,7 +13,8 @@ import subprocess
 import sys
 import time
 
-APP, APK, SALIDA = sys.argv[1:4]
+APP, SALIDA = sys.argv[1:3]
+VERSIONES = [v.split('=', 1) for v in sys.argv[3:]]
 PKG, CLASE = {'publico': ('mx.experiencebt.boletos.medicion', 'mx.experiencebt.boletos.MainActivity'),
               'equipo': ('mx.experiencebt.mobile.medicion', 'mx.experiencebt.mobile.MainActivity')}[APP]
 CAPTURAS = os.path.splitext(SALIDA)[0]
@@ -51,11 +52,11 @@ def buscar(texto, segundos=20):
 
 
 def foto(nombre):
-    with open(f'{CAPTURAS}/{nombre}.png', 'wb') as f:
+    with open(f'{CAPTURAS}/{TURNO}-{nombre}.png', 'wb') as f:
         f.write(adb('exec-out', 'screencap', '-p', binario=True))
 
 
-def arranque(veces=10):
+def arranque(veces=8):
     """Milisegundos hasta el primer cuadro, con la app cerrada del todo."""
     tiempos = []
     for _ in range(veces):
@@ -102,50 +103,59 @@ def tocar(texto, segundos=20):
     return False
 
 
-r = {'app': APP, 'mb_apk': round(os.path.getsize(APK) / 1e6, 1), 'faltas': []}
+def medir(version, apk):
+    adb('logcat', '-c')
+    print(version, adb('install', '-r', apk))
+    for p in ('CAMERA', 'POST_NOTIFICATIONS', 'BLUETOOTH_CONNECT', 'BLUETOOTH_SCAN'):
+        sh(f'pm grant {PKG} android.permission.{p}')
+    # Primera apertura: deja el perfil de arranque instalado. Luego se compila como lo hace Google Play.
+    sh(f'am start -W -n {PKG}/{CLASE}')
+    time.sleep(12)
+    foto('primera')
+    if APP == 'equipo' and not buscar('Mis eventos', 6) and not buscar('Clientes', 2):
+        tocar('Correo'); time.sleep(1); sh('input text equipo@ejemplo.test')
+        tocar('Contraseña'); time.sleep(1); sh('input text prueba-ci'); sh('input keyevent 66')
+        if not buscar('Clientes', 40):
+            r['faltas'].append('no entró a la consola')
+        foto('entrada')
+    sh(f'am force-stop {PKG}')
+    r['compilado'] = sh(f'cmd package compile -m speed-profile -f {PKG}').strip()
+    r['arranque_ms'] = arranque()
+    time.sleep(5)
+    if APP == 'publico':
+        r['inicio_deslizar'] = cuadros('inicio', deslizar)
+        r['mb_inicio'] = memoria()
+        if tocar('Buscar'):
+            time.sleep(4)
+            r['buscar_deslizar'] = cuadros('buscar', deslizar)
+            visto = next((n for n in nodos() if 'desde $' in n[0].lower() or 'gratis' in n[0].lower()), None)
+            if visto:
+                r['evento_abrir'] = cuadros('evento', lambda: (sh(f'input tap {visto[1]} {visto[2] - 150}'), time.sleep(4)))
+                r['evento_deslizar'] = cuadros('evento-abajo', deslizar)
+                r['mb_evento'] = memoria()
+            else:
+                r['faltas'].append('no hay tarjeta de evento en Buscar')
+    if APP == 'equipo':
+        liga = lambda ruta: (sh(f"am start -W -a android.intent.action.VIEW -d 'experiencebt://{ruta}' {PKG}"), time.sleep(4))
+        r['plataforma_deslizar'] = cuadros('plataforma', deslizar)
+        r['evento_abrir'] = cuadros('evento', lambda: liga('evento/ev-feria/overview'))
+        r['evento_deslizar'] = cuadros('evento-abajo', deslizar)
+        r['taquilla_abrir'] = cuadros('taquilla', lambda: liga('evento/ev-feria/taquilla'))
+        r['escaner_abrir'] = cuadros('escaner', lambda: liga('evento/ev-feria/acceso'))
+        if tocar('Puerta norte', 8):
+            r['escaner_en_vivo'] = cuadros('escaner-en-vivo', lambda: time.sleep(8))
+        r['mb_escaner'] = memoria()
+    r['fallas'] = [l for l in adb('logcat', '-d').splitlines() if 'FATAL EXCEPTION' in l or ('AndroidRuntime' in l and PKG in l)][-10:]
+
+
 sh('settings put global hide_error_dialogs 1')
-adb('logcat', '-c')
-print(adb('install', '-r', APK))
-for p in ('CAMERA', 'POST_NOTIFICATIONS', 'BLUETOOTH_CONNECT', 'BLUETOOTH_SCAN'):
-    sh(f'pm grant {PKG} android.permission.{p}')
-# Primera apertura: deja el perfil de arranque instalado. Luego se compila como lo hace Google Play.
-sh(f'am start -W -n {PKG}/{CLASE}')
-time.sleep(12)
-foto('primera')
-if APP == 'equipo':
-    tocar('Correo'); time.sleep(1); sh('input text equipo@ejemplo.test')
-    tocar('Contraseña'); time.sleep(1); sh('input text prueba-ci'); sh('input keyevent 66')
-    if not buscar('Clientes', 40):
-        r['faltas'].append('no entró a la consola')
-    foto('entrada')
-sh(f'am force-stop {PKG}')
-r['compilado'] = sh(f'cmd package compile -m speed-profile -f {PKG}').strip()
-r['arranque_ms'] = arranque()
-time.sleep(5)
-if APP == 'publico':
-    r['inicio_deslizar'] = cuadros('inicio', deslizar)
-    r['mb_inicio'] = memoria()
-    if tocar('Buscar'):
-        time.sleep(4)
-        r['buscar_deslizar'] = cuadros('buscar', deslizar)
-        visto = next((n for n in nodos() if 'desde $' in n[0].lower() or 'gratis' in n[0].lower()), None)
-        if visto:
-            r['evento_abrir'] = cuadros('evento', lambda: (sh(f'input tap {visto[1]} {visto[2] - 150}'), time.sleep(4)))
-            r['evento_deslizar'] = cuadros('evento-abajo', deslizar)
-            r['mb_evento'] = memoria()
-        else:
-            r['faltas'].append('no hay tarjeta de evento en Buscar')
-if APP == 'equipo':
-    liga = lambda ruta: (sh(f"am start -W -a android.intent.action.VIEW -d 'experiencebt://{ruta}' {PKG}"), time.sleep(4))
-    r['plataforma_deslizar'] = cuadros('plataforma', deslizar)
-    r['evento_abrir'] = cuadros('evento', lambda: liga('evento/ev-feria/overview'))
-    r['evento_deslizar'] = cuadros('evento-abajo', deslizar)
-    r['taquilla_abrir'] = cuadros('taquilla', lambda: liga('evento/ev-feria/taquilla'))
-    r['escaner_abrir'] = cuadros('escaner', lambda: liga('evento/ev-feria/acceso'))
-    if tocar('Puerta norte', 8):
-        r['escaner_en_vivo'] = cuadros('escaner-en-vivo', lambda: time.sleep(8))
-    r['mb_escaner'] = memoria()
-r['fallas'] = [l for l in adb('logcat', '-d').splitlines() if 'FATAL EXCEPTION' in l or ('AndroidRuntime' in l and PKG in l)][-10:]
-with open(SALIDA, 'w') as f:
-    json.dump(r, f, ensure_ascii=False, indent=1)
-print(json.dumps(r, ensure_ascii=False, indent=1))
+todo = {'app': APP, 'versiones': {}}
+for ronda in (1, 2):
+    for version, apk in VERSIONES:
+        TURNO = f'{version}-{ronda}'
+        r = {'mb_apk': round(os.path.getsize(apk) / 1e6, 1), 'faltas': []}
+        medir(version, apk)
+        todo['versiones'].setdefault(version, []).append(r)
+        with open(SALIDA, 'w') as f:
+            json.dump(todo, f, ensure_ascii=False, indent=1)
+print(json.dumps(todo, ensure_ascii=False, indent=1))

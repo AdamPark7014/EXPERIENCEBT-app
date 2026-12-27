@@ -1,7 +1,7 @@
 name: Apps · rendimiento en Android
 
 # Mide la versión que se publica (R8, sin depuración) en un emulador: arranque, cuadros atorados y memoria. Compara el
-# commit de `antes` contra main en máquinas iguales. No firma con las llaves de la tienda ni sube nada.
+# commit de `antes` contra main por turnos en la misma máquina. No firma con las llaves de la tienda ni sube nada.
 
 on:
   workflow_dispatch:
@@ -20,58 +20,54 @@ concurrency:
 
 jobs:
   medir:
-    name: ${{ matrix.app }} · ${{ matrix.version }}
+    name: ${{ matrix.app }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: write # solo para dejar el resultado en el borrador de release
     strategy:
       fail-fast: false
       matrix:
         app: [publico, equipo]
-        version: [antes, ahora]
     env:
       PROYECTO: ${{ matrix.app == 'publico' && 'apps/mobile-public/android' || 'apps/mobile-native/android' }}
       TAREA: ${{ matrix.app == 'publico' && 'assembleExperiencebtMedicion' || 'assembleMedicion' }}
-      NOMBRE: rendimiento-${{ matrix.app }}-${{ matrix.version }}
-      SALTAR: ${{ matrix.version == 'antes' && inputs.antes == '' }}
+      NOMBRE: rendimiento-${{ matrix.app }}
       ANTES: ${{ inputs.antes }}
     steps:
       - uses: actions/checkout@v4
-        if: env.SALTAR != 'true'
         with:
           fetch-depth: 0
-      # El código es el de antes; la variante de medición y el guion, los de main.
-      - name: Volver al commit de antes
-        if: env.SALTAR != 'true' && matrix.version == 'antes'
-        run: |
-          AHORA=$(git rev-parse HEAD)
-          git checkout -q --detach "$ANTES"
-          git checkout -q "$AHORA" -- apps/mobile-public/android/app/build.gradle.kts \
-            apps/mobile-public/android/equipo/build.gradle.kts apps/mobile-native/android/app/build.gradle.kts apps/mobile-native/capturas
       - uses: actions/setup-java@v5
-        if: env.SALTAR != 'true'
         with:
           distribution: temurin
           java-version: '17'
           cache: gradle
-      - name: APK como el que se publica
-        if: env.SALTAR != 'true'
-        working-directory: ${{ env.PROYECTO }}
+      - name: Las dos versiones, como se publican
         run: |
-          chmod +x ./gradlew
-          ./gradlew "$TAREA" --no-daemon
+          set -euo pipefail
+          AHORA=$(git rev-parse HEAD)
+          armar() {
+            (cd "$PROYECTO" && chmod +x ./gradlew && ./gradlew "$TAREA" --no-daemon)
+            cp "$(find "$PROYECTO/app/build/outputs/apk" -name '*medicion*.apk' | head -n1)" "/tmp/$1.apk"
+          }
+          if [ -n "$ANTES" ]; then
+            git checkout -q --detach "$ANTES"
+            # El código es el de antes; la variante de medición, la de main.
+            git checkout -q "$AHORA" -- apps/mobile-public/android/app/build.gradle.kts \
+              apps/mobile-public/android/equipo/build.gradle.kts apps/mobile-native/android/app/build.gradle.kts
+            armar antes
+            git checkout -q -f "$AHORA"
+          fi
+          armar ahora
       - name: Habilitar KVM
-        if: env.SALTAR != 'true'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: API de prueba
-        if: env.SALTAR != 'true'
         run: nohup node apps/mobile-native/capturas/api-falsa.mjs 4000 > api-falsa.log 2>&1 &
       - name: Medir
-        if: env.SALTAR != 'true'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -80,9 +76,9 @@ jobs:
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
-          script: python3 apps/mobile-native/capturas/rendimiento.py ${{ matrix.app }} "$(find $PROYECTO/app/build/outputs/apk -name '*medicion*.apk' | head -n1)" ${{ env.NOMBRE }}.json
+          script: python3 apps/mobile-native/capturas/rendimiento.py ${{ matrix.app }} ${{ env.NOMBRE }}.json $(ls /tmp/antes.apk 2>/dev/null | sed s,^,antes=,) ahora=/tmp/ahora.apk
       - name: Resultado al borrador «capturas-app»
-        if: always() && env.SALTAR != 'true'
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
