@@ -88,7 +88,7 @@ encender iPhone-16-Pro
 principales
 for P in $PUESTOS; do tomar "puesto-$P" -pantalla "cuenta-$P"; done
 for P in $TRABAJOS; do tomar "trabajo-$P" -pantalla "trabajo-$P"; done
-for P in entrar recuperar detalle-compra evento-feria tu-dia aviso-activo comprar; do tomar "$P" -pantalla "$P"; done
+for P in entrar cuenta-correo recuperar detalle-compra evento-feria tu-dia aviso-activo comprar; do tomar "$P" -pantalla "$P"; done
 tomar boleto -boleto YES
 tomar inicio-oscuro -apariencia oscuro
 tomar buscar-oscuro -pestana buscar -apariencia oscuro
@@ -129,7 +129,7 @@ xcrun simctl shutdown "$UDID"
 pre="se-"
 encender iPhone-SE-3rd-generation
 principales
-for P in entrar comprar boleto; do
+for P in entrar cuenta-correo comprar boleto; do
   if [ "$P" = boleto ]; then tomar boleto -boleto YES; else tomar "$P" -pantalla "$P"; fi
 done
 xcrun simctl shutdown "$UDID"
