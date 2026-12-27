@@ -10,6 +10,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 27-12-2026 02:40–03:50 UTC (claude, nube): apps, fotos en el equipo; público 1.5.1 en TestFlight y Play de prueba, equipo 1.3.1 en Play
+- Adam (02:40 UTC, con captura de su iPhone): «No se ven las fotos en la app».
+- **Causa:** `GET /mobile/bootstrap` solo daba el cartel propio del evento; la Feria y «Prueba de pago» usan la foto de la página de su cliente (`heredarArte`), que solo aplicaba la cartelera pública. Las capturas no lo mostraban porque la API de prueba sí mandaba foto; ya imita a producción.
+- **Corregido en las apps** (04e5bac4, 82993cd5): completan foto y venta con `marketplace/events`; sin foto queda la inicial sobre un color propio del evento; «Venta el 15 ene» en vez de «A la venta»; órdenes con nombre del evento y folio de 8 caracteres; las pestañas de la barra ya no llevan flecha e Inicio dice «Mis eventos».
+- **API, en main SIN desplegar:** `/mobile/bootstrap` hereda la foto y agrega `sale` y `salesStartAt` (sin migraciones); y el límite de escaneos por wifi 60 → 600. Las apps funcionan sin esperar esa subida.
+- **Velocidad** (`mobile-rendimiento.yml`, versión como la publicada, por turnos en la misma máquina, 30d2742 contra 82993cd5; emulador, solo comparación): arranque público 1676–2111 → 1603–1673 ms, equipo 2282–3033 → 2104–2181 ms; sin caídas. Abrir un evento quedó más pesado: cuadro mediano equipo 69–77 → 200 ms, público 53–73 → 101–109 ms.
+- Corridas: TestFlight público 52049722621, Play público 52049726628, Play equipo 52049728371 (verdes); TestFlight equipo 52049724562 en fila al escribir esto.
+- **Pendiente:** aligerar la apertura del evento; confirmar TestFlight del equipo y sus capturas de iPhone; revisión de Adam.
+
 ## 27-12-2026 03:22 UTC (claude-code, nube): tienda, lo que restó el capataz corregido en main SIN subir
 - Medición en vivo del 26-12: Feria 4.5, Payasos 2.8, Noche 1.6. Los dos bloqueos eran lecturas de caja o de fondo: a la vista no había encime ni mal contraste; el del título de Noche se separó de todos modos.
 - Corregido: un solo botón lleno por pantalla (el «Boletos» del menú va con borde), letra de lectura a 16 px en todas las rutas, títulos interiores de 34 a 44 px como `/boletos`, segundo renglón del título de Noche más grande, nombre de Payasos sin renglón suelto en monitores, cuatro pasos y tres zonas sin tarjeta huérfana en tableta, orilla en las fotos sobre fondo oscuro, respuesta al tocar en enlaces y tarjetas, botón visible con el teléfono acostado, fotos de la Feria más nítidas (`sizes`), nombre accesible del logo y un solo `<header>` en `/boletos`.
@@ -4092,7 +4101,7 @@ Actualizado: 2026-12-27 03:00 UTC.
 
 - **(27-12, 02:55 UTC) Panel y taquilla con el diseño aprobado, en main y SIN subir:** falta el sí de Adam; orden API, panel, taquilla. Decidir si la cuenta de plataforma puede cobrar en taquilla eventos de cualquier cliente.
 - **(27-12) Tienda, página de boletos igualada a la portada (967fa2d):** en main, sin subir; falta el sí escrito de Adam (04e5bac4, imagen lista en la PC). En producción sigue 9910006e. Después: subir las correcciones del capataz y volver a medir.
-- **(27-12) Apps rediseñadas (público 1.5.0, equipo 1.3.0):** probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
+- **(27-12) Apps rediseñadas (público 1.5.1, equipo 1.3.1):** aligerar la apertura del evento; subir la API con la foto heredada en `/mobile/bootstrap`; probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
 - **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play
