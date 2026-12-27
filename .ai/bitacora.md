@@ -24,6 +24,11 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Regreso:** `antes-fd829cb1` (panel `5b83cbbfa93f`, taquilla `e4c26c3cf21d`, versión 87e9d30e), con copia en `C:\dev\datos\respaldos-servidor\imagenes-87e9d30e`. Se quitaron las copias viejas (aaba1ca).
 - **Espacio:** bajó a 7.46 GB a las 07:12 porque Nexara compila en el mismo servidor; la taquilla esperó. Quedó en 10.35 GB. Medir siempre antes de cargar.
 
+## 27-12-2026 18:05–18:25 UTC (claude-code, nube y PC de Adam): tienda e2d5f745 EN PRODUCCIÓN (menú de Payasos en celular)
+- Adam (18:05:46 UTC): «Sube a producción la tienda nueva, versión e2d5f745, y quita del servidor la copia de regreso anterior.» Corrida 52077045370, imagen 826e5337a37c.
+- Se quitó 4c8dc4742fba (56a1ea5e; copia en la PC). Regreso: `antes-e2d5f745` de web (051e633ed403, la e9169305). Solo se recreó web.
+- Se pausó 15 minutos en la parte 8 de 21 porque Nexara compilaba; mínimo durante la carga 9.78 GB, quedaron 10.29.
+
 ## 27-12-2026 18:06–18:20 UTC (claude-code, nube): fotos sin repetir y foto en boletos y entrar, en main SIN subir
 - Adam (18:06 UTC): «Si ya te lo mando y continúa con todo lo demás porfa». Va en la versión que siga a e2d5f745.
 - El evento, Cómo llegar y Preguntas enseñaban todas las fotos (unas 8 cada una). Ahora se reparten: cada una abre con la suya y no repite las de las otras dos (`components/auto/Rutas.tsx`). La portada las sigue enseñando todas.
@@ -4202,7 +4207,7 @@ Actualizado: 2026-12-27 05:36 UTC.
 - **(27-12) Panel y taquilla (fd829cb1):** en producción; falta verlos con sesión. Probar terminal bancaria e impresora reales.
 - **(27-12) Ronda siguiente de API, panel y taquilla:** en main sin subir; falta el sí escrito de Adam. Decidir cómo contar las compras con reembolso parcial.
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
-- **(27-12) Tienda:** en producción e9169305; **por subir: el menú en blanco de Payasos en celular**. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
+- **(27-12) Tienda:** en producción e2d5f745; por subir: fotos sin repetir y foto en boletos y entrar (e388150). Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
 - **(27-12) Apps rediseñadas (público 1.5.3, equipo 1.4.0):** ver en CI las capturas de 8002eed9; aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
