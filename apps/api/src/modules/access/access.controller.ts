@@ -47,14 +47,15 @@ export class AccessController {
   ) {}
 
   /**
-   * Strict per-IP throttle for gate scans.
+   * Per-IP throttle for gate scans. A venue leaves through one public IP, and each phone reads about one ticket per
+   * second: 60/min blocked the line with two doors open. 600/min covers ten phones; only staff with ticket:scan gets in.
    * Storage: Nest default in-memory (ThrottlerModule has no Redis storage wired).
    * Multi-replica: limits are per process — set THROTTLE_SCAN_LIMIT_PER_MIN if needed.
    */
   @Post('scan')
   @Throttle({
     default: {
-      limit: Number(process.env.THROTTLE_SCAN_LIMIT_PER_MIN) || 60,
+      limit: Number(process.env.THROTTLE_SCAN_LIMIT_PER_MIN) || 600,
       ttl: 60_000,
     },
   })
@@ -66,7 +67,7 @@ export class AccessController {
   @ApiBearerAuth()
   @ApiOperation({
     summary:
-      'ENTRY or EXIT at the gate (internal ops). PROMOTER denied. Idempotency-Key for safe retries. Throttled 60/min/IP (in-memory).',
+      'ENTRY or EXIT at the gate (internal ops). PROMOTER denied. Idempotency-Key for safe retries. Throttled 600/min/IP (in-memory).',
   })
   scan(
     @CurrentUser() user: AuthenticatedUser,
