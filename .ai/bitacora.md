@@ -16,7 +16,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Confirmado en TestFlight: público 1.5.4 (1019) disponible; equipo 1.4.1 subió bien. La hoja de acceso en iPhone ya llega al borde de abajo.
 - Público, iPhone y Android: la fila virtual y «Es tu turno» van sobre la foto del evento, siempre oscuras y con el color del cliente; «Entra con tu correo» lleva foto y hoja. En iPhone el organizador ya no se repite cuando se llama igual que el evento.
 - Equipo: Fechas y funciones abre con los días que faltan, puertas, inicio y duración.
-- Commit c66e6fd4. Android en verde y revisado en teléfono, teléfono chico y letra grande. Subidas de 1.5.5 y 1.4.2 lanzadas a Play interno y TestFlight; iPhone espera turno en las Mac de GitHub.
+- Commit c66e6fd4. Android en verde y revisado en teléfono, teléfono chico y letra grande. Subidas de 1.5.5 y 1.4.2 completas en Play interno y TestFlight: público 1.5.5 (1020) y equipo 1.4.2 (10) disponibles según la API de Apple. En iPhone y iPad ya se revisaron la fila y Fechas; `cuenta-correo` se agregó a las capturas de iPhone (482fd097).
 
 ## 2026-12-27 (tarde) · Apps: otra ronda de pantallas (equipo 1.4.1, público 1.5.4)
 
@@ -4355,7 +4355,7 @@ Actualizado: 2026-12-27 05:36 UTC.
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03).
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
 - **(27-12) Tienda:** en producción 5133f37f; por subir: a159a7d6 (fotos nítidas en celulares de 2x). Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
-- **(27-12) Apps rediseñadas (público 1.5.5, equipo 1.4.2):** confirmar las dos en TestFlight y ver en iPhone las capturas de fila, entrar con correo y Fechas de c66e6fd4; aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
+- **(27-12) Apps rediseñadas (público 1.5.5, equipo 1.4.2):** ver en iPhone la captura `cuenta-correo.png` de 482fd097; aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
 - **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play
