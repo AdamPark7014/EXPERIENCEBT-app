@@ -25,7 +25,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Rediseño en iPhone y Android: acceso con foto y hoja, Zonas y aforo con gente dentro y barra por zona, Recintos con la foto de su evento, Taquillas con resumen de los últimos turnos, corte de turno con su cifra principal, Auditoría con la cara de quien hizo cada cambio.
 - Commits cb75ca76, b5435bf7 y 4809c103. Android (equipo y público) y iOS equipo en verde en b5435bf7; recorridos sin pendientes.
 - Subidas: Play interno equipo 1.4.1 y público 1.5.4 listas. TestFlight de las dos lanzado sobre 4809c103, en cola por falta de Mac libres en GitHub.
-## 27-12-2026 22:10 UTC (claude, nube): compra, Reportes, Aforo y turno abierto en taquilla (en main, SIN subir)
+## 27-12-2026 22:05–22:16 UTC (claude, nube y PC de Adam): API, panel y taquilla a3414815 EN PRODUCCIÓN
+- Adam: «Si continúa» (22:01), «Sí, sube API, panel y taquilla.» (22:01 y 22:14 UTC). Primero subió 57a1a484 (API y panel) y luego a3414815 (las tres).
+- Vivas: API `7f8b3690e5b7`, panel `477ec73fba06`, taquilla `3bcc8c2e6e6d`. Sanas, sin 5xx ni migraciones; `taquilla/session/mine` sin sesión da 401.
+- **Regreso:** `antes-a3414815` (API 42e51a54dab4, panel 18032bf6f53d, taquilla d43129528b62), con copia en `C:\dev\datos\respaldos-servidor` (`imagenes-57a1a484`, `imagenes-3c53bb66`). **Espacio:** 13.26 GB libres.
+- Falta ver las pantallas en vivo con sesión.
+
+## 27-12-2026 21:28 UTC (claude, nube): compra, Reportes, Aforo y turno abierto en taquilla (a3414815)
 - Adam (21:16 UTC): «Cómo vas continúa mejorando todocporfa». Se junta con 57a1a484 en una sola subida: API, panel y taquilla.
 - Detalle de compra: un solo historial con nombre de quién hizo qué, quién vendió, asiento «fila B, asiento 9», sin claves internas ni Banorte. La API devuelve `cashierName` y `audit?entityId=`.
 - Reportes: cifras a la derecha. Aforo: eventos del más próximo al más lejano y gente esperada por zona.
@@ -36,7 +42,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Adam (21:18 UTC): «Sí, sube API y panel.» API `4351a87c16b7`, panel `4ff6c0810d3b`: reembolsos parciales. Sanos, sin 5xx ni migraciones; venta cerrada hasta el 15 de enero. La PC subió 9e7c5c49 y no 57a1a484: esas mejoras van en la siguiente subida.
 - **Regreso:** `antes-9e7c5c49` (3c53bb66), con copia en `C:\dev\datos\respaldos-servidor\imagenes-3c53bb66`. **Espacio:** 13.49 GB libres.
 
-## 27-12-2026 21:25 UTC (claude, nube): Ventas, Equipo y Salida del público (57a1a484, en main, SIN subir)
+## 27-12-2026 21:25 UTC (claude, nube): Ventas, Equipo y Salida del público (57a1a484)
 - Ventas del promotor: vendido, boletos, parte en línea y compra promedio en vez de tasa de aprobación. Fechas «26 dic, 8:43 p.m.».
 - «Egress y cumplimiento» ahora es «Salida del público», con estados y motivos en español claro. Equipo sin caja «Relacionado».
 - El permiso anterior de Adam quedó en el hilo de la tienda; la PC solo acepta el que escribe en este hilo.
@@ -4339,7 +4345,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 Actualizado: 2026-12-27 05:36 UTC.
 
 - **(27-12) Panel y taquilla (fd829cb1):** en producción; falta verlos con sesión. Probar terminal bancaria e impresora reales.
-- **(27-12) API y panel 9e7c5c49, taquilla 3c53bb66:** en producción; falta verlos con sesión. Por subir: API, panel y taquilla (Ventas, Equipo, Salida del público, compra, Reportes, Aforo, turno abierto).
+- **(27-12) API, panel y taquilla a3414815:** en producción; falta verlos con sesión iniciada.
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03).
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
 - **(27-12) Tienda:** en producción 5133f37f, nada por subir. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
