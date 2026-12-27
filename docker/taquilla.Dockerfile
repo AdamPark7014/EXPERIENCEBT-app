@@ -5,9 +5,8 @@
 #     --build-arg NEXT_PUBLIC_API_URL=https://api.example.com/api/v1 \
 #     -t boletera-taquilla .
 #
-# BLOCKER: apps/taquilla/next.config.ts has no `output: 'standalone'`.
-# This image uses `next start` (full node_modules + .next). Smaller images
-# require enabling standalone in the app config (outside docker/** ownership).
+# Salida única de Next (SALIDA_UNICA=1): la imagen lleva solo lo que se usa al correr, sin el
+# node_modules completo. El disco del servidor es chico y guarda la versión viva y su regreso.
 
 ARG NODE_VERSION=22
 ARG PNPM_VERSION=10.30.3
@@ -34,6 +33,7 @@ FROM base AS builder
 ARG NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1
 ARG NEXT_PUBLIC_EVENT_SLUG=
 ENV CI=true \
+    SALIDA_UNICA=1 \
     NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
@@ -43,17 +43,10 @@ COPY --from=pruner /app/out/full/ .
 COPY turbo.json tsconfig.json tsconfig.packages.json ./
 RUN pnpm turbo run build --filter=@boletera/taquilla...
 
-RUN pnpm --filter=@boletera/taquilla deploy --legacy --prod /deploy \
-  && cp -a apps/taquilla/.next /deploy/.next \
-  && if [ -d apps/taquilla/public ]; then cp -a apps/taquilla/public /deploy/public; fi \
-  && cp apps/taquilla/next.config.ts /deploy/next.config.ts \
-  && for pkg in shared venue-engine; do \
-       if [ -d "packages/${pkg}/dist" ]; then \
-         mkdir -p "/deploy/node_modules/@boletera/${pkg}" \
-         && rm -rf "/deploy/node_modules/@boletera/${pkg}/dist" \
-         && cp -a "packages/${pkg}/dist" "/deploy/node_modules/@boletera/${pkg}/dist"; \
-       fi; \
-     done
+# La salida única no trae `static` ni `public`: van a su lado.
+RUN cp -a apps/taquilla/.next/static apps/taquilla/.next/standalone/apps/taquilla/.next/static \
+  && if [ -d apps/taquilla/public ]; then cp -a apps/taquilla/public apps/taquilla/.next/standalone/apps/taquilla/public; fi \
+  && mkdir -p apps/taquilla/.next/standalone/apps/taquilla/.next/cache
 
 FROM node:${NODE_VERSION}-alpine AS runner
 RUN apk add --no-cache libc6-compat tini wget \
@@ -64,10 +57,10 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3002 \
     HOSTNAME=0.0.0.0
-COPY --from=builder --chown=boletera:boletera /deploy/ ./
+COPY --from=builder --chown=boletera:boletera /app/apps/taquilla/.next/standalone/ ./
 USER boletera
 EXPOSE 3002
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD wget -qO- "http://127.0.0.1:${PORT:-3002}/" >/dev/null || exit 1
 ENTRYPOINT ["/sbin/tini", "--"]
-CMD ["node", "node_modules/next/dist/bin/next", "start", "--hostname", "0.0.0.0", "--port", "3002"]
+CMD ["node", "apps/taquilla/server.js"]

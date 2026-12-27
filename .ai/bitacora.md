@@ -10,6 +10,10 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 27-12-2026 20:15 UTC (claude, nube): imágenes de panel y taquilla con salida única (en main, SIN subir)
+- Mismo molde que la tienda (521e375e): `SALIDA_UNICA` en `apps/{admin,taquilla}/next.config.ts` y `docker/{admin,taquilla}.Dockerfile`. Probadas arrancando en local: páginas, estilos, iconos y favicon responden.
+- **Al subir:** el servicio no debe tener un `command` que llame a `next start`; ahora arranca con `node apps/<app>/server.js`. Falta permiso de Adam.
+
 ## 27-12-2026 19:55–20:10 UTC (claude-code, nube y PC de Adam): capataz de bc05e5d6, pulido y tienda ligera (521e375e)
 - Calificación en vivo: Feria 8.4, Payasos 8.7, Noche 9.0. La única grave es falsa (`imagen-estirada`). Informes en la PC: `C:\dev\datos\capataz\ebt-vivo-*\2026-12-27_1346`.
 - a4259255: «Payasos Chispitas» junto en el título de El evento, párrafos de 58ch, tres grosores en boletos, un solo encabezado `header` en la portada de la Feria.

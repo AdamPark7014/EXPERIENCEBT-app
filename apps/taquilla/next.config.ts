@@ -1,6 +1,9 @@
 import type { NextConfig } from 'next';
+import path from 'node:path';
 
 const nextConfig: NextConfig = {
+  // Imagen del servidor: solo lo que se usa al correr (docker/taquilla.Dockerfile). En local sigue `next start`.
+  ...(process.env.SALIDA_UNICA ? { output: 'standalone' as const, outputFileTracingRoot: path.join(__dirname, '../..') } : {}),
   transpilePackages: ['@boletera/ui', '@boletera/venue-engine'],
   experimental: {
     serverActions: {
