@@ -80,7 +80,8 @@ struct LoginView: View {
         } else {
             UnevenRoundedRectangle(topLeadingRadius: 26, topTrailingRadius: 26, style: .continuous)
                 .fill(EbtColors.ink)
-                .ignoresSafeArea(edges: .bottom)
+                // El scroll no deja pasar el área segura al fondo: se alarga para cubrir la barra de inicio.
+                .padding(.bottom, -80)
         }
     }
 
