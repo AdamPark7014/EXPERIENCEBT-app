@@ -37,6 +37,11 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Al subir:** el servicio no debe tener un `command` que llame a `next start`; ahora arranca con `node apps/<app>/server.js`. Falta permiso de Adam.
 - Corrida 52164559818 (e61dfa43), en verde. Tamaño comprimido: panel 376 → 80 MB, taquilla 256 → 76 MB.
 
+## 27-12-2026 21:15–21:25 UTC (claude-code, nube y PC de Adam): capataz de 991eb681
+- En vivo: páginas principales Feria 8.9, Payasos 9.1, Noche 9.5; entrar, carrito, pago y legales 9.2, 9.4 y 9.4.
+- Corregido en 7055fc93: título de 30 px en todas las páginas con el teléfono acostado (carrito y pago tenían 32 contra 42). Va en la próxima subida; no amerita una sola.
+- Servidor: 9.43 GB libres; Nexara compiló y dejó unos 3 GB de caché recuperable (no se toca).
+
 ## 27-12-2026 20:49–20:50 UTC (claude-code, nube y PC de Adam): tienda 991eb681 EN PRODUCCIÓN
 - Adam (20:49:23 UTC): «Sube a producción la tienda nueva, versión 991eb681, y quita del servidor la copia de regreso anterior.» Corrida 52168206027, imagen 461c130d2278.
 - Lleva las mejoras de entrar, carrito y pago (e2b41317). Se quitó bada58044576 (bc05e5d6; copia en la PC). Regreso: `antes-991eb681` de web (759527d77764, la 521e375e). Solo se recreó web. Quedaron 12.57 GB.
@@ -4294,7 +4299,7 @@ Actualizado: 2026-12-27 05:36 UTC.
 - **(27-12) API, panel y taquilla 3c53bb66:** en producción; falta verlos con sesión. Servidor con 11.39 GB libres (Nexara falla bajo 8.03).
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03). Decidir cómo contar las compras con reembolso parcial.
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
-- **(27-12) Tienda:** en producción 991eb681, nada por subir. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
+- **(27-12) Tienda:** en producción 991eb681; por subir: 7055fc93 (títulos con el teléfono acostado). Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
 - **(27-12) Apps rediseñadas (público 1.5.4, equipo 1.4.1):** confirmar las dos en TestFlight y ver `acceso.png` de iPhone en 4809c103 (la hoja debe llegar al borde de abajo); aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
