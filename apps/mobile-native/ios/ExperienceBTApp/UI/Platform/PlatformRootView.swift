@@ -134,12 +134,12 @@ struct PlatformRootView: View {
             EbtModuleScaffold(
                 title: title,
                 context: clientName,
-                onBack: tab == "home" ? nil : { tab = "home" }
+                onBack: enBarra(tab) ? nil : { tab = enBarra("more") ? "more" : "home" }
             ) {
                 tabContent
             }
             .actions {
-                // Inicio es la primera pestaña: no lleva flecha, sino el camino a los eventos por su nombre.
+                // Una pestaña de la barra no lleva flecha; desde Inicio se llega a los eventos por su nombre.
                 if tab == "home" && !ancho.grande { EbtTextButton("Mis eventos", action: onExit).padding(.trailing, 6) }
                 nuevo(tab)
             }

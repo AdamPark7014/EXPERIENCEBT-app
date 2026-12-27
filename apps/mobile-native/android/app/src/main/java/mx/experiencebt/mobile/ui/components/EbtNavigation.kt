@@ -128,9 +128,9 @@ fun EbtModuleScaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val grande = LocalAncho.current.grande
-    // En el menu lateral ya se ve donde estas y como salir: ni flecha ni casa.
+    // Una pestana de la barra no lleva flecha, y en el menu lateral ya se ve donde estas y como salir.
     val sinChrome = pleno && !grande
-    val conAtras = showBack && !(grande && LocalEnMenu.current)
+    val conAtras = showBack && LocalBarra.current == null && !(grande && LocalEnMenu.current)
     val cuerpo = @Composable { Scaffold(
         containerColor = EbtColors.Ink,
         topBar = {
