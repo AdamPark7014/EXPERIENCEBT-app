@@ -190,8 +190,9 @@ function LoginForm({ event, providers }: { event: LoginEvent; providers: OauthPr
         <div className={event.photo ? styles.split : styles.right}>
           {event.photo ? (
             <aside className={styles.event} aria-label="El evento">
+              {/* `lazy`: en el teléfono la foto va oculta y así no se descarga. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={event.photo} alt="" width={1440} height={810} />
+              <img loading="lazy" src={event.photo} alt="" width={1440} height={810} />
               <div className={styles.eventText}>
                 <p className={styles.eventName}>{event.name}</p>
                 <p>{event.tagline}</p>

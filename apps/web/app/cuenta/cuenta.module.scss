@@ -1,7 +1,8 @@
 @use '../../styles/media' as m;
 
 .shell {
-  min-height: 100%;
+  // Alto de la pantalla desde el inicio: el pie no salta mientras cargan los boletos.
+  min-height: 100vh;
   color: var(--ink-950);
   background:
     radial-gradient(110% 70% at 0% -5%, color-mix(in srgb, var(--accent, #ff6a13) 5%, transparent), transparent 50%),

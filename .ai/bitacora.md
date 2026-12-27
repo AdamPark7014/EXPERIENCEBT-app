@@ -15,6 +15,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Mi cuenta:** en eventos oscuros «Ver QR» salía blanco sobre blanco; corregido. Las cuatro pestañas caben desde 360 px, un boleto recibido se acepta con un botón (antes: copiar el código), «General» ya no se repite por boleto y se quitaron las fichas de confianza.
 - **Página no encontrada** propia en español (antes la de Next, en inglés y sin menú). Ayuda en cuatro tarjetas con su acción; enlaces subrayados del color del texto; Términos con el logo del evento.
 - Entrar: un botón lleno, Google con contorno y lo demás como enlace. Carrito vacío en un solo mensaje. Títulos de pestaña propios. Inicial de la cuenta legible en el encabezado.
+- Mi cuenta ya no brinca al cargar (el salto medido bajó de 0.20–0.39 a 0) y el celular no descarga la foto de «Entrar» que va oculta (hasta 237 KB en Payasos).
 - **Verificado:** tsc, build y 2 pruebas; diez rutas y las cuatro pestañas de la cuenta (con datos simulados) en los tres eventos a 390 y 1366 px, y la cuenta también a 360 px, sin desborde ni errores de JavaScript. **Sin probar:** transferir y aceptar un boleto contra la API real.
 
 ## 27-12-2026 05:08–06:05 UTC (claude, nube): otra ronda de las apps (a258e489, 8a92a12f), público 1.5.2 y equipo 1.3.2 en camino
