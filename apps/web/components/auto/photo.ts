@@ -67,12 +67,15 @@ export function esCartel(url: string): boolean {
  * la versión 2× (y en una 2× la máxima): nítida en retina sin bajar 1920 px para una miniatura.
  */
 export const SIZES = {
+  // En teléfono (hasta 479 px) se pide la foto a unas 2.5 veces su tamaño, no a 3 o más: se ve igual y pesa la mitad.
   /** Foto a todo lo ancho de la columna. */
-  full: '(max-width: 759px) 200vw, (max-width: 1599px) 130vw, 100vw',
+  full: '(max-width: 479px) 90vw, (max-width: 759px) 200vw, (max-width: 1599px) 130vw, 100vw',
   /** Foto recortada (object-fit: cover) en un hueco más alto que ella: pide la versión más grande. */
   cover: '(max-width: 759px) 300vw, (orientation: portrait) 230vw, 160vw',
+  /** Foto acostada de la cabecera «cartel» y de las páginas del evento: en teléfono manda el ancho, no el alto. */
+  cabecera: '(max-width: 479px) 90vw, (max-width: 759px) 300vw, (orientation: portrait) 230vw, 160vw',
   /** Foto junto a una lista: nunca pasa de 720 px. */
-  columna: '(max-width: 759px) 200vw, (max-width: 1199px) 100vw, 720px',
+  columna: '(max-width: 479px) 90vw, (max-width: 759px) 200vw, (max-width: 1199px) 100vw, 720px',
   /** Mosaico, pila del cierre y boleto: piezas de un tercio o la mitad. */
   tile: '(max-width: 759px) 100vw, 50vw',
   /** Tarjeta con foto a sangre (`.tarjetas`): manda el alto (280, 360 y 440 px), así que el ancho que cubre es alto × 1.8. */

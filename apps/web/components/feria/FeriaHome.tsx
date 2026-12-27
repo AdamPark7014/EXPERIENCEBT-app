@@ -14,7 +14,7 @@ import { PapelPicado } from './FeriaArt';
 import styles from './FeriaHome.module.scss';
 
 // `sizes` pide el ancho de la foto entera: los huecos son más altos que 16:9 y la recortan.
-const MEDIA = '(min-width: 960px) 960px, 100vw';
+const MEDIA = '(min-width: 960px) 960px, (max-width: 479px) 80vw, 100vw';
 
 /**
  * Portada de la Feria de Puebla (tenant `feriapuebla`).
@@ -46,8 +46,8 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
           <figure className={styles.heroPhoto}>
             <img
               src="/feria/atr-noche-1600.webp"
-              srcSet="/feria/atr-noche-640.webp 640w, /feria/atr-noche-1600.webp 1600w"
-              sizes="(min-width: 960px) 1300px, 100vw"
+              srcSet="/feria/atr-noche-640.webp 640w, /feria/atr-noche-1080.webp 1080w, /feria/atr-noche-1600.webp 1600w"
+              sizes="(min-width: 960px) 1300px, (max-width: 479px) 80vw, 100vw"
               width={1600}
               height={896}
               fetchPriority="high"
@@ -116,7 +116,7 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
           <figure>
             <img
               src="/feria/teatro-1440.webp"
-              srcSet="/feria/teatro-720.webp 720w, /feria/teatro-1440.webp 1440w"
+              srcSet="/feria/teatro-720.webp 720w, /feria/teatro-1080.webp 1080w, /feria/teatro-1440.webp 1440w"
               sizes={MEDIA}
               width={1440}
               height={810}
@@ -154,7 +154,7 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
           <figure>
             <img
               src="/feria/palenque-1440.webp"
-              srcSet="/feria/palenque-720.webp 720w, /feria/palenque-1440.webp 1440w"
+              srcSet="/feria/palenque-720.webp 720w, /feria/palenque-1080.webp 1080w, /feria/palenque-1440.webp 1440w"
               sizes={MEDIA}
               width={1440}
               height={810}
@@ -219,7 +219,7 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
             <figure>
               <img
                 src="/feria/llegar-1440.webp"
-                srcSet="/feria/llegar-720.webp 720w, /feria/llegar-1440.webp 1440w"
+                srcSet="/feria/llegar-720.webp 720w, /feria/llegar-1080.webp 1080w, /feria/llegar-1440.webp 1440w"
                 sizes={MEDIA}
                 width={1440}
                 height={810}

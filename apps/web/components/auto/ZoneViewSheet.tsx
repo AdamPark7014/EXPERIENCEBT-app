@@ -99,7 +99,7 @@ export function ZoneViewSheet({ event, zone, accent, sign, poster, onClose }: Zo
         </div>
 
         {can3d && Stage ? (
-          <footer className={styles.foot}>
+          <div className={styles.foot}>
             <p>
               {fromZone
                 ? 'Vista aproximada desde el centro de la zona. Cada boleto tiene su lugar dentro de ella.'
@@ -108,7 +108,7 @@ export function ZoneViewSheet({ event, zone, accent, sign, poster, onClose }: Zo
             <button type="button" className={styles.toggle} onClick={() => setFromZone((v) => !v)}>
               {fromZone ? 'Ver el recinto completo' : 'Volver a mi zona'}
             </button>
-          </footer>
+          </div>
         ) : null}
       </div>
     </dialog>

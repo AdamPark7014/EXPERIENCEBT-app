@@ -96,7 +96,7 @@ function Marco({ sf, page, salesOpen, preview, active, shot, titulo, dato, nota,
         <section aria-label="Encabezado" className={s.cabeza}>
           <figure>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img {...foto(shot.src)} sizes={SIZES.cover} alt={shot.alt} width={1920} height={1280} fetchPriority="high" decoding="async" />
+            <img {...foto(shot.src)} sizes={SIZES.cabecera} alt={shot.alt} width={1920} height={1280} fetchPriority="high" decoding="async" />
             <Ilustrativa shot={shot} />
           </figure>
           <div>

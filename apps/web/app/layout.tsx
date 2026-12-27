@@ -27,17 +27,20 @@ import { OG_IMAGE_SIZE, absoluteUrl, resolveOgImage, resolveSiteName, siteUrlFor
 import '@boletera/ui/src/styles/brands.scss';
 import './globals.css';
 
+// Ninguna letra se precarga: cada evento usa la suya, y las tres de la Feria bajaban también en los demás.
 const headingFont = Bebas_Neue({
   subsets: ['latin'],
   variable: '--font-heading',
   weight: '400',
   display: 'swap',
+  preload: false,
 });
 
 const bodyFont = Space_Grotesk({
   subsets: ['latin'],
   variable: '--font-body',
   display: 'swap',
+  preload: false,
 });
 
 // Pares de las páginas armadas desde el panel (`components/auto`): sin precarga, solo bajan si la página los usa.
@@ -75,6 +78,7 @@ const scriptFont = Great_Vibes({
   variable: '--font-script',
   weight: '400',
   display: 'swap',
+  preload: false,
 });
 
 export async function generateMetadata(): Promise<Metadata> {

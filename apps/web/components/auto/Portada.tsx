@@ -301,7 +301,7 @@ export function Portada({
             {fondo ? (
               <figure>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img {...foto(fondo.src)} sizes={SIZES.cover} alt={fondo.alt} width={1920} height={1280} fetchPriority="high" decoding="async" />
+                <img {...foto(fondo.src)} sizes={SIZES.cabecera} alt={fondo.alt} width={1920} height={1280} fetchPriority="high" decoding="async" />
                 <Ilustrativa shot={fondo} />
               </figure>
             ) : null}
@@ -655,7 +655,7 @@ export function Boletos({ t, sf, salesOpen, forma }: { t?: Extract<StorefrontPag
       <header>
         <Titulo id={`${id}-h`}>{t?.title ?? 'Boletos'}</Titulo>
         <p className={s.apoyo}>
-          {[horas.length > 1 ? `Sirve para la función que escojas al comprar: ${conPunto(showtimesLabel(horas).replace(/\sy\s/, ' o '))}` : '', enComun].filter(Boolean).join(' ') || 'Precios en pesos mexicanos, por persona.'}
+          {[horas.length > 1 ? `Sirve para la función que escojas al comprar: ${conPunto(showtimesLabel(horas).replace(/\sy\s/, '\u00a0o\u00a0'))}` : '', enComun].filter(Boolean).join(' ') || 'Precios en pesos mexicanos, por persona.'}
         </p>
       </header>
       {offers.length ? (
