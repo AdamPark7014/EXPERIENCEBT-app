@@ -197,8 +197,39 @@ html[data-theme='dark'] {
   color-scheme: dark;
 }
 
+/* Mismo sistema del panel (Adam, 26-12-2026): lienzo limpio, esquinas de 8 y 10 px, y un solo azul para elegir y cobrar. */
+:root,
+html[data-brand='experiencebt'] {
+  --panel-radius: 10px;
+  --panel-radius-sm: 8px;
+  --bl-radius-control: 8px;
+  --rail: #111317;
+  --data: #6c97ff;
+  --pick: rgba(77, 130, 255, 0.14);
+  --segment: #33373f;
+  --cta: #2f66f5;
+  --cta-hover: #3f74ff;
+  --cta-gradient: var(--cta);
+}
+html[data-theme='light'],
+html[data-brand='experiencebt'][data-theme='light'] {
+  --bg: #ffffff;
+  --bg-deep: #ffffff;
+  --bg-mid: #ffffff;
+  --rail: #f6f6f8;
+  --border: #e6e7eb;
+  --border-strong: #d3d6dc;
+  --field-border: #8e95a1;
+  --data: #1f5eff;
+  --pick: #f0f4ff;
+  --segment: #ffffff;
+  --cta: #1f5eff;
+  --cta-hover: #174fe0;
+  --cta-gradient: var(--cta);
+}
+
 :focus-visible {
-  outline: 2px solid #a1a1aa;
+  outline: 2px solid var(--data);
   outline-offset: 2px;
 }
 

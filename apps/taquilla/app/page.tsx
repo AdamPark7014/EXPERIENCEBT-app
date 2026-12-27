@@ -4,36 +4,28 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  clearTaquillaSession,
-  getTerminalLabel,
   getTaquillaToken,
   getTaquillaUser,
-  apiFetch,
 } from '@/lib/auth';
 import { flushQueue, getQueueSize } from '@/lib/offline-queue';
 import {
-  fetchSessionSummary,
   getFailedSync,
   clearFailedSync,
   pushFailedSync,
-  getLastReceipt,
-  getSessionId,
   getOpeningCash,
   openShift,
-  printReceipt,
   syncOfflineSales,
   type OfflinePosPayload,
-  type PosReceipt,
-  type SessionSummary,
 } from '@/lib/pos';
 import { clearPendingSale, getPendingSale } from '@/lib/pos/idempotency';
 import type { PendingSaleState } from '@/lib/pos/types';
 import { formatMxn } from '@/lib/pos/money';
 import { folioOf } from '@/lib/folio';
 import { RecentSales, SellPanel } from '@/components/OperatorBoard';
-import { canSell, ventaHref, type EventRow } from '@/lib/event-row';
+import { canSell, ventaHref } from '@/lib/event-row';
 import { ShiftStatus } from '@/components/ShiftStatus';
-import { ActionIcon } from '../components/ActionIcon';
+import { ActionIcon } from '@/components/ActionIcon';
+import { useMostrador } from '@/components/Mostrador';
 import styles from './taquilla.module.scss';
 import { apiErrorMessage } from '@/lib/api-error';
 
@@ -89,23 +81,14 @@ function pendingSaleCopy(state: PendingSaleState): {
 export default function TaquillaHome() {
   const router = useRouter();
   const mainRef = useRef<HTMLElement>(null);
+  const { events, eventsStatus, loadEvents, sessionId, sessionRead, summary, summaryStatus, refreshSummary, lastReceipt, reprint } =
+    useMostrador();
   const [synced, setSynced] = useState(0);
   const [pending, setPending] = useState(0);
   const [online, setOnline] = useState(true);
-  const [time, setTime] = useState('');
-  const [terminalLabel, setTerminalLabel] = useState('TAQ-01');
   // Fondo guardado en este navegador: se lee después de pintar para no romper la hidratación.
   const [storedOpeningCash, setStoredOpeningCash] = useState(0);
-  const [sessionId, setSessionId] = useState<string | null>(null);
-  // El turno vive en este navegador: hasta leerlo no se afirma que la caja esté cerrada.
-  const [sessionRead, setSessionRead] = useState(false);
   const [cashierName, setCashierName] = useState('');
-  const [summary, setSummary] = useState<SessionSummary | null>(null);
-  const [summaryStatus, setSummaryStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
-  const [events, setEvents] = useState<EventRow[]>([]);
-  const [moreEvents, setMoreEvents] = useState(false);
-  const [eventsStatus, setEventsStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [lastReceipt, setLastReceipt] = useState<PosReceipt | null>(null);
   const [toast, setToast] = useState<{ message: string; tone: ToastTone } | null>(null);
   const [failedSync, setFailedSync] = useState<Array<{ clientSaleId: string; error: string; at: string }>>([]);
   const [pendingSale, setPendingSale] = useState<PendingSaleState | null>(null);
@@ -132,46 +115,6 @@ export default function TaquillaHome() {
       return;
     }
     setPendingSale(state);
-  }, []);
-
-  const refreshSummary = useCallback(() => {
-    const nextSessionId = getSessionId();
-    setSessionId(nextSessionId);
-    setSessionRead(true);
-    if (!nextSessionId) {
-      setSummary(null);
-      setSummaryStatus('idle');
-      return;
-    }
-    setSummaryStatus('loading');
-    fetchSessionSummary(nextSessionId)
-      .then((nextSummary) => {
-        setSummary(nextSummary);
-        setSummaryStatus('ready');
-      })
-      .catch(() => {
-        setSummary(null);
-        setSummaryStatus('error');
-      });
-  }, []);
-
-  const loadEvents = useCallback(() => {
-    setEventsStatus('loading');
-    apiFetch('/taquilla/events')
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('events'))))
-      .then((data: EventRow[]) => {
-        const since = Date.now() - 12 * 60 * 60 * 1000;
-        const upcoming = data
-          .filter((e) => +new Date(e.startsAt) >= since)
-          .sort((a, b) => +new Date(a.startsAt) - +new Date(b.startsAt));
-        setEvents(upcoming.slice(0, 5));
-        setMoreEvents(upcoming.length > 5);
-        setEventsStatus('ready');
-      })
-      .catch(() => {
-        setEvents([]);
-        setEventsStatus('error');
-      });
   }, []);
 
   const retryOffline = useCallback(() => {
@@ -207,62 +150,19 @@ export default function TaquillaHome() {
       .finally(() => setSyncing(false));
   }, [recoverPendingSale, refreshFailed, refreshSummary, showToast]);
 
-  const reprint = useCallback(() => {
-    const rec = getLastReceipt() ?? lastReceipt;
-    if (!rec) {
-      showToast('No hay venta reciente para reimprimir', 'danger');
-      return;
-    }
-    void printReceipt(rec, { reprint: true })
-      .then((print) => {
-        if (print.ok) {
-          showToast('Reimprimiendo última venta');
-        } else {
-          showToast(`Error de impresora: ${print.error ?? 'desconocido'}`, 'danger');
-        }
-      })
-      .catch((err: unknown) => {
-        const msg = apiErrorMessage(err, 'Error de impresora');
-        showToast(`Error de impresora: ${msg}`, 'danger');
-      });
-  }, [lastReceipt, showToast]);
-
   useEffect(() => {
     if (!getTaquillaToken()) {
       router.replace('/login');
       return;
     }
-    setTerminalLabel(getTerminalLabel());
     setStoredOpeningCash(getOpeningCash());
-    setSessionId(getSessionId());
     const user = getTaquillaUser();
     setCashierName(
       user ? [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email : 'Cajero',
     );
-    setLastReceipt(getLastReceipt());
     refreshFailed();
     recoverPendingSale();
   }, [router, refreshFailed, recoverPendingSale]);
-
-  useEffect(() => {
-    const tick = () => {
-      const d = new Date();
-      setTime(d.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' }));
-    };
-    tick();
-    const id = window.setInterval(tick, 5000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  useEffect(() => {
-    refreshSummary();
-    const id = window.setInterval(refreshSummary, 15000);
-    return () => window.clearInterval(id);
-  }, [refreshSummary]);
-
-  useEffect(() => {
-    loadEvents();
-  }, [loadEvents]);
 
   useEffect(() => {
     setOnline(navigator.onLine);
@@ -306,8 +206,8 @@ export default function TaquillaHome() {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      // 1 a 5: abre la venta del evento que lleva ese número en la lista.
-      const pick = /^[1-5]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey ? events[Number(e.key) - 1] : undefined;
+      // 1 a 9: abre la venta del evento que lleva ese número en la lista.
+      const pick = /^[1-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey ? events[Number(e.key) - 1] : undefined;
       if (pick) {
         if (canSell(pick)) router.push(ventaHref(pick.id));
       } else if (e.key === 'F1') {
@@ -316,18 +216,9 @@ export default function TaquillaHome() {
       } else if (e.key === 'F2') {
         e.preventDefault();
         router.push('/eventos');
-      } else if (e.key === 'F3') {
-        e.preventDefault();
-        router.push('/buscar');
-      } else if (e.key === 'F4') {
-        e.preventDefault();
-        router.push('/willcall');
       } else if (e.key === 'F5') {
         e.preventDefault();
         router.push('/eventos?comp=1');
-      } else if (e.key === 'F12') {
-        e.preventDefault();
-        router.push('/corte');
       } else if (e.key === 'r' || e.key === 'R') {
         e.preventDefault();
         reprint();
@@ -357,10 +248,13 @@ export default function TaquillaHome() {
     showToast('Turno abierto. Ya puedes cobrar.');
   }
 
-  function logout() {
-    clearTaquillaSession();
-    router.push('/login');
-  }
+  // Con turno abierto y nada por atender, en escritorio se entra directo a cobrar el siguiente evento.
+  const calm = online && pending === 0 && failedSync.length === 0 && !pendingSale && summaryStatus === 'ready';
+  const next = events.find((event) => canSell(event));
+  useEffect(() => {
+    if (!calm || !next || !window.matchMedia('(min-width: 1200px)').matches) return;
+    router.replace(ventaHref(next.id));
+  }, [calm, next, router]);
 
   function dismissPendingSale() {
     clearPendingSale();
@@ -370,57 +264,16 @@ export default function TaquillaHome() {
 
   const sessionOpen = Boolean(sessionId);
   const openingCash = summary?.openingCash ?? storedOpeningCash;
-  const degraded = !online || pending > 0 || failedSync.length > 0 || summaryStatus === 'error' || Boolean(pendingSale);
-  const statusOffline = !online;
   const pendingSaleUi = pendingSale ? pendingSaleCopy(pendingSale) : null;
   const showBanner = pending > 0 || synced > 0 || !online || failedSync.length > 0;
 
   return (
     <main ref={mainRef} className={styles.home} tabIndex={-1}>
-      <div className={styles.bg} aria-hidden="true" />
-
       {toast && (
         <p className={toast.tone === 'danger' ? styles.toastDanger : styles.toast} role="status">
           {toast.message}
         </p>
       )}
-
-      <header className={styles.topbar}>
-        <div className={styles.topLeft}>
-          <span className={styles.brand}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/ebt-mark.svg" width={24} height={24} alt="" className={styles.brandMark} />
-            Taquilla
-          </span>
-          <span className={styles.terminal}>
-            <small>Caja</small>
-            <strong>{terminalLabel}</strong>
-          </span>
-        </div>
-
-        <div className={styles.topRight}>
-          <time className={styles.clock}>{time}</time>
-          <span
-            className={
-              statusOffline ? styles.statusDanger : degraded ? styles.statusOff : styles.statusOn
-            }
-          >
-            <span className={styles.dot} />
-            {statusOffline ? 'Sin conexión' : degraded ? 'Revisa los avisos' : 'En línea'}
-          </span>
-          <button type="button" className={styles.logoutBtn} onClick={logout} aria-label="Cerrar sesión">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 M16 17l5-5-5-5 M21 12H9"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-        </div>
-      </header>
 
       {showBanner && (
         <div
@@ -494,56 +347,23 @@ export default function TaquillaHome() {
       <div className={styles.workspace} data-shift={sessionRead && !sessionOpen ? 'closed' : 'open'}>
         <div className={styles.sell}>
           <SellPanel
-            events={events}
-            moreEvents={moreEvents}
+            events={events.slice(0, 5)}
+            moreEvents={events.length > 5}
             eventsStatus={eventsStatus}
             onRetryEvents={loadEvents}
           />
         </div>
 
-        <section className={styles.quickActions} aria-label="Acciones frecuentes">
-          <Link href="/buscar" className={`${styles.actionCard} ${styles.inBar}`}>
-            <span className={styles.actionKey}>F3</span>
-            <ActionIcon mod="buscar" />
-            <strong>Buscar</strong>
-            <span>Por QR, nombre o folio; anular</span>
-          </Link>
-          <Link href="/willcall" className={styles.actionCard}>
-            <span className={styles.actionKey}>F4</span>
-            <ActionIcon mod="entrega" />
-            <strong>Entregar boletos</strong>
-            <span>Compras en línea que recogen aquí</span>
-          </Link>
-          <Link href="/eventos?comp=1" className={styles.actionCard}>
-            <span className={styles.actionKey}>F5</span>
-            <ActionIcon mod="cortesia" />
-            <strong>Cortesías</strong>
-            <span>Boletos sin cobro</span>
-          </Link>
-          <button type="button" className={styles.actionCard} onClick={reprint} disabled={!lastReceipt}>
-            <span className={styles.actionKey}>R</span>
-            <ActionIcon mod="reimprimir" />
-            <strong>Reimprimir</strong>
-            <span>
-              {lastReceipt
-                ? `${lastReceipt.receiptNumber} · ${formatMxn(lastReceipt.total)}`
-                : 'Sin venta reciente'}
-            </span>
-          </button>
-          <Link href="/corte" className={`${styles.actionCard} ${styles.inBar}`}>
-            <span className={styles.actionKey}>F12</span>
-            <ActionIcon mod="corte" />
-            <strong>Corte de caja</strong>
-            <span>Contar y cerrar el turno</span>
-          </Link>
-          <Link href="/ajustes" className={`${styles.actionCard} ${styles.inBar}`}>
-            <ActionIcon mod="ajustes" />
-            <strong>Ajustes</strong>
-            <span>Impresora, terminal y PIN</span>
-          </Link>
-        </section>
+        <header className={styles.lead}>
+          <h1>Elige un evento para vender</h1>
+          <p>Toca uno de la lista o presiona su número.</p>
+        </header>
 
-        <div className={styles.shift}>
+        <div className={styles.recent}>
+          <RecentSales summary={summary} summaryStatus={summaryStatus} />
+        </div>
+
+        <div className={styles.side}>
           <ShiftStatus
             sessionOpen={sessionRead ? sessionOpen : null}
             cashierName={cashierName}
@@ -553,10 +373,32 @@ export default function TaquillaHome() {
             onRetry={refreshSummary}
             onOpen={openHere}
           />
-        </div>
-
-        <div className={styles.recent}>
-          <RecentSales summary={summary} summaryStatus={summaryStatus} />
+          <nav className={styles.actions} aria-label="Acciones frecuentes">
+            <Link href="/willcall">
+              <ActionIcon mod="entrega" />
+              <span>
+                <strong>Entregar boletos</strong>
+                <small>Compras en línea que recogen aquí</small>
+              </span>
+              <kbd>F4</kbd>
+            </Link>
+            <Link href="/eventos?comp=1">
+              <ActionIcon mod="cortesia" />
+              <span>
+                <strong>Dar cortesías</strong>
+                <small>Boletos sin cobro, con PIN de gerente</small>
+              </span>
+              <kbd>F5</kbd>
+            </Link>
+            <button type="button" onClick={reprint} disabled={!lastReceipt}>
+              <ActionIcon mod="reimprimir" />
+              <span>
+                <strong>Reimprimir la última venta</strong>
+                <small>{lastReceipt ? `${lastReceipt.receiptNumber} · ${formatMxn(lastReceipt.total)}` : 'Sin venta reciente'}</small>
+              </span>
+              <kbd>R</kbd>
+            </button>
+          </nav>
         </div>
       </div>
     </main>

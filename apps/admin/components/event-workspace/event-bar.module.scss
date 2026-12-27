@@ -12,7 +12,7 @@
   width: 72px;
   height: 72px;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   background: var(--bl-surface-active);
   color: var(--bl-text-secondary);
   font-weight: 600;
@@ -110,7 +110,7 @@
     height: 36px;
     padding: 0 14px;
     border: 1px solid var(--bl-border);
-    border-radius: 999px;
+    border-radius: var(--bl-radius-control, 9999px);
     background: var(--bl-elevated);
     color: var(--bl-text-primary);
     font: inherit;

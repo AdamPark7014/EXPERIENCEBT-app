@@ -292,7 +292,7 @@ export const PLATFORM_NAV_GROUPS: readonly NavGroupDef[] = [
         href: '/accounting',
         label: 'Contabilidad',
         shortLabel: 'Cuentas',
-        icon: 'payments',
+        icon: 'payouts',
         blurb: 'Cobros, margen y lo que se debe a cada cliente.',
         keywords: ['pagos', 'liquidaciones', 'margen', 'comisión', 'cargo por servicio'],
         match: 'prefix',

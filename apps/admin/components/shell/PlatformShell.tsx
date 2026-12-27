@@ -217,6 +217,7 @@ function PlatformShellInner({ children }: PlatformShellProps) {
           prefs={prefs}
           linkProps={linkProps}
           onOpenShortcuts={openShortcuts}
+          onOpenCommand={openCommand}
         />
       ) : null}
 

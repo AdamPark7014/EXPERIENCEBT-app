@@ -14,7 +14,11 @@ import {
 import { useRouter, useSearchParams } from 'next/navigation';
 import { apiFetch, getTaquillaToken } from '@/lib/auth';
 import { PosSeatMap } from '@/components/PosSeatMap';
-import { PosShell } from '@/components/PosShell';
+import { PosHeader, PosShell } from '@/components/PosShell';
+import { ActionGlyph } from '@/components/ActionIcon';
+import { useMostrador } from '@/components/Mostrador';
+import { RecentSales } from '@/components/OperatorBoard';
+import { ShiftFooter } from '@/components/ShiftStatus';
 import { enqueueSale } from '@/lib/offline-queue';
 import {
   createPosHold,
@@ -91,8 +95,18 @@ function errMessage(e: unknown, fallback: string) {
   return apiErrorMessage(e, fallback);
 }
 
+function PayGlyph({ method }: { method: 'CASH' | 'CARD' }) {
+  if (method === 'CASH') return <ActionGlyph mod="corte" size={18} />;
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4.5 5.5h15a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1M3.5 10h17M7 14.5h3" />
+    </svg>
+  );
+}
+
 function VentaForm() {
   const router = useRouter();
+  const { summary, summaryStatus, afterSale } = useMostrador();
   const sessionExpired = useSyncExternalStore(subscribeSessionExpired, isSessionExpired, serverSessionExpired);
   const params = useSearchParams();
   const eventIdParam = params.get('eventId') ?? '';
@@ -127,6 +141,8 @@ function VentaForm() {
   const [compReason, setCompReason] = useState('house');
   const [promoCode, setPromoCode] = useState('');
   const [receipt, setReceipt] = useState<PosReceipt | null>(null);
+  /** Cambio de la venta que se acaba de cobrar: el campo de efectivo ya se limpió para el siguiente cliente. */
+  const [lastChange, setLastChange] = useState(0);
   const [cardWaiting, setCardWaiting] = useState(false);
   const [cardCancellable, setCardCancellable] = useState(false);
   // Voucher de la terminal bancaria física. El cobro CARD no procede sin esto.
@@ -232,14 +248,14 @@ function VentaForm() {
         setEventTitle(ev.title);
         const when = ev.startsAt
           ? new Date(ev.startsAt).toLocaleString('es-MX', {
-              weekday: 'short',
-              day: '2-digit',
-              month: 'short',
-              hour: '2-digit',
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              hour: 'numeric',
               minute: '2-digit',
             })
           : '';
-        setEventMeta([ev.venueName, when].filter(Boolean).join(' · '));
+        setEventMeta([when && when.charAt(0).toUpperCase() + when.slice(1), ev.venueName].filter(Boolean).join(' · '));
         const offerList = (ev.offers || []).filter(
           (o) => o.isAvailable !== false && o.remainingQuantity !== 0,
         );
@@ -540,7 +556,8 @@ function VentaForm() {
     setCardAuthCode('');
     setPriceNotice(null);
     void refreshPrices();
-  }, [refreshPrices]);
+    afterSale();
+  }, [refreshPrices, afterSale]);
 
   const sell = useCallback(async (requestedMethod?: PaymentMethod) => {
     if (submittingRef.current || loading) return;
@@ -653,6 +670,7 @@ function VentaForm() {
       setHoldExpiresAt(null);
       const rec = await fetchReceipt(result.orderId, terminalId);
       setReceipt(rec);
+      setLastChange(activeMethod === 'CASH' ? Math.max(0, Math.round((receivedNum - Number(rec.total)) * 100) / 100) : 0);
       saveLastReceipt(rec);
       const print = await printReceipt(rec);
       resetAfterSale();
@@ -763,6 +781,16 @@ function VentaForm() {
     showToast,
   ]);
 
+  // Mientras se registra el cobro no se cambia de evento ni de pantalla: la venta quedaría sin confirmar a la vista.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (loading) root.dataset.cobrando = 'true';
+    else delete root.dataset.cobrando;
+    return () => {
+      delete root.dataset.cobrando;
+    };
+  }, [loading]);
+
   const cancelCard = useCallback(() => {
     if (!cardCancellable) return;
     paymentAttemptRef.current += 1;
@@ -814,6 +842,12 @@ function VentaForm() {
         // Enter sobre un botón enfocado (un asiento, una zona) hace lo de ese botón; nunca cobra de paso.
         e.preventDefault();
         void sell();
+      } else if (/^[1-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        // El número es la cantidad de boletos; nunca más de los que quedan.
+        if (!seatMode) {
+          e.preventDefault();
+          setQty(remainingForOffer != null ? Math.max(1, Math.min(remainingForOffer, Number(e.key))) : Number(e.key));
+        }
       } else if (e.key === '+' || e.key === '=') {
         if (!seatMode) {
           e.preventDefault();
@@ -884,9 +918,9 @@ function VentaForm() {
     <PosShell
       title={eventTitle || 'Cobrar'}
       description={eventMeta || undefined}
-      online={online}
-      backHref={compMode ? '/eventos?comp=1' : '/eventos'}
+      backHref={compMode ? '/eventos?comp=1' : '/'}
       wide
+      bareHeader
     >
       {toast && (
         <p
@@ -940,11 +974,14 @@ function VentaForm() {
       ) : (
       <>
       <form className={styles.grid3} data-seats={seatMode ? 'true' : undefined} onSubmit={onSubmitGuard} aria-busy={loading || holding} inert={sessionExpired}>
+        <div className={styles.pick}>
+          <PosHeader
+            title={eventTitle || 'Cobrar'}
+            description={eventMeta || undefined}
+            backHref={compMode ? '/eventos?comp=1' : '/'}
+          />
         <section className={styles.col} aria-label="Evento y zona">
           <h2>
-            <span className={styles.stepNum} aria-hidden="true">
-              1
-            </span>
             Zona
           </h2>
           <div className={styles.offerGrid} role="listbox" aria-label="Zonas">
@@ -988,10 +1025,7 @@ function VentaForm() {
 
         <section className={styles.col} aria-label="Mapa o cantidad">
           <h2>
-            <span className={styles.stepNum} aria-hidden="true">
-              2
-            </span>
-            {mapPending ? 'Asientos o cantidad' : seatMode ? 'Asientos' : 'Cantidad'}
+            {mapPending ? 'Asientos o cantidad' : seatMode ? 'Asientos' : 'Boletos'}
           </h2>
           {mapPending ? (
             <div className={styles.mapSkeleton} role="status" aria-label="Cargando el mapa" />
@@ -1006,26 +1040,32 @@ function VentaForm() {
             />
           ) : (
             <>
-              <div className={styles.qtyRow} aria-label="Cantidad">
-                <button
-                  type="button"
-                  aria-label="Menos"
-                  onClick={() => setQty(Math.max(1, qty - 1))}
-                >
+              <div className={styles.qtyRow} role="group" aria-label="Cantidad">
+                <button type="button" aria-label="Menos" disabled={qty <= 1} onClick={() => setQty(Math.max(1, qty - 1))}>
                   −
                 </button>
-                <div className={styles.qtyDisplay}>
-                  <strong>{qty}</strong>
-                  <span>{qty === 1 ? 'boleto' : 'boletos'}</span>
-                </div>
+                {(qty <= 6 ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, qty]).map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-pressed={qty === n}
+                    aria-label={`${n} ${n === 1 ? 'boleto' : 'boletos'}`}
+                    disabled={remainingForOffer != null && n > remainingForOffer}
+                    onClick={(e) => {
+                      setQty(n);
+                      // Suelta el botón: el Enter que sigue cobra.
+                      e.currentTarget.blur();
+                    }}
+                  >
+                    {n}
+                  </button>
+                ))}
                 <button
                   type="button"
                   aria-label="Más"
                   disabled={remainingForOffer != null && qty >= remainingForOffer}
                   onClick={() =>
-                    setQty((q) =>
-                      remainingForOffer != null ? Math.min(remainingForOffer, q + 1) : q + 1,
-                    )
+                    setQty((q) => (remainingForOffer != null ? Math.min(remainingForOffer, q + 1) : q + 1))
                   }
                 >
                   +
@@ -1069,13 +1109,25 @@ function VentaForm() {
           ) : null}
         </section>
 
-        <section className={`${styles.colTender} ${styles.stickyTender}`} aria-label="Cobro">
-          <h2>
-            <span className={styles.stepNum} aria-hidden="true">
-              3
-            </span>
-            Cobrar
-          </h2>
+        <div className={styles.recent}>
+          <RecentSales summary={summary} summaryStatus={summaryStatus} />
+        </div>
+        </div>
+
+        <section className={styles.colTender} aria-label="Cobro">
+          <h2>{method === 'COMP' ? 'Cortesía' : 'Cobro'}</h2>
+          <div className={styles.summaryLines}>
+            <div>
+              <span>
+                {ticketCount} × {selectedOffer?.name || selectedOffer?.zone || 'General'}
+              </span>
+              <strong>{mixedPrices ? 'Varía por asiento' : `${money(shownUnitPrice)} c/u`}</strong>
+            </div>
+            <div className={styles.total}>
+              <span>Total</span>
+              <strong>{method === 'COMP' ? money(0) : money(subtotal)}</strong>
+            </div>
+          </div>
           <div className={styles.methods} role="group" aria-label="Método de pago">
             {(
               [
@@ -1088,9 +1140,11 @@ function VentaForm() {
                 key={m.id}
                 type="button"
                 disabled={loading || (!online && m.id === 'CARD')}
+                aria-pressed={method === m.id}
                 className={method === m.id ? styles.methodActive : styles.method}
                 onClick={() => pickMethod(m.id)}
               >
+                {m.id === 'COMP' ? null : <PayGlyph method={m.id} />}
                 {m.label}
                 {paysDifferent && m.id !== 'COMP' ? (
                   <span className={styles.methodPrice}>{moneyShort(totalFor(m.id))}</span>
@@ -1109,7 +1163,7 @@ function VentaForm() {
           {method === 'CASH' && (
             <div className={styles.tender}>
               <label>
-                <small>Recibido</small>
+                <small>Te dieron</small>
                 <input
                   ref={cashInputRef}
                   aria-label="Monto recibido en pesos mexicanos"
@@ -1121,17 +1175,13 @@ function VentaForm() {
                   onChange={(e) => setCashReceived(e.target.value)}
                 />
               </label>
-              <div className={styles.changeBox}>
-                <span>Cambio</span>
-                <strong>{money(change)}</strong>
-              </div>
             </div>
           )}
 
           {method === 'CASH' && subtotal > 0 && (
             <div className={styles.quickCash} role="group" aria-label="Montos rápidos">
               {quickCash.map((n) => (
-                <button key={n} type="button" onClick={(e) => {
+                <button key={n} type="button" aria-pressed={receivedNum === n && cashReceived !== ''} onClick={(e) => {
                     setCashReceived(String(n));
                     // Suelta el botón: el Enter que sigue cobra (antes volvía a elegir el mismo monto).
                     e.currentTarget.blur();
@@ -1139,6 +1189,13 @@ function VentaForm() {
                   {n === subtotal ? 'Exacto' : moneyShort(n)}
                 </button>
               ))}
+            </div>
+          )}
+
+          {method === 'CASH' && (
+            <div className={styles.changeBox} data-on={change > 0 || undefined}>
+              <span>Cambio</span>
+              <strong>{money(change)}</strong>
             </div>
           )}
 
@@ -1230,21 +1287,6 @@ function VentaForm() {
             </div>
           </details>
 
-          <div className={styles.summaryLines}>
-            <div>
-              <span>Boletos</span>
-              <strong>{ticketCount}</strong>
-            </div>
-            <div>
-              <span>Precio por boleto</span>
-              <strong>{mixedPrices ? 'Varía por asiento' : money(shownUnitPrice)}</strong>
-            </div>
-            <div className={styles.total}>
-              <span>Total</span>
-              <strong>{method === 'COMP' ? money(0) : money(subtotal)}</strong>
-            </div>
-          </div>
-
           <button
             type="submit"
             className={styles.cobrar}
@@ -1258,7 +1300,7 @@ function VentaForm() {
               </>
             ) : (
               <>
-                Cobrar
+                {method === 'COMP' ? 'Entregar cortesía' : `Cobrar${ticketCount ? ` ${moneyShort(subtotal)}` : ''}`}
                 <small>Enter</small>
               </>
             )}
@@ -1293,15 +1335,20 @@ function VentaForm() {
 
           {receipt && (
             <div className={styles.receipt} role="status">
-              <strong>✓ {receipt.receiptNumber}</strong>
               <p>
-                {money(receipt.total)} · {receipt.quantity} {receipt.quantity === 1 ? 'boleto' : 'boletos'}
+                <strong>{lastChange > 0 ? `Dale ${money(lastChange)} de cambio` : 'Venta lista'}</strong>
+                <span>
+                  {money(receipt.total)} · {receipt.quantity}{' '}
+                  {receipt.quantity === 1 ? 'boleto' : 'boletos'}
+                </span>
               </p>
               <button type="button" onClick={() => void printReceipt(receipt, { reprint: true })}>
                 Reimprimir
               </button>
             </div>
           )}
+
+          <ShiftFooter summary={summary} summaryStatus={summaryStatus} />
         </section>
       </form>
 
@@ -1329,10 +1376,16 @@ function VentaForm() {
   );
 }
 
+/** Otro evento es otra venta: se empieza de cero, sin cantidad, asientos ni efectivo del anterior. */
+function VentaPorEvento() {
+  const params = useSearchParams();
+  return <VentaForm key={`${params.get('eventId') ?? ''}-${params.get('comp') ?? ''}`} />;
+}
+
 export default function VentaPage() {
   return (
-    <Suspense fallback={<PosShell title="Cobrar" backHref="/eventos" wide><p>Cargando…</p></PosShell>}>
-      <VentaForm />
+    <Suspense fallback={null}>
+      <VentaPorEvento />
     </Suspense>
   );
 }

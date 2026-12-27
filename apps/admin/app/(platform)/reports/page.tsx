@@ -302,7 +302,7 @@ export default function ReportsPage() {
 
       {report && !empty && (
         <>
-          <div className={styles.statStrip} role="group" aria-label="Totales del periodo">
+          <div className={styles.statStrip} data-kpi-strip role="group" aria-label="Totales del periodo">
             {free && totals.tickets === totals.orders ? (
               <>
                 <KpiCard href="/orders" label="Registros" value={formatCount(totals.orders)} />

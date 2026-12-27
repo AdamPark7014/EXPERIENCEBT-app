@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { Fragment, useMemo, useState, type CSSProperties } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { isPlatformRole } from '@boletera/shared';
 import { EmptyState, PageHeader, SearchInput, Skeleton } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
 import { ClientAvatar } from '@/components/gallery/ClientAvatar';
-import { eventArt, eventPhase } from '@/lib/event-art';
+import { ShellIcon } from '@/components/shell/icons';
+import { eventPhase } from '@/lib/event-art';
 import type { EventRow } from '@/lib/platform-api';
 import { useEvents } from '@/lib/queries/events';
 import { usePlatformClients, type PlatformClientRow } from '@/lib/queries/platform-clients';
@@ -16,21 +17,9 @@ import { useSession } from '@/lib/use-session';
 import page from '@/components/gallery/page.module.scss';
 import styles from './clients.module.scss';
 
-/** Sin portada: franja teñida con los colores de la marca del cliente, no un gris igual para todos. */
-function brandTint(row: PlatformClientRow): CSSProperties | undefined {
-  const t = row.organization.tenantTheme;
-  const hex = /^#[0-9a-f]{3,8}$/i;
-  const p = t?.primaryColor && hex.test(t.primaryColor) ? t.primaryColor : null;
-  if (!p) return undefined;
-  const q = t?.secondaryColor && hex.test(t.secondaryColor) ? t.secondaryColor : p;
-  return {
-    background: `radial-gradient(120% 120% at 20% 0%, rgba(255, 255, 255, 0.75), transparent 55%), linear-gradient(150deg, color-mix(in srgb, ${p} 28%, #f3f5f8), color-mix(in srgb, ${q} 45%, #e6eaef) 80%)`,
-  };
-}
-
 const LAUNCH_LABEL: Record<LaunchRow['state'], string> = { live: 'A la venta', ready: 'Listo para vender', blocked: 'Falta' };
 
-function ClientCard({
+function ClientLine({
   row,
   events,
   plan,
@@ -41,58 +30,50 @@ function ClientCard({
   plan?: string;
   launch?: LaunchRow;
 }) {
-  const live = events.filter((e) => eventPhase(e) === 'current');
-  const past = events.filter((e) => eventPhase(e) === 'past');
-  const cover = [...live, ...events].map((e) => eventArt(e, 'banner')).find(Boolean) ?? null;
+  const live = events.filter((e) => eventPhase(e) === 'current').length;
+  const past = events.filter((e) => eventPhase(e) === 'past').length;
   return (
-    <Link href={`/clients/${row.organization.id}`} className={styles.card}>
-      <div className={styles.cover}>
-        {cover ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={cover} alt="" width={640} height={208} loading="lazy" />
-        ) : (
-          <div className={styles.coverEmpty} style={brandTint(row)} />
-        )}
-      </div>
-      <div className={styles.cardBody}>
-        <ClientAvatar row={row} />
-        <strong className={styles.name}>{row.organization.name}</strong>
-        <span className={styles.sub}>
-          {/* Si no cabe, el dominio se parte en un punto y no a media palabra. */}
-          {(row.organization.tenantTheme?.customDomain || row.hosts.storefront).split('.').map((part, i) => (
-            <Fragment key={i}>
-              {i > 0 ? <wbr /> : null}
-              {i > 0 ? '.' : ''}
-              {part}
-            </Fragment>
-          ))}
+    <li>
+      <Link href={`/clients/${row.organization.id}`} className={styles.line}>
+        <ClientAvatar row={row} size={40} />
+        <span className={styles.who}>
+          <b>{row.organization.name}</b>
+          <small>
+            {/* Si no cabe, el dominio se parte en un punto y no a media palabra. */}
+            {(row.organization.tenantTheme?.customDomain || row.hosts.storefront).split('.').map((part, i) => (
+              <Fragment key={i}>
+                {i > 0 ? <wbr /> : null}
+                {i > 0 ? '.' : ''}
+                {part}
+              </Fragment>
+            ))}
+          </small>
         </span>
-        {plan ? <span className={styles.plan}>{plan}</span> : null}
-        {launch ? (
-          <span className={styles.launch} data-state={launch.state}>
-            <span className={styles.launchBar} aria-hidden="true">
-              <i style={{ width: `${launch.percent}%` }} />
-            </span>
-            <span className={styles.launchText}>
-              <b>{launch.state === 'blocked' && launch.next ? `Falta: ${launch.next}` : LAUNCH_LABEL[launch.state]}</b>
-              <span>{launch.percent}%</span>
-            </span>
-          </span>
-        ) : null}
+        <span className={styles.plan}>{plan ?? 'Sin plan'}</span>
+        <span className={styles.launch} data-state={launch?.state}>
+          {launch ? (
+            <>
+              <span className={styles.launchText}>
+                <span>{launch.state === 'blocked' && launch.next ? `Falta: ${launch.next}` : LAUNCH_LABEL[launch.state]}</span>
+                <small>{launch.percent}%</small>
+              </span>
+              <span className={styles.launchBar} aria-hidden="true">
+                <i style={{ width: `${launch.percent}%` }} />
+              </span>
+            </>
+          ) : null}
+        </span>
         <span className={styles.stats}>
-          <span>
-            <b>{live.length}</b> {live.length === 1 ? 'actual' : 'actuales'}
-          </span>
-          <span>
-            <b>{past.length}</b> {past.length === 1 ? 'pasado' : 'pasados'}
-          </span>
+          {live} {live === 1 ? 'actual' : 'actuales'}
+          {past > 0 ? <small>{past} {past === 1 ? 'pasado' : 'pasados'}</small> : null}
         </span>
-      </div>
-    </Link>
+        <ShellIcon name="chevronRight" size={16} />
+      </Link>
+    </li>
   );
 }
 
-/** Clientes (13-12-2026): cada promotor con su arte; entras y ves sus eventos. */
+/** Clientes (13-12-2026): un renglón por promotor, con lo que le falta para vender. Entras y ves sus eventos. */
 export default function PlatformClientsPage() {
   const { role, can } = useSession();
   const allowed = isPlatformRole(role) && can('tenant:manage');
@@ -155,9 +136,9 @@ export default function PlatformClientsPage() {
       {clientsQuery.error ? (
         <QueryError error={clientsQuery.error} onRetry={() => void clientsQuery.refetch()} />
       ) : clientsQuery.isPending ? (
-        <div className={styles.grid} aria-busy="true">
+        <div className={styles.lines} aria-busy="true">
           {[0, 1, 2].map((i) => (
-            <Skeleton key={i} shape="rect" height={260} delay={i * 40} />
+            <Skeleton key={i} shape="rect" height={56} delay={i * 40} />
           ))}
         </div>
       ) : rows.length === 0 ? (
@@ -172,9 +153,9 @@ export default function PlatformClientsPage() {
           }
         />
       ) : (
-        <div className={styles.grid}>
+        <ul className={styles.lines}>
           {visible.map((row) => (
-            <ClientCard
+            <ClientLine
               key={row.organization.id}
               row={row}
               events={eventsByOrg.get(row.organization.id) ?? []}
@@ -182,7 +163,7 @@ export default function PlatformClientsPage() {
               launch={launchByOrg.get(row.organization.id)}
             />
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );

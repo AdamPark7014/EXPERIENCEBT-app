@@ -1,23 +1,23 @@
 .range {
   display: inline-flex;
-  gap: 8px;
-  padding: 4px;
+  gap: 2px;
+  padding: 2px;
   /* Por dentro: con borde, las pestañas quedaban 1 px fuera de la rejilla. */
   box-shadow: inset 0 0 0 1px var(--bl-border, #e1e4e9);
-  border-radius: 999px;
+  border-radius: var(--panel-radius-sm);
   background: var(--bl-surface-sunken, #eef0f3);
 }
 
 .rangeTab {
-  min-height: 34px;
-  padding: 0 1rem;
+  min-height: 30px;
+  padding: 0 12px;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: 6px;
   background: transparent;
   color: var(--bl-text-secondary, #4d535d);
   font: inherit;
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
   transition: background 120ms ease, transform 120ms ease;
@@ -28,10 +28,9 @@
   }
 
   &[aria-selected='true'] {
-    background: var(--ebt-chrome, #fff);
-    border-color: var(--ebt-chrome-border, #9aa1ab);
-    box-shadow: var(--ebt-chrome-shadow, none);
-    color: #0b0c0f;
+    background: var(--bl-elevated-hover, #fff);
+    box-shadow: 0 1px 2px rgba(11, 12, 15, 0.1);
+    color: var(--bl-text-primary);
   }
 
   &:focus-visible {
@@ -68,7 +67,7 @@
 .split {
   display: flex;
   gap: 4px;
-  height: 18px;
+  height: 8px;
   overflow: hidden;
   border-radius: 999px;
 
@@ -132,7 +131,7 @@
   thead th {
     color: var(--bl-text-secondary, #4d535d);
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   th:first-child {
@@ -155,7 +154,7 @@
   align-items: center;
   gap: 12px;
   color: var(--bl-text-primary, #0b0c0f);
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 
   &:hover {
@@ -172,11 +171,10 @@
   flex-shrink: 0;
   overflow: hidden;
   border-radius: 999px;
-  background: #0b0c0f;
-  color: #e3e7ec;
+  background: var(--bl-surface-active);
+  color: var(--bl-text-secondary);
   font-size: 0.75rem;
-  font-weight: 700;
-  box-shadow: 0 0 0 1px var(--ebt-chrome-border, #9aa1ab);
+  font-weight: 600;
 
   img {
     width: 100%;
@@ -187,16 +185,13 @@
 
 .owed {
   display: inline-block;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: #fff4ec;
-  color: #9a3412;
-  font-weight: 700;
+  color: var(--bl-text-primary);
+  font-weight: 600;
 }
 
 .settled {
   color: var(--bl-text-secondary, #4d535d);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .moves {
@@ -217,7 +212,7 @@
   align-items: center;
   gap: 1rem;
   padding: 12px 8px;
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   color: inherit;
   text-decoration: none;
 
@@ -246,11 +241,11 @@
   width: 44px;
   height: 44px;
   overflow: hidden;
-  border-radius: 12px;
-  background: #0b0c0f;
-  color: #e3e7ec;
+  border-radius: var(--panel-radius-sm, 8px);
+  background: var(--bl-surface-active);
+  color: var(--bl-text-secondary);
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
 
   img {
     width: 100%;
@@ -286,10 +281,6 @@
 }
 
 .tag {
-  padding: 4px 12px;
-  border: 1px solid var(--bl-border, #e1e4e9);
-  border-radius: 999px;
-  background: var(--bl-surface, #f5f6f8);
   color: var(--bl-text-secondary, #4d535d);
   font-size: 0.75rem;
   font-weight: 600;
@@ -339,7 +330,7 @@
   justify-content: center;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   background: #16a34a;
   color: #fff;
 }
@@ -456,8 +447,7 @@
 }
 
 .rangeTab[aria-selected='true']:hover {
-  background: var(--ebt-chrome, #fff);
-  box-shadow: 0 1px 2px rgba(11, 12, 15, 0.08), 0 2px 6px rgba(11, 12, 15, 0.08);
+  background: var(--bl-elevated-hover, #fff);
 }
 
 /* Escritorio: filas de 44 px como el canon de ERP. */
@@ -542,21 +532,22 @@
 
 .clientLine th,
 .clientLine td {
-  background: var(--bl-surface-sunken, #eef0f3);
-  font-weight: 700;
+  background: transparent;
+  font-weight: 600;
 
   &:first-child {
-    border-radius: 12px 0 0 12px;
+    border-radius: 0;
   }
 
   &:last-child {
-    border-radius: 0 12px 12px 0;
+    border-radius: 0;
   }
 }
 
 .table .clientLine th,
 .table .clientLine td {
-  border-bottom: 0;
+  height: 44px;
+  border-bottom: 1px solid var(--bl-border);
   box-shadow: none;
 }
 
@@ -614,10 +605,10 @@
   height: 36px;
   overflow: hidden;
   border-radius: 8px;
-  background: #0b0c0f;
-  color: #e3e7ec;
+  background: var(--bl-surface-active);
+  color: var(--bl-text-secondary);
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
 
   img {
     width: 100%;

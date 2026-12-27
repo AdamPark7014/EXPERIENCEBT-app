@@ -52,13 +52,15 @@ function formatRelative(iso: string): string {
 }
 
 type ShellNotificationsProps = {
+  /** Hacia dónde abre: a la derecha desde el menú lateral, abajo desde la barra superior. */
+  placement?: 'bottom' | 'right';
   linkProps: (href: string) => {
     onMouseEnter: () => void;
     onFocus: () => void;
   };
 };
 
-function ShellNotificationsComponent({ linkProps }: ShellNotificationsProps) {
+function ShellNotificationsComponent({ linkProps, placement = 'bottom' }: ShellNotificationsProps) {
   const router = useRouter();
   const {
     alerts,
@@ -87,8 +89,8 @@ function ShellNotificationsComponent({ linkProps }: ShellNotificationsProps) {
     <Popover
       open={open}
       onOpenChange={setOpen}
-      placement="bottom"
-      alignment="end"
+      placement={placement}
+      alignment={placement === 'right' ? 'start' : 'end'}
       width={380}
       label="Centro de notificaciones"
       trigger={({ open: isOpen }) => (

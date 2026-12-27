@@ -63,6 +63,11 @@
 .text {
   min-width: 0;
   flex: 1 1 24rem;
+
+  /* Teléfono: un botón cabe junto al título en vez de gastar un renglón propio. */
+  @media (max-width: 640px) {
+    flex-basis: 55%;
+  }
 }
 
 .eyebrow {

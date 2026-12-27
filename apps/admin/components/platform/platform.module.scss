@@ -99,7 +99,7 @@
     min-height: 44px;
     padding: 0.625rem 0.875rem;
     border: 1px solid var(--bl-border, #e4e4e7);
-    border-radius: 12px;
+    border-radius: var(--panel-radius-sm, 8px);
     cursor: pointer;
 
     &:has(input:checked) {
@@ -128,7 +128,7 @@
 .message {
   margin: 0;
   padding: 1rem;
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   background: var(--bl-surface-muted, rgba(0, 0, 0, 0.04));
   font: inherit;
   font-size: 0.875rem;

@@ -93,7 +93,6 @@ export default function EventHubPage() {
         value={tab}
         onValueChange={(id) => setTab(id as HubTab)}
         label="Fechas y precios"
-        fullWidth
       />
 
       {tab === 'schedule' ? (

@@ -96,6 +96,7 @@ export function KpiCard({
             className={cx(styles.icon, iconColor && styles.iconSolid)}
             style={iconColor ? ({ '--kpi-icon-bg': iconColor } as CSSProperties) : undefined}
             aria-hidden="true"
+            data-kpi-icon
           >
             {icon}
           </span>
@@ -103,7 +104,7 @@ export function KpiCard({
       </div>
 
       <div className={styles.valueRow}>
-        <span className={styles.value}>{value}</span>
+        <span className={styles.value} data-kpi-value>{value}</span>
         {unit ? <span className={styles.unit}>{unit}</span> : null}
       </div>
 

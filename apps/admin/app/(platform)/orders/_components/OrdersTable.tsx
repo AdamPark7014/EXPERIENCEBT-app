@@ -7,6 +7,9 @@ import { readableLabel } from '@/lib/readable-label';
 import { canResendEmail, channelLabel, formatShortDate, money, statusMeta } from '../_lib/format';
 import styles from './orders-table.module.scss';
 
+/** La taquilla guarda un correo interno cuando el comprador no da el suyo: no le dice nada a nadie. */
+const POS_MAIL = '@pos.boletera.local';
+
 type Props = {
   orders: readonly OrderRow[];
   hrefFor: (order: OrderRow) => string;
@@ -102,7 +105,7 @@ export function OrdersTable({
                   <Link href={hrefFor(order)} className={styles.link}>
                     {name}
                   </Link>
-                  {order.buyerName && order.buyerEmail ? <small>{order.buyerEmail}</small> : null}
+                  {order.buyerName && order.buyerEmail && !order.buyerEmail.endsWith(POS_MAIL) ? <small>{order.buyerEmail}</small> : null}
                 </th>
                 {showEvent ? <td className={styles.event}>{order.event.title}</td> : null}
                 <td className={styles.when}>

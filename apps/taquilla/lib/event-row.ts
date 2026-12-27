@@ -13,6 +13,8 @@ export type EventRow = {
   id: string;
   title: string;
   startsAt: string;
+  image?: string | null;
+  bannerImage?: string | null;
   venue: { name: string };
   offers?: EventOffer[];
   /** Ventana de venta: antes de abrir, el servidor rechaza el cobro. */

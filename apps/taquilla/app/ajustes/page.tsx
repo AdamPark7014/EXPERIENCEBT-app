@@ -213,133 +213,143 @@ export default function AjustesPage() {
   }
 
   return (
-    <PosShell title="Ajustes" backHref="/">
+    <PosShell title="Ajustes" backHref="/" size="md">
       {msg && <p className={styles.msg}>{msg}</p>}
 
       <section className={styles.section}>
         <h2>Apariencia</h2>
-        <p className={styles.smoke}>Claro para lugares con mucha luz, oscuro para la noche. Se recuerda en esta terminal.</p>
-        <ThemeSwitch />
+        <div className={styles.body}>
+          <p className={styles.smoke}>Claro para lugares con mucha luz, oscuro para la noche. Se recuerda en esta terminal.</p>
+          <ThemeSwitch />
+        </div>
       </section>
 
       <section className={styles.section}>
         <h2>Boleto de cartón 5 × 8</h2>
-        <p>
-          Boleto de 5 × 8 pulgadas con la marca <strong>{marca}</strong>, el QR y el nombre del
-          comprador en una sola cara. Sirve para cartón o para guardarlo como PDF.
-        </p>
-        {previewSrc ? (
-          <iframe className={styles.preview} title="Vista previa del boleto 5 × 8" srcDoc={previewSrc} />
-        ) : (
-          // Mismo alto que la vista previa: el botón de abajo no brinca cuando llega (CLS).
-          <div className={styles.preview} role="status" aria-label="Generando vista previa" />
-        )}
-        <button type="button" onClick={() => void testPrint5x8()}>
-          Imprimir boleto de prueba
-        </button>
-        <p className={styles.smoke}>
-          En el cuadro de impresión elige la impresora o «Guardar como PDF», tamaño 5 × 8 pulgadas y márgenes en
-          «Ninguno».
-        </p>
+        <div className={styles.body}>
+          <p>
+            Boleto de 5 × 8 pulgadas con la marca <strong>{marca}</strong>, el QR y el nombre del
+            comprador en una sola cara. Sirve para cartón o para guardarlo como PDF.
+          </p>
+          {previewSrc ? (
+            <iframe className={styles.preview} title="Vista previa del boleto 5 × 8" srcDoc={previewSrc} />
+          ) : (
+            // Mismo alto que la vista previa: el botón de abajo no brinca cuando llega (CLS).
+            <div className={styles.preview} role="status" aria-label="Generando vista previa" />
+          )}
+          <button type="button" onClick={() => void testPrint5x8()}>
+            Imprimir boleto de prueba
+          </button>
+          <p className={styles.smoke}>
+            En el cuadro de impresión elige la impresora o «Guardar como PDF», tamaño 5 × 8 pulgadas y márgenes en
+            «Ninguno».
+          </p>
+        </div>
       </section>
 
       <section className={styles.section}>
         <h2>Programa de impresión</h2>
-        <p>
-          La impresora de etiquetas y la térmica de red se usan con el programa de impresión de ExperienceBT, que
-          debe estar abierto en esta computadora. Soporte te ayuda a instalarlo la primera vez.
-        </p>
-        <label className="ebt-field">
-          <span>Dirección del programa</span>
-          <input
-            type="url"
-            placeholder="http://127.0.0.1:9631"
-            value={bridge}
-            onChange={(e) => setBridge(e.target.value)}
-          />
-        </label>
-        <label className="ebt-field">
-          <span>Impresora de etiquetas</span>
-          <select
-            value={bridgePrinter}
-            onChange={(e) => {
-              setBridgePrinter(e.target.value);
-              setBridgePrinterName(e.target.value);
-            }}
-          >
-            <option value="">
-              {printerOptions.length ? 'Elegir sola la Brother QL-800' : 'Prueba la conexión para ver la lista'}
-            </option>
-            {printerOptions.map((name) => (
-              <option key={name} value={name}>
-                {name}
+        <div className={styles.body}>
+          <p>
+            La impresora de etiquetas y la térmica de red se usan con el programa de impresión de ExperienceBT, que
+            debe estar abierto en esta computadora. Soporte te ayuda a instalarlo la primera vez.
+          </p>
+          <label className="ebt-field">
+            <span>Dirección del programa</span>
+            <input
+              type="url"
+              placeholder="http://127.0.0.1:9631"
+              value={bridge}
+              onChange={(e) => setBridge(e.target.value)}
+            />
+          </label>
+          <label className="ebt-field">
+            <span>Impresora de etiquetas</span>
+            <select
+              value={bridgePrinter}
+              onChange={(e) => {
+                setBridgePrinter(e.target.value);
+                setBridgePrinterName(e.target.value);
+              }}
+            >
+              <option value="">
+                {printerOptions.length ? 'Elegir sola la Brother QL-800' : 'Prueba la conexión para ver la lista'}
               </option>
-            ))}
-          </select>
-        </label>
-        <button type="button" onClick={() => void saveAndProbeBridge()}>
-          Guardar y probar conexión
-        </button>
-        <button type="button" className={styles.secondary} onClick={() => void testPrintLabel()}>
-          Imprimir etiqueta de prueba
-        </button>
-        {bridgeState && <p role="status">{bridgeState}</p>}
+              {printerOptions.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" onClick={() => void saveAndProbeBridge()}>
+            Guardar y probar conexión
+          </button>
+          <button type="button" className={styles.secondary} onClick={() => void testPrintLabel()}>
+            Imprimir etiqueta de prueba
+          </button>
+          {bridgeState && <p role="status">{bridgeState}</p>}
+        </div>
       </section>
 
       <section className={styles.section}>
         <h2>Impresora térmica de 80 mm</h2>
-        <p>
-          Si está en red, se usa con el programa de impresión de arriba. Si está conectada por cable USB a esta
-          computadora, conéctala aquí.
-        </p>
-        <p role="status">
-          {serialSupported
-            ? serialOk
-              ? 'Impresora USB conectada.'
-              : 'Ninguna impresora USB conectada.'
-            : 'Este navegador no permite impresoras USB; usa Chrome o Edge.'}
-        </p>
-        <button type="button" onClick={() => void connectPrinter()} disabled={!serialSupported}>
-          Conectar impresora USB
-        </button>
-        <button type="button" className={styles.secondary} onClick={() => void testPrint()}>
-          Imprimir boleto térmico de prueba
-        </button>
-        <p className={styles.smoke}>La prueba lleva QR y acentos y no toca ninguna venta.</p>
+        <div className={styles.body}>
+          <p>
+            Si está en red, se usa con el programa de impresión de arriba. Si está conectada por cable USB a esta
+            computadora, conéctala aquí.
+          </p>
+          <p role="status">
+            {serialSupported
+              ? serialOk
+                ? 'Impresora USB conectada.'
+                : 'Ninguna impresora USB conectada.'
+              : 'Este navegador no permite impresoras USB; usa Chrome o Edge.'}
+          </p>
+          <button type="button" onClick={() => void connectPrinter()} disabled={!serialSupported}>
+            Conectar impresora USB
+          </button>
+          <button type="button" className={styles.secondary} onClick={() => void testPrint()}>
+            Imprimir boleto térmico de prueba
+          </button>
+          <p className={styles.smoke}>La prueba lleva QR y acentos y no toca ninguna venta.</p>
+        </div>
       </section>
 
       <section className={styles.section}>
         <h2>PIN de gerente</h2>
-        <p>Requerido para anulaciones, cortesías y diferencias mayores a $50.</p>
-        {isManager ? (
-          <>
-            <label className="ebt-field">
-              <span>PIN actual</span>
-              <input
-                type="password"
-                inputMode="numeric"
-                autoComplete="current-password"
-                value={currentPin}
-                onChange={(e) => setCurrentPin(e.target.value)}
-              />
-            </label>
-            <label className="ebt-field">
-              <span>PIN nuevo (4 a 8 dígitos)</span>
-              <input
-                type="password"
-                inputMode="numeric"
-                autoComplete="new-password"
-                value={pin}
-                onChange={(e) => setPin(e.target.value)}
-              />
-            </label>
-            <button type="button" onClick={() => void savePin()}>
-              Guardar PIN
-            </button>
-          </>
-        ) : (
-          <p>Lo crea o lo cambia el gerente, entrando aquí con su cuenta.</p>
-        )}
+        <div className={styles.body}>
+          <p>Requerido para anulaciones, cortesías y diferencias mayores a $50.</p>
+          {isManager ? (
+            <>
+              <label className="ebt-field">
+                <span>PIN actual</span>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="current-password"
+                  value={currentPin}
+                  onChange={(e) => setCurrentPin(e.target.value)}
+                />
+              </label>
+              <label className="ebt-field">
+                <span>PIN nuevo (4 a 8 dígitos)</span>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="new-password"
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value)}
+                />
+              </label>
+              <button type="button" onClick={() => void savePin()}>
+                Guardar PIN
+              </button>
+            </>
+          ) : (
+            <p>Lo crea o lo cambia el gerente, entrando aquí con su cuenta.</p>
+          )}
+        </div>
       </section>
     </PosShell>
   );

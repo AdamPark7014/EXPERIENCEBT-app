@@ -2,261 +2,116 @@
   width: min(320px, 100%);
 }
 
-.grid {
+.lines {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--bl-border);
+  list-style: none;
 
-  // Que ninguna tarjeta quede sola en su renglón: cuando la cuenta deja una suelta con las columnas que caben,
-  // se usa una columna menos (5 tarjetas: 3 + 2 en vez de 4 + 1 o 2 + 2 + 1).
-  @media (min-width: 1500px) {
-    &:has(> :nth-child(4n + 1):last-child):not(:has(> :nth-child(3n + 1):last-child)) {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
-  @media (min-width: 700px) and (max-width: 1100px) {
-    &:has(> :nth-child(2n + 1):last-child):not(:has(> :only-child)) {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
+  > * + * {
+    border-top: 1px solid var(--bl-border-subtle);
   }
 }
 
-.card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--bl-border, #e1e4e9);
-  border-radius: 16px;
-  background: var(--surface, #fff);
-  color: inherit;
+.line {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1.5fr) minmax(0, 1fr) minmax(180px, 1fr) 96px 16px;
+  align-items: center;
+  gap: 16px 24px;
+  min-height: 72px;
+  padding: 12px 8px;
+  color: var(--bl-text-primary);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
   text-decoration: none;
-  box-shadow: 0 1px 2px rgba(11, 12, 15, 0.06);
-  transition:
-    transform 160ms ease,
-    box-shadow 160ms ease,
-    border-color 160ms ease;
 
   &:hover {
-    transform: translateY(-2px);
-    border-color: var(--ebt-chrome-border, #9aa1ab);
-    box-shadow: 0 10px 28px rgba(11, 12, 15, 0.12);
+    background: var(--bl-surface-hover);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--bl-focus-ring, #3d8fd1);
-    outline-offset: 3px;
+    outline: 2px solid var(--bl-focus-ring);
+    outline-offset: -2px;
+    border-radius: 8px;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-    &:hover {
-      transform: none;
+  small {
+    color: var(--bl-text-secondary);
+    font-size: 0.8125rem;
+  }
+
+  > svg {
+    color: var(--bl-text-tertiary);
+  }
+
+  /* Teléfono: quién es y qué le falta; el plan y la cuenta de eventos están dentro. */
+  @media (max-width: 760px) {
+    grid-template-columns: 40px minmax(0, 1fr) 16px;
+    gap: 8px 12px;
+    padding-inline: 0;
+
+    .plan,
+    .stats {
+      display: none;
+    }
+
+    .launch {
+      grid-column: 2;
+      grid-row: 2;
     }
   }
 }
 
-.cover {
-  height: 104px;
-  overflow: hidden;
-  background: var(--bl-surface-sunken, #eef0f3);
+.who {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
 
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    filter: saturate(1.05);
+  b {
+    font-weight: 600;
+    overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
   }
-}
-
-.coverEmpty {
-  width: 100%;
-  height: 100%;
-  background:
-    /* Sin portada: tono claro del mismo lienzo, no un bloque negro en una pantalla clara. */
-    radial-gradient(120% 120% at 20% 0%, rgba(255, 255, 255, 0.9), transparent 55%),
-    linear-gradient(150deg, #e9edf2, #d5dbe3 75%);
-}
-
-.cardBody {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 0 16px 16px;
-  margin-top: -30px;
-}
-
-.avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  overflow: hidden;
-  border-radius: 999px;
-  font-weight: 700;
-  box-shadow:
-    0 0 0 3px #fff,
-    0 0 0 4px var(--ebt-chrome-border, #9aa1ab),
-    0 4px 12px rgba(11, 12, 15, 0.2);
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-}
-
-.name {
-  margin-top: 8px;
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.sub {
-  max-width: 100%;
-  color: var(--bl-text-secondary, #4d535d);
-  font-size: 0.875rem;
-  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
 }
 
 .plan {
-  max-width: 100%;
-  color: var(--bl-text-primary, #1d2025);
-  font-size: 0.875rem;
-  font-weight: 600;
-  overflow-wrap: anywhere;
+  color: var(--bl-text-secondary);
 }
 
 // Avance de lanzamiento: de un vistazo, quién ya vende y a quién le falta qué.
 .launch {
-  --tone: #1f5fc4; /* 5.6:1 sobre blanco */
-
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-  margin-top: 10px;
+  --tone: var(--ebt-data);
 
   &[data-state='live'] {
-    --tone: #12713f; /* 6:1 sobre blanco */
+    --tone: #1aa36f;
   }
 
   &[data-state='blocked'] {
-    --tone: #b3261e;
-  }
-}
-
-// En oscuro los mismos tonos, aclarados (7:1 o más sobre la tarjeta).
-:global(html[data-theme='dark']) .launch {
-  --tone: #8ab4ff;
-
-  &[data-state='live'] {
-    --tone: #5fd39a;
-  }
-
-  &[data-state='blocked'] {
-    --tone: #ff9a8f;
-  }
-}
-
-.launchBar {
-  display: block;
-  height: 6px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--bl-border, #e1e4e9);
-
-  i {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--tone);
+    --tone: #e38a13;
   }
 }
 
 .launchText {
   display: flex;
-  align-items: baseline;
   justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.875rem;
+  gap: 12px;
+}
 
-  b {
-    min-width: 0;
-    color: var(--tone);
-    font-weight: 700;
-    overflow-wrap: anywhere;
-  }
+.launchBar {
+  display: block;
+  height: 4px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--bl-surface-active);
 
-  span {
-    color: var(--bl-text-secondary, #4d535d);
-    font-variant-numeric: tabular-nums;
+  i {
+    display: block;
+    height: 100%;
+    background: var(--tone);
   }
 }
 
-.stats {
-  display: flex;
-  gap: 1rem;
-  margin-top: 12px;
-  color: var(--bl-text-secondary, #4d535d);
-  font-size: 0.875rem;
-
-  b {
-    color: var(--bl-text-primary, #0b0c0f);
-    font-size: 1rem;
-    font-variant-numeric: tabular-nums;
-  }
-}
-
-// En celular la tarjeta va compacta: sin franja de portada, logo a la izquierda y los datos a su lado,
-// para que quepan varios clientes por pantalla (antes una sola tarjeta ocupaba 41 % del alto).
-@media (max-width: 600px) {
-  .grid {
-    gap: 0.75rem;
-  }
-
-  .cover {
-    display: none;
-  }
-
-  .cardBody {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: 12px;
-    row-gap: 2px;
-    align-items: center;
-    margin-top: 0;
-    padding: 14px 16px;
-
-    > * {
-      grid-column: 2;
-    }
-
-    > :first-child {
-      grid-column: 1;
-      grid-row: 1 / span 3;
-      align-self: start;
-      margin: 4px;
-    }
-  }
-
-  .name {
-    margin-top: 0;
-  }
-
-  .launch,
-  .stats {
-    grid-column: 1 / -1;
-  }
-
-  .launch {
-    margin-top: 8px;
-  }
-
-  .stats {
-    margin-top: 6px;
-  }
+.stats small {
+  display: block;
 }

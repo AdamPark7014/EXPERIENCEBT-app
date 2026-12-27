@@ -26,7 +26,7 @@
   min-width: 0;
   overflow: clip;
   border: 1px solid var(--bl-border, #e1e4e9);
-  border-radius: 14px;
+  border-radius: var(--panel-radius, 12px);
   background: var(--bl-elevated, #fff);
   cursor: pointer;
 
@@ -117,7 +117,7 @@
   margin-top: 0.875rem;
 
   img {
-    border-radius: 12px;
+    border-radius: var(--panel-radius-sm, 8px);
     object-fit: contain;
     background: #fff;
   }
@@ -138,7 +138,7 @@
     color: var(--bl-text-primary, #0a0a0a);
     background: transparent;
     border: 1px solid var(--bl-border, #d4d4d8);
-    border-radius: 10px;
+    border-radius: var(--panel-radius-sm, 8px);
     cursor: pointer;
 
     &:focus-visible {

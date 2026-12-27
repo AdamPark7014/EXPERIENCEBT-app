@@ -6,7 +6,7 @@ import type { SurfaceBrand } from '@/lib/surface-brand';
 
 /**
  * Pinta el panel con los colores del evento del promotor (acento, foco y barra
- * lateral) poniendo las variables de tema en <html>. Al salir, o para el equipo
+ * lateral, que sigue clara y solo toma su color de acento) poniendo las variables de tema en <html>. Al salir, o para el equipo
  * de ExperienceBT, se quitan y vuelve el chrome negro y plata de brands.scss.
  */
 export function useEventBrandTheme(brand: SurfaceBrand): void {
@@ -29,8 +29,6 @@ export function useEventBrandTheme(brand: SurfaceBrand): void {
       '--shell-accent': accent,
       '--shell-accent-soft': `color-mix(in srgb, ${accent} 16%, transparent)`,
       '--shell-focus': accent,
-      '--shell-sidebar-bg': shade(primary, -0.72),
-      '--shell-sidebar-border': `color-mix(in srgb, ${accent} 22%, transparent)`,
       '--ev-primary': primary,
       '--ev-accent': accent,
       '--ev-cover': cover ? `url("${cover.replace(/"/g, '%22')}")` : 'none',

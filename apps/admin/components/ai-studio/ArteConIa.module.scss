@@ -7,7 +7,7 @@
   min-width: 0;
   padding: 1.125rem;
   border: 1.5px solid transparent;
-  border-radius: 16px;
+  border-radius: var(--panel-radius, 12px);
   background:
     linear-gradient(var(--bl-elevated, #fff), var(--bl-elevated, #fff)) padding-box,
     var(--ia) border-box;
@@ -45,7 +45,7 @@
   flex: none;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   color: #fff;
   background: var(--ia);
 
@@ -68,7 +68,7 @@
   color: var(--bl-text-primary, #18181b);
   background: var(--bl-surface-hover, #fafafa);
   border: 1.5px dashed var(--bl-field-border, #7f8692);
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   cursor: pointer;
   transition: border-color 0.15s ease;
 
@@ -119,7 +119,7 @@
     min-width: 0;
     padding: 0.5rem;
     border: 1px solid var(--bl-border, #e4e4e7);
-    border-radius: 12px;
+    border-radius: var(--panel-radius-sm, 8px);
   }
 }
 
@@ -187,7 +187,7 @@
   color: var(--bl-text-secondary, #52525b);
   background: none;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   cursor: pointer;
 
   svg {

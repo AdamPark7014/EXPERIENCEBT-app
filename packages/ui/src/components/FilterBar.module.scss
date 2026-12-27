@@ -27,7 +27,7 @@
   height: 36px;
   padding-inline: $space-2-5;
   border: 1px solid $c-border;
-  border-radius: $radius-full;
+  border-radius: var(--bl-radius-control, 9999px);
   background: transparent;
   color: $c-text-secondary;
   @include type('sm', $weight-medium);

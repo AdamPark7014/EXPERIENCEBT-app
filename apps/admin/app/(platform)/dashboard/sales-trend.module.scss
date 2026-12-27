@@ -1,0 +1,187 @@
+.chart {
+  margin: 0;
+
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 16px;
+    min-height: 32px;
+    margin-bottom: 12px;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+}
+
+.legend {
+  display: flex;
+  gap: 16px;
+  color: var(--bl-text-secondary);
+  font-size: 0.8125rem;
+
+  > span::before {
+    content: '';
+    display: inline-block;
+    width: 14px;
+    height: 2px;
+    margin-right: 6px;
+    vertical-align: 4px;
+    background: var(--ebt-data);
+  }
+
+  > [data-serie='before']::before {
+    background: var(--trend-before);
+  }
+}
+
+.chart {
+  --trend-before: #b6bcc7;
+}
+
+:global(html[data-theme='dark']) .chart {
+  --trend-before: #5d6470;
+}
+
+.plot {
+  position: relative;
+  height: 252px;
+  margin-left: 64px;
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  path {
+    vector-effect: non-scaling-stroke;
+  }
+
+  @media (max-width: 640px) {
+    height: 180px;
+  }
+}
+
+.now,
+.before {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.now {
+  stroke: var(--ebt-data);
+  stroke-width: 2px;
+}
+
+.before {
+  stroke: var(--trend-before);
+  stroke-width: 1.5px;
+}
+
+.grid {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 0;
+  border-top: 1px solid var(--bl-border-subtle);
+
+  span {
+    position: absolute;
+    right: calc(100% + 12px);
+    transform: translateY(-50%);
+    color: var(--bl-text-tertiary);
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+}
+
+.rule {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--bl-border-strong);
+  opacity: 0.5;
+}
+
+.dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 2px solid var(--bl-surface);
+  border-radius: 50%;
+  background: var(--ebt-data);
+}
+
+/* Una zona por día, centrada en su punto: se atina sin apuntar a la línea. */
+.hits {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    flex: 1;
+    min-width: 0;
+    outline: none;
+  }
+}
+
+.tip {
+  position: absolute;
+  bottom: calc(100% - 40px);
+  z-index: 2;
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px;
+  transform: translateX(-50%);
+  border: 1px solid var(--bl-border);
+  border-radius: 8px;
+  background: var(--bl-elevated-hover, #fff);
+  box-shadow: 0 8px 24px rgba(11, 12, 15, 0.14);
+  color: var(--bl-text-secondary);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  pointer-events: none;
+
+  b {
+    color: var(--bl-text-primary);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+}
+
+.axis {
+  position: relative;
+  height: 24px;
+  margin-left: 64px;
+
+  span {
+    position: absolute;
+    top: 8px;
+    transform: translateX(-50%);
+    color: var(--bl-text-tertiary);
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  [data-edge='end'] {
+    transform: translateX(-100%);
+  }
+
+  [data-edge='start'] {
+    transform: none;
+  }
+}

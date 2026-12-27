@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { PageHeader } from '@boletera/ui';
-import { Icono3D } from '@/components/shell/Icono3D';
+import { ModuleIcon } from '@/components/shell/ModuleIcon';
 import { ShellIcon } from '@/components/shell/icons';
 import type { NavGroupDef, NavItemDef } from '@/components/shell/nav-config';
 import styles from './hub.module.scss';
@@ -43,7 +43,7 @@ export function SubdivisionHub({ group, extras = [] }: SubdivisionHubProps) {
                 : {})}
             >
               <span className={styles.cardIcon} aria-hidden="true">
-                <Icono3D name="external" size={44} />
+                <ModuleIcon name="external" size={44} />
               </span>
               <span className={styles.cardBody}>
                 <strong>{extra.label}</strong>
@@ -64,7 +64,7 @@ function HubCard({ item }: { item: NavItemDef }) {
   return (
     <Link href={item.href} className={styles.card}>
       <span className={styles.cardIcon} aria-hidden="true">
-        <Icono3D name={item.icon} size={44} />
+        <ModuleIcon name={item.icon} size={44} />
       </span>
       <span className={styles.cardBody}>
         <strong>{item.label}</strong>

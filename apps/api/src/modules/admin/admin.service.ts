@@ -1758,6 +1758,8 @@ export class AdminService {
     const byPaymentMethod = new Map<string, Bucket>();
     const byTerminal = new Map<string, Bucket & { terminalId: string }>();
     const byDay = new Map<string, Bucket>();
+    // El día es el de México: en UTC lo vendido después de las 6 p.m. aparecía al día siguiente.
+    const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' });
 
     for (const o of orders) {
       add(totals, o);
@@ -1769,7 +1771,7 @@ export class AdminService {
       add(pm, o);
       byPaymentMethod.set(o.paymentMethod, pm);
 
-      const day = o.createdAt.toISOString().slice(0, 10);
+      const day = dayFmt.format(o.createdAt);
       const d = byDay.get(day) ?? empty();
       add(d, o);
       byDay.set(day, d);

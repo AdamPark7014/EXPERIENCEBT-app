@@ -7,6 +7,7 @@ import { THEME_BOOT } from '@/lib/theme';
 import { ThemeBoot } from '@/components/ThemeBoot';
 import Script from 'next/script';
 import '@boletera/ui/src/styles/brands.scss';
+import { Mostrador } from '@/components/Mostrador';
 import { MobileNav } from '@/components/MobileNav';
 import './globals.scss';
 
@@ -71,7 +72,7 @@ export default async function TaquillaLayout({ children }: { children: React.Rea
         <ThemeBoot />
         <ServiceWorkerRegister />
         <InstallAppPrompt appLabel={brand.boxofficeSubtitle} />
-        {children}
+        <Mostrador>{children}</Mostrador>
         <MobileNav />
       </body>
     </html>

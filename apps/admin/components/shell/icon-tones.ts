@@ -6,14 +6,14 @@ import type { IconName } from './icons';
  * Nunca dorado: la marca ExperienceBT es negro y plata con color en los íconos.
  */
 export const ICON_COLORS = {
-  blue: '#2f6fed',
-  violet: '#7c5cff',
-  orange: '#ea580c',
-  green: '#16a34a',
+  blue: '#1f5eff',
+  violet: '#7048e8',
+  orange: '#c2620a',
+  green: '#11845b',
   red: '#e5484d',
-  teal: '#0d9488',
-  pink: '#db2777',
-  sky: '#0284c7',
+  teal: '#0c8599',
+  pink: '#d6336c',
+  sky: '#1971c2',
   slate: '#64748b',
 } as const;
 
@@ -21,10 +21,10 @@ const C = ICON_COLORS;
 
 const BY_ICON: Partial<Record<IconName, string>> = {
   home: C.blue,
-  events: C.violet,
+  events: C.pink,
   calendar: C.red,
   series: C.violet,
-  orders: C.orange,
+  orders: C.green,
   mapPin: C.teal,
   channels: C.sky,
   campaigns: C.pink,
@@ -32,11 +32,11 @@ const BY_ICON: Partial<Record<IconName, string>> = {
   analytics: C.blue,
   reports: C.sky,
   egress: C.slate,
-  payouts: C.green,
+  payouts: C.orange,
   fraud: C.red,
   scanner: C.teal,
   branding: C.pink,
-  payments: C.green,
+  payments: C.slate,
   platform: C.blue,
   waitlist: C.orange,
   partners: C.violet,
@@ -45,7 +45,7 @@ const BY_ICON: Partial<Record<IconName, string>> = {
   team: C.sky,
   audit: C.slate,
   user: C.sky,
-  building: C.pink,
+  building: C.violet,
   external: C.teal,
   check: C.green,
   chat: C.violet,

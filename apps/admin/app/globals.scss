@@ -13,17 +13,7 @@ html:root {
   --accent: var(--bl-accent, var(--bl-text-primary, #0a0a0a));
   --ink-900: var(--bl-text-primary, var(--bl-text-primary, #0a0a0a));
 
-  /* Tokens del chrome lateral. Se usaban en 35 sitios (`shell.module.scss` e
-     `InstallAppPrompt`) sin estar declarados en ninguna parte: un `var()` que no
-     resuelve invalida la declaracion completa, asi que `color` caia a heredado y
-     los titulos de grupo salian del color del texto claro sobre la cara gris
-     por defecto del <button>. De ahi las cajas vacias en el sidebar.
-     Van en :root y no por marca porque el lateral es negro en las dos. */
-  --shell-sidebar-bg: var(--sidebar, #0a0a0a);
-  --shell-sidebar-text: #f4f4f5;
-  --shell-sidebar-muted: #a1a1aa; /* 7.7:1 sobre #0a0a0a */
-  --shell-sidebar-hover: rgba(255, 255, 255, 0.06);
-  --shell-sidebar-border: rgba(255, 255, 255, 0.08);
+  /* Los tokens del lateral (--shell-*) están al final del archivo, por tema. */
 
   /* Densidad GLOBAL/EVENT — espejo de @boletera/ui theme.scss (--bl-density-*).
      Shell/pages pueden leer --admin-page-* sin importar Sass del paquete.
@@ -92,19 +82,19 @@ button {
    control 3.3:1. Foco en azul hielo de la marca. */
 html[data-brand='experiencebt'] {
   --sidebar: #07080a;
-  --bg: #f5f6f8;
+  --bg: #ffffff;
   --surface: #ffffff;
   --border: #e1e4e9;
   --text: #0b0c0f;
   --muted: #4d535d;
   --accent: #0b0c0f;
 
-  --bl-surface: #f5f6f8;
-  --bl-surface-sunken: #eef0f3;
-  --bl-surface-hover: #eef0f3;
-  --bl-surface-active: #e5e8ec;
-  --bl-border: #e1e4e9;
-  --bl-border-subtle: #eceef2;
+  --bl-surface: #ffffff;
+  --bl-surface-sunken: #f5f5f7;
+  --bl-surface-hover: #f5f6f8;
+  --bl-surface-active: #ececf0;
+  --bl-border: #e4e5ea;
+  --bl-border-subtle: #eff0f3;
   --bl-border-strong: #868d98;
   --bl-text-primary: #0b0c0f;
   --bl-text-secondary: #4d535d;
@@ -119,11 +109,6 @@ html[data-brand='experiencebt'] {
   --bl-on-accent: #ffffff;
   --bl-focus-ring: #3d8fd1;
 
-  --shell-sidebar-bg: #090a0c;
-  --shell-sidebar-muted: #a3aab4; /* 8.4:1 sobre #07080a */
-  --shell-accent: #c7ccd4;
-  --shell-accent-soft: rgba(199, 204, 212, 0.12);
-  --shell-focus: #8fd0ff;
 
   /* Plata cromada para botones y detalles (Adam 13-12: «preponderar plateados»).
      Texto #0b0c0f sobre el tono más oscuro del cromado: 11.9:1. Borde 2.6:1 + sombra. */
@@ -167,7 +152,7 @@ html[data-brand='experiencebt'][data-theme='dark'] {
 
 /* Campos: el borde se tiene que ver (capataz 16-12: 1.27:1). Solo el contorno de los controles, no las tarjetas. */
 html[data-brand='experiencebt'] {
-  --bl-field-border: #7f8692; /* 3.6:1 sobre blanco y 3.3:1 sobre el fondo de la página */
+  --bl-field-border: #8e95a1; /* 3:1 sobre blanco */
 }
 
 html[data-brand='experiencebt'][data-theme='dark'] {
@@ -178,24 +163,22 @@ html[data-brand='experiencebt'] .ebt-fields :is(select, textarea):not([aria-inva
   border-color: var(--bl-field-border);
 }
 
-/* Acción principal de la pantalla (Adam 16-12: verde a azul). Una sola por vista; el resto sigue en plata.
-   Texto blanco: 5.4:1 sobre el verde y 6.7:1 sobre el azul. */
+/* Acción principal de la pantalla (Adam 16-12: verde a azul; 26-12 aprobó el azul sólido). Una sola por vista.
+   Texto blanco: 5.1:1 sobre el azul. */
 html .ebt-cta {
   --bl-button-primary-fg: #fff;
-  background: linear-gradient(100deg, #0f7a43 0%, #0b6b7a 50%, #1d4ed8 100%);
+  background: #1f5eff;
   border-color: transparent;
   color: #fff;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 6px 18px -8px rgba(29, 78, 216, 0.55);
+  box-shadow: 0 1px 2px rgba(11, 12, 15, 0.12);
 }
 
 html .ebt-cta:hover:not(:disabled) {
-  background: linear-gradient(100deg, #0c6a3a 0%, #095c69 50%, #1a44bf 100%);
+  background: #174fe0;
 }
 
 html .ebt-cta:active:not(:disabled) {
-  background: linear-gradient(100deg, #0a5a31 0%, #084e59 50%, #173aa3 100%);
+  background: #1243c2;
 }
 
 /* Etiquetas de campo a 14 px: la escala del panel es 12 / 14 / 16 / 20 / 28 (capataz: máximo 5 tamaños). */
@@ -230,16 +213,27 @@ body {
    24 px y cifras con reflejo que se leían manchadas. Ahora tres planos que sí se distinguen (lienzo, tarjeta, realce),
    una sola esquina y un color para los datos. */
 :root {
-  --panel-radius: 14px;
+  --panel-radius: 10px;
+  --panel-radius-sm: 8px;
+  --bl-radius-sm: 6px;
+  --bl-radius-md: 8px;
+  --bl-radius-lg: 10px;
+  --bl-radius-xl: 12px;
+  --bl-radius-2xl: 12px;
+  --bl-radius-control: 8px;
   /* El aire bajo el título lo pone la página; sumado al del encabezado quedaba un hueco doble. */
   --bl-density-header-pad-bottom: 0px;
-  --ebt-data: #2463eb;
-  --ebt-data-soft: rgba(36, 99, 235, 0.14);
+  --ebt-link: #1a53e6; /* 6:1 sobre blanco */
+  --ebt-data: #1f5eff;
+  --ebt-data-soft: rgba(31, 94, 255, 0.12);
+  --ebt-pick: #f1f5ff;
 }
 
 html[data-brand][data-theme='dark'] {
+  --ebt-link: #8fb4ff;
   --ebt-data: #5b93ff;
   --ebt-data-soft: rgba(91, 147, 255, 0.2);
+  --ebt-pick: rgba(91, 147, 255, 0.12);
   --bg: #0c0d10;
   --surface: #15171b;
   --border: rgba(255, 255, 255, 0.09);
@@ -378,4 +372,110 @@ html[data-event-brand][data-theme='dark'] {
     min-height: 44px;
     font-size: 1rem;
   }
+}
+
+/* Menú lateral (Adam, 26-12-2026: propuesta aprobada). Claro y en segundo plano: el contenido manda. */
+html[data-brand] {
+  --shell-sidebar-bg: #f6f6f8;
+  --shell-sidebar-text: #23262d;
+  --shell-sidebar-muted: #616773; /* 5.3:1 sobre #f6f6f8 */
+  --shell-sidebar-hover: rgba(15, 17, 21, 0.05);
+  --shell-sidebar-border: #e4e5ea;
+  --shell-active: #e6e7ec;
+  --shell-field: #ffffff;
+  --shell-accent: #16181d;
+  --shell-accent-soft: rgba(15, 17, 21, 0.07);
+  --shell-focus: #1f5eff;
+}
+
+html[data-brand][data-theme='dark'] {
+  --shell-sidebar-bg: #111317;
+  --shell-sidebar-text: #e6e8ec;
+  --shell-sidebar-muted: #9aa1ab; /* 7:1 sobre #111317 */
+  --shell-sidebar-hover: rgba(255, 255, 255, 0.05);
+  --shell-sidebar-border: rgba(255, 255, 255, 0.08);
+  --shell-active: rgba(255, 255, 255, 0.09);
+  --shell-field: rgba(255, 255, 255, 0.04);
+  --shell-accent: #e6e8ec;
+  --shell-accent-soft: rgba(255, 255, 255, 0.08);
+  --shell-focus: #8fd0ff;
+}
+
+/* Cifras de una página: una sola franja separada por filos, sin cajas ni íconos (antes eran cuatro tarjetas). */
+html[data-brand] [data-kpi-strip] {
+  gap: 0;
+  border-bottom: 1px solid var(--bl-border);
+
+  > * {
+    padding: 0 24px 20px;
+    border: 0;
+    border-left: 1px solid var(--bl-border);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+  }
+
+  > a:hover {
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+
+    [data-kpi-value] {
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 5px;
+    }
+  }
+
+  > :first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  [data-kpi-icon] {
+    display: none;
+  }
+
+  @media (max-width: 1100px) and (min-width: 481px) {
+    > :nth-child(odd) {
+      padding-left: 0;
+      border-left: 0;
+    }
+
+    > :nth-child(n + 3) {
+      padding-top: 20px;
+      border-top: 1px solid var(--bl-border);
+    }
+  }
+
+  @media (max-width: 480px) {
+    border-bottom: 0;
+
+    > * {
+      padding: 12px 0;
+      border-left: 0;
+      border-bottom: 1px solid var(--bl-border);
+    }
+  }
+}
+
+/* Secciones y tablas sin caja: las separa una línea, como en Inicio y Ventas (Adam, 26-12-2026). */
+[data-card='outline'][data-card] {
+  padding: 20px 0 4px;
+  background: none;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+[data-card='outline'][data-card]:first-child {
+  padding-top: 4px;
+  border-top-width: 0;
+}
+[data-table][data-table] {
+  background: none;
+  border-width: 0;
+  border-radius: 0;
+}
+[data-table-head][data-table-head] {
+  background: var(--background, var(--bl-surface-canvas));
 }

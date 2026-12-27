@@ -104,7 +104,6 @@ export default function WillcallPage() {
           onChange={(e) => setQ(e.target.value)}
           placeholder="Nombre o folio"
         />
-        <kbd>F4</kbd>
         <button type="submit" disabled={loading}>
           {loading ? 'Buscando…' : 'Buscar'}
         </button>

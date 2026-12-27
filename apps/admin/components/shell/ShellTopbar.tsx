@@ -9,6 +9,7 @@ import { useSurfaceBrand } from '@/lib/surface-brand';
 import { useSession } from '@/lib/use-session';
 import { BrandMark } from './BrandMark';
 import { LogoMark, ShellIcon } from './icons';
+import { isEventWorkspacePath } from './event-mode-nav';
 import { homeHrefForMode } from './nav-config';
 import { ShellBreadcrumbs } from './ShellBreadcrumbs';
 import { ShellConnectionPill } from './ShellConnectionPill';
@@ -44,8 +45,12 @@ function ShellTopbarComponent({
   const { mode } = useAdminSurface();
   const homeHref = mode === 'manager' ? roleHomeHref(role) : homeHrefForMode(mode);
 
+  // Escritorio: la barra solo existe cuando hay camino de regreso que enseñar. En la raíz de un módulo el menú y el
+  // título ya dicen dónde estás, y el evento trae su propio encabezado con regreso.
+  const deep = crumbs.length > 2 && !(isEventWorkspacePath(pathname) && pathname.split('/').length <= 4);
+
   return (
-    <header className={styles.topbar}>
+    <header className={styles.topbar} data-deep={deep || undefined}>
       <div className={styles.topLeft}>
         <button
           type="button"
@@ -59,7 +64,7 @@ function ShellTopbarComponent({
           <span className={styles.logoMark}>
             {brand.palette && brand.logoUrl ? <BrandMark src={brand.logoUrl} name={brand.name} /> : <LogoMark />}
           </span>
-          <span>{brand.name}</span>
+          <span>{brand.name === 'EXPERIENCEBT' ? 'ExperienceBT' : brand.name}</span>
         </Link>
         <ShellBreadcrumbs crumbs={crumbs} linkProps={linkProps} />
       </div>

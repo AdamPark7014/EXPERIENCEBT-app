@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { SegmentedControl } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
 import { ShellIcon } from '@/components/shell/icons';
-import { EventTable, type EventMoney } from '@/components/gallery/EventTable';
+import { EventTable, Thumb, type EventMoney } from '@/components/gallery/EventTable';
 import page from '@/components/gallery/page.module.scss';
 import { channelLabel, count, eventArt, eventPhase, money } from '@/lib/event-art';
 import type { EventRow } from '@/lib/platform-api';
@@ -15,7 +15,7 @@ import { useEvents } from '@/lib/queries/events';
 import { useSalesReport } from '@/lib/queries/reports';
 import { PlatformOpsDenied, usePlatformOpsAccess } from '../_lib/platform-ops-gate';
 import { formatRelative } from './format';
-import { SalesBars, type SalesDay } from './SalesBars';
+import { SalesTrend, type SalesDay } from './SalesTrend';
 import styles from './platform-home.module.scss';
 
 const DAY_MS = 86_400_000;
@@ -29,19 +29,12 @@ type RangeKey = (typeof RANGES)[number]['value'];
 const EVENTS_SHOWN = 6;
 const TASKS_SHOWN = 5;
 
-const TODAY = new Intl.DateTimeFormat('es-MX', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  timeZone: 'America/Mexico_City',
-});
-
 /** Día de México (AAAA-MM-DD), como agrupa la API. */
 function dayKey(ms: number): string {
   return new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
 }
 
-type Task = { id: string; tone: 'danger' | 'warning' | 'info'; title: string; detail: string; href: string };
+type Task = { id: string; tone: 'danger' | 'warning' | 'info'; title: string; detail: string; href: string; event?: EventRow };
 
 /** Lo que pide una decisión hoy, de lo más urgente a lo menos. Todo sale de datos que ya se cargaron. */
 function pendingTasks(events: readonly EventRow[], clients: readonly LedgerClient[], now: number): Task[] {
@@ -55,6 +48,7 @@ function pendingTasks(events: readonly EventRow[], clients: readonly LedgerClien
     if (phase === 'current' && days >= 0 && days <= 14 && opens && opens > new Date(e.startsAt).getTime()) {
       tasks.push({
         id: `${e.id}-late`,
+        event: e,
         rank: 0,
         tone: 'danger',
         title: e.title,
@@ -64,6 +58,7 @@ function pendingTasks(events: readonly EventRow[], clients: readonly LedgerClien
     } else if (phase === 'current' && e.sale?.canPurchase && pct != null && pct >= 90) {
       tasks.push({
         id: `${e.id}-full`,
+        event: e,
         rank: 1,
         tone: 'warning',
         title: e.title,
@@ -73,6 +68,7 @@ function pendingTasks(events: readonly EventRow[], clients: readonly LedgerClien
     } else if (phase === 'current' && e.sale?.canPurchase && pct != null && days >= 0 && days <= 21 && pct < 40) {
       tasks.push({
         id: `${e.id}-slow`,
+        event: e,
         rank: 2,
         tone: 'warning',
         title: e.title,
@@ -82,6 +78,7 @@ function pendingTasks(events: readonly EventRow[], clients: readonly LedgerClien
     } else if (phase === 'draft') {
       tasks.push({
         id: `${e.id}-draft`,
+        event: e,
         rank: 4,
         tone: 'info',
         title: e.title,
@@ -91,6 +88,7 @@ function pendingTasks(events: readonly EventRow[], clients: readonly LedgerClien
     } else if (phase === 'current' && !eventArt(e)) {
       tasks.push({
         id: `${e.id}-art`,
+        event: e,
         rank: 5,
         tone: 'info',
         title: e.title,
@@ -160,7 +158,7 @@ export function PlatformHome() {
     const current = Array.from({ length: days }, (_, i) => at(days - 1 - i));
     const sum = (list: readonly SalesDay[]) => list.reduce((a, d) => a + d.total, 0);
     const previous = Array.from({ length: days }, (_, i) => at(days * 2 - 1 - i));
-    return { current, total: sum(current), previous: sum(previous) };
+    return { current, before: previous, total: sum(current), previous: sum(previous) };
   }, [report.data, days]);
 
   const events = useMemo(() => eventsQuery.data ?? [], [eventsQuery.data]);
@@ -193,7 +191,6 @@ export function PlatformHome() {
       <header className={styles.hello}>
         <div>
           <h1>Inicio</h1>
-          <p suppressHydrationWarning>{TODAY.format(new Date()).replace(/^./, (c) => c.toUpperCase())}</p>
         </div>
         <div className={styles.helloActions}>
           <SegmentedControl label="Periodo" options={RANGES} value={range} onValueChange={setRange} />
@@ -214,9 +211,15 @@ export function PlatformHome() {
         />
       ) : null}
 
-      <div className={styles.top}>
-        <section className={styles.card} aria-label="Dinero">
+      <section aria-label="Dinero">
           <dl className={styles.figures}>
+            <div>
+              <dt>Cobrado en {days} días</dt>
+              <dd aria-busy={report.isPending || undefined}>{report.data ? money(series.total) : '—'}</dd>
+              <dd className={styles.note}>
+                {report.data ? <Delta now={series.total} before={series.previous} days={days} /> : ' '}
+              </dd>
+            </div>
             <div>
               <dt>Hoy</dt>
               <dd aria-busy={overview.isPending || undefined}>{today ? money(today.revenueToday) : '—'}</dd>
@@ -226,13 +229,6 @@ export function PlatformHome() {
                     ? `${count(today.ordersToday)} ${today.ordersToday === 1 ? 'compra' : 'compras'}${split}`
                     : 'Todavía sin compras'
                   : ' '}
-              </dd>
-            </div>
-            <div>
-              <dt>Cobrado en {days} días</dt>
-              <dd aria-busy={report.isPending || undefined}>{report.data ? money(series.total) : '—'}</dd>
-              <dd className={styles.note}>
-                {report.data ? <Delta now={series.total} before={series.previous} days={days} /> : ' '}
               </dd>
             </div>
             <div>
@@ -254,16 +250,19 @@ export function PlatformHome() {
               <dd className={styles.note}>De todas las ventas a la fecha</dd>
             </div>
           </dl>
+      </section>
+
+      <div className={styles.columns}>
+        <div className={styles.trend}>
           <div className={styles.chartBox}>
-            <h2>Cobrado por día</h2>
-            <SalesBars days={series.current} />
+            <SalesTrend title="Cobrado por día" days={series.current} before={series.before} />
           </div>
-        </section>
+        </div>
 
         <section className={`${styles.card} ${styles.tasks}`} aria-labelledby="tasks-heading">
           <header className={styles.cardHead}>
             <h2 id="tasks-heading">Por resolver</h2>
-            {tasks.length > 0 ? <span className={styles.badge}>{tasks.length}</span> : null}
+            {tasks.length > 0 ? <span className={styles.count}>{tasks.length}</span> : null}
           </header>
           {eventsQuery.isPending ? (
             <p className={styles.empty}>Revisando eventos</p>
@@ -273,10 +272,13 @@ export function PlatformHome() {
             <ul className={styles.list}>
               {tasks.slice(0, TASKS_SHOWN).map((t) => (
                 <li key={t.id}>
-                  <Link href={t.href} className={styles.task} data-tone={t.tone}>
-                    <span>
-                      <b>{t.title}</b>
-                      <small>{t.detail}</small>
+                  <Link href={t.href} className={styles.task}>
+                    <span className={styles.taskMain}>
+                      <Thumb event={t.event ?? { title: t.title, image: null, bannerImage: null }} size="sm" />
+                      <span>
+                        <b>{t.detail}</b>
+                        <small data-tone={t.tone}>{t.title}</small>
+                      </span>
                     </span>
                     <ShellIcon name="chevronRight" size={16} />
                   </Link>
@@ -290,10 +292,8 @@ export function PlatformHome() {
             </Link>
           ) : null}
         </section>
-      </div>
 
-      <div className={styles.bottom}>
-        <section className={styles.card} aria-labelledby="events-heading">
+        <section className={`${styles.card} ${styles.events}`} aria-labelledby="events-heading">
           <header className={styles.cardHead}>
             <h2 id="events-heading">Próximos eventos</h2>
             <Link href="/events" className={styles.more}>
@@ -318,7 +318,7 @@ export function PlatformHome() {
           )}
         </section>
 
-        <section className={styles.card} aria-labelledby="recent-heading">
+        <section className={`${styles.card} ${styles.recent}`} aria-labelledby="recent-heading">
           <header className={styles.cardHead}>
             <h2 id="recent-heading">Últimas compras</h2>
             <Link href="/orders" className={styles.more}>

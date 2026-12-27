@@ -14,15 +14,15 @@
   justify-content: center;
   gap: 0.5rem;
   min-height: 40px;
-  padding: 0 1.25rem;
+  padding: 0 14px;
   border: 1px solid var(--bl-button-primary-border);
-  border-radius: 999px;
+  border-radius: var(--panel-radius-sm, 8px);
   background: var(--bl-button-primary-bg);
   box-shadow: var(--bl-button-primary-shadow);
   color: var(--bl-button-primary-fg);
   font: inherit;
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -53,14 +53,15 @@
 
   // Con ratón y pantalla ancha, 36 px (canon del panel: 28–36).
   @media (min-width: 901px) and (pointer: fine) {
-    min-height: 36px;
+    min-height: 34px;
   }
 }
 
 .ghostButton {
   composes: chromeButton;
-  background: transparent;
-  box-shadow: none;
+  border-color: var(--bl-border);
+  background: var(--bl-elevated);
+  box-shadow: 0 1px 1px rgba(11, 12, 15, 0.04);
   // Sin fondo cromado, la tinta es la del tema: en oscuro la tinta del cromado no se leía.
   color: var(--bl-text-primary, #0b0c0f);
 
@@ -69,16 +70,20 @@
   }
 }
 
+/* Sección: un filo arriba y aire. Solo lleva caja lo que se puede tocar o mover como pieza. */
 .panel {
   display: flex;
   flex-direction: column;
   gap: 1rem;
   min-width: 0;
-  padding: 1.25rem;
-  border: 1px solid var(--bl-border, #e1e4e9);
-  border-radius: 16px;
-  background: var(--surface, #fff);
-  box-shadow: 0 1px 2px rgba(11, 12, 15, 0.05);
+  padding: 20px 0 0;
+  border-top: 1px solid var(--bl-border, #e1e4e9);
+}
+
+/* Justo debajo de una franja de cifras, el filo de la franja ya separa. */
+:global([data-kpi-strip]) + .panel {
+  padding-top: 0;
+  border-top: 0;
 }
 
 .panelHead {
@@ -90,8 +95,8 @@
 
   h2 {
     margin: 0;
-    font-size: 1rem;
-    font-weight: 700;
+    font-size: 0.9375rem;
+    font-weight: 600;
   }
 
   p {
@@ -104,5 +109,5 @@
 .sectionTitle {
   margin: 0.5rem 0 0;
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 600;
 }

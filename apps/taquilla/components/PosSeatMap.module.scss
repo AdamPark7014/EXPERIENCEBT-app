@@ -157,7 +157,7 @@
   padding: 0;
   background: var(--map-bg, #0a0a0c);
   border: 1px solid rgba(var(--ink-rgb), 0.12);
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   // Arrastrar y pellizcar los maneja el mapa; con todo el mapa a la vista, un dedo mueve la
   // página (el componente cambia touch-action en línea).
   touch-action: none;

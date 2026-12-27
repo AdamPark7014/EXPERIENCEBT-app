@@ -293,7 +293,7 @@ export function LedgerView({ organizationId, eventId }: { organizationId?: strin
               </div>
             </section>
           ) : (
-          <div className={styles.kpis}>
+          <div className={styles.kpis} data-kpi-strip>
             <KpiCard
               label="Cobrado"
               href="#movimientos"

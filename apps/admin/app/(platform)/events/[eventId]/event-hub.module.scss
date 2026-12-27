@@ -125,7 +125,7 @@
   gap: 0.25rem;
   padding: 0.75rem;
   border: 1px solid var(--hub-border);
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   background: var(--hub-sunken);
 }
 
@@ -180,7 +180,7 @@
   align-items: center;
   min-height: 2rem;
   padding: 0 0.85rem;
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   border: 1px solid var(--hub-border);
   color: inherit;
   font-size: 0.875rem;
@@ -217,7 +217,7 @@
 .priceInput {
   appearance: none;
   border: 1px solid var(--bl-field-border, #7f8692);
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   padding: 0.5rem 0.75rem;
   font: inherit;
   background: var(--hub-surface);
@@ -311,7 +311,7 @@
   gap: 0.25rem;
   padding: 1rem;
   border: 1px solid var(--hub-border);
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   background: var(--hub-sunken);
 }
 
@@ -342,7 +342,7 @@
   margin-top: 0.75rem;
   padding: 1rem;
   border: 1px solid var(--hub-border);
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   background: var(--hub-sunken);
 }
 
@@ -362,7 +362,7 @@
   flex-wrap: wrap;
   padding: 1rem 1rem;
   border: 1px solid var(--bl-danger-border);
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   background: var(--bl-danger-subtle);
 }
 
@@ -477,7 +477,7 @@
     min-height: 44px;
     padding: 0 0.75rem;
     border: 1px solid var(--bl-field-border, #7f8692);
-    border-radius: 10px;
+    border-radius: var(--panel-radius-sm, 8px);
     background: var(--bl-elevated, #fff);
     color: var(--bl-text-primary, #0a0a0a);
     font: inherit;

@@ -18,16 +18,25 @@ type Props = {
   canPrice?: boolean;
   canSell?: boolean;
   label: string;
+  /** Con vista previa al lado: el renglón elige y el nombre abre el evento. */
+  selectedId?: string;
+  onSelect?: (event: EventRow) => void;
 };
 
-export function Thumb({ event }: { event: Pick<EventRow, 'title' | 'image' | 'bannerImage'> }) {
+export function Thumb({
+  event,
+  size = 'md',
+}: {
+  event: Pick<EventRow, 'title' | 'image' | 'bannerImage'>;
+  size?: 'sm' | 'md';
+}) {
   const [failed, setFailed] = useState(false);
   const art = failed ? null : eventArt(event);
   return (
-    <span className={styles.thumb} aria-hidden="true">
+    <span className={styles.thumb} data-size={size} aria-hidden="true">
       {art ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={art} alt="" width={44} height={44} loading="lazy" decoding="async" onError={() => setFailed(true)} />
+        <img src={art} alt="" width={64} height={44} loading="lazy" decoding="async" onError={() => setFailed(true)} />
       ) : (
         initialsOf(event.title)
       )}
@@ -43,7 +52,7 @@ export function daysTo(iso: string, now = Date.now()): string {
 }
 
 /** Tono del estado: verde solo si se puede comprar ahora. */
-function tone(event: EventRow): string {
+export function tone(event: EventRow): string {
   if (isOnSale(event)) return 'live';
   const status = event.status.toUpperCase();
   if (status === 'DRAFT') return 'draft';
@@ -55,7 +64,7 @@ function tone(event: EventRow): string {
  * Eventos en renglones (26-12-2026): cuánto va lleno, cuánto se ha cobrado y qué sigue, comparables de un vistazo.
  * Las tarjetas con cartel enseñaban cuatro por pantalla y ningún dato de venta.
  */
-export function EventTable({ events, moneyByEvent, showClient = false, canPrice = false, canSell = false, label }: Props) {
+export function EventTable({ events, moneyByEvent, showClient = false, canPrice = false, canSell = false, label, selectedId, onSelect }: Props) {
   const actions = canPrice || canSell;
   return (
     <div className={styles.wrap}>
@@ -72,7 +81,7 @@ export function EventTable({ events, moneyByEvent, showClient = false, canPrice 
               </th>
             ) : null}
             {actions ? (
-              <th scope="col">
+              <th scope="col" className={styles.shortcuts}>
                 <span className={styles.srOnly}>Atajos</span>
               </th>
             ) : null}
@@ -84,17 +93,28 @@ export function EventTable({ events, moneyByEvent, showClient = false, canPrice 
             const pct = sold != null && event.totalCapacity > 0 ? Math.min(100, (sold / event.totalCapacity) * 100) : null;
             const cash = moneyByEvent?.get(event.id);
             return (
-              <tr key={event.id}>
+              <tr
+                key={event.id}
+                data-selected={event.id === selectedId || undefined}
+                data-pick={onSelect ? '' : undefined}
+                onClick={onSelect ? () => onSelect(event) : undefined}
+              >
                 <th scope="row" className={styles.eventCell}>
                   <div className={styles.event}>
                   <Thumb event={event} />
                   <span className={styles.name}>
-                    {/* El enlace cubre todo el renglón; los atajos quedan por encima. */}
-                    <Link href={`/events/${event.id}`} className={styles.link}>
+                    {/* Sin vista previa el enlace cubre todo el renglón; los atajos quedan por encima. */}
+                    <Link
+                      href={`/events/${event.id}`}
+                      className={styles.link}
+                      onFocus={onSelect ? () => onSelect(event) : undefined}
+                    >
                       {event.title}
                     </Link>
-                    {showClient && event.organization ? <small>{event.organization.name}</small> : null}
-                    <small>{formatEventDate(event.startsAt, event.endsAt)}</small>
+                    <small className={styles.meta}>
+                      {showClient && event.organization ? <span>{event.organization.name}</span> : null}
+                      <span>{formatEventDate(event.startsAt, event.endsAt)}</span>
+                    </small>
                   </span>
                   </div>
                 </th>

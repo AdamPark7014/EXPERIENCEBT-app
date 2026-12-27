@@ -10,7 +10,7 @@
   font-family: $font-sans;
   font-weight: $weight-medium;
   letter-spacing: -0.005em;
-  border-radius: $radius-full;
+  border-radius: $radius-control;
   border: 1px solid transparent;
   cursor: pointer;
   user-select: none;
@@ -153,7 +153,7 @@
   height: 28px;
   padding-inline: $space-3;
   font-size: $text-sm;
-  border-radius: $radius-full;
+  border-radius: $radius-control;
   gap: $space-2;
 }
 
@@ -167,7 +167,7 @@
   height: 42px;
   padding-inline: $space-5;
   font-size: $text-lg;
-  border-radius: $radius-full;
+  border-radius: $radius-control;
 }
 
 .fullWidth {

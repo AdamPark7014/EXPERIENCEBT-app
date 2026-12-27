@@ -1,11 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import { Skeleton } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
-import { EventHero } from '@/components/event-workspace/EventHero';
-import heroStyles from '@/components/event-workspace/event-header.module.scss';
+import bar from '@/components/event-workspace/event-bar.module.scss';
+import { Thumb } from '@/components/gallery/EventTable';
 import page from '@/components/gallery/page.module.scss';
+import { initialsOf } from '@/lib/brand-color';
 import { eventArt, eventPhase, formatEventDate, isFreeEvent, eventStatusText } from '@/lib/event-art';
 import { useEventReport } from '@/lib/queries/event-report';
 import { useEvents, withoutArchived } from '@/lib/queries/events';
@@ -33,6 +35,7 @@ function focusEvent(events: EventRow[]): EventRow | null {
  */
 export function PromoterHome() {
   const query = useEvents();
+  const [artFailed, setArtFailed] = useState(false);
   const brand = useSurfaceBrand();
   const events = withoutArchived(query.data ?? []);
   const focus = focusEvent(events);
@@ -62,27 +65,33 @@ export function PromoterHome() {
   }
 
   const venue = focus.venue ? [focus.venue.name, focus.venue.city].filter(Boolean).join(', ') : null;
+  const art = eventArt(focus) ?? (brand.palette ? (brand.coverUrl ?? null) : null);
   return (
     <div className={page.page}>
-      <EventHero
-        title={focus.title}
-        status={focus.status}
-        statusText={statusText}
-        startsAt={focus.startsAt}
-        endsAt={focus.endsAt ?? null}
-        venue={venue}
-        art={eventArt(focus, 'banner') ?? (brand.palette ? (brand.coverUrl ?? null) : null)}
-        chips={
-          r && isFreeEvent(r) ? (
-            <span className={heroStyles.chip}>{r.registration ? 'Registro gratuito' : 'Evento gratuito'}</span>
-          ) : null
-        }
-        action={
-          <Link href={`/events/${focus.id}`} className={page.chromeButton}>
-            Abrir evento
-          </Link>
-        }
-      />
+      <header className={bar.bar}>
+        <span className={bar.art} aria-hidden="true">
+          {art && !artFailed ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={art} alt="" width={72} height={72} onError={() => setArtFailed(true)} />
+          ) : (
+            initialsOf(focus.title)
+          )}
+        </span>
+        <div className={bar.text}>
+          <h1>{focus.title}</h1>
+          <p className={bar.meta}>
+            <span className={bar.status} data-tone={statusText === 'A la venta' ? 'live' : 'wait'}>
+              {statusText}
+            </span>
+            <span>{formatEventDate(focus.startsAt, focus.endsAt ?? null)}</span>
+            {venue ? <span>{venue}</span> : null}
+            {r && isFreeEvent(r) ? <span>{r.registration ? 'Registro gratuito' : 'Evento gratuito'}</span> : null}
+          </p>
+        </div>
+        <Link href={`/events/${focus.id}`} className={page.chromeButton}>
+          Abrir evento
+        </Link>
+      </header>
       <EventOverview eventId={focus.id} />
       {/* Capataz ronda 7 (CLS 0.17 en laptop): la lista salía mientras el resumen era un esqueleto más alto y luego
           subía 124 px. Aparece cuando el resumen ya cargó; al final de la página no empuja nada. */}
@@ -90,15 +99,10 @@ export function PromoterHome() {
         <section aria-labelledby="otros-eventos" className={styles.others}>
           <h2 id="otros-eventos">Tus otros eventos</h2>
           <ul>
-            {others.slice(0, 6).map((e) => {
-              const art = eventArt(e, 'poster');
-              return (
+            {others.slice(0, 6).map((e) => (
                 <li key={e.id}>
                   <Link href={`/events/${e.id}`} className={styles.other}>
-                    <span className={styles.otherArt} aria-hidden="true">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {art ? <img src={art} alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : null}
-                    </span>
+                    <Thumb event={e} />
                     <span className={styles.otherText}>
                       <b>{e.title}</b>
                       <span>
@@ -107,8 +111,7 @@ export function PromoterHome() {
                     </span>
                   </Link>
                 </li>
-              );
-            })}
+            ))}
           </ul>
         </section>
       ) : null}

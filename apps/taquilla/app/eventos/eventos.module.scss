@@ -7,7 +7,7 @@
   margin-bottom: 1rem;
   background: var(--surface);
   border: 1px solid var(--field-border);
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   color: var(--muted);
   transition: border-color 0.15s;
 
@@ -65,7 +65,7 @@
   color: var(--muted);
   background: rgba(var(--ink-rgb), 0.02);
   border: 1px dashed rgba(var(--border-warm-rgb), 0.12);
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
 }
 
 .skeleton {
@@ -78,7 +78,7 @@
     height: 64px;
     background: linear-gradient(90deg, rgba(var(--ink-rgb), 0.03) 0%, rgba(var(--border-warm-rgb), 0.09) 50%, rgba(var(--ink-rgb), 0.03) 100%);
     background-size: 200% 100%;
-    border-radius: 12px;
+    border-radius: var(--panel-radius-sm, 8px);
     animation: shimmer 1.4s ease-in-out infinite;
   }
 }

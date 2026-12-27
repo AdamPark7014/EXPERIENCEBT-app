@@ -16,20 +16,24 @@
 }
 
 .search {
+  &:focus-within {
+    border-color: var(--data);
+    box-shadow: 0 0 0 1px var(--data);
+  }
+
   display: flex;
   gap: 0.5rem;
   align-items: center;
-  padding: 0.5rem;
+  padding: 0.25rem;
   border: 1px solid var(--field-border);
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   margin-bottom: 1rem;
-  background: rgba(var(--ink-rgb), 0.03);
 
   input {
     flex: 1;
     min-width: 0;
     min-height: var(--tap, 44px);
-    padding: 0 0.5rem;
+    padding: 0 0.75rem;
     background: transparent;
     border: none;
     color: var(--text);
@@ -40,9 +44,9 @@
   button {
     min-height: var(--tap, 44px);
     padding: 0 1rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--cta-fg);
-    background: var(--cta-gradient);
+    background: var(--cta);
     border: none;
     border-radius: 8px;
     cursor: pointer;
@@ -50,14 +54,6 @@
     &:disabled {
       opacity: 0.5;
     }
-  }
-
-  kbd {
-    font-size: 0.875rem;
-    padding: 0.25rem 0.5rem;
-    color: var(--cream-2);
-    border: 1px solid rgba(var(--ink-rgb), 0.3);
-    border-radius: 4px;
   }
 }
 
@@ -75,9 +71,9 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 1rem;
-  background: rgba(var(--ink-rgb), 0.03);
-  border: 1px solid rgba(var(--border-warm-rgb), 0.12);
-  border-radius: 10px;
+  background: none;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--panel-radius-sm, 8px);
 }
 
 .picked {
@@ -198,8 +194,8 @@
     font-size: 0.75rem;
     font-weight: 600;
     color: var(--text);
-    background: rgba(var(--border-warm-rgb), 0.09);
-    border: 1px solid rgba(var(--ink-rgb), 0.12);
+    background: none;
+    border: 1px solid var(--border-strong);
     border-radius: 6px;
     cursor: pointer;
     white-space: nowrap;
@@ -216,10 +212,10 @@
 }
 
 .primary {
-  background: var(--accent) !important;
-  color: var(--accent-fg) !important;
-  border: 1px solid var(--accent) !important;
-  font-weight: 700 !important;
+  background: var(--cta) !important;
+  color: var(--cta-fg) !important;
+  border-color: transparent !important;
+  font-weight: 600 !important;
   min-height: var(--tap, 44px);
 }
 

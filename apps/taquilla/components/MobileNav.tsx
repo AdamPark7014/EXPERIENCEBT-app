@@ -27,7 +27,7 @@ export function MobileNav() {
         const active = it.href === '/' ? path === '/' : path.startsWith(it.href);
         return (
           <Link key={it.href} href={it.href} className={styles.item} aria-current={active ? 'page' : undefined}>
-            <ActionIcon mod={it.mod} bar />
+            <ActionIcon mod={it.mod} />
             <span>{it.label}</span>
           </Link>
         );

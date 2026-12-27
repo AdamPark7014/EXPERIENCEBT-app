@@ -20,10 +20,12 @@ function toneToStatus(tone: ConnectionTone): 'success' | 'warning' | 'danger' | 
   }
 }
 
-function LiveConnectionPill() {
+function LiveConnectionPill({ onlyIfNotable }: { onlyIfNotable: boolean }) {
   const connection = useConnectionStatus();
   // En vivo o conectando no piden nada de la persona: solo el punto (el detalle sale al pasar el ratón).
   const quiet = connection.tone === 'online' || connection.tone === 'connecting';
+
+  if (quiet && onlyIfNotable) return null;
 
   return (
     <Tooltip content={connection.detail} placement="bottom">
@@ -43,7 +45,7 @@ function LiveConnectionPill() {
 /**
  * Evento terminado (Adam, 13-12-2026): nada de «En línea» ni «Reconectando»; ni se abre el tiempo real.
  */
-function ShellConnectionPillComponent() {
+function ShellConnectionPillComponent({ onlyIfNotable = false }: { onlyIfNotable?: boolean }) {
   const past = usePastEventWindow();
   if (past) {
     return (
@@ -53,7 +55,7 @@ function ShellConnectionPillComponent() {
       </div>
     );
   }
-  return <LiveConnectionPill />;
+  return <LiveConnectionPill onlyIfNotable={onlyIfNotable} />;
 }
 
 export const ShellConnectionPill = memo(ShellConnectionPillComponent);

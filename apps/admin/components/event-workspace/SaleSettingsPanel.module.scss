@@ -10,7 +10,7 @@
   margin: 0;
   padding: 1rem;
   border: 1px solid var(--bl-border, #d4d4d8);
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   min-width: 0;
 
   legend {

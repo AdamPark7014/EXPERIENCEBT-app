@@ -10,6 +10,16 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 27-12-2026 02:22–02:55 UTC (claude, nube): panel y taquilla con el diseño aprobado en todas las pantallas; SIN desplegar
+- Adam (27-12 01:41 UTC): «no me convence que no se ven tan profesionales como deberían». Se le enseñó la propuesta de Inicio, Eventos y Taquilla; respondió «Sí, aplícalo a todo» (tarjeta, 02:22) y «Continúa mejorando todo se que se puede más». La tarjeta dice que se le enseña antes de subirlo.
+- **Sistema:** lienzo blanco, menú claro, íconos en mosaico plano de color (se quitaron los 3D del panel y la taquilla), secciones con líneas en vez de cajas, esquinas de 8 y 10 px, un azul para datos y elección, acción principal negra en el panel y azul en la taquilla. Radios de `packages/ui` por variable (`--bl-radius-*`): la tienda conserva los suyos.
+- **Panel:** Inicio con cifras, gráfica contra el periodo anterior (`SalesTrend`) y tareas; Eventos con resumen a un lado (`EventPreview`); Clientes en lista; promotor con el mismo encabezado de evento; Equipo, Fechas y precios y Reportes sin cajas.
+- **Taquilla en una pantalla:** barra fija (`TopBar`), eventos a la izquierda (`EventRail`) y cobro a la derecha (`Mostrador`). Con turno abierto entra directo a cobrar. Teclas nuevas: 1 a 9 en Venta ponen la cantidad; F1, F3, F4 y F12 sirven en todas. Al cobrar dice cuánto cambio dar. Mientras se cobra no se puede cambiar de evento.
+- **Falla corregida en la API:** el reporte de ventas agrupaba por día UTC y lo vendido después de las 6 p.m. salía al día siguiente (Inicio y Reportes).
+- **Falla encontrada, sin tocar:** la cuenta de plataforma ve en la taquilla eventos de todos los clientes, pero el cobro solo acepta los del cliente de la terminal (`requireEvent` con la organización de la terminal); da «No encontramos ese evento».
+- Pruebas: API 633, taquilla 7, panel 6; compilan panel y taquilla. Venta en efectivo completa en local con cambio. Mapa de asientos visto con datos simulados; tarjeta y cortesía no se cobraron de verdad.
+- **Pendiente:** que Adam lo vea y diga sí; subir API, panel y taquilla. Capturas en `/mnt/project-files/panel-nuevo/`.
+
 ## 27-12-2026 02:40 UTC (claude-code, nube): `/boletos` igualada a la portada, en main (967fa2d) SIN subir
 - Mismo menú que la portada (con «Mis boletos»), la rueda de la Feria en su menú, botón «Comprar» con los colores del evento y precios a todo el ancho cuando la venta aún no abre. `SiteHeader.tsx`, `boletos/page.tsx`, `FeriaRueda.tsx` (la rueda salió de `FeriaArt.tsx`), `auto-brand-css.ts`. El menú ya recibe el evento desde el servidor (antes la Feria cambiaba de marca al cargar).
 - Revisado en local: tsc y build limpios, 2 pruebas en verde, `/boletos` y `/recuperar` de los tres eventos de 360 a 2560 px sin desborde ni errores; con venta simulada, Payasos y Noche llegan a «Continuar · 1 boleto». Sin capataz ni pago.
@@ -4072,6 +4082,9 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
+Actualizado: 2026-12-27 02:55 UTC.
+
+- **(27-12, 02:55 UTC) Panel y taquilla con el diseño aprobado, en main y SIN subir:** falta el sí de Adam; orden API, panel, taquilla. Decidir si la cuenta de plataforma puede cobrar en taquilla eventos de cualquier cliente.
 Actualizado: 2026-12-27 03:00 UTC.
 
 - **(27-12) Tienda, página de boletos igualada a la portada (967fa2d):** en main, sin subir; falta el sí de Adam. En producción sigue 9910006e.

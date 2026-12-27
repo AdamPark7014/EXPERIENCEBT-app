@@ -37,7 +37,7 @@
   select,
   textarea {
     border: 1px solid var(--color-border, #e2e8f0);
-    border-radius: 12px;
+    border-radius: var(--panel-radius-sm, 8px);
     background: var(--color-surface, #fff);
     color: inherit;
     padding: 0.55rem 0.75rem;
@@ -68,7 +68,7 @@
 
 .zoneCard {
   border: 1px solid var(--color-border, #e2e8f0);
-  border-radius: 16px;
+  border-radius: var(--panel-radius, 12px);
   padding: 0.85rem 1rem;
   background: var(--color-surface, #fff);
   display: flex;

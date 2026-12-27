@@ -26,6 +26,7 @@ export function Card({
 }: CardProps) {
   return (
     <div
+      data-card={variant}
       className={cx(
         styles.card,
         styles[variant],

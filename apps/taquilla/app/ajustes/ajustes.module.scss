@@ -9,11 +9,14 @@
 }
 
 .section {
-  margin-bottom: 1.25rem;
-  padding: 1rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--border);
+
+  @media (min-width: 860px) {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 34rem);
+    gap: 2rem;
+  }
 
   h2 {
     margin: 0 0 0.5rem;
@@ -45,7 +48,7 @@
     padding: 0.4rem 0.85rem;
     font-size: 1rem;
     color: var(--text);
-    background: var(--bg-deep);
+    background: var(--bg);
     border: 1px solid var(--field-border);
     border-radius: 8px;
 
@@ -59,8 +62,8 @@
     display: block;
     margin-bottom: 4px;
     color: var(--muted);
-    font-size: 0.75rem;
-    font-weight: 700;
+    font-size: 0.875rem;
+    font-weight: 500;
   }
 
   button {
@@ -69,8 +72,8 @@
     padding: 0 1rem;
     font-size: 0.875rem;
     font-weight: 600;
-    color: var(--accent-fg);
-    background: var(--accent);
+    color: var(--bg);
+    background: var(--text);
     border: none;
     border-radius: 8px;
     cursor: pointer;
@@ -84,7 +87,7 @@
 .preview {
   display: block;
   width: 100%;
-  max-width: 480px; // el boleto mide 5 in (480 px): cabe completo, sin recorte
+  max-width: 264px; // la vista se achica sola: cabe completa sin comerse la pantalla
   height: auto;
   aspect-ratio: 5 / 8;
   margin: 0 0 0.75rem;
@@ -117,8 +120,20 @@
 
 // En celular los botones apilados van a todo lo ancho, parejos.
 @media (max-width: 600px) {
-  .section > button {
+  .body > button {
     width: 100%;
     margin-right: 0;
+  }
+}
+
+.body {
+  min-width: 0;
+
+  > :first-child {
+    margin-top: 0 !important;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
   }
 }

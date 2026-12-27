@@ -69,7 +69,7 @@
   margin: 0;
   padding: 2rem 1rem;
   border: 1.5px dashed var(--bl-border-strong, #c9ced6);
-  border-radius: 16px;
+  border-radius: var(--panel-radius, 12px);
   color: var(--bl-text-secondary, #4d535d);
   font-size: 0.875rem;
   text-align: center;
@@ -97,7 +97,7 @@
 .marco {
   display: grid;
   place-items: center;
-  border-radius: 16px;
+  border-radius: var(--panel-radius, 12px);
   background: var(--bl-surface-hover, #eef0f3);
 }
 
@@ -114,13 +114,13 @@
     max-width: 100%;
     height: auto;
     max-height: 24rem;
-    border-radius: 16px;
+    border-radius: var(--panel-radius, 12px);
     // Filo para que una foto oscura no se funda con el panel oscuro (ni una clara con el claro).
     outline: 1px solid var(--bl-border-strong, #c9ced6);
     outline-offset: -1px;
   }
   &[data-activo] {
-    border-radius: 16px;
+    border-radius: var(--panel-radius, 12px);
     cursor: crosshair;
     touch-action: none;
 
@@ -141,7 +141,7 @@
 .cara {
   position: absolute;
   border: 2.5px solid #7c5cff;
-  border-radius: 10px;
+  border-radius: var(--panel-radius-sm, 8px);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55);
   pointer-events: none;
 
@@ -198,13 +198,13 @@
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   padding: 4px;
-  border-radius: 14px;
+  border-radius: var(--panel-radius, 12px);
   background: var(--bl-surface-hover, #eef0f3);
 
   button {
     min-height: 40px;
     border: 0;
-    border-radius: 10px;
+    border-radius: var(--panel-radius-sm, 8px);
     background: transparent;
     color: var(--bl-text-secondary, #4d535d);
     font: inherit;
@@ -254,7 +254,7 @@
     width: 100%;
     padding: 0;
     border: 0;
-    border-radius: 12px;
+    border-radius: var(--panel-radius-sm, 8px);
     background: var(--bl-surface-hover, #eef0f3);
     cursor: pointer;
     transition: transform 0.1s ease;
@@ -276,7 +276,7 @@
     height: auto;
     aspect-ratio: 4 / 3;
     object-fit: cover;
-    border-radius: 12px;
+    border-radius: var(--panel-radius-sm, 8px);
     outline: 1px solid var(--bl-border-strong, #c9ced6);
     outline-offset: -1px;
   }
@@ -372,7 +372,7 @@
   position: relative;
   container-type: inline-size;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: var(--panel-radius, 12px);
   background: var(--bl-surface-hover, #eef0f3);
 
   &::after {

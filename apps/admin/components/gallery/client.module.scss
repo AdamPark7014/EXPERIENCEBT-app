@@ -5,12 +5,8 @@
   flex-shrink: 0;
   overflow: hidden;
   border-radius: 999px;
-  font-weight: 700;
-  box-shadow:
-    0 0 0 3px #fff,
-    0 0 0 4px var(--ebt-chrome-border, #9aa1ab),
-    0 4px 12px rgba(11, 12, 15, 0.2);
-
+  font-weight: 600;
+  box-shadow: 0 0 0 1px var(--bl-border);
 }
 
 /* Entero, nunca recortado. Uno con transparencia va con aire sobre blanco para que no toque la orilla del círculo. */

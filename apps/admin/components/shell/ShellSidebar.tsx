@@ -21,9 +21,8 @@ import {
   resolveShellNavMode,
   type EventModeNavItem,
 } from './event-mode-nav';
-import { LogoWordmark } from '@/components/brand/EbtLogo';
 import { LogoMark, ShellIcon } from './icons';
-import { Icono3D } from './Icono3D';
+import { ModuleIcon } from './ModuleIcon';
 import {
   flattenNavItems,
   getNavGroups,
@@ -33,6 +32,8 @@ import {
 } from './nav-config';
 import type { ShellPrefs } from './use-shell-prefs';
 import { BrandMark } from './BrandMark';
+import { ShellConnectionPill } from './ShellConnectionPill';
+import { ShellNotifications } from './ShellNotifications';
 import { ShellUserMenu } from './ShellUserMenu';
 import styles from '@/app/(platform)/shell.module.scss';
 
@@ -48,6 +49,7 @@ type ShellSidebarProps = {
   prefs: ShellPrefs;
   linkProps: LinkPropsFn;
   onOpenShortcuts: () => void;
+  onOpenCommand: () => void;
 };
 
 function NavLink({
@@ -79,7 +81,7 @@ function NavLink({
       title={compact ? item.label : undefined}
       {...linkProps(item.href)}
     >
-      <Icono3D name={item.icon} size={26} />
+      <ModuleIcon name={item.icon} size={24} />
       {!compact ? <span className={styles.navText}>{item.label}</span> : null}
     </Link>
   );
@@ -134,7 +136,7 @@ function EventModeLink({
       title={compact ? item.label : item.blurb}
       {...linkProps(href)}
     >
-      <Icono3D name={item.icon} size={26} />
+      <ModuleIcon name={item.icon} size={24} />
       {!compact ? <span className={styles.navText}>{item.label}</span> : null}
     </Link>
   );
@@ -156,6 +158,7 @@ function ShellSidebarComponent({
   prefs,
   linkProps,
   onOpenShortcuts,
+  onOpenCommand,
 }: ShellSidebarProps) {
   const brand = useSurfaceBrand();
   const { role, can } = useSession();
@@ -233,9 +236,7 @@ function ShellSidebarComponent({
               {brand.palette ? (
                 <p className={styles.logoText} title={brand.name}>{brand.name}</p>
               ) : (
-                <p className={`${styles.logoText} ${styles.logoWord}`}>
-                  <LogoWordmark btClassName={styles.logoBt} />
-                </p>
+                <p className={styles.logoText}>ExperienceBT</p>
               )}
               <p
                 className={styles.logoSub}
@@ -267,6 +268,21 @@ function ShellSidebarComponent({
             <ShellIcon name="close" size={16} />
           </button>
         </div>
+      </div>
+
+      <div className={styles.sideTools}>
+        <button type="button" className={styles.searchTrigger} onClick={onOpenCommand} aria-label="Buscar">
+          <ShellIcon name="search" size={16} />
+          {prefs.compact ? null : (
+            <>
+              <span>Buscar</span>
+              <kbd className={styles.kbd} aria-hidden="true">
+                Ctrl K
+              </kbd>
+            </>
+          )}
+        </button>
+        <ShellNotifications linkProps={linkProps} placement="right" />
       </div>
 
       {!prefs.compact && shellNavMode === 'event' ? (
@@ -404,7 +420,7 @@ function ShellSidebarComponent({
                                     aria-label={`${venue.name} — Estudio 3D`}
                                     {...linkProps(`${base}/3d?studio=1`)}
                                   >
-                                    <Icono3D name="mapPin" size={26} />
+                                    <ModuleIcon name="mapPin" size={24} />
                                   </Link>
                                 </Tooltip>
                               );
@@ -462,6 +478,7 @@ function ShellSidebarComponent({
       </nav>
 
       <div className={styles.sidebarFooter}>
+        <ShellConnectionPill onlyIfNotable />
         <ShellUserMenu
           linkProps={linkProps}
           onOpenShortcuts={onOpenShortcuts}

@@ -42,7 +42,7 @@
   min-width: 0;
   padding: 1rem 1.25rem;
   border: 1px solid var(--border-subtle, #e7e7ea);
-  border-radius: 16px;
+  border-radius: var(--panel-radius, 12px);
   background: var(--surface-raised, #fff);
 }
 
@@ -157,7 +157,7 @@
   margin: 0.75rem 0;
   padding: 0.75rem 1rem;
   border: 1px solid var(--border-subtle, #e7e7ea);
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   background: var(--surface-sunken, var(--bl-elevated-hover, #fafafa));
 }
 
@@ -196,7 +196,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.5rem;
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   color: inherit;
   text-decoration: none;
   transition: background 0.12s ease;
@@ -243,7 +243,7 @@
   margin: 0;
   padding: 0.75rem 1rem;
   border: 1px solid #fcd34d;
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   background: var(--bl-warning-subtle);
   color: #92400e;
   font-size: 0.875rem;
@@ -311,7 +311,7 @@
 .ticketTableWrap {
   overflow-x: auto;
   border: 1px solid var(--border-subtle, #e7e7ea);
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
 }
 
 .ticketTable {
@@ -382,7 +382,7 @@
 .fraudRow {
   padding: 0.75rem;
   border: 1px solid var(--border-subtle, #e7e7ea);
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   background: var(--surface-sunken, var(--bl-elevated-hover, #fafafa));
 
   p {
@@ -411,7 +411,7 @@
   input {
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--border-subtle, #e7e7ea);
-    border-radius: 12px;
+    border-radius: var(--panel-radius-sm, 8px);
     font: inherit;
     color: var(--text-primary, var(--bl-text-primary, #0a0a0a));
     background: var(--bl-elevated, #fff);
@@ -453,7 +453,7 @@
 .mailWarn {
   margin: 0.5rem 0 0;
   padding: 0.75rem 0.85rem;
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   border: 1px solid var(--border-subtle, #d4d4d8);
   background: var(--bl-surface, #f4f4f5);
   color: var(--text-secondary, #525252);
@@ -492,7 +492,7 @@
 
 .shellCard {
   height: 96px;
-  border-radius: 16px;
+  border-radius: var(--panel-radius, 12px);
   border: 1px solid var(--border-subtle, #e7e7ea);
   background: linear-gradient(90deg, var(--bl-surface, var(--bl-surface-hover, #f4f4f5)) 0%, var(--bl-surface-hover, #e8e8ea) 50%, var(--bl-surface, var(--bl-surface-hover, #f4f4f5)) 100%);
   background-size: 200% 100%;
@@ -501,7 +501,7 @@
 
 .shellBlock {
   height: 200px;
-  border-radius: 16px;
+  border-radius: var(--panel-radius, 12px);
   border: 1px solid var(--border-subtle, #e7e7ea);
   background: linear-gradient(90deg, var(--bl-surface, var(--bl-surface-hover, #f4f4f5)) 0%, var(--bl-surface-hover, #e8e8ea) 50%, var(--bl-surface, var(--bl-surface-hover, #f4f4f5)) 100%);
   background-size: 200% 100%;
@@ -513,7 +513,7 @@
 .shellLineMed,
 .shellLineShort {
   height: 14px;
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   background: linear-gradient(90deg, var(--bl-surface, var(--bl-surface-hover, #f4f4f5)) 0%, var(--bl-surface-hover, #e8e8ea) 50%, var(--bl-surface, var(--bl-surface-hover, #f4f4f5)) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
@@ -541,7 +541,7 @@
   color: var(--text-secondary, #5b504a);
   text-decoration: none;
   border: 1px solid var(--border-subtle, #e7e7ea);
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   background: var(--bl-elevated, #fff);
   transition: background 0.12s ease, color 0.12s ease;
 
@@ -657,7 +657,7 @@
   min-height: 44px;
   padding: 0.75rem 1rem;
   border: 1px solid var(--bl-border, #e1e4e9);
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   background: var(--bl-surface, #fff);
   color: inherit;
   text-decoration: none;
@@ -788,7 +788,7 @@
   min-height: 32px;
   padding: 0 0.75rem;
   border: 1px solid var(--bl-border-subtle, rgba(255, 255, 255, 0.14));
-  border-radius: 999px;
+  border-radius: var(--bl-radius-control, 9999px);
   background: transparent;
   color: var(--bl-text-primary);
   font: inherit;

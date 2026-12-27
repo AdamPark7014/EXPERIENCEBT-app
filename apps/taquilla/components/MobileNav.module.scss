@@ -27,7 +27,7 @@
   font-weight: 600;
   color: var(--muted);
   text-decoration: none;
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
 
   &[aria-current='page'] {
     color: var(--text);

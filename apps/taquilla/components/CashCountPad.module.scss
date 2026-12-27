@@ -26,7 +26,7 @@
 
   strong {
     font-size: 1.75rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.03em;
     color: var(--text);
     font-variant-numeric: tabular-nums;
@@ -42,16 +42,17 @@
     padding: 0.75rem 0.75rem;
     font: inherit;
     font-size: 1.25rem;
-    font-weight: 650;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--text);
-    background: rgba(var(--ink-rgb), 0.04);
+    background: none;
     border: 1px solid var(--field-border);
     border-radius: 8px;
 
     &:focus {
       outline: none;
-      box-shadow: 0 0 0 3px rgba(var(--ink-rgb), 0.18);
+      border-color: var(--data);
+      box-shadow: 0 0 0 1px var(--data);
     }
 
     &:disabled {
@@ -75,30 +76,30 @@
 .modeSwitch {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-2);
+  border-radius: 10px;
 }
 
 .modeBtn,
 .modeActive {
   min-height: var(--tap, 44px);
-  padding: 0.75rem 0.75rem;
+  padding: 0 0.75rem;
   font: inherit;
-  font-size: 0.875rem;
-  font-weight: 650;
-  color: var(--text);
-  border-radius: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 8px;
   cursor: pointer;
 }
 
-.modeBtn {
-  background: rgba(var(--ink-rgb), 0.04);
-  border: 1px solid rgba(var(--ink-rgb), 0.12);
-}
-
 .modeActive {
-  color: var(--ink-on-cream);
-  background: var(--cream-2);
-  border: 1px solid var(--cream-2);
+  font-weight: 600;
+  color: var(--text);
+  background: var(--segment);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
 }
 
 .keys {
@@ -113,11 +114,11 @@
   min-height: var(--tap, 44px);
   font: inherit;
   font-size: 1.25rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text);
-  background: rgba(var(--border-warm-rgb), 0.09);
-  border: 1px solid rgba(var(--ink-rgb), 0.14);
-  border-radius: 12px;
+  background: none;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--panel-radius-sm, 8px);
   cursor: pointer;
 
   &:active:not(:disabled) {
@@ -138,7 +139,7 @@
 .keyAction {
   grid-column: 1 / -1;
   font-size: 0.875rem;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   background: rgba(var(--ink-rgb), 0.1);
 }
@@ -155,7 +156,7 @@
 .denomLabel {
   min-width: 4.5rem;
   font-size: 0.875rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
@@ -178,11 +179,11 @@
     min-height: var(--tap, 44px);
     font: inherit;
     font-size: 1.25rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text);
-    background: rgba(var(--border-warm-rgb), 0.09);
-    border: 1px solid rgba(var(--ink-rgb), 0.14);
-    border-radius: 12px;
+    background: none;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--panel-radius-sm, 8px);
     cursor: pointer;
 
     &:disabled {
@@ -197,16 +198,17 @@
     text-align: center;
     font: inherit;
     font-size: 1rem;
-    font-weight: 650;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--text);
-    background: rgba(var(--ink-rgb), 0.04);
+    background: none;
     border: 1px solid var(--field-border);
-    border-radius: 12px;
+    border-radius: var(--panel-radius-sm, 8px);
 
     &:focus {
       outline: none;
-      box-shadow: 0 0 0 3px rgba(var(--ink-rgb), 0.18);
+      border-color: var(--data);
+      box-shadow: 0 0 0 1px var(--data);
     }
   }
 }

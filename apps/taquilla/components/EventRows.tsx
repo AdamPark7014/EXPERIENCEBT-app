@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { canSell, eventStock, opensAt, isToday, type EventRow } from '@/lib/event-row';
+import { EventThumb } from './EventThumb';
 import styles from './EventRows.module.scss';
 
 function money(n: number) {
@@ -10,21 +11,18 @@ function money(n: number) {
 export function EventRows({
   events,
   hrefFor,
-  card = false,
   keys = false,
   comp = false,
 }: {
   events: EventRow[];
   hrefFor: (event: EventRow) => string;
-  /** Cada evento en su propia tarjeta (pantalla de elegir evento). */
-  card?: boolean;
   /** Enseña el número que abre la venta desde el teclado. */
   keys?: boolean;
   /** Lista para dar cortesías, no para cobrar. */
   comp?: boolean;
 }) {
   return (
-    <ul className={card ? styles.cards : styles.list}>
+    <ul className={styles.list}>
       {events.map((event, index) => {
         const date = new Date(event.startsAt);
         const dated = !Number.isNaN(date.getTime());
@@ -34,10 +32,7 @@ export function EventRows({
         const opens = comp ? null : opensAt(event);
         const body = (
           <>
-            <span className={styles.date} aria-hidden="true">
-              <b>{dated ? date.toLocaleDateString('es-MX', { day: 'numeric' }) : '—'}</b>
-              <small>{dated ? date.toLocaleDateString('es-MX', { month: 'short' }) : ''}</small>
-            </span>
+            <EventThumb title={event.title} src={event.image || event.bannerImage} />
             <span className={styles.info}>
               <strong>
                 {event.title}
@@ -47,7 +42,7 @@ export function EventRows({
                 {[
                   event.venue?.name,
                   dated
-                    ? date.toLocaleString('es-MX', { weekday: 'long', hour: 'numeric', minute: '2-digit' })
+                    ? date.toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
                     : 'Fecha por confirmar',
                 ]
                   .filter(Boolean)

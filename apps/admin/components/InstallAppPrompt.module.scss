@@ -33,7 +33,7 @@
 
 .primary,
 .ghost {
-  border-radius: 999px;
+  border-radius: var(--bl-radius-control, 9999px);
   padding: 0.45rem 1rem;
   font-size: 0.875rem;
   font-weight: 600;

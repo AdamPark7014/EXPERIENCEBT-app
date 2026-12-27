@@ -18,6 +18,32 @@ function elapsedSince(startTime: string | null | undefined): string | null {
   return `Desde las ${since} · ${hours > 0 ? `${hours} h ${minutes % 60} min` : `${minutes} min`}`;
 }
 
+/** Lo mínimo del turno junto al cobro: desde cuándo, cuánto lleva y cuánto debe haber en el cajón. */
+export function ShiftFooter({ summary, summaryStatus }: { summary: SessionSummary | null; summaryStatus: SummaryStatus }) {
+  if (!summary || summaryStatus === 'error') return null;
+  const since = new Date(summary.startTime ?? NaN);
+  return (
+    <section className={styles.footer} aria-label="Tu turno">
+      <h3>Tu turno</h3>
+      <span className={styles.live}>
+        {Number.isNaN(since.getTime())
+          ? 'Abierto'
+          : `Abierto desde ${since.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}`}
+      </span>
+      <dl>
+        <div>
+          <dt>Vendido</dt>
+          <dd>{formatMxn(summary.totalRevenue)}</dd>
+        </div>
+        <div>
+          <dt>Debe haber en el cajón</dt>
+          <dd>{formatMxn(summary.expectedCash)}</dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
 /**
  * El turno de un vistazo: quién, desde cuándo, cuánto lleva y cuánto efectivo debe haber en el cajón.
  * Se actualiza solo; si falla, los importes se ocultan para no enseñar un dato viejo.
@@ -67,14 +93,9 @@ export function ShiftStatus({
     <section className={styles.shift} aria-label="Tu turno">
       <header className={styles.head}>
         <div>
-          <h1>{cashierName || (sessionOpen === null ? 'Tu turno' : 'Cajero sin identificar')}</h1>
-          <p>{elapsedSince(summary?.startTime) ?? (sessionOpen === false ? 'Cuenta tu fondo y abre turno para cobrar' : 'Turno en curso')}</p>
+          <h2>{sessionOpen === false ? 'Abre tu turno' : cashierName || 'Tu turno'}</h2>
+          <p>{elapsedSince(summary?.startTime) ?? (sessionOpen === false ? 'Cuenta el efectivo de la caja y escríbelo aquí' : 'Turno en curso')}</p>
         </div>
-        {sessionOpen === null ? null : (
-          <span className={sessionOpen ? styles.pillOpen : styles.pillClosed}>
-            {sessionOpen ? 'Turno abierto' : 'Turno cerrado'}
-          </span>
-        )}
       </header>
 
       {sessionOpen === false && (

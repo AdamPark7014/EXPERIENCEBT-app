@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { EmptyState, SearchInput, SegmentedControl, Skeleton } from '@boletera/ui';
 import type { EventRow } from '@/lib/platform-api';
-import { PHASE_LABEL, eventPhase, type EventPhase } from '@/lib/event-art';
+import { PHASE_LABEL, eventPhase, isOnSale, type EventPhase } from '@/lib/event-art';
 import { EventArtCard } from './EventArtCard';
+import { EventPreview } from './EventPreview';
 import { EventTable, type EventMoney } from './EventTable';
 import styles from './gallery.module.scss';
 
@@ -35,10 +36,20 @@ function readView(): View {
   }
 }
 
+/** La vista previa solo cabe junto a la lista en pantallas de laptop en adelante; abajo de eso el renglón abre el evento. */
+const WIDE = '(min-width: 1200px)';
+const onWide = (cb: () => void) => {
+  const mq = window.matchMedia(WIDE);
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+};
+
 /** Cartelera: actuales, borradores, pasados y archivados, cada uno con su arte. */
 export function EventGallery({ events, loading = false, showClient = false, emptyAction, createHref, moneyByEvent, canPrice, canSell }: Props) {
   const [query, setQuery] = useState('');
   const [view, setView] = useState<View>(() => (typeof window === 'undefined' ? 'list' : readView()));
+  const wide = useSyncExternalStore(onWide, () => window.matchMedia(WIDE).matches, () => false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const pickView = (next: View) => {
     setView(next);
     try {
@@ -73,6 +84,9 @@ export function EventGallery({ events, loading = false, showClient = false, empt
       e.organization?.name.toLowerCase().includes(q) ||
       e.venue?.name.toLowerCase().includes(q),
   );
+
+  // Sin elección, el primero que se está vendiendo: es del que hay algo que ver.
+  const selected = visible.find((e) => e.id === selectedId) ?? visible.find((e) => isOnSale(e)) ?? visible[0];
 
   if (loading && events.length === 0) {
     return (
@@ -138,15 +152,18 @@ export function EventGallery({ events, loading = false, showClient = false, empt
       {visible.length === 0 ? (
         <p className={styles.none}>Nada coincide con «{query}».</p>
       ) : view === 'list' ? (
-        <div className={styles.listCard}>
+        <div className={styles.list} data-preview={wide || undefined}>
           <EventTable
             events={visible}
             moneyByEvent={moneyByEvent}
             showClient={showClient}
-            canPrice={canPrice}
-            canSell={canSell}
+            canPrice={canPrice && !wide}
+            canSell={canSell && !wide}
             label={PHASE_LABEL[phase]}
+            selectedId={wide ? selected?.id : undefined}
+            onSelect={wide ? (e) => setSelectedId(e.id) : undefined}
           />
+          {wide && selected ? <EventPreview event={selected} canPrice={canPrice} canSell={canSell} /> : null}
         </div>
       ) : (
         <div className={styles.grid}>

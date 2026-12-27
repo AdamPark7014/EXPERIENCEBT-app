@@ -39,7 +39,7 @@
 
   @media (max-width: 640px) {
     padding: 1.25rem 1rem;
-    border-radius: 16px;
+    border-radius: var(--panel-radius, 12px);
   }
 }
 
@@ -136,7 +136,7 @@
   min-height: 48px;
   padding: 0 1.5rem;
   border: 1px solid #fff;
-  border-radius: 999px;
+  border-radius: var(--bl-radius-control, 9999px);
   background: linear-gradient(180deg, #ffffff, #d9dde3);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.6) inset,
@@ -191,7 +191,7 @@
   gap: 0.75rem;
   padding: 1rem 1.25rem;
   border: 1px solid var(--lp-auto);
-  border-radius: 16px;
+  border-radius: var(--panel-radius, 12px);
   background: rgba(138, 184, 255, 0.08);
 
   ul {
@@ -226,7 +226,7 @@
   gap: 0.75rem;
   padding: 0.75rem 0.75rem 0.75rem 1rem;
   border: 1px solid rgba(95, 211, 154, 0.5);
-  border-radius: 16px;
+  border-radius: var(--panel-radius, 12px);
   background: rgba(95, 211, 154, 0.1);
 
   @media (max-width: 640px) {
@@ -272,7 +272,7 @@
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--bl-radius-control, 9999px);
   background: none;
   color: var(--lp-muted);
   cursor: pointer;
@@ -355,7 +355,7 @@
   --tone: var(--lp-muted);
 
   border: 1px solid var(--lp-line);
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   background: var(--lp-card);
 
   &[data-state='done'] {
@@ -489,7 +489,7 @@
 .event {
   padding: 0 0.875rem;
   border: 1px solid var(--lp-line);
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   background: var(--lp-card);
 }
 
@@ -640,7 +640,7 @@
     min-height: 44px;
     padding: 0 0.75rem;
     border: 1px solid var(--lp-line);
-    border-radius: 12px;
+    border-radius: var(--panel-radius-sm, 8px);
     background: rgba(0, 0, 0, 0.35);
     color: var(--lp-ink);
     font: inherit;
@@ -668,7 +668,7 @@
   min-height: 44px;
   padding: 0 0.875rem;
   border: 1px solid var(--lp-line);
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   background: transparent;
   color: var(--lp-ink);
   font: inherit;

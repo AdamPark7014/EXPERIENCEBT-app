@@ -14,7 +14,7 @@
     min-height: 40px;
     padding: 0 0.75rem;
     border: 1px solid var(--bl-field-border, #7f8692);
-    border-radius: 12px;
+    border-radius: var(--panel-radius-sm, 8px);
     background: var(--surface, #fff);
     color: var(--bl-text-primary, #0b0c0f);
     font: inherit;
@@ -41,7 +41,7 @@
   min-height: 160px;
   padding: 1.5rem;
   border: 1.5px dashed var(--bl-border-strong, #b9bfc8);
-  border-radius: 16px;
+  border-radius: var(--panel-radius, 12px);
   background: var(--bl-surface-sunken, #f6f7f9);
   color: var(--bl-text-secondary, #4d535d);
   text-align: center;
@@ -71,7 +71,7 @@
     gap: 0.25rem 1rem;
     padding: 0.65rem 0.85rem;
     border: 1px solid var(--bl-border, #e1e4e9);
-    border-radius: 12px;
+    border-radius: var(--panel-radius-sm, 8px);
     font-size: 0.875rem;
   }
 
@@ -107,7 +107,7 @@
   div {
     padding: 0.85rem 1rem;
     border: 1px solid var(--bl-border, #e1e4e9);
-    border-radius: 12px;
+    border-radius: var(--panel-radius-sm, 8px);
   }
 
   dt {
@@ -134,7 +134,7 @@
   margin: 0;
   padding: 0.65rem 0.85rem;
   border: 1px solid #f3d38a;
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   background: #fff8e6;
   color: #6b4a00;
   font-size: 0.875rem;
@@ -146,7 +146,7 @@
   gap: 0.75rem;
   padding: 1rem;
   border: 1px solid var(--bl-border, #e1e4e9);
-  border-radius: 16px;
+  border-radius: var(--panel-radius, 12px);
 
   header {
     display: flex;

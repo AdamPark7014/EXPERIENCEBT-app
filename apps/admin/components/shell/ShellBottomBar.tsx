@@ -6,7 +6,7 @@ import { useAdminSurface } from '@/lib/admin-surface';
 import { useSession } from '@/lib/use-session';
 import { bottomBarSlots, splitBottomBar } from './bottom-bar-fit';
 import { ShellIcon } from './icons';
-import { Icono3D } from './Icono3D';
+import { ModuleIcon } from './ModuleIcon';
 import { flattenNavItems, isNavItemActive, type NavItemDef } from './nav-config';
 import styles from '@/app/(platform)/shell.module.scss';
 
@@ -67,7 +67,7 @@ function ShellBottomBarComponent({ pathname }: { pathname: string }) {
       aria-current={isNavItemActive(pathname, item) ? 'page' : undefined}
       onClick={() => setOpen(false)}
     >
-      <Icono3D name={item.icon} size={32} />
+      <ModuleIcon name={item.icon} size={32} />
       <span className={styles.bottomLabel} title={item.label}>{item.shortLabel ?? item.label}</span>
     </Link>
   );

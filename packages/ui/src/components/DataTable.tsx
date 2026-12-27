@@ -419,6 +419,7 @@ export function DataTable<T extends Record<string, unknown>>({
 
   const header = (
     <div
+      data-table-head=""
       className={cx(styles.row, styles.headerRow, stickyHeader && styles.sticky)}
       role="row"
       aria-rowindex={1}
@@ -659,13 +660,13 @@ export function DataTable<T extends Record<string, unknown>>({
   // Sin filas (error o vacío) no hay tabla que leer: el aviso va solo, sin encabezados huérfanos
   // ni una tabla accesible sin filas (aria-required-children).
   if (error || (!loading && sortedData.length === 0)) {
-    return <div className={cx(styles.wrap, styles[density], className)}>{body}</div>;
+    return <div data-table="" className={cx(styles.wrap, styles[density], className)}>{body}</div>;
   }
 
   const sortableColumns = columns.filter((column) => column.sortValue);
 
   return (
-    <div className={cx(styles.wrap, styles[density], className)}>
+    <div data-table="" className={cx(styles.wrap, styles[density], className)}>
       {phone && sortableColumns.length > 0 && sortedData.length > 5 ? (
         <label className={styles.phoneSort}>
           Ordenar por

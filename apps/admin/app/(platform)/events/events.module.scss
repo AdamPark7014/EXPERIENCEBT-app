@@ -93,7 +93,7 @@
   flex-wrap: wrap;
   padding: 0.625rem 0.875rem;
   border: 1px solid var(--ev-border);
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   background: var(--ev-sunken);
 }
 
@@ -133,7 +133,7 @@
   font-weight: 600;
   color: var(--bl-surface-sunken, var(--bl-elevated-hover, #fafafa));
   background: var(--bl-text-secondary, #443a34);
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
 }
 
 .eventText {
@@ -255,7 +255,7 @@
   display: grid;
   gap: 0.2rem;
   padding: 0.7rem 0.75rem;
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   border: 1px solid var(--ev-border);
   background: var(--ev-sunken);
   cursor: pointer;
@@ -304,7 +304,7 @@
   textarea {
     width: 100%;
     border: 1px solid var(--ev-border);
-    border-radius: 12px;
+    border-radius: var(--panel-radius-sm, 8px);
     padding: 0.55rem 0.65rem;
     font: inherit;
     background: var(--bl-elevated, #fff);

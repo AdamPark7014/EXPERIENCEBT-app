@@ -60,27 +60,27 @@ type IconProps = SVGProps<SVGSVGElement> & {
 
 const PATHS: Record<IconName, string> = {
   upload: 'M12 16V4M7 9l5-5 5 5M4 15v5h16v-5',
-  home: 'M3 12 12 3l9 9M5 10v10h14V10',
-  events: 'M4 7h16v13H4zM4 7l2-3h12l2 3M9 12h6',
+  home: 'M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z',
+  events: 'M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14.5 7v2M14.5 11v2M14.5 15v2',
   calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   series: 'M4 5h12M4 12h16M4 19h9M18 8v8',
-  orders: 'M6 4h12l2 6-7 10-7-10zM3 10h18',
+  orders: 'M6 3.5h12v17l-3-1.7-3 1.7-3-1.7-3 1.7zM9.5 8.5h5M9.5 12.5h5',
   mapPin:
     'M12 21s-7-7-7-12a7 7 0 0 1 14 0c0 5-7 12-7 12zM12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
-  channels: 'M4 12h4l3-7 4 14 3-7h2',
+  channels: 'M4 9.5 5.5 4.5h13L20 9.5M4 9.5a2.66 2.66 0 0 0 5.33 0 2.67 2.67 0 0 0 5.34 0 2.66 2.66 0 0 0 5.33 0M5.5 12.5v7h13v-7M10 19.5v-4h4v4',
   campaigns: 'M3 11l18-7-7 18-2-7-9-4z',
   resale:
     'M7 7h13l-1.5 9H7zM7 7 6 4H3M9 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM18 21a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
   analytics: 'M3 21V3M3 21h18M7 17v-5M11 17v-9M15 17v-3M19 17v-7',
-  reports: 'M6 3h9l5 5v13H6zM14 3v6h6',
+  reports: 'M6 3.5h8.5L19 8v12.5H6zM14 3.5V8.5h5M9.5 16.5v-3M12.5 16.5v-5M15.5 16.5v-2',
   egress: 'M4 12h10M14 12l-3-3M14 12l-3 3M18 5v14',
-  payouts: 'M2 8h20v10H2zM6 12h2M14 12h4',
+  payouts: 'M4 7.5h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 7.5a2 2 0 0 1 2-2h11v2M16 13.5h.01',
   fraud: 'M12 3l8 4v5c0 5-4 8-8 9-4-1-8-4-8-9V7l8-4zM9 12l2 2 4-4',
   scanner:
     'M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M3 12h18',
   branding:
     'M12 3a9 9 0 1 0 9 9c0-1-3 0-5-2s-1-5-2-6-1-1-2-1zM7 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM16 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM16 16a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM10 17a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
-  payments: 'M2 7h20v10H2zM6 12h4M14 12h4',
+  payments: 'M4 6h6M14 6h6M4 12h2M10 12h10M4 18h8M16 18h4M12 4v4M8 10v4M14 16v4',
   platform: 'M4 6h16v12H4zM8 10h8M8 14h5M12 2v4M12 18v4',
   waitlist: 'M4 6h16v12H4zM8 10h8M8 14h5M12 2v4',
   partners: 'M12 3l8 4v5c0 5-4 8-8 9-4-1-8-4-8-9V7l8-4zM9 12h6M12 9v6',
@@ -130,7 +130,7 @@ export function ShellIcon({ name, size = 18, ...rest }: IconProps) {
       <path
         d={PATHS[name]}
         stroke="currentColor"
-        strokeWidth={filled ? 0 : 1.6}
+        strokeWidth={filled ? 0 : 1.75}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -140,14 +140,17 @@ export function ShellIcon({ name, size = 18, ...rest }: IconProps) {
 
 /** Marca en el shell. Platform = EBT; terror = geométrica B/N; pumpkin = calabaza. */
 /** Logo de ExperienceBT en la barra lateral: el boleto cromado (el mismo del login y el corporativo). */
-export function LogoMark({ size = 32 }: { size?: number }) {
+export function LogoMark({ size = 28 }: { size?: number }) {
   const id = useId();
   return <EbtMark gid={`ebt-mark-${id.replace(/[^a-zA-Z0-9]/g, '')}`} size={size} />;
 }
 
 function EbtMark({ gid, size }: { gid: string; size: number }) {
   return (
-    <span style={{ display: 'inline-flex', width: size, height: size }} aria-hidden="true">
+    <span
+      style={{ display: 'inline-flex', width: size, height: size, padding: size * 0.1, borderRadius: size * 0.27, background: '#0c0d10' }}
+      aria-hidden="true"
+    >
       <BrandMark gid={gid} />
     </span>
   );

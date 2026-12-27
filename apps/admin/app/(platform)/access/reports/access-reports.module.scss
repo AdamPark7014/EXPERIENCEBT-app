@@ -21,7 +21,7 @@
   min-height: 40px;
   padding: 0 1rem;
   border: 1px solid var(--ebt-chrome-border, #9aa1ab);
-  border-radius: 999px;
+  border-radius: var(--bl-radius-control, 9999px);
   background: var(--ebt-chrome, #eef0f3);
   box-shadow: var(--ebt-chrome-shadow, none);
   color: var(--ebt-chrome-ink, #0b0c0f);
@@ -68,7 +68,7 @@
   min-height: 36px;
   padding: 0 16px;
   border: 1px solid var(--bl-border, #e1e4e9);
-  border-radius: 999px;
+  border-radius: var(--bl-radius-control, 9999px);
   background: var(--bl-elevated, #fff);
   color: var(--bl-text-primary, #0b0c0f);
   font: inherit;
@@ -96,7 +96,7 @@
   margin: 0;
   padding: 12px 16px;
   border: 1px solid #f5c2c0;
-  border-radius: 12px;
+  border-radius: var(--panel-radius-sm, 8px);
   background: #fff1f0;
   color: #8a1c17;
   font-size: 0.875rem;
@@ -194,7 +194,7 @@
 
   div {
     padding: 12px 16px;
-    border-radius: 16px;
+    border-radius: var(--panel-radius, 12px);
     background: var(--bl-surface-sunken, #eef0f3);
     border-left: 4px solid #868d98;
   }
@@ -254,7 +254,7 @@
   min-width: 0;
   padding: 20px 22px;
   border: 1px solid var(--bl-border, #e1e4e9);
-  border-radius: 16px;
+  border-radius: var(--panel-radius, 12px);
   background: var(--bl-elevated, #fff);
 
   @media (max-width: 640px) {
@@ -397,7 +397,7 @@
   margin: 0;
   padding: 16px 20px;
   border: 1px dashed var(--bl-border, #c9ced6);
-  border-radius: 16px;
+  border-radius: var(--panel-radius, 12px);
   color: var(--bl-text-secondary, #4d535d);
   font-size: 1rem;
 }
@@ -446,7 +446,7 @@
 @media (max-width: 640px) {
   .eventChip {
     padding: 8px 12px;
-    border-radius: 16px;
+    border-radius: var(--panel-radius, 12px);
     text-wrap: balance;
   }
 }
