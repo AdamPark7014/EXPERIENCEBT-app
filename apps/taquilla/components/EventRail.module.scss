@@ -59,8 +59,19 @@
   text-decoration: none;
   border-radius: 10px;
 
+  // Se atenúa el tono, no la opacidad: el cajero tiene que poder leer cuándo abre.
   &[data-off] {
-    opacity: 0.62;
+    color: var(--muted);
+
+    strong,
+    b {
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    > :first-child {
+      opacity: 0.55;
+    }
   }
 
   &:not([data-off]):hover {

@@ -12,7 +12,7 @@ import {
 import { usePathname } from 'next/navigation';
 import { apiFetch, getTaquillaToken } from '@/lib/auth';
 import { apiErrorMessage } from '@/lib/api-error';
-import type { EventRow } from '@/lib/event-row';
+import { sortForSale, type EventRow } from '@/lib/event-row';
 import {
   fetchSessionSummary,
   getLastReceipt,
@@ -76,11 +76,7 @@ export function Mostrador({ children }: { children: ReactNode }) {
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('events'))))
       .then((data: EventRow[]) => {
         const since = Date.now() - 12 * 60 * 60 * 1000;
-        setEvents(
-          data
-            .filter((e) => +new Date(e.startsAt) >= since)
-            .sort((a, b) => +new Date(a.startsAt) - +new Date(b.startsAt)),
-        );
+        setEvents(sortForSale(data.filter((e) => +new Date(e.startsAt) >= since)));
         setEventsStatus('ready');
       })
       // Si ya había lista se queda: el API confirma el cupo al cobrar.

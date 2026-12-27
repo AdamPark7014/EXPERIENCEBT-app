@@ -72,3 +72,10 @@ const METHOD_LABEL: Record<string, string> = {
 export function paymentLabel(method: string): string {
   return METHOD_LABEL[method.toUpperCase()] ?? 'Otro medio';
 }
+
+/** Primero lo que se puede vender hoy y luego lo que abre después; cada grupo, por fecha. */
+export function sortForSale(events: EventRow[]): EventRow[] {
+  return [...events].sort(
+    (a, b) => Number(canSell(b, false)) - Number(canSell(a, false)) || +new Date(a.startsAt) - +new Date(b.startsAt),
+  );
+}

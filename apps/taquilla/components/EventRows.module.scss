@@ -19,8 +19,19 @@
   text-decoration: none;
   transition: background 0.15s, border-color 0.15s;
 
+  // Se atenúa el tono, no la opacidad: el cajero tiene que poder leer cuándo abre.
   &[data-off] {
-    opacity: 0.6;
+    color: var(--muted);
+
+    strong,
+    b {
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    > :first-child {
+      opacity: 0.55;
+    }
   }
 
   // En celular el precio baja junto al nombre: el nombre completo siempre cabe.

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { apiFetch, getTaquillaToken } from '@/lib/auth';
 import { EventRows } from '@/components/EventRows';
 import { PosShell } from '@/components/PosShell';
-import { ventaHref, type EventRow } from '@/lib/event-row';
+import { sortForSale, ventaHref, type EventRow } from '@/lib/event-row';
 import styles from './eventos.module.scss';
 
 /** Primer paso de toda venta: elegir la función. La zona y los lugares se eligen ya dentro de Cobrar. */
@@ -27,7 +27,7 @@ export default function EventosTaquillaPage() {
     apiFetch('/taquilla/events')
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('events'))))
       .then((data: EventRow[]) => {
-        setEvents([...data].sort((a, b) => +new Date(a.startsAt) - +new Date(b.startsAt)));
+        setEvents(sortForSale(data));
         setStatus('ready');
       })
       .catch(() => setStatus('error'));

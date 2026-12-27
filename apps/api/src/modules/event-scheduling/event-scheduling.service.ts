@@ -1124,7 +1124,7 @@ export class EventSchedulingService {
       if (value === undefined) return undefined;
       if (value === null || value === '') return null;
       const date = new Date(value);
-      if (Number.isNaN(date.getTime())) throw new BadRequestException(`Invalid date: ${value}`);
+      if (Number.isNaN(date.getTime())) throw new BadRequestException(`La fecha «${value}» no es válida`);
       return date;
     };
 
@@ -1139,13 +1139,13 @@ export class EventSchedulingService {
     const finalStart = salesStartAt !== undefined ? salesStartAt : event.salesStartAt;
     const finalEnd = salesEndAt !== undefined ? salesEndAt : event.salesEndAt;
     if (finalStart && finalEnd && finalStart >= finalEnd) {
-      throw new BadRequestException('salesStartAt debe ser anterior a salesEndAt');
+      throw new BadRequestException('La venta tiene que abrir antes de cerrar');
     }
     if (finalAnnounce && finalPublish && finalAnnounce > finalPublish) {
-      throw new BadRequestException('announceAt no puede ser posterior a publishAt');
+      throw new BadRequestException('El anuncio no puede ser después de publicar el evento');
     }
     if (finalPublish && finalStart && finalPublish > finalStart) {
-      throw new BadRequestException('publishAt no puede ser posterior a salesStartAt');
+      throw new BadRequestException('El evento se tiene que publicar antes de abrir la venta');
     }
     const duration =
       dto.durationMinutes !== undefined
@@ -1157,11 +1157,15 @@ export class EventSchedulingService {
         event.startsAt.getTime() +
           (duration ?? DEFAULT_EVENT_DURATION_MINUTES) * MINUTE_MS,
       );
+    // Solo si la mueven ahora: un evento que ya estaba así debe poder corregir sus otras fechas.
+    if (salesStartAt && salesStartAt >= eventEnd) {
+      throw new BadRequestException('La venta abriría cuando el evento ya terminó');
+    }
     if (finalEnd && finalEnd > eventEnd) {
-      throw new BadRequestException('salesEndAt no puede ser posterior al fin del evento');
+      throw new BadRequestException('La venta no puede cerrar después de que termina el evento');
     }
     if (doorsAt && doorsAt > event.startsAt) {
-      throw new BadRequestException('doorsAt no puede ser posterior a la hora del show');
+      throw new BadRequestException('Las puertas no pueden abrir después de la hora del evento');
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
