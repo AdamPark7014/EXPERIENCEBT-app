@@ -36,9 +36,14 @@ export type ZReport = {
   report?: unknown;
 };
 
-export function useSalesReport(rangeKey: string, range: { from: string; to: string }) {
+export function useSalesReport(
+  rangeKey: string,
+  range: { from: string; to: string },
+  options: { enabled?: boolean } = {},
+) {
   const qs = new URLSearchParams({ from: range.from, to: range.to }).toString();
   return useQuery({
+    enabled: options.enabled ?? true,
     // La clave es el rango lógico ('30d'), no los timestamps: `range` se
     // regenera con milisegundos en cada render y una clave inestable remonta
     // la query para siempre (isLoading eterno).

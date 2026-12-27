@@ -242,7 +242,11 @@ tr:has(:focus-visible) .actions button {
     }
 
     > td,
-    > th {
+    > th,
+    > :first-child,
+    > :last-child,
+    > .buyer,
+    > .num {
       height: auto;
       padding: 0;
     }

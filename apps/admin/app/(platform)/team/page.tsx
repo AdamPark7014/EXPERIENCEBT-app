@@ -27,28 +27,17 @@ export default function PlatformTeamPage() {
         description="Las personas de ExperienceBT con acceso a todos los clientes y eventos."
       />
 
-      <div className={styles.layout}>
+      <div>
         {superAdmin ? (
           <AccountsPanel orgId={null} />
         ) : (
           <PlatformOpsDenied />
         )}
 
-        <aside className={styles.card}>
-          <div className={styles.cardHead}>
-            <div>
-              <h2>Relacionado</h2>
-              <p>
-                Las cuentas de cada cliente (administradores, operación, taquilla y acceso) se crean
-                en su ficha. Los cambios quedan en Auditoría.
-              </p>
-            </div>
-          </div>
-          <div className={styles.linkRow}>
-            <Link href="/clients">Clientes</Link>
-            <Link href="/settings/audit">Auditoría</Link>
-          </div>
-        </aside>
+        <p className={styles.footNote}>
+          Las cuentas de cada cliente se crean en su ficha, en <Link href="/clients">Clientes</Link>. Cada cambio queda
+          en <Link href="/settings/audit">Auditoría</Link>.
+        </p>
       </div>
     </div>
   );

@@ -17,6 +17,11 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Rediseño en iPhone y Android: acceso con foto y hoja, Zonas y aforo con gente dentro y barra por zona, Recintos con la foto de su evento, Taquillas con resumen de los últimos turnos, corte de turno con su cifra principal, Auditoría con la cara de quien hizo cada cambio.
 - Commits cb75ca76, b5435bf7 y 4809c103. Android (equipo y público) y iOS equipo en verde en b5435bf7; recorridos sin pendientes.
 - Subidas: Play interno equipo 1.4.1 y público 1.5.4 listas. TestFlight de las dos lanzado sobre 4809c103, en cola por falta de Mac libres en GitHub.
+## 27-12-2026 21:25 UTC (claude, nube): Ventas, Equipo y Salida del público (en main; Adam ya aprobó subir API y panel, 21:18 UTC)
+- Ventas del promotor: vendido, boletos, parte en línea y compra promedio en vez de tasa de aprobación. Fechas «26 dic, 8:43 p.m.».
+- «Egress y cumplimiento» ahora es «Salida del público», con estados y motivos en español claro. Equipo sin caja «Relacionado».
+- El permiso anterior de Adam quedó en el hilo de la tienda; la PC solo acepta el que escribe en este hilo.
+
 ## 27-12-2026 21:15 UTC (claude, nube): reembolsos parciales en Contabilidad y Liquidaciones (en main, SIN subir)
 - **Decisión de Adam (27-12, 21:05 UTC):** contar lo que queda pagado tras un reembolso parcial. Antes la compra completa desaparecía de las cifras.
 - Regla en `apps/api/src/common/client-money.ts` (`afterRefund`, `partialRefunds`, `groupMoney`): boletos, cargo por servicio y comisión bajan en la misma proporción que lo devuelto. La usan Contabilidad, Liquidaciones, Ventas, reporte del evento, serie de ventas y las liquidaciones mensuales. Las cifras quedan iguales si no hay reembolsos parciales.

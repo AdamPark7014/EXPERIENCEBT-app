@@ -27,10 +27,10 @@ const STATUS_TONE: Record<
 };
 
 const STATUS_LABEL: Record<EgressOverviewVenue['status'], string> = {
-  ok: 'OK',
-  warn: 'Observar',
-  critical: 'Crítico',
-  'no-network': 'Sin red',
+  ok: 'En orden',
+  warn: 'Por revisar',
+  critical: 'Urgente',
+  'no-network': 'Faltan pasillos',
   empty: 'Sin mapa',
 };
 
@@ -46,7 +46,7 @@ export default function EgressReportsPage() {
   const columns: DataTableColumn<EgressOverviewVenue>[] = [
     {
       key: 'venueName',
-      header: 'Venue',
+      header: 'Recinto',
       width: 220,
       sortValue: (r) => r.venueName,
       render: (r) => r.venueName,
@@ -64,7 +64,7 @@ export default function EgressReportsPage() {
     },
     {
       key: 'sections',
-      header: 'Secciones',
+      header: 'Zonas',
       width: 110,
       sortValue: (r) => r.sections,
       render: (r) => formatCount(r.sections),
@@ -78,11 +78,11 @@ export default function EgressReportsPage() {
     },
     {
       key: 'clearance',
-      header: 'Vaciado (min)',
+      header: 'Se vacía en',
       width: 130,
       sortValue: (r) => r.clearanceMinutes ?? -1,
       render: (r) =>
-        r.clearanceMinutes == null ? '—' : formatCount(Math.round(r.clearanceMinutes)),
+        r.clearanceMinutes == null ? '—' : `${formatCount(Math.round(r.clearanceMinutes))} min`,
     },
     {
       key: 'reason',
@@ -97,18 +97,18 @@ export default function EgressReportsPage() {
     setExportError('');
     try {
       const headers = [
-        'venue',
-        'status',
-        'sections',
-        'unreachable',
-        'seats_with_path',
-        'seats_without_path',
-        'clearance_min',
-        'reason',
+        'Recinto',
+        'Estado',
+        'Zonas',
+        'Zonas sin salida',
+        'Asientos con salida',
+        'Asientos sin salida',
+        'Minutos en vaciarse',
+        'Detalle',
       ];
       const rows = venues.map((v) => [
         v.venueName,
-        v.status,
+        STATUS_LABEL[v.status],
         v.sections,
         v.unreachable,
         v.seatsWithPath,
@@ -117,7 +117,7 @@ export default function EgressReportsPage() {
         v.statusReason,
       ]);
       downloadBlob(
-        tenantExportFilename(brand.dataBrand, 'egress-overview'),
+        tenantExportFilename(brand.dataBrand, 'salida-del-publico'),
         new Blob([toCsv(headers, rows)], { type: 'text/csv;charset=utf-8' }),
       );
     } catch (error) {
@@ -130,15 +130,15 @@ export default function EgressReportsPage() {
   return (
     <div className={styles.page}>
       <PageHeader bordered={false}
-        title="Egress y cumplimiento"
-        description="Cómo circula y se vacía cada recinto. Complementa el reporte de entradas y salidas del público."
+        title="Salida del público"
+        description="En cuánto se vacía cada recinto y qué zonas se quedan sin salida, según su mapa."
         actions={
           <div className={styles.actions}>
             <Button variant="secondary" size="sm" onClick={exportCsv} loading={exporting} disabled={!venues.length}>
-              Exportar CSV
+              Descargar para Excel
             </Button>
             <Link href="/reports#attendance" className={styles.scannerCta}>
-              Ver acceso in/out
+              Ver entradas y salidas
             </Link>
           </div>
         }
@@ -150,25 +150,25 @@ export default function EgressReportsPage() {
         </p>
       )}
 
-      {overview.isLoading && <QueryLoading label="Analizando circulación…" />}
+      {overview.isLoading && <QueryLoading label="Revisando los recintos…" />}
       {overview.isError && (
         <QueryError error={overview.error} onRetry={() => overview.refetch()} />
       )}
 
       {counts && (
-        <div className={styles.statStrip} data-kpi-strip role="group" aria-label="Resumen egress">
-          <KpiCard label="OK" value={formatCount(counts.ok)} tone="success" />
-          <KpiCard label="Observar" value={formatCount(counts.warn)} tone="warning" />
-          <KpiCard label="Crítico" value={formatCount(counts.critical)} tone="danger" />
+        <div className={styles.statStrip} data-kpi-strip role="group" aria-label="Resumen de salidas">
+          <KpiCard label="En orden" value={formatCount(counts.ok)} tone="success" />
+          <KpiCard label="Por revisar" value={formatCount(counts.warn)} tone="warning" />
+          <KpiCard label="Urgentes" value={formatCount(counts.critical)} tone="danger" />
           <KpiCard
-            label="Sin mapa / red"
+            label="Falta su mapa"
             value={formatCount(counts.empty + counts.noNetwork)}
             tone="neutral"
           />
         </div>
       )}
 
-      <Section title="Venues" description="Estado de egress por recinto de la organización.">
+      <Section title="Recintos">
         {venues.length > 0 ? (
           <DataTable
             label="Salidas por recinto"
@@ -183,16 +183,16 @@ export default function EgressReportsPage() {
               size="sm"
               tone="neutral"
               illustration="inbox"
-              title="Sin venues para analizar"
-              description="Cuando haya layouts con secciones, verás el estado de vaciado aquí. Mientras tanto, registra accesos del público en el escáner."
+              title="Aún no hay recintos con mapa"
+              description="Cuando un recinto tenga su mapa con zonas, aquí verás en cuánto se vacía."
               action={
                 <Link href="/scanner" className={styles.scannerCta}>
                   Abrir escáner
                 </Link>
               }
               secondaryAction={
-                <Link href="/venues" className={styles.muted}>
-                  Ir a venues
+                <Link href="/recintos" className={styles.muted}>
+                  Ver recintos
                 </Link>
               }
             />

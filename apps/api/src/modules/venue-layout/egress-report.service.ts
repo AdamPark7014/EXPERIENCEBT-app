@@ -53,7 +53,7 @@ export class EgressReportService {
     const current = await this.sync.getActiveLayout(venueId, organizationId);
     const mapData = opts?.mapData ?? asSeatMapData(current.layout.mapData);
     if (!mapData?.sections?.length) {
-      throw new BadRequestException('El venue no tiene mapa con secciones.');
+      throw new BadRequestException('El recinto no tiene un mapa con zonas.');
     }
     const venueName = current.venue?.name ?? 'venue';
     const report = buildEgressReport(mapData, { venueName });
@@ -120,7 +120,7 @@ export class EgressReportService {
     for (const venue of venues) {
       const layout = venue.layouts[0];
       if (!layout) {
-        rows.push(this.emptyRow(venue.id, venue.name, null, 'Sin layout activo'));
+        rows.push(this.emptyRow(venue.id, venue.name, null, 'Todavía no tiene mapa'));
         continue;
       }
 
@@ -137,12 +137,12 @@ export class EgressReportService {
         this.logger.warn(
           `Egress overview map parse failed for venue ${venue.id}: ${String(err)}`,
         );
-        rows.push(this.emptyRow(venue.id, venue.name, layout.id, 'Error al leer mapa'));
+        rows.push(this.emptyRow(venue.id, venue.name, layout.id, 'No se pudo leer el mapa'));
         continue;
       }
 
       if (!mapData?.sections?.length) {
-        rows.push(this.emptyRow(venue.id, venue.name, layout.id, 'Mapa vacío'));
+        rows.push(this.emptyRow(venue.id, venue.name, layout.id, 'El mapa está vacío'));
         continue;
       }
 
@@ -153,7 +153,7 @@ export class EgressReportService {
       } catch (err) {
         this.logger.warn(`Egress overview failed for venue ${venue.id}: ${String(err)}`);
         rows.push({
-          ...this.emptyRow(venue.id, venue.name, layout.id, 'Error al analizar'),
+          ...this.emptyRow(venue.id, venue.name, layout.id, 'No se pudo revisar'),
           sections: mapData.sections.length,
         });
       }

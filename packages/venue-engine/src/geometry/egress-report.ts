@@ -210,35 +210,35 @@ export function summarizeEgressReport(report: EgressReport): EgressReportSummary
   const topUtil = top?.utilization ?? null;
 
   let status: EgressHealthStatus = 'ok';
-  let statusReason = 'Sin alertas';
+  let statusReason = 'Todas las zonas salen a tiempo';
 
   if (!summary.sections) {
     status = 'empty';
-    statusReason = 'Sin secciones';
+    statusReason = 'El mapa no tiene zonas';
   } else if (!summary.hasNetwork) {
     status = 'no-network';
-    statusReason = 'Sin pasillos/escaleras';
+    statusReason = 'Faltan pasillos y escaleras en el mapa';
   } else if (
     summary.unreachable > 0 ||
     (summary.clearanceMinutes != null && summary.clearanceMinutes > policy.slowClearanceMinutes) ||
     (top?.overCapacity && (top.sectionCount ?? 0) >= 2)
   ) {
     status = 'critical';
-    if (summary.unreachable > 0) statusReason = `${summary.unreachable} sección(es) sin acceso`;
+    if (summary.unreachable > 0) statusReason = summary.unreachable === 1 ? 'Una zona sin salida' : `${summary.unreachable} zonas sin salida`;
     else if (
       summary.clearanceMinutes != null &&
       summary.clearanceMinutes > policy.slowClearanceMinutes
     ) {
-      statusReason = `Vaciado ${summary.clearanceMinutes.toFixed(1)} min > ${policy.slowClearanceMinutes}`;
-    } else statusReason = 'Bottleneck sobrecargado';
+      statusReason = `Tarda ${Math.round(summary.clearanceMinutes)} min en vaciarse; lo máximo son ${policy.slowClearanceMinutes}`;
+    } else statusReason = 'Un paso no alcanza para la gente que sale por ahí';
   } else if (
     (topUtil != null && topUtil >= policy.bottleneckUtilization) ||
     (summary.maxPathLength != null && summary.maxPathLength > policy.longPathUnits)
   ) {
     status = 'warn';
     if (topUtil != null && topUtil >= policy.bottleneckUtilization) {
-      statusReason = `Utilización ${(topUtil * 100).toFixed(0)}%`;
-    } else statusReason = 'Ruta larga';
+      statusReason = `El paso más cargado va al ${(topUtil * 100).toFixed(0)} %`;
+    } else statusReason = 'El camino a la salida es largo';
   }
 
   return {

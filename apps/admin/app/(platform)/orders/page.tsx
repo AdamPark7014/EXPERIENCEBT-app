@@ -1,9 +1,6 @@
 'use client';
 
 import { gatewayLabel, paymentStatusLabel } from '@/lib/payment-labels';
-import { ShellIcon } from '@/components/shell/icons';
-
-import { iconColor } from '@/components/shell/icon-tones';
 
 import { Suspense, useState, useTransition } from 'react';
 import {
@@ -22,6 +19,7 @@ import {
   type OrderRow,
 } from '@/lib/queries/orders';
 import { useOrdersMetrics } from '@/lib/queries/metrics';
+import { useSalesReport } from '@/lib/queries/reports';
 import { isPlatformRole } from '@boletera/shared';
 import { useDebounced } from '@/lib/use-debounced';
 import { useSession } from '@/lib/use-session';
@@ -39,12 +37,13 @@ import {
   canResendEmail,
   collectExceptions,
   formatKpiValue,
-  kpiDeltaRatio,
   metricsRangeIso,
 } from './_lib/format';
 import type { MetricsRangeKey } from './_lib/types';
 import { useOrdersUrlState } from './_lib/use-orders-url-state';
 import styles from './orders.module.scss';
+
+const plural = (n: number, one: string, many: string) => `${n.toLocaleString('es-MX')} ${n === 1 ? one : many}`;
 
 function csvCell(value: string | number): string {
   const text = String(value ?? '');
@@ -102,6 +101,7 @@ function OrdersOperationsCenter() {
   // Sin cliente en la sesión (consola de ExperienceBT) las métricas no tienen a quién medir: solo la lista.
   const scoped = Boolean(sessionOrgId) && role !== 'SUPER_ADMIN';
   const metricsQuery = useOrdersMetrics(metricsRange, { enabled: scoped });
+  const salesQuery = useSalesReport(url.range, metricsRange, { enabled: scoped });
   const cancelMutation = useCancelOrder();
   const resendMutation = useResendOrderEmail();
 
@@ -146,6 +146,8 @@ function OrdersOperationsCenter() {
   ];
 
   const metrics = metricsQuery.data;
+  const sold = salesQuery.data?.totals;
+  const online = salesQuery.data?.byChannel.find((row) => row.channel === 'WEB')?.tickets ?? 0;
 
   const busy = cancelMutation.isPending || resendMutation.isPending || pending;
 
@@ -211,6 +213,7 @@ function OrdersOperationsCenter() {
               void ordersQuery.refetch();
               void countQuery.refetch();
               void metricsQuery.refetch();
+              void salesQuery.refetch();
             }}
           >
             Actualizar
@@ -221,7 +224,7 @@ function OrdersOperationsCenter() {
       {/* El periodo solo mueve los indicadores: sin ellos (equipo de ExperienceBT) era un control que no hacía nada. */}
       {scoped ? (
       <SegmentedControl<MetricsRangeKey>
-        label="Rango de métricas"
+        label="Periodo de las cifras"
         size="md"
         value={url.range}
         onValueChange={url.setRange}
@@ -249,75 +252,37 @@ function OrdersOperationsCenter() {
 
       {!scoped || (!ordersQuery.isPending && !hasOrders) ? null : (
       <section className={styles.kpiSection} data-kpi-strip aria-label="Indicadores">
-        <KpiCard
-          icon={<ShellIcon name="orders" size={15} />}
-          iconColor={iconColor('orders')}
-          label={metrics?.kpis.completedOrders.label ?? 'Compras completadas'}
-          value={
-            metrics
-              ? formatKpiValue(
-                  metrics.kpis.completedOrders.value,
-                  metrics.kpis.completedOrders.unit,
-                )
-              : '—'
-          }
-          delta={kpiDeltaRatio(metrics?.kpis.completedOrders.deltaPercent)}
-          loading={metricsQuery.isPending}
-          tone="success"
-        />
-        {/* Lo cobrado lleva nuestro cargo: solo lo ve ExperienceBT. El cliente tiene sus ventas en Resumen y Reportes. */}
-        {allFree || !isPlatformRole(role) ? null : (
-        <KpiCard
-          icon={<ShellIcon name="payouts" size={15} />}
-          iconColor={iconColor('payouts')}
-          label={metrics?.kpis.grossRevenue.label ?? 'Ingreso bruto'}
-          value={
-            metrics
-              ? formatKpiValue(metrics.kpis.grossRevenue.value, metrics.kpis.grossRevenue.unit)
-              : '—'
-          }
-          hint="Lo cobrado al público, con cargos"
-          delta={kpiDeltaRatio(metrics?.kpis.grossRevenue.deltaPercent)}
-          loading={metricsQuery.isPending}
-          tone="accent"
-        />
+        {allFree ? null : (
+          <KpiCard
+            label="Vendido"
+            value={sold ? formatKpiValue(sold.gross, 'mxn') : '—'}
+            hint={isPlatformRole(role) && sold?.total ? `${formatKpiValue(sold.total, 'mxn')} con cargos` : 'Venta de boletos'}
+            loading={salesQuery.isPending}
+          />
         )}
         <KpiCard
-          icon={<ShellIcon name="check" size={15} />}
-          iconColor={iconColor('check')}
-          label={metrics?.kpis.approvalRate.label ?? 'Tasa de aprobación'}
-          value={
-            metrics
-              ? formatKpiValue(metrics.kpis.approvalRate.value, metrics.kpis.approvalRate.unit)
-              : '—'
-          }
-          delta={kpiDeltaRatio(metrics?.kpis.approvalRate.deltaPercent)}
-          loading={metricsQuery.isPending}
-          tone="info"
+          label="Boletos"
+          value={sold ? formatKpiValue(sold.tickets, 'count') : '—'}
+          hint={sold ? `en ${plural(sold.orders, 'compra', 'compras')}` : undefined}
+          loading={salesQuery.isPending}
+        />
+        <KpiCard
+          label="En línea"
+          value={sold ? formatKpiValue(sold.tickets ? (online / sold.tickets) * 100 : 0, 'percent') : '—'}
+          hint={sold ? `${plural(online, 'boleto', 'boletos')}; el resto en taquilla` : undefined}
+          loading={salesQuery.isPending}
         />
         {allFree ? null : (
-        <KpiCard
-          icon={<ShellIcon name="resale" size={15} />}
-          iconColor={iconColor('resale')}
-          label={metrics?.kpis.refundRate.label ?? 'Tasa de reembolso'}
-          value={
-            metrics
-              ? formatKpiValue(metrics.kpis.refundRate.value, metrics.kpis.refundRate.unit)
-              : '—'
-          }
-          delta={kpiDeltaRatio(metrics?.kpis.refundRate.deltaPercent)}
-          invertDelta
-          loading={metricsQuery.isPending}
-          tone="warning"
-          hint={
-            metrics
-              ? `${formatKpiValue(
-                  metrics.kpis.chargebackCount.value,
-                  metrics.kpis.chargebackCount.unit,
-                )} contracargos`
-              : undefined
-          }
-        />
+          <KpiCard
+            label="Compra promedio"
+            value={sold ? formatKpiValue(sold.orders ? sold.gross / sold.orders : 0, 'mxn') : '—'}
+            hint={
+              metrics && metrics.kpis.refundRate.value > 0
+                ? `${formatKpiValue(metrics.kpis.refundRate.value, 'percent')} con reembolso`
+                : 'Sin reembolsos'
+            }
+            loading={salesQuery.isPending}
+          />
         )}
       </section>
       )}

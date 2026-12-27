@@ -707,7 +707,7 @@ export function TeamAccessPanel({ eventId }: { eventId: string }) {
         </div>
         <div>
           <dt>Contraseñas</dt>
-          <dd className={styles.of}>{data.vaultReady ? 'Guardadas con cifrado' : 'Aún sin cifrado activo'}</dd>
+          <dd className={styles.of}>{data.vaultReady ? 'Guardadas con cifrado' : 'Solo se ven al crearlas'}</dd>
         </div>
       </dl>
 
