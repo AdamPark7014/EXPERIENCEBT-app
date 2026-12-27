@@ -170,41 +170,7 @@
 }
 
 .primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  padding: 0 1.25rem;
-  border: 0;
-  border-radius: var(--bl-radius-control, 9999px);
-  background: var(--bl-text-primary, #0b0c0f);
-  color: #fff;
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 700;
-  cursor: pointer;
-  &:hover {
-    background: #2a2e35;
-  }
-  &:focus-visible {
-    outline: 2px solid var(--bl-focus-ring, #3d8fd1);
-    outline-offset: 2px;
-  }
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-  @media (pointer: coarse) {
-    min-height: 44px;
-  }
-}
-
-// En oscuro el fondo del botón es la tinta clara del tema: las letras van oscuras (antes blanco sobre casi blanco).
-:global(html[data-theme='dark']) .primary {
-  color: #0b0c0f;
-  &:hover {
-    background: #d9dde3;
-  }
+  composes: chromeButton from '../gallery/page.module.scss';
 }
 
 .status {

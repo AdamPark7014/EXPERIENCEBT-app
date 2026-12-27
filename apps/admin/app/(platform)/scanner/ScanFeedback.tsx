@@ -22,20 +22,20 @@ type Props = {
 
 function verdictLabel(feedback: FeedbackState): string | null {
   if (feedback.verdict === 'approved') {
-    return feedback.direction === 'EXIT' ? 'OK FUERA' : 'OK DENTRO';
+    return feedback.direction === 'EXIT' ? 'Salió' : 'Entró';
   }
   if (feedback.verdict === 'rejected') {
-    if (feedback.denyKind === 'already_inside') return 'YA DENTRO — SALIDA';
-    if (feedback.denyKind === 'not_inside') return 'YA FUERA';
-    return 'DENEGADO';
+    if (feedback.denyKind === 'already_inside') return 'Ya está dentro: marca su salida primero';
+    if (feedback.denyKind === 'not_inside') return 'Ya está fuera';
+    return 'Denegado';
   }
-  if (feedback.verdict === 'queued') return 'EN COLA';
+  if (feedback.verdict === 'queued') return 'En cola';
   return null;
 }
 
 function presenceLabel(presence: PresenceState | undefined): string | null {
-  if (presence === 'inside') return 'DENTRO';
-  if (presence === 'outside') return 'FUERA';
+  if (presence === 'inside') return 'Dentro';
+  if (presence === 'outside') return 'Fuera';
   return null;
 }
 

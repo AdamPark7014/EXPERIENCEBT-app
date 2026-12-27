@@ -123,14 +123,10 @@
   align-self: center;
   padding: 4px 12px;
   border-radius: 999px;
-  background: var(--ebt-chrome, #0b0c0f);
-  border: 1px solid var(--ebt-chrome-border, transparent);
-  color: var(--ebt-chrome-ink, #fff);
-  font-family: var(--font-data, inherit);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  background: var(--ebt-data-soft);
+  color: var(--ebt-data);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .textarea,
@@ -160,38 +156,11 @@
 }
 
 .cta,
-.ghost,
 .dark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid transparent;
-  border-radius: var(--panel-radius-sm, 8px);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-
-  &:disabled { opacity: 0.5; cursor: not-allowed; }
-  &:focus-visible { outline: 2px solid var(--bl-focus-ring, #3d8fd1); outline-offset: 2px; }
+  composes: chromeButton from '../gallery/page.module.scss';
 }
 .ghost {
-  background: var(--ebt-chrome, var(--bl-surface-hover));
-  border-color: var(--ebt-chrome-border, var(--bl-border));
-  color: var(--ebt-chrome-ink, var(--bl-text-primary));
-  &:hover:not(:disabled) { background: var(--ebt-chrome-hover, var(--bl-surface-hover)); }
-}
-.dark {
-  background: #0b0c0f;
-  color: #fff;
-}
-:global([data-theme='dark']) .dark {
-  background: var(--ebt-chrome, #f5f5f7);
-  border-color: var(--ebt-chrome-border, transparent);
-  color: var(--ebt-chrome-ink, #0b0c0f);
+  composes: ghostButton from '../gallery/page.module.scss';
 }
 
 .link {
@@ -264,9 +233,7 @@
 }
 .empty {
   margin: 0;
-  padding: 16px;
-  border: 1px dashed var(--bl-border-strong, var(--bl-border));
-  border-radius: var(--panel-radius, 12px);
+  padding: 8px 0;
   font-size: 14px;
   color: var(--bl-text-secondary);
 }
@@ -284,10 +251,8 @@
 .group { display: flex; flex-direction: column; gap: 8px; }
 .groupLabel {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--bl-text-secondary);
 }
 .list {
@@ -380,8 +345,6 @@
 .stubLabel {
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 .stubButton {
   min-height: 44px;
@@ -520,7 +483,7 @@
   align-items: center;
   gap: 4px;
   padding-top: 8px;
-  border-top: 1px dashed var(--bl-border);
+  border-top: 1px solid var(--bl-border);
   min-width: 0;
 }
 .stationVault {

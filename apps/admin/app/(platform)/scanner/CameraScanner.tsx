@@ -85,11 +85,6 @@ export function CameraScanner({
   };
 
   const statusLabel = (() => {
-    if (inputMode === 'keyboard') {
-      return disabled
-        ? 'Validando… espera el resultado'
-        : 'Lector listo';
-    }
     switch (camera.status) {
       case 'requesting':
         return 'Solicitando cámara…';
@@ -123,7 +118,9 @@ export function CameraScanner({
 
       <p className={styles.cameraModeHint} role="status" aria-live="polite">
         {inputMode === 'keyboard'
-          ? 'Pasa el boleto por el lector: se valida solo, sin tocar la pantalla.'
+          ? disabled
+            ? 'Validando… espera el resultado.'
+            : 'Pasa el boleto por el lector: se valida solo, sin tocar la pantalla.'
           : 'Apunta la cámara al código. Si no abre, usa el lector o escribe el código.'}
       </p>
 
@@ -206,11 +203,7 @@ export function CameraScanner({
             </p>
           ) : null}
         </>
-      ) : (
-        <p className={styles.hint} role="status" aria-live="polite">
-          {statusLabel}
-        </p>
-      )}
+      ) : null}
 
       <label className={styles.manualLabel} htmlFor={fieldId}>
         {inputMode === 'keyboard' ? 'Código del boleto' : 'O escribe el código'}
@@ -248,7 +241,7 @@ export function CameraScanner({
         aria-describedby={`${fieldId}-hint`}
       />
       <p id={`${fieldId}-hint`} className={styles.hint}>
-        Enter envía · el campo se mantiene enfocado para el lector
+        También puedes escribirlo y oprimir Enter.
       </p>
       <div className={styles.manualActions}>
         <Button

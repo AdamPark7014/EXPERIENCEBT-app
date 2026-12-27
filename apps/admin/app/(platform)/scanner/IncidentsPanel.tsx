@@ -4,7 +4,6 @@ import { Badge, Card, CardHeader, EmptyState, Timeline } from '@boletera/ui';
 import type { TimelineItem, TimelineTone } from '@boletera/ui';
 import type { Incident } from './types';
 import { formatClock, formatRelative } from './format';
-import styles from './scanner.module.scss';
 
 type Props = {
   incidents: readonly Incident[];
@@ -37,7 +36,7 @@ export function IncidentsPanel({ incidents, loading }: Props) {
   }));
 
   return (
-    <Card className={styles.panel} padding="md">
+    <Card variant="outline" padding="md">
       <CardHeader as="h2"
         title="Incidentes"
         description="Rechazos locales y alertas de acceso"

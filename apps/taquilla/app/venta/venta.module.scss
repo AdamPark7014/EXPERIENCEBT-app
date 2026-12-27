@@ -384,6 +384,15 @@
   }
 }
 
+[data-seats='true'] .offerGrid :is(.offerBtn, .offerActive) {
+  gap: 0.125rem 0.5rem;
+  padding-inline: 0.875rem;
+
+  > span {
+    white-space: nowrap;
+  }
+}
+
 .offerBtn,
 .offerActive {
   display: grid;
@@ -687,10 +696,29 @@
     padding: 0.375rem 0;
 
     strong {
+      flex: none;
       font-weight: 500;
       font-variant-numeric: tabular-nums;
     }
+
+    small {
+      display: block;
+      margin-top: 2px;
+      font-size: 0.8125rem;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
   }
+}
+
+.saleError {
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-radius: 8px;
 }
 
 .total {

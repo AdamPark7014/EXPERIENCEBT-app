@@ -163,24 +163,6 @@ html[data-brand='experiencebt'] .ebt-fields :is(select, textarea):not([aria-inva
   border-color: var(--bl-field-border);
 }
 
-/* Acción principal de la pantalla (Adam 16-12: verde a azul; 26-12 aprobó el azul sólido). Una sola por vista.
-   Texto blanco: 5.1:1 sobre el azul. */
-html .ebt-cta {
-  --bl-button-primary-fg: #fff;
-  background: #1f5eff;
-  border-color: transparent;
-  color: #fff;
-  box-shadow: 0 1px 2px rgba(11, 12, 15, 0.12);
-}
-
-html .ebt-cta:hover:not(:disabled) {
-  background: #174fe0;
-}
-
-html .ebt-cta:active:not(:disabled) {
-  background: #1243c2;
-}
-
 /* Etiquetas de campo a 14 px: la escala del panel es 12 / 14 / 16 / 20 / 28 (capataz: máximo 5 tamaños). */
 /* Foco visible al moverse con teclado en listas y áreas de texto de los formularios. */
 html .ebt-fields :is(select, textarea):focus-visible {
@@ -213,6 +195,13 @@ body {
    24 px y cifras con reflejo que se leían manchadas. Ahora tres planos que sí se distinguen (lienzo, tarjeta, realce),
    una sola esquina y un color para los datos. */
 :root {
+  /* Botones: apagado se ve apagado (antes era la misma tinta a medias y parecía gris oscuro) y el de borde es fino. */
+  --bl-button-disabled-bg: #ececf0;
+  --bl-button-disabled-fg: #6b717c;
+  --bl-button-disabled-opacity: 1;
+  --bl-button-outline-border: var(--bl-border);
+  /* La pestaña elegida se marca en tinta, también cuando el evento trae su propio color. */
+  --bl-tab-active: var(--bl-text-primary);
   --panel-radius: 10px;
   --panel-radius-sm: 8px;
   --bl-radius-sm: 6px;
@@ -230,6 +219,8 @@ body {
 }
 
 html[data-brand][data-theme='dark'] {
+  --bl-button-disabled-bg: rgba(255, 255, 255, 0.08);
+  --bl-button-disabled-fg: #9aa1ab;
   --ebt-link: #8fb4ff;
   --ebt-data: #5b93ff;
   --ebt-data-soft: rgba(91, 147, 255, 0.2);

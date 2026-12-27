@@ -49,9 +49,10 @@ export async function createPosHold(params: {
   return res.json() as Promise<{ holdIds: string[]; expiresAt: string; ttlSeconds: number }>;
 }
 
-export async function releasePosHolds(holdIds: string[]): Promise<void> {
+export async function releasePosHolds(holdIds: string[], init?: Pick<RequestInit, 'keepalive'>): Promise<void> {
   if (!holdIds.length) return;
   await apiFetch('/taquilla/holds/release', {
+    ...init,
     method: 'POST',
     body: JSON.stringify({ holdIds }),
   });

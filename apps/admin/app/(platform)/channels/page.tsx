@@ -303,7 +303,7 @@ export default function ChannelsPage() {
         </section>
       ) : (
         <>
-          <section className={styles.kpiGrid} aria-label="Indicadores de canales">
+          <section className={styles.kpiGrid} data-kpi-strip aria-label="Indicadores de canales">
             <KpiCard
               label="Canales saludables"
               value={

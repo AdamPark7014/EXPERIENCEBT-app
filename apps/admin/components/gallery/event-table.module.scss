@@ -99,7 +99,8 @@
   }
 }
 
-.thumb[data-size='sm'] {
+.thumbSm {
+  composes: thumb;
   width: 36px;
   height: 36px;
 }

@@ -11,21 +11,28 @@ import { salesPace } from '@/lib/sales-pace';
 import { useSession } from '@/lib/use-session';
 import { useSaleState } from '@/lib/use-sale-state';
 import page from '@/components/gallery/page.module.scss';
-import { majorTicks } from '@/lib/day-ticks';
+import { SalesTrend, type SalesDay } from '../../dashboard/SalesTrend';
 import styles from './overview.module.scss';
 import { RegistrationOverview } from './RegistrationOverview';
 import { PreviousEventCompare } from './PreviousEventCompare';
 
-// «Cromo y escenario» (19-12-2026): canales en plata y grafito, sin colores de semáforo.
-const CHANNEL_TONE: Record<string, string> = {
-  WEB: 'var(--ebt-data)',
-  TAQUILLA: 'var(--ebt-data)',
-  API: 'var(--ebt-data)',
-  ADMIN: 'var(--ebt-data)',
-};
-
 function pct(part: number, whole: number): number {
   return whole > 0 ? Math.min(100, Math.round((part / whole) * 100)) : 0;
+}
+
+const TREND_DAYS = 30;
+const mxDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' });
+
+/** Días corridos hasta hoy, también los que no vendieron: sin ellos dos ventas separadas por una semana salían juntas. */
+function dailySeries(byDay: EventReport['byDay'], free: boolean, now: number): { days: SalesDay[]; before: SalesDay[] } {
+  const byDate = new Map(byDay.map((d) => [d.date, d]));
+  const today = new Date(`${mxDay.format(now)}T12:00:00Z`).getTime();
+  const all = Array.from({ length: TREND_DAYS * 2 }, (_, i) => {
+    const date = new Date(today - (TREND_DAYS * 2 - 1 - i) * 86_400_000).toISOString().slice(0, 10);
+    const d = byDate.get(date);
+    return { date, total: d ? (free ? d.tickets : d.gross) : 0, orders: d?.orders ?? 0 };
+  });
+  return { before: all.slice(0, TREND_DAYS), days: all.slice(TREND_DAYS) };
 }
 
 function shortDay(iso: string): string {
@@ -154,10 +161,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
   const cap = r.capacity;
   const channelValue = (c: { gross: number; tickets: number }) => (free ? c.tickets : c.gross);
   const channelMax = Math.max(1, ...r.byChannel.map(channelValue));
-  const dayMax = Math.max(1, ...r.byDay.map(channelValue));
   const accessMax = Math.max(1, ...r.accessByDay.map((d) => Math.max(d.entries, d.exits)));
-  const days = r.byDay.slice(-21);
-  const majorDays = majorTicks(days.map((d) => d.date));
   // Fase real por fechas: antes de abrir puertas no hay «dentro ahora» ni escaneos; al terminar, «asistieron».
   const now = Date.now();
   const startMs = new Date(r.event.startsAt).getTime();
@@ -165,11 +169,12 @@ export function EventOverview({ eventId }: { eventId: string }) {
   const started = !Number.isFinite(startMs) || now >= startMs - 6 * 60 * 60 * 1000;
   const ended = Number.isFinite(endMs) && now > endMs + 6 * 60 * 60 * 1000;
   const daysLeft = Math.max(1, Math.ceil((startMs - now) / 86_400_000));
-  const noSales = r.byChannel.length === 0 && days.length === 0;
+  const noSales = r.byChannel.length === 0 && r.byDay.length === 0;
   // Preventa sin movimiento: en vez de cuatro ceros, lo que el promotor necesita saber antes de abrir.
   const presale = !started && noSales && cap.sold === 0;
   const minPrice = r.zones.length ? Math.min(...r.zones.map((z) => z.price)) : null;
   const saleCard = saleCardCopy(sale, statusLabel(r.event.status), now);
+  const trend = dailySeries(r.byDay, free, now);
   const pace = salesPace(r.byDay, cap.available, r.event.startsAt, now);
 
   return (
@@ -242,7 +247,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
         <KpiCard
             href={`/events/${eventId}/access`}
           label="Ocupación"
-          value={`${pct(cap.sold, cap.total)}%`}
+          value={cap.sold > 0 && pct(cap.sold, cap.total) === 0 ? '<1%' : `${pct(cap.sold, cap.total)}%`}
           hint={`${count(cap.available)} disponibles`}
           icon={<ShellIcon name="analytics" size={16} />}
           iconColor={ICON_COLORS.blue}
@@ -283,7 +288,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
           <span className={styles.paceLabel}>Ritmo de venta</span>
           <strong className={styles.paceValue}>
             {pace.perDay >= 10 ? count(Math.round(pace.perDay)) : pace.perDay.toFixed(1).replace('.0', '')}{' '}
-            <small>boletos al día</small>
+            <small>{Math.round(pace.perDay * 10) === 10 ? 'boleto' : 'boletos'} al día</small>
           </strong>
           <span className={styles.paceText}>{pace.text}</span>
         </Link>
@@ -291,112 +296,92 @@ export function EventOverview({ eventId }: { eventId: string }) {
 
       {!free ? <PreviousEventCompare current={r} /> : null}
 
-      <div className={styles.twoCol}>
-        <section className={page.panel} aria-labelledby="zonas">
-          <div className={page.panelHead}>
-            <h2 id="zonas">Zonas y aforo</h2>
-            <p>{r.event.hasSeatMap ? 'Con mapa de asientos' : 'Admisión general'}</p>
-          </div>
-          <div className={styles.ring} data-presale={presale ? 'true' : undefined}>
-            {presale ? null : (
-            <div
-              className={styles.donut}
-              style={{ ['--p' as string]: `${pct(cap.sold, cap.total)}` }}
-              role="img"
-              aria-label={`${pct(cap.sold, cap.total)}% del aforo vendido`}
-            >
-              <span>
-                <b>{pct(cap.sold, cap.total)}%</b>
-                vendido
-              </span>
+      {noSales ? null : (
+        <div className={styles.salesGrid}>
+          <SalesTrend
+            title={`${free ? 'Boletos' : 'Ventas'} por día`}
+            unit={free ? 'tickets' : 'money'}
+            days={trend.days}
+            before={trend.before}
+          />
+          <section aria-labelledby="canales">
+            <div className={page.panelHead}>
+              <h2 id="canales">Por canal</h2>
             </div>
-            )}
-            <ul className={styles.zoneList}>
-              {r.zones.length === 0 ? <li className={styles.muted}>Sin zonas a la venta todavía.</li> : null}
-              {r.zones.map((z) => (
-                <li key={z.id}>
-                  <div className={styles.zoneHead}>
-                    <b>{z.name}</b>
-                    <span>
-                      {count(z.sold)} / {count(z.capacity)}
-                    </span>
-                  </div>
-                  <div className={styles.bar}>
-                    <span style={{ width: `${pct(z.sold, z.capacity)}%` }} />
-                  </div>
-                  <div className={styles.zoneFoot}>
-                    <span>{ops ? `${count(Math.max(0, z.capacity - z.sold - z.held))} libres` : `${money(z.price)} c/u`}</span>
-                    <span>{presale || ops ? `${count(z.capacity)} lugares` : money(z.gross)}</span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-          {r.event.hasSeatMap && r.event.venue ? (
-            <Link href={`/venues/${r.event.venue.id}/map`} className={page.ghostButton}>
-              <ShellIcon name="mapPin" size={16} />
-              Ver mapa del evento
-            </Link>
-          ) : null}
-        </section>
-
-        <section className={page.panel} aria-labelledby="canales">
-          <div className={page.panelHead}>
-            <h2 id="canales">{free ? 'Boletos por canal' : 'Ventas por canal'}</h2>
-            <p>Web y taquilla</p>
-          </div>
-          {noSales ? (
-            <p className={styles.muted}>Aún no hay ventas. Aquí verás cada venta por canal y por día.</p>
-          ) : r.byChannel.length === 0 ? null : (
             <ul className={styles.channelList}>
               {r.byChannel.map((c) => (
                 <li key={c.channel}>
-                  <span className={styles.channelDot} style={{ background: CHANNEL_TONE[c.channel] ?? ICON_COLORS.slate }} />
-                  <div className={styles.channelBody}>
-                    <div className={styles.zoneHead}>
-                      <b>{channelLabel(c.channel)}</b>
-                      <span>{free ? `${count(c.tickets)} boletos` : money(c.gross)}</span>
-                    </div>
-                    <div className={styles.bar}>
-                      <span
-                        style={{
-                          width: `${Math.round((channelValue(c) / channelMax) * 100)}%`,
-                          background: CHANNEL_TONE[c.channel] ?? ICON_COLORS.slate,
-                        }}
-                      />
-                    </div>
-                    <div className={styles.zoneFoot}>
-                      <span>
-                        {free
-                          ? `${count(c.orders)} ${ops ? (c.orders === 1 ? 'compra' : 'compras') : c.orders === 1 ? 'registro' : 'registros'}`
-                          : `${count(c.tickets)} ${c.tickets === 1 ? 'boleto' : 'boletos'} · ${count(c.orders)} ${c.orders === 1 ? 'compra' : 'compras'}`}
-                      </span>
-                      {internal ? <span>Margen {money(c.margin ?? 0)}</span> : null}
-                    </div>
+                  <div className={styles.zoneHead}>
+                    <b>{channelLabel(c.channel)}</b>
+                    <span>{free ? `${count(c.tickets)} boletos` : money(c.gross)}</span>
+                  </div>
+                  <div className={styles.bar}>
+                    <span style={{ width: `${Math.round((channelValue(c) / channelMax) * 100)}%` }} />
+                  </div>
+                  <div className={styles.zoneFoot}>
+                    <span>
+                      {free
+                        ? `${count(c.orders)} ${ops ? (c.orders === 1 ? 'compra' : 'compras') : c.orders === 1 ? 'registro' : 'registros'}`
+                        : `${count(c.tickets)} ${c.tickets === 1 ? 'boleto' : 'boletos'} en ${count(c.orders)} ${c.orders === 1 ? 'compra' : 'compras'}`}
+                    </span>
+                    {internal ? <span>Margen {money(c.margin ?? 0)}</span> : null}
                   </div>
                 </li>
               ))}
             </ul>
-          )}
+          </section>
+        </div>
+      )}
 
-          {days.length === 0 ? null : (
-            <>
-          <div className={page.panelHead}>
-            <h2>{free ? 'Boletos por día' : 'Ventas por día'}</h2>
-            <p>{days.length === 1 ? 'Un día con venta' : `Últimos ${days.length} días con venta`}</p>
-          </div>
-            <div className={styles.columns} role="img" aria-label="Ventas por día">
-              {days.map((d, i) => (
-                <div key={d.date} className={styles.column} data-max={channelValue(d) === dayMax ? 'true' : undefined} title={`${shortDay(d.date)}: ${free ? `${count(d.tickets)} boletos` : money(d.gross)}`}>
-                  <span style={{ height: `${Math.max(4, Math.round((channelValue(d) / dayMax) * 100))}%` }} />
-                  <small data-tick={majorDays.has(i) ? 'major' : undefined}>{new Date(`${d.date}T12:00:00`).getDate()}</small>
-                </div>
-              ))}
-            </div>
-            </>
+      <section className={page.panel} aria-labelledby="zonas">
+        <div className={page.panelHead}>
+          <h2 id="zonas">Zonas y aforo</h2>
+          {r.event.hasSeatMap && r.event.venue ? (
+            <Link href={`/venues/${r.event.venue.id}/map`} className={page.ghostButton}>
+              Ver mapa
+            </Link>
+          ) : (
+            <p>Admisión general</p>
           )}
-        </section>
-      </div>
+        </div>
+        {r.zones.length === 0 ? (
+          <p className={styles.muted}>Sin zonas a la venta todavía.</p>
+        ) : (
+          <table className={styles.zones}>
+            <thead>
+              <tr>
+                <th scope="col">Zona</th>
+                {ops ? null : <th scope="col">Precio</th>}
+                <th scope="col">Ocupación</th>
+                <th scope="col">Vendidos</th>
+                <th scope="col">Libres</th>
+                {ops ? null : <th scope="col">Venta</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {r.zones.map((z) => (
+                <tr key={z.id}>
+                  <th scope="row">{z.name}</th>
+                  {ops ? null : <td data-label="Precio">{z.price > 0 ? money(z.price) : 'Gratis'}</td>}
+                  <td data-label="Ocupación">
+                    <span className={styles.occupancy}>
+                      <span className={styles.bar} aria-hidden="true">
+                        <span style={{ width: `${pct(z.sold, z.capacity)}%` }} />
+                      </span>
+                      <span className={styles.percent}>
+                        {z.sold > 0 && pct(z.sold, z.capacity) === 0 ? '<1%' : `${pct(z.sold, z.capacity)}%`}
+                      </span>
+                    </span>
+                  </td>
+                  <td data-label="Vendidos">{count(z.sold)}</td>
+                  <td data-label="Libres">{count(Math.max(0, z.capacity - z.sold - z.held))}</td>
+                  {ops ? null : <td data-label="Venta">{money(z.gross)}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
 
       {!started && r.accessByDay.length === 0 ? null : (
       <section className={page.panel} aria-labelledby="accesos">

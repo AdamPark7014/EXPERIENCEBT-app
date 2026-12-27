@@ -16,11 +16,11 @@ import { LogoPanel } from '@/components/platform/LogoPanel';
 import { LaunchPanel } from '@/components/platform/LaunchPanel';
 import { ServicePlanPanel } from '@/components/platform/ServicePlanPanel';
 import { AssistantPanel } from '@/components/platform/AssistantPanel';
-import { eventArt, eventPhase } from '@/lib/event-art';
 import { useEvents } from '@/lib/queries/events';
 import { usePlatformClient, useSetMarketplaceListed, useSetStorefrontOnline, useUpdatePlatformClient } from '@/lib/queries/platform-clients';
-import { useStorefrontPage } from '@/lib/queries/storefront-page';
 import page from '@/components/gallery/page.module.scss';
+import bar from '@/components/event-workspace/event-bar.module.scss';
+import workspace from '@/components/event-workspace/event-workspace.module.scss';
 import styles from './client-detail.module.scss';
 import { EmailText } from '@/components/EmailText';
 
@@ -74,20 +74,6 @@ export default function ClientDetailPage() {
     () => (eventsQuery.data ?? []).filter((e) => (e.organizationId ?? e.organization?.id) === orgId),
     [eventsQuery.data, orgId],
   );
-  // Sin portada de evento se usa la primera foto subida para la página; sin nada, el degradado de su marca.
-  const pagePhotos = useStorefrontPage(orgId).data?.photos;
-  const cover = useMemo(() => {
-    const live = events.filter((e) => eventPhase(e) === 'current');
-    return [...live, ...events].map((e) => eventArt(e, 'banner')).find(Boolean) ?? pagePhotos?.[0]?.url ?? null;
-  }, [events, pagePhotos]);
-  const heroTint = useMemo(() => {
-    const hex = /^#[0-9a-f]{3,8}$/i;
-    const p = theme?.primaryColor && hex.test(theme.primaryColor) ? theme.primaryColor : null;
-    if (!p) return undefined;
-    const q = theme?.secondaryColor && hex.test(theme.secondaryColor) ? theme.secondaryColor : p;
-    return { background: `linear-gradient(150deg, color-mix(in srgb, ${p} 35%, #eef0f3), color-mix(in srgb, ${q} 55%, #dfe3e8) 80%)` };
-  }, [theme?.primaryColor, theme?.secondaryColor]);
-
   const [tab, setTab] = useState<TabId>('resumen');
   // Confirmación en su lugar para sacar o volver a publicar la página (sin ventana del navegador).
   const [confirming, setConfirming] = useState(false);
@@ -177,38 +163,35 @@ export default function ClientDetailPage() {
 
   return (
     <div className={`${page.page} ebt-fields`}>
-      <Link href="/clients" className={styles.back}>
-        <ShellIcon name="chevronRight" size={14} className={styles.backIcon} />
-        Clientes
-      </Link>
-
-      <header className={styles.hero}>
-        <div className={styles.heroArt} aria-hidden="true" style={cover ? undefined : heroTint}>
-          {cover ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={cover} alt="" />
-          ) : null}
+      <header className={bar.bar}>
+        <ClientAvatar row={row} size={56} />
+        <div className={bar.text}>
+          <Link href="/clients" className={bar.back}>
+            Clientes
+          </Link>
+          <h1>{row.organization.name}</h1>
+          <p className={bar.meta}>
+            <span className={bar.status} data-tone={offline ? 'draft' : 'live'}>
+              {offline ? 'Página fuera de internet' : 'Página en línea'}
+            </span>
+            <span>
+              <EmailText value={saleHost} />
+            </span>
+            <span>
+              <EmailText value={row.organization.email} />
+            </span>
+          </p>
         </div>
-        <div className={styles.heroBody}>
-          <ClientAvatar row={row} size={88} />
-          <div className={styles.heroText}>
-            <h1>{row.organization.name}</h1>
-            <p><EmailText value={row.organization.email} /></p>
-          </div>
-          <div className={styles.heroActions} data-tab={tab}>
-            <a className={page.chromeButton} href={`https://${saleHost}`} target="_blank" rel="noreferrer">
-              <ShellIcon name="external" size={16} />
-              Ver su página
-            </a>
-            <Link className={page.ghostButton} href={`/clients/${orgId}/importar`}>
-              <ShellIcon name="upload" size={16} />
-              Importar datos
-            </Link>
-          </div>
+        <div className={bar.actions}>
+          <Link href={`/clients/${orgId}/importar`}>Importar datos</Link>
+          <a href={`https://${saleHost}`} target="_blank" rel="noreferrer">
+            Ver página
+            <ShellIcon name="external" size={14} />
+          </a>
         </div>
       </header>
 
-      <div id="apartados" className={styles.tabs} role="tablist" aria-label="Apartados del cliente">
+      <div id="apartados" className={`${workspace.subnav} ${styles.tabs}`} role="tablist" aria-label="Apartados del cliente">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -218,7 +201,7 @@ export default function ClientDetailPage() {
             aria-selected={tab === t.id}
             aria-controls={`panel-${t.id}`}
             tabIndex={tab === t.id ? 0 : -1}
-            className={styles.tab}
+            className={workspace.subnavLink}
             onClick={() => {
               setTab(t.id);
               window.history.replaceState(null, '', `#${t.id}`);
@@ -242,9 +225,12 @@ export default function ClientDetailPage() {
       <LaunchPanel orgId={orgId} saleHost={saleHost} />
 
       <section className={styles.block} aria-labelledby="eventos">
-        <h2 id="eventos" className={page.sectionTitle}>
-          Eventos
-        </h2>
+        <div className={page.panelHead}>
+          <h2 id="eventos">Eventos</h2>
+          <Link href={`/clients/${orgId}/evento`} className={page.ghostButton}>
+            Nuevo evento
+          </Link>
+        </div>
         {eventsQuery.error ? (
           <QueryError error={eventsQuery.error} onRetry={() => void eventsQuery.refetch()} />
         ) : (

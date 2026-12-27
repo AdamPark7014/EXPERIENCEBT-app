@@ -125,7 +125,7 @@ const ACTIONS: Record<string, readonly [label: string, topic: AuditTopic, sensit
   PAYOUT_PROCESSING: ['Pago al organizador en camino', 'money'],
   PAYOUT_COMPLETED: ['Pago al organizador hecho', 'money'],
   REPORTING_SALES_CSV_EXPORT: ['Descargó las ventas', 'money'],
-  REPORTING_SETTLEMENT_GENERATED: ['Generó una liquidación', 'money'],
+  REPORTING_SETTLEMENT_GENERATED: ['Consultó una liquidación', 'money'],
   BILLING_FISCAL_PROFILE_UPSERT: ['Cambió los datos fiscales', 'money'],
   CFDI_STAMPED: ['Emitió una factura', 'money'],
   SEASON_PASS_CREATED: ['Creó un abono', 'money'],

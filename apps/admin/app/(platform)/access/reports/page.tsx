@@ -16,6 +16,12 @@ import { useSession } from '@/lib/use-session';
 import { downloadBlob } from '../../reports/_lib/download';
 import styles from './access-reports.module.scss';
 
+/** Sin mover la página: solo se desliza la tira, y solo al montar o al elegir. */
+function showChip(node: HTMLButtonElement | null) {
+  const strip = node?.parentElement;
+  if (node && strip) strip.scrollLeft = node.offsetLeft - (strip.clientWidth - node.offsetWidth) / 2;
+}
+
 const DAY = 24 * 60 * 60 * 1000;
 
 function pct(part: number, whole: number): number {
@@ -133,9 +139,12 @@ export default function AccessReportsPage() {
               role="tab"
               aria-selected={e.id === event?.id}
               className={styles.eventChip}
+              /* En celular la tira se desliza: el evento elegido queda a la vista. */
+              ref={e.id === event?.id ? showChip : undefined}
               onClick={() => setPicked(e.id)}
             >
               {e.title}
+              {events.some((o) => o.id !== e.id && o.title === e.title) ? <small>{formatEventDate(e.startsAt, e.endsAt)}</small> : null}
             </button>
           ))}
         </div>
@@ -164,32 +173,26 @@ export default function AccessReportsPage() {
       {!loading && event && r ? (
         <div className={styles.stack}>
           <section className={styles.hero} aria-labelledby="aforo-evento">
-            <div
-              className={styles.gauge}
-              style={{ ['--p' as string]: `${gauge}` }}
-              role="img"
-              aria-label={
-                notStarted ? `Faltan ${daysLeft} días` : live && capacity > 0 ? `${gauge}% del aforo ocupado` : `${gauge}% asistió`
-              }
-            >
-              {notStarted ? (
-                <span>
-                  <b>{daysLeft}</b>
-                  {daysLeft === 1 ? 'día para abrir' : 'días para abrir'}
-                </span>
-              ) : (
+            {/* Antes de abrir no hay qué medir: los días que faltan van como una cifra más. */}
+            {notStarted ? null : (
+              <div
+                className={styles.gauge}
+                style={{ ['--p' as string]: `${gauge}` }}
+                role="img"
+                aria-label={live && capacity > 0 ? `${gauge}% del aforo ocupado` : `${gauge}% asistió`}
+              >
                 <span>
                   <b>{gauge}%</b>
                   {live && capacity > 0 ? 'ocupado' : 'asistió'}
                 </span>
-              )}
-            </div>
+              </div>
+            )}
             <div className={styles.heroBody}>
               <h2 id="aforo-evento">{event.title}</h2>
               <p className={styles.heroMeta}>{formatEventDate(event.startsAt, event.endsAt)}</p>
               {notStarted ? (
                 <dl className={styles.stats}>
-                  <div data-tone="blue">
+                  <div>
                     <dt>Aforo</dt>
                     <dd>
                       <Link className={styles.ddLink} href={`/events/${event.id}/access`}>
@@ -197,7 +200,7 @@ export default function AccessReportsPage() {
                       </Link>
                     </dd>
                   </div>
-                  <div data-tone="green">
+                  <div>
                     <dt>{r.registration ? 'Registrados' : 'Boletos vendidos'}</dt>
                     <dd>
                       <Link className={styles.ddLink} href={seesSales ? '/orders' : `/events/${event.id}/access`}>
@@ -205,16 +208,16 @@ export default function AccessReportsPage() {
                       </Link>
                     </dd>
                   </div>
-                  <div data-tone="orange">
-                    <dt>Abre puertas</dt>
-                    <dd className={styles.ddDate}>
-                      {new Date(event.startsAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace('.', '')}
+                  <div>
+                    <dt>Faltan</dt>
+                    <dd>
+                      {daysLeft} {daysLeft === 1 ? 'día' : 'días'}
                     </dd>
                   </div>
                 </dl>
               ) : (
               <dl className={styles.stats}>
-                <div data-tone="green">
+                <div>
                   <dt>Entraron</dt>
                   <dd>
                       <Link className={styles.ddLink} href={`/events/${event.id}/access`}>
@@ -222,7 +225,7 @@ export default function AccessReportsPage() {
                       </Link>
                     </dd>
                 </div>
-                <div data-tone="orange">
+                <div>
                   <dt>No vinieron</dt>
                   <dd>
                       <Link className={styles.ddLink} href={`/events/${event.id}/access`}>
@@ -230,7 +233,7 @@ export default function AccessReportsPage() {
                       </Link>
                     </dd>
                 </div>
-                <div data-tone="blue">
+                <div>
                   <dt>{live ? 'Dentro ahora' : r.registration ? 'Registrados' : 'Boletos'}</dt>
                   <dd>
                       <Link className={styles.ddLink} href={seesSales ? '/orders' : `/events/${event.id}/access`}>

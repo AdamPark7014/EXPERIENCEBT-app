@@ -1,7 +1,7 @@
 .studio {
   display: grid;
-  gap: 20px;
-  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+  gap: 32px 40px;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
   align-items: start;
 
   @media (max-width: 960px) {
@@ -12,10 +12,17 @@
 .panel {
   display: grid;
   gap: 14px;
-  padding: 18px;
-  border: 1px solid var(--border, rgba(127, 127, 127, 0.25));
-  border-radius: var(--panel-radius-sm, 8px);
-  background: var(--surface, transparent);
+  min-width: 0;
+}
+
+/* El mapa es el resultado: su lienzo se distingue del formulario sin otra caja con borde. */
+.canvas {
+  composes: panel;
+  align-content: center;
+  min-height: 460px;
+  padding: 20px;
+  border-radius: var(--panel-radius);
+  background: var(--bl-surface-sunken);
 }
 
 .label {
@@ -44,8 +51,9 @@
 
   button {
     font: inherit;
-    font-size: 0.75rem;
-    padding: 4px 10px;
+    font-size: 0.8125rem;
+    min-height: 32px;
+    padding: 4px 12px;
     border-radius: var(--bl-radius-control, 9999px);
     border: 1px solid var(--border, rgba(127, 127, 127, 0.35));
     background: transparent;
@@ -62,8 +70,8 @@
   padding: 12px;
   text-align: center;
   font-size: 0.875rem;
-  border: 1.5px dashed var(--border, rgba(127, 127, 127, 0.45));
-  border-radius: var(--panel-radius, 12px);
+  border: 1px dashed var(--bl-field-border);
+  border-radius: var(--panel-radius-sm);
   cursor: pointer;
 
   img {

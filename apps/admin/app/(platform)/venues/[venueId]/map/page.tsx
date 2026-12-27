@@ -110,7 +110,7 @@ export default function VenueMapStudioPage() {
           description="Sube el plano del recinto y la IA lo lee: escenario, zonas, niveles y aforo. El mapa sale a escala real, listo para vender."
           actions={
             <Badge tone={aiOn ? 'success' : 'neutral'} variant="soft" dot>
-              {aiOn ? `IA activa · ${status.data?.ai.model}` : 'Modo sin IA (lectura por reglas)'}
+              {aiOn ? 'Lee planos con IA' : 'Sin IA: solo con palabras'}
             </Badge>
           }
         />
@@ -173,7 +173,7 @@ export default function VenueMapStudioPage() {
         <div className={styles.actions}>
           <Button
             type="button"
-            className="ebt-cta"
+           
             loading={generate.isPending}
             disabled={!prompt.trim() && !image}
             onClick={() => void preview()}
@@ -199,7 +199,7 @@ export default function VenueMapStudioPage() {
         </p>
       </section>
 
-      <section className={styles.panel} aria-label="Resultado">
+      <section className={styles.canvas} aria-label="Resultado">
         {!result ? (
           <EmptyState
             title="Aún no hay mapa"

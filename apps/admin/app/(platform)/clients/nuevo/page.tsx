@@ -1016,11 +1016,11 @@ export default function NuevoClienteWizardPage() {
                 <span />
               )}
               {step < 2 ? (
-                <Button key="next" type="button" size="lg" className="ebt-cta" onClick={goNext}>
+                <Button key="next" type="button" size="lg" onClick={goNext}>
                   Continuar
                 </Button>
               ) : (
-                <Button key="create" type="submit" size="lg" className="ebt-cta" loading={busy} loadingLabel="Dando de alta…">
+                <Button key="create" type="submit" size="lg" loading={busy} loadingLabel="Dando de alta…">
                   Crear cliente
                 </Button>
               )}
@@ -1179,7 +1179,7 @@ export default function NuevoClienteWizardPage() {
                 Ver su ficha
               </Button>
             </span>
-            <Button type="button" size="lg" className="ebt-cta" onClick={() => router.push(`/clients/${result.organization.id}/evento`)}>
+            <Button type="button" size="lg" onClick={() => router.push(`/clients/${result.organization.id}/evento`)}>
               Dar de alta su evento
             </Button>
           </div>

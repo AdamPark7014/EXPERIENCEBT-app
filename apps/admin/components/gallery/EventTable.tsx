@@ -1,9 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { EventThumb } from '@boletera/ui';
 import type { EventRow } from '@/lib/platform-api';
-import { initialsOf } from '@/lib/brand-color';
 import { count, eventArt, eventStatusText, formatEventDate, isOnSale, money } from '@/lib/event-art';
 import styles from './event-table.module.scss';
 
@@ -30,18 +29,7 @@ export function Thumb({
   event: Pick<EventRow, 'title' | 'image' | 'bannerImage'>;
   size?: 'sm' | 'md';
 }) {
-  const [failed, setFailed] = useState(false);
-  const art = failed ? null : eventArt(event);
-  return (
-    <span className={styles.thumb} data-size={size} aria-hidden="true">
-      {art ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={art} alt="" width={64} height={44} loading="lazy" decoding="async" onError={() => setFailed(true)} />
-      ) : (
-        initialsOf(event.title)
-      )}
-    </span>
-  );
+  return <EventThumb title={event.title} src={eventArt(event)} className={size === 'sm' ? styles.thumbSm : styles.thumb} />;
 }
 
 export function daysTo(iso: string, now = Date.now()): string {

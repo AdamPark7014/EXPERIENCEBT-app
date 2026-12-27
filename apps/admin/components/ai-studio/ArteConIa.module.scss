@@ -1,16 +1,11 @@
-// Arte con IA: el único bloque con el degradado índigo→violeta→rosa (color de lo hecho con IA en el panel).
+// Arte con IA: el violeta de lo hecho con IA va en su ícono; el bloque no lleva marco propio.
 .caja {
-  --ia: linear-gradient(100deg, #4f46e5, #9333ea 55%, #db2777);
+  --ia: #7c3aed;
   position: relative;
   display: grid;
   gap: 1rem;
   min-width: 0;
-  padding: 1.125rem;
-  border: 1.5px solid transparent;
-  border-radius: var(--panel-radius, 12px);
-  background:
-    linear-gradient(var(--bl-elevated, #fff), var(--bl-elevated, #fff)) padding-box,
-    var(--ia) border-box;
+  border-radius: var(--panel-radius);
 
   &[data-encima] {
     box-shadow: 0 0 0 4px color-mix(in srgb, #9333ea 28%, transparent);
@@ -25,7 +20,7 @@
   h3 {
     margin: 0;
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.3;
     color: var(--bl-text-primary, #18181b);
   }
@@ -43,15 +38,15 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   border-radius: var(--panel-radius-sm, 8px);
   color: #fff;
   background: var(--ia);
 
   svg {
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
   }
 }
 
@@ -67,7 +62,7 @@
   text-align: left;
   color: var(--bl-text-primary, #18181b);
   background: var(--bl-surface-hover, #fafafa);
-  border: 1.5px dashed var(--bl-field-border, #7f8692);
+  border: 1px dashed var(--bl-field-border, #7f8692);
   border-radius: var(--panel-radius-sm, 8px);
   cursor: pointer;
   transition: border-color 0.15s ease;
@@ -226,7 +221,7 @@
     inset: auto 0 0;
     height: 4px;
     border-radius: 4px;
-    background: linear-gradient(90deg, #4f46e5, #9333ea, #db2777, #4f46e5) 0 0 / 200% 100%;
+    background: linear-gradient(90deg, #7c3aed, #c4b5fd, #7c3aed) 0 0 / 200% 100%;
     animation: avance 1.6s linear infinite;
   }
 }

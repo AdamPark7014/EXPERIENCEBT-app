@@ -175,7 +175,7 @@ export function ConversationPanel({ eventId, initialThreadId = null }: { eventId
       </div>
     );
   }
-  if (!lane) return <p className={styles.state}>Su nivel no tiene carriles en este evento.</p>;
+  if (!lane) return <p className={styles.state}>Tu nivel no tiene carriles en este evento.</p>;
 
   const thread = detail.data?.thread;
   const canWrite = thread?.canWrite ?? row?.canWrite ?? false;
@@ -350,7 +350,7 @@ export function ConversationPanel({ eventId, initialThreadId = null }: { eventId
                   Hilos
                 </button>
                 <span className={styles.headTile}>
-                  <Tile {...threadLook(lane.id, row.kind)} size={40} />
+                  <Tile {...threadLook(lane.id, row.kind)} size={32} />
                 </span>
                 <div className={styles.paneText}>
                   <h2 className={styles.paneTitle}>{row.title}</h2>
@@ -359,10 +359,6 @@ export function ConversationPanel({ eventId, initialThreadId = null }: { eventId
                     {row.audience}
                   </p>
                 </div>
-                <span className={styles.stub} aria-hidden>
-                  <span className={styles.stubLabel}>Carril</span>
-                  <span className={styles.stubValue}>{lane.label}</span>
-                </span>
               </header>
 
               <div className={styles.messages} ref={listRef} role="log" aria-live="polite" aria-label={`Mensajes de ${row.title}`}>
@@ -377,7 +373,7 @@ export function ConversationPanel({ eventId, initialThreadId = null }: { eventId
                 ) : null}
                 {detail.data && detail.data.messages.length === 0 ? (
                   <div className={styles.emptyThread}>
-                    <Tile {...threadLook(lane.id, row.kind)} size={48} />
+                    <Tile {...threadLook(lane.id, row.kind)} size={40} />
                     <p>{canWrite ? 'Aún no hay mensajes. Escribe el primero.' : 'Aún no hay mensajes en este hilo.'}</p>
                   </div>
                 ) : null}
@@ -447,9 +443,9 @@ export function ConversationPanel({ eventId, initialThreadId = null }: { eventId
                       role={post.isError || tooLong ? 'alert' : undefined}
                     >
                       {tooLong
-                        ? `El mensaje pasa de ${MAX_BODY.toLocaleString('es-MX')} caracteres. Recórtelo para enviarlo.`
+                        ? `El mensaje pasa de ${MAX_BODY.toLocaleString('es-MX')} caracteres. Recórtalo para enviarlo.`
                         : post.isError
-                          ? `${errorText(post.error, 'No se envió.')} Su texto sigue aquí.`
+                          ? `${errorText(post.error, 'No se envió.')} Tu texto sigue aquí.`
                           : note && canNote
                             ? 'Solo la verá ExperienceBT.'
                             : `${row.audience}. Enter envía; Mayús + Enter hace un salto de línea.`}
@@ -461,7 +457,7 @@ export function ConversationPanel({ eventId, initialThreadId = null }: { eventId
                   </div>
                 </form>
               ) : (
-                <p className={styles.readonly}>{row.closed ? 'Este hilo está cerrado.' : 'Su nivel solo puede leer este hilo.'}</p>
+                <p className={styles.readonly}>{row.closed ? 'Este hilo está cerrado.' : 'Tu nivel solo puede leer este hilo.'}</p>
               )}
             </>
           )}

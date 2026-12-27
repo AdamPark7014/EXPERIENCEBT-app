@@ -245,3 +245,6 @@ export type { HeatmapProps } from './components/Heatmap';
 
 export { FunnelChart } from './components/FunnelChart';
 export type { FunnelChartProps, FunnelStage } from './components/FunnelChart';
+
+export { EventThumb } from './components/EventThumb';
+export type { EventThumbProps } from './components/EventThumb';

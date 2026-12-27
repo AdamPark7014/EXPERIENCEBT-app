@@ -95,6 +95,117 @@
   }
 }
 
+.salesGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr);
+  gap: 32px 40px;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.salesGrid .channelList {
+  margin-top: 20px;
+}
+
+/* Zonas en renglones: se comparan de un vistazo. En el teléfono cada zona trae sus datos con etiqueta. */
+.zones {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: 12px 16px 12px 0;
+    border-bottom: 1px solid var(--bl-border);
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  th:first-child {
+    text-align: left;
+    white-space: normal;
+  }
+
+  :is(th, td):last-child {
+    padding-right: 0;
+  }
+
+  thead th {
+    padding-block: 0 8px;
+    color: var(--bl-text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  tbody th {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  tbody td:last-child {
+    font-weight: 600;
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  @media (max-width: 640px) {
+    thead {
+      display: none;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 24px;
+      padding: 14px 0;
+
+      &:not(:last-child) {
+        border-bottom: 1px solid var(--bl-border);
+      }
+    }
+
+    th,
+    td {
+      display: flex;
+      justify-content: space-between;
+      padding: 0;
+      border: 0;
+    }
+
+    tbody th {
+      grid-column: 1 / -1;
+    }
+
+    td::before {
+      content: attr(data-label);
+      color: var(--bl-text-secondary);
+      font-weight: 400;
+    }
+  }
+}
+
+.occupancy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  min-width: 3.25rem;
+
+  .bar {
+    width: clamp(80px, 14vw, 200px);
+    margin: 0 auto 0 0;
+
+    @media (max-width: 640px) {
+      display: none;
+    }
+  }
+}
+
 .zoneList,
 .channelList {
   display: flex;
@@ -104,25 +215,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.channelList li {
-  display: flex;
-  gap: 0.75rem;
-  align-items: flex-start;
-}
-
-.channelDot {
-  width: 10px;
-  height: 10px;
-  margin-top: 8px;
-  flex-shrink: 0;
-  border-radius: 999px;
-}
-
-.channelBody {
-  flex: 1;
-  min-width: 0;
 }
 
 .zoneHead,
@@ -168,39 +260,6 @@
     min-width: 4px;
     border-radius: inherit;
     background: linear-gradient(90deg, #a9b0ba, #6b7280);
-  }
-}
-
-.columns {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  height: 140px;
-  padding-top: 8px;
-}
-
-.column {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-  height: 100%;
-  min-width: 0;
-
-  span {
-    width: 100%;
-    max-width: 28px;
-    border-radius: 8px 8px 4px 4px;
-    background: linear-gradient(180deg, #2f6fed, #1d4fb8);
-  }
-
-  small {
-    color: var(--bl-text-secondary, #4d535d);
-    font-size: 0.75rem;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -285,9 +344,9 @@
     display: flex;
     justify-content: space-between;
     gap: 1rem;
-    padding: 12px 0;
+    padding: 11px 0;
     border-bottom: 1px solid var(--bl-border-subtle, #eceef2);
-    font-size: 1rem;
+    font-size: 0.875rem;
   }
 
   > div:last-child {
@@ -364,33 +423,6 @@
   margin-top: 8px;
 }
 
-.column span {
-  max-width: none;
-  width: 72%;
-  border-radius: 4px 4px 0 0;
-  background: var(--ebt-data);
-}
-
-.column:hover span {
-  filter: brightness(1.15);
-}
-
-.column small {
-  font-family: var(--font-data);
-  font-size: 0.75rem;
-}
-
-/* En teléfono y tableta no cabe el número de cada día sin encimarse. */
-@media (max-width: 1199px) {
-  .column small {
-    white-space: nowrap;
-  }
-
-  .column small:not([data-tick='major']) {
-    visibility: hidden;
-  }
-}
-
 /* Ritmo de venta (19-12): una franja, no otra tarjeta; lleva a Reportes. */
 .pace {
   display: grid;
@@ -448,4 +480,8 @@
   font-size: 0.875rem;
   line-height: 1.45;
   color: var(--bl-text-secondary);
+}
+
+.percent {
+  min-width: 2.75rem;
 }

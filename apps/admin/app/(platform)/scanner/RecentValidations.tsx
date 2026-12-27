@@ -20,7 +20,7 @@ function verdictTone(verdict: ScanVerdict): 'success' | 'danger' | 'neutral' {
 }
 
 function verdictLabel(verdict: ScanVerdict): string {
-  if (verdict === 'approved') return 'OK';
+  if (verdict === 'approved') return 'Permitido';
   if (verdict === 'rejected') return 'Denegado';
   return 'En cola';
 }
@@ -100,13 +100,13 @@ export function RecentValidations({
   const items = records.slice(0, limit);
 
   return (
-    <Card className={styles.panel} padding="md">
+    <Card variant="outline" padding="md">
       <CardHeader as="h2"
         title="Validaciones recientes"
         description={
           swipeable
-            ? 'Deslizá horizontal · historial de esta estación'
-            : 'Historial de esta estación · solo en este navegador'
+            ? 'Desliza para ver más'
+            : 'Solo de esta estación, en este navegador'
         }
         actions={
           onClear && items.length > 0 ? (
@@ -123,7 +123,7 @@ export function RecentValidations({
       {items.length === 0 ? (
         <EmptyState
           title="Sin validaciones aún"
-          description="Cada escaneo (cámara o teclado) aparece aquí con dirección, OK, denegado o en cola."
+          description="Cada escaneo (cámara o teclado) aparece aquí con su resultado."
           illustration="inbox"
           size="sm"
         />

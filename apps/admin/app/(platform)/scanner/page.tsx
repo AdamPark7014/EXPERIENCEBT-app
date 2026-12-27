@@ -444,125 +444,99 @@ export default function ScannerPage() {
       ) : null}
 
       <div className={styles.layout}>
-        <section className={styles.stationCol} aria-label="Estación de escaneo">
-          <Card className={styles.scanCard} padding="md">
-            <div className={styles.modeToggle} role="group" aria-label="Modo de acceso">
+        <section className={styles.captureCol} aria-label="Lectura del boleto">
+          <div className={styles.modeToggle} role="group" aria-label="Modo de acceso">
+            {(
+              [
+                ['ENTRY', 'Entrada', 'Deja pasar a quien llega', styles.modeBtnEntry],
+                ['EXIT', 'Salida', 'Permite volver a entrar', styles.modeBtnExit],
+              ] as const
+            ).map(([direction, label, hint, tone]) => (
               <button
+                key={direction}
                 type="button"
-                className={`${styles.modeBtn} ${styles.modeBtnEntry} ${
-                  station.direction === 'ENTRY' ? styles.modeBtnActive : ''
-                }`}
-                aria-pressed={station.direction === 'ENTRY'}
-                onClick={() => station.setDirection('ENTRY')}
+                className={`${styles.modeBtn} ${tone} ${station.direction === direction ? styles.modeBtnActive : ''}`}
+                aria-pressed={station.direction === direction}
+                onClick={() => station.setDirection(direction)}
               >
-                <span className={styles.modeBtnEyebrow}>Modo</span>
-                <span className={styles.modeBtnLabel}>ENTRADA</span>
-                <span className={styles.modeBtnHint}>Deja pasar a quien llega</span>
+                <span className={styles.modeBtnLabel}>{label}</span>
+                <span className={styles.modeBtnHint}>{hint}</span>
               </button>
-              <button
-                type="button"
-                className={`${styles.modeBtn} ${styles.modeBtnExit} ${
-                  station.direction === 'EXIT' ? styles.modeBtnActive : ''
-                }`}
-                aria-pressed={station.direction === 'EXIT'}
-                onClick={() => station.setDirection('EXIT')}
-              >
-                <span className={styles.modeBtnEyebrow}>Modo</span>
-                <span className={styles.modeBtnLabel}>SALIDA</span>
-                <span className={styles.modeBtnHint}>Permite volver a entrar</span>
-              </button>
-            </div>
-            <CardHeader as="h2"
-              title={station.direction === 'EXIT' ? 'Validando SALIDA' : 'Validando ENTRADA'}
-              description={
-                station.direction === 'EXIT'
-                  ? 'Registra su salida para que pueda volver a entrar'
-                  : 'Con lector o con la cámara. No se guarda ninguna imagen.'
-              }
-            />
-            <ScanFeedback feedback={feedback} />
-            <CameraScanner
-              onScan={onScan}
-              disabled={station.queueing}
-              direction={station.direction}
-            />
-          </Card>
-
-          <RecentValidations records={station.log} onClear={station.clearLog} />
-
-          {seesOps ? (
-            <div className={styles.filterRow}>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setShowOps((v) => !v)}
-                aria-expanded={showOps}
-              >
-                {showOps ? 'Ocultar operación' : 'Ver operación y métricas'}
-              </Button>
-            </div>
-          ) : null}
-
-          {queued > 0 ? (
-            <Card className={styles.panel} padding="md">
-              <CardHeader as="h2"
-                title="Cola sin confirmar"
-                description={
-                  offline
-                    ? `${queued} pendientes · sin red — no son accesos confirmados`
-                    : `${queued} pendientes de sincronizar con el servidor`
-                }
-                actions={
-                  station.online ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => void station.flushQueue()}
-                    >
-                      Sincronizar
-                    </Button>
-                  ) : null
-                }
-              />
-              <ul className={styles.queueList}>
-                {station.queue.slice(0, 8).map((item) => (
-                  <li key={item.id}>
-                    <code>{item.raw.slice(0, 48)}</code>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          ) : null}
+            ))}
+          </div>
+          <CameraScanner onScan={onScan} disabled={station.queueing} direction={station.direction} />
         </section>
 
-        {showOps ? (
-          <section className={styles.opsCol} aria-label="Operación y métricas">
-            <ArrivalCurve
-              points={arrivalPoints}
-              granularity={range.granularity === 'day' ? 'day' : 'hour'}
-              loading={metricsLoading}
-              errorMessage={
-                timeseries.error instanceof Error && !arrivalPoints.length
-                  ? timeseries.error.message
-                  : undefined
-              }
-            />
-            <AccessPointsPanel
-              rows={doorRows}
-              total={doorTotal}
-              loading={access.isPending}
-              available={doorRows.length > 0}
-            />
-            <IncidentsPanel incidents={incidents} loading={alerts.isPending} />
-          </section>
-        ) : null}
+        <section className={styles.resultCol} aria-label="Resultado">
+          <ScanFeedback feedback={feedback} />
+          <div className={styles.history}>
+            <RecentValidations records={station.log} onClear={station.clearLog} />
+            {queued > 0 ? (
+              <Card variant="outline" padding="md">
+                <CardHeader as="h2"
+                  title="Cola sin confirmar"
+                  description={
+                    offline
+                      ? `${queued} pendientes · sin red — no son accesos confirmados`
+                      : `${queued} pendientes de sincronizar con el servidor`
+                  }
+                  actions={
+                    station.online ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => void station.flushQueue()}
+                      >
+                        Sincronizar
+                      </Button>
+                    ) : null
+                  }
+                />
+                <ul className={styles.queueList}>
+                  {station.queue.slice(0, 8).map((item) => (
+                    <li key={item.id}>
+                      <code>{item.raw.slice(0, 48)}</code>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            ) : null}
+          </div>
+        </section>
       </div>
 
+      {seesOps ? (
+        <div>
+          <Button type="button" variant="outline" size="sm" onClick={() => setShowOps((v) => !v)} aria-expanded={showOps}>
+            {showOps ? 'Ocultar operación' : 'Ver operación y métricas'}
+          </Button>
+        </div>
+      ) : null}
+      {showOps ? (
+        <section className={styles.opsCol} aria-label="Operación y métricas">
+          <ArrivalCurve
+            points={arrivalPoints}
+            granularity={range.granularity === 'day' ? 'day' : 'hour'}
+            loading={metricsLoading}
+            errorMessage={
+              timeseries.error instanceof Error && !arrivalPoints.length
+                ? timeseries.error.message
+                : undefined
+            }
+          />
+          <AccessPointsPanel
+            rows={doorRows}
+            total={doorTotal}
+            loading={access.isPending}
+            available={doorRows.length > 0}
+          />
+          <IncidentsPanel incidents={incidents} loading={alerts.isPending} />
+        </section>
+      ) : null}
+
       <p className={styles.privacyNote}>
-        La vista previa se procesa en el dispositivo; no se guarda ningún fotograma. El historial y
-        la cola offline permanecen en este navegador.
+        La cámara no guarda imágenes. El historial y los pendientes sin conexión se quedan en este navegador.
       </p>
     </div>
   );

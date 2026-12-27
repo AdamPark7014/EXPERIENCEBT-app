@@ -1,113 +1,3 @@
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  align-self: flex-start;
-  min-height: 44px;
-  color: var(--bl-text-secondary, #4d535d);
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-decoration: none;
-
-  &:hover {
-    color: var(--bl-text-primary, #0b0c0f);
-  }
-}
-
-.backIcon {
-  transform: rotate(180deg);
-}
-
-.hero {
-  position: relative;
-  overflow: hidden;
-  border: 1px solid var(--bl-border, #e1e4e9);
-  border-radius: var(--panel-radius, 14px);
-  background: var(--surface, #fff);
-  box-shadow: 0 1px 2px rgba(11, 12, 15, 0.06);
-}
-
-.heroArt {
-  height: 180px;
-  background:
-    /* Sin portada ni color de marca: plata de ExperienceBT, no una franja negra vacía. */
-    radial-gradient(120% 120% at 20% 0%, rgba(255, 255, 255, 0.9), transparent 55%),
-    linear-gradient(150deg, #e9edf2, #c7ccd4 75%);
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  @media (max-width: 640px) {
-    height: 120px;
-  }
-}
-
-.heroBody {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 1rem;
-  padding: 0 1.5rem 1.25rem;
-  margin-top: -44px;
-}
-
-.heroText {
-  flex: 1 1 220px;
-  min-width: 0;
-  padding-top: 54px;
-
-  // En el teléfono el nombre va debajo del logo: los 54 px de aire son solo para ir a su lado.
-  @media (max-width: 640px) {
-    flex-basis: 100%;
-    padding-top: 0;
-  }
-
-  h1 {
-    margin: 0;
-    font-size: 1.625rem;
-    font-weight: 700;
-    line-height: 1.2;
-  }
-
-  p {
-    margin: 2px 0 0;
-    color: var(--bl-text-secondary, #4d535d);
-    font-size: 0.875rem;
-  }
-}
-
-.heroActions {
-  display: flex;
-  gap: 0.5rem;
-  padding-top: 58px;
-
-  svg {
-    flex: none;
-  }
-
-  @media (max-width: 640px) {
-    padding-top: 0;
-    width: 100%;
-
-    // En el teléfono solo van en Resumen: en los demás apartados quitan sitio a lo que se vino a hacer.
-    &:not([data-tab='resumen']) {
-      display: none;
-    }
-
-    // Dos botones parejos que caben: antes el segundo se cortaba en celular.
-    > * {
-      flex: 1 1 0;
-      min-width: 0;
-      min-height: 44px;
-      padding: 0 0.5rem;
-      white-space: nowrap;
-    }
-  }
-}
-
 .block {
   display: flex;
   flex-direction: column;
@@ -117,7 +7,7 @@
 .twoCol {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 1.25rem;
+  gap: 1.5rem 40px;
 }
 
 .colors {
@@ -267,75 +157,9 @@
   scroll-margin-top: 96px;
 }
 
-// Apartados de la ficha: un control segmentado, uno solo a la vista.
+// Los apartados usan las mismas pestañas que un evento.
 .tabs {
-  display: flex;
-  gap: 8px;
-  padding: 4px;
-  border: 1px solid var(--bl-border, #e1e4e9);
-  border-radius: var(--panel-radius-sm, 8px);
-  background: var(--bl-surface-hover, #eef0f3);
-  overflow-x: auto;
-  scrollbar-width: none;
-  scroll-margin-top: 88px;
-  align-self: flex-start;
-  max-width: 100%;
-
-  @media (max-width: 560px) {
-    align-self: stretch;
-  }
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
-
-.tab {
-  flex: none;
-  min-height: 44px;
-  padding: 0 1.125rem;
-  border: 0;
-  border-radius: var(--panel-radius-sm, 8px);
-  background: none;
-  color: var(--bl-text-secondary, #4d535d);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-
-  &:hover {
-    color: var(--bl-text-primary, #0b0c0f);
-    background: color-mix(in srgb, var(--bl-text-primary, #0b0c0f) 6%, transparent);
-  }
-
-  &:active {
-    background: color-mix(in srgb, var(--bl-text-primary, #0b0c0f) 10%, transparent);
-  }
-
-  &[aria-selected='true'] {
-    background: var(--surface, #fff);
-    color: var(--bl-text-primary, #0b0c0f);
-    box-shadow: 0 1px 2px rgba(11, 12, 15, 0.12);
-
-    &:active {
-      box-shadow: inset 0 0 0 2px var(--bl-border-strong, #9aa1ab);
-    }
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--bl-focus-ring, #3d8fd1);
-    outline-offset: -2px;
-  }
-
-  // En celular los cinco caben a lo ancho, sin deslizar.
-  @media (max-width: 560px) {
-    flex: 1 1 auto;
-    min-width: 44px;
-    padding: 0 0.25rem;
-    font-size: 0.875rem;
-  }
+  scroll-margin-top: 24px;
 }
 
 .tabPanel {
@@ -346,6 +170,20 @@
 
   &[hidden] {
     display: none;
+  }
+
+  // La línea de las pestañas ya separa la primera sección.
+  > :first-child:not(.twoCol),
+  > .twoCol > * {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  > .twoCol > * + * {
+    @media (max-width: 760px) {
+      padding-top: 20px;
+      border-top: 1px solid var(--bl-border);
+    }
   }
 }
 
@@ -384,31 +222,10 @@
   gap: 0.5rem;
 }
 
-// El apartado activo también responde al ratón.
-.tab[aria-selected='true']:hover {
-  background: var(--surface, #fff);
-  box-shadow: 0 1px 3px rgba(11, 12, 15, 0.22);
-}
-
-// Con ratón y pantalla ancha los controles miden 36 px (canon del panel: 28–36); 44 px es para táctil.
+// Con ratón y pantalla ancha los controles miden 36 px; 44 px es para táctil.
 @media (min-width: 901px) and (pointer: fine) {
-  .tab,
-  .back {
-    min-height: 36px;
-  }
-
   .color input[type='color'] {
     width: 36px;
     height: 36px;
   }
-}
-
-.back {
-  transition: color 0.15s ease;
-}
-
-:global(html[data-theme='dark']) .heroArt:not([style]) {
-  background:
-    radial-gradient(120% 120% at 20% 0%, rgba(255, 255, 255, 0.18), transparent 55%),
-    linear-gradient(150deg, #3a3f47, #1d2025 75%);
 }

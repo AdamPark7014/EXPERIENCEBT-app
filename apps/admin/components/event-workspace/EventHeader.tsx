@@ -1,11 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { EventThumb } from '@boletera/ui';
 import { ShellIcon } from '@/components/shell/icons';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { useAdminSurface } from '@/lib/admin-surface';
-import { initialsOf } from '@/lib/brand-color';
 import { eventArt, formatEventDate, isFreeEvent, statusLabel } from '@/lib/event-art';
 import { useBranding } from '@/lib/queries';
 import { useEventReport } from '@/lib/queries/event-report';
@@ -29,7 +28,6 @@ export function EventHeader() {
   const { can } = useSession();
   const toast = useToast();
   const report = useEventReport(eventId);
-  const [artFailed, setArtFailed] = useState(false);
   const r = report.data;
   const info = r?.event;
   const org = r?.organization ?? event?.organization ?? null;
@@ -43,7 +41,7 @@ export function EventHeader() {
   const startsAt = info?.startsAt ?? event?.startsAt ?? null;
   const place = info?.venue ? [info.venue.name, info.venue.city].filter(Boolean).join(', ') : (event?.venue?.name ?? null);
   const artSource = info ?? (event && 'image' in event ? event : null);
-  const art = artSource && !artFailed ? eventArt(artSource as Parameters<typeof eventArt>[0]) : null;
+  const art = artSource ? eventArt(artSource as Parameters<typeof eventArt>[0]) : null;
   const platform = mode === 'platform';
   const back = platform && org ? { href: `/clients/${org.id}`, label: org.name } : { href: '/events', label: 'Eventos' };
   const statusText = saleText ?? (status ? statusLabel(status) : '');
@@ -61,14 +59,7 @@ export function EventHeader() {
 
   return (
     <header className={styles.bar}>
-      <span className={styles.art} aria-hidden="true">
-        {art ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={art} alt="" width={72} height={72} onError={() => setArtFailed(true)} />
-        ) : (
-          initialsOf(title)
-        )}
-      </span>
+      <EventThumb title={title} src={art} className={styles.art} />
       <div className={styles.text}>
         <Link href={back.href} className={styles.back}>
           {back.label}

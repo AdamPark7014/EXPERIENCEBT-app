@@ -452,7 +452,7 @@ function PayoutsCockpit() {
         </p>
       ) : null}
 
-      <section className={styles.kpiGrid} aria-label="Indicadores de tesorería">
+      <section className={styles.kpiGrid} data-kpi-strip aria-label="Indicadores de tesorería">
         <KpiCard
           label="Neto por liquidar"
           value={formatMoney(toCents(summary?.netPayable ?? 0))}
@@ -682,7 +682,7 @@ function PayoutsFallback() {
         title="Liquidaciones"
         description="Cargando…"
       />
-      <section className={styles.kpiGrid} aria-busy="true">
+      <section className={styles.kpiGrid} data-kpi-strip aria-busy="true">
         <KpiCard label="Neto por liquidar" value="—" loading />
         <KpiCard label="Venta bruta" value="—" loading />
         <KpiCard label="Comisión de la plataforma" value="—" loading />

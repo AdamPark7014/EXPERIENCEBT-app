@@ -3,7 +3,6 @@
 import { AreaChart, Card, CardHeader, EmptyState, Skeleton } from '@boletera/ui';
 import type { ChartSeries } from '@boletera/ui';
 import { formatBucketLabel, formatCount } from './format';
-import styles from './scanner.module.scss';
 
 type Point = { bucket: string; value: number };
 
@@ -30,7 +29,7 @@ export function ArrivalCurve({ points, granularity, loading, errorMessage }: Pro
       : [];
 
   return (
-    <Card className={styles.panel} padding="md">
+    <Card variant="outline" padding="md">
       <CardHeader as="h2"
         title="Curva de llegada"
         description="Ingresos agregados en el rango seleccionado"

@@ -13,7 +13,7 @@ const fullDay = new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeri
 /** Marcas del eje en números cerrados (1, 2 o 5 por una potencia de diez): entre tres y cinco renglones. */
 function niceTicks(value: number): number[] {
   if (value <= 0) return [0, 1];
-  const raw = value / 4;
+  const raw = Math.max(1, value / 4);
   const base = 10 ** Math.floor(Math.log10(raw));
   const step = ([1, 2, 2.5, 5, 10].find((m) => m * base >= raw) ?? 10) * base;
   return Array.from({ length: Math.ceil(value / step) + 1 }, (_, i) => i * step);
@@ -24,10 +24,14 @@ type Props = {
   days: readonly SalesDay[];
   /** El mismo número de días, justo antes. Sin ventas en ellos no se dibuja. */
   before: readonly SalesDay[];
+  /** `tickets`: el evento es gratis o quien mira no ve dinero. */
+  unit?: 'money' | 'tickets';
 };
 
 /** Cobrado por día contra el periodo anterior: línea, y el detalle de un día al señalarlo o llegar con el teclado. */
-export function SalesTrend({ title, days, before }: Props) {
+export function SalesTrend({ title, days, before, unit = 'money' }: Props) {
+  const full = (v: number) => (unit === 'money' ? money(v) : `${count(v)} ${v === 1 ? 'boleto' : 'boletos'}`);
+  const short = (v: number) => (unit === 'money' ? moneyShort(v) : count(v));
   const gradient = useId().replace(/[^a-zA-Z0-9]/g, '');
   const [hover, setHover] = useState<number | null>(null);
   const compare = before.some((d) => d.total > 0);
@@ -57,7 +61,7 @@ export function SalesTrend({ title, days, before }: Props) {
       <div className={styles.plot} onMouseLeave={() => setHover(null)}>
         {ticks.map((t) => (
           <span key={t} className={styles.grid} style={{ bottom: `${(t / max) * 100}%` }} aria-hidden="true">
-            <span>{t === 0 ? '$0' : moneyShort(t)}</span>
+            <span>{t === 0 ? (unit === 'money' ? '$0' : '0') : short(t)}</span>
           </span>
         ))}
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -80,7 +84,7 @@ export function SalesTrend({ title, days, before }: Props) {
             <li
               key={d.date}
               tabIndex={0}
-              aria-label={`${fullDay.format(at(d.date))}: ${money(d.total)}, ${count(d.orders)} compras`}
+              aria-label={`${fullDay.format(at(d.date))}: ${full(d.total)}, ${count(d.orders)} compras`}
               onMouseEnter={() => setHover(i)}
               onFocus={() => setHover(i)}
               onBlur={() => setHover(null)}
@@ -90,13 +94,13 @@ export function SalesTrend({ title, days, before }: Props) {
         {active && hover != null ? (
           <div className={styles.tip} style={{ left: `${Math.min(86, Math.max(14, x(hover)))}%` }} aria-hidden="true">
             <span>{fullDay.format(at(active.date))}</span>
-            <b>{money(active.total)}</b>
+            <b>{full(active.total)}</b>
             <span>
               {count(active.orders)} {active.orders === 1 ? 'compra' : 'compras'}
             </span>
             {compare && past ? (
               <span>
-                Antes, {money(past.total)} el {axisDay.format(at(past.date)).replace('.', '')}
+                Antes, {full(past.total)} el {axisDay.format(at(past.date)).replace('.', '')}
               </span>
             ) : null}
           </div>

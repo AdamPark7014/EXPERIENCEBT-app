@@ -298,7 +298,7 @@ function ExpressComposer({ eventId, aiReady, onCreated }: { eventId: string; aiR
           <button type="button" className={styles.ghost} onClick={() => setDraft(null)} disabled={apply.isPending}>
             Volver al texto
           </button>
-          <button type="button" className={`${styles.cta} ebt-cta`} onClick={create} disabled={total === 0 || emptyName || apply.isPending}>
+          <button type="button" className={styles.cta} onClick={create} disabled={total === 0 || emptyName || apply.isPending}>
             {apply.isPending ? 'Creando…' : `Crear ${total} ${total === 1 ? 'acceso' : 'accesos'}`}
           </button>
         </footer>
@@ -335,7 +335,7 @@ function ExpressComposer({ eventId, aiReady, onCreated }: { eventId: string; aiR
             Usar el ejemplo
           </button>
         )}
-        <button type="submit" className={`${styles.cta} ebt-cta`} disabled={!text.trim() || plan.isPending}>
+        <button type="submit" className={styles.cta} disabled={!text.trim() || plan.isPending}>
           {plan.isPending ? 'Leyendo…' : 'Revisar'}
         </button>
       </footer>

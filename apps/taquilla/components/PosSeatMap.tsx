@@ -177,6 +177,9 @@ function splitSeatLabel(label: string, row?: string): { row: string; num: string
 
 /** Con el asiento a 20 px o más en pantalla ya cabe su número. */
 const NUMBERS_MIN_SCALE = 20 / (SEAT_HALF_W * 2);
+/** Con el dedo: por debajo de este tamaño no se atina a un asiento, así que el primer toque acerca. */
+const TOUCH_MIN_SCALE = 18 / (SEAT_HALF_W * 2);
+const TOUCH_PICK_SCALE = 32 / (SEAT_HALF_W * 2);
 
 /** Simple uniform grid for O(1)-ish hit tests on dense maps. */
 function buildSeatGrid(seats: SeatView[], cell = 28) {
@@ -343,11 +346,12 @@ const CanvasSeatLayer = memo(function CanvasSeatLayer({
   focusedId,
   onFocus,
   onToggle,
+  onZoomTo,
   scale,
   tx,
   ty,
   levelFilter,
-}: Omit<SeatLayerProps, 'useCanvas'>) {
+}: Omit<SeatLayerProps, 'useCanvas'> & { onZoomTo: (factor: number, x: number, y: number) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const seatsById = useMemo(() => new Map(seats.map((s) => [s.id, s])), [seats]);
@@ -534,6 +538,11 @@ const CanvasSeatLayer = memo(function CanvasSeatLayer({
     (e: ReactPointerEvent<HTMLCanvasElement>) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       if (gesture.moved) return;
+      if (e.pointerType === 'touch' && scale > 0 && scale < TOUCH_MIN_SCALE) {
+        const box = e.currentTarget.getBoundingClientRect();
+        onZoomTo(TOUCH_PICK_SCALE / scale, e.clientX - box.left, e.clientY - box.top);
+        return;
+      }
       const world = toWorld(e.clientX, e.clientY);
       if (!world) return;
       const id = hitTestSeat(world.x, world.y, seatsById, index);
@@ -549,7 +558,7 @@ const CanvasSeatLayer = memo(function CanvasSeatLayer({
       e.preventDefault();
       onToggle(id);
     },
-    [toWorld, seatsById, index, onFocus, onToggle, statusBySeat, priceCap],
+    [toWorld, scale, onZoomTo, seatsById, index, onFocus, onToggle, statusBySeat, priceCap],
   );
 
   const focused = focusedId ? seatsById.get(focusedId) : undefined;
@@ -1069,11 +1078,10 @@ export const PosSeatMap = memo(function PosSeatMap({
           <span className={styles.legendItem}>
             <span className={`${styles.dot} ${styles.dotSold}`} /> Vendidos <em>{loaded ? counts.sold.toLocaleString('es-MX') : '—'}</em>
           </span>
-          {counts.held > 0 && (
-            <span className={styles.legendItem}>
-              <span className={`${styles.dot} ${styles.dotHeld}`} /> Apartados <em>{counts.held}</em>
-            </span>
-          )}
+          {/* Siempre en su lugar: si aparece y desaparece, el mapa brinca bajo el dedo del cajero. */}
+          <span className={styles.legendItem}>
+            <span className={`${styles.dot} ${styles.dotHeld}`} /> Apartados <em>{loaded ? counts.held.toLocaleString('es-MX') : '—'}</em>
+          </span>
           <span className={styles.legendItem}>
             <span className={`${styles.dot} ${styles.dotSelected}`} /> Elegidos
           </span>
@@ -1545,6 +1553,7 @@ export const PosSeatMap = memo(function PosSeatMap({
             focusedId={focusedId}
             onFocus={onFocus}
             onToggle={onToggle}
+            onZoomTo={zoomAt}
             scale={scale}
             tx={tx}
             ty={ty}

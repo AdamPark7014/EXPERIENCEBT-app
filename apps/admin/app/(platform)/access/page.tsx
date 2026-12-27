@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Badge, Button, EmptyState, Skeleton, StatusDot } from '@boletera/ui';
+import { Badge, Button, EmptyState, Skeleton } from '@boletera/ui';
 import type { AccessLiveScanRow } from '@boletera/shared';
 import { useAccessLiveOps } from '@/lib/queries';
 import { useActiveEvents } from '@/lib/queries/events';
@@ -101,20 +101,16 @@ export default function AccessLivePage() {
     <div className={styles.wrap}>
       <header className={styles.header}>
         <div className={styles.headerText}>
-          <p className={styles.eyebrow}>Operación · acceso</p>
           <h1 className={styles.title}>Acceso en vivo</h1>
           <p className={styles.subtitle}>
             Quién está dentro, el flujo del día por zona y los últimos escaneos de la puerta.
           </p>
         </div>
         <div className={styles.headerMeta}>
-          <span className={styles.livePill}>
-            <span className={styles.liveDot} aria-hidden />
-            Actualización cada 15 s
-          </span>
+          <span className={styles.liveDot} aria-hidden />
           {/* Siempre en su lugar (capataz ronda 8): al llegar la hora ya no salta el renglón ni los filtros. */}
           <span className={styles.stamp} aria-hidden={data?.generatedAt ? undefined : true}>
-            {data?.generatedAt ? `${formatHourShort(data.generatedAt)} · ${formatRelative(data.generatedAt)}` : '—'}
+            {data?.generatedAt ? `Actualizado ${formatRelative(data.generatedAt)}` : '—'}
           </span>
         </div>
       </header>
@@ -197,7 +193,7 @@ export default function AccessLivePage() {
 
       {data && !quiet ? (
         <>
-          <section className={styles.kpiGrid} aria-label="Indicadores de acceso hoy">
+          <section className={styles.kpiGrid} data-kpi-strip aria-label="Indicadores de acceso hoy">
             <article className={`${styles.kpi} ${styles.kpiAccent}`}>
               <span className={styles.kpiLabel}>Dentro ahora</span>
               <strong className={styles.kpiValue}>{formatCount(data.currentlyInside)}</strong>
@@ -249,11 +245,6 @@ export default function AccessLivePage() {
                     Dentro según su última entrada; flujo del día por punto
                   </p>
                 </div>
-                <StatusDot
-                  tone={data.byZone.length > 0 ? 'success' : 'neutral'}
-                  size="sm"
-                  label={data.byZone.length > 0 ? 'Con datos' : 'Sin zonas'}
-                />
               </header>
               <div className={styles.panelBody}>
                 {data.byZone.length === 0 ? (
@@ -272,10 +263,10 @@ export default function AccessLivePage() {
                         <tr>
                           <th scope="col">Zona</th>
                           <th scope="col">Dentro</th>
-                          <th scope="col">Ent.</th>
-                          <th scope="col">Sal.</th>
-                          <th scope="col">Reing.</th>
-                          <th scope="col">Rech.</th>
+                          <th scope="col">Entradas</th>
+                          <th scope="col">Salidas</th>
+                          <th scope="col">Reingresos</th>
+                          <th scope="col">Rechazos</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -302,7 +293,7 @@ export default function AccessLivePage() {
                   <h2 id="feed-heading" className={styles.panelTitle}>
                     Últimos escaneos
                   </h2>
-                  <p className={styles.panelDesc}>Últimas 24 h · máx. 40 lecturas</p>
+                  <p className={styles.panelDesc}>Los 40 más recientes de las últimas 24 horas</p>
                 </div>
               </header>
               <div className={styles.panelBody}>
@@ -312,7 +303,7 @@ export default function AccessLivePage() {
                       size="sm"
                       illustration="inbox"
                       title="Todavía no hay escaneos"
-                      description="El feed se llena en cuanto la puerta registre entradas, salidas o rechazos."
+                      description="Aquí aparecen en cuanto la puerta registre entradas, salidas o rechazos."
                     />
                   </div>
                 ) : (

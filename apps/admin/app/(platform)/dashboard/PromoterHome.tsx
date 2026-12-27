@@ -1,13 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
-import { Skeleton } from '@boletera/ui';
+import { EventThumb, Skeleton } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
 import bar from '@/components/event-workspace/event-bar.module.scss';
 import { Thumb } from '@/components/gallery/EventTable';
 import page from '@/components/gallery/page.module.scss';
-import { initialsOf } from '@/lib/brand-color';
 import { eventArt, eventPhase, formatEventDate, isFreeEvent, eventStatusText } from '@/lib/event-art';
 import { useEventReport } from '@/lib/queries/event-report';
 import { useEvents, withoutArchived } from '@/lib/queries/events';
@@ -35,7 +33,6 @@ function focusEvent(events: EventRow[]): EventRow | null {
  */
 export function PromoterHome() {
   const query = useEvents();
-  const [artFailed, setArtFailed] = useState(false);
   const brand = useSurfaceBrand();
   const events = withoutArchived(query.data ?? []);
   const focus = focusEvent(events);
@@ -69,14 +66,7 @@ export function PromoterHome() {
   return (
     <div className={page.page}>
       <header className={bar.bar}>
-        <span className={bar.art} aria-hidden="true">
-          {art && !artFailed ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={art} alt="" width={72} height={72} onError={() => setArtFailed(true)} />
-          ) : (
-            initialsOf(focus.title)
-          )}
-        </span>
+        <EventThumb title={focus.title} src={art} className={bar.art} />
         <div className={bar.text}>
           <h1>{focus.title}</h1>
           <p className={bar.meta}>

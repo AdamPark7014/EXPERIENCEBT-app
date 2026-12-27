@@ -300,36 +300,44 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
               {formatWhen(data.event.startsAt, timezone)}
             </dd>
           </div>
-          <div className={styles.statCard}>
-            <dt>Puertas</dt>
-            <dd>
-              {formatWhen(data.event.doorsAt, timezone)}
-            </dd>
-          </div>
-          <div className={styles.statCard}>
-            <dt>Anuncio</dt>
-            <dd>
-              {formatWhen(data.event.announceAt, timezone)}
-            </dd>
-          </div>
-          <div className={styles.statCard}>
-            <dt>Se publica solo</dt>
-            <dd>
-              {formatWhen(data.event.publishAt, timezone)}
-            </dd>
-          </div>
+          {data.event.doorsAt ? (
+            <div className={styles.statCard}>
+              <dt>Puertas</dt>
+              <dd>
+                {formatWhen(data.event.doorsAt, timezone)}
+              </dd>
+            </div>
+          ) : null}
+          {data.event.announceAt ? (
+            <div className={styles.statCard}>
+              <dt>Anuncio</dt>
+              <dd>
+                {formatWhen(data.event.announceAt, timezone)}
+              </dd>
+            </div>
+          ) : null}
+          {data.event.publishAt ? (
+            <div className={styles.statCard}>
+              <dt>Se publica solo</dt>
+              <dd>
+                {formatWhen(data.event.publishAt, timezone)}
+              </dd>
+            </div>
+          ) : null}
           <div className={styles.statCard}>
             <dt>Venta abre</dt>
             <dd>
               {formatWhen(data.event.salesStartAt, timezone)}
             </dd>
           </div>
-          <div className={styles.statCard}>
-            <dt>Venta cierra</dt>
-            <dd>
-              {formatWhen(data.event.salesEndAt, timezone)}
-            </dd>
-          </div>
+          {data.event.salesEndAt ? (
+            <div className={styles.statCard}>
+              <dt>Venta cierra</dt>
+              <dd>
+                {formatWhen(data.event.salesEndAt, timezone)}
+              </dd>
+            </div>
+          ) : null}
         </dl>
         )}
 

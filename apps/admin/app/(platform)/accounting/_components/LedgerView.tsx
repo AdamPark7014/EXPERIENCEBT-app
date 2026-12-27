@@ -4,11 +4,10 @@ import Link from 'next/link';
 import { ClientMark } from '@/components/gallery/ClientMark';
 import { useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { EmptyState, KpiCard, PageHeader, Skeleton } from '@boletera/ui';
+import { EmptyState, EventThumb, KpiCard, PageHeader, Skeleton } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
 import { ShellIcon } from '@/components/shell/icons';
 import { ICON_COLORS } from '@/components/shell/icon-tones';
-import { initialsOf } from '@/lib/brand-color';
 import { channelLabel, count, money, moneyShort } from '@/lib/event-art';
 import { usePlatformLedger, type LedgerClient, type LedgerEvent } from '@/lib/queries/event-report';
 import { useSession } from '@/lib/use-session';
@@ -38,16 +37,7 @@ function Logo({ src, name }: { src: string | null; name: string }) {
 }
 
 function Thumb({ src, name }: { src: string | null; name: string }) {
-  return (
-    <span className={styles.eventThumb} aria-hidden="true">
-      {src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" loading="lazy" />
-      ) : (
-        initialsOf(name)
-      )}
-    </span>
-  );
+  return <EventThumb title={name} src={src} className={styles.eventThumb} />;
 }
 
 function when(iso: string): string {
@@ -396,14 +386,7 @@ export function LedgerView({ organizationId, eventId }: { organizationId?: strin
                 {(allMoves ? data.movements : data.movements.slice(0, MOVES_SHOWN)).map((m) => (
                   <li key={m.id}>
                     <Link href={`/events/${m.event.id}/sales/orders/${m.id}`} className={styles.move}>
-                      <span className={styles.thumb} aria-hidden="true">
-                        {m.event.image ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={m.event.image} alt="" loading="lazy" />
-                        ) : (
-                          initialsOf(m.event.title)
-                        )}
-                      </span>
+                      <EventThumb title={m.event.title} src={m.event.image} className={styles.thumb} />
                       <span className={styles.moveMain}>
                         <b>{level === 'event' ? buyer(m.buyerName) : m.event.title}</b>
                         <small>

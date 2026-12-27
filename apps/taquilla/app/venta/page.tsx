@@ -149,6 +149,8 @@ function VentaForm() {
   const [cardLast4, setCardLast4] = useState('');
   const [cardAuthCode, setCardAuthCode] = useState('');
   const [online, setOnline] = useState(true);
+  /** Por qué no pasó el último cobro: se queda junto al botón hasta el siguiente intento (el aviso de arriba se va solo). */
+  const [saleError, setSaleError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; kind: ToastKind } | null>(null);
   /** Aviso fijo: el precio cambió a media venta. Se queda hasta que se vende o se cambia de evento. */
   const [priceNotice, setPriceNotice] = useState<string | null>(null);
@@ -330,6 +332,20 @@ function VentaForm() {
     holdRef.current = holdIds;
   }, [holdIds]);
 
+  // Al cerrar o recargar la pestaña React no limpia: sin esto el asiento quedaba apartado 5 minutos para nadie.
+  useEffect(() => {
+    const free = () => {
+      // Con un cobro en curso no se suelta: la venta pudo registrarse.
+      if (!holdRef.current.length || submittingRef.current) return;
+      void releasePosHolds(holdRef.current, { keepalive: true }).catch(() => undefined);
+      holdRef.current = [];
+      setHoldIds([]);
+      setHoldExpiresAt(null);
+    };
+    window.addEventListener('pagehide', free);
+    return () => window.removeEventListener('pagehide', free);
+  }, []);
+
   useEffect(() => {
     return () => {
       if (holdRef.current.length) void releasePosHolds(holdRef.current);
@@ -392,10 +408,33 @@ function VentaForm() {
     [pricesFor],
   );
   const seatPrices = useMemo(() => pricesFor(method), [pricesFor, method]);
-  const unitPrice = selectedOffer ? priceFor(selectedOffer, method) : priceFromUrl;
+  /** Un renglón por zona con sus asientos: el cajero lee en voz alta lo mismo que va a cobrar. */
+  const summaryLines = useMemo(() => {
+    const zoneName = (o: Offer | null) => o?.name || o?.zone || 'General';
+    if (!seatMode) return [{ key: offerId, count: ticketCount, name: zoneName(selectedOffer), seats: '', price: seatPrices[0] ?? 0 }];
+    const labels = new Map(mapData?.sections.flatMap((s) => (s.seats ?? []).map((t) => [t.id, t.label ?? ''] as const)));
+    const byZone = new Map<string, { count: number; name: string; labels: string[]; price: number }>();
+    selectedSeats.forEach((id, i) => {
+      const offer = offers.find((o) => o.id === seatOffer.get(id)) ?? selectedOffer;
+      const key = offer?.id ?? '';
+      const line = byZone.get(key) ?? { count: 0, name: zoneName(offer), labels: [], price: seatPrices[i] ?? 0 };
+      line.count += 1;
+      const label = labels.get(id);
+      if (label) line.labels.push(label);
+      byZone.set(key, line);
+    });
+    return [...byZone].map(([key, l]) => ({
+      key,
+      count: l.count,
+      name: l.name,
+      seats: l.labels.sort((a, b) => a.localeCompare(b, 'es', { numeric: true })).join(', '),
+      price: l.price,
+    }));
+  }, [seatMode, offerId, ticketCount, selectedOffer, seatPrices, mapData, selectedSeats, offers, seatOffer]);
+  /** Con asientos elegidos se marcan sus zonas; sin ellos, la que se está viendo. */
+  const isZoneActive = (id: string) =>
+    seatMode && selectedSeats.length ? summaryLines.some((l) => l.key === id) : offerId === id;
   const paysDifferent = totalFor('CASH') !== totalFor('CARD');
-  const mixedPrices = seatPrices.length > 1 && seatPrices.some((p) => p !== seatPrices[0]);
-  const shownUnitPrice = seatPrices.length && !mixedPrices ? seatPrices[0] : unitPrice;
   const subtotal = totalFor(method);
   const receivedNum = Number(cashReceived);
   const change =
@@ -555,6 +594,7 @@ function VentaForm() {
     setCardLast4('');
     setCardAuthCode('');
     setPriceNotice(null);
+    setSaleError(null);
     void refreshPrices();
     afterSale();
   }, [refreshPrices, afterSale]);
@@ -612,6 +652,7 @@ function VentaForm() {
     }
 
     submittingRef.current = true;
+    setSaleError(null);
     setLoading(true);
     setReceipt(null);
     const paymentAttempt = ++paymentAttemptRef.current;
@@ -683,7 +724,7 @@ function VentaForm() {
           'warn',
         );
       } else if (print.ok) {
-        showToast(`Venta lista · ${rec.receiptNumber}`, 'ok');
+        showToast(`${activeMethod === 'COMP' ? 'Cortesía entregada' : 'Venta lista'} · ${rec.receiptNumber}`, 'ok');
       } else {
         // La venta SÍ se cobró; sólo falló el papel. Que se note la diferencia.
         showToast(
@@ -739,12 +780,12 @@ function VentaForm() {
           showToast(errMessage(offlineErr, 'No se pudo guardar la venta'), 'err');
         }
       } else {
-        showToast(
+        const why =
           activeMethod === 'CARD'
             ? 'No se confirmó la tarjeta. Reintenta: se conservará el mismo folio para evitar doble cobro.'
-            : errMessage(e, 'No se pudo registrar la venta'),
-          'err',
-        );
+            : errMessage(e, 'No se pudo registrar la venta');
+        setSaleError(why);
+        showToast(why, 'err');
       }
     } finally {
       submittingRef.current = false;
@@ -990,8 +1031,8 @@ function VentaForm() {
                 key={o.id}
                 type="button"
                 role="option"
-                aria-selected={offerId === o.id}
-                className={offerId === o.id ? styles.offerActive : styles.offerBtn}
+                aria-selected={isZoneActive(o.id)}
+                className={isZoneActive(o.id) ? styles.offerActive : styles.offerBtn}
                 onClick={() => selectOffer(o)}
               >
                 <strong>{o.name || o.zone || 'General'}</strong>
@@ -1117,12 +1158,21 @@ function VentaForm() {
         <section className={styles.colTender} aria-label="Cobro">
           <h2>{method === 'COMP' ? 'Cortesía' : 'Cobro'}</h2>
           <div className={styles.summaryLines}>
-            <div>
-              <span>
-                {ticketCount} × {selectedOffer?.name || selectedOffer?.zone || 'General'}
-              </span>
-              <strong>{mixedPrices ? 'Varía por asiento' : `${money(shownUnitPrice)} c/u`}</strong>
-            </div>
+            {summaryLines.length === 0 ? (
+              <div>
+                <span className={styles.focusHint}>Toca los asientos en el mapa</span>
+              </div>
+            ) : (
+              summaryLines.map((l) => (
+                <div key={l.key}>
+                  <span>
+                    {l.count} × {l.name}
+                    {l.seats ? <small>{l.seats}</small> : null}
+                  </span>
+                  <strong>{money(l.price)} c/u</strong>
+                </div>
+              ))
+            )}
             <div className={styles.total}>
               <span>Total</span>
               <strong>{method === 'COMP' ? money(0) : money(subtotal)}</strong>
@@ -1305,6 +1355,11 @@ function VentaForm() {
               </>
             )}
           </button>
+          {saleError && !loading ? (
+            <p className={styles.saleError} role="alert">
+              {saleError}
+            </p>
+          ) : null}
           {!canCharge && !loading && (
             <p className={styles.chargeHint} role="status">
               {!eventId
@@ -1336,7 +1391,7 @@ function VentaForm() {
           {receipt && (
             <div className={styles.receipt} role="status">
               <p>
-                <strong>{lastChange > 0 ? `Dale ${money(lastChange)} de cambio` : 'Venta lista'}</strong>
+                <strong>{lastChange > 0 ? `Dale ${money(lastChange)} de cambio` : receipt.paymentMethod === 'COMP' ? 'Cortesía entregada' : 'Venta lista'}</strong>
                 <span>
                   {money(receipt.total)} · {receipt.quantity}{' '}
                   {receipt.quantity === 1 ? 'boleto' : 'boletos'}

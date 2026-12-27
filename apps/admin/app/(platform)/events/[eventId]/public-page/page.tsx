@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { Button, EmptyState, PageHeader, Skeleton } from '@boletera/ui';
 import { useBranding } from '@/lib/queries';
@@ -8,6 +9,7 @@ import { eventArt } from '@/lib/event-art';
 import { EmailText } from '@/components/EmailText';
 import { useEventWorkspace } from '@/components/event-workspace/EventWorkspaceContext';
 import { ModuleErrorState } from '@/components/event-workspace/modules';
+import page from '@/components/gallery/page.module.scss';
 import moduleStyles from '@/components/event-workspace/modules/modules.module.scss';
 
 function storefrontUrl(
@@ -27,6 +29,7 @@ function storefrontUrl(
 export default function EventPublicPagePage() {
   const { event } = useEventWorkspace();
   const { mode } = useAdminSurface();
+  const [artBroken, setArtBroken] = useState(false);
   const orgId = event?.organization?.id ?? event?.organizationId ?? null;
   const brandingQuery = useBranding(orgId);
   const url = storefrontUrl(brandingQuery.data?.subdomain, brandingQuery.data?.customDomain);
@@ -34,7 +37,7 @@ export default function EventPublicPagePage() {
   const art = event ? eventArt(event as Parameters<typeof eventArt>[0], 'banner') : null;
 
   return (
-    <div>
+    <div className={page.page}>
       <PageHeader bordered={false} headingLevel={2} title="Página de venta" description="Lo que ve el público para comprar." />
 
       {brandingQuery.isPending ? (
@@ -72,9 +75,9 @@ export default function EventPublicPagePage() {
             </span>
             <span className={moduleStyles.storeCardUrl}>{host}</span>
           </span>
-          {art ? (
+          {art && !artBroken ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={art} alt="" width={1280} height={480} className={moduleStyles.storeCardArt} />
+            <img src={art} alt="" width={1280} height={480} className={moduleStyles.storeCardArt} onError={() => setArtBroken(true)} />
           ) : (
             <span className={moduleStyles.storeCardStage} aria-hidden="true">
               <b>{event?.title ?? 'Página de venta'}</b>

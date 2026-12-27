@@ -156,7 +156,7 @@ export default function EgressReportsPage() {
       )}
 
       {counts && (
-        <div className={styles.statStrip} role="group" aria-label="Resumen egress">
+        <div className={styles.statStrip} data-kpi-strip role="group" aria-label="Resumen egress">
           <KpiCard label="OK" value={formatCount(counts.ok)} tone="success" />
           <KpiCard label="Observar" value={formatCount(counts.warn)} tone="warning" />
           <KpiCard label="Crítico" value={formatCount(counts.critical)} tone="danger" />

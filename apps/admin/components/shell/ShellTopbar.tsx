@@ -47,7 +47,7 @@ function ShellTopbarComponent({
 
   // Escritorio: la barra solo existe cuando hay camino de regreso que enseñar. En la raíz de un módulo el menú y el
   // título ya dicen dónde estás, y el evento trae su propio encabezado con regreso.
-  const deep = crumbs.length > 2 && !(isEventWorkspacePath(pathname) && pathname.split('/').length <= 4);
+  const deep = crumbs.length > 2 && !(isEventWorkspacePath(pathname) && pathname.split('/').length <= 4) && !(/^\/clients\/(?!nuevo)[^/]+$/.test(pathname));
 
   return (
     <header className={styles.topbar} data-deep={deep || undefined}>

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef } from 'react';
 import { Button, EmptyState, Skeleton } from '@boletera/ui';
 import { useSession } from '@/lib/use-session';
 import {
@@ -22,6 +22,14 @@ function WorkspaceChrome({ children }: { children: ReactNode }) {
 
   const nav = useMemo(() => filterEventNav(EVENT_WORKSPACE_NAV, can), [can]);
   const active = activeEventSection(pathname, eventId);
+  const navRef = useRef<HTMLElement>(null);
+
+  // En el teléfono las secciones se deslizan: la actual siempre queda a la vista.
+  useEffect(() => {
+    const strip = navRef.current;
+    const current = strip?.querySelector<HTMLElement>('[aria-current]');
+    if (strip && current) strip.scrollLeft = current.offsetLeft - (strip.clientWidth - current.offsetWidth) / 2;
+  }, [active, event]);
 
   if (hubPending && !event) {
     return (
@@ -57,7 +65,7 @@ function WorkspaceChrome({ children }: { children: ReactNode }) {
     <div className={styles.workspace}>
       <EventHeader />
 
-      <nav className={styles.subnav} aria-label="Secciones del evento">
+      <nav ref={navRef} className={styles.subnav} aria-label="Secciones del evento">
         {nav.map((item) => {
           const href = eventWorkspaceHref(eventId, item.segment);
           const isActive = item.id === active;

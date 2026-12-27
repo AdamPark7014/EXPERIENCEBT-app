@@ -27,12 +27,15 @@
   --scan-gap: 1rem;
   --scan-feedback-min: 5.5rem;
   --scan-font-scale: 1;
+  /* El resultado se lee de lejos: color lleno, no un tinte. */
+  --scan-ok-solid: #15803d;
+  --scan-exit-solid: #1a53e6;
+  --scan-bad-solid: #b91c1c;
+  --scan-solid-ink: #ffffff;
 
   display: flex;
   flex-direction: column;
   gap: calc(var(--scan-gap) * 1.25);
-  max-width: 1200px;
-  margin: 0 auto;
   padding-bottom: 2rem;
   color: var(--scan-ink);
   font-size: calc(1rem * var(--scan-font-scale));
@@ -65,6 +68,10 @@
   --scan-offline-bg: #000000;
   --scan-offline-ink: #fafafa;
   --scan-font-scale: 1.18;
+  --scan-ok-solid: #e8e8e8;
+  --scan-exit-solid: #d4d4d8;
+  --scan-bad-solid: #ffffff;
+  --scan-solid-ink: #000000;
   --scan-feedback-min: 7rem;
 
   background: var(--scan-bg);
@@ -166,7 +173,9 @@
   align-items: start;
 }
 
-.stationCol,
+.captureCol,
+.resultCol,
+.history,
 .opsCol {
   display: flex;
   flex-direction: column;
@@ -193,32 +202,24 @@
 }
 
 .feedbackIdle {
-  background: color-mix(in srgb, var(--scan-surface) 92%, var(--scan-accent));
-  border-color: var(--scan-line);
+  background: var(--bl-surface-hover);
+  color: var(--scan-muted);
 }
 
-.feedbackOk {
-  background: var(--scan-ok-bg);
-  border-color: var(--scan-ok);
-  color: var(--scan-ok-ink);
-}
-
+.feedbackOk,
 .feedbackOkEntry {
-  background: var(--scan-ok-bg);
-  border-color: var(--scan-ok);
-  color: var(--scan-ok-ink);
+  background: var(--scan-ok-solid);
+  color: var(--scan-solid-ink);
 }
 
 .feedbackOkExit {
-  background: var(--scan-ok-exit-bg);
-  border-color: var(--scan-ok-exit);
-  color: var(--scan-ok-exit-ink);
+  background: var(--scan-exit-solid);
+  color: var(--scan-solid-ink);
 }
 
 .feedbackBad {
-  background: var(--scan-bad-bg);
-  border-color: var(--scan-bad);
-  color: var(--scan-bad-ink);
+  background: var(--scan-bad-solid);
+  color: var(--scan-solid-ink);
 }
 
 .feedbackDenyLoud {
@@ -367,11 +368,12 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 0.15rem;
-  min-height: 5.25rem;
-  padding: 0.85rem 1rem;
-  border-radius: var(--scan-radius);
-  border: 2px solid var(--scan-line);
-  background: color-mix(in srgb, var(--scan-surface) 92%, var(--scan-line));
+  justify-content: center;
+  min-height: 4rem;
+  padding: 0.625rem 1rem;
+  border-radius: var(--panel-radius-sm);
+  border: 1px solid var(--scan-line);
+  background: var(--scan-surface);
   color: var(--scan-muted);
   cursor: pointer;
   text-align: left;
@@ -389,17 +391,23 @@
 
 .modeBtnActive {
   color: var(--scan-ink);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--scan-accent) 40%, transparent);
+  box-shadow: inset 0 0 0 1px currentColor;
 }
 
 .modeBtnEntry.modeBtnActive {
   background: var(--scan-ok-bg);
-  border-color: var(--scan-ok);
+  border-color: var(--scan-ok-solid);
+  box-shadow: inset 0 0 0 1px var(--scan-ok-solid);
 }
 
 .modeBtnExit.modeBtnActive {
-  background: var(--scan-ok-exit-bg);
-  border-color: var(--scan-ok-exit);
+  background: var(--ebt-pick);
+  border-color: var(--scan-exit-solid);
+  box-shadow: inset 0 0 0 1px var(--scan-exit-solid);
+}
+
+.highVis .modeBtnActive {
+  color: #000;
 }
 
 .modeBtnEyebrow {
@@ -408,16 +416,14 @@
 }
 
 .modeBtnLabel {
-  font-size: 1.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .modeBtnHint {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.3;
-  opacity: 0.85;
 }
 
 .camera {
@@ -533,10 +539,6 @@
 
 .cameraModeHint {
   margin: 0;
-  padding: 0.65rem 0.75rem;
-  border-radius: var(--panel-radius-sm, 8px);
-  border: 1px dashed var(--scan-line);
-  background: color-mix(in srgb, var(--scan-surface) 88%, var(--scan-accent));
   color: var(--scan-muted);
   font-size: 0.875rem;
   line-height: 1.4;
@@ -548,7 +550,6 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
 }
 
 .recentRow {
@@ -556,10 +557,8 @@
   grid-template-columns: auto 1fr auto;
   gap: 0.55rem 0.75rem;
   align-items: start;
-  padding: 0.55rem 0.65rem;
-  border-radius: var(--panel-radius-sm, 8px);
-  border: 1px solid var(--scan-line);
-  background: color-mix(in srgb, var(--scan-surface) 92%, var(--scan-line));
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--scan-line);
 }
 
 .recentBadges {
@@ -739,17 +738,29 @@
 @media (min-width: 980px) {
   .layout {
     grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+    gap: 40px;
   }
 
   .kpiGrid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
-  .stationCol {
-    position: sticky;
-    top: 0.75rem;
+  /* En computadora el resultado ocupa su columna y se lee a dos metros. */
+  .resultCol .feedback {
+    min-height: 220px;
+    margin: 0;
+    padding: 1.5rem 1.75rem;
+    border: 0;
   }
 
+  .resultCol .feedbackTitle {
+    font-size: 2.25rem;
+    font-weight: 600;
+  }
+
+  .resultCol .feedbackLabel {
+    font-size: 1rem;
+  }
 
   .statusCluster {
     flex-direction: column;
@@ -823,8 +834,8 @@
   margin: 0;
   min-height: 52px;
   padding: 0.85rem 1rem;
-  border: 2px solid var(--scan-line);
-  border-radius: var(--panel-radius, 12px);
+  border: 1px solid var(--bl-field-border);
+  border-radius: var(--panel-radius-sm);
   background: var(--scan-surface);
   color: var(--scan-ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -834,9 +845,9 @@
 
   &:focus,
   &:focus-visible {
-    outline: 3px solid var(--scan-accent);
-    outline-offset: 2px;
-    border-color: var(--scan-ink);
+    outline: 2px solid var(--ebt-data);
+    outline-offset: 0;
+    border-color: transparent;
   }
 
   &:disabled {
@@ -973,10 +984,6 @@
     padding: 1rem;
   }
 
-  .modeBtnLabel {
-    font-size: 1.75rem;
-  }
-
   .modeBtnHint {
     display: none;
   }
@@ -1053,19 +1060,20 @@
     padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
   }
 
-  .modeBtnLabel,
   .feedbackTitle {
-    font-size: 1.625rem;
+    font-size: 1.5rem;
   }
 }
 
-/* Teléfono: el escáner ocupa la pantalla, sin una tarjeta gigante alrededor. */
-@media (max-width: 640px) {
-  .stationCol > .scanCard {
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
+/* Teléfono: el resultado va arriba, junto a la lectura; el historial al final. */
+@media (max-width: 979px) {
+  .resultCol {
+    display: contents;
+  }
+
+  .resultCol .feedback {
+    order: -1;
+    margin: 0;
   }
 }
 

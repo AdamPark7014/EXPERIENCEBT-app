@@ -29,7 +29,7 @@ export function AccessPointsPanel({ rows, total, loading, available }: Props) {
       : total;
 
   return (
-    <Card className={styles.panel} padding="md">
+    <Card variant="outline" padding="md">
       <CardHeader as="h2"
         title="Puertas y dispositivos"
         description="Tráfico por zona / punto de acceso en el rango"

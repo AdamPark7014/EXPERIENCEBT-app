@@ -252,8 +252,8 @@
 
 .detailLayout {
   display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(260px, 0.9fr);
-  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  gap: 2rem 48px;
   align-items: start;
 
   @media (max-width: 960px) {
@@ -265,7 +265,7 @@
 .detailSide {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 2rem;
   min-width: 0;
 }
 
@@ -289,8 +289,8 @@
 
   dt {
     margin: 0;
-    font-size: 0.75rem;
-    font-weight: 500;
+    font-size: 0.875rem;
+    font-weight: 400;
     color: var(--text-muted, var(--bl-text-secondary, #52525b));
   }
 
@@ -310,8 +310,6 @@
 
 .ticketTableWrap {
   overflow-x: auto;
-  border: 1px solid var(--border-subtle, #e7e7ea);
-  border-radius: var(--panel-radius-sm, 8px);
 }
 
 .ticketTable {
@@ -321,16 +319,19 @@
 
   th,
   td {
-    padding: 0.75rem 1rem;
+    padding: 0.75rem 1rem 0.75rem 0;
     text-align: left;
     border-bottom: 1px solid var(--border-subtle, #e7e7ea);
   }
 
   th {
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text-muted, var(--bl-text-secondary, #52525b));
-    background: var(--surface-sunken, var(--bl-elevated-hover, #fafafa));
+  }
+
+  td:last-child {
+    white-space: nowrap;
   }
 
   tbody tr:last-child td {

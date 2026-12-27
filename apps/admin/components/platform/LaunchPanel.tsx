@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Skeleton } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
 import { ShellIcon } from '@/components/shell/icons';
+import { useSaleStatusText } from '@/lib/use-sale-state';
 import { useToast } from '@/components/Toast/ToastProvider';
 import {
   useGoLive,
@@ -56,7 +57,7 @@ function Ring({ percent, state }: { percent: number; state: LaunchReport['state'
   const c = 2 * Math.PI * r;
   return (
     <div className={styles.ring} data-state={state} role="img" aria-label={`Avance ${percent} por ciento`}>
-      <svg viewBox="0 0 80 80" width="80" height="80" aria-hidden="true">
+      <svg viewBox="0 0 80 80" width="56" height="56" aria-hidden="true">
         <circle cx="40" cy="40" r={r} className={styles.ringTrack} />
         <circle
           cx="40"
@@ -286,6 +287,8 @@ function EventBlock({
   dirty: boolean;
   onDirty: (offerId: string, dirty: boolean) => void;
 }) {
+  // La fecha real de apertura: «A la venta» en un evento que abre en enero contradecía a su propia página.
+  const saleText = useSaleStatusText(event.id, event.onSale ? event.status : null);
   // Abierta de entrada solo la que pide algo (sin abrir o con un boleto en 0); las demás se resumen en un renglón.
   const [open, setOpen] = useState(() => !event.onSale || event.offers.some((o) => o.quantity === 0));
   const sold = event.offers.reduce((n, o) => n + o.sold, 0);
@@ -308,8 +311,8 @@ function EventBlock({
             {count.format(sold)} de {count.format(total)} vendidos
           </small>
         </span>
-        <span className={styles.eventChip} data-on={event.onSale}>
-          {event.onSale ? 'A la venta' : 'Sin abrir'}
+        <span className={styles.eventChip} data-on={event.onSale && (saleText ?? 'A la venta') === 'A la venta'}>
+          {saleText ?? (event.onSale ? 'A la venta' : 'Sin abrir')}
         </span>
         <span className={styles.eventChevron} aria-hidden="true">
           <ShellIcon name="chevronRight" size={16} />
@@ -389,7 +392,6 @@ export function LaunchPanel({ orgId, saleHost }: { orgId: string; saleHost: stri
       <div className={styles.top}>
         <Ring percent={report.percent} state={report.state} />
         <div className={styles.topText}>
-          <span className={styles.eyebrow}>Lanzamiento</span>
           <h2 id="lanzamiento">{report.headline}</h2>
           <p>
             {report.state === 'live'
@@ -404,7 +406,7 @@ export function LaunchPanel({ orgId, saleHost }: { orgId: string; saleHost: stri
             <button
               ref={goRef}
               type="button"
-              className={`${styles.go} ebt-cta`}
+              className={styles.go}
               onClick={() => {
                 setResult(null);
                 setConfirming(true);

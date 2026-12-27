@@ -259,7 +259,7 @@ export default function OrderDetailPage() {
             )}
             {!readOnly && canForceResendEmail(order, session.role) && (
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 disabled={busy}
                 onClick={() => setIntent('force-resend')}
@@ -269,7 +269,7 @@ export default function OrderDetailPage() {
             )}
             {!readOnly && canRequestRefund(order) && (
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 disabled={busy}
                 onClick={() => setIntent('refund')}
@@ -287,9 +287,6 @@ export default function OrderDetailPage() {
                 Cancelar
               </Button>
             )}
-            <Link href="/orders" className={styles.backLink}>
-              Volver
-            </Link>
           </div>
         }
       >
@@ -329,10 +326,6 @@ export default function OrderDetailPage() {
 
       <div className={styles.detailLayout}>
         <div className={styles.detailMain}>
-          <Section title="Línea de tiempo" description="Ciclo de vida de la orden">
-            <Timeline items={timeline} label="Cronología de la orden" density="md" />
-          </Section>
-
           <Section title="Boletos" description={tickets.length === 1 ? '1 boleto' : `${tickets.length} boletos`}>
             {tickets.length === 0 ? (
               <EmptyState
@@ -349,7 +342,6 @@ export default function OrderDetailPage() {
                       <th scope="col">Código</th>
                       <th scope="col">Asiento</th>
                       <th scope="col">Estado</th>
-                      <th scope="col">Envío por correo</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -358,7 +350,10 @@ export default function OrderDetailPage() {
                         <td>
                           <code className={styles.code}>{ticket.code}</code>
                         </td>
-                        <td>{describeSeat(ticket)}</td>
+                        <td>
+                          {describeSeat(ticket)}
+                          {ticket.emailDeliveryBlocked ? <small className={styles.muted}> Ya entró, no se reenvía</small> : null}
+                        </td>
                         <td>
                           <StatusDot
                             tone={
@@ -375,13 +370,6 @@ export default function OrderDetailPage() {
                             size="sm"
                           />
                         </td>
-                        <td>
-                          {ticket.emailDeliveryBlocked ? (
-                            <span className={styles.muted}>Bloqueado (ya entró)</span>
-                          ) : (
-                            <span className={styles.muted}>Disponible</span>
-                          )}
-                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -390,10 +378,8 @@ export default function OrderDetailPage() {
             )}
           </Section>
 
+          {order.refunds.length > 0 ? (
           <Section title="Reembolsos">
-            {order.refunds.length === 0 ? (
-              <p className={styles.muted}>Sin reembolsos registrados.</p>
-            ) : (
               <ul className={styles.refundList}>
                 {order.refunds.map((refund) => (
                   <li key={refund.id} className={styles.refundRow}>
@@ -436,7 +422,11 @@ export default function OrderDetailPage() {
                   </li>
                 ))}
               </ul>
-            )}
+          </Section>
+          ) : null}
+
+          <Section title="Línea de tiempo">
+            <Timeline items={timeline} label="Cronología de la orden" density="md" />
           </Section>
 
           {/* Sin movimientos registrados no se muestra un bloque vacío (jerarquía, 20-12). */}
@@ -464,7 +454,7 @@ export default function OrderDetailPage() {
             <dl className={styles.metaList}>
               <div>
                 <dt>Nombre</dt>
-                <dd>{order.buyerName || '—'}</dd>
+                <dd>{order.buyerName || 'Sin nombre'}</dd>
               </div>
               <div>
                 <dt>Correo</dt>
@@ -486,14 +476,18 @@ export default function OrderDetailPage() {
                   )}
                 </dd>
               </div>
-              <div>
-                <dt>Teléfono</dt>
-                <dd>{order.buyerPhone || '—'}</dd>
-              </div>
-              <div>
-                <dt>Facturación</dt>
-                <dd>{order.billingAddress || '—'}</dd>
-              </div>
+              {order.buyerPhone ? (
+                <div>
+                  <dt>Teléfono</dt>
+                  <dd>{order.buyerPhone || '—'}</dd>
+                </div>
+              ) : null}
+              {order.billingAddress ? (
+                <div>
+                  <dt>Facturación</dt>
+                  <dd>{order.billingAddress || '—'}</dd>
+                </div>
+              ) : null}
             </dl>
             {readOnly && order.event.id ? (
               <p className={styles.readOnlyNote}>
@@ -519,24 +513,28 @@ export default function OrderDetailPage() {
           <Section title="Pago" headingLevel="h2">
             <dl className={styles.metaList}>
               <div>
-                <dt>Total</dt>
-                <dd className={styles.amount}>{money(order.totalAmount, order.currency)}</dd>
-              </div>
-              <div>
-                <dt>Subtotal</dt>
+                <dt>Boletos</dt>
                 <dd>{money(order.subtotal ?? order.totalAmount, order.currency)}</dd>
               </div>
               <div>
                 <dt>Cargo por servicio</dt>
                 <dd>{money(order.fees ?? 0, order.currency)}</dd>
               </div>
+              {Number(order.taxAmount) > 0 ? (
+                <div>
+                  <dt>Impuestos</dt>
+                  <dd>{money(order.taxAmount ?? 0, order.currency)}</dd>
+                </div>
+              ) : null}
+              {Number(order.discountAmount) > 0 ? (
+                <div>
+                  <dt>Descuento</dt>
+                  <dd>{money(order.discountAmount ?? 0, order.currency)}</dd>
+                </div>
+              ) : null}
               <div>
-                <dt>Impuestos</dt>
-                <dd>{money(order.taxAmount ?? 0, order.currency)}</dd>
-              </div>
-              <div>
-                <dt>Descuento</dt>
-                <dd>{money(order.discountAmount ?? 0, order.currency)}</dd>
+                <dt>Total</dt>
+                <dd className={styles.amount}>{money(order.totalAmount, order.currency)}</dd>
               </div>
               <div>
                 <dt>Método</dt>
@@ -613,14 +611,11 @@ export default function OrderDetailPage() {
             </dl>
           </Section>
 
+          {flags.length > 0 ? (
           <Section
             title="Alertas de fraude"
             headingLevel="h2"
           >
-            {/* Mientras se consulta (o si el rol no puede verlas) no se queda en «Cargando…» para siempre. */}
-            {flags.length === 0 ? (
-              <p className={styles.muted}>Sin alertas.</p>
-            ) : (
               <ul className={styles.fraudList}>
                 {flags.map((flag) => (
                   <li key={flag.id} className={styles.fraudRow}>
@@ -648,8 +643,8 @@ export default function OrderDetailPage() {
                   </li>
                 ))}
               </ul>
-            )}
           </Section>
+          ) : null}
         </aside>
       </div>
 

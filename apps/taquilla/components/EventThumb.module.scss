@@ -1,13 +1,6 @@
 .thumb {
-  display: grid;
-  place-items: center;
-  flex: none;
   width: 56px;
   height: 42px;
-  object-fit: cover;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--muted);
-  background: var(--surface-2);
   border-radius: 6px;
+  font-size: 0.75rem;
 }

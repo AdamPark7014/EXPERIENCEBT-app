@@ -75,6 +75,11 @@
   &:active:not(:disabled) {
     background: var(--bl-button-primary-bg-active, #{$c-accent-active});
   }
+  &:disabled {
+    background: var(--bl-button-disabled-bg, var(--bl-button-primary-bg, #{$c-accent}));
+    color: var(--bl-button-disabled-fg, var(--bl-button-primary-fg, #{$c-on-accent}));
+    opacity: var(--bl-button-disabled-opacity, 0.55);
+  }
 }
 
 .secondary {
@@ -95,7 +100,7 @@
 .outline {
   background: transparent;
   color: $c-text-primary;
-  border-color: $c-border-strong;
+  border-color: var(--bl-button-outline-border, #{$c-border-strong});
 
   &:hover:not(:disabled) {
     background: $c-surface-hover;
