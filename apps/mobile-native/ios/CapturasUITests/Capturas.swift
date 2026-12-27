@@ -183,7 +183,12 @@ final class Capturas: XCTestCase {
         }
         // Lo abierto desde la rejilla de «Más» tapa la barra, y un toque a media
         // transición se pierde: se vuelve hasta ver la barra otra vez.
-        for _ in 0..<2 where !app.buttons["Más"].firstMatch.waitForExistence(timeout: 2) { tocar("Volver") }
+        // Una pantalla que cubre todo deja la barra «existiendo» debajo: cuenta que se pueda tocar.
+        for _ in 0..<3 {
+            Thread.sleep(forTimeInterval: 1)
+            if app.buttons["Más"].firstMatch.isHittable { break }
+            tocar("Volver")
+        }
     }
 
     private func evento() {
@@ -327,7 +332,8 @@ final class Capturas: XCTestCase {
         app.launchEnvironment["EBT_TEMA"] = nombre
         app.launch()
         if app.secureTextFields.firstMatch.waitForExistence(timeout: 8) { entrar(conFoto: false) }
-        if esTableta { tocar("Mis eventos") } else { tocar("Inicio"); tocar("Volver") }
+        if !esTableta { tocar("Inicio") }
+        tocar("Mis eventos")
     }
 
     /// Toca el botón con ese nombre o, si no hay, el primero que empiece así: las

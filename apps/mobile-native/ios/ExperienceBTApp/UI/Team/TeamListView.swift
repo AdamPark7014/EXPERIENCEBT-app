@@ -270,7 +270,7 @@ struct TeamListView: View {
                         .padding(.horizontal, EbtDimens.gutter)
                         .padding(.vertical, 8)
                     ForEach(group.members) { member in
-                        TeamMemberCard(member: member) {
+                        TeamMemberRow(member: member) {
                             onOpenMember(member.id)
                             path.append(member.id)
                         }
@@ -284,40 +284,29 @@ struct TeamListView: View {
     }
 }
 
-private struct TeamMemberCard: View {
+private struct TeamMemberRow: View {
 
     let member: TeamMember
     let onOpen: () -> Void
 
+    /// El rol ya lo dice el título del grupo; aquí solo lo que distingue a la persona.
+    private var alcance: String? {
+        if !member.events.isEmpty { return member.events.count == 1 ? "1 evento" : "\(member.events.count) eventos" }
+        return member.eventScoped ? "Sin eventos asignados" : nil
+    }
+
     var body: some View {
-        EbtCard(padding: 0, action: onOpen) {
+        VStack(spacing: 0) {
             EbtRow(
                 title: member.displayName,
                 subtitle: member.email,
-                meta: EbtFormat.day(member.lastLogin).map { "Último acceso: \($0)" } ?? "Nunca ha entrado",
+                meta: [alcance, EbtFormat.day(member.lastLogin).map { "Último acceso: \($0)" } ?? "Nunca ha entrado"].joinedNonEmpty(),
+                action: onOpen,
                 showsChevron: true
-            )
-            chips
-                .padding(.horizontal, EbtDimens.gutter)
-                .padding(.bottom, 12)
-        }
-        .padding(.horizontal, EbtDimens.gutter)
-        .padding(.vertical, 6)
-    }
-
-    private var chips: some View {
-        HStack(spacing: 6) {
-            EbtChip(member.roleLabel?.isEmpty == false ? (member.roleLabel ?? member.role) : member.role, tone: .brand)
-            if member.eventScoped {
-                EbtChip("Limitado a eventos", tone: .warning)
+            ) {
+                if !member.active { EbtChip("Inactivo", tone: .danger) }
             }
-            if !member.events.isEmpty {
-                EbtChip(member.events.count == 1 ? "1 evento" : "\(member.events.count) eventos", tone: .info)
-            }
-            if !member.active {
-                EbtChip("Inactivo", tone: .danger)
-            }
-            Spacer(minLength: 0)
+            EbtRowDivider()
         }
     }
 }

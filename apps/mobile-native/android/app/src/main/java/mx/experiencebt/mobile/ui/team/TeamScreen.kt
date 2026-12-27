@@ -1,11 +1,8 @@
 package mx.experiencebt.mobile.ui.team
 
 import android.app.Application
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -39,7 +36,6 @@ import mx.experiencebt.mobile.core.session.AuthRepository
 import mx.experiencebt.mobile.core.team.TeamOrgSelection
 import mx.experiencebt.mobile.core.team.TeamRepository
 import mx.experiencebt.mobile.core.team.TeamScope
-import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtChip
 import mx.experiencebt.mobile.ui.components.EbtEyebrow
 import mx.experiencebt.mobile.ui.components.EbtModuleScaffold
@@ -277,7 +273,7 @@ fun TeamScreen(
                                     )
                                 }
                                 items(list, key = { it.id }) { member ->
-                                    MemberCard(member, onOpen = { onOpenMember(member.id) })
+                                    MemberRow(member, onOpen = { onOpenMember(member.id) })
                                 }
                             }
                         }
@@ -288,31 +284,21 @@ fun TeamScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** El rol ya lo dice el título del grupo; aquí solo lo que distingue a la persona. */
 @Composable
-private fun MemberCard(member: TeamMember, onOpen: () -> Unit) {
-    EbtCard(
-        modifier = Modifier.padding(horizontal = EbtDimens.Gutter),
-        onClick = onOpen,
-        padding = 0.dp,
-    ) {
-        EbtRow(
-            title = member.displayName,
-            subtitle = member.email,
-            meta = formatDay(member.lastLogin)?.let { "Último acceso: $it" } ?: "Nunca ha entrado",
-            onClick = onOpen,
-        )
-        FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            EbtChip(member.roleLabel?.takeIf { it.isNotBlank() } ?: member.role, EbtTone.Brand)
-            if (member.eventScoped) EbtChip("Limitado a eventos", EbtTone.Warning)
-            if (member.events.isNotEmpty()) {
-                EbtChip(if (member.events.size == 1) "1 evento" else "${member.events.size} eventos", EbtTone.Info)
-            }
-            if (!member.active) EbtChip("Inactivo", EbtTone.Danger)
-        }
+private fun MemberRow(member: TeamMember, onOpen: () -> Unit) {
+    val alcance = when {
+        member.events.size == 1 -> "1 evento"
+        member.events.isNotEmpty() -> "${member.events.size} eventos"
+        member.eventScoped -> "Sin eventos asignados"
+        else -> null
     }
+    val acceso = formatDay(member.lastLogin)?.let { "Último acceso: $it" } ?: "Nunca ha entrado"
+    EbtRow(
+        title = member.displayName,
+        subtitle = member.email,
+        meta = listOfNotNull(alcance, acceso).joinToString(" · "),
+        trailing = if (member.active) null else ({ EbtChip("Inactivo", EbtTone.Danger) }),
+        onClick = onOpen,
+    )
 }
