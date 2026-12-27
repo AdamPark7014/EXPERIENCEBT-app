@@ -2,7 +2,10 @@ package mx.experiencebt.mobile.ui.event
 
 import mx.experiencebt.mobile.ui.components.EbtHoja
 import android.app.Application
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,7 +19,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
@@ -30,17 +35,21 @@ import kotlinx.coroutines.launch
 import mx.experiencebt.mobile.core.model.EventCard
 import mx.experiencebt.mobile.core.net.JsonMaps
 import mx.experiencebt.mobile.core.net.toUserMessage
+import mx.experiencebt.mobile.core.scan.AccessRepository
+import mx.experiencebt.mobile.core.scan.AforoSnapshot
 import mx.experiencebt.mobile.ui.components.EbtEmpty
-import mx.experiencebt.mobile.ui.components.EbtIconos
+import mx.experiencebt.mobile.ui.components.EbtBarra
+import mx.experiencebt.mobile.ui.components.EbtCifraPrincipal
+import mx.experiencebt.mobile.ui.components.tonoDeAforo
 import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
-import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
 import mx.experiencebt.mobile.ui.components.EbtTextField
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
-import mx.experiencebt.mobile.ui.theme.EbtTone
+import mx.experiencebt.mobile.ui.theme.fg
 import mx.experiencebt.mobile.ui.util.formatInt
+import mx.experiencebt.mobile.ui.util.formatPercent
 import mx.experiencebt.mobile.ui.components.EbtTablero
 
 /**
@@ -55,6 +64,9 @@ data class ZonesUiState(
     val load: LoadState = LoadState(),
     val venueId: String? = null,
     val zones: List<Map<String, Any?>> = emptyList(),
+    val insideNow: Int? = null,
+    /** Cuanta gente hay ahora en cada zona, por id. */
+    val dentroPorZona: Map<String, Int> = emptyMap(),
     val entriesToday: Int? = null,
     val exitsToday: Int? = null,
     val working: Boolean = false,
@@ -64,6 +76,7 @@ data class ZonesUiState(
 class EventZonesViewModel(app: Application) : AndroidViewModel(app) {
 
     private val repo = EventConsoleRepository()
+    private val aforo = AccessRepository()
     private val _state = MutableStateFlow(ZonesUiState())
     val state: StateFlow<ZonesUiState> = _state.asStateFlow()
     private var bound: String? = null
@@ -100,16 +113,14 @@ class EventZonesViewModel(app: Application) : AndroidViewModel(app) {
                     return@launch
                 }
                 val zones = repo.zones(resolvedVenue)
-                var entries: Int? = null
-                var exits: Int? = null
+                var live: AforoSnapshot? = null
                 if (wantsLive) {
                     try {
-                        val live = repo.accessLive(organizationId, eventId)
-                        entries = live.entriesToday
-                        exits = live.exitsToday
+                        live = aforo.live(organizationId, eventId)
+                            // Antes de abrir puertas el servidor manda ceros: ahi importa el cupo, no el aforo.
+                            .takeIf { (it.entriesToday ?: it.insideNow ?: 0) > 0 }
                     } catch (e: Exception) {
-                        entries = null
-                        exits = null
+                        live = null // Sin permiso o sin red para el conteo: las zonas se ven igual.
                     }
                 }
                 _state.update {
@@ -117,8 +128,10 @@ class EventZonesViewModel(app: Application) : AndroidViewModel(app) {
                         load = LoadState.Idle,
                         venueId = resolvedVenue,
                         zones = zones,
-                        entriesToday = entries,
-                        exitsToday = exits,
+                        insideNow = live?.insideNow,
+                        entriesToday = live?.entriesToday,
+                        exitsToday = live?.exitsToday,
+                        dentroPorZona = live?.zones.orEmpty().mapNotNull { z -> z.id?.let { id -> z.inside?.let { id to it } } }.toMap(),
                     )
                 }
             } catch (e: Exception) {
@@ -189,14 +202,17 @@ fun EventZonesScreen(event: EventCard, padding: PaddingValues) {
                 contentPadding = PaddingValues(bottom = 32.dp),
                 espacio = EbtDimens.Gap,
             ) {
-                if (ui.entriesToday != null || ui.exitsToday != null) {
+                ui.insideNow?.let { dentro ->
                     item(key = "aforo", ancho = true) {
-                        KpiGrid(
-                            listOfNotNull(
-                                ui.entriesToday?.let { Kpi("Entradas hoy", formatInt(it), tone = EbtTone.Success) },
-                                ui.exitsToday?.let { Kpi("Salidas hoy", formatInt(it)) },
+                        EbtCifraPrincipal(
+                            label = "Dentro ahora",
+                            value = formatInt(dentro),
+                            oscura = true,
+                            datos = listOfNotNull(
+                                ui.entriesToday?.let { "Entradas hoy" to formatInt(it) },
+                                ui.exitsToday?.let { "Salidas hoy" to formatInt(it) },
                             ),
-                            Modifier.padding(horizontal = EbtDimens.Gutter),
+                            modifier = Modifier.padding(horizontal = EbtDimens.Gutter),
                         )
                     }
                 }
@@ -227,14 +243,14 @@ fun EventZonesScreen(event: EventCard, padding: PaddingValues) {
                         val capacity = JsonMaps.int(zone, "capacity")
                         val scans = JsonMaps.int(JsonMaps.map(zone, "_count"), "scans")
                         val gates = (zone["gateLabels"] as? List<*>)?.filterIsInstance<String>().orEmpty()
-                        EbtRow(
-                            title = JsonMaps.str(zone, "name").ifBlank { "Zona sin nombre" },
-                            subtitle = listOfNotNull(
-                                if (capacity != null) "${formatInt(capacity)} lugares" else "Sin cupo fijo",
+                        ZonaFila(
+                            nombre = JsonMaps.str(zone, "name").ifBlank { "Zona sin nombre" },
+                            cupo = capacity,
+                            dentro = ui.dentroPorZona[JsonMaps.str(zone, "id")],
+                            pie = listOfNotNull(
                                 gates.takeIf { it.isNotEmpty() }?.let { (if (it.size == 1) "Puerta " else "Puertas ") + it.joinToString(", ") },
+                                scans?.let { "${formatInt(it)} escaneos" },
                             ).joinToString(" · "),
-                            meta = scans?.let { "${formatInt(it)} escaneos registrados" },
-                            icon = EbtIconos.Lugar,
                             onClick = if (canManage) ({ if (!ui.working) editing = zone }) else null,
                         )
                     }
@@ -350,6 +366,27 @@ private fun ZoneDialog(
         if (error != null) {
             Spacer(Modifier.height(EbtDimens.GapSmall))
             Text(error, style = MaterialTheme.typography.bodySmall, color = EbtColors.Danger)
+        }
+    }
+}
+
+/** Una zona: que tan llena va si ya hay gente dentro; si no, su cupo. */
+@Composable
+private fun ZonaFila(nombre: String, cupo: Int?, dentro: Int?, pie: String, onClick: (() -> Unit)?) {
+    val base = Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).padding(horizontal = EbtDimens.Gutter)
+    if (cupo != null && cupo > 0 && dentro != null) {
+        val ratio = dentro.toDouble() / cupo
+        EbtBarra(
+            nombre = nombre, valor = formatPercent(ratio), ratio = ratio, modifier = base, color = tonoDeAforo(ratio).fg(),
+            detalle = listOf("${formatInt(dentro)} de ${formatInt(cupo)} lugares", pie).filter { it.isNotBlank() }.joinToString(" · "),
+        )
+    } else {
+        Row(base.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(nombre, style = MaterialTheme.typography.titleSmall, color = EbtColors.Paper)
+                if (pie.isNotBlank()) Text(pie, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+            }
+            Text(if (cupo != null) "${formatInt(cupo)} lugares" else "Sin cupo fijo", style = MaterialTheme.typography.titleSmall, color = EbtColors.Paper)
         }
     }
 }

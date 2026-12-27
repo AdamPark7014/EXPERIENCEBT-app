@@ -101,7 +101,17 @@ struct PlatformVenuesScreen: View {
     let onOpenVenue: (VenueRow) -> Void
 
     @StateObject private var viewModel = PlatformVenuesViewModel()
+    @ObservedObject private var auth = AuthRepository.shared
     @State private var query = ""
+
+    /// La cara de un recinto es la del evento que lo ocupa; el catálogo no trae foto.
+    private var fotos: [String: String] {
+        var caras: [String: String] = [:]
+        for evento in auth.bootstrap?.events ?? [] {
+            if let recinto = evento.venue?.name, let foto = evento.image { caras[recinto] = foto }
+        }
+        return caras
+    }
 
     private var filtered: [VenueRow] { viewModel.venues.filter { $0.matches(query) } }
 
@@ -142,15 +152,13 @@ struct PlatformVenuesScreen: View {
                     )
                 } else {
                     ForEach(filtered) { venue in
-                        EbtRow(
-                            title: venue.name,
-                            subtitle: venue.place.isEmpty ? nil : venue.place,
-                            meta: "\(venue.capacity.formatted()) lugares",
-                            icon: "mod-llegar",
-                            action: { onOpenVenue(venue) },
-                            showsChevron: true
-                        ) { EmptyView() }
-                        EbtRowDivider()
+                        RenglonHito(
+                            foto: fotos[venue.name],
+                            titulo: venue.name,
+                            linea: venue.place,
+                            cifra: EbtFormat.int(venue.capacity),
+                            pie: "lugares"
+                        ) { onOpenVenue(venue) }
                     }
                 }
             }

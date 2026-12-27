@@ -4,8 +4,8 @@ struct ZonesUiState: Equatable, Sendable {
     var load = LoadState()
     var venueId: String?
     var zones: [JsonObject] = []
-    var entriesToday: Int?
-    var exitsToday: Int?
+    /// Cuánta gente hay dentro; nil si la cuenta no puede verlo.
+    var live: AforoSnapshot?
     var working = false
     var actionError: String?
 }
@@ -53,17 +53,14 @@ final class EventZonesViewModel: ObservableObject {
                 return
             }
             let zones = try await repository.zones(venueId: resolved)
-            var entries: Int?
-            var exits: Int?
-            if wantsLive, let live = try? await repository.accessLive(organizationId: organizationId, eventId: eventId) {
-                entries = live.entriesToday
-                exits = live.exitsToday
-            }
+            // Sin permiso o sin red para el conteo, las zonas se ven igual.
+            var live: AforoSnapshot?
+            if wantsLive { live = try? await repository.accessLive(organizationId: organizationId, eventId: eventId) }
             state.load = .idle
             state.venueId = resolved
             state.zones = zones
-            state.entriesToday = entries
-            state.exitsToday = exits
+            // Antes de abrir puertas el servidor manda ceros: ahí importa el cupo, no el aforo.
+            state.live = (live?.entriesToday ?? live?.insideNow ?? 0) > 0 ? live : nil
         } catch {
             state.load = LoadState(error)
         }
@@ -259,21 +256,18 @@ struct EventZonesScreen: View {
 
     @ViewBuilder
     private var liveSection: some View {
-        if state.entriesToday != nil || state.exitsToday != nil {
-            KpiGrid(items: liveKpis)
-                .padding(.horizontal, EbtDimens.gutter)
+        if let live = state.live, let dentro = live.insideNow {
+            EbtCifraPrincipal(
+                label: "Dentro ahora",
+                value: EbtFormat.int(dentro),
+                oscura: true,
+                datos: [
+                    live.entriesToday.map { EbtDato("Entradas hoy", EbtFormat.int($0)) },
+                    live.exitsToday.map { EbtDato("Salidas hoy", EbtFormat.int($0)) }
+                ]
+            )
+            .padding(.horizontal, EbtDimens.gutter)
         }
-    }
-
-    private var liveKpis: [Kpi] {
-        var items: [Kpi] = []
-        if let entries = state.entriesToday {
-            items.append(Kpi(label: "Entradas hoy", value: EbtFormat.int(entries), tone: .success))
-        }
-        if let exits = state.exitsToday {
-            items.append(Kpi(label: "Salidas hoy", value: EbtFormat.int(exits)))
-        }
-        return items
     }
 
     private func zoneCard(_ zone: JsonObject) -> some View {
@@ -282,22 +276,24 @@ struct EventZonesScreen: View {
         let gates = JsonMaps.stringList(zone, "gateLabels")
         let name = JsonMaps.str(zone, "name")
 
-        return VStack(spacing: 0) {
-            EbtRow(
-                title: name.isEmpty ? "Zona sin nombre" : name,
-                subtitle: [
-                    capacity.map { "\(EbtFormat.int($0)) lugares" } ?? "Sin cupo fijo",
-                    gates.isEmpty ? nil : (gates.count == 1 ? "Puerta " : "Puertas ") + gates.joined(separator: ", ")
-                ].joinedNonEmpty(),
-                meta: scans.map { "\(EbtFormat.int($0)) escaneos registrados" },
-                icon: "mappin.circle",
-                action: canManage ? {
-                    guard !state.working else { return }
-                    editing = ZoneEditTarget(id: JsonMaps.str(zone, "id"), name: name, capacity: capacity)
-                } : nil
+        let id = JsonMaps.str(zone, "id")
+        let puertas = gates.isEmpty ? nil : (gates.count == 1 ? "Puerta " : "Puertas ") + gates.joined(separator: ", ")
+
+        return Button {
+            guard !state.working else { return }
+            editing = ZoneEditTarget(id: id, name: name, capacity: capacity)
+        } label: {
+            ZonaFila(
+                nombre: name.isEmpty ? "Zona sin nombre" : name,
+                cupo: capacity,
+                dentro: state.live?.zones.first { $0.zoneId == id }?.inside,
+                pie: [puertas, scans.map { "\(EbtFormat.int($0)) escaneos" }].joinedNonEmpty()
             )
-            EbtRowDivider()
+            .padding(.horizontal, EbtDimens.gutter)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .allowsHitTesting(canManage)
         .celda()
     }
 
@@ -309,6 +305,39 @@ struct EventZonesScreen: View {
         } else {
             ConsoleNote("Tu cuenta puede ver las zonas, no cambiarlas.")
                 .padding(.horizontal, EbtDimens.gutter)
+        }
+    }
+}
+
+/// Una zona: qué tan llena va si ya hay gente dentro; si no, su cupo.
+private struct ZonaFila: View {
+    let nombre: String
+    let cupo: Int?
+    let dentro: Int?
+    let pie: String?
+
+    var body: some View {
+        if let cupo, cupo > 0, let dentro {
+            let ratio = Double(dentro) / Double(cupo)
+            EbtBarra(
+                nombre: nombre,
+                valor: EbtFormat.percent(ratio),
+                ratio: ratio,
+                detalle: ["\(EbtFormat.int(dentro)) de \(EbtFormat.int(cupo)) lugares", pie].joinedNonEmpty(),
+                color: tonoDeAforo(ratio).fg
+            )
+        } else {
+            HStack(spacing: EbtDimens.gap) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(nombre).font(.subheadline.weight(.semibold)).foregroundStyle(EbtColors.paper)
+                    if let pie, !pie.isEmpty { Text(pie).font(.footnote).foregroundStyle(EbtColors.muted) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(cupo.map { "\(EbtFormat.int($0)) lugares" } ?? "Sin cupo fijo")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(EbtColors.paper)
+            }
+            .padding(.vertical, 10)
         }
     }
 }

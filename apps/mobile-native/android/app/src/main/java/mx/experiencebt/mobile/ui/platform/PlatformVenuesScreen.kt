@@ -1,6 +1,7 @@
 package mx.experiencebt.mobile.ui.platform
 
-import mx.experiencebt.mobile.ui.components.EbtIconos
+import androidx.compose.ui.platform.LocalContext
+import mx.experiencebt.mobile.core.session.AuthRepository
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -65,7 +66,6 @@ import mx.experiencebt.mobile.ui.components.EbtFilterChip
 import mx.experiencebt.mobile.ui.components.EbtLoading
 import mx.experiencebt.mobile.ui.components.EbtModuleScaffold
 import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
-import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
 import mx.experiencebt.mobile.ui.components.EbtTextField
@@ -166,6 +166,10 @@ fun PlatformVenuesScreen(onOpenVenue: (VenueRow) -> Unit, onBack: () -> Unit) {
     val state by vm.state.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(Unit) { vm.load() }
+    val context = LocalContext.current
+    val boot by remember(context) { AuthRepository.get(context) }.bootstrap.collectAsState()
+    // La cara de un recinto es la del evento que lo ocupa; el catalogo no trae foto.
+    val fotos = remember(boot) { boot?.events.orEmpty().filter { it.image != null }.mapNotNull { e -> e.venue?.name?.let { it to e.image } }.toMap() }
     val filtered = remember(state.venues, query) { state.venues.filter { it.matches(query) } }
     val failure = state.error
     val retry = { vm.load(force = true) }
@@ -193,10 +197,7 @@ fun PlatformVenuesScreen(onOpenVenue: (VenueRow) -> Unit, onBack: () -> Unit) {
                         item { EbtEmpty("Ningún recinto coincide", "Prueba con otra palabra o con la ciudad.", "Limpiar", { query = "" }) }
                     }
                     items(filtered, key = { it.id }) { v ->
-                        EbtRow(
-                            title = v.name, subtitle = v.place.ifBlank { null }, meta = "${miles(v.capacity)} lugares",
-                            icon = EbtIconos.Lugar, onClick = { onOpenVenue(v) },
-                        )
+                        RenglonHito(fotos[v.name], v.name, v.place.ifBlank { null }, miles(v.capacity), "lugares", { onOpenVenue(v) })
                     }
                 }
             }

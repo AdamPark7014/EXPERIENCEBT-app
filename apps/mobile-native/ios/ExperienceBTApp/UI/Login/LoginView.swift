@@ -10,6 +10,8 @@ struct LoginView: View {
     let onLoggedIn: () -> Void
 
     @ObservedObject private var network = NetworkMonitor.shared
+    @Environment(\.ancho) private var ancho
+    @Environment(\.colorScheme) private var tema
 
     @State private var email = ""
     @State private var password = ""
@@ -27,35 +29,74 @@ struct LoginView: View {
     }
 
     var body: some View {
-        EbtScreen {
+        GeometryReader { geo in
             ScrollView {
                 VStack(spacing: 0) {
-                    Spacer(minLength: 48)
-                    header
-                    Spacer(minLength: 24)
-                    if recentEmails.count > 1 { recentChips }
-                    form
                     Spacer(minLength: 32)
+                    header
+                    VStack(spacing: 0) {
+                        if recentEmails.count > 1 { recentChips }
+                        form
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 24)
+                    .frame(maxWidth: ancho.grande ? 460 : .infinity)
+                    .background { hoja }
+                    if ancho.grande { Spacer(minLength: 32) }
                 }
-                .frame(maxWidth: 420)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, EbtDimens.gutter)
+                .frame(maxWidth: .infinity, minHeight: geo.size.height)
             }
             .scrollDismissesKeyboard(.interactively)
+            .scrollBounceBehavior(.basedOnSize)
         }
+        .background { fondo }
+        .statusBarHidden(tema == .light)
         .task { recentEmails = AuthRepository.shared.recentEmails() }
     }
 
-    private var header: some View {
-        VStack(spacing: EbtDimens.gapSmall) {
-            EbtMark(size: 56)
-            Text("ExperienceBT")
-                .font(.largeTitle.weight(.semibold))
-                .foregroundStyle(EbtColors.paper)
-            Text("Operación de eventos")
-                .font(.subheadline)
-                .foregroundStyle(EbtColors.muted)
+    private var fondo: some View {
+        Color.black
+            .overlay(alignment: .top) { Image("acceso_fondo").resizable().scaledToFill() }
+            .overlay {
+                LinearGradient(
+                    stops: [
+                        .init(color: .black.opacity(0.25), location: 0),
+                        .init(color: .black.opacity(0.55), location: 0.35),
+                        .init(color: .black.opacity(0.9), location: 1)
+                    ],
+                    startPoint: .top, endPoint: .bottom
+                )
+            }
+            .clipped()
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
+    }
+
+    /// En teléfono el formulario es una hoja pegada abajo; en tableta, una tarjeta al centro.
+    @ViewBuilder
+    private var hoja: some View {
+        if ancho.grande {
+            RoundedRectangle(cornerRadius: 26, style: .continuous).fill(EbtColors.ink)
+        } else {
+            UnevenRoundedRectangle(topLeadingRadius: 26, topTrailingRadius: 26, style: .continuous)
+                .fill(EbtColors.ink)
+                .ignoresSafeArea(edges: .bottom)
         }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: EbtDimens.gapSmall) {
+            EbtMark(size: 52)
+            Text("Tus eventos,\nen tu mano")
+                .font(.largeTitle.weight(.bold))
+                .padding(.top, EbtDimens.gapSmall)
+            Text("Ventas, taquilla y puerta con un solo acceso.")
+                .font(.subheadline)
+        }
+        .foregroundStyle(.white)
+        .frame(maxWidth: ancho.grande ? 460 : .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 22)
     }
 
     /// En una tablet compartida se turnan varias personas: un toque rellena el
