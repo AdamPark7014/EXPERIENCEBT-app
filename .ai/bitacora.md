@@ -10,9 +10,9 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
-## 27-12-2026 18:05–18:40 UTC (claude, nube y PC de Adam): API bf169762 EN PRODUCCIÓN; panel y taquilla esperan espacio
+## 27-12-2026 18:05–18:43 UTC (claude, nube y PC de Adam): API, panel y taquilla bf169762 EN PRODUCCIÓN
 - Adam (18:05 UTC): «Sí, sube API, panel y taquilla.» Corrida 52149754500 (bf169762), archivos en `C:\dev\temporal\imagenes-bf169762`.
-- **API** `996b5e590297` viva desde las 18:26, sana; regreso `antes-e2d5f745` (`b290cce77465`). Sin migraciones. **Panel y taquilla** siguen en fd829cb1: con 9.18 GB libres no caben sin afectar a Nexara (mínimo 9.9 para empezar). Copias de regreso en `C:\dev\datos\respaldos-servidor\imagenes-fd829cb1` e `imagenes-87e9d30e`.
+- **API** `996b5e590297` viva desde las 18:26, sana; regreso `antes-e2d5f745` (`b290cce77465`). Sin migraciones. **Panel** `9f87b99480ef` (18:40) y **taquilla** `e7b1efb18f58` (18:42), sanos; regreso `antes-e2d5f745` (fd829cb1). Sin 5xx; la venta sigue cerrada. Quedan 8.73 GB libres. Copias de regreso en `C:\dev\datos\respaldos-servidor\imagenes-fd829cb1` e `imagenes-87e9d30e`.
 - Pedido a Adam: borrar `blackticket:8ac317ed` y `blackticket:cd87f4a4` (viejas, sin uso, unos 1.7 GB).
 - **En main, sin subir:** Resumen del organizador con boletos vendidos por evento; `/channels` lleva a Reportes (su reparto por porcentajes no lo usaba la venta); taquilla con lo que ya se vende primero y fechas legibles en lo demás; la API avisa en español y no deja abrir la venta después de que termina el evento.
 
@@ -4212,7 +4212,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 Actualizado: 2026-12-27 05:36 UTC.
 
 - **(27-12) Panel y taquilla (fd829cb1):** en producción; falta verlos con sesión. Probar terminal bancaria e impresora reales.
-- **(27-12) Panel y taquilla bf169762:** aprobados y listos en la PC; falta espacio en el servidor. La API ya subió. Decidir cómo contar las compras con reembolso parcial.
+- **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03). Decidir cómo contar las compras con reembolso parcial.
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
 - **(27-12) Tienda:** en producción e2d5f745; por subir: fotos sin repetir y foto en boletos, entrar, carrito y pago vacíos. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
 - **(27-12) Apps rediseñadas (público 1.5.3, equipo 1.4.0):** ver en CI las capturas de 8002eed9; aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
