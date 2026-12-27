@@ -310,23 +310,9 @@ struct PlatformMoreScreen: View {
 
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: letra.isAccessibilitySize ? 240 : 150), spacing: 12, alignment: .top)], spacing: 12) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: letra.isAccessibilitySize ? 2 : 3), spacing: 28) {
                 ForEach(modulos) { modulo in
-                    Button { onOpen(modulo.key) } label: {
-                        VStack(alignment: .leading, spacing: 10) {
-                            EbtIcono3D(modulo.icon, size: 56)
-                            Text(modulo.label)
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(EbtColors.paper)
-                                .multilineTextAlignment(.leading)
-                        }
-                        .padding(EbtDimens.gutter)
-                        .frame(maxWidth: .infinity, minHeight: 124, alignment: .leading)
-                        .background(EbtColors.surfaceHigh, in: RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous))
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(modulo.label)
+                    EbtLanzador(nombre: modulo.label, icono: modulo.icon) { onOpen(modulo.key) }
                 }
             }
             .padding(.horizontal, EbtDimens.gutter)

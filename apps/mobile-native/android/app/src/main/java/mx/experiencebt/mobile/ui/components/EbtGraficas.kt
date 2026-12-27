@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -105,7 +106,7 @@ fun DatosDeTarjeta(datos: List<Pair<String, String>>) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
         datos.forEach { (nombre, cifra) ->
             Column(Modifier.weight(1f)) {
-                Text(cifra, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                CifraAjustada(cifra, base = MaterialTheme.typography.titleMedium)
                 Text(nombre, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.88f))
             }
         }
@@ -114,8 +115,7 @@ fun DatosDeTarjeta(datos: List<Pair<String, String>>) {
 
 /** Una cifra cortada no sirve: si no cabe, se achica hasta que entre completa. */
 @Composable
-fun CifraAjustada(value: String, modifier: Modifier = Modifier, color: Color = Color.White) {
-    val base = MaterialTheme.typography.displayLarge
+fun CifraAjustada(value: String, modifier: Modifier = Modifier, color: Color = Color.White, base: TextStyle = MaterialTheme.typography.displayLarge) {
     var escala by remember(value) { mutableStateOf(1f) }
     Text(
         value, modifier, style = base.copy(fontSize = base.fontSize * escala), color = color, maxLines = 1, softWrap = false,

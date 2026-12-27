@@ -387,6 +387,8 @@ struct BarraCompras: View {
 /// De qué cliente es lo que se ve. Un botón y no una fila de filtros: casi siempre son «Todos».
 struct PildoraCliente: View {
     var sobreFoto = false
+    /// En un encabezado va pegada a los botones; al principio de un renglón, a la izquierda.
+    var lado: Alignment = .trailing
 
     @ObservedObject private var scope = PlatformScope.shared
 
@@ -405,7 +407,7 @@ struct PildoraCliente: View {
                 corto: sobreFoto || scope.selected != nil ? nil : "Todos",
                 sobreFoto: sobreFoto
             ) { scope.select($0) }
-            .frame(maxWidth: sobreFoto ? 230 : 150, alignment: sobreFoto ? .leading : .trailing)
+            .frame(maxWidth: sobreFoto ? 230 : 150, alignment: sobreFoto ? .leading : lado)
         }
     }
 }

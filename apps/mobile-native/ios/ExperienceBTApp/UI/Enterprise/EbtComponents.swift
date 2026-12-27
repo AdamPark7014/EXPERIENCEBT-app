@@ -375,8 +375,9 @@ struct EbtRow<Trailing: View>: View {
                 if let meta, !meta.isEmpty {
                     Text(meta)
                         .font(.footnote)
+                        .multilineTextAlignment(.leading)
                         .foregroundStyle(EbtColors.faint)
-                        .lineLimit(1)
+                        .lineLimit(2)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

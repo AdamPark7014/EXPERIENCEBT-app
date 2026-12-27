@@ -102,7 +102,7 @@ final class Capturas: XCTestCase {
         if !esTableta { tocar("Más"); foto("plataforma-mas") }
         irA("Órdenes") {
             foto("plataforma-ordenes")
-            if tocar("EBT-") { foto("plataforma-orden"); tocar("Volver") }
+            if tocar("Lucía") { foto("plataforma-orden"); tocar("Volver") }
         }
         irA("Cuentas") {
             foto("plataforma-cuentas")
@@ -209,7 +209,7 @@ final class Capturas: XCTestCase {
             let formas = ["fechas": [("Cambiar", "fechas-venta")], "canales": [("Repartir boletos", "reparto")],
                           "configuracion": [("Entrada general", "precio"), ("Cambiar", "reglas")]]
             for (boton, forma) in formas[nombre] ?? [] where tocar(boton) { foto("evento-\(forma)"); tocar("Cerrar") }
-            if nombre == "ordenes", tocar("EBT-") { foto("evento-orden"); tocar("Volver") }
+            if nombre == "ordenes", tocar("Lucía") { foto("evento-orden"); tocar("Volver") }
             if !esTableta { tocar("Volver") }
         }
         tocar(esTableta ? "Salir del evento" : "Volver")
@@ -341,7 +341,7 @@ final class Capturas: XCTestCase {
     @discardableResult
     private func tocar(_ nombre: String) -> Bool {
         let exacto = app.buttons[nombre].firstMatch
-        let parecido = app.buttons.matching(NSPredicate(format: nombre == "EBT-" ? "label CONTAINS %@" : "label BEGINSWITH %@", nombre)).firstMatch
+        let parecido = app.buttons.matching(NSPredicate(format: nombre == "Lucía" ? "label CONTAINS %@" : "label BEGINSWITH %@", nombre)).firstMatch
         for intento in 0..<4 {
             for boton in [exacto, parecido] where boton.waitForExistence(timeout: intento == 0 ? 4 : 0.5) && boton.isHittable {
                 boton.tap()

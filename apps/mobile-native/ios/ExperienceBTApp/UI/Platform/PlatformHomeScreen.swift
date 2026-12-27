@@ -175,7 +175,7 @@ struct PlatformHomeScreen: View {
 
     private var controles: some View {
         HStack(spacing: 8) {
-            PildoraCliente(sobreFoto: !sinFoto)
+            PildoraCliente(sobreFoto: !sinFoto, lado: .leading)
             Spacer(minLength: 0)
             circulo("Mis eventos", accion: onExit) {
                 Image(systemName: "ticket").font(.system(size: 17, weight: .semibold))
@@ -211,7 +211,7 @@ struct PlatformHomeScreen: View {
         ScrollView {
             EbtTablero(espacio: 18) {
                 HStack {
-                    PildoraCliente()
+                    PildoraCliente(lado: .leading)
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, EbtDimens.gutter)

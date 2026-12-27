@@ -106,7 +106,7 @@ enum ModuleCatalog {
             modules: [
                 ModuleDef("orders", "Órdenes", "mod-ventas", "Ventas globales"),
                 ModuleDef("accounting", "Cuentas", "mod-pago", "Por cliente y por evento"),
-                ModuleDef("payouts", "Liquidaciones", "mod-pago", "Pagos a organizadores"),
+                ModuleDef("payouts", "Liquidaciones", "mod-cortes", "Pagos a organizadores"),
                 ModuleDef("reports", "Reportes", "mod-reportes", "Ventas, ocupación y cortes")
             ]
         ),
