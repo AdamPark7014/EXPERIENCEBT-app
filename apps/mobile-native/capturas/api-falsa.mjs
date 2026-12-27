@@ -291,7 +291,7 @@ const RUTAS = [
   ['POST', /^access\/scan$/, () => ({ success: true, direction: 'ENTRY', scanId: 'es-1', ticket: { code: 'BOL-410', section: 'General', eventTitle: 'Feria de Puebla 2027' }, serverMs: 88 })],
 ];
 
-createServer((req, res) => {
+createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   anfitrion = req.headers.host ?? anfitrion;
   const tienda = url.pathname.match(/^\/tienda\/([a-z-]+)$/);
@@ -301,6 +301,15 @@ createServer((req, res) => {
     return res.end(paginaDeMuestra(e));
   }
   const ruta = url.pathname.replace(/^\/api\/v1\//, '');
+  // Un código con «USADO» se rechaza como en producción, para ver el rechazo de la puerta en las capturas.
+  if (req.method === 'POST' && ruta === 'access/scan') {
+    let texto = '';
+    for await (const parte of req) texto += parte;
+    if (texto.includes('USADO')) {
+      res.writeHead(400, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ statusCode: 400, message: 'Entrada denegada: el boleto ya está dentro. Registra su salida antes de dejarlo entrar otra vez.' }));
+    }
+  }
   req.resume();
   const foto = url.pathname.match(/^\/muestra\/([a-z]+-\d)\.webp$/);
   if (foto) {

@@ -238,7 +238,22 @@ for m in ('overview', 'schedule', 'orders', 'channels', 'boxoffices', 'reports',
 liga('evento/ev-feria'); foto('evento-menu')
 
 # Accesos
-liga('evento/ev-feria/acceso'); foto('accesos-escanear', 4)
+liga('evento/ev-feria/acceso'); foto('accesos-puerta', 4)
+tocar('Puerta norte', segundos=6); foto('accesos-escanear')
+for codigo, nombre in (('BOL-410', 'adelante'), ('BOL-USADO', 'rechazo')):
+    if tocar('Teclear código'):
+        if not any(n[0] == 'Validar' for n in pantalla()):
+            fallos.append('no abrió el teclado de la puerta')
+            continue
+        tocar('Código del boleto', segundos=3)
+        sh(f"input text '{codigo}'")
+        time.sleep(1)
+        nodo = next((n for n in pantalla() if n[0] == 'Validar'), None)
+        if nodo:
+            sh(f'input tap {nodo[1]} {nodo[2]}')
+        # El veredicto dura poco: la foto va enseguida.
+        foto(f'accesos-{nombre}', .35)
+        time.sleep(3)
 for t, n in (('Actividad', 'actividad'), ('Aforo', 'aforo'), ('Ajustes', 'ajustes')):
     tocar(t); foto(f'accesos-{n}')
 
@@ -255,7 +270,7 @@ if tocar('Ubicación', segundos=6):
 if any(n[0] == 'Caja' for n in pantalla()):
     tocar('Venta'); foto('taquilla-venta')
     if tocar_que_empiece('Cobrar $'):
-        foto('taquilla-cobro'); tocar('Cancelar', bajar=1)
+        foto('taquilla-cobro'); tocar('Nueva venta')
     for t, n in (('Boletos', 'boletos'), ('Caja', 'caja'), ('Ajustes', 'ajustes')):
         tocar(t); foto(f'taquilla-{n}')
 else:

@@ -222,6 +222,7 @@ final class Capturas: XCTestCase {
         elegirPuerta()
         foto("accesos-escanear")
         teclear("BOL-410", foto: "accesos-adelante")
+        teclear("BOL-USADO", foto: "accesos-rechazo", veredicto: "Ya está dentro")
         // En iPhone se abren desde el escáner; en iPad, desde el menú.
         let pantallas = esTableta
             ? [("Actividad", "actividad"), ("Aforo", "aforo"), ("Ajustes", "ajustes")]
@@ -249,13 +250,13 @@ final class Capturas: XCTestCase {
     }
 
     /// Teclea un código y toma la foto del veredicto.
-    private func teclear(_ codigo: String, foto nombre: String) {
+    private func teclear(_ codigo: String, foto nombre: String, veredicto: String = "Adelante") {
         guard tocar("Teclear código") else { return }
         let campo = app.textFields.firstMatch
         guard campo.waitForExistence(timeout: 5) else { pendientes.append("no salió el campo del código"); return }
         foto("accesos-teclear", espera: 1)
         campo.typeText("\(codigo)\n")
-        let listo = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Adelante'")).firstMatch
+        let listo = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", veredicto)).firstMatch
         if !listo.waitForExistence(timeout: 8) { pendientes.append("\(prefijo)no salió el veredicto") }
         foto(nombre, espera: 0.7)
         _ = listo.waitForNonExistence(timeout: 10)

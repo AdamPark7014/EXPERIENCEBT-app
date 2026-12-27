@@ -52,7 +52,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -61,6 +60,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -461,7 +461,7 @@ private fun LienzoButacas(a: Asientos.Listos, elegidas: List<Butaca>, color: Col
 
     Box(modifier) {
         Canvas(
-            Modifier.fillMaxSize().padding(top = 34.dp).onSizeChanged { tam = it }.clipToBounds()
+            Modifier.fillMaxSize().padding(start = 24.dp, top = 34.dp, end = 24.dp).onSizeChanged { tam = it }
                 .clearAndSetSemantics {
                     contentDescription = "Plano de lugares, $libres libres. " +
                         (if (elegidas.isEmpty()) "" else "Elegiste ${LectorButacas.frase(elegidas)}. ") + "Con los botones de cantidad te damos los mejores juntos."
@@ -497,32 +497,32 @@ private fun LienzoButacas(a: Asientos.Listos, elegidas: List<Butaca>, color: Col
             val v = Encuadre.ajustar(limites, size.width.toDouble(), size.height.toDouble()).con(zoom, panX, panY)
             val r = (paso * v.escala * 0.42).toFloat().coerceIn(2.dp.toPx(), 20.dp.toPx())
             val filas = HashMap<String, Float>()
-            puntos.forEach { b ->
-                val c = v.aPantalla(b.punto)
-                val o = Offset(c.x.toFloat(), c.y.toFloat())
-                if (o.x < -r || o.y < -r || o.x > size.width + r || o.y > size.height + r) return@forEach
-                if (b.fila.isNotBlank() && o.y in r..size.height - r) filas.putIfAbsent(b.fila, o.y)
-                val suya = b.id in ids
-                val relleno = if (suya) p.texto else if (b.libre) color else p.apagado.copy(alpha = 0.16f)
-                drawRoundRect(relleno, Offset(o.x - r, o.y - r), Size(r * 2, r * 2), CornerRadius(r * 0.6f))
-                if (suya) {
-                    val g = r + 3.dp.toPx()
-                    drawRoundRect(p.texto, Offset(o.x - g, o.y - g), Size(g * 2, g * 2), CornerRadius(g * 0.6f), style = Stroke(2.dp.toPx()))
-                    val n = medidor.measure(b.numero, estiloNumero)
-                    if (n.size.width < r * 2) drawText(n, topLeft = Offset(o.x - n.size.width / 2, o.y - n.size.height / 2))
+            clipRect {
+                puntos.forEach { b ->
+                    val c = v.aPantalla(b.punto)
+                    val o = Offset(c.x.toFloat(), c.y.toFloat())
+                    if (o.x < -r || o.y < -r || o.x > size.width + r || o.y > size.height + r) return@forEach
+                    if (b.fila.isNotBlank() && o.y in r..size.height - r) filas.putIfAbsent(b.fila, o.y)
+                    val suya = b.id in ids
+                    val relleno = if (suya) p.texto else if (b.libre) color else p.apagado.copy(alpha = 0.16f)
+                    drawRoundRect(relleno, Offset(o.x - r, o.y - r), Size(r * 2, r * 2), CornerRadius(r * 0.6f))
+                    if (suya) {
+                        val g = r + 3.dp.toPx()
+                        drawRoundRect(p.texto, Offset(o.x - g, o.y - g), Size(g * 2, g * 2), CornerRadius(g * 0.6f), style = Stroke(2.dp.toPx()))
+                        val n = medidor.measure(b.numero, estiloNumero)
+                        if (n.size.width < r * 2) drawText(n, topLeft = Offset(o.x - n.size.width / 2, o.y - n.size.height / 2))
+                    }
                 }
             }
             // Las letras de fila, a los dos lados y siempre a la vista; si la zona rodea el escenario no hay una altura por fila.
+            // Van en su margen, fuera del plano: no pisan ningún asiento.
+            val margen = 24.dp.toPx()
             var libre = -100f
             filas.entries.sortedBy { it.value }.forEach { (fila, y) ->
                 val t = medidor.measure(fila, estiloFila)
                 if (y - libre < t.size.height) return@forEach
                 libre = y
-                listOf(6.dp.toPx(), size.width - 6.dp.toPx() - t.size.width).forEach { x ->
-                    drawRoundRect(
-                        p.fondo.copy(alpha = 0.92f), Offset(x - 4.dp.toPx(), y - t.size.height / 2), Size(t.size.width + 8.dp.toPx(), t.size.height.toFloat()),
-                        CornerRadius(6.dp.toPx()),
-                    )
+                listOf(-(margen + t.size.width) / 2, size.width + (margen - t.size.width) / 2).forEach { x ->
                     drawText(t, topLeft = Offset(x, y - t.size.height / 2))
                 }
             }
