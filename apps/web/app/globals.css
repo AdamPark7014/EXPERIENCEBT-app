@@ -66,7 +66,7 @@
   /* Layout */
   --shell-max: 1200px;
   --shell-narrow: 860px;
-  --shell-pad: var(--space-4);
+  --shell-pad: 20px;
 
   /* Altura reservada para la barra de compra fija en móvil */
   --buybar-height: 74px;
@@ -154,6 +154,11 @@ textarea {
 
 button {
   cursor: pointer;
+}
+
+/* Todo botón o enlace responde al dedo; un componente puede dar su propia respuesta. */
+:where(button:not(:disabled), a, summary):active {
+  opacity: 0.75;
 }
 
 :focus-visible {

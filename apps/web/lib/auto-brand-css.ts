@@ -105,8 +105,19 @@ export function autoBrandCss(
     '--bl-text-primary': ink,
     '--bl-text-secondary': muted,
     '--bl-text-tertiary': muted,
-    // Sobre fondo oscuro el verde de siempre casi no se leía.
-    ...(dark ? { '--success': '#7ddc9a', '--success-strong': '#7ddc9a', '--success-soft': 'rgb(125 220 154 / 14%)' } : {}),
+    // Sobre fondo oscuro el verde y el rojo de siempre casi no se leían.
+    ...(dark
+      ? {
+          '--danger': '#ff9d96',
+          '--danger-soft': 'rgb(255 123 114 / 14%)',
+          '--bl-danger': '#ff7b72',
+          '--bl-danger-text': '#ff9d96',
+          '--bl-danger-subtle': 'rgb(255 123 114 / 22%)',
+          '--success': '#7ddc9a',
+          '--success-strong': '#7ddc9a',
+          '--success-soft': 'rgb(125 220 154 / 14%)',
+        }
+      : {}),
   };
   const body = Object.entries(vars)
     .map(([k, v]) => `${k}:${v}`)

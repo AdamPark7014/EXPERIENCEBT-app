@@ -375,20 +375,15 @@
   padding: 1rem 1.4rem;
   border: 0;
   border-radius: var(--radius-pill);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--pz-pumpkin) 88%, #ffffff),
-    var(--pz-pumpkin) 55%,
-    color-mix(in srgb, var(--pz-pumpkin) 88%, #000000)
-  );
+  // Liso, como los demás botones de compra del sitio.
+  background: var(--pz-pumpkin);
   color: var(--pz-on-accent, #1a0d05);
   font-size: var(--text-md);
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 6px 24px color-mix(in srgb, var(--pz-pumpkin) 35%, transparent);
-  transition: transform 0.15s ease, opacity 0.15s ease;
+  transition: background 0.15s ease, opacity 0.15s ease;
 
-  &:hover:not(:disabled) { transform: translateY(-1px); }
+  &:hover:not(:disabled) { background: var(--pz-ember, var(--pz-pumpkin)); }
   &:disabled { opacity: 0.55; cursor: default; box-shadow: none; }
 
   &:focus-visible {

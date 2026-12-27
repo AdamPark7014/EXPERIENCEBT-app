@@ -625,6 +625,7 @@
 
   .userLink {
     font-size: 1rem;
+    font-weight: 700;
   }
 
   @media (min-width: 1101px) {
@@ -709,6 +710,11 @@
 
 /* Pagando: sin menú que distraiga. */
 .header[data-pagando] {
+  // «Entrar» solo: su texto cierra en el margen de la página, igual que «Menú».
+  .userLink:not(:has(.avatar)) {
+    margin-right: -0.875rem;
+  }
+
   .nav,
   .menuBtn {
     display: none;

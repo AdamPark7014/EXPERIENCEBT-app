@@ -408,7 +408,7 @@ export default function CuentaPage() {
                         {[
                           order.event.venue?.name,
                           order.event.venue?.city,
-                          count ? plural(count, 'boleto') : null,
+                          count ? plural(count, 'boleto').replace(' ', '\u00a0') : null,
                         ]
                           .filter(Boolean)
                           .join(' · ')}

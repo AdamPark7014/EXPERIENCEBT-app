@@ -15,7 +15,7 @@ $paper: var(--paper-50, #0b0709);
 .page {
   max-width: 68rem;
   margin: 0 auto;
-  padding: 1.75rem clamp(1rem, 3vw, 2rem) 3.5rem;
+  padding: 1.75rem clamp(20px, 3vw, 2rem) 3.5rem;
 }
 
 .hero {
