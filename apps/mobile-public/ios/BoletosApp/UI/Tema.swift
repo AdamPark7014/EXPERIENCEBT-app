@@ -151,7 +151,7 @@ enum Medida {
 /// - Inter 400/500/600: todo el texto.
 /// Son instancias estáticas (no variables): el nombre PostScript elige el peso, sin depender de `.weight`.
 enum Tipo {
-    private static let titular = "InterTight-ExtraBold"
+    static let titular = "InterTight-ExtraBold"
     private static let regular = "Inter-Regular"
     private static let medio = "Inter-Medium"
     private static let semi = "Inter-SemiBold"

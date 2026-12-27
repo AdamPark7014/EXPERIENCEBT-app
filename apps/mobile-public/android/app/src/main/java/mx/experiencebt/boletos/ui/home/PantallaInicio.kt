@@ -46,8 +46,10 @@ import mx.experiencebt.boletos.data.Catalogo
 import mx.experiencebt.boletos.data.cliente.EventoCatalogo
 import mx.experiencebt.boletos.data.cliente.Fechas
 import mx.experiencebt.boletos.ui.components.PastillaVidrio
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import mx.experiencebt.boletos.ui.components.ImagenCliente
+import mx.experiencebt.boletos.ui.components.RespaldoEvento
 import mx.experiencebt.boletos.ui.evento.ContextoSecciones
 import mx.experiencebt.boletos.ui.evento.seccionesPagina
 import mx.experiencebt.boletos.data.OrdenGuardada
@@ -291,7 +293,7 @@ private fun CartelEvento(
     Column(Modifier.padding(horizontal = Medidas.margen).fillMaxWidth().superficie(Medidas.radioPase)) {
         if (encima) {
             Box(Modifier.fillMaxWidth().heightIn(min = if (!conFoto) 180.dp else if (compacto) 220.dp else 300.dp).background(p.profundo)) {
-                if (conFoto) ImagenCliente(c.portada, null, Modifier.matchParentSize(), respaldo = {})
+                ImagenCliente(c.portada, null, Modifier.matchParentSize()) { RespaldoEvento(c.titulo, Modifier.matchParentSize(), discreto = true) }
                 Box(
                     Modifier.matchParentSize().background(
                         Brush.verticalGradient(
@@ -309,7 +311,7 @@ private fun CartelEvento(
             Box(Modifier.fillMaxWidth().background(p.profundo), contentAlignment = Alignment.Center) {
                 ImagenCliente(
                     c.portada, "Cartel de ${c.titulo}", Modifier.fillMaxWidth().heightIn(min = 150.dp, max = 420.dp),
-                    escala = ContentScale.FillWidth, respaldo = {},
+                    escala = ContentScale.FillWidth, respaldo = { RespaldoEvento(c.titulo, Modifier.fillMaxWidth().height(180.dp)) },
                 )
             }
             Column(Modifier.padding(start = Medidas.l, end = Medidas.l, top = Medidas.l)) {

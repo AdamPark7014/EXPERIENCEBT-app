@@ -53,7 +53,7 @@ private struct Destacado: View {
         let tam: CGFloat = ancho.grande ? 36 : 28
         Color(hex: 0x14171C)
             .aspectRatio(ancho.doble ? 2.3 : ancho.grande ? 1.75 : 0.98, contentMode: .fit)
-            .overlay { ImagenCliente(ref: evento.imagenRef(host: modelo.hostDe(evento))) }
+            .overlay { ImagenCliente(ref: evento.imagenRef(host: modelo.hostDe(evento)), nombre: evento.title, marca: evento.marca, discreto: true) }
             .overlay {
                 LinearGradient(stops: [
                     .init(color: .clear, location: 0.4), .init(color: .black.opacity(0.7), location: 0.75), .init(color: .black.opacity(0.9), location: 1),
@@ -61,7 +61,7 @@ private struct Destacado: View {
             }
             .overlay(alignment: .topLeading) {
                 // «A la venta» es lo normal: solo se dice lo que cambia algo.
-                if let e = EstadoPastilla(evento: evento), e.texto != "A la venta" { PastillaVidrio(texto: e.texto, icono: e.icono).padding(Medida.l) }
+                if let e = EstadoPastilla(evento: evento), e.texto != "A la venta" { PastillaFoto(texto: e.texto, icono: e.icono).padding(Medida.l) }
             }
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: Medida.xs) {
@@ -124,7 +124,7 @@ private struct TarjetaCarril: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Color.clear.frame(width: 172, height: 128)
-                .overlay { ImagenCliente(ref: evento.imagenRef(host: modelo.hostDe(evento))) }
+                .overlay { ImagenCliente(ref: evento.imagenRef(host: modelo.hostDe(evento)), nombre: evento.title, marca: evento.marca) }
                 .clipShape(RoundedRectangle(cornerRadius: Medida.radioTarjeta, style: .continuous))
                 .padding(.bottom, 6)
             Text(evento.title).font(Tipo.renglon()).foregroundStyle(p.texto).lineLimit(2, reservesSpace: true)

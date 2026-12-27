@@ -68,6 +68,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -98,6 +100,7 @@ import mx.experiencebt.boletos.ui.components.GrupoModulos
 import mx.experiencebt.boletos.ui.components.HojaSimple
 import mx.experiencebt.boletos.ui.components.Modulo
 import mx.experiencebt.boletos.ui.components.ImagenCliente
+import mx.experiencebt.boletos.ui.components.RespaldoEvento
 import mx.experiencebt.boletos.ui.components.TextoHoja
 import mx.experiencebt.boletos.ui.components.TituloHoja
 import mx.experiencebt.boletos.ui.components.Divisor
@@ -137,7 +140,8 @@ private fun Detalle(modelo: AppModelo, flujo: FlujoCompra?, error: Carga.Error?,
     val ctx = LocalContext.current
     val config by modelo.configEvento.collectAsStateWithLifecycle()
     val evento = flujo?.listo?.evento
-    val resumen = if (evento == null) remember(modelo.eventoHost, modelo.eventoSlug) { modelo.resumenAbierto() } else null
+    val tarjeta = remember(modelo.eventoHost, modelo.eventoSlug) { modelo.resumenAbierto() }
+    val resumen = tarjeta.takeIf { evento == null }
     val ancho = LocalAncho.current
     val doble = ancho.doble
     val lista = rememberLazyListState()
@@ -146,6 +150,14 @@ private fun Detalle(modelo: AppModelo, flujo: FlujoCompra?, error: Carga.Error?,
     val foto = evento?.extra?.let { it.banner ?: it.imagen } ?: resumen?.imagen
         ?: modelo.catalogo.takeIf { modelo.activoEsPrincipal && it.portadaEsFoto }?.portada
     val titulo = evento?.titulo ?: resumen?.titulo
+    // Lo de abajo se arma después del primer cuadro: abrir pinta solo la foto, los datos y los boletos. Al volver ya está
+    // desde el principio, para que la lista caiga donde se dejó.
+    var todo by rememberSaveable(modelo.eventoHost, modelo.eventoSlug) { mutableStateOf(false) }
+    LaunchedEffect(modelo.eventoHost, modelo.eventoSlug) {
+        withFrameNanos { }
+        withFrameNanos { }
+        todo = true
+    }
     val densidad = LocalDensity.current
     var altoFoto by remember { mutableIntStateOf(0) }
     val sobreFoto by remember { derivedStateOf { lista.firstVisibleItemIndex == 0 && lista.firstVisibleItemScrollOffset < altoFoto - with(densidad) { 72.dp.roundToPx() } } }
@@ -156,7 +168,7 @@ private fun Detalle(modelo: AppModelo, flujo: FlujoCompra?, error: Carga.Error?,
 
     BoxWithConstraints(Modifier.fillMaxSize().background(p.fondo)) {
         val alto = maxHeight
-        val fotoAlto = if (foto == null && (evento != null || error != null)) 120.dp else if (ancho.grande) minOf(alto * 0.42f, 460.dp) else minOf(maxWidth * 0.92f, alto * 0.42f)
+        val fotoAlto = if (foto == null && (evento != null || error != null)) 200.dp else if (ancho.grande) minOf(alto * 0.42f, 460.dp) else minOf(maxWidth * 0.92f, alto * 0.42f)
         // Nada puede quedar bajo la barra: la lista termina donde ella empieza.
         Column(Modifier.fillMaxSize().then(if (bajoBarra) Modifier.statusBarsPadding() else Modifier)) {
             Row(Modifier.weight(1f)) {
@@ -164,7 +176,8 @@ private fun Detalle(modelo: AppModelo, flujo: FlujoCompra?, error: Carga.Error?,
                     item(key = "foto") {
                         Box {
                             Box(Modifier.fillMaxWidth().height(fotoAlto).background(p.profundo).onSizeChanged { altoFoto = it.height }) {
-                                if (foto != null) ImagenCliente(foto, titulo, Modifier.matchParentSize(), respaldo = {})
+                                // La foto de la tarjeta ya está en memoria: se ve al instante mientras llega la grande.
+                                ImagenCliente(foto, titulo, Modifier.matchParentSize(), previa = tarjeta?.cartel) { RespaldoEvento(titulo, Modifier.matchParentSize()) }
                                 Box(Modifier.fillMaxWidth().height(110.dp).background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.4f), Color.Transparent))))
                             }
                             Column(
@@ -193,11 +206,11 @@ private fun Detalle(modelo: AppModelo, flujo: FlujoCompra?, error: Carga.Error?,
                     if (flujo != null && evento != null) {
                         estadoEvento(evento)
                         if (!doble) item(key = "boletos") { Boletos(flujo, Modifier.padding(horizontal = Medidas.margen).padding(top = Medidas.xl)) }
-                        cuerpoEvento(
+                        if (todo) cuerpoEvento(
                             modelo, evento, config.pagina?.takeIf { modelo.activoEsPrincipal && !it.versionNueva },
                             abrirMapa = { evento.extra.sede?.let { Acciones.abrirMapa(ctx, it.consultaMapa) } ?: abrirSede(ctx, modelo.catalogo) }, irAInfo,
                         )
-                        if (modelo.marketplace) item(key = "tu-dia") {
+                        if (todo && modelo.marketplace) item(key = "tu-dia") {
                             GrupoModulos(Modifier.padding(horizontal = Medidas.margen).padding(top = Medidas.xl)) {
                                 Divisor()
                                 FilaModulo(Modulo.Calendario, "Tu día en el evento", "Horarios, reglas y cómo llegar", onClick = irAInfo)
@@ -296,7 +309,8 @@ private fun Boletos(flujo: FlujoCompra, modifier: Modifier) {
     Column(modifier) {
         TituloSeccion("Boletos")
         Spacer(Modifier.height(Medidas.xs))
-        AvisosDeVenta(flujo.modelo, flujo.listo)
+        // «Agendar» ya está arriba, junto a la fecha.
+        AvisosDeVenta(flujo.modelo, flujo.listo, calendario = flujo.listo.evento.inicia == null)
         FilasBoletos(flujo)
     }
 }
@@ -352,6 +366,7 @@ private fun LazyListScope.cuerpoEvento(modelo: AppModelo, e: Evento, pagina: Pag
 internal fun ventaDe(e: Evento): VentaResumen = VentaResumen(
     estado = e.venta.estado, puedeComprar = e.venta.puedeComprar, mensaje = e.extra.mensajeVenta,
     siguienteCambio = e.venta.siguienteCambio, cuentaRegresiva = e.extra.cuentaRegresiva, requiereCodigo = e.extra.requiereCodigo,
+    abre = e.apertura,
 )
 
 @Composable

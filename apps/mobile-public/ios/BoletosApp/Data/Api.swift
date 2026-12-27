@@ -175,6 +175,17 @@ struct Evento: Decodable, Identifiable {
     var porMapa: Bool { saleMode == "map" }
     /// Preventa con código: no se puede comprar sin él, pero con el código correcto sí.
     var pideCodigo: Bool { !puedeComprar && sale?.requiresCode == true && !cancelado && !agotado }
+    /// Cuándo abre la venta, si aún no abre y se sabe.
+    var apertura: Date? {
+        guard !puedeComprar, ["ANNOUNCED", "PRESALE", "DRAFT"].contains(sale?.state ?? ""),
+              let d = salesStartAt ?? sale?.nextChangeAt ?? sale?.countdownTo, d > .now else { return nil }
+        return d
+    }
+    /// Colores del cliente del evento; solo en la cartelera general.
+    var marca: ConfigCliente.Marca? {
+        guard let b = tenant?.brand, let primario = b.primary, MarcaCliente.rgb(primario) != nil else { return nil }
+        return ConfigCliente.Marca(primario: primario, secundario: b.secondary ?? primario, acento: b.accent)
+    }
     var cancelado: Bool { status == "CANCELLED" || sale?.state == "CANCELLED" }
     var reprogramado: Bool { status == "RESCHEDULED" }
     /// Agotado: hay ofertas y ninguna disponible.

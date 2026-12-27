@@ -264,7 +264,7 @@ struct CartelEvento: View {
                     .frame(maxWidth: .infinity, minHeight: conFoto ? (compacto ? 220 : 300) : 180, alignment: .bottomLeading)
                     .background {
                         p.profundo
-                            .overlay { if conFoto { ImagenCliente(ref: pr.portada) } }
+                            .overlay { ImagenCliente(ref: pr.portada, nombre: titulo, discreto: true) }
                             .overlay {
                                 LinearGradient(stops: [
                                     .init(color: .black.opacity(0.30), location: 0),
@@ -278,7 +278,7 @@ struct CartelEvento: View {
                     .overlay(alignment: .topLeading) { estado(cancelado, vidrio: true).padding(Medida.l) }
                     .clipShape(RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous))
             } else {
-                ImagenCliente(ref: pr.portada, alt: "Cartel de \(titulo)", ajuste: .fit)
+                ImagenCliente(ref: pr.portada, alt: "Cartel de \(titulo)", ajuste: .fit, nombre: titulo)
                     .frame(maxWidth: .infinity, minHeight: 150, maxHeight: 420)
                     .background(p.profundo)
                     .clipShape(RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous))

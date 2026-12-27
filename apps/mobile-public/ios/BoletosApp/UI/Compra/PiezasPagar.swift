@@ -42,12 +42,10 @@ struct ComprarResumenEvento: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: Medida.m) {
-            if let ref = evento.imagenRef(host: modelo.hostCompra) {
-                Color.clear.frame(width: 72, height: 72)
-                    .overlay { ImagenCliente(ref: ref) }
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .accessibilityHidden(true)
-            }
+            Color.clear.frame(width: 72, height: 72)
+                .overlay { ImagenCliente(ref: evento.imagenRef(host: modelo.hostCompra), nombre: evento.title) }
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(evento.title).font(Tipo.renglon()).foregroundStyle(p.texto).lineLimit(3)
                     .accessibilityAddTraits(.isHeader)

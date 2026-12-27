@@ -24,6 +24,8 @@ struct DetalleEvento: View {
     @State private var pasada = false
     @State private var totalAnterior: Double?
     @State private var irABoletos = 0
+    /// Ya se pintó el primer cuadro: se arma lo que queda abajo. Al volver sigue puesto y la página no pierde su lugar.
+    @State private var todo = false
 
     private var esPrincipal: Bool { modelo.esElPrincipal(slug, host: host) }
     private var enlace: URL { URL(string: "https://\(host)/events/\(slug)") ?? modelo.cliente.web }
@@ -162,11 +164,12 @@ struct DetalleEvento: View {
     private func ficha(_ e: Evento, conBoletos: Bool) -> some View {
         GeometryReader { geo in
             let total = geo.size.height + geo.safeAreaInsets.top
-            let alto = max(240, total * (letra.isAccessibilitySize ? 0.3 : 0.42))
+            let foto = e.imagenRef(host: host)
+            let alto = foto == nil ? 220 : max(240, total * (letra.isAccessibilitySize ? 0.3 : 0.42))
             ScrollViewReader { lector in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        FotoEvento(ref: e.imagenRef(host: host), alto: alto) { baja in
+                        FotoEvento(ref: foto, nombre: e.title, alto: alto) { baja in
                             if baja != pasada { withAnimation(Movimiento.corto(quieto)) { pasada = baja } }
                         }
                         hoja(e, conBoletos: conBoletos)
@@ -195,6 +198,22 @@ struct DetalleEvento: View {
                 if let texto = e.description, !texto.isEmpty { TextoEvento(texto: texto).padding(.top, Medida.xl) }
             }
             .padding(.horizontal, Medida.margen)
+            if todo {
+                resto(e)
+            } else {
+                Color.clear.frame(height: 1).task {
+                    try? await Task.sleep(for: .milliseconds(32))
+                    todo = true
+                }
+            }
+        }
+        .padding(.top, Medida.xl)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Lo que publicó el organizador y las políticas: casi siempre fuera de la vista al abrir.
+    private func resto(_ e: Evento) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
             if esPrincipal {
                 PaginaEvento(evento: e, host: host, esPrincipal: true, conBarra: true).padding(.top, Medida.xl)
                 if modelo.plataforma, modelo.cliente.pagina != nil || modelo.cliente.editorial != nil {
@@ -208,8 +227,6 @@ struct DetalleEvento: View {
             PoliticasEvento(evento: e).padding(.horizontal, Medida.margen).padding(.top, Medida.xl)
             SelloEbt()
         }
-        .padding(.top, Medida.xl)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder private func boletos(_ e: Evento) -> some View {
@@ -222,9 +239,13 @@ struct DetalleEvento: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Cargando boletos")
-        } else if !e.cancelado, !e.ofertas.isEmpty {
+        } else if !e.cancelado, !e.ofertas.isEmpty || e.apertura != nil {
             VStack(alignment: .leading, spacing: Medida.s) {
                 TituloBloque(texto: "Boletos")
+                // «Agendar» ya está arriba, junto a la fecha.
+                if !e.pideCodigo, let abre = e.apertura {
+                    FranjaInfo(icono: "clock", titulo: Formato.aperturaVenta(abre), detalle: e.sale?.message.flatMap { $0.isEmpty ? nil : $0 })
+                }
                 if e.pideCodigo { SeccionCodigo(evento: e, seleccion: modelo.flujo.elegida, preventa: true).padding(.bottom, Medida.s) }
                 FilasBoletos(evento: e, abierta: enCompra && modelo.carga.seVende, alLugares: conMapa(e) ? { id in lugares(id) } : nil,
                              alAvisar: { listaEspera = true })
@@ -303,6 +324,7 @@ struct DetalleEvento: View {
 /// Foto a sangre bajo la barra de estado. Se estira al jalar y avisa cuando ya quedó arriba.
 private struct FotoEvento: View {
     let ref: String?
+    let nombre: String
     let alto: CGFloat
     let alPasar: (Bool) -> Void
 
@@ -310,7 +332,7 @@ private struct FotoEvento: View {
         GeometryReader { g in
             let y = g.frame(in: .global).minY
             let extra = max(0, y)
-            ImagenCliente(ref: ref)
+            ImagenCliente(ref: ref, nombre: nombre)
                 .frame(width: g.size.width, height: alto + extra)
                 .clipped()
                 .overlay(alignment: .top) {
@@ -340,7 +362,7 @@ private struct DatosEvento: View {
                 .accessibilityAddTraits(.isHeader)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .padding(.bottom, Medida.xs)
-            if let e = EstadoPastilla(evento: evento), e.texto != "A la venta" { e.chip.padding(.bottom, Medida.xs) }
+            if let e = EstadoPastilla(evento: evento), e.texto != "A la venta", evento.pideCodigo || evento.apertura == nil { e.chip.padding(.bottom, Medida.xs) }
             if let d = evento.startsAt {
                 dato("calendar", Formato.fechaLarga(d, evento.endsAt), enlace: d > .now ? "Agendar" : nil, lectura: "Agregar al calendario", accion: agendar)
             }

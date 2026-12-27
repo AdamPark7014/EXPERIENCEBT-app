@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
@@ -29,20 +30,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import mx.experiencebt.boletos.data.Evento
+import mx.experiencebt.boletos.data.cliente.EventoCatalogo
+import mx.experiencebt.boletos.data.cliente.Fechas
 import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.ui.Carga
 import mx.experiencebt.boletos.ui.components.BotonTonal
 import mx.experiencebt.boletos.ui.components.Divisor
 import mx.experiencebt.boletos.ui.components.Franja
+import mx.experiencebt.boletos.ui.components.ImagenCliente
+import mx.experiencebt.boletos.ui.components.RespaldoEvento
 import mx.experiencebt.boletos.ui.components.TituloGrande
+import mx.experiencebt.boletos.ui.components.TituloSeccion
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
 
 /**
- * Pestaña Comprar de un cliente con un solo evento: los mismos boletos que la pantalla del evento, sin la foto ni los
- * detalles, que ya están en Inicio. Elegir y pagar es igual en los dos lados.
+ * Pestaña Comprar de un cliente con un solo evento: qué evento es, en compacto, y los mismos boletos que su pantalla. Elegir y pagar es igual en los dos lados.
  */
 @Composable
 fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit) {
@@ -54,7 +62,8 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit) {
                 Column(
                     Modifier.weight(1f).verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = Medidas.margen).padding(bottom = Medidas.xl),
                 ) {
-                    TituloGrande("Boletos", subtitulo = c.evento.titulo)
+                    TituloGrande("Boletos")
+                    QueEvento(c.evento, cat)
                     AvisosDeVenta(modelo, c)
                     FilasBoletos(flujo)
                     if (modelo.activoEsPrincipal && cat.beneficios.isNotEmpty()) Beneficios(cat.beneficios)
@@ -69,6 +78,30 @@ fun PantallaBoletos(modelo: AppModelo, verBoleto: (String) -> Unit) {
         Carga.Cargando -> Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = Medidas.margen)) {
             TituloGrande("Boletos")
             EsqueletoBoletos()
+        }
+    }
+}
+
+/** Qué evento se compra: su foto, cuándo es y dónde. */
+@Composable
+private fun QueEvento(e: Evento, cat: EventoCatalogo) {
+    val p = LocalPaleta.current
+    val forma = Modifier.size(96.dp).clip(RoundedCornerShape(Medidas.radioTarjeta))
+    val cuando = e.inicia?.let { i ->
+        val varios = e.termina != null && Fechas.diaDe(e.termina, esFin = true) != Fechas.diaDe(i)
+        if (varios) Fechas.rango(i, e.termina) else Fechas.larga(i)
+    }
+    val donde = listOfNotNull(e.extra.sede?.nombre, e.extra.sede?.ciudad).filter { it.isNotBlank() }.distinct().joinToString(", ")
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = Medidas.l).semantics(mergeDescendants = true) { },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ImagenCliente(e.extra.banner ?: e.extra.imagen ?: cat.portada, null, forma) { RespaldoEvento(e.titulo, forma) }
+        Spacer(Modifier.width(Medidas.l))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(e.titulo, style = MaterialTheme.typography.titleMedium, color = p.texto, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            if (cuando != null) Text(cuando, style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+            if (donde.isNotEmpty()) Text(donde, style = MaterialTheme.typography.bodyMedium, color = p.apagado, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -113,7 +146,8 @@ internal fun EsqueletoBoletos() {
 @Composable
 private fun Beneficios(beneficios: List<String>) {
     val p = LocalPaleta.current
-    Column(Modifier.padding(top = Medidas.l)) {
+    Column(Modifier.padding(top = Medidas.xl)) {
+        TituloSeccion("Qué incluye", Modifier.padding(bottom = Medidas.xs))
         beneficios.forEach {
             Row(Modifier.padding(vertical = Medidas.xs), verticalAlignment = Alignment.Top) {
                 Icon(Icons.Outlined.Check, null, tint = p.texto, modifier = Modifier.size(20.dp))

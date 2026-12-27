@@ -46,6 +46,7 @@ import mx.experiencebt.boletos.ui.components.TopeLetra
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import mx.experiencebt.boletos.ui.components.ImagenCliente
+import mx.experiencebt.boletos.ui.components.RespaldoEvento
 import mx.experiencebt.boletos.ui.components.TintaCromo
 import mx.experiencebt.boletos.ui.theme.Medidas
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -114,7 +115,9 @@ internal fun Cartel(e: EventoResumen, modifier: Modifier = Modifier, abrir: () -
             .clip(RoundedCornerShape(Medidas.radioPase)).background(TintaCromo).abreEvento(e, abrir = abrir),
     ) {
         // A lo ancho va la foto; el cartel vertical saldría cortado.
-        ImagenCliente(if (ancho.grande) e.imagen ?: e.cartel else e.cartel ?: e.imagen, null, Modifier.matchParentSize(), respaldo = {})
+        ImagenCliente(if (ancho.grande) e.imagen ?: e.cartel else e.cartel ?: e.imagen, null, Modifier.matchParentSize()) {
+            RespaldoEvento(e.titulo, Modifier.matchParentSize(), e.cliente?.marca, discreto = true)
+        }
         Box(
             Modifier.matchParentSize().background(
                 Brush.verticalGradient(0.4f to Color.Transparent, 0.75f to Color.Black.copy(alpha = 0.7f), 1f to Color.Black.copy(alpha = 0.9f)),
@@ -161,7 +164,8 @@ internal fun Carril(lista: List<EventoResumen>, abrir: (EventoResumen) -> Unit) 
     LazyRow(contentPadding = PaddingValues(horizontal = Medidas.margen), horizontalArrangement = Arrangement.spacedBy(Medidas.m)) {
         items(lista, key = { it.host + it.id }) { e ->
             Column(Modifier.width(172.dp).abreEvento(e) { abrir(e) }) {
-                ImagenCliente(e.imagen ?: e.cartel, null, Modifier.size(172.dp, 128.dp).clip(RoundedCornerShape(Medidas.radioTarjeta)))
+                val foto = Modifier.size(172.dp, 128.dp).clip(RoundedCornerShape(Medidas.radioTarjeta))
+                ImagenCliente(e.imagen ?: e.cartel, null, foto) { RespaldoEvento(e.titulo, foto, e.cliente?.marca) }
                 Text(
                     e.titulo, style = MaterialTheme.typography.titleMedium, color = p.texto, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = Medidas.s),
@@ -179,7 +183,8 @@ internal fun FilaCartelera(e: EventoResumen, guardado: Boolean, divisor: Boolean
     Column(modifier.fillMaxWidth()) {
         if (divisor) Divisor(sangria = 86.dp)
         Row(Modifier.fillMaxWidth().abreEvento(e, guardado, menu, abrir).padding(vertical = Medidas.m), verticalAlignment = Alignment.CenterVertically) {
-            ImagenCliente(e.cartel ?: e.imagen, null, Modifier.size(74.dp).clip(RoundedCornerShape(Medidas.radioTarjeta)))
+            val foto = Modifier.size(74.dp).clip(RoundedCornerShape(Medidas.radioTarjeta))
+            ImagenCliente(e.cartel ?: e.imagen, null, foto) { RespaldoEvento(e.titulo, foto, e.cliente?.marca) }
             Spacer(Modifier.width(Medidas.m))
             Column(Modifier.weight(1f)) {
                 Text(e.titulo, style = MaterialTheme.typography.titleMedium, color = p.texto, maxLines = 2, overflow = TextOverflow.Ellipsis)

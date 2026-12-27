@@ -52,6 +52,8 @@ data class VentaResumen(
     val siguienteCambio: Instant?,
     val cuentaRegresiva: Instant?,
     val requiereCodigo: Boolean,
+    /** Cuándo abre la venta, si aún no abre y se sabe. */
+    val abre: Instant? = null,
 )
 
 data class Facetas(val ciudades: List<Pair<String, Int>>, val categorias: List<Pair<String, Int>>)
@@ -99,7 +101,7 @@ object Cartelera {
         val base = when (estado) {
             "ON_SALE" -> PastillaVenta("A la venta", TonoVenta.Exito)
             "PRESALE" -> PastillaVenta("Preventa", TonoVenta.Acento)
-            "ANNOUNCED", "DRAFT" -> PastillaVenta("Muy pronto", TonoVenta.Neutro)
+            "ANNOUNCED", "DRAFT" -> PastillaVenta(v.abre?.let { "Venta el " + Fechas.diaMes(it) } ?: "Muy pronto", TonoVenta.Neutro)
             "PAUSED" -> PastillaVenta("Venta en pausa", TonoVenta.Neutro)
             "CLOSED" -> PastillaVenta("Venta cerrada", TonoVenta.Neutro)
             "CANCELLED" -> PastillaVenta("Cancelado", TonoVenta.Error)
@@ -154,7 +156,7 @@ object Cartelera {
             inicia = instante(o, "startsAt"),
             termina = instante(o, "endsAt"),
             estado = o.texto("status"),
-            venta = leerVenta(venta),
+            venta = leerVenta(venta).let { it.copy(abre = apertura(it.estado, instante(o, "salesStartAt"), it.siguienteCambio)) },
             categoria = o.texto("category").takeIf { it.isNotBlank() },
             moneda = o.texto("currency").ifBlank { "MXN" },
             precioMin = o.texto("minPrice").toDoubleOrNull(),
@@ -166,6 +168,12 @@ object Cartelera {
             cliente = cliente,
         )
     }
+
+    /** Cuándo abre una venta que aún no abre: la fecha del evento o, si no viene, su próximo cambio. Null si ya pasó. */
+    fun apertura(estado: String, ventaInicia: Instant?, siguienteCambio: Instant?, ahora: Instant = Instant.now()): Instant? =
+        (ventaInicia ?: siguienteCambio).takeIf { estado.uppercase() in POR_ABRIR }?.takeIf { it.isAfter(ahora) }
+
+    private val POR_ABRIR = setOf("ANNOUNCED", "PRESALE", "DRAFT")
 
     fun leerVenta(v: JSONObject): VentaResumen = VentaResumen(
         estado = v.texto("state"),
@@ -292,6 +300,12 @@ object Fechas {
     fun diaCorto(i: Instant): String {
         val d = i.atZone(ZONA)
         return "${DIAS[d.dayOfWeek.value - 1]} ${d.dayOfMonth} ${MESES[d.monthValue - 1]}"
+    }
+
+    /** «15 ene». */
+    fun diaMes(i: Instant): String {
+        val d = i.atZone(ZONA)
+        return "${d.dayOfMonth} ${MESES[d.monthValue - 1]}"
     }
 
     /** «sáb 25 abr 2027 · 20:30». */

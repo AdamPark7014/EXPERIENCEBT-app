@@ -41,12 +41,12 @@ private struct TarjetaCartelera: View {
         VStack(alignment: .leading, spacing: 0) {
             Color(hex: 0x14171C)
                 .aspectRatio(ancho.grande ? 1.6 : 1.1, contentMode: .fit)
-                .overlay { ImagenCliente(ref: evento.imagenRef(host: modelo.hostDe(evento))) }
+                .overlay { ImagenCliente(ref: evento.imagenRef(host: modelo.hostDe(evento)), nombre: evento.title, marca: evento.marca) }
                 .clipShape(RoundedRectangle(cornerRadius: Medida.radioTarjeta, style: .continuous))
                 .overlay(alignment: .topLeading) {
                     // «A la venta» es lo normal: solo se dice lo que cambia algo.
                     if let e = EstadoPastilla(evento: evento), e.texto != "A la venta" {
-                        PastillaVidrio(texto: e.texto, icono: e.icono).padding(ancho.grande ? Medida.m : Medida.s)
+                        PastillaFoto(texto: e.texto, icono: e.icono).padding(ancho.grande ? Medida.m : Medida.s)
                     }
                 }
             VStack(alignment: .leading, spacing: 2) {

@@ -219,7 +219,7 @@ struct EstadoPastilla {
         case "ON_SALE"?:
             if e.ultimos { self.init(mensaje ?? "Últimos boletos", .aviso, "flame") } else { self.init(mensaje ?? "A la venta", .exito, nil) }
         case "PRESALE"?: self.init(mensaje ?? "Preventa", .neutro, "sparkles")
-        case "ANNOUNCED"?: self.init(mensaje ?? "Muy pronto", .neutro, "clock")
+        case "ANNOUNCED"?: self.init(mensaje ?? e.apertura.map { "Venta el \(Formato.diaMes($0))" } ?? "Muy pronto", .neutro, "clock")
         case "PAUSED"?: self.init(mensaje ?? "Venta en pausa", .aviso, "pause.circle")
         case "CLOSED"?: self.init(mensaje ?? "Venta cerrada", .neutro, nil)
         case "CANCELLED"?: self.init(mensaje ?? "Cancelado", .error, "xmark.circle")

@@ -183,8 +183,8 @@ struct Chip: View {
     }
 }
 
-/// Píldora de vidrio oscuro para ir sobre fotos.
-struct PastillaVidrio: View {
+/// Estado de la venta sobre la foto de una tarjeta.
+struct PastillaFoto: View {
     let texto: String
     var icono: String?
     var body: some View {
@@ -193,10 +193,10 @@ struct PastillaVidrio: View {
             Text(texto)
         }
         .font(Tipo.nota())
-        .foregroundStyle(.white)
+        .foregroundStyle(Color(hex: 0x14171C))
         .padding(.horizontal, 12).padding(.vertical, 7)
-        .background(.ultraThinMaterial, in: Capsule())
-        .environment(\.colorScheme, .dark)
+        // Placa blanca: se lee igual sobre una foto clara, una oscura o el color de la marca.
+        .background(Color.white.opacity(0.95), in: Capsule())
     }
 }
 
@@ -542,6 +542,9 @@ enum Formato {
 
     /// «vie 16 may» (tarjetas de la cartelera).
     static func diaCorto(_ fecha: Date) -> String { limpio(fDiaCorto.string(from: fecha)) }
+
+    /// «15 ene».
+    static func diaMes(_ fecha: Date) -> String { limpio(fDiaMes.string(from: fecha)) }
 
     /// «Sábado 20 de febrero, 20:00»; con otro año, lo dice; si dura varios días, su rango.
     static func fechaLarga(_ inicio: Date, _ fin: Date?) -> String {

@@ -47,7 +47,8 @@ import java.io.File
 /**
  * Imágenes del cliente (portada, fotos de la ficha, cartel del evento) sin librería extra: OkHttp con caché en disco
  * (los assets del tenant son `immutable`) y una caché en memoria. `res:nombre` pinta un drawable empaquetado (copia
- * de la Feria). Mientras carga o si falla: [respaldo] (por omisión, la superficie elevada lisa).
+ * de la Feria). Sin imagen o si falla: [respaldo] (por omisión, la superficie elevada lisa). Mientras llega se ve
+ * [previa], otra foto del mismo evento que ya se haya pintado (la de su tarjeta).
  */
 @Composable
 fun ImagenCliente(
@@ -55,6 +56,7 @@ fun ImagenCliente(
     descripcion: String?,
     modifier: Modifier = Modifier,
     escala: ContentScale = ContentScale.Crop,
+    previa: String? = null,
     respaldo: @Composable () -> Unit = { Box(modifier.background(mx.experiencebt.boletos.ui.theme.LocalPaleta.current.superficie2)) },
 ) {
     val ctx = LocalContext.current
@@ -88,10 +90,19 @@ fun ImagenCliente(
         if (justa != null) bitmap = justa
         fallo = bitmap == null
     }
+    // La de la tarjeta solo hace falta si la buena no está ya en memoria.
+    val encuadrePrevio = remember(previa) { previa?.takeIf { it.isNotBlank() }?.let { Encuadre.leer(it) } }
+    val anterior = remember(encuadrePrevio, bitmap == null) { if (bitmap == null) encuadrePrevio?.let { Imagenes.enMemoria(it.src) } else null }
     val medida = marco.onSizeChanged { lado = Imagenes.cubeta(maxOf(it.width, it.height)) }
     val b = bitmap
     when {
         b != null -> Image(b, descripcion, contentScale = ajuste, alignment = alineacion, modifier = medida)
+        anterior != null && encuadrePrevio != null -> Image(
+            anterior, descripcion, contentScale = ajuste, modifier = medida,
+            alignment = Alignment { t, caja, _ ->
+                IntOffset(-Encuadre.corte(encuadrePrevio.x, t.width, caja.width), -Encuadre.corte(encuadrePrevio.y, t.height, caja.height))
+            },
+        )
         fallo -> respaldo()
         else -> Box(
             medida.background(Color.Gray.copy(alpha = 0.12f)).semantics { if (descripcion != null) contentDescription = descripcion },

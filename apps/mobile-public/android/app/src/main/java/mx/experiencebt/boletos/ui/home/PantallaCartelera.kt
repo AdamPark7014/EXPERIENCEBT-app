@@ -71,6 +71,7 @@ import mx.experiencebt.boletos.ui.components.HojaSimple
 import mx.experiencebt.boletos.ui.components.TituloHoja
 import mx.experiencebt.boletos.ui.components.Franja
 import mx.experiencebt.boletos.ui.components.ImagenCliente
+import mx.experiencebt.boletos.ui.components.TintaCromo
 import mx.experiencebt.boletos.ui.components.SelloEbt
 import mx.experiencebt.boletos.ui.components.TopeLetra
 import mx.experiencebt.boletos.ui.components.pesos
@@ -374,20 +375,21 @@ internal fun descripcionEvento(e: EventoResumen): String = listOfNotNull(
 internal fun PastillaEvento(v: PastillaVenta, sobreFoto: Boolean = false) {
     val p = LocalPaleta.current
     val color = when {
-        sobreFoto -> Color.White
+        sobreFoto -> TintaCromo
         v.tono == TonoVenta.Exito -> p.exito
         v.tono == TonoVenta.Acento -> p.acentoTexto
         v.tono == TonoVenta.Error -> p.error
         else -> p.texto
     }
     val fondo = when {
-        sobreFoto -> Color.Black.copy(alpha = 0.55f)
+        // Placa blanca: se lee igual sobre una foto clara, una oscura o el color de la marca.
+        sobreFoto -> Color.White.copy(alpha = 0.95f)
         v.tono == TonoVenta.Neutro -> p.superficie2
         else -> color.copy(alpha = if (p.oscuro) 0.16f else 0.10f)
     }
     Row(Modifier.clip(CircleShape).background(fondo).padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (v.tono == TonoVenta.Exito) {
-            Box(Modifier.size(6.dp).clip(CircleShape).background(if (sobreFoto) p.exito else color))
+            Box(Modifier.size(6.dp).clip(CircleShape).background(if (sobreFoto) Color(0xFF0B7A4B) else color))
             Spacer(Modifier.width(6.dp))
         }
         Text(v.texto, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1)

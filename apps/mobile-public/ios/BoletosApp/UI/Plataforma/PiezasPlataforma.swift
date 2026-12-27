@@ -169,7 +169,7 @@ struct FilaCartelera: View {
         HStack(spacing: Medida.m) {
             if !letra.isAccessibilitySize {
                 Color.clear.frame(width: 74, height: 74)
-                    .overlay { ImagenCliente(ref: evento.imagenRef(host: modelo.hostDe(evento))) }
+                    .overlay { ImagenCliente(ref: evento.imagenRef(host: modelo.hostDe(evento)), nombre: evento.title, marca: evento.marca) }
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             VStack(alignment: .leading, spacing: 2) {

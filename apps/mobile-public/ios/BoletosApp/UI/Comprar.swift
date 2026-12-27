@@ -6,6 +6,7 @@ struct Comprar: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
     @Environment(\.dismiss) private var cerrar
+    @Environment(\.dynamicTypeSize) private var letra
     /// Abierta desde el evento (dentro de la pila del Inicio).
     var apilado = false
     @State private var totalAnterior: Double?
@@ -66,11 +67,7 @@ struct Comprar: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: Medida.l) {
                 if !apilado { TituloPantalla("Comprar") }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(pr.titulo).font(Tipo.renglon()).foregroundStyle(p.texto)
-                    if let fechas = pr.fechas { Text(fechas).font(Tipo.secundario()).foregroundStyle(p.apagado) }
-                }
-                .accessibilityElement(children: .combine)
+                queEvento(pr)
                 contenido(pr)
             }
             .padding(.horizontal, Medida.margen).padding(.bottom, Medida.xl)
@@ -85,6 +82,27 @@ struct Comprar: View {
                     .environment(\.paleta, p)
             }
         }
+    }
+
+    /// Qué evento se compra: su foto, cuándo es y dónde.
+    private func queEvento(_ pr: Presentacion) -> some View {
+        HStack(alignment: .center, spacing: Medida.l) {
+            if !letra.isAccessibilitySize {
+                Color.clear.frame(width: 96, height: 96)
+                    .overlay { ImagenCliente(ref: pr.portada, nombre: pr.titulo) }
+                    .clipShape(RoundedRectangle(cornerRadius: Medida.radioTarjeta, style: .continuous))
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(pr.titulo).font(Tipo.renglon()).foregroundStyle(p.texto).lineLimit(3)
+                if let fechas = pr.fechas, !fechas.isEmpty { Text(fechas).font(Tipo.secundario()).foregroundStyle(p.apagado) }
+                if let lugar = pr.sede ?? pr.lugarCorto, !lugar.isEmpty {
+                    Text(lugar).font(Tipo.secundario()).foregroundStyle(p.apagado).lineLimit(2)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private func contenido(_ pr: Presentacion) -> some View {
@@ -192,9 +210,10 @@ struct AvisoApertura: View {
         let pr = modelo.presentacionCompra
         VStack(alignment: .leading, spacing: 0) {
             FranjaInfo(icono: "clock",
-                       titulo: evento.salesStartAt.map(Formato.aperturaVenta) ?? pr.aperturaTexto ?? "La venta aún no abre",
+                       titulo: evento.apertura.map(Formato.aperturaVenta) ?? pr.aperturaTexto ?? "La venta aún no abre",
                        detalle: pr.ventaCerradaTexto)
-            BotonEnlace(texto: "Agregar al calendario", accion: agendar)
+            // En la misma columna que el texto de la franja.
+            BotonEnlace(texto: "Agregar al calendario", accion: agendar).padding(.leading, Medida.l + 24 + Medida.m)
         }
     }
 }

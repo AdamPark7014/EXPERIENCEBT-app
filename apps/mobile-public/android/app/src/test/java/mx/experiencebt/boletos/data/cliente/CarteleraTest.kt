@@ -44,6 +44,18 @@ class CarteleraTest {
         assertEquals("Agotado", Cartelera.pastilla(v("ON_SALE", true), 0)!!.texto)
     }
 
+    @Test fun porAbrirDiceElDia() {
+        val abre = Instant.parse("2027-01-15T16:00:00Z")
+        val antes = Instant.parse("2026-12-27T16:00:00Z")
+        val cambio = Instant.parse("2027-01-20T16:00:00Z")
+        assertEquals("Venta el 15 ene", Cartelera.pastilla(VentaResumen("ANNOUNCED", false, null, null, null, false, abre), null)!!.texto)
+        assertEquals("El aviso del promotor", Cartelera.pastilla(VentaResumen("ANNOUNCED", false, "El aviso del promotor", null, null, false, abre), null)!!.texto)
+        assertEquals(abre, Cartelera.apertura("ANNOUNCED", abre, cambio, antes))
+        assertEquals(cambio, Cartelera.apertura("ANNOUNCED", null, cambio, antes))
+        assertNull(Cartelera.apertura("ANNOUNCED", abre, null, cambio))
+        assertNull(Cartelera.apertura("ON_SALE", abre, null, antes))
+    }
+
     @Test fun cursorSoloConPaginaLlena() {
         val e = Cartelera.leerEventos(muestra, host)
         assertEquals("e2", Cartelera.cursorSiguiente(e, 2))

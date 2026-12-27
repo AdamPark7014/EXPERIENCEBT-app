@@ -60,6 +60,10 @@ data class Evento(
      * como `saleCode` en el apartado. Con venta general abierta, `requiresCode` no obliga a nada.
      */
     val pideCodigo: Boolean get() = extra.requiereCodigo && !venta.puedeComprar
+
+    /** Cuándo abre la venta, si aún no abre y se sabe. */
+    val apertura: Instant?
+        get() = if (venta.puedeComprar) null else mx.experiencebt.boletos.data.cliente.Cartelera.apertura(venta.estado, ventaInicia, venta.siguienteCambio)
 }
 
 /** Lo genérico de `/discovery/events/:slug` que la Feria no usaba. */

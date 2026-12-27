@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import mx.experiencebt.boletos.data.cliente.EventoResumen
 import mx.experiencebt.boletos.ui.components.ImagenCliente
+import mx.experiencebt.boletos.ui.components.RespaldoEvento
 import mx.experiencebt.boletos.ui.components.LocalAncho
 import mx.experiencebt.boletos.ui.components.TintaCromo
 import mx.experiencebt.boletos.ui.home.PastillaEvento
@@ -55,7 +56,7 @@ private fun TarjetaCartelera(e: EventoResumen, guardado: Boolean, modifier: Modi
     val grande = LocalAncho.current.grande
     Column(modifier.abreEvento(e, guardado, menu, abrir)) {
         Box(Modifier.fillMaxWidth().aspectRatio(if (grande) 1.6f else 1.1f).clip(RoundedCornerShape(Medidas.radioTarjeta)).background(TintaCromo)) {
-            ImagenCliente(e.imagen ?: e.cartel, null, Modifier.matchParentSize(), respaldo = {})
+            ImagenCliente(e.imagen ?: e.cartel, null, Modifier.matchParentSize()) { RespaldoEvento(e.titulo, Modifier.matchParentSize(), e.cliente?.marca) }
             avisoVenta(e)?.let { Box(Modifier.padding(if (grande) Medidas.m else Medidas.s)) { PastillaEvento(it, sobreFoto = true) } }
         }
         Column(Modifier.padding(top = Medidas.s, bottom = Medidas.m)) {

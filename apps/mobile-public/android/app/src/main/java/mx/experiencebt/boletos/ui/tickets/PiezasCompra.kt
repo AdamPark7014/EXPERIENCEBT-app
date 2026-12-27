@@ -68,20 +68,19 @@ private val ZonaEvento: ZoneId = ZoneId.of("America/Mexico_City")
 private val FormatoApertura: DateTimeFormatter = DateTimeFormatter.ofPattern("d 'de' MMMM, HH:mm", Locale.forLanguageTag("es-MX"))
 
 /**
- * Lo que va arriba de las ofertas: la franja de venta cerrada (con «Agregar al calendario» si es el evento principal) y,
- * en una preventa, el primer paso: el código. Solo con la carga lista: antes no se sabe si la venta está abierta.
+ * Lo que va arriba de las ofertas: la franja con la fecha en que abre la venta (y, si [calendario], «Agregar al
+ * calendario»: la pantalla del evento ya tiene su «Agendar» arriba) y, en una preventa, el primer paso: el código. Solo con la carga lista:
+ * antes no se sabe si la venta está abierta.
  */
 @Composable
-internal fun AvisosDeVenta(modelo: AppModelo, listo: Carga.Listo) {
+internal fun AvisosDeVenta(modelo: AppModelo, listo: Carga.Listo, calendario: Boolean = true) {
     val e = listo.evento
     if (!listo.ventaAbierta) {
-        val apertura = e.ventaInicia?.let { "La venta abre el " + it.atZone(ZonaEvento).format(FormatoApertura) }
-        if (modelo.puedeAvisar) {
-            Franja(Icons.Outlined.Schedule, apertura ?: "La venta aún no abre")
-            BotonCalendario(modelo, Modifier.offset(x = (-12).dp))
-        } else {
-            (e.extra.mensajeVenta ?: apertura)?.let { Franja(Icons.Outlined.Schedule, it) }
-        }
+        val apertura = e.apertura?.let { "La venta abre el " + it.atZone(ZonaEvento).format(FormatoApertura) }
+        val titulo = apertura ?: e.extra.mensajeVenta ?: "La venta aún no abre".takeIf { modelo.puedeAvisar }
+        if (titulo != null) Franja(Icons.Outlined.Schedule, titulo, texto = e.extra.mensajeVenta?.takeIf { it != titulo })
+        // Su ícono queda en la misma columna que el reloj de la franja.
+        if (calendario && modelo.puedeAvisar) BotonCalendario(modelo, Modifier.offset(x = Medidas.l - 12.dp))
         Spacer(Modifier.height(Medidas.s))
     }
     if (listo.ventaAbierta && e.pideCodigo) {

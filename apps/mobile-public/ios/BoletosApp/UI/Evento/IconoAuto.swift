@@ -40,7 +40,8 @@ enum IconoAuto {
 }
 
 /// Imagen de un cliente: URL https (`Imagenes`), `asset:nombre` o un nombre del catálogo de la app.
-/// Sin imagen o si falla la descarga: la superficie fuerte del cliente (`profundo`), nunca un hueco.
+/// Sin imagen o si falla la descarga: la inicial de `nombre` sobre el color de la marca o, sin nombre, su superficie
+/// fuerte (`profundo`); nunca un hueco.
 /// Respeta el encuadre que trae la URL (`EncuadreImagen`): una foto se recorta sin perder su foco y un cartel sale completo.
 struct ImagenCliente: View {
     @Environment(\.paleta) private var p
@@ -52,6 +53,12 @@ struct ImagenCliente: View {
     var logo = false
     /// Lleva texto encima o va borrosa de fondo: un cartel aquí es solo ambiente (cubre todo y sin que se lean sus letras).
     var ambiente = false
+    /// De quién es la foto (evento o cliente), para su inicial cuando no hay.
+    var nombre: String?
+    /// Marca de la inicial; sin ella, la de la paleta.
+    var marca: ConfigCliente.Marca?
+    /// La inicial va a la esquina porque lleva el nombre encima.
+    var discreto = false
 
     private var encuadre: EncuadreImagen { EncuadreImagen.leer(ref ?? "") }
 
@@ -60,15 +67,19 @@ struct ImagenCliente: View {
             if let nombre = local {
                 pintar(Image(nombre))
             } else if let url = remota {
-                ImagenRemota(url: url, llenar: ajuste == .fill && !logo) { pintar($0) } vacio: {
-                    if logo { Color.clear } else { p.profundo }
+                ImagenRemota(url: url, llenar: ajuste == .fill && !logo) { pintar($0) } vacio: { fallo in
+                    if logo { Color.clear } else if fallo { respaldo } else { p.profundo }
                 }
             } else {
-                p.profundo
+                respaldo
             }
         }
         .accessibilityLabel(alt ?? "")
         .accessibilityHidden(alt?.isEmpty ?? true)
+    }
+
+    @ViewBuilder private var respaldo: some View {
+        if let nombre { RespaldoEvento(nombre: nombre, marca: marca, discreto: discreto) } else { p.profundo }
     }
 
     @ViewBuilder private func pintar(_ imagen: Image) -> some View {
@@ -117,8 +128,10 @@ private struct ImagenRemota<Pintada: View, Vacio: View>: View {
     let url: URL
     let llenar: Bool
     @ViewBuilder let pintada: (Image) -> Pintada
-    @ViewBuilder let vacio: () -> Vacio
+    /// `true`: ya se intentó y no se pudo bajar.
+    @ViewBuilder let vacio: (Bool) -> Vacio
     @State private var lista: (url: URL, imagen: UIImage)?
+    @State private var fallida: URL?
 
     private struct Pedido: Equatable { let url: URL; let caja: CGSize }
 
@@ -127,7 +140,7 @@ private struct ImagenRemota<Pintada: View, Vacio: View>: View {
             if let imagen = (lista?.url == url ? lista?.imagen : nil) ?? Imagenes.enMemoria(url) {
                 pintada(Image(uiImage: imagen))
             } else {
-                vacio()
+                vacio(fallida == url)
             }
         }
         .background {
@@ -136,8 +149,12 @@ private struct ImagenRemota<Pintada: View, Vacio: View>: View {
                     // Una medida de paso (vista a medio acomodar) no vale una descarga.
                     guard g.size.width > 1, g.size.height > 1 else { return }
                     let caja = CGSize(width: g.size.width * escala, height: g.size.height * escala)
-                    if let imagen = await Imagenes.cargar(url, caja: caja, llenar: llenar), !Task.isCancelled, lista?.imagen !== imagen {
-                        lista = (url, imagen)
+                    let imagen = await Imagenes.cargar(url, caja: caja, llenar: llenar)
+                    guard !Task.isCancelled else { return }
+                    if let imagen {
+                        if lista?.imagen !== imagen { lista = (url, imagen) }
+                    } else {
+                        fallida = url
                     }
                 }
             }

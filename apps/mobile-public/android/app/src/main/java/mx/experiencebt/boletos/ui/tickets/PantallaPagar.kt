@@ -104,6 +104,7 @@ import mx.experiencebt.boletos.ui.components.BotonTexto
 import mx.experiencebt.boletos.ui.components.BotonTonal
 import mx.experiencebt.boletos.ui.components.Hapticos
 import mx.experiencebt.boletos.ui.components.ImagenCliente
+import mx.experiencebt.boletos.ui.components.RespaldoEvento
 import mx.experiencebt.boletos.ui.components.TopeLetra
 import mx.experiencebt.boletos.ui.components.pesos
 import mx.experiencebt.boletos.ui.components.superficie
@@ -318,7 +319,7 @@ private fun LoQueLlevas(evento: Evento, portada: String?, lineas: List<Pair<Ofer
     Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
         ImagenCliente(
             portada, null, Modifier.size(72.dp).clip(RoundedCornerShape(14.dp)),
-            respaldo = { Box(Modifier.size(72.dp).clip(RoundedCornerShape(14.dp)).background(p.superficie2)) },
+            respaldo = { RespaldoEvento(evento.titulo, Modifier.size(72.dp).clip(RoundedCornerShape(14.dp))) },
         )
         Spacer(Modifier.width(Medidas.m))
         Column(Modifier.weight(1f)) {
