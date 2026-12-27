@@ -15,6 +15,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Regreso:** `antes-fd829cb1` (panel `5b83cbbfa93f`, taquilla `e4c26c3cf21d`, versión 87e9d30e), con copia en `C:\dev\datos\respaldos-servidor\imagenes-87e9d30e`. Se quitaron las copias viejas (aaba1ca).
 - **Espacio:** bajó a 7.46 GB a las 07:12 porque Nexara compila en el mismo servidor; la taquilla esperó. Quedó en 10.35 GB. Medir siempre antes de cargar.
 
+## 27-12-2026 07:08–07:43 UTC (claude-code, nube y PC de Adam): tienda e9169305 EN PRODUCCIÓN
+- Adam (07:08:46 UTC): «Sube a producción la tienda nueva, versión e9169305, y quita del servidor la copia de regreso anterior.» Corrida 52072394711, imagen 051e633ed403.
+- Lleva el encabezado único, mi cuenta, ayuda, entrar, carrito y página no encontrada.
+- Se quitó `antes-56a1ea5e` (b289b3e5b945; copia en la PC). Regreso: `antes-e9169305` (4c8dc4742fba, la 56a1ea5e). Solo se recreó web.
+- Se esperó media hora: Nexara compilaba en el servidor y el espacio bajó a 7.59 GB. Se cargó con 10.35; punto más bajo 8.43; quedaron 8.95 GB. **Otra carga no cabe sin liberar antes** (la tienda necesita empezar con 10.0).
+- Verificado en vivo: 60 vistas de los tres eventos a 390 y 1366 px responden bien y la ruta inexistente da 404 en español. **No probado:** cobro real ni capataz.
+
 ## 27-12-2026 07:00–07:20 UTC (claude-code, nube): el mismo encabezado en toda la tienda, en main SIN subir
 - Sigue «Y continúa mejorando todo va» (06:36 UTC). Sale de la revisión en vivo de 56a1ea5e.
 - **Encabezado:** boletos, ayuda, cuenta y compra usan el alto, márgenes, letra y botón «Boletos» de la portada de cada evento; en celular todas dicen «Menú». La portada de la Feria ya usa el mismo componente (`SiteHeader`) y por fin tiene menú en celular. «Entrar» pasó al menú del celular; en computadora se entra por «Mi cuenta» del pie.
@@ -4174,7 +4181,7 @@ Actualizado: 2026-12-27 05:36 UTC.
 - **(27-12) Panel y taquilla (fd829cb1):** en producción; falta verlos con sesión. Probar terminal bancaria e impresora reales.
 - **(27-12) Ronda siguiente de API, panel y taquilla:** en main sin subir; falta el sí escrito de Adam. Decidir cómo contar las compras con reembolso parcial.
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
-- **(27-12) Tienda:** en producción 56a1ea5e. En main sin subir: mi cuenta, ayuda, entrar, carrito y página no encontrada (02d9cf6, 76a29c6) y el mismo encabezado en todas las páginas; falta el sí escrito de Adam. Después: volver a medir con el capataz.
+- **(27-12) Tienda:** en producción e9169305, nada pendiente de subir. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
 - **(27-12) Apps rediseñadas (público 1.5.2, equipo 1.3.2):** confirmar las cuatro subidas y ver capturas de iPhone; aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
