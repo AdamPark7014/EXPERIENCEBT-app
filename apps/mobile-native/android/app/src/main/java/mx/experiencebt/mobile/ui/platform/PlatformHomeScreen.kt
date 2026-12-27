@@ -204,7 +204,8 @@ fun PlatformHomeScreen(
     }
 
     val lista = rememberLazyListState()
-    val limite = with(LocalDensity.current) { 280.dp.toPx() }
+    // Antes de que la cuenta regresiva llegue a los botones.
+    val limite = with(LocalDensity.current) { 56.dp.toPx() }
     val sinFoto by remember { derivedStateOf { lista.firstVisibleItemIndex > 0 || lista.firstVisibleItemScrollOffset > limite } }
     if (!sinFoto) EbtBarraDeEstadoClara()
     // El cliente y la cuenta van sobre la foto del evento que sigue.

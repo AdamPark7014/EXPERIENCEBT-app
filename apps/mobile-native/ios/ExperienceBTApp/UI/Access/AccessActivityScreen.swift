@@ -33,17 +33,17 @@ struct AccessActivityScreen: View {
     }
 
     private var counters: some View {
-        KpiGrid(items: [
-            Kpi(label: "Admitidos", value: String(state.counters.admitted), tone: .success),
-            Kpi(label: "Denegados", value: String(state.counters.denied), tone: .danger),
-            Kpi(label: "Duplicados", value: String(state.counters.duplicates), hint: "Lecturas repetidas del mismo código"),
-            Kpi(
-                label: "En cola",
-                value: String(state.counters.queued),
-                hint: pending > 0 ? "\(pending) sin enviar" : "Todo enviado",
-                tone: pending > 0 ? .warning : .neutral
-            )
-        ])
+        EbtCifraPrincipal(
+            label: "Pasaron en este turno",
+            value: EbtFormat.int(state.counters.admitted),
+            detalle: pending > 0 ? "\(pending) sin enviar" : nil,
+            oscura: true,
+            datos: [
+                EbtDato("Rechazados", EbtFormat.int(state.counters.denied)),
+                EbtDato("Repetidos", EbtFormat.int(state.counters.duplicates)),
+                EbtDato("En cola", EbtFormat.int(state.counters.queued))
+            ]
+        )
         .padding(EbtDimens.gutter)
     }
 

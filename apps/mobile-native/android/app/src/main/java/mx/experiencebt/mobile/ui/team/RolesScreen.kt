@@ -137,7 +137,7 @@ fun RolesScreen(onBack: () -> Unit, onEdit: (String?) -> Unit) {
     LaunchedEffect(Unit) { vm.start() }
 
     EbtModuleScaffold(
-        title = "Roles personalizados",
+        title = "Roles",
         onBack = onBack,
         actions = { PildoraOrganizacion(st.organizations, st.organizationId, vm::selectOrganization) },
         topExtra = {

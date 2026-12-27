@@ -28,8 +28,8 @@ import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatTime
-import mx.experiencebt.mobile.ui.event.Kpi
-import mx.experiencebt.mobile.ui.event.KpiGrid
+import mx.experiencebt.mobile.ui.util.formatInt
+import mx.experiencebt.mobile.ui.components.EbtCifraPrincipal
 
 /**
  * El turno, contado. Lo que el operador ensena cuando alguien pregunta "¿ya
@@ -48,18 +48,17 @@ fun AccessActivityScreen(vm: AccessViewModel, modifier: Modifier = Modifier) {
     EbtScreen(modifier) {
         LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
-                KpiGrid(
-                    listOf(
-                        Kpi("Admitidos", state.counters.admitted.toString(), tone = EbtTone.Success),
-                        Kpi("Denegados", state.counters.denied.toString(), tone = EbtTone.Danger),
-                        Kpi("Duplicados", state.counters.duplicates.toString(), "Lecturas repetidas del mismo código"),
-                        Kpi(
-                            "En cola", state.counters.queued.toString(),
-                            if (pending > 0) "$pending sin enviar" else "Todo enviado",
-                            if (pending > 0) EbtTone.Warning else EbtTone.Neutral,
-                        ),
+                EbtCifraPrincipal(
+                    label = "Pasaron en este turno",
+                    value = formatInt(state.counters.admitted),
+                    detalle = if (pending > 0) "$pending sin enviar" else null,
+                    oscura = true,
+                    datos = listOf(
+                        "Rechazados" to formatInt(state.counters.denied),
+                        "Repetidos" to formatInt(state.counters.duplicates),
+                        "En cola" to formatInt(state.counters.queued),
                     ),
-                    Modifier.padding(EbtDimens.Gutter),
+                    modifier = Modifier.padding(horizontal = EbtDimens.Gutter).padding(top = EbtDimens.GapSmall, bottom = EbtDimens.Gutter),
                 )
             }
 

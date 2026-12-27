@@ -212,7 +212,8 @@ fun EventHomeScreen(
         // Primero la foto y la venta; los modulos, un cuadro despues. Al volver ya estan, para no perder el lugar.
         var listo by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(Unit) { withFrameNanos { }; withFrameNanos { }; listo = true }
-        val limite = with(LocalDensity.current) { 280.dp.toPx() }
+        // Antes de que la cuenta regresiva llegue a los botones.
+        val limite = with(LocalDensity.current) { 56.dp.toPx() }
         val sinFoto by remember { derivedStateOf { lista.firstVisibleItemIndex > 0 || lista.firstVisibleItemScrollOffset > limite } }
         if (!sinFoto) EbtBarraDeEstadoClara()
         LazyColumn(Modifier.fillMaxSize(), state = lista) {
@@ -242,10 +243,8 @@ fun EventHomeScreen(
                 }
             }
             // Vender, escanear y ajustes ya estan a la vista; el resumen es esta pantalla.
-            if (listo) groups.forEach { grupo ->
-                val suyos = grupo.modules.filter { it.key !in YA_A_LA_VISTA }
-                if (suyos.isNotEmpty()) item(key = "grupo-${grupo.id}") { Lanzadores(grupo.label, suyos, onOpenModule) }
-            }
+            val demas = modulos.filter { it.key !in YA_A_LA_VISTA }
+            if (listo && demas.isNotEmpty()) item(key = "modulos") { Lanzadores("Administrar", demas, onOpenModule) }
             if (r != null && r.canales.isNotEmpty()) item(key = "canales") { Canales(r, Modifier.padding(horizontal = EbtDimens.Gutter).padding(top = EbtDimens.Gutter)) }
             item(key = "fin") {
                 Column(Modifier.padding(horizontal = EbtDimens.Gutter).navigationBarsPadding().padding(bottom = 24.dp)) {
@@ -259,12 +258,12 @@ fun EventHomeScreen(
             Modifier.fillMaxWidth().then(if (sinFoto) Modifier.background(EbtColors.Ink).lineaAbajo() else Modifier).statusBarsPadding().padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            EbtBotonRedondo(Icons.AutoMirrored.Outlined.ArrowBackIos, "Volver", onBack)
+            EbtBotonRedondo(Icons.AutoMirrored.Outlined.ArrowBackIos, "Volver", onBack, plano = sinFoto)
             Text(
                 if (sinFoto) event.title else "", style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).padding(horizontal = EbtDimens.Gap),
             )
-            if (conAjustes) EbtBotonRedondo(Icons.Outlined.Settings, "Configuración", { onOpenModule("settings") })
+            if (conAjustes) EbtBotonRedondo(Icons.Outlined.Settings, "Configuración", { onOpenModule("settings") }, plano = sinFoto)
         }
     }
 }

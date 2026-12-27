@@ -345,10 +345,24 @@ struct PlatformAccountScreen: View {
     @ObservedObject private var auth = AuthRepository.shared
     @ObservedObject private var scope = PlatformScope.shared
 
+    private var nombre: String { auth.bootstrap?.user.displayName ?? "" }
+
     var body: some View {
         ScrollView {
+            HStack(spacing: EbtDimens.gutter) {
+                EbtAvatar(nombre: nombre, lado: 76)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(nombre.isEmpty ? "Tu sesión" : nombre).font(EbtTipo.pantalla).foregroundStyle(EbtColors.paper)
+                    if let correo = auth.bootstrap?.user.email {
+                        Text(correo).font(.subheadline).foregroundStyle(EbtColors.muted)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, EbtDimens.gutter)
+            .padding(.top, EbtDimens.gap)
+            .columna()
             EbtCard {
-                EbtSectionHeader("Tu sesión", subtitle: auth.bootstrap?.user.email)
                 PlatformField("Rol", EbtFormat.roleName(auth.bootstrap?.user.role))
                 PlatformField("Organización", auth.bootstrap?.organization?.name ?? "Opera toda la plataforma")
                 PlatformField("Cliente activo", scope.name(of: scope.selected) ?? "Todos")

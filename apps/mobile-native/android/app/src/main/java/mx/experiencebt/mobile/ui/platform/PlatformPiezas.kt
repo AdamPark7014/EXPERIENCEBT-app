@@ -281,7 +281,7 @@ enum class CierreCompra(val filtro: String, val icono: ImageVector) {
             "CANCELLED", "CANCELED" -> if (veces > 1) "$veces canceladas" else "Cancelada"
             "FAILED" -> if (veces > 1) "$veces intentos rechazados" else "Pago rechazado"
             "PENDING" -> when {
-                parseInstant(createdAt)?.let { Duration.between(it, Instant.now()) < Plazo } == true -> "Esperando el pago"
+                parseInstant(createdAt)?.let { Duration.between(it, Instant.now()) < Plazo } == true -> if (veces > 1) "$veces intentos, esperando el pago" else "Esperando el pago"
                 veces > 1 -> "$veces sin terminar de pagar"
                 else -> "No terminó de pagar"
             }

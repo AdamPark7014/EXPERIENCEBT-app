@@ -35,7 +35,7 @@ import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtDangerButton
 import mx.experiencebt.mobile.ui.components.EbtModuleScaffold
 import mx.experiencebt.mobile.ui.components.EbtScreen
-import mx.experiencebt.mobile.ui.components.EbtSectionHeader
+import mx.experiencebt.mobile.ui.components.EbtAvatar
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.components.columna
 
@@ -80,9 +80,17 @@ fun PlatformAccountScreen(onBack: () -> Unit, onLogout: () -> Unit) {
         EbtScreen {
             LazyColumn(Modifier.padding(padding).columna(), contentPadding = PaddingValues(bottom = 32.dp)) {
                 item {
+                    val nombre = boot?.user?.displayName.orEmpty()
+                    Row(Modifier.fillMaxWidth().padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.Gap), verticalAlignment = Alignment.CenterVertically) {
+                        EbtAvatar(nombre, lado = 76.dp)
+                        Column(Modifier.padding(start = EbtDimens.Gutter)) {
+                            Text(nombre.ifBlank { "Tu sesión" }, style = MaterialTheme.typography.headlineMedium, color = EbtColors.Paper)
+                            boot?.user?.email?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = EbtColors.Muted) }
+                        }
+                    }
+                }
+                item {
                     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                        EbtSectionHeader("Tu sesión", boot?.user?.email)
-                        Spacer(Modifier.height(EbtDimens.GapSmall))
                         PlatformField("Rol", mx.experiencebt.mobile.ui.util.roleName(boot?.user?.role))
                         PlatformField("Organización", boot?.organization?.name ?: "Opera toda la plataforma")
                         PlatformField("Cliente activo", orgs.firstOrNull { it.id == orgId }?.name ?: "Todos")

@@ -195,7 +195,6 @@ struct EventScheduleScreen: View {
         } else {
             ForEach(Array(phases.enumerated()), id: \.offset) { _, phase in
                 PhaseCard(phase: phase)
-                    .padding(.horizontal, EbtDimens.gutter)
             }
         }
     }
@@ -254,34 +253,39 @@ private struct PhaseCard: View {
 
     let phase: JsonObject
 
+    /// En tres líneas: cómo se llama, cuándo corre y con qué condiciones vende.
     var body: some View {
-        EbtCard {
-            EbtSectionHeader(name, subtitle: kindLabel) {
-                let status = JsonMaps.str(phase, "status")
-                EbtChip(statusLabel(status), tone: statusTone(status))
-            }
-            DataRow("Desde", EbtFormat.eventDate(JsonMaps.optionalStr(phase, "startsAt")) ?? "Sin definir")
-            DataRow("Hasta", EbtFormat.eventDate(JsonMaps.optionalStr(phase, "endsAt")) ?? "Sin definir")
-            let channels = JsonMaps.stringList(phase, "channels")
-            if !channels.isEmpty {
-                DataRow("Canales", channels.map(channelLabel).joined(separator: ", "))
-            }
-            if let maxPerOrder = JsonMaps.int(phase, "maxPerOrder") {
-                DataRow("Máximo por orden", String(maxPerOrder))
-            }
-            if let allocation = JsonMaps.int(phase, "allocationPercent") {
-                DataRow("Inventario reservado", "\(allocation) %")
-            }
-            if let discount = JsonMaps.num(phase, "discountPercent") {
-                DataRow("Descuento", "\(Int(discount)) %")
-            }
-            if JsonMaps.optionalStr(phase, "code") != nil {
-                DataRow("Acceso", "Requiere código")
-            }
-            if let notes = JsonMaps.optionalStr(phase, "notes") {
-                DataRow("Notas", notes)
-            }
+        EbtRow(title: name, subtitle: fechas, meta: condiciones.isEmpty ? nil : condiciones.joined(separator: " · ")) {
+            let status = JsonMaps.str(phase, "status")
+            EbtChip(statusLabel(status), tone: statusTone(status))
         }
+    }
+
+    private var fechas: String {
+        let desde = EbtFormat.eventDate(JsonMaps.optionalStr(phase, "startsAt")).map(enFrase)
+        let hasta = EbtFormat.eventDate(JsonMaps.optionalStr(phase, "endsAt")).map(enFrase)
+        switch (desde, hasta) {
+        case let (desde?, hasta?): return "Del \(desde) al \(hasta)"
+        case let (desde?, nil): return "Desde el \(desde)"
+        case let (nil, hasta?): return "Hasta el \(hasta)"
+        default: return "Sin fechas"
+        }
+    }
+
+    private func enFrase(_ fecha: String) -> String { fecha.prefix(1).lowercased() + fecha.dropFirst() }
+
+    private var condiciones: [String] {
+        let canales = JsonMaps.stringList(phase, "channels").map(channelLabel).joined(separator: " y ")
+        let partes: [String?] = [
+            kindLabel == name ? nil : kindLabel,
+            canales.isEmpty ? nil : canales,
+            JsonMaps.int(phase, "maxPerOrder").map { "hasta \($0) por orden" },
+            JsonMaps.int(phase, "allocationPercent").map { "\($0) % del inventario" },
+            JsonMaps.num(phase, "discountPercent").map { "\(Int($0)) % de descuento" },
+            JsonMaps.optionalStr(phase, "code") == nil ? nil : "con código",
+            JsonMaps.optionalStr(phase, "notes")
+        ]
+        return partes.compactMap { $0 }
     }
 
     private var name: String {

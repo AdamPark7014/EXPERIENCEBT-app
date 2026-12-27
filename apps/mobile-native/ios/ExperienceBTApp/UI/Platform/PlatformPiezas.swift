@@ -319,7 +319,9 @@ enum CierreCompra: CaseIterable {
         case "CANCELLED", "CANCELED": return veces > 1 ? "\(veces) canceladas" : "Cancelada"
         case "FAILED": return veces > 1 ? "\(veces) intentos rechazados" : "Pago rechazado"
         case "PENDING":
-            if let fecha = EbtFormat.parseDate(createdAt), Date().timeIntervalSince(fecha) < plazo { return "Esperando el pago" }
+            if let fecha = EbtFormat.parseDate(createdAt), Date().timeIntervalSince(fecha) < plazo {
+                return veces > 1 ? "\(veces) intentos, esperando el pago" : "Esperando el pago"
+            }
             return veces > 1 ? "\(veces) sin terminar de pagar" : "No terminó de pagar"
         default: return EbtFormat.statusLabel(status)
         }

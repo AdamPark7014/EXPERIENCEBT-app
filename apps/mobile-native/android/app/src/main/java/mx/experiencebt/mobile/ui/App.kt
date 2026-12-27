@@ -70,6 +70,8 @@ fun App() {
     val nav = rememberNavController()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val boot by repo.bootstrap.collectAsState()
+    /** Se abrio desde una liga o un aviso: manda sobre el aterrizaje por perfil. */
+    val conLiga = remember { PendingDeepLink.pending.value != null }
     val start = remember { if (repo.isLoggedIn()) Routes.Hub else Routes.Login }
 
     fun goLogin() {
@@ -176,7 +178,7 @@ fun App() {
     // Al abrir con sesion guardada: si el perfil aterriza directo (taquilla /
     // acceso de un solo evento), no lo hacemos pasar por el hub.
     LaunchedEffect(start) {
-        if (start == Routes.Hub && boot != null) {
+        if (start == Routes.Hub && boot != null && !conLiga) {
             when (val l = SurfaceResolver.landing(boot!!)) {
                 Landing.Platform -> nav.navigate(Routes.Platform) { launchSingleTop = true }
                 is Landing.Access -> nav.navigate(Routes.access(l.eventId)) { launchSingleTop = true }
@@ -184,7 +186,6 @@ fun App() {
                 is Landing.Event -> nav.navigate(Routes.event(l.eventId)) { launchSingleTop = true }
                 else -> Unit
             }
-            applyDeepLink()
         }
     }
 }

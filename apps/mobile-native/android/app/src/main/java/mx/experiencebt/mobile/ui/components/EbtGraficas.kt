@@ -131,8 +131,11 @@ fun EbtAvatar(nombre: String, modifier: Modifier = Modifier, lado: Dp = 44.dp) {
     }
 }
 
+/** «Feria de Puebla» es FP: las palabras de enlace no cuentan. */
 fun iniciales(nombre: String): String =
-    nombre.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }.ifEmpty { "·" }
+    nombre.split(' ').filter { it.isNotBlank() && it.lowercase() !in ENLACES }.take(2).joinToString("") { it.take(1).uppercase() }.ifEmpty { "·" }
+
+private val ENLACES = setOf("de", "del", "la", "las", "el", "los", "y", "en")
 
 /** Un dia (o tramo) de una grafica: `eje` va abajo, `texto` es el valor escrito completo. */
 data class EbtPunto(val eje: String, val valor: Double, val texto: String)
@@ -327,15 +330,15 @@ private fun RotuloSobreFoto(titulo: String, linea: String?, modifier: Modifier) 
     }
 }
 
-/** Boton redondo oscuro sobre una foto o la camara. */
+/** Boton redondo oscuro sobre una foto o la camara. `plano`: ya no hay foto detras. */
 @Composable
-fun EbtBotonRedondo(icon: ImageVector, descripcion: String, onClick: () -> Unit, modifier: Modifier = Modifier, encendido: Boolean = false, fondo: Color = Color(0xC7101216)) {
+fun EbtBotonRedondo(icon: ImageVector, descripcion: String, onClick: () -> Unit, modifier: Modifier = Modifier, encendido: Boolean = false, fondo: Color = Color(0xC7101216), plano: Boolean = false) {
     Box(
         modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(44.dp).background(if (encendido) Color.White else fondo, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = descripcion, tint = if (encendido) Color.Black else Color.White, modifier = Modifier.size(22.dp))
+        Box(Modifier.size(44.dp).background(if (encendido) Color.White else if (plano) Color.Transparent else fondo, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = descripcion, tint = if (encendido) Color.Black else if (plano) EbtColors.Paper else Color.White, modifier = Modifier.size(22.dp))
         }
     }
 }

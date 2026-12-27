@@ -286,5 +286,9 @@ if TABLETA:
                          ('evento/ev-feria/acceso', 'accesos-escanear'), ('evento/ev-feria/taquilla', 'taquilla-venta'), ('eventos', 'mis-eventos')):
         liga(ruta); foto(nombre, 3)
 
-print('\n'.join([r for r in adb('logcat', '-d').splitlines() if 'FATAL' in r or 'AndroidRuntime: java' in r][-20:]))
+registro = adb('logcat', '-d', '-s', 'AndroidRuntime:E')
+print(registro[-6000:])
 print('PENDIENTES DEL RECORRIDO:', fallos or 'ninguno')
+# Una pantalla que cierra la app no puede pasar en verde.
+if f'Process: {PKG}' in registro:
+    sys.exit('La app se cerró durante el recorrido')

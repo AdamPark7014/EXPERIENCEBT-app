@@ -119,7 +119,7 @@ struct PlatformHomeScreen: View {
                 portada
                     .background {
                         GeometryReader { geo in
-                            Color.clear.onChange(of: geo.frame(in: .global).maxY < 130) { _, subio in sinFoto = subio }
+                            Color.clear.onChange(of: geo.frame(in: .global).minY < -56) { _, subio in sinFoto = subio }
                         }
                     }
                 VStack(alignment: .leading, spacing: 18) {

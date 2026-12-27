@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.DatePicker
@@ -104,9 +102,10 @@ private fun rememberGuardado(): Guardado {
     return remember { Guardado { accion -> alcance.launch { accion() } } }
 }
 
+/** `EbtHoja` ya desliza: otro scroll aqui dentro cierra la app. */
 @Composable
 private fun Campos(content: @Composable () -> Unit) {
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) { content() }
+    Column(verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) { content() }
 }
 
 @Composable

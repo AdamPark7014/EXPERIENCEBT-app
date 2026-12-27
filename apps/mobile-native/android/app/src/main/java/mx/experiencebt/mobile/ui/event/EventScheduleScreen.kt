@@ -43,6 +43,7 @@ import mx.experiencebt.mobile.core.net.JsonMaps
 import mx.experiencebt.mobile.core.net.toUserMessage
 import mx.experiencebt.mobile.core.session.AuthRepository
 import mx.experiencebt.mobile.ui.components.EbtCard
+import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtChip
 import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
 import mx.experiencebt.mobile.ui.components.EbtScreen
@@ -329,33 +330,38 @@ private fun phaseStatusTone(status: String): EbtTone = when (status.uppercase())
     else -> EbtTone.Neutral
 }
 
+/** Una fase en tres lineas: como se llama, cuando corre y con que condiciones vende. */
 @Composable
 private fun PhaseCard(phase: Map<String, Any?>) {
-    EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-        EbtSectionHeader(
-            JsonMaps.str(phase, "name").ifBlank { phaseKindLabel(JsonMaps.str(phase, "kind")) },
-            phaseKindLabel(JsonMaps.str(phase, "kind")),
-            trailing = {
-                val st = JsonMaps.str(phase, "status")
-                EbtChip(phaseStatusLabel(st), phaseStatusTone(st))
-            },
-        )
-        DataRow("Desde", formatEventDate(JsonMaps.str(phase, "startsAt")) ?: "Sin definir")
-        DataRow("Hasta", formatEventDate(JsonMaps.str(phase, "endsAt")) ?: "Sin definir")
-        val channels = (phase["channels"] as? List<*>)?.filterIsInstance<String>().orEmpty()
-        if (channels.isNotEmpty()) {
-            DataRow("Canales", channels.joinToString(", ") { channelLabel(it) })
-        }
-        val maxPerOrder = JsonMaps.int(phase, "maxPerOrder")
-        if (maxPerOrder != null) DataRow("Máximo por orden", maxPerOrder.toString())
-        val allocation = JsonMaps.int(phase, "allocationPercent")
-        if (allocation != null) DataRow("Inventario reservado", "$allocation %")
-        val discount = JsonMaps.num(phase, "discountPercent")
-        if (discount != null) DataRow("Descuento", "${discount.toInt()} %")
-        if (JsonMaps.str(phase, "code").isNotBlank()) DataRow("Acceso", "Requiere código")
-        val notes = JsonMaps.str(phase, "notes")
-        if (notes.isNotBlank()) DataRow("Notas", notes)
+    val tipo = phaseKindLabel(JsonMaps.str(phase, "kind"))
+    val nombre = JsonMaps.str(phase, "name").ifBlank { tipo }
+    val desde = formatEventDate(JsonMaps.str(phase, "startsAt"))
+    val hasta = formatEventDate(JsonMaps.str(phase, "endsAt"))
+    val fechas = when {
+        desde != null && hasta != null -> "Del ${desde.replaceFirstChar(Char::lowercase)} al ${hasta.replaceFirstChar(Char::lowercase)}"
+        desde != null -> "Desde el ${desde.replaceFirstChar(Char::lowercase)}"
+        hasta != null -> "Hasta el ${hasta.replaceFirstChar(Char::lowercase)}"
+        else -> "Sin fechas"
     }
+    val canales = (phase["channels"] as? List<*>)?.filterIsInstance<String>().orEmpty()
+    val condiciones = listOfNotNull(
+        tipo.takeIf { it != nombre },
+        canales.joinToString(" y ") { channelLabel(it) }.ifBlank { null },
+        JsonMaps.int(phase, "maxPerOrder")?.let { "hasta $it por orden" },
+        JsonMaps.int(phase, "allocationPercent")?.let { "$it % del inventario" },
+        JsonMaps.num(phase, "discountPercent")?.let { "${it.toInt()} % de descuento" },
+        "con código".takeIf { JsonMaps.str(phase, "code").isNotBlank() },
+        JsonMaps.str(phase, "notes").ifBlank { null },
+    )
+    EbtRow(
+        title = nombre,
+        subtitle = fechas,
+        meta = condiciones.joinToString(" · ").ifBlank { null },
+        trailing = {
+            val st = JsonMaps.str(phase, "status")
+            EbtChip(phaseStatusLabel(st), phaseStatusTone(st))
+        },
+    )
 }
 
 // --------------------------------------------------------------- reprogramar

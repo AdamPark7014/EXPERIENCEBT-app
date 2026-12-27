@@ -9,9 +9,10 @@ struct EbtCuenta {
 }
 
 extension String {
-    /// «Producciones Ágora» → «PÁ».
+    /// «Producciones Ágora» → «PÁ»; «Feria de Puebla» → «FP»: las palabras de enlace no cuentan.
     var iniciales: String {
-        let letras = split(separator: " ").prefix(2).compactMap(\.first).map { String($0).uppercased() }.joined()
+        let enlaces: Set<String> = ["de", "del", "la", "las", "el", "los", "y", "en"]
+        let letras = split(separator: " ").filter { !enlaces.contains($0.lowercased()) }.prefix(2).compactMap(\.first).map { String($0).uppercased() }.joined()
         return letras.isEmpty ? "·" : letras
     }
 }

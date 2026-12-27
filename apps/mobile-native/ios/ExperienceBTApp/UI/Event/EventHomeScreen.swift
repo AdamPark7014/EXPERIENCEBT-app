@@ -33,7 +33,7 @@ struct EventHomeScreen: View {
                     .accessibilityAddTraits(.isHeader)
                     .background {
                         GeometryReader { geo in
-                            Color.clear.onChange(of: geo.frame(in: .global).maxY < 130) { _, subio in sinFoto = subio }
+                            Color.clear.onChange(of: geo.frame(in: .global).minY < -56) { _, subio in sinFoto = subio }
                         }
                     }
                 VStack(alignment: .leading, spacing: 18) {
@@ -156,18 +156,16 @@ struct EventHomeScreen: View {
                 body: "Tu cuenta puede ver este evento, pero no tiene permisos para nada más. Pídele acceso a quien lo administra."
             )
         }
-        ForEach(groups) { grupo in
-            let suyos = grupo.modules.filter { enRejilla($0) }
-            if !suyos.isEmpty {
-                VStack(alignment: .leading, spacing: EbtDimens.gap) {
-                    Text(grupo.label).font(EbtTipo.modulo).foregroundStyle(EbtColors.paper).padding(.horizontal, EbtDimens.gutter)
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: letra.isAccessibilitySize ? 2 : 4), spacing: 14) {
-                        ForEach(suyos) { modulo in
-                            EbtLanzador(nombre: modulo.label, icono: modulo.icon) { onOpenModule(modulo.key) }
-                        }
+        let demas = modulos.filter { enRejilla($0) }
+        if !demas.isEmpty {
+            VStack(alignment: .leading, spacing: EbtDimens.gap) {
+                Text("Administrar").font(EbtTipo.modulo).foregroundStyle(EbtColors.paper).padding(.horizontal, EbtDimens.gutter)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: letra.isAccessibilitySize ? 2 : 4), spacing: 14) {
+                    ForEach(demas) { modulo in
+                        EbtLanzador(nombre: modulo.label, icono: modulo.icon) { onOpenModule(modulo.key) }
                     }
-                    .padding(.horizontal, EbtDimens.gapSmall)
                 }
+                .padding(.horizontal, EbtDimens.gapSmall)
             }
         }
     }
