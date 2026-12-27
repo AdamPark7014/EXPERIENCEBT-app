@@ -230,7 +230,7 @@ private fun BarrasBlancas(puntos: List<EbtPunto>, alto: Dp) {
 // ------------------------------------------------- como terminan las compras
 
 /** En que quedo una compra. La API deja «pendiente» para siempre la que nadie termino de pagar. */
-internal enum class CierreCompra(val filtro: String, val icono: ImageVector) {
+enum class CierreCompra(val filtro: String, val icono: ImageVector) {
     Pagada("Pagadas", Icons.Outlined.Check),
     SinTerminar("Sin terminar", Icons.Outlined.AccessTime),
     Rechazada("Rechazadas", Icons.Outlined.Close);
@@ -269,7 +269,7 @@ internal enum class CierreCompra(val filtro: String, val icono: ImageVector) {
     }
 }
 
-internal data class ResumenCompras(val cuentas: Map<CierreCompra, Int> = emptyMap()) {
+data class ResumenCompras(val cuentas: Map<CierreCompra, Int> = emptyMap()) {
     val total: Int get() = cuentas.values.sum()
     val presentes: List<CierreCompra> get() = CierreCompra.entries.filter { cuenta(it) > 0 }
     fun cuenta(cierre: CierreCompra): Int = cuentas[cierre] ?: 0
