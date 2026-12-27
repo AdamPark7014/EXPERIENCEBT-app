@@ -419,7 +419,7 @@ function CheckoutForm() {
   // Sin boletos vigentes no hay nada que pagar: se explica y se da un solo camino, sin formulario.
   if (holdExpired || !holdIds.length) {
     return (
-      <div className={styles.shell}>
+      <div className={styles.shell} data-fondo-liso="">
         <SiteHeader theme="dark" />
         <main className={styles.page}>
           <section className={styles.empty} role="status">
@@ -440,7 +440,7 @@ function CheckoutForm() {
   }
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-fondo-liso="">
       <SiteHeader theme="dark" />
       <main className={styles.page}>
         <PurchaseSteps current="pay" />
@@ -658,7 +658,7 @@ export default function CheckoutPage() {
   return (
     <Suspense
       fallback={
-        <div className={styles.shell}>
+        <div className={styles.shell} data-fondo-liso="">
           <SiteHeader theme="dark" />
           <main className={styles.page}>
             <p role="status">Cargando tu compra…</p>

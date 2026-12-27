@@ -374,7 +374,7 @@
   width: 100%;
   padding: 1rem 1.4rem;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radio-boton);
   // Liso, como los demás botones de compra del sitio.
   background: var(--pz-pumpkin);
   color: var(--pz-on-accent, #1a0d05);
@@ -584,7 +584,7 @@
   color: inherit;
   background: transparent;
   border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
-  border-radius: 999px;
+  border-radius: var(--radio-boton);
   cursor: pointer;
 
   &:disabled {

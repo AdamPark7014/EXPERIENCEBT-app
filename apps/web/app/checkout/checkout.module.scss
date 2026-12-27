@@ -667,7 +667,7 @@
   justify-content: center;
   min-height: 52px;
   padding: 0 2rem;
-  border-radius: 999px;
+  border-radius: var(--radio-boton);
   background: var(--accent, #ff6a13);
   color: var(--pz-on-accent, #1a0d05);
   font-weight: 700;

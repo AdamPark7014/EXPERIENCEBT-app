@@ -210,7 +210,7 @@ export default function CartPage() {
   const currency = active[0]?.currency || 'MXN';
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-fondo-liso="">
       <SiteHeader theme="dark" />
       <main className={styles.page}>
         {items.length > 0 && (

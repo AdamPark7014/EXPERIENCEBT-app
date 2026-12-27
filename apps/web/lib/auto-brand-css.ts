@@ -95,6 +95,9 @@ export function autoBrandCss(
     '--bl-accent-text': accentInk,
     '--bl-on-accent': onAction,
     '--bl-focus-ring': action,
+    // La misma forma de botón que la portada (`--r` en Portada.module.scss).
+    '--radio-boton': fontPair === 'urbana' ? '8px' : '12px',
+    '--bl-radius-control': fontPair === 'urbana' ? '8px' : '12px',
     // Campos y botones de @boletera/ui (formulario de pago).
     '--bl-elevated': panel,
     '--bl-elevated-hover': panel,

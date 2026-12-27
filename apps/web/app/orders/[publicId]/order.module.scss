@@ -405,7 +405,7 @@
 .link,
 .secondary,
 .ghost {
-  border-radius: 999px; // la misma forma que los botones de la compra
+  border-radius: var(--radio-boton); // la misma forma que los botones de la compra
   display: inline-flex;
   align-items: center;
   justify-content: center;

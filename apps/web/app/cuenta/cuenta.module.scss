@@ -278,7 +278,7 @@
   align-items: center;
   justify-content: center;
   padding: 0 1.75rem;
-  border-radius: 999px;
+  border-radius: var(--radio-boton);
   background: var(--accent);
   color: var(--pz-on-accent, #1a0d05);
   font-size: 1rem;

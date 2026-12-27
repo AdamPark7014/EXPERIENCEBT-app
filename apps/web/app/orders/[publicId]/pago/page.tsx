@@ -407,7 +407,7 @@ function PagoShell({
   children?: ReactNode;
 }) {
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-fondo-liso="">
       <SiteHeader theme="dark" />
       <main className={styles.page}>
         <PurchaseSteps current="pay" />

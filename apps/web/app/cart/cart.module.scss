@@ -184,7 +184,7 @@ $paper: var(--paper-50, #0b0709);
 
 .primary,
 .primaryWide {
-  border-radius: 999px;
+  border-radius: var(--radio-boton);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -246,7 +246,7 @@ $paper: var(--paper-50, #0b0709);
 }
 
 .ghost {
-  border-radius: 999px;
+  border-radius: var(--radio-boton);
   display: inline-flex;
   align-items: center;
   justify-content: center;

@@ -64,6 +64,7 @@
   --text-2xl: clamp(1.8rem, 1.1rem + 3.4vw, 2.75rem);
 
   /* Layout */
+  --radio-boton: 999px; /* forma de los botones; cada evento usa la de su portada (auto-brand-css) */
   --shell-max: 1200px;
   --shell-narrow: 860px;
   --shell-pad: 20px;
@@ -286,4 +287,9 @@ body:has([data-tienda]) {
 /* La letra de los títulos de la Feria solo tiene un peso: en negritas el navegador la engorda y se empasta. */
 html[data-brand='feria'] h1 {
   font-weight: 400;
+}
+
+/* Compra, cuenta y ayuda sobre el fondo liso del evento, como su portada: las manchas de color se veían como suciedad. */
+html:is([data-brand='auto'], [data-brand='feria']) [data-fondo-liso] {
+  background: var(--paper-50);
 }

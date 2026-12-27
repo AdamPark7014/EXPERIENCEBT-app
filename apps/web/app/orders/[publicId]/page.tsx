@@ -131,7 +131,7 @@ export default async function OrderPage({
 
   if (!order) {
     return (
-      <div className={styles.shell}>
+      <div className={styles.shell} data-fondo-liso="">
         <SiteHeader theme="dark" />
         <main className={styles.page}>
           <OrderTokenRecovery publicId={publicId} />
@@ -213,7 +213,7 @@ export default async function OrderPage({
   ];
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-fondo-liso="">
       <SiteHeader theme="dark" />
       <main className={styles.page}>
         <PurchaseSteps current={completed ? "done" : "pay"} />

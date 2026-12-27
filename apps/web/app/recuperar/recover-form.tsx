@@ -48,8 +48,7 @@ export function RecoverForm() {
   return (
     <>
       <SiteHeader theme="dark" />
-      <main className={styles.page}>
-        <div className={styles.glow} aria-hidden="true" />
+      <main className={styles.page} data-fondo-liso="">
         <div className={styles.right}>
           <div className={styles.card}>
             <header className={styles.cardHead}>

@@ -17,16 +17,6 @@
   background: linear-gradient(180deg, var(--paper-50) 0%, var(--paper-100) 100%);
 }
 
-.glow {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 50% 50% at 20% 30%, color-mix(in srgb, var(--accent, #ff6a13) 8%, transparent), transparent 60%),
-    radial-gradient(ellipse 60% 50% at 80% 70%, rgba(190, 18, 60, 0.06), transparent 60%);
-}
-
 // Con foto del evento: la foto y el formulario van en dos mitades. Solo desde tablet horizontal; antes, solo la tarjeta.
 .split {
   position: relative;
@@ -328,7 +318,7 @@
   // Color parejo: el degradado terminaba en amarillo y ahí el texto blanco no se leía.
   background: var(--accent);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radio-boton);
   cursor: pointer;
   box-shadow: 0 4px 14px color-mix(in srgb, var(--accent, #ff6a13) 28%, transparent);
   transition: filter 0.15s, transform 0.1s, box-shadow 0.15s;
@@ -441,7 +431,7 @@
   color: var(--ink-900);
   background: transparent;
   border: 1px solid var(--ink-400);
-  border-radius: 10px;
+  border-radius: var(--radio-boton);
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, transform 0.1s;
 

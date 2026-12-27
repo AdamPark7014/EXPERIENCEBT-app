@@ -213,7 +213,7 @@ export default async function BoletosPage({
   const fotoCabeza = eventConfig.brand === 'feria' || esPrincipal ? eventConfig.foto : undefined;
 
   return (
-    <div className={styles.root}>
+    <div className={styles.root} data-fondo-liso="">
       <SiteHeader theme="dark" />
       <div className={styles.head} data-foto={fotoCabeza ? '' : undefined}>
         <div className={styles.shell}>

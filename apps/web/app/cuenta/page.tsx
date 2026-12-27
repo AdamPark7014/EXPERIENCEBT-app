@@ -264,7 +264,7 @@ export default function CuentaPage() {
 
   if (!ready) {
     return (
-      <div className={styles.shell}>
+      <div className={styles.shell} data-fondo-liso="">
         <SiteHeader theme="dark" />
         <main className={styles.page} aria-busy="true">
           <p className={styles.loading}>Verificando sesión…</p>
@@ -274,7 +274,7 @@ export default function CuentaPage() {
   }
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-fondo-liso="">
       <SiteHeader theme="dark" />
       <main className={styles.page}>
         <div
