@@ -77,7 +77,8 @@ struct PlatformAuditScreen: View {
             title: platformAuditActionLabel(entry.action),
             subtitle: entry.userName,
             meta: EbtFormat.eventDate(entry.createdAt),
-            icon: EbtFormat.auditIcon(entry.entityType)
+            icon: EbtFormat.auditIcon(entry.entityType),
+            avatar: entry.userName
         )
     }
 

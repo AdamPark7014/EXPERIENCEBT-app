@@ -1,6 +1,5 @@
 package mx.experiencebt.mobile.ui.event
 
-import mx.experiencebt.mobile.ui.components.EbtIconos
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,6 +32,7 @@ import mx.experiencebt.mobile.core.net.JsonMaps
 import mx.experiencebt.mobile.core.net.toUserMessage
 import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtChip
+import mx.experiencebt.mobile.ui.components.EbtCifraPrincipal
 import mx.experiencebt.mobile.ui.components.EbtEmpty
 import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
 import mx.experiencebt.mobile.ui.components.EbtRow
@@ -162,6 +162,24 @@ fun EventBoxOfficesScreen(
                     }
                 }
 
+                if (ui.rows.isNotEmpty()) {
+                    item(key = "resumen", ancho = true) {
+                        val cortes = ui.rows.map { JsonMaps.map(it, "report") }
+                        val cuadrados = cortes.count { JsonMaps.num(it, "variance") == 0.0 }
+                        val diferencia = cortes.sumOf { JsonMaps.num(it, "variance") ?: 0.0 }
+                        EbtCifraPrincipal(
+                            label = if (cortes.size == 1) "Vendido en el último turno" else "Vendido en los últimos ${formatInt(cortes.size)} turnos",
+                            value = formatMoneyCorto(cortes.sumOf { JsonMaps.num(it, "totalRevenue") ?: 0.0 }),
+                            oscura = true,
+                            datos = listOf(
+                                "Cuadrados" to "${formatInt(cuadrados)} de ${formatInt(cortes.size)}",
+                                (if (diferencia < 0) "Falta en caja" else if (diferencia > 0) "Sobra en caja" else "Diferencia") to formatMoneyCorto(kotlin.math.abs(diferencia)),
+                            ),
+                            modifier = Modifier.padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.GapSmall),
+                        )
+                    }
+                }
+
                 item(key = "aviso", ancho = true) {
                     ConsoleNote(
                         "Los cortes son de ${event.organization.name}: un turno de caja cubre todo lo que el cajero vendió, no solo este evento.",
@@ -172,7 +190,7 @@ fun EventBoxOfficesScreen(
                 item(key = "header", ancho = true) {
                     EbtSectionHeader(
                         "Turnos cerrados",
-                        if (ui.rows.isEmpty()) null else "${formatInt(ui.rows.size)} cortes archivados",
+                        null,
                         Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 10.dp),
                     )
                 }
@@ -192,7 +210,7 @@ fun EventBoxOfficesScreen(
                         val sessionId = JsonMaps.str(row, "sessionId")
                         val variance = JsonMaps.num(report, "variance")
                         EbtRow(
-                            icon = EbtIconos.Taquilla,
+                            avatar = JsonMaps.str(row, "cashierName").ifBlank { JsonMaps.str(row, "terminalName") },
                             title = JsonMaps.str(row, "terminalName").ifBlank { "Terminal sin nombre" },
                             subtitle = JsonMaps.str(row, "cashierName"),
                             meta = formatEventDate(JsonMaps.str(row, "endedAt")) ?: "Sin fecha de cierre",
@@ -298,14 +316,16 @@ fun EventZReportDetailScreen(sessionId: String, padding: PaddingValues) {
                 espacio = EbtDimens.Gap,
             ) {
                 item(key = "kpis", ancho = true) {
-                    KpiGrid(
-                        listOf(
-                            Kpi("Transacciones", formatInt(JsonMaps.int(s, "totalTransactions"))),
-                            Kpi("Venta del turno", formatMoney(JsonMaps.num(s, "totalRevenue"), "MXN")),
-                            Kpi("Efectivo", formatMoney(JsonMaps.num(s, "cashSales"), "MXN")),
-                            Kpi("Tarjeta", formatMoney(JsonMaps.num(s, "cardSales"), "MXN")),
+                    EbtCifraPrincipal(
+                        label = "Venta del turno",
+                        value = formatMoneyCorto(JsonMaps.num(s, "totalRevenue")),
+                        oscura = true,
+                        datos = listOf(
+                            "Ventas" to formatInt(JsonMaps.int(s, "totalTransactions")),
+                            "Efectivo" to formatMoneyCorto(JsonMaps.num(s, "cashSales")),
+                            "Tarjeta" to formatMoneyCorto(JsonMaps.num(s, "cardSales")),
                         ),
-                        Modifier.padding(horizontal = EbtDimens.Gutter),
+                        modifier = Modifier.padding(horizontal = EbtDimens.Gutter),
                     )
                 }
 

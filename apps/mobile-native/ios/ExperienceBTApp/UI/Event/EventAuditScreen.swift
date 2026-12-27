@@ -121,7 +121,8 @@ struct EventAuditScreen: View {
                             title: EbtFormat.auditActionLabel(JsonMaps.str(row, "action")),
                             subtitle: JsonMaps.optionalStr(row, "userName"),
                             meta: EbtFormat.eventDate(JsonMaps.optionalStr(row, "createdAt")),
-                            icon: EbtFormat.auditIcon(JsonMaps.optionalStr(row, "entityType"))
+                            icon: EbtFormat.auditIcon(JsonMaps.optionalStr(row, "entityType")),
+                            avatar: JsonMaps.optionalStr(row, "userName")
                         )
                         EbtRowDivider()
                     }
@@ -148,15 +149,10 @@ struct EventAuditScreen: View {
     }
 
     private var filterBar: some View {
-        HStack(spacing: EbtDimens.gapSmall) {
-            if onlyThisEvent {
-                EbtSecondaryButton("Todas") { onlyThisEvent = false }
-                EbtSelectedButton("Este evento") { onlyThisEvent = true }
-            } else {
-                EbtSelectedButton("Todas") { onlyThisEvent = false }
-                EbtSecondaryButton("Este evento") { onlyThisEvent = true }
-            }
-        }
+        EbtSegmentos(
+            opciones: [(valor: true, nombre: "Este evento"), (valor: false, nombre: "Todas")],
+            elegida: $onlyThisEvent
+        )
         .padding(EbtDimens.gutter)
     }
 }

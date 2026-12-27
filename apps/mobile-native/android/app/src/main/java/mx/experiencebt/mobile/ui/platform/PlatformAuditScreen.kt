@@ -151,6 +151,7 @@ fun PlatformAuditScreen(onBack: () -> Unit) {
                             title = auditActionLabel(entry.action),
                             subtitle = entry.userName,
                             meta = formatEventDate(entry.createdAt),
+                            avatar = entry.userName?.ifBlank { null },
                             icon = auditIcon(entry.entityType),
                         )
                     }

@@ -104,13 +104,12 @@ struct EventBoxOfficesScreen: View {
                         .padding(.vertical, EbtDimens.gapSmall)
                 }
 
+                if !state.rows.isEmpty { resumen }
+
                 ConsoleNote("Los cortes son de \(event.organization.name): un turno de caja cubre todo lo que el cajero vendió, no solo este evento.")
                     .padding(.horizontal, EbtDimens.gutter)
 
-                EbtSectionHeader(
-                    "Turnos cerrados",
-                    subtitle: state.rows.isEmpty ? nil : "\(EbtFormat.int(state.rows.count)) cortes archivados"
-                )
+                EbtSectionHeader("Turnos cerrados")
                 .padding(.horizontal, EbtDimens.gutter)
                 .padding(.vertical, 10)
 
@@ -148,6 +147,24 @@ struct EventBoxOfficesScreen: View {
         .refreshable { await viewModel.load(organizationId: organizationId, initial: false) }
     }
 
+    private var resumen: some View {
+        let cortes = state.rows.map { JsonMaps.object($0, "report") }
+        let vendido = cortes.reduce(0.0) { $0 + (JsonMaps.num($1, "totalRevenue") ?? 0) }
+        let diferencia = cortes.reduce(0.0) { $0 + (JsonMaps.num($1, "variance") ?? 0) }
+        let cuadrados = cortes.filter { JsonMaps.num($0, "variance") == 0 }.count
+        return EbtCifraPrincipal(
+            label: cortes.count == 1 ? "Vendido en el último turno" : "Vendido en los últimos \(EbtFormat.int(cortes.count)) turnos",
+            value: EbtFormat.moneyCorto(vendido),
+            oscura: true,
+            datos: [
+                EbtDato("Cuadrados", "\(EbtFormat.int(cuadrados)) de \(EbtFormat.int(cortes.count))"),
+                EbtDato(diferencia == 0 ? "Diferencia" : diferencia < 0 ? "Falta en caja" : "Sobra en caja", EbtFormat.moneyCorto(abs(diferencia)))
+            ]
+        )
+        .padding(.horizontal, EbtDimens.gutter)
+        .padding(.vertical, EbtDimens.gapSmall)
+    }
+
     private func reportRow(_ row: JsonObject) -> some View {
         let report = JsonMaps.object(row, "report")
         let sessionId = JsonMaps.str(row, "sessionId")
@@ -158,7 +175,7 @@ struct EventBoxOfficesScreen: View {
             title: terminal.isEmpty ? "Terminal sin nombre" : terminal,
             subtitle: JsonMaps.optionalStr(row, "cashierName"),
             meta: EbtFormat.eventDate(JsonMaps.optionalStr(row, "endedAt")) ?? "Sin fecha de cierre",
-            icon: "mod-taquilla",
+            avatar: JsonMaps.optionalStr(row, "cashierName") ?? terminal,
             action: sessionId.isEmpty ? nil : { onOpenSession(sessionId) }
         ) {
             VStack(alignment: .trailing, spacing: 4) {
@@ -236,12 +253,16 @@ struct EventZReportDetailScreen: View {
     private var content: some View {
         ScrollView {
             EbtTablero(espacio: EbtDimens.gap) {
-                KpiGrid(items: [
-                    Kpi(label: "Transacciones", value: EbtFormat.int(JsonMaps.int(summary, "totalTransactions"))),
-                    Kpi(label: "Venta del turno", value: EbtFormat.money(JsonMaps.num(summary, "totalRevenue"))),
-                    Kpi(label: "Efectivo", value: EbtFormat.money(JsonMaps.num(summary, "cashSales"))),
-                    Kpi(label: "Tarjeta", value: EbtFormat.money(JsonMaps.num(summary, "cardSales")))
-                ])
+                EbtCifraPrincipal(
+                    label: "Venta del turno",
+                    value: EbtFormat.moneyCorto(JsonMaps.num(summary, "totalRevenue")),
+                    oscura: true,
+                    datos: [
+                        EbtDato("Ventas", EbtFormat.int(JsonMaps.int(summary, "totalTransactions"))),
+                        EbtDato("Efectivo", EbtFormat.moneyCorto(JsonMaps.num(summary, "cashSales"))),
+                        EbtDato("Tarjeta", EbtFormat.moneyCorto(JsonMaps.num(summary, "cardSales")))
+                    ]
+                )
                 .padding(.horizontal, EbtDimens.gutter)
 
                 cashCard

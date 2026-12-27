@@ -178,6 +178,7 @@ fun EventAuditScreen(event: EventCard, padding: PaddingValues) {
                             title = auditActionLabel(JsonMaps.str(row, "action")),
                             subtitle = JsonMaps.str(row, "userName"),
                             meta = formatEventDate(JsonMaps.str(row, "createdAt")),
+                            avatar = JsonMaps.str(row, "userName").ifBlank { null },
                             icon = auditIcon(JsonMaps.str(row, "entityType")),
                         )
                     }
