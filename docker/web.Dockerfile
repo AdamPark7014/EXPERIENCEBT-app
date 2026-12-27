@@ -5,9 +5,8 @@
 #     --build-arg NEXT_PUBLIC_API_URL=https://api.example.com/api/v1 \
 #     -t boletera-web .
 #
-# BLOCKER: apps/web/next.config.ts has no `output: 'standalone'`.
-# This image uses `next start` (full node_modules + .next). Smaller images
-# require enabling standalone in the app config (outside docker/** ownership).
+# Salida única de Next (SALIDA_UNICA=1): la imagen lleva solo lo que la tienda usa al correr, sin el
+# node_modules completo. El disco del servidor es chico y guarda la versión viva y su regreso.
 
 ARG NODE_VERSION=22
 ARG PNPM_VERSION=10.30.3
@@ -38,6 +37,7 @@ ARG NEXT_PUBLIC_WEB_URL=http://localhost:3000
 # en toda ruta que usara el nombre por omisión.
 ARG NEXT_PUBLIC_EVENT_SLUG=feriapuebla
 ENV CI=true \
+    SALIDA_UNICA=1 \
     NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
@@ -48,18 +48,10 @@ COPY --from=pruner /app/out/full/ .
 COPY turbo.json tsconfig.json tsconfig.packages.json ./
 RUN pnpm turbo run build --filter=@boletera/web...
 
-# deploy omits gitignored .next; overlay after deploy
-RUN pnpm --filter=@boletera/web deploy --legacy --prod /deploy \
-  && cp -a apps/web/.next /deploy/.next \
-  && if [ -d apps/web/public ]; then cp -a apps/web/public /deploy/public; fi \
-  && cp apps/web/next.config.ts /deploy/next.config.ts \
-  && for pkg in shared venue-engine; do \
-       if [ -d "packages/${pkg}/dist" ]; then \
-         mkdir -p "/deploy/node_modules/@boletera/${pkg}" \
-         && rm -rf "/deploy/node_modules/@boletera/${pkg}/dist" \
-         && cp -a "packages/${pkg}/dist" "/deploy/node_modules/@boletera/${pkg}/dist"; \
-       fi; \
-     done
+# La salida única no trae `static` ni `public`: van a su lado.
+RUN cp -a apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static \
+  && cp -a apps/web/public apps/web/.next/standalone/apps/web/public \
+  && mkdir -p apps/web/.next/standalone/apps/web/.next/cache
 
 FROM node:${NODE_VERSION}-alpine AS runner
 RUN apk add --no-cache libc6-compat tini wget \
@@ -70,11 +62,10 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
     HOSTNAME=0.0.0.0
-COPY --from=builder --chown=boletera:boletera /deploy/ ./
+COPY --from=builder --chown=boletera:boletera /app/apps/web/.next/standalone/ ./
 USER boletera
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD wget -qO- "http://127.0.0.1:${PORT:-3000}/healthz" >/dev/null || exit 1
 ENTRYPOINT ["/sbin/tini", "--"]
-# Not standalone — `next start` requires production node_modules + .next
-CMD ["node", "node_modules/next/dist/bin/next", "start", "--hostname", "0.0.0.0", "--port", "3000"]
+CMD ["node", "apps/web/server.js"]

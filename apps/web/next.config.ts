@@ -10,6 +10,8 @@ try {
 }
 
 const nextConfig: NextConfig = {
+  // Imagen del servidor: solo lo que la tienda usa al correr (docker/web.Dockerfile). En local sigue `next start`.
+  ...(process.env.SALIDA_UNICA ? { output: 'standalone' as const, outputFileTracingRoot: path.join(__dirname, '../..') } : {}),
   transpilePackages: ['@boletera/ui', '@boletera/venue-3d', '@boletera/venue-stage', '@boletera/venue-engine'],
   sassOptions: {
     includePaths: [

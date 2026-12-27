@@ -10,6 +10,7 @@
     "tsconfig.packages.json"
   ],
   "globalEnv": [
+    "SALIDA_UNICA",
     "NODE_ENV",
     "CI",
     "DATABASE_URL",

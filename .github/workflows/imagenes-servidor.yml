@@ -68,10 +68,15 @@ jobs:
           else
             docker run -d --name prueba -p 8099:${{ matrix.puerto }} "$TAG"
             for i in $(seq 1 30); do
-              curl -fsS -o /dev/null "http://127.0.0.1:8099${{ matrix.ruta }}" && exit 0
+              curl -fsS -o /dev/null "http://127.0.0.1:8099${{ matrix.ruta }}" && break
               sleep 2
             done
-            docker logs prueba; exit 1
+            curl -fsS -o /dev/null "http://127.0.0.1:8099${{ matrix.ruta }}" || { docker logs prueba; exit 1; }
+            # La tienda achica las fotos al servirlas: se prueba que la imagen traiga con qué hacerlo.
+            if [ "${{ matrix.app }}" = web ]; then
+              tipo=$(curl -fsS -o /tmp/foto -w '%{content_type}' -H 'Accept: image/webp' "http://127.0.0.1:8099/_next/image?url=%2Fauto-banco%2Fescena-4.webp&w=640&q=75") || { docker logs prueba; exit 1; }
+              [ "$tipo" = image/webp ] && [ "$(stat -c %s /tmp/foto)" -lt 80000 ] || { echo "foto sin achicar: $tipo"; docker logs prueba; exit 1; }
+            fi
           fi
 
       - name: Guardar
