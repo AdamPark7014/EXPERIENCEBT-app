@@ -10,6 +10,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 27-12-2026 05:08–06:05 UTC (claude, nube): otra ronda de las apps (a258e489, 8a92a12f), público 1.5.2 y equipo 1.3.2 en camino
+- Adam (05:08 UTC): «Continúa mejorando».
+- **Boletos:** la ficha dice cuándo abre la venta, los eventos sin foto llevan su inicial y Comprar abre con foto, fecha y lugar.
+- **Equipo:** módulos del evento por grupo, orden como recibo, una liquidación o zona por renglón, folio corto, «Venta el 15 ene».
+- La foto chica de la lista se ve mientras carga la grande (las dos apps).
+- **Verificado:** pruebas y compilación de Android; capturas de Android en teléfono y tableta. **Sin ver:** capturas de iPhone (Mac en fila).
+- **Medido en el emulador:** arranque igual o algo mejor; abrir un evento NO mejoró (público 48–53 → 57–85 ms por cuadro, equipo 200 → 200–250 ms, pocos cuadros). Falta medir en un teléfono real.
+- Equipo 1.3.1 sí llegó a TestFlight. Subidas pedidas: TestFlight 52066238983 (público) y 52066242492 (equipo); Play interna 52066244379 y 52066249164. Resultado pendiente.
+
 ## 27-12-2026 05:08–05:36 UTC (claude, nube): otra ronda de panel y taquilla, en main (6f029dd1) SIN subir
 - Adam (05:08 UTC): «Continúa mejorando». No nombró subida: falta su visto bueno por escrito.
 - **Panel:** rehechas ficha del cliente, resumen/mensajes/configuración/fechas del evento, nuevo cliente, compra, escáner, Aforo, Acceso en vivo y mapa del recinto: secciones con línea en vez de cajas, mismos botones y pestañas, foto o iniciales con color (`packages/ui` EventThumb). `/tenants`, `/themes`, `/domains` y `/billing` repetían otras pantallas y no estaban en el menú: ahora redirigen a Clientes y Contabilidad.
@@ -4127,7 +4136,7 @@ Actualizado: 2026-12-27 05:36 UTC.
 - **(27-12) Panel y taquilla, ronda nueva (6f029dd1):** en main sin subir; faltan el sí escrito de Adam y liberar espacio. Probar terminal bancaria e impresora reales.
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
 - **(27-12) Tienda, página de boletos igualada a la portada (967fa2d):** en main, sin subir; falta el sí escrito de Adam (04e5bac4, imagen lista en la PC). En producción sigue 9910006e. Después: subir las correcciones del capataz y volver a medir.
-- **(27-12) Apps rediseñadas (público 1.5.1, equipo 1.3.1):** aligerar la apertura del evento; subir la API con la foto heredada en `/mobile/bootstrap`; probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
+- **(27-12) Apps rediseñadas (público 1.5.2, equipo 1.3.2):** confirmar las cuatro subidas y ver capturas de iPhone; aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
 - **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play
