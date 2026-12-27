@@ -184,7 +184,8 @@ fun EventReportsScreen(event: EventCard, padding: PaddingValues) {
                             ),
                         )
                     }
-                    item(key = "ritmo") {
+                    // Sin ventas no hay ritmo: el servidor contesta «en ritmo» aunque la venta no haya abierto.
+                    if ((JsonMaps.int(pace, "ticketsSold") ?: 0) > 0) item(key = "ritmo") {
                         val real = JsonMaps.num(pace, "actualPace")
                         val esperado = JsonMaps.num(pace, "expectedPace")
                         EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {

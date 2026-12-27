@@ -60,7 +60,9 @@ private const val AnimMs = 220
 val LocalBarra = compositionLocalOf<(@Composable () -> Unit)?> { null }
 
 /** La persona que entro, para el circulo de arriba a la derecha: su cuenta no vive en «Más». */
-data class EbtCuenta(val nombre: String, val abrir: () -> Unit)
+data class EbtCuenta(val nombre: String, val abrir: () -> Unit) {
+    val iniciales: String get() = nombre.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }.ifEmpty { "·" }
+}
 
 val LocalCuenta = compositionLocalOf<EbtCuenta?> { null }
 
@@ -125,6 +127,8 @@ fun EbtModuleScaffold(
     topExtra: (@Composable () -> Unit)? = null,
     /** Pantalla completa (la camara de la puerta): sin encabezado ni barra. Solo telefono. */
     pleno: Boolean = false,
+    /** La pantalla pone sus propios botones sobre una foto; la barra de abajo se queda. Solo telefono. */
+    sinEncabezado: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val grande = LocalAncho.current.grande
@@ -134,7 +138,7 @@ fun EbtModuleScaffold(
     val cuerpo = @Composable { Scaffold(
         containerColor = EbtColors.Ink,
         topBar = {
-            if (!sinChrome) Column {
+            if (!sinChrome && (grande || !sinEncabezado)) Column {
                 Row(
                     Modifier.fillMaxWidth().background(EbtColors.Ink).statusBarsPadding().heightIn(min = 56.dp)
                         .padding(start = if (conAtras) 4.dp else EbtDimens.Gutter, end = 8.dp),
@@ -179,10 +183,9 @@ fun EbtModuleScaffold(
 
 @Composable
 private fun CirculoCuenta(cuenta: EbtCuenta) {
-    val iniciales = cuenta.nombre.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }
     IconButton(onClick = cuenta.abrir) {
         Box(Modifier.size(40.dp).background(EbtColors.SurfaceHigh, CircleShape).semantics { contentDescription = "Tu cuenta" }, contentAlignment = Alignment.Center) {
-            Text(iniciales.ifEmpty { "·" }, style = MaterialTheme.typography.labelLarge, color = EbtColors.Paper, modifier = Modifier.clearAndSetSemantics {})
+            Text(cuenta.iniciales, style = MaterialTheme.typography.labelLarge, color = EbtColors.Paper, modifier = Modifier.clearAndSetSemantics {})
         }
     }
 }

@@ -105,7 +105,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: API de prueba
-        run: nohup node apps/mobile-native/capturas/api-falsa.mjs 4000 > api-falsa.log 2>&1 &
+        run: nohup node apps/mobile-native/capturas/api-falsa.mjs 4000 ${{ matrix.parte == 'chico' && 'poco' || '' }} > api-falsa.log 2>&1 &
       - name: Capturas
         uses: reactivecircus/android-emulator-runner@v2
         with:

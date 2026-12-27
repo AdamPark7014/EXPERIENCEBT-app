@@ -1,0 +1,320 @@
+package mx.experiencebt.mobile.ui.platform
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.AccessTime
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import mx.experiencebt.mobile.core.model.EventCard
+import mx.experiencebt.mobile.ui.components.EbtFotoEvento
+import mx.experiencebt.mobile.ui.components.EbtPunto
+import mx.experiencebt.mobile.ui.theme.EbtColors
+import mx.experiencebt.mobile.ui.theme.EbtDimens
+import mx.experiencebt.mobile.ui.util.diasHasta
+import mx.experiencebt.mobile.ui.util.formatFechaLarga
+import mx.experiencebt.mobile.ui.util.parseInstant
+import mx.experiencebt.mobile.ui.util.statusLabel
+import java.time.Duration
+import java.time.Instant
+
+/*
+ * La composicion de la consola: que viene, que se cobro y que falta. Espejo de
+ * `PlatformPiezas.swift`. Tiene que verse bien tambien con una sola venta en el mes.
+ */
+
+// ------------------------------------------------------------ lo que viene
+
+/** Lo proximo que le pasa a un evento: abre su venta o se celebra. */
+internal data class HitoEvento(val evento: EventCard, val fecha: Instant, val abreVenta: Boolean) {
+    val dias: Int get() = diasHasta(fecha)
+
+    /** Junto al numero grande. Hoy no hay numero. */
+    val rotulo: String get() = (if (dias == 1) "día" else "días") + if (abreVenta) " para abrir\nla venta" else " para\nel evento"
+    val hoy: String get() = if (abreVenta) "Hoy abre\nla venta" else "Hoy es\nel evento"
+    val faltan: String get() = when (dias) { 0 -> "Hoy"; 1 -> "1 día"; else -> "$dias días" }
+}
+
+internal fun hitoDe(evento: EventCard, ahora: Instant = Instant.now()): HitoEvento? {
+    val empieza = parseInstant(evento.startsAt)?.takeIf { !it.isBefore(ahora) } ?: return null
+    val venta = parseInstant(evento.salesStartAt)
+    return if (evento.sale?.state.equals("ANNOUNCED", ignoreCase = true) && venta != null && venta.isAfter(ahora)) {
+        HitoEvento(evento, venta, abreVenta = true)
+    } else {
+        HitoEvento(evento, empieza, abreVenta = false)
+    }
+}
+
+private val SIN_HITO = setOf("DRAFT", "CANCELLED", "CANCELED", "COMPLETED")
+
+internal fun proximosHitos(eventos: List<EventCard>, organizationId: String?): List<HitoEvento> = eventos
+    .filter { (organizationId == null || it.organization.id == organizationId) && it.status.uppercase() !in SIN_HITO }
+    .mapNotNull { hitoDe(it) }
+    .sortedBy { it.fecha }
+
+private val VeloHito = Brush.verticalGradient(
+    0f to Color.Black.copy(alpha = 0.42f), 0.28f to Color.Black.copy(alpha = 0.02f),
+    0.42f to Color.Black.copy(alpha = 0.10f), 0.9f to Color.Black.copy(alpha = 0.84f),
+)
+
+/** El evento que sigue, con su arte a sangre y los dias que faltan. */
+@Composable
+internal fun PortadaHito(hito: HitoEvento, onClick: () -> Unit, modifier: Modifier = Modifier, arriba: Dp = 150.dp, pie: Dp = 42.dp) {
+    Box(modifier.fillMaxWidth().heightIn(min = 400.dp).clickable(role = Role.Button, onClick = onClick)) {
+        EbtFotoEvento(hito.evento.image, Modifier.matchParentSize(), hito.evento.title, 150.sp)
+        Box(Modifier.matchParentSize().background(VeloHito))
+        Column(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = arriba, bottom = pie),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (hito.dias > 0) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text("${hito.dias}", style = MaterialTheme.typography.displayLarge.copy(fontSize = 84.sp, lineHeight = 78.sp), color = Color.White)
+                    Text(hito.rotulo, style = MaterialTheme.typography.titleSmall, color = Color.White, modifier = Modifier.padding(start = 12.dp, bottom = 10.dp))
+                }
+            } else {
+                Text(hito.hoy, style = MaterialTheme.typography.displayLarge, color = Color.White)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(hito.evento.title, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        listOfNotNull(formatFechaLarga(hito.fecha), hito.evento.venue?.name?.takeIf { !hito.abreVenta }).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.92f), modifier = Modifier.padding(top = 3.dp),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Box(Modifier.size(44.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = Color.Black)
+                }
+            }
+        }
+    }
+}
+
+/** Un evento en una lista corta: su foto y la cifra que hoy importa de el. */
+@Composable
+internal fun RenglonHito(foto: String?, titulo: String, linea: String?, cifra: String, pie: String, onClick: () -> Unit, color: Color = EbtColors.Paper) {
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = EbtDimens.Gutter, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        EbtFotoEvento(foto, Modifier.size(62.dp).clip(RoundedCornerShape(14.dp)), titulo)
+        Column(Modifier.weight(1f).padding(horizontal = EbtDimens.Gap)) {
+            Text(titulo, style = MaterialTheme.typography.titleSmall, color = EbtColors.Paper, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (!linea.isNullOrBlank()) Text(linea, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(cifra, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp), color = color, maxLines = 1)
+            Text(pie, style = MaterialTheme.typography.labelSmall, color = EbtColors.Muted)
+        }
+    }
+}
+
+@Composable
+internal fun TituloSeccion(texto: String, modifier: Modifier = Modifier) {
+    Text(texto, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp), color = EbtColors.Paper, modifier = modifier.padding(horizontal = EbtDimens.Gutter))
+}
+
+// ------------------------------------------------------------ lo que se cobro
+
+/** La cifra del periodo con su grafica por dia. Es la unica superficie con color de la pantalla. */
+@Composable
+internal fun TarjetaVenta(
+    titulo: String,
+    cifra: String,
+    puntos: List<EbtPunto>,
+    modifier: Modifier = Modifier,
+    fuerte: String? = null,
+    suave: String? = null,
+    alto: Dp = 40.dp,
+    conEjes: Boolean = false,
+    datos: List<Pair<String, String>> = emptyList(),
+    onClick: (() -> Unit)? = null,
+) {
+    val tenue = Color.White.copy(alpha = 0.88f)
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(EbtColors.Cta)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).padding(18.dp),
+    ) {
+        Row {
+            Column(Modifier.weight(1f)) {
+                Text(titulo, style = MaterialTheme.typography.bodySmall, color = tenue)
+                Text(cifra, style = MaterialTheme.typography.displayLarge, color = Color.White, maxLines = 1)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                if (fuerte != null) Text(fuerte, style = MaterialTheme.typography.titleSmall, color = Color.White)
+                if (suave != null) Text(suave, style = MaterialTheme.typography.bodySmall, color = tenue)
+            }
+        }
+        if (puntos.size > 1) {
+            BarrasBlancas(puntos, alto)
+            if (conEjes) Row(Modifier.fillMaxWidth().padding(top = 7.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                listOf(puntos.first(), puntos[puntos.size / 2], puntos.last()).forEach { Text(it.eje, style = MaterialTheme.typography.labelSmall, color = tenue) }
+            }
+        }
+        if (datos.isNotEmpty()) {
+            Box(Modifier.padding(vertical = 12.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.22f)))
+            Row {
+                datos.forEach { (nombre, valor) ->
+                    Column(Modifier.weight(1f)) {
+                        Text(valor, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1)
+                        Text(nombre, style = MaterialTheme.typography.labelSmall, color = tenue)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Un dia sin venta deja su marca: se ve el mes entero aunque solo haya vendido uno. */
+@Composable
+private fun BarrasBlancas(puntos: List<EbtPunto>, alto: Dp) {
+    val tope = puntos.maxOf { it.valor }.coerceAtLeast(0.01)
+    Row(
+        Modifier.padding(top = 8.dp).fillMaxWidth().height(alto),
+        horizontalArrangement = Arrangement.spacedBy(if (puntos.size > 40) 1.5.dp else 4.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        puntos.forEach { punto ->
+            val parte = (punto.valor.coerceAtLeast(0.0) / tope).toFloat()
+            Box(
+                Modifier.weight(1f).height(if (parte > 0f) (alto * parte).coerceAtLeast(6.dp) else 3.dp)
+                    .background(Color.White.copy(alpha = if (parte > 0f) 1f else 0.28f), CircleShape),
+            )
+        }
+    }
+}
+
+// ------------------------------------------------- como terminan las compras
+
+/** En que quedo una compra. La API deja «pendiente» para siempre la que nadie termino de pagar. */
+internal enum class CierreCompra(val filtro: String, val icono: ImageVector) {
+    Pagada("Pagadas", Icons.Outlined.Check),
+    SinTerminar("Sin terminar", Icons.Outlined.AccessTime),
+    Rechazada("Rechazadas", Icons.Outlined.Close);
+
+    val color: Color
+        get() = when (this) {
+            Pagada -> if (EbtColors.oscuro) Color(0xFF2FCB86) else Color(0xFF0B8A54)
+            SinTerminar -> Color(0xFFF2B33D)
+            Rechazada -> if (EbtColors.oscuro) Color(0xFFF0565B) else Color(0xFFE5484D)
+        }
+
+    companion object {
+        /** El cobro se confirma dentro de estas horas; despues ya nadie va a pagarla. */
+        private val Plazo: Duration = Duration.ofHours(6)
+
+        fun de(status: String?): CierreCompra = when (status?.uppercase()) {
+            "COMPLETED", "REFUNDED", "PARTIALLY_REFUNDED" -> Pagada
+            "FAILED", "CANCELLED", "CANCELED" -> Rechazada
+            else -> SinTerminar
+        }
+
+        /** Lo que se dice de una orden en su renglon. */
+        fun frase(status: String?, createdAt: String?, veces: Int): String = when (status?.uppercase()) {
+            "COMPLETED" -> "Pagada"
+            "REFUNDED" -> "Reembolsada"
+            "PARTIALLY_REFUNDED" -> "Reembolso parcial"
+            "CANCELLED", "CANCELED" -> if (veces > 1) "$veces canceladas" else "Cancelada"
+            "FAILED" -> if (veces > 1) "$veces intentos rechazados" else "Pago rechazado"
+            "PENDING" -> when {
+                parseInstant(createdAt)?.let { Duration.between(it, Instant.now()) < Plazo } == true -> "Esperando el pago"
+                veces > 1 -> "$veces sin terminar de pagar"
+                else -> "No terminó de pagar"
+            }
+            else -> statusLabel(status)
+        }
+    }
+}
+
+internal data class ResumenCompras(val cuentas: Map<CierreCompra, Int> = emptyMap()) {
+    val total: Int get() = cuentas.values.sum()
+    val presentes: List<CierreCompra> get() = CierreCompra.entries.filter { cuenta(it) > 0 }
+    fun cuenta(cierre: CierreCompra): Int = cuentas[cierre] ?: 0
+}
+
+/** Barra partida en pagadas, sin terminar y rechazadas. */
+@Composable
+internal fun BarraCompras(resumen: ResumenCompras, modifier: Modifier = Modifier, alto: Dp = 12.dp) {
+    val total = resumen.total.coerceAtLeast(1)
+    Row(modifier.fillMaxWidth().height(alto).clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        // Lo poco tambien se ve.
+        resumen.presentes.forEach { Box(Modifier.weight((resumen.cuenta(it).toFloat() / total).coerceAtLeast(0.04f)).fillMaxHeight().background(it.color)) }
+    }
+}
+
+// ------------------------------------------------------------------ cliente
+
+/** De que cliente es lo que se ve. Un boton y no una fila de filtros: casi siempre son «Todos». */
+@Composable
+internal fun PildoraCliente(modifier: Modifier = Modifier, sobreFoto: Boolean = false) {
+    val orgs by PlatformScope.orgs.collectAsState()
+    val elegido by PlatformScope.selected.collectAsState()
+    if (orgs.size < 2 && elegido == null) return
+    var abierto by remember { mutableStateOf(false) }
+    val nombre = orgs.firstOrNull { it.id == elegido }?.name
+    val tinta = if (sobreFoto) Color.White else EbtColors.Paper
+    Box(modifier) {
+        Row(
+            Modifier.height(48.dp).clip(CircleShape).clickable(role = Role.DropdownList) { abierto = true }
+                .semantics { contentDescription = "Cliente: ${nombre ?: "todos"}" }
+                .padding(vertical = 4.dp).background(if (sobreFoto) Color.Black.copy(alpha = 0.5f) else EbtColors.SurfaceHigh, CircleShape)
+                .fillMaxHeight().widthIn(max = if (sobreFoto) 230.dp else 150.dp).padding(start = 14.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(nombre ?: if (sobreFoto) "Todos los clientes" else "Todos", style = MaterialTheme.typography.labelLarge, color = tinta, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = tinta, modifier = Modifier.padding(start = 2.dp).size(20.dp))
+        }
+        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }, containerColor = EbtColors.Surface) {
+            (listOf<Pair<String?, String>>(null to "Todos los clientes") + orgs.map { it.id to it.name }).forEach { (id, texto) ->
+                DropdownMenuItem(
+                    text = { Text(texto, style = MaterialTheme.typography.bodyLarge, color = EbtColors.Paper) },
+                    trailingIcon = if (id == elegido) ({ Icon(Icons.Outlined.Check, contentDescription = "Elegido", tint = EbtColors.Paper) }) else null,
+                    onClick = { abierto = false; PlatformScope.select(id) },
+                )
+            }
+        }
+    }
+}

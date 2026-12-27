@@ -1,5 +1,7 @@
 package mx.experiencebt.mobile.ui.components
 
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -260,9 +262,20 @@ fun EbtLeyenda(nombre: String, valor: String, color: Color, modifier: Modifier =
 
 // --------------------------------------------------------------- foto
 
+/**
+ * Que parte de la foto no se corta. El panel guarda el punto elegido en la liga (`#foco=x,y`, de 0 a 1). Las portadas
+ * generadas llevan el arte a la izquierda: en un recuadro angosto se ve esa mitad y no el fondo.
+ */
+private fun recorte(url: String?): Alignment {
+    val foco = url?.substringAfter("#foco=", "").orEmpty().split(',').mapNotNull { it.toFloatOrNull() }
+    if (foco.size == 2) return BiasAlignment(foco[0].coerceIn(0f, 1f) * 2 - 1, foco[1].coerceIn(0f, 1f) * 2 - 1)
+    val archivo = url?.substringBefore('?')?.substringBefore('#')?.substringAfterLast('/').orEmpty()
+    return if (archivo.startsWith("cover-") && archivo.endsWith(".png")) Alignment.CenterStart else Alignment.Center
+}
+
 /** Foto del evento, decodificada al tamano en que se ve. Si no tiene, o no se pudo bajar, queda su inicial sobre un color propio. */
 @Composable
-fun EbtFotoEvento(url: String?, modifier: Modifier = Modifier, nombre: String = "", letra: TextUnit = 26.sp) {
+fun EbtFotoEvento(url: String?, modifier: Modifier = Modifier, nombre: String = "", letra: TextUnit = 26.sp, filtro: ColorFilter? = null) {
     val context = LocalContext.current
     val pedido = remember(url) { toAbsoluteUrl(url).takeIf { it.isNotBlank() }?.let { ImageRequest.Builder(context).data(it).memoryCacheKey(it).placeholderMemoryCacheKey(it).crossfade(180).build() } }
     var sinFoto by remember(pedido) { mutableStateOf(pedido == null) }
@@ -271,6 +284,7 @@ fun EbtFotoEvento(url: String?, modifier: Modifier = Modifier, nombre: String = 
         if (pedido != null) {
             AsyncImage(
                 model = pedido, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                alignment = remember(url) { recorte(url) }, colorFilter = filtro,
                 onError = { sinFoto = true }, onSuccess = { sinFoto = false },
             )
         }

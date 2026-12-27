@@ -280,6 +280,7 @@ struct PlatformOrdersScreen: View {
                     .opacity(cierre == .pagada ? 1 : 0.7)
                     .overlay(alignment: .bottomTrailing) {
                         Image(systemName: cierre.icono)
+                            .accessibilityLabel(varias ? "" : "Folio \(EbtFormat.folio(fila.publicId))")
                             .font(.system(size: 10, weight: .heavy))
                             .foregroundStyle(cierre == .sinTerminar ? Color.black : Color.white)
                             .frame(width: 20, height: 20)
@@ -313,7 +314,7 @@ struct PlatformOrdersScreen: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityHint(varias ? "Toca para ver cada intento" : "Folio \(EbtFormat.folio(fila.publicId))")
+        .accessibilityHint(varias ? "Toca para ver cada intento" : "")
     }
 
     private func intento(_ fila: OrderRowView) -> some View {

@@ -79,13 +79,6 @@ fun PlatformAccountScreen(onBack: () -> Unit, onLogout: () -> Unit) {
     EbtModuleScaffold(title = "Tu cuenta", showBack = true, onBack = onBack) { padding ->
         EbtScreen {
             LazyColumn(Modifier.padding(padding).columna(), contentPadding = PaddingValues(bottom = 32.dp)) {
-                if (orgs.isNotEmpty()) {
-                    item {
-                        Spacer(Modifier.height(EbtDimens.Gap))
-                        PlatformScopeBar(orgs, orgId, { PlatformScope.select(it) })
-                        Spacer(Modifier.height(EbtDimens.Gap))
-                    }
-                }
                 item {
                     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
                         EbtSectionHeader("Tu sesión", boot?.user?.email)

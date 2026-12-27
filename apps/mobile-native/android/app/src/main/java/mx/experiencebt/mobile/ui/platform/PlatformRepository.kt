@@ -1,5 +1,11 @@
 package mx.experiencebt.mobile.ui.platform
 
+import mx.experiencebt.mobile.ui.components.EbtPunto
+import mx.experiencebt.mobile.ui.util.diaEnMexico
+import mx.experiencebt.mobile.ui.util.formatDiaCorto
+import mx.experiencebt.mobile.ui.util.formatMoneyCorto
+import mx.experiencebt.mobile.ui.util.inicioDelDia
+import mx.experiencebt.mobile.ui.util.parseInstant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -187,6 +193,39 @@ class PlatformRepository {
         parseSalesPace(JsonMaps.toList(api.salesPace(organizationId, null, from, to)))
     }
 
+    /**
+     * Lo cobrado dia por dia, con los dias sin venta en cero. Se pide por hora porque los dias del servidor son UTC: lo
+     * vendido despues de las 6 de la tarde en Mexico caeria al dia siguiente.
+     */
+    suspend fun ventaPorDia(organizationId: String?, desde: Instant, hasta: Instant = Instant.now()): List<EbtPunto> =
+        withContext(Dispatchers.IO) {
+            val from = desde.truncatedTo(ChronoUnit.SECONDS).toString()
+            val to = hasta.truncatedTo(ChronoUnit.SECONDS).toString()
+            val porHora = if (organizationId != null) horas(organizationId, from, to) else porCliente { horas(it.id, from, to) }.flatMap { it.second }
+            val suma = porHora.groupBy({ diaEnMexico(it.first) }, { it.second }).mapValues { it.value.sum() }
+            generateSequence(diaEnMexico(desde)) { it.plusDays(1) }.takeWhile { !it.isAfter(diaEnMexico(hasta)) }.map { dia ->
+                val valor = suma[dia] ?: 0.0
+                EbtPunto(formatDiaCorto(dia), valor, formatMoneyCorto(valor))
+            }.toList()
+        }
+
+    private suspend fun horas(organizationId: String, from: String, to: String): List<Pair<Instant, Double>> {
+        val serie = JsonMaps.list(JsonMaps.toMap(api.timeseries(organizationId, "revenue", "hour", null, from, to)), "series").firstOrNull() ?: return emptyList()
+        return JsonMaps.list(serie, "points").mapNotNull { p -> parseInstant(JsonMaps.str(p, "bucket"))?.let { it to (JsonMaps.num(p, "value") ?: 0.0) } }
+    }
+
+    /** Cuantas compras se pagaron y cuantas no, de todas las que empezaron en el periodo. */
+    suspend fun compras(organizationId: String?, desde: Instant, hasta: Instant = Instant.now()): ResumenCompras = withContext(Dispatchers.IO) {
+        val from = desde.truncatedTo(ChronoUnit.SECONDS).toString()
+        val to = hasta.truncatedTo(ChronoUnit.SECONDS).toString()
+        val filas = if (organizationId != null) porEstado(organizationId, from, to) else porCliente { porEstado(it.id, from, to) }.flatMap { it.second }
+        ResumenCompras(filas.groupBy({ it.first }, { it.second }).mapValues { it.value.sum() })
+    }
+
+    private suspend fun porEstado(organizationId: String, from: String, to: String): List<Pair<CierreCompra, Int>> =
+        JsonMaps.list(JsonMaps.map(JsonMaps.toMap(api.ordersMetrics(organizationId, null, from, to)), "volumeByStatus"), "rows")
+            .map { CierreCompra.de(JsonMaps.str(it, "key")) to (JsonMaps.int(it, "value") ?: 0) }
+
     // --------------------------------------------------------------- auditoria
 
     suspend fun audit(organizationId: String, cursor: String?, limit: Int = AUDIT_PAGE): List<AuditEntry> =
@@ -197,6 +236,9 @@ class PlatformRepository {
     companion object {
         const val ORDERS_PAGE = 40
         const val AUDIT_PAGE = 50
+
+        /** El dia 1 del mes en curso, en hora de Mexico. */
+        fun inicioDeMes(): Instant = inicioDelDia(diaEnMexico(Instant.now()).withDayOfMonth(1))
 
         /** Rango en ISO-8601 que acepta `@IsDateString` de la API. */
         fun rangeFrom(days: Int): Pair<String, String> {

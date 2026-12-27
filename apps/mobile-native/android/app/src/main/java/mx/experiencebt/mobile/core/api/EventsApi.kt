@@ -76,6 +76,8 @@ interface EventsApi {
     suspend fun ordersMetrics(
         @Query("organizationId") organizationId: String?,
         @Query("eventId") eventId: String? = null,
+        @Query("from") from: String? = null,
+        @Query("to") to: String? = null,
     ): ResponseBody
 
     @GET("metrics/events/sales-pace")

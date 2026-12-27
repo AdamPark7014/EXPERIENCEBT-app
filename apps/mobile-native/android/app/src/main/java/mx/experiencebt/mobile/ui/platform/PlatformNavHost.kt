@@ -186,8 +186,9 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
             modulo(PlatformRoutes.Home) {
                 PlatformHomeScreen(
                     onOpenEvent = onOpenEvent,
-                    onOpenOrder = { orderId -> nav.navigate(PlatformRoutes.order(orderId)) { launchSingleTop = true } },
                     onOpenClients = { abrirModulo(PlatformRoutes.Clients) },
+                    onOpenModule = ::abrirModulo,
+                    onNewEvent = { abrir(PlatformRoutes.eventNew(PlatformScope.selected.value)) },
                     onExit = onExit,
                 )
             }

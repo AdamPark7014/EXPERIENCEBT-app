@@ -1,16 +1,19 @@
 package mx.experiencebt.mobile.ui.platform
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import mx.experiencebt.mobile.ui.components.EbtPortada
+import mx.experiencebt.mobile.ui.components.EbtTablero
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,19 +31,16 @@ import kotlinx.coroutines.launch
 import mx.experiencebt.mobile.ui.components.EbtFilterChip
 import mx.experiencebt.mobile.core.model.EventCard
 import mx.experiencebt.mobile.core.session.AuthRepository
-import mx.experiencebt.mobile.ui.components.EbtChip
 import mx.experiencebt.mobile.ui.components.EbtEmpty
 import mx.experiencebt.mobile.ui.components.EbtEyebrow
 import mx.experiencebt.mobile.ui.components.EbtLoading
 import mx.experiencebt.mobile.ui.components.EbtModuleScaffold
-import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtTextField
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.util.formatEventDate
 import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.eventTone
-import mx.experiencebt.mobile.ui.util.statusTone
 
 /**
  * Todos los eventos de la plataforma, filtrados en el dispositivo.
@@ -58,7 +58,6 @@ fun PlatformEventsScreen(
     val auth = remember(context) { AuthRepository.get(context) }
     val boot by auth.bootstrap.collectAsState()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val orgs by PlatformScope.orgs.collectAsState()
     val orgId by PlatformScope.selected.collectAsState()
 
     var query by rememberSaveable { mutableStateOf("") }
@@ -86,7 +85,10 @@ fun PlatformEventsScreen(
         title = "Eventos",
         showBack = true,
         onBack = onBack,
-        actions = { EbtNuevo("Nuevo evento", onNewEvent) },
+        actions = {
+            PildoraCliente()
+            EbtNuevo("Nuevo evento", onNewEvent)
+        },
     ) { padding ->
         val failure = error
         when {
@@ -94,8 +96,8 @@ fun PlatformEventsScreen(
             boot == null && failure != null -> PlatformFailure(failure, "los eventos", ::reload, Modifier.padding(padding))
             boot == null -> EbtEmpty("Sin datos", "No se pudo cargar la lista de eventos.", "Reintentar", ::reload, Modifier.padding(padding))
             else -> EbtScreen(isRefreshing = loading, onRefresh = ::reload) {
-                LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 32.dp)) {
-                    item {
+                EbtTablero(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 32.dp), espacio = EbtDimens.Gap) {
+                    item(ancho = true) {
                         Column(Modifier.padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.GapSmall)) {
                             EbtTextField(
                                 value = query,
@@ -105,41 +107,28 @@ fun PlatformEventsScreen(
                             )
                         }
                     }
-                    if (statuses.isNotEmpty()) {
-                        item {
-                            Column(Modifier.fillMaxWidth()) {
-                                EbtEyebrow("Estado", Modifier.padding(horizontal = EbtDimens.Gutter))
-                                Spacer(Modifier.height(6.dp))
-                                Row(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState())
-                                        .padding(horizontal = EbtDimens.Gutter),
-                                    horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    EbtFilterChip("Todos", status == null, { status = null })
-                                    statuses.forEach { s ->
-                                        EbtFilterChip(eventStatusLabel(s), status == s, { status = if (status == s) null else s })
-                                    }
+                    if (statuses.size > 1) {
+                        item(ancho = true) {
+                            Row(
+                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = EbtDimens.Gutter),
+                                horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                EbtFilterChip("Todos", status == null, { status = null })
+                                statuses.forEach { s ->
+                                    EbtFilterChip(eventStatusLabel(s), status == s, { status = if (status == s) null else s })
                                 }
                             }
                         }
                     }
-                    if (orgs.isNotEmpty()) {
-                        item {
-                            Spacer(Modifier.height(EbtDimens.Gap))
-                            PlatformScopeBar(orgs, orgId, { PlatformScope.select(it) })
-                        }
-                    }
-                    item {
+                    item(ancho = true) {
                         EbtEyebrow(
                             if (filtered.size == 1) "1 evento" else "${filtered.size} eventos",
-                            Modifier.padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.Gap),
+                            Modifier.padding(horizontal = EbtDimens.Gutter),
                         )
                     }
                     if (filtered.isEmpty()) {
-                        item {
+                        item(ancho = true) {
                             if (events.isEmpty()) {
                                 EbtEmpty("Sin eventos", "Todavía no hay eventos en la plataforma.")
                             } else {
@@ -157,13 +146,13 @@ fun PlatformEventsScreen(
                         }
                     } else {
                         items(filtered, key = { it.id }) { ev ->
-                            EbtRow(
-                                title = ev.title,
-                                foto = ev.image.orEmpty(),
-                                subtitle = listOfNotNull(formatEventDate(ev.startsAt), ev.venue?.name).joinToString(" · "),
-                                meta = ev.organization.name,
-                                trailing = { EbtChip(eventStatusLabel(ev), eventTone(ev)) },
-                                onClick = { onOpenEvent(ev.id) },
+                            EbtPortada(
+                                url = ev.image,
+                                titulo = ev.title,
+                                linea = listOfNotNull(formatEventDate(ev.startsAt), ev.venue?.name).joinToString(" · "),
+                                modifier = Modifier.padding(horizontal = EbtDimens.Gutter).clip(RoundedCornerShape(EbtDimens.Radius)).clickable(role = Role.Button) { onOpenEvent(ev.id) },
+                                estado = eventStatusLabel(ev),
+                                tono = eventTone(ev),
                             )
                         }
                     }

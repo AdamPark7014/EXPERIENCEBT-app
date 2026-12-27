@@ -106,18 +106,15 @@ fun PlatformPayoutsScreen(onBack: () -> Unit) {
         title = "Liquidaciones",
         showBack = true,
         onBack = onBack,
+        actions = { PildoraCliente() },
     ) { padding ->
         when {
             data == null && state.loading -> EbtLoading("Cargando liquidaciones…", Modifier.padding(padding))
             data == null && failure != null -> Column(Modifier.padding(padding)) {
-                if (orgs.isNotEmpty()) {
-                    Spacer(Modifier.height(EbtDimens.Gap))
-                    PlatformScopeBar(orgs, orgId, { PlatformScope.select(it) })
-                }
                 PlatformFailure(failure, "las liquidaciones", { vm.refresh() })
                 if (needsClient(failure)) {
                     Text(
-                        "Las liquidaciones se calculan por cliente. Elige uno arriba.",
+                        "Las liquidaciones se calculan por cliente. Elige uno arriba a la derecha.",
                         style = MaterialTheme.typography.bodySmall,
                         color = EbtColors.Faint,
                         modifier = Modifier.padding(horizontal = 32.dp),
@@ -131,12 +128,6 @@ fun PlatformPayoutsScreen(onBack: () -> Unit) {
                     contentPadding = PaddingValues(bottom = 32.dp),
                     espacio = EbtDimens.Gap,
                 ) {
-                    if (orgs.isNotEmpty()) {
-                        item(ancho = true) {
-                            Spacer(Modifier.height(EbtDimens.GapSmall))
-                            PlatformScopeBar(orgs, orgId, { PlatformScope.select(it) })
-                        }
-                    }
                     item(ancho = true) {
                         EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
                             EbtSectionHeader("Ventas por canal", "Órdenes completadas históricas")

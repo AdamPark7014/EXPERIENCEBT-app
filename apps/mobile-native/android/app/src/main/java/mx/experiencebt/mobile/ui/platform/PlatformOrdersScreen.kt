@@ -1,5 +1,39 @@
 package mx.experiencebt.mobile.ui.platform
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import mx.experiencebt.mobile.ui.components.EbtFilterChip
+import mx.experiencebt.mobile.ui.components.EbtFotoEvento
+import mx.experiencebt.mobile.ui.components.columna
+import mx.experiencebt.mobile.ui.components.lineaAbajo
+import mx.experiencebt.mobile.ui.util.diaRelativo
+import mx.experiencebt.mobile.ui.util.formatMoneyCorto
+import mx.experiencebt.mobile.ui.util.formatTime
+import mx.experiencebt.mobile.ui.util.parseInstant
 import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,11 +72,8 @@ import mx.experiencebt.mobile.ui.components.EbtChip
 import mx.experiencebt.mobile.ui.components.EbtDangerButton
 import mx.experiencebt.mobile.ui.components.EbtDivider
 import mx.experiencebt.mobile.ui.components.EbtEmpty
-import mx.experiencebt.mobile.ui.components.EbtEyebrow
 import mx.experiencebt.mobile.ui.components.EbtLoading
 import mx.experiencebt.mobile.ui.components.EbtModuleScaffold
-import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
-import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
@@ -134,98 +165,113 @@ class PlatformOrdersViewModel(app: Application) : AndroidViewModel(app) {
     }
 }
 
+/** Los intentos seguidos de la misma persona, en el mismo evento y con el mismo final, son un renglon. */
+private class DiaDeOrdenes(val id: String, val titulo: String) {
+    var cobrado = 0.0
+    val grupos = mutableListOf<MutableList<OrderRowView>>()
+}
+
+private fun comprador(o: OrderRowView) = o.buyerName ?: o.buyerEmail ?: "Sin datos del comprador"
+
+private fun OrderRowView.cobrada() = status.equals("COMPLETED", ignoreCase = true)
+
+private fun porDia(filas: List<OrderRowView>): List<DiaDeOrdenes> {
+    val dias = mutableListOf<DiaDeOrdenes>()
+    filas.forEach { fila ->
+        val titulo = parseInstant(fila.createdAt)?.let { diaRelativo(it) } ?: "Sin fecha"
+        if (dias.lastOrNull()?.titulo != titulo) dias += DiaDeOrdenes("$titulo-${fila.id}", titulo)
+        val dia = dias.last()
+        if (fila.cobrada()) dia.cobrado += fila.total ?: 0.0
+        val previo = dia.grupos.lastOrNull()?.first()
+        val repite = previo != null && CierreCompra.de(fila.status) != CierreCompra.Pagada && previo.status == fila.status &&
+            previo.eventId == fila.eventId && comprador(previo) == comprador(fila)
+        if (repite) dia.grupos.last() += fila else dia.grupos += mutableListOf(fila)
+    }
+    return dias
+}
+
 @Composable
 fun PlatformOrdersScreen(
     onOpenOrder: (String) -> Unit,
     onBack: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val auth = remember(context) { AuthRepository.get(context) }
+    val boot by auth.bootstrap.collectAsState()
     val vm: PlatformOrdersViewModel = viewModel()
     val state by vm.state.collectAsState()
-    val orgs by PlatformScope.orgs.collectAsState()
     val orgId by PlatformScope.selected.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
+    var filtro by rememberSaveable { mutableStateOf<CierreCompra?>(null) }
+    var abiertos by remember { mutableStateOf(emptySet<String>()) }
 
     LaunchedEffect(orgId) { vm.load(orgId) }
 
-    val clientName = orgs.firstOrNull { it.id == orgId }?.name
+    val fotos = remember(boot) { boot?.events.orEmpty().associate { it.id to it.image } }
     val needle = query.trim().lowercase()
-    val rows = state.rows.filter {
-        needle.isEmpty() || it.publicId.lowercase().contains(needle) ||
-            it.buyerName?.lowercase()?.contains(needle) == true ||
-            it.buyerEmail?.lowercase()?.contains(needle) == true ||
-            it.eventTitle?.lowercase()?.contains(needle) == true
+    val dias = remember(state.rows, needle, filtro) {
+        porDia(
+            state.rows.filter { o ->
+                (filtro == null || CierreCompra.de(o.status) == filtro) &&
+                    (needle.isEmpty() || listOf(o.publicId, o.buyerName, o.buyerEmail, o.eventTitle).any { it?.lowercase()?.contains(needle) == true })
+            },
+        )
     }
+    val resumen = remember(state.rows) { ResumenCompras(state.rows.groupingBy { CierreCompra.de(it.status) }.eachCount()) }
     val failure = state.error
 
-    EbtModuleScaffold(
-        title = "Órdenes",
-        showBack = true,
-        onBack = onBack,
-    ) { padding ->
+    EbtModuleScaffold(title = "Órdenes", showBack = true, onBack = onBack, actions = { PildoraCliente() }) { padding ->
         when {
             state.loading && state.rows.isEmpty() -> EbtLoading("Cargando órdenes…", Modifier.padding(padding))
             state.rows.isEmpty() && failure != null -> Column(Modifier.padding(padding)) {
-                if (orgs.isNotEmpty()) {
-                    Spacer(Modifier.height(EbtDimens.Gap))
-                    PlatformScopeBar(orgs, orgId, { PlatformScope.select(it) })
-                }
                 PlatformFailure(failure, "las órdenes", { vm.refresh() })
                 if (needsClient(failure)) {
                     Text(
-                        "Las órdenes se listan por cliente. Elige uno arriba.",
+                        "Las órdenes se listan por cliente. Elige uno arriba a la derecha.",
                         style = MaterialTheme.typography.bodySmall,
                         color = EbtColors.Faint,
                         modifier = Modifier.padding(horizontal = 32.dp),
                     )
                 }
             }
-            state.rows.isEmpty() -> Column(Modifier.padding(padding)) {
-                if (orgs.isNotEmpty()) {
-                    Spacer(Modifier.height(EbtDimens.Gap))
-                    PlatformScopeBar(orgs, orgId, { PlatformScope.select(it) })
-                }
-                EbtEmpty("Sin órdenes", "Este cliente todavía no tiene ventas registradas.", "Recargar", { vm.refresh() })
-            }
+            state.rows.isEmpty() -> EbtEmpty("Sin órdenes", "Este cliente todavía no tiene ventas registradas.", "Recargar", { vm.refresh() }, Modifier.padding(padding))
             else -> EbtScreen(isRefreshing = state.refreshing, onRefresh = { vm.refresh() }) {
-                LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 32.dp)) {
-                    if (orgs.isNotEmpty()) {
-                        item {
-                            Spacer(Modifier.height(EbtDimens.GapSmall))
-                            PlatformScopeBar(orgs, orgId, { PlatformScope.select(it) })
+                LazyColumn(Modifier.padding(padding).columna(), contentPadding = PaddingValues(top = EbtDimens.GapSmall, bottom = 32.dp)) {
+                    item(key = "cobrado") { Cobrado(state, resumen) }
+                    item(key = "filtros") {
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 10.dp).horizontalScroll(rememberScrollState()).padding(horizontal = EbtDimens.Gutter),
+                            horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall),
+                        ) {
+                            EbtFilterChip("Todas ${formatInt(resumen.total)}", filtro == null, { filtro = null })
+                            resumen.presentes.forEach { c -> EbtFilterChip("${c.filtro} ${formatInt(resumen.cuenta(c))}", filtro == c, { filtro = c }) }
                         }
                     }
-                    item {
-                        Column(Modifier.padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.GapSmall)) {
-                            EbtTextField(
-                                value = query,
-                                onValueChange = { query = it },
-                                label = "Buscar por comprador, evento o folio",
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
-                    item {
-                        EbtEyebrow(
-                            if (rows.size == 1) "1 orden" else "${rows.size} órdenes",
-                            Modifier.padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.GapSmall),
+                    item(key = "buscar") {
+                        EbtTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            label = "Buscar por comprador, evento o folio",
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.GapSmall),
                         )
                     }
-                    if (rows.isEmpty()) {
-                        item { EbtEmpty("Sin resultados", "Ninguna orden coincide con “$query”.", "Limpiar", { query = "" }) }
-                    } else {
-                        items(rows, key = { it.id }) { order ->
-                            EbtRow(
-                                title = order.buyerName ?: order.buyerEmail ?: "Sin datos del comprador",
-                                subtitle = listOfNotNull(order.eventTitle, folio(order.publicId)).joinToString(" · "),
-                                meta = listOfNotNull(formatEventDate(order.createdAt), channelLabel(order.channel)).joinToString(" · "),
-                                trailing = {
-                                    Column(horizontalAlignment = Alignment.End) {
-                                        Text(formatMoney(order.total, order.currency), style = MaterialTheme.typography.titleSmall, color = EbtColors.Paper)
-                                        EbtChip(statusLabel(order.status), statusTone(order.status))
-                                    }
-                                },
-                                onClick = { onOpenOrder(order.id) },
-                            )
+                    if (dias.isEmpty()) item(key = "nada") {
+                        EbtEmpty(
+                            "Sin resultados",
+                            if (query.isBlank()) "No hay compras así entre las que se ven." else "Ninguna orden coincide con “$query”.",
+                            "Ver todas", { query = ""; filtro = null },
+                        )
+                    }
+                    dias.forEach { dia ->
+                        item(key = dia.id) { EncabezadoDia(dia.titulo, dia.cobrado) }
+                        dia.grupos.forEach { grupo ->
+                            val clave = grupo.first().id
+                            item(key = clave) {
+                                RenglonOrden(grupo, fotos[grupo.first().eventId], clave in abiertos) {
+                                    if (grupo.size == 1) onOpenOrder(clave) else abiertos = if (clave in abiertos) abiertos - clave else abiertos + clave
+                                }
+                            }
+                            if (grupo.size > 1 && clave in abiertos) items(grupo, key = { "intento-${it.id}" }) { Intento(it) { onOpenOrder(it.id) } }
                         }
                     }
                     val more = state.moreError
@@ -242,27 +288,108 @@ fun PlatformOrdersScreen(
                     if (state.hasMore) {
                         item {
                             Spacer(Modifier.height(EbtDimens.Gap))
-                            EbtPrimaryButton(
-                                text = if (state.loadingMore) "Cargando…" else "Cargar más",
-                                onClick = { vm.loadMore() },
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = EbtDimens.Gutter),
+                            EbtSecondaryButton(
+                                if (state.loadingMore) "Cargando…" else "Cargar más",
+                                { vm.loadMore() },
+                                Modifier.fillMaxWidth().padding(horizontal = EbtDimens.Gutter),
                                 enabled = !state.loadingMore,
-                                loading = state.loadingMore,
-                            )
-                        }
-                    } else {
-                        item {
-                            Text(
-                                "No hay más órdenes.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = EbtColors.Faint,
-                                modifier = Modifier.padding(EbtDimens.Gutter),
                             )
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/** Suma lo que esta en la lista; si hay mas paginas, lo dice. */
+@Composable
+private fun Cobrado(state: PlatformOrdersUiState, resumen: ResumenCompras) {
+    val cobrado = remember(state.rows) { state.rows.filter { it.cobrada() }.sumOf { it.total ?: 0.0 } }
+    val tenue = Color.White.copy(alpha = 0.75f)
+    Column(
+        Modifier.padding(horizontal = EbtDimens.Gutter).fillMaxWidth()
+            .background(if (EbtColors.oscuro) Color(0xFF1C1F24) else Color(0xFF0A0B0D), RoundedCornerShape(22.dp)).padding(18.dp),
+    ) {
+        Row {
+            Column(Modifier.weight(1f)) {
+                Text(if (state.hasMore) "Cobrado en las últimas ${state.rows.size}" else "Cobrado", style = MaterialTheme.typography.bodySmall, color = tenue)
+                Text(formatMoneyCorto(cobrado), style = MaterialTheme.typography.displayLarge, color = Color.White, maxLines = 1)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text("Se pagaron", style = MaterialTheme.typography.bodySmall, color = tenue)
+                Text("${formatInt(resumen.cuenta(CierreCompra.Pagada))} de ${formatInt(resumen.total)}", style = MaterialTheme.typography.titleMedium, color = Color.White)
+            }
+        }
+        BarraCompras(resumen, Modifier.padding(top = 12.dp), 10.dp)
+    }
+}
+
+@Composable
+private fun EncabezadoDia(titulo: String, cobrado: Double) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 18.dp).lineaAbajo(margen = EbtDimens.Gutter).padding(horizontal = EbtDimens.Gutter, vertical = 6.dp).semantics { heading() },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(titulo, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 19.sp), color = EbtColors.Paper, modifier = Modifier.weight(1f))
+        Text(
+            if (cobrado > 0) "${formatMoneyCorto(cobrado)} cobrado" else "Nada cobrado",
+            style = if (cobrado > 0) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodySmall,
+            color = if (cobrado > 0) EbtColors.Success else EbtColors.Muted,
+        )
+    }
+}
+
+private val EnGris = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+
+@Composable
+private fun RenglonOrden(grupo: List<OrderRowView>, foto: String?, abierto: Boolean, onClick: () -> Unit) {
+    val orden = grupo.first()
+    val cierre = CierreCompra.de(orden.status)
+    val pagada = cierre == CierreCompra.Pagada
+    val varias = grupo.size > 1
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = EbtDimens.Gutter, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(58.dp)) {
+            EbtFotoEvento(foto, Modifier.size(52.dp).clip(RoundedCornerShape(13.dp)).alpha(if (pagada) 1f else 0.7f), orden.eventTitle.orEmpty(), filtro = if (pagada) null else EnGris)
+            Box(Modifier.align(Alignment.BottomEnd).size(24.dp).background(EbtColors.Ink, CircleShape).padding(2.dp).background(cierre.color, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(cierre.icono, contentDescription = if (varias) null else "Folio ${folio(orden.publicId)}", tint = if (cierre == CierreCompra.SinTerminar) Color.Black else Color.White, modifier = Modifier.size(14.dp))
+            }
+        }
+        Column(Modifier.weight(1f).padding(horizontal = EbtDimens.Gap)) {
+            Text(comprador(orden), style = MaterialTheme.typography.titleSmall, color = EbtColors.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                listOfNotNull(CierreCompra.frase(orden.status, orden.createdAt, grupo.size), formatTime(orden.createdAt).takeIf { !varias }).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted,
+            )
+            orden.eventTitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = EbtColors.Faint, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                formatMoneyCorto(orden.total, orden.currency),
+                style = if (pagada) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+                color = if (pagada) EbtColors.Paper else EbtColors.Muted,
+            )
+            if (varias) {
+                Icon(if (abierto) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, contentDescription = if (abierto) "Ocultar intentos" else "Ver cada intento", tint = EbtColors.Faint)
+            } else {
+                Text(channelLabel(orden.channel), style = MaterialTheme.typography.labelSmall, color = EbtColors.Muted)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Intento(orden: OrderRowView, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = EbtDimens.Touch).clickable(role = Role.Button, onClick = onClick).padding(start = EbtDimens.Gutter + 70.dp, end = EbtDimens.Gutter),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(listOfNotNull(formatTime(orden.createdAt), folio(orden.publicId)).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = EbtColors.Paper, modifier = Modifier.weight(1f))
+        Text(formatMoneyCorto(orden.total, orden.currency), style = MaterialTheme.typography.bodyMedium, color = EbtColors.Muted)
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = EbtColors.Faint)
     }
 }
 

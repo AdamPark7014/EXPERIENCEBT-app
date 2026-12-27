@@ -1,10 +1,12 @@
 // API de mentira para tomar capturas de la app del equipo en CI. Solo datos inventados: ninguna cuenta, llave ni cliente
 // real. Responde con las mismas formas que la API de verdad para que la app recorra su código de siempre.
-//   node api-falsa.mjs [puerto]      (el emulador la ve en http://10.0.2.2:4000/api/v1/)
+//   node api-falsa.mjs [puerto] [poco]   (el emulador la ve en http://10.0.2.2:4000/api/v1/)
+// `poco`: una boletera que apenas empieza, con una venta en el mes y casi todas las compras sin terminar.
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 
 const PUERTO = Number(process.argv[2] || 4000);
+const POCO = process.argv[3] === 'poco';
 const DIA = 86_400_000;
 const ahora = Date.now();
 const fecha = (dias, hora = 20) => { const d = new Date(ahora + dias * DIA); d.setUTCHours(hora, 0, 0, 0); return d.toISOString(); };
@@ -40,6 +42,7 @@ const EVENTOS = [
   { id: 'ev-noche', propia: true, foto: 'concierto-1', slug: 'noche-de-bandas', title: 'Noche de bandas en la explanada', status: 'LIVE', dias: 18, venue: { id: 've-expl', name: 'Explanada', city: 'Puebla' }, org: ORGS[1], total: 3200, sold: 2964, held: 24, min: 350, max: 900 },
   { id: 'ev-risas', foto: 'circo-1', slug: 'gran-circo-de-risas', title: 'Gran circo de risas', status: 'DRAFT', dias: 47, venue: { id: 've-carpa', name: 'Carpa principal', city: 'Cholula' }, org: ORGS[2], total: 900, sold: 0, held: 0, min: 120, max: 280 },
 ];
+if (POCO) EVENTOS.forEach((e) => { e.sold = e.id === 'ev-noche' ? 2 : 0; e.held = 0; });
 const evento = (id) => EVENTOS.find((e) => e.id === id) || EVENTOS[0];
 const tarjeta = (e) => ({ id: e.id, slug: e.slug, title: e.title, status: e.status, startsAt: fecha(e.dias), endsAt: fecha(e.dias + 1, 6), image: e.propia ? `/muestra/${e.foto}.webp` : null, venue: e.venue, organization: e.org, station: null, permissions: TODOS, hosts: hosts(e.org.slug) });
 
@@ -121,17 +124,19 @@ const lecturaDeArte = () => ({
   },
 });
 
-const NOMBRES = ['Lucía Hernández', 'Jorge Méndez', 'Ana Sofía Ruiz', 'Carlos Ibarra', 'Fernanda Vega', 'Raúl Castillo', 'Paola Jiménez', 'Diego Luna'];
+const NOMBRES = POCO ? ['Jorge Méndez', 'Jorge Méndez', 'Jorge Méndez', 'Lucía Hernández', 'Jorge Méndez', 'Jorge Méndez', 'Ana Sofía Ruiz', 'Ana Sofía Ruiz'] : ['Lucía Hernández', 'Jorge Méndez', 'Ana Sofía Ruiz', 'Carlos Ibarra', 'Fernanda Vega', 'Raúl Castillo', 'Paola Jiménez', 'Diego Luna'];
 const CANALES = ['WEB', 'TAQUILLA', 'WEB', 'WEB', 'ADMIN', 'TAQUILLA', 'WEB', 'WEB'];
-const ESTADOS = ['COMPLETED', 'COMPLETED', 'PENDING', 'COMPLETED', 'REFUNDED', 'COMPLETED', 'FAILED', 'COMPLETED'];
+const ESTADOS = POCO ? ['PENDING', 'PENDING', 'PENDING', 'COMPLETED', 'FAILED', 'FAILED', 'PENDING', 'PENDING'] : ['COMPLETED', 'COMPLETED', 'PENDING', 'COMPLETED', 'REFUNDED', 'COMPLETED', 'FAILED', 'COMPLETED'];
+// Repartidas en varios días, como las ve quien abre la consola.
+const haceDe = (i) => 7 + i * 43 + (i > 2 ? 1440 * Math.ceil((i - 2) / 2) : 0);
 const ORDENES = NOMBRES.map((n, i) => {
-  const e = EVENTOS[i % 2]; const cantidad = 1 + (i % 4); const precio = i % 2 ? 550 : 120; const subtotal = cantidad * precio; const fees = Math.round(subtotal * 0.1); const tax = +(fees * 0.16).toFixed(2);
+  const e = EVENTOS[POCO ? 1 : i % 2]; const cantidad = 1 + (i % 4); const precio = i % 2 ? 550 : 120; const subtotal = cantidad * precio; const fees = Math.round(subtotal * 0.1); const tax = +(fees * 0.16).toFixed(2);
   return {
     id: `or-${i + 1}`, publicId: i % 2 ? `EBT-${(48213 + i * 317).toString(36).toUpperCase()}` : `${(0x3d3df103 + i * 7919).toString(16)}-545e-4b47-9a23-0c1f5e7a90b${i % 10}`, status: ESTADOS[i], channel: CANALES[i], currency: 'MXN',
     buyerName: n, buyerEmail: `comprador${i + 1}@ejemplo.test`, buyerPhone: null, subtotal, fees, discountAmount: 0, taxAmount: tax, totalAmount: subtotal + fees + tax,
-    commissionAmount: Math.round(subtotal * 0.05), paymentMethod: i % 2 ? 'CASH' : 'CARD', ticketsCount: cantidad, createdAt: hace(7 + i * 43), completedAt: ESTADOS[i] === 'COMPLETED' ? hace(6 + i * 43) : null,
+    commissionAmount: Math.round(subtotal * 0.05), paymentMethod: i % 2 ? 'CASH' : 'CARD', ticketsCount: cantidad, createdAt: hace(haceDe(i)), completedAt: ESTADOS[i] === 'COMPLETED' ? hace(haceDe(i) - 1) : null,
     refundedAt: ESTADOS[i] === 'REFUNDED' ? hace(20) : null, event: { id: e.id, slug: e.slug, title: e.title },
-    payment: { status: ESTADOS[i] === 'FAILED' ? 'FAILED' : 'COMPLETED', gateway: 'Prueba', method: 'CARD', brand: 'Visa', lastFourDigits: '0000', amount: subtotal + fees + tax, processedAt: hace(6 + i * 43), errorMessage: ESTADOS[i] === 'FAILED' ? 'El banco rechazó el cargo' : null },
+    payment: { status: ESTADOS[i] === 'FAILED' ? 'FAILED' : 'COMPLETED', gateway: 'Prueba', method: 'CARD', brand: 'Visa', lastFourDigits: '0000', amount: subtotal + fees + tax, processedAt: hace(haceDe(i) - 1), errorMessage: ESTADOS[i] === 'FAILED' ? 'El banco rechazó el cargo' : null },
     items: [{ id: `it-${i}`, quantity: cantidad, unitPrice: precio, subtotal, tickets: Array.from({ length: cantidad }, (_, k) => ({ code: `BOL-${i + 1}${k + 1}`, status: 'ACTIVE', section: 'VIP', row: 'C', seatNumber: String(7 + k) })) }],
     refunds: ESTADOS[i] === 'REFUNDED' ? [{ id: `re-${i}`, amount: subtotal, status: 'COMPLETED', reason: 'No puede asistir', requestedBy: 'Mariana Torres', requestedAt: hace(40), processedAt: hace(20) }] : [],
     fraudFlags: [],
@@ -166,19 +171,37 @@ const horario = (e) => ({
 
 const kpi = (value, previous) => ({ value, previous });
 // Las mismas ventas en el resumen, el ritmo y la gráfica: así las sumas de las capturas cuadran.
-const VENTAS = { 'ev-feria': 684200, 'ev-noche': 1630200, 'ev-risas': 0 };
+const VENTAS = POCO ? { 'ev-feria': 0, 'ev-noche': 700, 'ev-risas': 0 } : { 'ev-feria': 684200, 'ev-noche': 1630200, 'ev-risas': 0 };
 const ejecutivo = (e) => {
   const v = VENTAS[e.id];
-  const ordenes = Math.round(e.sold / 2.4);
+  const ordenes = Math.ceil(e.sold / 2.4);
   return { kpis: { grossRevenue: kpi(v, v * 0.85), netRevenue: kpi(v * 0.95, v * 0.8), ticketsSold: kpi(e.sold, Math.round(e.sold * 0.88)), ordersCompleted: kpi(ordenes, Math.round(ordenes * 0.87)), averageTicketPrice: kpi(e.sold ? Math.round(v / e.sold) : 0, 0) } };
 };
 const deCliente = (q, orgId) => !q.get('organizationId') || q.get('organizationId') === orgId;
 const ritmo = (_, q) => ({
   events: EVENTOS.map((e, i) => ({
     eventId: e.id, title: e.title, status: e.status, startsAt: fecha(e.dias), daysUntilEvent: e.dias, totalCapacity: e.total, ticketsSold: e.sold, occupancyPercent: +((e.sold / e.total) * 100).toFixed(1),
-    remainingCapacity: e.total - e.sold, grossRevenue: VENTAS[e.id], actualPace: [0.62, 0.93, 0][i], expectedPace: [0.48, 0.81, 0.12][i], paceDelta: [0.14, 0.12, -0.12][i], riskLevel: ['on_track', 'on_track', 'watch'][i],
+    remainingCapacity: e.total - e.sold, grossRevenue: VENTAS[e.id], actualPace: [0.62, 0.93, 0][i], expectedPace: [0.48, 0.81, 0.12][i], paceDelta: [0.14, 0.12, -0.12][i], riskLevel: POCO ? 'on_track' : ['on_track', 'on_track', 'watch'][i],
   })).filter((r) => deCliente(q, evento(r.eventId).org.id)),
 });
+// Lo que pide la consola: por hora, del cliente entero y entre dos fechas. Vende de 10 a 21 h de México, más en fin de semana.
+const porHora = (q) => {
+  const desde = Date.parse(q.get('from')), hasta = Date.parse(q.get('to'));
+  const total = EVENTOS.filter((e) => deCliente(q, e.org.id)).reduce((s, e) => s + VENTAS[e.id], 0);
+  const horas = [];
+  for (let t = Math.ceil(desde / 3_600_000) * 3_600_000; t <= hasta; t += 3_600_000) {
+    const local = new Date(t - 6 * 3_600_000), h = local.getUTCHours(), dia = Math.floor((t - 6 * 3_600_000) / DIA);
+    if (h < 10 || h > 21) continue;
+    horas.push([t, POCO ? 0 : ([5, 6].includes(local.getUTCDay()) ? 2.2 : 1) * (1 + ((dia * 7) % 5) / 6)]);
+  }
+  if (POCO && horas.length) horas[Math.floor(horas.length * 0.8)][1] = 1;
+  const suma = horas.reduce((s, x) => s + x[1], 0) || 1;
+  return { series: [{ label: 'Ingresos', unit: 'mxn', points: horas.filter((x) => x[1]).map(([t, p]) => ({ bucket: new Date(t).toISOString(), value: Math.round((total * p) / suma) })) }] };
+};
+const porEstado = (q) => {
+  const n = POCO ? [['PENDING', 9], ['COMPLETED', 1], ['FAILED', 3]] : [['COMPLETED', 1912], ['PENDING', 214], ['FAILED', 96], ['REFUNDED', 12]];
+  return { volumeByStatus: { metric: 'orders_by_status', rows: POCO && q.get('organizationId') !== 'org-noche' ? [] : n.map(([key, value]) => ({ key, label: key, value })) } };
+};
 const serie = (metrica, e) => {
   const dinero = /revenue/i.test(metrica);
   const total = (dinero ? VENTAS[e.id] : e.sold) * 0.6;
@@ -260,17 +283,17 @@ const RUTAS = [
   ['GET', /^events\/schedule\/calendar$/, () => ({ events: EVENTOS.map(tarjeta) })],
   ['GET', /^channels\/[^/]+\/health$/, () => [['WEB', 9000, 5610], ['TAQUILLA', 2400, 1620], ['ADMIN', 600, 200]].map(([channel, allocated, sold]) => ({ channel, name: channel, allocated, sold, remaining: allocated - sold, status: 'OK' }))],
   ['GET', /^metrics\/executive$/, (_, q) => ejecutivo(q.get('eventId') ? evento(q.get('eventId')) : EVENTOS.find((e) => e.org.id === q.get('organizationId')) ?? EVENTOS[0])],
-  ['GET', /^metrics\/orders$/, () => ({ orders: ORDENES })],
+  ['GET', /^metrics\/orders$/, (_, q) => porEstado(q)],
   ['GET', /^metrics\/events\/sales-pace$/, ritmo],
-  ['GET', /^metrics\/timeseries$/, (_, q) => serie(q.get('metric') || '', evento(q.get('eventId')))],
-  ['GET', /^metrics\/alerts$/, (_, q) => ({ alerts: !deCliente(q, 'org-noche') ? [] : [{ id: 'al-1', severity: 'warning', title: 'Quedan 236 lugares en Noche de bandas', explanation: 'Al ritmo actual se agota en 3 días.', suggestedAction: 'Revisa si abres más lugares', entityLabel: 'Noche de bandas' }] })],
+  ['GET', /^metrics\/timeseries$/, (_, q) => (q.get('granularity') === 'hour' ? porHora(q) : serie(q.get('metric') || '', evento(q.get('eventId'))))],
+  ['GET', /^metrics\/alerts$/, (_, q) => ({ alerts: POCO || !deCliente(q, 'org-noche') ? [] : [{ id: 'al-1', severity: 'warning', title: 'Quedan 236 lugares en Noche de bandas', explanation: 'Al ritmo actual se agota en 3 días.', suggestedAction: 'Revisa si abres más lugares', entityLabel: 'Noche de bandas' }] })],
   ['GET', /^metrics\/access\/live$/, enVivo],
   ['GET', /^access\/events\/[^/]+\/zones$/, () => enVivo().byZone.map((z) => ({ id: z.zoneId, name: z.zoneName, capacity: z.capacity, occupancy: z.currentlyInside }))],
   ['GET', /^venues\/[^/]+\/access-zones$/, () => enVivo().byZone.map((z, i) => ({ id: z.zoneId, name: z.zoneName, slug: z.zoneName.toLowerCase().replace(/\s+/g, '-'), capacity: z.capacity, gateLabels: [['A1', 'A2'], ['B1'], ['VIP']][i], _count: { scans: z.entries } }))],
   ['GET', /^admin\/orders$/, (_, q) => (q.get('cursor') ? [] : ORDENES)],
   ['GET', /^admin\/orders\/([^/]+)$/, (m, q) => { const o = ORDENES.find((x) => x.id === m[1] || x.publicId === m[1]) || ORDENES[0]; return deCliente(q, evento(o.event.id).org.id) ? o : NO_ESTA; }],
   ['GET', /^admin\/platform\/overview$/, () => ({
-    ordersToday: 184, revenueToday: 96420, activeEvents: 2, totalEvents: 3, totalVenues: 3, totalUsers: 5, activeHolds: 27, fraudFlags: 1, taquillaTerminals: 4,
+    ordersToday: POCO ? 0 : 184, revenueToday: POCO ? 0 : 96420, activeEvents: 2, totalEvents: 3, totalVenues: 3, totalUsers: 5, activeHolds: POCO ? 0 : 27, fraudFlags: POCO ? 0 : 1, taquillaTerminals: 4,
     channelBreakdown: [{ channel: 'WEB', orders: 131, revenue: 71300 }, { channel: 'TAQUILLA', orders: 49, revenue: 25120 }, { channel: 'ADMIN', orders: 4, revenue: 0 }],
     recentOrders: ORDENES.slice(0, 5).map((o) => ({ ...o, eventTitle: o.event.title })),
   })],

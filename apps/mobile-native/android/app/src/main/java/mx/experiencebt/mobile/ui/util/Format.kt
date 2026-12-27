@@ -6,8 +6,10 @@ import mx.experiencebt.mobile.ui.components.EbtIconos
 import mx.experiencebt.mobile.ui.theme.EbtTone
 import java.text.NumberFormat
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 private val mx = Locale("es", "MX")
@@ -16,6 +18,30 @@ private val dateFmt = DateTimeFormatter.ofPattern("EEE d MMM · HH:mm", mx)
 private val dayFmt = DateTimeFormatter.ofPattern("d MMM yyyy", mx)
 private val dayShortFmt = DateTimeFormatter.ofPattern("d MMM", mx)
 private val timeFmt = DateTimeFormatter.ofPattern("HH:mm", mx)
+
+private val largaFmt = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM, HH:mm", mx)
+private val diaLargoFmt = DateTimeFormatter.ofPattern("EEEE d MMM", mx)
+private val mesFmt = DateTimeFormatter.ofPattern("LLLL", mx)
+
+fun diaEnMexico(i: Instant): LocalDate = i.atZone(zone).toLocalDate()
+fun inicioDelDia(dia: LocalDate): Instant = dia.atStartOfDay(zone).toInstant()
+fun formatDiaCorto(dia: LocalDate): String = dayShortFmt.format(dia)
+
+/** Dias de calendario que faltan: mañana es 1 aunque falten dos horas. */
+fun diasHasta(fecha: Instant, ahora: Instant = Instant.now()): Int = ChronoUnit.DAYS.between(diaEnMexico(ahora), diaEnMexico(fecha)).toInt()
+
+/** «Viernes 1 de enero, 20:00» */
+fun formatFechaLarga(fecha: Instant): String = largaFmt.format(fecha.atZone(zone)).replaceFirstChar { it.uppercase() }
+
+/** «Hoy», «Ayer» o «Viernes 18 dic» */
+fun diaRelativo(fecha: Instant, ahora: Instant = Instant.now()): String = when (diasHasta(fecha, ahora)) {
+    0 -> "Hoy"
+    -1 -> "Ayer"
+    else -> diaLargoFmt.format(fecha.atZone(zone)).replaceFirstChar { it.uppercase() }
+}
+
+/** «diciembre» */
+fun formatMes(fecha: Instant = Instant.now()): String = mesFmt.format(fecha.atZone(zone))
 
 fun formatEventDate(iso: String?): String? {
     val i = parseInstant(iso) ?: return null

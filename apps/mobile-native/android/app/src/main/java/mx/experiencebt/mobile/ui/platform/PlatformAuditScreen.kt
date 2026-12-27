@@ -125,6 +125,7 @@ fun PlatformAuditScreen(onBack: () -> Unit) {
         title = "Auditoría",
         showBack = true,
         onBack = onBack,
+        actions = { PildoraCliente() },
     ) { padding ->
         when {
             orgId == null -> ClientPicker(orgs, Modifier.padding(padding))
@@ -141,9 +142,6 @@ fun PlatformAuditScreen(onBack: () -> Unit) {
             else -> EbtScreen(isRefreshing = state.refreshing, onRefresh = { orgId?.let { vm.load(it, force = true) } }) {
                 LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 32.dp)) {
                     item {
-                        Spacer(Modifier.height(EbtDimens.GapSmall))
-                        PlatformScopeBar(orgs, orgId, { PlatformScope.select(it) })
-                        Spacer(Modifier.height(EbtDimens.GapSmall))
                         EbtEyebrow(
                             if (state.entries.size == 1) "1 acción" else "${state.entries.size} acciones",
                             Modifier.padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.GapSmall),
