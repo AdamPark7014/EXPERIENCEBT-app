@@ -55,7 +55,10 @@ data class Paleta(
     val profundo: Color = Color(0xFF8F0251),
     /** Relleno del botón primario cuando no es liso: el verde a azul de ExperienceBT. */
     val cta: Brush? = null,
-)
+) {
+    /** Enlaces dentro del contenido («Cómo llegar», «Avísame»): el mismo azul que en iPhone, para no competir con el botón. */
+    val enlace: Color get() = if (oscuro) Color(0xFF6FA8FF) else Color(0xFF1D4ED8)
+}
 
 val PaletaClara = Paleta(
     oscuro = false,

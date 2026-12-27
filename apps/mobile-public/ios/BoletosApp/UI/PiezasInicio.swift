@@ -231,7 +231,7 @@ struct MapaSede: View {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                 }
-                FilaGrupo(icono: "mappin.and.ellipse", titulo: sede, detalle: direccion?.isEmpty == false ? direccion : "Abrir en Mapas", accesorio: .externo)
+                FilaGrupo(icono: "mappin.circle", titulo: sede, detalle: direccion?.isEmpty == false ? direccion : "Abrir en Mapas", accesorio: .externo)
             }
         }
         .buttonStyle(Presionable())

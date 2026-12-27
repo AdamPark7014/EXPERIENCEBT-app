@@ -26,6 +26,7 @@ struct ScanScreen: View {
         var id: String { rawValue }
     }
 
+    @Environment(\.ancho) private var ancho
     @Environment(\.accessibilityReduceMotion) private var sinMovimiento
     @ObservedObject private var sync = SyncStatusBus.shared
     @State private var feedback = ScanFeedback()
@@ -35,11 +36,13 @@ struct ScanScreen: View {
     @State private var permission: AVAuthorizationStatus = CameraPermission.status
 
     private var state: AccessUiState { viewModel.state }
+    /// En iPad la cámara empieza bajo la barra de estado: la hora cruza del menú claro a la imagen y no se leía.
+    private var orillas: Edge.Set { ancho.grande ? [.bottom, .horizontal] : .all }
 
     var body: some View {
         ZStack {
             fondo
-            if let flash = state.flash { MarcoDeVeredicto(verdict: flash.verdict) }
+            if let flash = state.flash { MarcoDeVeredicto(verdict: flash.verdict, orillas: orillas) }
             VStack(spacing: EbtDimens.gapSmall) {
                 arriba
                 avisoDeRed
@@ -73,7 +76,7 @@ struct ScanScreen: View {
         }
         .animation(sinMovimiento ? nil : .easeOut(duration: 0.15), value: state.flash)
         .environment(\.colorScheme, .dark)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(ancho.grande ? nil : .dark)
         .task {
             feedback.prepare()
             if permission == .notDetermined {
@@ -124,7 +127,7 @@ struct ScanScreen: View {
 
     @ViewBuilder
     private var fondo: some View {
-        Color(ebtHex: 0x07080A).ignoresSafeArea()
+        Color(ebtHex: 0x07080A).ignoresSafeArea(edges: orillas)
         if state.loading {
             EbtLoading("Preparando la puerta…")
         } else if state.forbidden {
@@ -159,7 +162,7 @@ struct ScanScreen: View {
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
-        .ignoresSafeArea()
+        .ignoresSafeArea(edges: orillas)
         .keepScreenOn()
     }
 
@@ -384,6 +387,7 @@ private extension ScanFlash {
 /// confundir con un pase.
 private struct MarcoDeVeredicto: View {
     let verdict: ScanVerdict
+    let orillas: Edge.Set
 
     var body: some View {
         ZStack {
@@ -391,7 +395,7 @@ private struct MarcoDeVeredicto: View {
             RoundedRectangle(cornerRadius: 46, style: .continuous)
                 .strokeBorder(verdict.marco, lineWidth: 10)
         }
-        .ignoresSafeArea()
+        .ignoresSafeArea(edges: orillas)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

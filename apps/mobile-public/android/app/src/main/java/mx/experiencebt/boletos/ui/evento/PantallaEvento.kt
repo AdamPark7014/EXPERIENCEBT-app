@@ -150,13 +150,15 @@ private fun Detalle(modelo: AppModelo, flujo: FlujoCompra?, error: Carga.Error?,
     var altoFoto by remember { mutableIntStateOf(0) }
     val sobreFoto by remember { derivedStateOf { lista.firstVisibleItemIndex == 0 && lista.firstVisibleItemScrollOffset < altoFoto - with(densidad) { 72.dp.roundToPx() } } }
     // En dos columnas la hora y la batería quedan sobre el menú y la compra, no sobre la foto.
-    IconosSistema(sobreFoto && !doble)
+    // En tableta de pie la foto empieza abajo de la barra: la hora cae sobre el menú blanco y la batería sobre la foto.
+    val bajoBarra = ancho.grande && !doble
+    IconosSistema(sobreFoto && !ancho.grande)
 
     BoxWithConstraints(Modifier.fillMaxSize().background(p.fondo)) {
         val alto = maxHeight
         val fotoAlto = if (foto == null && (evento != null || error != null)) 120.dp else if (ancho.grande) minOf(alto * 0.42f, 460.dp) else minOf(maxWidth * 0.92f, alto * 0.42f)
         // Nada puede quedar bajo la barra: la lista termina donde ella empieza.
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().then(if (bajoBarra) Modifier.statusBarsPadding() else Modifier)) {
             Row(Modifier.weight(1f)) {
                 LazyColumn(Modifier.weight(1f).fillMaxHeight(), state = lista, contentPadding = PaddingValues(bottom = Medidas.xl)) {
                     item(key = "foto") {
@@ -261,7 +263,7 @@ private fun Cabecera(
     Spacer(Modifier.height(Medidas.s))
     if (inicia != null) {
         val varios = termina != null && Fechas.diaDe(termina, esFin = true) != Fechas.diaDe(inicia)
-        Dato(Icons.Outlined.CalendarMonth, if (varios) Fechas.rango(inicia, termina) else Fechas.larga(inicia), null, agendar, "Agregar al calendario")
+        Dato(Icons.Outlined.CalendarMonth, if (varios) Fechas.rango(inicia, termina) else Fechas.larga(inicia), if (agendar != null) "Agendar" else null, agendar, "Agregar al calendario")
     }
     val lugar = listOfNotNull(sede, ciudad).filter { it.isNotBlank() }.distinct().joinToString(", ")
     if (lugar.isNotEmpty()) Dato(Icons.Outlined.Place, lugar, "Cómo llegar", llegar)
@@ -280,11 +282,11 @@ private fun Dato(icono: ImageVector, texto: String, accion: String?, tocar: (() 
         val grande = accion != null && LocalDensity.current.fontScale >= 1.4f
         Column(Modifier.weight(1f)) {
             Text(texto, style = MaterialTheme.typography.bodyLarge, color = p.texto)
-            if (tocar != null && grande) Text(accion.orEmpty(), style = MaterialTheme.typography.titleSmall, color = p.acentoTexto)
+            if (tocar != null && grande) Text(accion.orEmpty(), style = MaterialTheme.typography.titleSmall, color = p.enlace)
         }
         if (tocar != null && accion != null && !grande) {
             Spacer(Modifier.width(Medidas.m))
-            Text(accion, style = MaterialTheme.typography.titleSmall, color = p.acentoTexto)
+            Text(accion, style = MaterialTheme.typography.titleSmall, color = p.enlace)
         }
     }
 }
@@ -368,7 +370,7 @@ private fun Resumen(e: Evento) {
             )
             if (!verMas && descripcion.length > 240) {
                 Text(
-                    "Ver más", style = MaterialTheme.typography.labelLarge, color = p.acentoTexto,
+                    "Ver más", style = MaterialTheme.typography.labelLarge, color = p.enlace,
                     modifier = Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) { verMas = true }.padding(vertical = Medidas.m),
                 )
             }

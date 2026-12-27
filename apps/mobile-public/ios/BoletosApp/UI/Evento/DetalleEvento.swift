@@ -347,7 +347,7 @@ private struct DatosEvento: View {
             if let puertas = evento.doorsAt { dato("door.left.hand.open", "Puertas \(Formato.horaSede(puertas))") }
             if let sede = evento.venue?.name {
                 let mapa = PaginaBasica.mapa(evento)
-                dato("mappin.and.ellipse", [sede, evento.venue?.city].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "),
+                dato("mappin.circle", [sede, evento.venue?.city].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "),
                      enlace: mapa == nil ? nil : "Cómo llegar", lectura: "Cómo llegar a \(sede)") { if let mapa { abrir(mapa) } }
             }
             if let org = evento.organization?.name {

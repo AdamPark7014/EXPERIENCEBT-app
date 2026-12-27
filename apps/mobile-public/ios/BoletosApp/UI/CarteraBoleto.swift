@@ -315,7 +315,7 @@ struct AccionesBoleto: View {
                 AccionBoleto(icono: "paperplane", titulo: "Enviar", pista: "Pasa un boleto a otra persona", accion: enviar)
             }
             if let llegar {
-                AccionBoleto(icono: "mappin.and.ellipse", titulo: "Llegar", pista: "Cómo llegar al evento", accion: llegar)
+                AccionBoleto(icono: "mappin.circle", titulo: "Llegar", pista: "Cómo llegar al evento", accion: llegar)
             }
             if !orden.recibida {
                 AccionBoleto(icono: "doc.text", titulo: "Compra", pista: "Detalle de la compra", accion: compra)

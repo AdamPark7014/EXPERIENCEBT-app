@@ -268,7 +268,7 @@ struct EbtModuleIcon: View {
 
     private static let simbolos = [
         "mod-inicio": "house", "mod-clientes": "building.2", "mod-eventos": "theatermasks",
-        "mod-calendario": "calendar", "mod-llegar": "mappin.and.ellipse", "mod-accesos": "qrcode.viewfinder",
+        "mod-calendario": "calendar", "mod-llegar": "mappin.circle", "mod-accesos": "qrcode.viewfinder",
         "mod-ajustes": "gearshape", "mod-boletos": "ticket", "mod-buscar": "globe",
         "mod-compartir": "arrow.triangle.branch", "mod-comprar": "cart", "mod-cortes": "banknote",
         "mod-entrega": "person.text.rectangle", "mod-equipo": "person.2", "mod-escudo": "checkmark.shield",

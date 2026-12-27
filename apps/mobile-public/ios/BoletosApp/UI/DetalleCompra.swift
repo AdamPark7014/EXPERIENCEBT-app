@@ -168,7 +168,7 @@ struct DetalleCompra: View {
             Grupo(titulo: "El día del evento") {
                 if let llegar {
                     Button(action: llegar.accion) {
-                        CarteraFilaCompra(icono: "mappin.and.ellipse", titulo: "Cómo llegar", detalle: llegar.detalle) { flecha }
+                        CarteraFilaCompra(icono: "mappin.circle", titulo: "Cómo llegar", detalle: llegar.detalle) { flecha }
                     }
                     .buttonStyle(PresionFila())
                 }

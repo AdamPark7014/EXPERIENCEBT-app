@@ -11,7 +11,7 @@ enum IconoAuto {
         case "qr": "qrcode"
         case "clock": "clock"
         case "calendar": "calendar"
-        case "pin": "mappin.and.ellipse"
+        case "pin": "mappin.circle"
         case "bus": "bus"
         case "car": "car"
         case "parking": "parkingsign"

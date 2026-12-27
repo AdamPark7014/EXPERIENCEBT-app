@@ -265,7 +265,7 @@ internal fun PantallaLugares(flujo: FlujoCompra, mapa: MapaZonas, inicial: Strin
         }
     }
 
-    PantallaCompleta(cerrar, sobreFoto = !lado) {
+    PantallaCompleta(cerrar, sobreFoto = !lado && !LocalAncho.current.grande) {
         BoxWithConstraints(Modifier.fillMaxSize().then(if (tapada || recorrer) Modifier.clearAndSetSemantics { } else Modifier)) {
             val altoTotal = maxHeight
             if (lado) {
@@ -275,7 +275,7 @@ internal fun PantallaLugares(flujo: FlujoCompra, mapa: MapaZonas, inicial: Strin
                     plano(Modifier.width(460.dp).fillMaxHeight().statusBarsPadding())
                 }
             } else {
-                Column(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().then(if (LocalAncho.current.grande) Modifier.statusBarsPadding() else Modifier)) {
                     escena(Modifier.fillMaxWidth().height(if (letra >= 1.5f || altoTotal < 700.dp) 170.dp else (altoTotal * 0.3f).coerceAtMost(420.dp)))
                     plano(Modifier.fillMaxWidth().weight(1f))
                 }

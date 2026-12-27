@@ -138,7 +138,7 @@ private fun FilaBoleto(
         }
         Spacer(Modifier.width(Medidas.s))
         when {
-            agotada -> BotonTexto("Avísame", avisame, Modifier.offset(x = 12.dp).semantics { contentDescription = "Avísame si se liberan boletos de ${o.nombre}" }, color = p.acentoTexto)
+            agotada -> BotonTexto("Avísame", avisame, Modifier.offset(x = 12.dp).semantics { contentDescription = "Avísame si se liberan boletos de ${o.nombre}" }, color = p.enlace)
             abrir != null -> Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = p.apagado)
             conSelector -> Selector(n, maximo, o.nombre, cambiar)
         }
