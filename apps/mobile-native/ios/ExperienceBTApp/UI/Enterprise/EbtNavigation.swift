@@ -4,6 +4,11 @@ import SwiftUI
 struct EbtCuenta {
     let nombre: String
     let abrir: () -> Void
+
+    var iniciales: String {
+        let letras = nombre.split(separator: " ").prefix(2).compactMap(\.first).map { String($0).uppercased() }.joined()
+        return letras.isEmpty ? "·" : letras
+    }
 }
 
 private struct LlaveCuenta: EnvironmentKey { static var defaultValue: EbtCuenta? { nil } }
@@ -50,6 +55,7 @@ struct EbtModuleScaffold<Content: View>: View {
     fileprivate var topExtraView: AnyView?
     fileprivate var bottomBarView: AnyView?
     fileprivate var pestanasView: AnyView?
+    fileprivate var ocultarEncabezado = false
 
     @Environment(\.ancho) private var ancho
     @Environment(\.enMenu) private var enMenu
@@ -89,6 +95,13 @@ struct EbtModuleScaffold<Content: View>: View {
         return copy
     }
 
+    /// La pantalla trae sus controles sobre la foto.
+    func sinEncabezado(_ oculto: Bool) -> Self {
+        var copy = self
+        copy.ocultarEncabezado = oculto
+        return copy
+    }
+
     /// Un `EbtBottomBar`: abajo en iPhone, a la izquierda en iPad.
     func pestanas<A: View>(@ViewBuilder _ builder: () -> A) -> Self {
         var copy = self
@@ -100,7 +113,7 @@ struct EbtModuleScaffold<Content: View>: View {
         HStack(spacing: 0) {
             if ancho.grande, let pestanasView { pestanasView }
             VStack(spacing: 0) {
-                header
+                if !ocultarEncabezado { header }
                 if let topExtraView { topExtraView }
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -116,9 +129,8 @@ struct EbtModuleScaffold<Content: View>: View {
     private var conAtras: Bool { showBack && onBack != nil && !(ancho.grande && enMenu) }
 
     private func circulo(_ cuenta: EbtCuenta) -> some View {
-        let iniciales = cuenta.nombre.split(separator: " ").prefix(2).compactMap(\.first).map { String($0).uppercased() }.joined()
-        return Button(action: cuenta.abrir) {
-            Text(iniciales.isEmpty ? "·" : iniciales)
+        Button(action: cuenta.abrir) {
+            Text(cuenta.iniciales)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(EbtColors.paper)
                 .frame(width: 44, height: 44)

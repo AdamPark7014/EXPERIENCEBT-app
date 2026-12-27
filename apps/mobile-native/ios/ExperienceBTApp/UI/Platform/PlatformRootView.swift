@@ -133,16 +133,15 @@ struct PlatformRootView: View {
         NavigationStack(path: $path) {
             EbtModuleScaffold(
                 title: title,
-                context: clientName,
                 onBack: enBarra(tab) ? nil : { tab = enBarra("more") ? "more" : "home" }
             ) {
                 tabContent
             }
             .actions {
-                // Una pestaña de la barra no lleva flecha; desde Inicio se llega a los eventos por su nombre.
-                if tab == "home" && !ancho.grande { EbtTextButton("Mis eventos", action: onExit).padding(.trailing, 6) }
                 nuevo(tab)
             }
+            // En Inicio, el cliente y la cuenta van sobre la foto del evento que sigue.
+            .sinEncabezado(tab == "home" && !ancho.grande)
             .pestanas {
                 if !ancho.grande {
                     EbtBottomBar(tabs: tabs, selected: tab) { tab = $0 }
@@ -159,7 +158,10 @@ struct PlatformRootView: View {
     private func nuevo(_ modulo: String) -> some View {
         switch modulo {
         case "clients": EbtNuevo(que: "Nuevo cliente") { path.append(.clientNew) }
-        case "events": EbtNuevo(que: "Nuevo evento") { path.append(.eventNew(scope.selected)) }
+        case "events":
+            PildoraCliente()
+            EbtNuevo(que: "Nuevo evento") { path.append(.eventNew(scope.selected)) }
+        case "orders", "payouts", "reports", "audit": PildoraCliente()
         default: EmptyView()
         }
     }
@@ -196,8 +198,9 @@ struct PlatformRootView: View {
         default:
             PlatformHomeScreen(
                 onOpenEvent: onOpenEvent,
-                onOpenOrder: { path.append(.order($0)) },
                 onOpenClients: { openModule("clients") },
+                onOpenModule: openModule,
+                onNewEvent: { path.append(.eventNew(scope.selected)) },
                 onExit: onExit
             )
         }
@@ -256,19 +259,19 @@ struct PlatformRootView: View {
         case .clients:
             page("Clientes", modulo: "clients") { PlatformClientsScreen(onOpenClient: { path.append(.client($0)) }) }
         case .events:
-            page("Eventos", context: clientName, modulo: "events") { PlatformEventsScreen(onOpenEvent: onOpenEvent) }
+            page("Eventos", modulo: "events") { PlatformEventsScreen(onOpenEvent: onOpenEvent) }
         case .orders:
-            page("Órdenes", context: clientName) { PlatformOrdersScreen(onOpenOrder: { path.append(.order($0)) }) }
+            page("Órdenes", modulo: "orders") { PlatformOrdersScreen(onOpenOrder: { path.append(.order($0)) }) }
         case .account:
             page("Tu cuenta") { cuenta }
         case .accounting:
             page("Cuentas") { PlatformAccountingScreen() }
         case .payouts:
-            page("Liquidaciones", context: clientName) { PlatformPayoutsScreen() }
+            page("Liquidaciones", modulo: "payouts") { PlatformPayoutsScreen() }
         case .reports:
-            page("Reportes", context: clientName) { PlatformReportsScreen(onOpenEvent: onOpenEvent) }
+            page("Reportes", modulo: "reports") { PlatformReportsScreen(onOpenEvent: onOpenEvent) }
         case .audit:
-            page("Auditoría", context: clientName) { PlatformAuditScreen() }
+            page("Auditoría", modulo: "audit") { PlatformAuditScreen() }
         case .venues:
             page("Recintos") {
                 PlatformVenuesScreen(onOpenVenue: { path.append(.venue($0.id, $0.name)) })

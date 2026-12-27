@@ -220,6 +220,61 @@ struct PlatformRepository: Sendable {
         return JsonMaps.list(root, "events").compactMap(SalesPaceRow.init)
     }
 
+    /// Lo cobrado por día, con los días en cero. Se pide por hora y se junta aquí:
+    /// el día del servidor cierra a las 6 de la tarde de México.
+    func ventaPorDia(organizationId: String?, desde: Date, hasta: Date = Date()) async throws -> [EbtPunto] {
+        let texto = ISO8601DateFormatter()
+        let from = texto.string(from: desde), to = texto.string(from: hasta)
+        let porHora: [(Date, Double)]
+        if let organizationId {
+            porHora = try await Self.horas(organizationId, from, to)
+        } else {
+            porHora = try await porCliente { try await Self.horas($0.id, from, to) }.flatMap { $0.dato }
+        }
+        var suma: [Date: Double] = [:]
+        for (hora, valor) in porHora { suma[EbtFormat.calendario.startOfDay(for: hora), default: 0] += valor }
+        var puntos: [EbtPunto] = []
+        var dia = EbtFormat.calendario.startOfDay(for: desde)
+        while dia <= hasta {
+            let valor = suma[dia] ?? 0
+            puntos.append(EbtPunto(eje: EbtFormat.diaCorto(dia), valor: valor, texto: EbtFormat.moneyCorto(valor)))
+            guard let siguiente = EbtFormat.calendario.date(byAdding: .day, value: 1, to: dia) else { break }
+            dia = siguiente
+        }
+        return puntos
+    }
+
+    private static func horas(_ organizationId: String, _ from: String, _ to: String) async throws -> [(Date, Double)] {
+        let data = try await ApiClient.shared.get(
+            "metrics/timeseries",
+            query: ["organizationId": organizationId, "metric": "revenue", "granularity": "hour", "from": from, "to": to]
+        )
+        let serie = JsonMaps.list(JsonMaps.toObject(data), "series").first ?? [:]
+        return JsonMaps.list(serie, "points").compactMap { punto in
+            EbtFormat.parseDate(JsonMaps.str(punto, "bucket")).map { ($0, JsonMaps.num(punto, "value") ?? 0) }
+        }
+    }
+
+    /// Cuántas compras se pagaron y cuántas no, de todas las que empezaron en el periodo.
+    func compras(organizationId: String?, desde: Date, hasta: Date = Date()) async throws -> ResumenCompras {
+        guard let organizationId else {
+            return try await porCliente { try await compras(organizationId: $0.id, desde: desde, hasta: hasta) }
+                .reduce(into: ResumenCompras()) { $0.sumar($1.dato) }
+        }
+        let texto = ISO8601DateFormatter()
+        let data = try await ApiClient.shared.get(
+            "metrics/orders",
+            query: ["organizationId": organizationId, "from": texto.string(from: desde), "to": texto.string(from: hasta)]
+        )
+        let grupos = JsonMaps.list(JsonMaps.object(JsonMaps.toObject(data), "volumeByStatus"), "rows")
+        return grupos.reduce(into: ResumenCompras()) { $0.sumar(JsonMaps.str($1, "key"), JsonMaps.int($1, "value") ?? 0) }
+    }
+
+    /// El día 1 del mes en curso, en hora de México.
+    static func inicioDeMes(_ hoy: Date = Date()) -> Date {
+        EbtFormat.calendario.date(from: EbtFormat.calendario.dateComponents([.year, .month], from: hoy)) ?? hoy
+    }
+
     // MARK: Auditoría
 
     func audit(organizationId: String, cursor: String?, limit: Int = auditPage) async throws -> [AuditEntry] {

@@ -38,6 +38,21 @@ final class EbtImagenes: @unchecked Sendable {
         "\(ruta.absoluteString)|\(Int(pixeles.width))x\(Int(pixeles.height))"
     }
 
+    /// Cuánto mover la foto para que lo importante no quede fuera de la caja. La dirección trae el punto (`#foco=49,68`);
+    /// la portada que arma la plataforma lleva el arte a la izquierda y el texto a la derecha.
+    static func recorte(_ ruta: URL, imagen: CGSize, caja: CGSize) -> CGSize {
+        guard imagen.width > 0, imagen.height > 0, caja.width > 0, caja.height > 0 else { return .zero }
+        var punto = CGPoint(x: 0.5, y: 0.5)
+        let foco = ruta.fragment?.split(separator: "&").first { $0.hasPrefix("foco=") }?.dropFirst(5).split(separator: ",").compactMap { Double($0) }
+        if let foco, foco.count == 2 {
+            punto = CGPoint(x: min(max(foco[0] / 100, 0), 1), y: min(max(foco[1] / 100, 0), 1))
+        } else if ruta.lastPathComponent.hasPrefix("cover-"), ruta.pathExtension == "png", caja.width / caja.height < 1.3, imagen.width / imagen.height > 1.7 {
+            punto.x = 0
+        }
+        let escala = max(caja.width / imagen.width, caja.height / imagen.height)
+        return CGSize(width: (0.5 - punto.x) * (imagen.width * escala - caja.width), height: (0.5 - punto.y) * (imagen.height * escala - caja.height))
+    }
+
     func enMemoria(_ clave: String) -> UIImage? { listas.object(forKey: clave as NSString) }
 
     func deOtroTamano(_ ruta: URL) -> UIImage? { ultimas.object(forKey: ruta.absoluteString as NSString) }

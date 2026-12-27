@@ -153,6 +153,8 @@ struct EventReportsScreen: View {
             .padding(.horizontal, EbtDimens.gutter)
             .celda()
 
+            // Sin boletos vendidos no hay ritmo: el servidor diría «en ritmo» aunque la venta no haya abierto.
+            if (JsonMaps.int(pace, "ticketsSold") ?? 0) > 0 {
             EbtCard {
                 let real = JsonMaps.num(pace, "actualPace")
                 let esperado = JsonMaps.num(pace, "expectedPace")
@@ -169,6 +171,7 @@ struct EventReportsScreen: View {
             }
             .padding(.horizontal, EbtDimens.gutter)
             .celda()
+            }
         }
     }
 

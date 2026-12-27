@@ -71,6 +71,39 @@ enum EbtFormat {
         return capitalizedFirst(eventDateFormatter.string(from: date))
     }
 
+    /// Días de calendario que faltan, en hora de México: mañana a primera hora es 1.
+    static func diasHasta(_ fecha: Date, desde ahora: Date = Date()) -> Int {
+        calendario.dateComponents([.day], from: calendario.startOfDay(for: ahora), to: calendario.startOfDay(for: fecha)).day ?? 0
+    }
+
+    static let calendario: Calendar = {
+        var calendario = Calendar(identifier: .gregorian)
+        calendario.timeZone = timeZone
+        calendario.locale = locale
+        return calendario
+    }()
+
+    private static let fechaLargaFormatter = formatter("EEEE d 'de' MMMM, HH:mm")
+    private static let diaLargoFormatter = formatter("EEEE d MMM")
+    private static let mesFormatter = formatter("MMMM")
+
+    /// "Viernes 15 de enero, 10:00"
+    static func fechaLarga(_ fecha: Date) -> String { capitalizedFirst(fechaLargaFormatter.string(from: fecha)) }
+
+    /// "Hoy", "Ayer" o "Viernes 18 dic"
+    static func diaRelativo(_ fecha: Date) -> String {
+        switch diasHasta(fecha) {
+        case 0: return "Hoy"
+        case -1: return "Ayer"
+        default: return capitalizedFirst(diaLargoFormatter.string(from: fecha))
+        }
+    }
+
+    /// "diciembre"
+    static func mes(_ fecha: Date = Date()) -> String { mesFormatter.string(from: fecha) }
+
+    static func diaCorto(_ fecha: Date) -> String { dayShortFormatter.string(from: fecha) }
+
     /// "9 sep 2026"
     static func day(_ iso: String?) -> String? {
         guard let date = parseDate(iso) else { return nil }

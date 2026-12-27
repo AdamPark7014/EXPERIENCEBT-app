@@ -11,6 +11,9 @@ struct PlatformHomeUiState: Sendable {
     var executiveNeedsClient = false
     var alerts: [PlatformAlert] = []
     var alertsError: String?
+    /// Lo cobrado cada día del mes y en qué quedaron las compras. Si no llegan, su parte no se pinta.
+    var dias: [EbtPunto] = []
+    var compras: ResumenCompras?
 
     var anyData: Bool { overview != nil || executive != nil || !alerts.isEmpty }
 }
@@ -38,6 +41,9 @@ final class PlatformHomeViewModel: ObservableObject {
         let api = repository
         async let resumen = Self.probar { try await api.overview(organizationId: organizationId) }
         async let mes = Self.probar { try await api.executive(organizationId: organizationId) }
+        let mesActual = PlatformRepository.inicioDeMes()
+        async let dias = try? api.ventaPorDia(organizationId: organizationId, desde: mesActual)
+        async let compras = try? api.compras(organizationId: organizationId, desde: mesActual)
         async let avisos = Self.probar { try await api.alerts(organizationId: organizationId) }
 
         var next = PlatformHomeUiState(loading: false, refreshing: false)
@@ -57,6 +63,8 @@ final class PlatformHomeViewModel: ObservableObject {
         case .success(let valor): next.alerts = valor
         case .failure(let error): next.alertsError = error.toUserMessage()
         }
+        next.dias = await dias ?? []
+        next.compras = await compras
         // Mientras llegaba, se eligió otro cliente: esto ya no se enseña.
         guard loadedScope == organizationId else { return }
         state = next
@@ -75,260 +83,319 @@ final class PlatformHomeViewModel: ObservableObject {
 struct PlatformHomeScreen: View {
 
     let onOpenEvent: (String) -> Void
-    let onOpenOrder: (String) -> Void
     let onOpenClients: () -> Void
+    /// Un módulo por su clave.
+    let onOpenModule: (String) -> Void
+    let onNewEvent: () -> Void
     let onExit: () -> Void
 
     @StateObject private var viewModel = PlatformHomeViewModel()
     @ObservedObject private var auth = AuthRepository.shared
     @ObservedObject private var scope = PlatformScope.shared
     @ObservedObject private var network = NetworkMonitor.shared
+    @Environment(\.ancho) private var ancho
+    @Environment(\.cuenta) private var cuenta
+    @Environment(\.colorScheme) private var tema
+
+    /// La portada ya subió: los controles necesitan fondo.
+    @State private var sinFoto = false
 
     private var state: PlatformHomeUiState { viewModel.state }
-    private var clientName: String? { scope.name(of: scope.selected) }
     private var events: [EventCard] { auth.bootstrap?.events ?? [] }
+    private var hitos: [HitoEvento] { HitoEvento.proximos(events, organizationId: scope.selected) }
 
     var body: some View {
-        content
-            .task(id: scope.selected) {
-                await viewModel.load(organizationId: scope.selected)
+        Group {
+            if ancho.grande { tablero } else { telefono }
+        }
+        .task(id: scope.selected) { await viewModel.load(organizationId: scope.selected) }
+    }
+
+    // MARK: Teléfono
+
+    private var telefono: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                portada
+                    .background {
+                        GeometryReader { geo in
+                            Color.clear.onChange(of: geo.frame(in: .global).maxY < 130) { _, subio in sinFoto = subio }
+                        }
+                    }
+                VStack(alignment: .leading, spacing: 18) {
+                    aviso
+                    accesos
+                    venta
+                    porAtender
+                    loQueSigue
+                }
+                .padding(.top, 20)
+                .padding(.bottom, 32)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(EbtColors.ink, in: UnevenRoundedRectangle(topLeadingRadius: 26, topTrailingRadius: 26, style: .continuous))
+                .padding(.top, -24)
             }
+        }
+        .ignoresSafeArea(edges: .top)
+        .refreshable { await viewModel.refresh() }
+        .overlay(alignment: .top) { controles }
+        // En claro, la hora iría en negro sobre la foto.
+        .statusBarHidden(tema == .light && !sinFoto)
     }
 
     @ViewBuilder
-    private var content: some View {
-        if state.loading && !state.anyData {
-            EbtLoading("Cargando la plataforma…")
+    private var portada: some View {
+        if let hito = hitos.first {
+            PortadaHito(hito: hito) { onOpenEvent(hito.evento.id) }
         } else {
-            board
+            sinEventos.frame(minHeight: 340, alignment: .bottomLeading).background(EbtColors.cta)
         }
     }
 
-    private var board: some View {
+    private var sinEventos: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(events.isEmpty ? "Tu primer evento\nempieza aquí" : "Nada en puerta").font(EbtTipo.pantalla)
+            Text("Sube el cartel y la IA llena los datos.").font(.subheadline)
+            Button(action: onNewEvent) {
+                Text("Nuevo evento")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Color.black)
+                    .padding(.horizontal, 22)
+                    .frame(minHeight: 48)
+                    .background(Color.white, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 6)
+        }
+        .foregroundStyle(.white)
+        .padding(20)
+        .padding(.bottom, 26)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var controles: some View {
+        HStack(spacing: 8) {
+            PildoraCliente(sobreFoto: !sinFoto)
+            Spacer(minLength: 0)
+            circulo("Mis eventos", accion: onExit) {
+                Image(systemName: "ticket").font(.system(size: 17, weight: .semibold))
+            }
+            if let cuenta {
+                circulo("Tu cuenta", accion: cuenta.abrir) {
+                    Text(cuenta.iniciales).font(.subheadline.weight(.semibold))
+                }
+            }
+        }
+        .padding(.horizontal, EbtDimens.gutter)
+        .padding(.vertical, 6)
+        .background { if sinFoto { EbtColors.ink.ignoresSafeArea(edges: .top) } }
+        .overlay(alignment: .bottom) { if sinFoto { EbtDivider() } }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+
+    private func circulo<Icono: View>(_ nombre: String, accion: @escaping () -> Void, @ViewBuilder icono: () -> Icono) -> some View {
+        Button(action: accion) {
+            icono()
+                .foregroundStyle(sinFoto ? EbtColors.paper : Color.white)
+                .frame(width: 44, height: 44)
+                .background(sinFoto ? EbtColors.surfaceHigh : Color.black.opacity(0.5), in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(nombre)
+    }
+
+    // MARK: iPad
+
+    private var tablero: some View {
         ScrollView {
-            EbtTablero(espacio: EbtDimens.gap) {
-                if !scope.orgs.isEmpty {
-                    PlatformScopeBar(orgs: scope.orgs, selected: scope.selected) { scope.select($0) }
-                        .padding(.top, 4)
+            EbtTablero(espacio: 18) {
+                HStack {
+                    PildoraCliente()
+                    Spacer(minLength: 0)
                 }
-                if !network.isOnline {
-                    EbtSyncBar("Sin conexión. Estás viendo la última carga.", tone: .warning) {
-                        Task { await viewModel.refresh() }
+                .padding(.horizontal, EbtDimens.gutter)
+                aviso
+                Group {
+                    if let hito = hitos.first {
+                        PortadaHito(hito: hito, arriba: 60) { onOpenEvent(hito.evento.id) }
+                    } else {
+                        sinEventos.background(EbtColors.cta)
                     }
                 }
-                overviewCard
-                executiveCard
-                channelsCard
-                alertsCard
-                upcomingSection
-                recentOrdersSection
-                if let overview = state.overview {
-                    EbtCard {
-                        EbtSectionHeader("La plataforma")
-                        KpiGrid(items: overviewKpis(overview))
-                    }
-                    .padding(.horizontal, EbtDimens.gutter)
-                    .celda()
+                .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                .padding(.horizontal, EbtDimens.gutter)
+                .celda()
+                VStack(alignment: .leading, spacing: 18) {
+                    accesos
+                    venta
+                    porAtender
+                    loQueSigue
                 }
+                .celda()
             }
             .padding(.bottom, 32)
         }
         .refreshable { await viewModel.refresh() }
     }
 
+    // MARK: Piezas
+
     @ViewBuilder
-    private var overviewCard: some View {
-        if let overview = state.overview {
-            EbtCifraPrincipal(
-                label: "Venta de hoy",
-                value: EbtFormat.moneyCorto(overview.revenueToday),
-                datos: [
-                    EbtDato("Órdenes", EbtFormat.int(overview.ordersToday)),
-                    overview.activeEvents.map { EbtDato("Eventos activos", EbtFormat.int($0)) },
-                    overview.activeHolds.map { EbtDato("En proceso de pago", EbtFormat.int($0)) }
-                ]
-            )
-            .padding(.horizontal, EbtDimens.gutter)
-            .celda()
-        } else {
-            EbtCard {
-                EbtSectionHeader("Hoy")
-                if let error = state.overviewError {
-                    Text(error)
-                        .font(.footnote)
-                        .foregroundStyle(EbtColors.muted)
-                    EbtSecondaryButton("Reintentar") { Task { await viewModel.refresh() } }
-                        .padding(.top, EbtDimens.gapSmall)
-                    if state.overviewNeedsClient { EbtTextButton("Ver clientes", action: onOpenClients) }
-                } else {
-                    PlatformCardEmpty("Todavía no hay cifras para mostrar.")
-                }
+    private var aviso: some View {
+        if !network.isOnline {
+            EbtSyncBar("Sin conexión. Estás viendo la última carga.", tone: .warning) {
+                Task { await viewModel.refresh() }
             }
-            .padding(.horizontal, EbtDimens.gutter)
-            .celda()
         }
     }
 
-    private var executiveCard: some View {
-        EbtCard {
-            EbtSectionHeader(
-                "Este mes",
-                subtitle: clientName
-            )
-            .padding(.bottom, EbtDimens.gap)
-            if let executive = state.executive, executive.hasNumbers {
-                KpiGrid(items: platformExecutiveKpis(executive))
-            } else if let error = state.executiveError {
-                Text(error)
-                    .font(.footnote)
-                    .foregroundStyle(EbtColors.muted)
-                EbtSecondaryButton("Reintentar") { Task { await viewModel.refresh() } }
-                    .padding(.top, EbtDimens.gapSmall)
-                if state.executiveNeedsClient {
-                    EbtTextButton("Elegir cliente", action: onOpenClients)
-                        .padding(.top, EbtDimens.gapSmall)
-                }
-            } else {
-                PlatformCardEmpty("Todavía no hay ventas este mes.")
-            }
+    private var accesos: some View {
+        HStack(alignment: .top, spacing: 4) {
+            acceso("Órdenes", "mod-ventas") { onOpenModule("orders") }
+            acceso("Reportes", "mod-reportes") { onOpenModule("reports") }
+            acceso("Cuentas", "mod-pago") { onOpenModule("accounting") }
+            acceso("Nuevo evento", "mod-eventos", onNewEvent)
         }
-        .padding(.horizontal, EbtDimens.gutter)
-        .celda()
+        .padding(.horizontal, EbtDimens.gapSmall)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
-    private var alertsCard: some View {
-        let shown = Array(state.alerts.prefix(6))
-        return EbtCard {
-            EbtSectionHeader("Alertas", subtitle: "Lo que conviene atender este mes")
-            if !shown.isEmpty {
-                ForEach(shown) { alert in
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: EbtDimens.gapSmall) {
-                            EbtChip(severityLabel(alert.severity), tone: severityTone(alert.severity))
-                            Text(alert.title)
-                                .font(.subheadline)
-                                .foregroundStyle(EbtColors.paper)
-                            Spacer(minLength: 0)
-                        }
-                        if let explanation = alert.explanation {
-                            Text(explanation)
-                                .font(.footnote)
-                                .foregroundStyle(EbtColors.muted)
-                        }
-                        if let action = alert.suggestedAction {
-                            Text(action)
-                                .font(.footnote)
-                                .foregroundStyle(EbtColors.faint)
-                        }
-                    }
-                    .padding(.top, EbtDimens.gap)
-                }
-                if state.alerts.count > shown.count {
-                    Text("y \(state.alerts.count - shown.count) alertas más en el periodo")
-                        .font(.footnote)
-                        .foregroundStyle(EbtColors.faint)
-                        .padding(.top, EbtDimens.gapSmall)
-                }
-            } else if let error = state.alertsError {
-                Text(error)
-                    .font(.footnote)
-                    .foregroundStyle(EbtColors.muted)
-                    .padding(.top, EbtDimens.gapSmall)
-                EbtSecondaryButton("Reintentar") { Task { await viewModel.refresh() } }
-                    .padding(.top, EbtDimens.gapSmall)
-            } else {
-                PlatformCardEmpty("Sin alertas abiertas en el periodo.")
-                    .padding(.top, EbtDimens.gapSmall)
+    private func acceso(_ nombre: String, _ icono: String, _ accion: @escaping () -> Void) -> some View {
+        Button(action: accion) {
+            VStack(spacing: 6) {
+                EbtIcono3D(icono, size: 54)
+                Text(nombre)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(EbtColors.paper)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
             }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, EbtDimens.gutter)
-        .celda()
+        .buttonStyle(.plain)
+        .accessibilityLabel(nombre)
     }
 
     @ViewBuilder
-    private var channelsCard: some View {
-        let channels = state.overview?.channels ?? []
-        if !channels.isEmpty {
-            let total = channels.reduce(0) { $0 + ($1.revenue ?? 0) }
-            EbtCard {
-                EbtSectionHeader("Venta de hoy por canal")
-                ForEach(channels.sorted { ($0.revenue ?? 0) > ($1.revenue ?? 0) }) { slice in
-                    EbtBarra(
-                        nombre: platformChannelLabel(slice.channel),
-                        valor: EbtFormat.moneyCorto(slice.revenue),
-                        ratio: total > 0 ? (slice.revenue ?? 0) / total : 0,
-                        detalle: "\(EbtFormat.int(slice.orders)) órdenes"
-                    )
-                }
+    private var venta: some View {
+        if let mes = state.executive, let cobrado = mes.revenue {
+            Button { onOpenModule("reports") } label: {
+                TarjetaVenta(
+                    titulo: "Cobrado en \(EbtFormat.mes())",
+                    cifra: EbtFormat.moneyCorto(cobrado),
+                    fuerte: mes.ticketsSold.map { $0 == 1 ? "1 boleto" : "\(EbtFormat.int($0)) boletos" },
+                    suave: hoy.map { "Hoy \(EbtFormat.moneyCorto($0))" },
+                    puntos: state.dias
+                )
             }
+            .buttonStyle(.plain)
             .padding(.horizontal, EbtDimens.gutter)
-            .celda()
-        }
-    }
-
-    @ViewBuilder
-    private var upcomingSection: some View {
-        let upcoming = upcomingEvents(events)
-        VStack(alignment: .leading, spacing: EbtDimens.gap) {
-            EbtSectionHeader(
-                "Próximos eventos",
-                subtitle: upcoming.isEmpty ? "Ninguno con fecha futura" : "Los \(upcoming.count) más cercanos"
-            )
-            .padding(.horizontal, EbtDimens.gutter)
-
-            if upcoming.isEmpty {
-                EbtCard {
-                    PlatformCardEmpty(
-                        events.isEmpty
-                            ? "Todavía no hay eventos en la plataforma."
-                            : "Todos los eventos visibles ya ocurrieron o no tienen fecha."
-                    )
-                }
+        } else if state.loading {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(EbtColors.surfaceHigh)
+                .frame(height: 146)
                 .padding(.horizontal, EbtDimens.gutter)
-            } else {
-                ForEach(upcoming) { event in
-                    EbtRow(
-                        title: event.title,
-                        subtitle: [EbtFormat.eventDate(event.startsAt), event.venue?.name].joinedNonEmpty(),
-                        foto: event.image ?? "",
-                        action: { onOpenEvent(event.id) }
-                    ) {
-                        EbtChip(EbtFormat.eventStatusLabel(event), tone: EbtFormat.eventTone(event))
-                    }
-                    EbtRowDivider()
-                }
+                .accessibilityLabel("Cargando la venta")
+        } else if let error = state.executiveError {
+            VStack(alignment: .leading, spacing: EbtDimens.gapSmall) {
+                Text(error).font(.footnote).foregroundStyle(EbtColors.muted)
+                EbtSecondaryButton("Reintentar") { Task { await viewModel.refresh() } }
+                if state.executiveNeedsClient { EbtTextButton("Elegir cliente", action: onOpenClients) }
             }
+            .padding(.horizontal, EbtDimens.gutter)
         }
-        .celda()
+    }
+
+    private var hoy: Double? { state.overview?.revenueToday ?? state.dias.last?.valor }
+
+    // MARK: Por atender
+
+    private struct Pendiente: Identifiable {
+        let id: String
+        let icono: String
+        let tono: EbtTone
+        let titulo: String
+        let linea: String?
+        let accion: (() -> Void)?
+    }
+
+    private var pendientes: [Pendiente] {
+        var lista = state.alerts.prefix(3).map { alerta in
+            Pendiente(
+                id: alerta.id, icono: "exclamationmark.triangle", tono: severityTone(alerta.severity), titulo: alerta.title,
+                linea: [alerta.entityLabel, alerta.suggestedAction ?? alerta.explanation].joinedNonEmpty(), accion: nil
+            )
+        }
+        if let flags = state.overview?.fraudFlags, flags > 0 {
+            lista.append(Pendiente(id: "fraude", icono: "shield", tono: .danger, titulo: flags == 1 ? "1 compra sospechosa" : "\(flags) compras sospechosas", linea: "Revísalas en Órdenes", accion: { onOpenModule("orders") }))
+        }
+        if let sin = state.compras?.sinTerminar, sin > 0 {
+            lista.append(Pendiente(id: "sin-terminar", icono: "clock", tono: .warning, titulo: sin == 1 ? "1 compra sin terminar" : "\(EbtFormat.int(sin)) compras sin terminar", linea: "Este mes", accion: { onOpenModule("orders") }))
+        }
+        let borradores = events.filter { $0.status.uppercased() == "DRAFT" && (scope.selected == nil || $0.organization.id == scope.selected) }
+        if let primero = borradores.first {
+            lista.append(Pendiente(id: "borrador", icono: "pencil", tono: .info, titulo: borradores.count == 1 ? "1 evento en borrador" : "\(borradores.count) eventos en borrador", linea: primero.title, accion: { borradores.count == 1 ? onOpenEvent(primero.id) : onOpenModule("events") }))
+        }
+        return lista
     }
 
     @ViewBuilder
-    private var recentOrdersSection: some View {
-        let recent = state.overview?.recentOrders ?? []
-        if !recent.isEmpty {
-            VStack(alignment: .leading, spacing: EbtDimens.gap) {
-                EbtSectionHeader("Últimas órdenes")
-                    .padding(.horizontal, EbtDimens.gutter)
-                ForEach(recent) { order in
-                    EbtRow(
-                        title: order.eventTitle ?? "Orden \(EbtFormat.folio(order.publicId))",
-                        subtitle: ["Folio \(EbtFormat.folio(order.publicId))", platformChannelLabel(order.channel)].joinedNonEmpty(),
-                        meta: EbtFormat.eventDate(order.createdAt),
-                        action: { onOpenOrder(order.publicId) }
-                    ) {
-                        VStack(alignment: .trailing, spacing: 1) {
-                            Text(EbtFormat.money(order.total))
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(EbtColors.paper)
-                            Text(EbtFormat.statusLabel(order.status))
-                                .font(.footnote)
-                                .foregroundStyle(EbtColors.muted)
-                        }
+    private var porAtender: some View {
+        let lista = pendientes
+        if !lista.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Por atender").font(EbtTipo.modulo).foregroundStyle(EbtColors.paper).padding(.horizontal, EbtDimens.gutter)
+                ForEach(lista) { pendiente in
+                    if let accion = pendiente.accion {
+                        Button(action: accion) { renglon(pendiente) }.buttonStyle(.plain)
+                    } else {
+                        renglon(pendiente)
                     }
-                    EbtRowDivider()
                 }
             }
-            .celda()
+        }
+    }
+
+    private func renglon(_ pendiente: Pendiente) -> some View {
+        HStack(spacing: EbtDimens.gap) {
+            Image(systemName: pendiente.icono)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(pendiente.tono.fg)
+                .frame(width: 44, height: 44)
+                .background(pendiente.tono.bg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(pendiente.titulo).font(.body.weight(.semibold)).foregroundStyle(EbtColors.paper)
+                if let linea = pendiente.linea { Text(linea).font(.footnote).foregroundStyle(EbtColors.muted).lineLimit(2) }
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if pendiente.accion != nil {
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(EbtColors.faint)
+            }
+        }
+        .padding(.horizontal, EbtDimens.gutter)
+        .padding(.vertical, 7)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var loQueSigue: some View {
+        let otros = hitos.dropFirst().prefix(4)
+        if !otros.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Lo que sigue").font(EbtTipo.modulo).foregroundStyle(EbtColors.paper).padding(.horizontal, EbtDimens.gutter)
+                ForEach(Array(otros)) { hito in
+                    RenglonHito(
+                        foto: hito.evento.image, titulo: hito.evento.title,
+                        linea: [EbtFormat.eventDate(hito.evento.startsAt), hito.evento.venue?.name].joinedNonEmpty(),
+                        cifra: hito.dias == 0 ? "Hoy" : hito.dias == 1 ? "1 día" : "\(hito.dias) días",
+                        pie: hito.abreVenta ? "para la venta" : "para el evento"
+                    ) { onOpenEvent(hito.evento.id) }
+                }
+            }
         }
     }
 }

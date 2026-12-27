@@ -400,6 +400,7 @@ private struct EbtImagenRemota: View {
                     .resizable()
                     .scaledToFill()
                     .frame(width: tamano.width, height: tamano.height)
+                    .offset(EbtImagenes.recorte(ruta, imagen: imagen.size, caja: tamano))
                     .transition(.opacity)
             }
         }

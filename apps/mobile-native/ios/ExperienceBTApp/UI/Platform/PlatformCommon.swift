@@ -63,35 +63,6 @@ struct PlatformCardEmpty: View {
     }
 }
 
-/// Selector de cliente. «Todos» suma los de la lista (`PlatformRepository`).
-struct PlatformScopeBar: View {
-
-    let orgs: [ScopeOrg]
-    let selected: String?
-    let onSelect: (String?) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            EbtEyebrow("Cliente")
-                .padding(.horizontal, EbtDimens.gutter)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: EbtDimens.gapSmall) {
-                    scopeChip("Todos", isSelected: selected == nil) { onSelect(nil) }
-                    ForEach(orgs) { org in
-                        scopeChip(org.name, isSelected: selected == org.id) { onSelect(org.id) }
-                    }
-                }
-                .padding(.horizontal, EbtDimens.gutter)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func scopeChip(_ text: String, isSelected: Bool, onTap: @escaping () -> Void) -> some View {
-        EbtFilterChip(text, isSelected: isSelected, action: onTap)
-    }
-}
-
 /// Fila etiqueta / valor de las pantallas de detalle.
 struct PlatformField: View {
 
@@ -127,15 +98,6 @@ struct PlatformField: View {
 }
 
 // MARK: - Etiquetas
-
-/// Cuando no llega ninguna cifra, la pantalla lo dice en vez de pintar una
-/// rejilla de guiones.
-extension ExecutiveMetrics {
-    var hasNumbers: Bool {
-        revenue != nil || netRevenue != nil || refunds != nil || avgTicket != nil
-            || occupancyRate != nil || ordersCount != nil || ticketsSold != nil || capacity != nil
-    }
-}
 
 func severityTone(_ severity: String?) -> EbtTone {
     switch (severity ?? "").lowercased() {
@@ -210,20 +172,6 @@ func needsClient(_ error: Error) -> Bool {
     (error as? ApiError)?.httpCode == 400
 }
 
-/// Los cinco eventos con fecha futura más cercanos.
-func upcomingEvents(_ events: [EventCard]) -> [EventCard] {
-    let now = Date()
-    return events
-        .compactMap { event -> (Date, EventCard)? in
-            guard let date = EbtFormat.parseDate(event.startsAt) else { return nil }
-            return (date, event)
-        }
-        .filter { $0.0 >= now }
-        .sorted { $0.0 < $1.0 }
-        .prefix(5)
-        .map { $0.1 }
-}
-
 func filterEvents(_ events: [EventCard], query: String, status: String?, organizationId: String?) -> [EventCard] {
     let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     return events.filter { event in
@@ -237,45 +185,4 @@ func filterEvents(_ events: [EventCard], query: String, status: String?, organiz
         let matchesOrg = organizationId == nil || event.organization.id == organizationId
         return matchesText && matchesStatus && matchesOrg
     }
-}
-
-// MARK: - KPI
-
-func overviewKpis(_ overview: PlatformOverview) -> [Kpi] {
-    var items: [Kpi] = [
-        Kpi(
-            label: "Eventos",
-            value: EbtFormat.int(overview.totalEvents),
-            hint: overview.activeEvents.map { "\($0) programados" }
-        ),
-        Kpi(label: "Recintos", value: EbtFormat.int(overview.totalVenues)),
-        Kpi(label: "Usuarios", value: EbtFormat.int(overview.totalUsers)),
-        Kpi(label: "Terminales", value: EbtFormat.int(overview.terminals))
-    ]
-    if let flags = overview.fraudFlags {
-        items.append(
-            Kpi(
-                label: "Alertas de fraude",
-                value: EbtFormat.int(flags),
-                hint: flags > 0 ? "Abiertas" : "Sin abiertas",
-                tone: flags > 0 ? .danger : .success
-            )
-        )
-    }
-    return items
-}
-
-func platformExecutiveKpis(_ metrics: ExecutiveMetrics) -> [Kpi] {
-    var items: [Kpi] = []
-    if let value = metrics.revenue { items.append(Kpi(label: "Ingresos", value: EbtFormat.moneyCorto(value))) }
-    if let value = metrics.netRevenue { items.append(Kpi(label: "Ingresos netos", value: EbtFormat.moneyCorto(value))) }
-    if let value = metrics.ordersCount { items.append(Kpi(label: "Órdenes", value: EbtFormat.int(value))) }
-    if let value = metrics.ticketsSold { items.append(Kpi(label: "Boletos vendidos", value: EbtFormat.int(value))) }
-    if let value = metrics.avgTicket { items.append(Kpi(label: "Boleto promedio", value: EbtFormat.moneyCorto(value))) }
-    if let value = metrics.capacity { items.append(Kpi(label: "Aforo", value: EbtFormat.int(value))) }
-    if let value = metrics.occupancyRate { items.append(Kpi(label: "Ocupación", value: EbtFormat.percent(value))) }
-    if let value = metrics.refunds {
-        items.append(Kpi(label: "Reembolsos", value: EbtFormat.moneyCorto(value), tone: .warning))
-    }
-    return items
 }

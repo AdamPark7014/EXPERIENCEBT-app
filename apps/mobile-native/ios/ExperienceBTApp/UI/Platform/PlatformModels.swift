@@ -167,6 +167,7 @@ struct OrderRowView: Identifiable, Equatable, Sendable {
     let currency: String?
     let buyerName: String?
     let buyerEmail: String?
+    let eventId: String?
     let eventTitle: String?
     let paymentStatus: String?
     let createdAt: String?
@@ -183,6 +184,7 @@ struct OrderRowView: Identifiable, Equatable, Sendable {
         currency = JsonMaps.optionalStr(row, "currency")
         buyerName = JsonMaps.optionalStr(row, "buyerName")
         buyerEmail = JsonMaps.optionalStr(row, "buyerEmail")
+        eventId = JsonMaps.optionalStr(event, "id")
         eventTitle = JsonMaps.optionalStr(event, "title")
         paymentStatus = JsonMaps.optionalStr(payment, "status")
         createdAt = JsonMaps.optionalStr(row, "createdAt")

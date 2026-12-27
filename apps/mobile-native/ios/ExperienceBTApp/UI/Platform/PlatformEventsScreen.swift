@@ -54,11 +54,7 @@ struct PlatformEventsScreen: View {
                 .padding(.horizontal, EbtDimens.gutter)
                 .padding(.vertical, EbtDimens.gapSmall)
 
-                if !statuses.isEmpty { statusBar }
-                if !scope.orgs.isEmpty {
-                    PlatformScopeBar(orgs: scope.orgs, selected: scope.selected) { scope.select($0) }
-                        .padding(.top, EbtDimens.gap)
-                }
+                if statuses.count > 1 { statusBar }
 
                 EbtEyebrow(filtered.count == 1 ? "1 evento" : "\(filtered.count) eventos")
                     .padding(.horizontal, EbtDimens.gutter)
@@ -80,18 +76,21 @@ struct PlatformEventsScreen: View {
                         )
                     }
                 } else {
-                    ForEach(filtered) { event in
-                        EbtRow(
-                            title: event.title,
-                            subtitle: [EbtFormat.eventDate(event.startsAt), event.venue?.name].joinedNonEmpty(),
-                            meta: event.organization.name,
-                            foto: event.image ?? "",
-                            action: { onOpenEvent(event.id) }
-                        ) {
-                            EbtChip(EbtFormat.eventStatusLabel(event), tone: EbtFormat.eventTone(event))
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: EbtDimens.gap)], spacing: EbtDimens.gap) {
+                        ForEach(filtered) { event in
+                            Button { onOpenEvent(event.id) } label: {
+                                EbtPortada(
+                                    url: event.image,
+                                    titulo: event.title,
+                                    linea: [EbtFormat.eventDate(event.startsAt), event.venue?.name ?? event.organization.name].joinedNonEmpty(),
+                                    estado: EbtFormat.eventStatusLabel(event),
+                                    tono: EbtFormat.eventTone(event)
+                                )
+                            }
+                            .buttonStyle(.plain)
                         }
-                        EbtRowDivider()
                     }
+                    .padding(.horizontal, EbtDimens.gutter)
                 }
             }
             .padding(.bottom, 32)
