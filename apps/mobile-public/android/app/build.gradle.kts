@@ -129,6 +129,14 @@ android {
                 signingConfigs.getByName("debug")
             }
         }
+        // La misma version que se publica (R8 y sin depuracion), firmada con la llave de pruebas para medirla en el
+        // emulador de CI (mobile-rendimiento.yml). Nunca se sube a una tienda.
+        create("medicion") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".medicion"
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
 
     // El recinto 3D es el mismo archivo en Android e iPhone (se hace con packages/venue-stage/embed/construir.mjs).

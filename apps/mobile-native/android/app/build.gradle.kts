@@ -78,6 +78,15 @@ android {
                 signingConfigs.getByName("debug")
             }
         }
+        // La misma version que se publica (R8 y sin depuracion), firmada con la llave de pruebas para medirla en el
+        // emulador de CI (mobile-rendimiento.yml). Nunca se sube a una tienda.
+        create("medicion") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".medicion"
+            signingConfig = signingConfigs.getByName("debug")
+            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:4000/api/v1/\"")
+        }
     }
 
     // El recinto en 3D: el mismo archivo que lleva la app del publico.

@@ -30,6 +30,13 @@ android {
         release {
             buildConfigField("String", "API_BASE_URL", "\"$prodApiBase\"")
         }
+        // La misma version que se publica (R8 y sin depuracion), firmada con la llave de pruebas para medirla en el
+        // emulador de CI (mobile-rendimiento.yml). Nunca se sube a una tienda.
+        create("medicion") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            buildConfigField("String", "API_BASE_URL", "\"$prodApiBase\"")
+        }
     }
 
     sourceSets["main"].java.srcDir("$equipo/src/main/java")
