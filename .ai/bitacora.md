@@ -10,6 +10,11 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 27-12-2026 19:42–19:53 UTC (claude, nube y PC de Adam): API, panel y taquilla bc05e5d6 EN PRODUCCIÓN
+- Adam (19:42 UTC): «Sí, sube API, panel y taquilla.» Corrida 52158705372. API `fc44f2455f5d` (19:49), panel `cb540f233079` (19:51), taquilla `76584b905805` (19:52). Sanos, sin 5xx ni migraciones; la venta sigue cerrada hasta el 15 de enero. **Sin revisar:** pantallas con sesión en vivo.
+- **Regreso:** `antes-bc05e5d6` (bf169762), con copia en `C:\dev\datos\respaldos-servidor\imagenes-bf169762`. Se quitaron las copias anteriores.
+- **Espacio:** 8.50 GB libres al terminar. Nexara falla bajo 8.03 y compila en el mismo servidor. El archivo de la taquilla se cargó desde `/dev/shm` para no ocupar disco.
+
 ## 27-12-2026 18:56–19:05 UTC (claude, nube y PC de Adam): espacio liberado y el día ya empieza a medianoche de México (en main, SIN subir)
 - Adam (18:56 UTC): «Sí, borra blackticket:8ac317ed y blackticket:cd87f4a4». Borradas solo esas dos: 8.92 → 10.58 GB. Black Ticket conserva `5549e2c3` (viva) y `40d5eee0`.
 - **Error corregido (API):** el servidor corre en UTC, así que «Hoy», semana, mes, Liquidaciones, el turno por caja y las gráficas por día cortaban a las 6 p. m. de Puebla: lo vendido de noche salía al día siguiente. Ahora todo usa `common/mexico-time.ts` (4 pruebas). No cambia ningún cobro ni dato guardado.
@@ -4235,7 +4240,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 Actualizado: 2026-12-27 05:36 UTC.
 
 - **(27-12) Panel y taquilla (fd829cb1):** en producción; falta verlos con sesión. Probar terminal bancaria e impresora reales.
-- **(27-12) Ronda siguiente de API, panel y taquilla:** en main sin subir (día de México, Resumen del organizador, taquilla ordenada); falta el sí escrito de Adam.
+- **(27-12) API, panel y taquilla bc05e5d6:** en producción; falta verlos con sesión. Resolver el espacio del servidor de fondo (8.50 GB; Nexara falla bajo 8.03).
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03). Decidir cómo contar las compras con reembolso parcial.
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
 - **(27-12) Tienda:** en producción bc05e5d6, nada por subir. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.

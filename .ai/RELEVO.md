@@ -6,6 +6,10 @@
 - **HEAD:** (ver git log)
 - **Tarea:** aaba1ca en producción en API, panel, taquilla y tienda. Regreso: `antes-aaba1ca`. Detalle en la bitácora.
 
+## 27-12-2026 19:53 UTC (claude-code): API, panel y taquilla bc05e5d6 EN PRODUCCIÓN
+
+- Regreso: `antes-bc05e5d6`. 8.50 GB libres. Detalle en la bitácora.
+
 ## 27-12-2026 18:43 UTC (claude-code): API, panel y taquilla bf169762 EN PRODUCCIÓN
 
 - Regreso: `antes-e2d5f745`. 8.73 GB libres. Detalle en la bitácora.
