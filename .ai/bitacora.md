@@ -10,6 +10,16 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 26-12-2026 20:40 a 27-12 01:05 UTC (claude, nube): apps móviles rediseñadas y con menos pasos (público y equipo, iPhone y Android)
+- Adam (26-12 20:39 UTC): «Todo está aún muy feo y poco ineficiente, entonces trata de llevarlo a su peak.» Guía `.ai/drafts/apps-peak-diseno.md`; maqueta 10 en `.ai/maquetas/`. Hecho con cuatro capataces.
+- **Diseño:** fondo blanco, líneas en vez de tarjetas con sombra, foto a sangre, un color de acción por pantalla, íconos 3D solo en categorías y lanzadores, barra con pastilla de cromo.
+- **Público:** los boletos se eligen en el evento y admisión general pasa directo a Pagar; lugares numerados en una pantalla con los mejores juntos ya elegidos; precio con cargos por `calculate-cart`; QR a la vista en Mis boletos; imágenes al tamaño de su caja; sin esperas fijas.
+- **Equipo:** escáner a pantalla completa que no deja de leer (`ScanGate` en Android, regla pura en iPhone, con pruebas); taquilla en una pantalla; menú y resumen del evento juntos.
+- **Fallas viejas corregidas:** en iPhone cada reintento de cobro llevaba `clientSaleId` nuevo (riesgo de doble cobro). Los apartados previos de taquilla siempre daban 400 por falta de `terminalId` y `sessionId`; se quitó esa llamada en las dos apps porque el cobro ya aparta en el servidor.
+- Commits: 549f820, ccf9ca2, 52d34c7 (público Android); bc66cb0, fedf80b, 6e87553 (público iPhone); d1d7256, d240dd1, 6f7f2e1 (equipo Android); 67e675a, b8cdfd0, 198a439, e12a54b (equipo iPhone); a78f06a (letras de fila y capturas del rechazo). Corridas en verde hasta 6e87553.
+- **Subida a prueba interna en curso:** público 1.5.0 y equipo 1.3.0. Sin cambios de API ni despliegue al servidor.
+- **Pendiente:** probar en teléfonos reales (lectura, linterna, sonido, fluidez y una compra completa); nada de la velocidad se midió. El límite de escaneo es de 60 por minuto por IP (`THROTTLE_SCAN_LIMIT_PER_MIN`): varias puertas en el mismo wifi pueden toparlo; subirlo antes de un evento.
+
 ## 26-12-2026 22:15 UTC (claude-code, nube y PC de Adam): tienda aaba1ca revisada en vivo; tres detalles corregidos SIN subir
 - Adam eligió en la tarjeta «Sí, sube y quita las de regreso» (21:10 UTC). La subió el hilo del panel (entrada de las 21:53).
 - En vivo a 390 y 1366: Feria (/, /boletos, /recuperar), Payasos y Noche (/, /evento, /como-llegar, /preguntas, /boletos). 200, sin fotos rotas, desborde ni errores. Portada de la Feria: 1.0 s, CLS 0. Capturas en `C:\dev\temporal\ebt-revision-aaba1ca`.
@@ -4051,6 +4061,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-26 22:00 UTC.
 
+- **(27-12) Apps rediseñadas (público 1.5.0, equipo 1.3.0):** probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
 - **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play
