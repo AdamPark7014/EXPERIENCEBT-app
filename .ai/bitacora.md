@@ -10,6 +10,12 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 27-12-2026 03:22 UTC (claude-code, nube): tienda, lo que restó el capataz corregido en main SIN subir
+- Medición en vivo del 26-12: Feria 4.5, Payasos 2.8, Noche 1.6. Los dos bloqueos eran lecturas de caja o de fondo: a la vista no había encime ni mal contraste; el del título de Noche se separó de todos modos.
+- Corregido: un solo botón lleno por pantalla (el «Boletos» del menú va con borde), letra de lectura a 16 px en todas las rutas, títulos interiores de 34 a 44 px como `/boletos`, segundo renglón del título de Noche más grande, nombre de Payasos sin renglón suelto en monitores, cuatro pasos y tres zonas sin tarjeta huérfana en tableta, orilla en las fotos sobre fondo oscuro, respuesta al tocar en enlaces y tarjetas, botón visible con el teléfono acostado, fotos de la Feria más nítidas (`sizes`), nombre accesible del logo y un solo `<header>` en `/boletos`.
+- Revisado en local: tsc, build y 2 pruebas; tres eventos de 360 a 2560 px sin desborde ni errores. **Sin volver a medir con el capataz** y sin subir.
+- La subida de 04e5bac4 (página de boletos) sigue esperando un mensaje escrito de Adam que nombre la tienda: la PC no acepta el toque de una tarjeta.
+
 ## 27-12-2026 02:22–02:55 UTC (claude, nube): panel y taquilla con el diseño aprobado en todas las pantallas; SIN desplegar
 - Adam (27-12 01:41 UTC): «no me convence que no se ven tan profesionales como deberían». Se le enseñó la propuesta de Inicio, Eventos y Taquilla; respondió «Sí, aplícalo a todo» (tarjeta, 02:22) y «Continúa mejorando todo se que se puede más». La tarjeta dice que se le enseña antes de subirlo.
 - **Sistema:** lienzo blanco, menú claro, íconos en mosaico plano de color (se quitaron los 3D del panel y la taquilla), secciones con líneas en vez de cajas, esquinas de 8 y 10 px, un azul para datos y elección, acción principal negra en el panel y azul en la taquilla. Radios de `packages/ui` por variable (`--bl-radius-*`): la tienda conserva los suyos.
@@ -4085,7 +4091,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 Actualizado: 2026-12-27 03:00 UTC.
 
 - **(27-12, 02:55 UTC) Panel y taquilla con el diseño aprobado, en main y SIN subir:** falta el sí de Adam; orden API, panel, taquilla. Decidir si la cuenta de plataforma puede cobrar en taquilla eventos de cualquier cliente.
-- **(27-12) Tienda, página de boletos igualada a la portada (967fa2d):** en main, sin subir; falta el sí de Adam. En producción sigue 9910006e.
+- **(27-12) Tienda, página de boletos igualada a la portada (967fa2d):** en main, sin subir; falta el sí escrito de Adam (04e5bac4, imagen lista en la PC). En producción sigue 9910006e. Después: subir las correcciones del capataz y volver a medir.
 - **(27-12) Apps rediseñadas (público 1.5.0, equipo 1.3.0):** probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.

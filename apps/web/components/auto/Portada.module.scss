@@ -35,7 +35,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   background: var(--c-papel);
   color: var(--c-tinta);
   font-family: var(--auto-body);
-  font-size: var(--f2);
+  font-size: var(--f1);
   line-height: 1.55;
   font-weight: 400;
   &[data-luz='oscuro'] {
@@ -94,6 +94,15 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+  // Sobre fondo oscuro, una foto de noche se perdía con la página: una línea le marca la orilla.
+  &[data-luz='oscuro'] figure::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid rgb(255 255 255 / 22%);
+    border-radius: inherit;
+    pointer-events: none;
   }
   section {
     position: relative;
@@ -201,7 +210,8 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     gap: 24px;
   }
   h1 {
-    font-size: clamp(36px, calc(var(--t) * var(--u)), 92px);
+    // 82 px: arriba de 1440 la columna ya no crece y el nombre se partía en un renglón más.
+    font-size: clamp(36px, calc(var(--t) * var(--u)), 82px);
     line-height: 1.06;
   }
   .intro {
@@ -260,6 +270,9 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     }
   }
   @media (max-width: 759px) and (max-height: 780px) {
+    > figure {
+      height: clamp(136px, 23svh, 180px);
+    }
     .intro {
       display: none;
     }
@@ -439,9 +452,10 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   }
   h1 small {
     display: block;
-    margin-top: 16px;
+    // Lo que la letra alta de los títulos baja de su renglón: el segundo no se le encima.
+    margin-top: calc(var(--t) * 0.32 * var(--u));
     color: var(--c-luz);
-    font-size: var(--f5);
+    font-size: max(var(--f5), calc(var(--t) * 0.34 * var(--u)));
     line-height: 1.15;
   }
   .ilustrativa {
@@ -457,7 +471,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
       font-size: calc(var(--tm) * 1vw);
     }
     h1 small {
-      margin-top: 8px;
+      margin-top: calc(var(--tm) * 0.31vw);
     }
   }
   @media #{$acostado} {
@@ -530,6 +544,11 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
     gap: 20px;
+  }
+  > ul[data-count='3'] {
+    @media (min-width: 760px) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
   > ul[data-count] > li {
     display: grid;

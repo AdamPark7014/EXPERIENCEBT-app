@@ -11,7 +11,7 @@ export function SiteLogo({ sf, nombre }: { sf: PublicStorefront; nombre: string 
     const hero = page ? [page.hero.titleLight, page.hero.titleBold, page.hero.intro].join(' ') : '';
     const papeles =
       sf.papeles ?? papelesDeColor(brand, [], page?.theme.scene ?? inferScene(facts.eventName, hero, facts.venue?.name), surface);
-    return <Logotipo receta={brand.logotipo} papeles={papeles} nombre={nombre} />;
+    return <Logotipo receta={brand.logotipo} papeles={papeles} />;
   }
   // eslint-disable-next-line @next/next/no-img-element
   if (brand.logoUrl) return <img src={brand.logoUrl} alt={nombre} className={styles.logoImg} height={44} />;

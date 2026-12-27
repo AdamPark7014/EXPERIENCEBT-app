@@ -289,8 +289,8 @@ export function Portada({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img {...foto(fondo.src)} sizes={SIZES.cover} alt={fondo.alt} width={1920} height={1280} fetchPriority="high" decoding="async" />
               <Ilustrativa shot={fondo} />
-              <h1>
-                <span style={medida(lineas.grande, par, { ancho: 80, max: 11, alto: 24 }, { ancho: 88, max: 23, alto: 64 })}>{lineas.grande} </span>
+              <h1 style={medida(lineas.grande, par, { ancho: 80, max: 11, alto: 24 }, { ancho: 88, max: 23, alto: 64 })}>
+                <span>{lineas.grande} </span>
                 {lineas.chico ? <small>{lineas.chico}</small> : null}
               </h1>
             </div>

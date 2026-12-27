@@ -212,7 +212,7 @@ export default async function BoletosPage({
   return (
     <div className={styles.root}>
       <SiteHeader theme="dark" />
-      <header className={styles.head}>
+      <div className={styles.head}>
         <div className={styles.shell}>
           <p className={styles.kicker}>
             {showSlots
@@ -272,7 +272,7 @@ export default async function BoletosPage({
             )}
           </p>
         </div>
-      </header>
+      </div>
 
       <main className={styles.shell}>
         <CartNotice />

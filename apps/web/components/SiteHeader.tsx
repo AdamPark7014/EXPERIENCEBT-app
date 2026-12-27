@@ -125,7 +125,7 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
       data-evento={deEvento ? '' : undefined}
     >
       <div className={styles.inner}>
-        <Link href="/" className={styles.brand} aria-label={`${brand} inicio`}>
+        <Link href="/" className={styles.brand} aria-label={logo && !brandName ? undefined : `${brand} inicio`}>
           {showPumpkinMark && (
             <span className={styles.logo}>
               <PumpkinMark size={30} aria-hidden="true" />

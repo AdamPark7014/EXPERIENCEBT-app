@@ -135,7 +135,7 @@ export function AutoRoot({
         <nav className={styles.nav} aria-label="Principal">
           <Link href={`/${q}`} className={styles.navBrand}>
             {brand.logotipo ? (
-              <Logotipo receta={brand.logotipo} papeles={papeles} nombre={wordmark} />
+              <Logotipo receta={brand.logotipo} papeles={papeles} />
             ) : brand.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={brand.logoUrl} alt={wordmark} className={styles.navLogo} height={44} />

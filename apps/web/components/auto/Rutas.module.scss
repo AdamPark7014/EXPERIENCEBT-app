@@ -5,6 +5,10 @@ $chico: '(max-width: 999px)';
 $acostado: '(max-height: 520px) and (orientation: landscape)';
 
 .ruta {
+  // Menores que el título de la página.
+  h2 {
+    font-size: clamp(28px, 2.6 * var(--u), 36px);
+  }
   h3 {
     font-size: var(--f4);
     line-height: 1.12;
@@ -21,7 +25,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     gap: 24px;
   }
   h1 {
-    font-size: clamp(36px, calc(var(--t) * var(--u)), 80px);
+    font-size: clamp(34px, calc(var(--t) * var(--u)), 44px);
     // Las colas de «p», «y» y «g» no tocan el renglón de abajo.
     padding-bottom: 0.1em;
   }
@@ -33,7 +37,7 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
   }
   @media #{$chico} {
     h1 {
-      font-size: clamp(32px, calc(var(--tm) * 1vw), 60px);
+      font-size: clamp(32px, calc(var(--tm) * 1vw), 44px);
     }
     > div {
       gap: 16px;
@@ -43,8 +47,20 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     }
   }
   @media #{$tel} {
+    h1 {
+      font-size: 34px;
+    }
     p strong {
       font-size: var(--f2);
+    }
+  }
+  // Teléfono acostado: el botón cabe en la primera pantalla.
+  @media #{$acostado} {
+    h1 {
+      font-size: 30px;
+    }
+    > div {
+      gap: 8px;
     }
   }
 }
@@ -215,6 +231,10 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
     gap: 20px;
     margin-top: 28px;
+    // Los cuatro pasos van en uno, dos o cuatro por renglón: nunca queda uno solo.
+    @media (min-width: 760px) and (max-width: 1099px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
   li {
     padding: 24px;
@@ -335,6 +355,16 @@ $acostado: '(max-height: 520px) and (orientation: landscape)';
     background: var(--alza);
     color: inherit;
     text-decoration: none;
+    transition:
+      border-color 160ms ease,
+      background-color 160ms ease;
+    &:hover {
+      border-color: currentColor;
+    }
+    &:active {
+      border-color: currentColor;
+      background: color-mix(in srgb, currentColor 8%, var(--alza));
+    }
     &:hover strong,
     &:active strong {
       text-decoration: underline;

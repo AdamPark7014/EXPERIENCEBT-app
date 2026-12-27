@@ -13,7 +13,8 @@ import { PapelPicado } from './FeriaArt';
 import { FerrisWheel } from './FeriaRueda';
 import styles from './FeriaHome.module.scss';
 
-const MEDIA = '(min-width: 960px) 620px, 100vw';
+// `sizes` pide el ancho de la foto entera: los huecos son más altos que 16:9 y la recortan.
+const MEDIA = '(min-width: 960px) 960px, 100vw';
 
 /**
  * Portada de la Feria de Puebla (tenant `feriapuebla`).
@@ -73,7 +74,7 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
             <img
               src="/feria/atr-noche-1600.webp"
               srcSet="/feria/atr-noche-640.webp 640w, /feria/atr-noche-1600.webp 1600w"
-              sizes="(min-width: 960px) 700px, 100vw"
+              sizes="(min-width: 960px) 1300px, 100vw"
               width={1600}
               height={896}
               fetchPriority="high"
@@ -209,7 +210,7 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
                   <img
                     src={`/feria/atr-${a.id}-1280.webp`}
                     srcSet={`/feria/atr-${a.id}-640.webp 640w, /feria/atr-${a.id}-1280.webp 1280w`}
-                    sizes="(min-width: 960px) 300px, 50vw"
+                    sizes="(min-width: 960px) 480px, 90vw"
                     width={1280}
                     height={720}
                     loading="lazy"

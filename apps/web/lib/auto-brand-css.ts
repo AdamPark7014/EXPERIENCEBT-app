@@ -115,7 +115,8 @@ export function autoBrandCss(
     (noche
       ? `html[data-brand='auto'] [data-barra],html[data-brand='auto'] [data-barra] *{--paper-50:${noche};--ink-950:#fff;--ink-900:#fff;--ink-800:#fff;--ink-700:#fff;--ink-600:#fff;--ink-500:#fff;--ink-400:#fff;--auto-ink:#fff}` +
         `html[data-brand='auto'] [data-barra]{background:${noche};color:#fff}` +
-        `html[data-brand='auto'] [data-barra] a[data-comprar]{background:${fondos?.luz};color:${fondos?.enLuz}}`
+        `html[data-brand='auto'] [data-barra] a[data-comprar]{background:transparent;border:2px solid ${fondos?.luz};color:#fff}` +
+        `html[data-brand='auto'] [data-barra] a[data-comprar]:is(:hover,:active){background:${fondos?.luz};color:${fondos?.enLuz}}`
       : '') +
     (fondos && !dark ? `html[data-brand='auto']{--cabeza:${fondos.crema}}` : '') +
     `html[data-brand='auto'] :focus-visible{outline-color:${action}}` +
