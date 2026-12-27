@@ -31,7 +31,6 @@ export * from './audit';
 export * from './billing';
 export * from './branding';
 export * from './campaigns';
-export * from './channels';
 export * from './crm';
 export * from './events';
 export {

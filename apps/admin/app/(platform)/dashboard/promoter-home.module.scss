@@ -68,3 +68,43 @@
     font-size: 0.875rem;
   }
 }
+
+.sold {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: end;
+  align-items: baseline;
+  gap: 6px;
+  flex: none;
+  width: 11rem;
+  margin-left: auto;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--bl-text-secondary, #4d535d);
+
+  b {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--bl-text-primary);
+  }
+
+  i {
+    grid-column: 1 / -1;
+    width: 11rem;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(var(--ebt-data), var(--ebt-data)) 0 / var(--sold) 100% no-repeat var(--bl-border);
+  }
+
+  // En celular solo la cifra: la barra le quitaba el lugar al nombre.
+  @media (max-width: 560px) {
+    width: auto;
+    grid-template-columns: auto;
+    justify-items: end;
+    gap: 0;
+
+    i {
+      display: none;
+    }
+  }
+}

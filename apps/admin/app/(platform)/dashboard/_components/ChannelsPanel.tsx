@@ -33,8 +33,8 @@ export function ChannelsPanel({ breakdown, loading, error, onRetry }: ChannelsPa
       title="Canales"
       description="Distribución de ingresos del periodo"
       actions={
-        <Link href="/channels" className={styles.textLink}>
-          Configurar
+        <Link href="/reports" className={styles.textLink}>
+          Ver reportes
         </Link>
       }
       footer={
@@ -57,12 +57,7 @@ export function ChannelsPanel({ breakdown, loading, error, onRetry }: ChannelsPa
           tone="neutral"
           illustration="inbox"
           title="Sin ventas por canal"
-          description="Las compras aparecerán aquí cuando haya actividad en web, taquilla u otros canales. Mientras tanto, revisa Canales o crea un evento."
-          action={
-            <Link href="/channels" className={styles.primaryLink}>
-              Ver canales
-            </Link>
-          }
+          description="Las compras aparecerán aquí cuando haya actividad en web, taquilla u otros canales."
         />
       ) : (
         <>

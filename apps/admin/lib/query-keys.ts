@@ -109,10 +109,6 @@ export const queryKeys = {
     list: (eventId: string) => scope('campaigns', 'list', eventId),
     detail: (campaignId: string) => scope('campaigns', 'detail', campaignId),
   },
-  channels: {
-    all: scope('channels'),
-    health: (eventId: string) => scope('channels', 'health', eventId),
-  },
   /** Claves de composición CRM (sin GET /crm/*; cache de vistas derivadas). */
   crm: {
     all: scope('crm'),

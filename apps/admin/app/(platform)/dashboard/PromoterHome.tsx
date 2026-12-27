@@ -1,5 +1,6 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { EventThumb, Skeleton } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
@@ -26,6 +27,33 @@ function focusEvent(events: EventRow[]): EventRow | null {
   return [...events].sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime())[0] ?? null;
 }
 
+const PHASE_ORDER = { current: 0, draft: 1, past: 2, archived: 3 } as const;
+
+/** Primero lo vigente por fecha, luego borradores y al final lo que ya pasó. */
+function byRelevance(events: EventRow[]): EventRow[] {
+  const now = Date.now();
+  return [...events].sort(
+    (a, b) =>
+      PHASE_ORDER[eventPhase(a, now)] - PHASE_ORDER[eventPhase(b, now)] ||
+      new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime(),
+  );
+}
+
+/** Boletos vendidos contra el cupo. Sin cupo definido no hay porcentaje que enseñar. */
+function Sold({ event }: { event: EventRow }) {
+  const sold = event.sold ?? 0;
+  const capacity = event.totalCapacity;
+  return (
+    <span className={styles.sold}>
+      <b>{sold.toLocaleString('es-MX')}</b>
+      <span>{capacity > 0 ? `de ${capacity.toLocaleString('es-MX')} boletos` : 'boletos'}</span>
+      {capacity > 0 ? (
+        <i aria-hidden="true" style={{ '--sold': `${Math.min(100, (sold / capacity) * 100)}%` } as CSSProperties} />
+      ) : null}
+    </span>
+  );
+}
+
 /**
  * Inicio del promotor (13-12-2026, Adam: «el sistema del promotor está muy feo»). Antes era el tablero de operación con
  * seis tarjetas de $0, «Reconectando» y cuatro avisos vacíos. Ahora: su evento al frente con su arte y lo que pasó
@@ -38,7 +66,7 @@ export function PromoterHome() {
   const focus = focusEvent(events);
   const report = useEventReport(focus?.id ?? '');
   const r = focus ? report.data : undefined;
-  const others = events.filter((e) => e.id !== focus?.id);
+  const others = byRelevance(events.filter((e) => e.id !== focus?.id));
   const statusText = useSaleStatusText(focus?.id, focus?.status);
 
   if (query.error) return <QueryError error={query.error} onRetry={() => void query.refetch()} />;
@@ -99,6 +127,7 @@ export function PromoterHome() {
                         {eventStatusText(e)} · {formatEventDate(e.startsAt, e.endsAt)}
                       </span>
                     </span>
+                    <Sold event={e} />
                   </Link>
                 </li>
             ))}

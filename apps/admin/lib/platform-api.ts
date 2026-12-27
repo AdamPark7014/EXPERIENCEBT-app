@@ -136,31 +136,6 @@ export function createEvent(
   });
 }
 
-export function configureChannels(
-  token: string,
-  eventId: string,
-  config: {
-    web: { enabled: boolean; allocation: number };
-    taquilla: { enabled: boolean; allocation: number; locations?: string[] };
-    api: { enabled: boolean; allocation: number };
-    phone?: { enabled: boolean; allocation: number };
-  },
-) {
-  return adminApi(`/channels/${eventId}/configure`, token, {
-    method: 'POST',
-    body: JSON.stringify(config),
-  });
-}
-
-export type ChannelHealthMap = Record<
-  string,
-  { orders?: number; revenue?: number; status?: string }
->;
-
-export function getChannelHealth(token: string, eventId: string) {
-  return adminApi<ChannelHealthMap>(`/channels/${eventId}/health`, token);
-}
-
 export function listVenues(token: string) {
   return adminApi<
     {
