@@ -598,14 +598,15 @@
 
 .empty {
   max-width: 32rem;
-  margin: clamp(2rem, 10vh, 6rem) auto;
+  margin: clamp(1rem, 4vh, 2.5rem) auto clamp(2rem, 8vh, 5rem);
   text-align: center;
 
   h1 {
     margin: 0 0 0.75rem;
     font-family: var(--font-heading), 'Bebas Neue', sans-serif;
     font-size: clamp(2rem, 5vw, 2.75rem);
-    line-height: 1;
+    line-height: 1.1;
+    text-wrap: balance;
   }
 
   p {

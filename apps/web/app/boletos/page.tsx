@@ -210,7 +210,7 @@ export default async function BoletosPage({
   // se muestra el precio base y el desglose llega en el pago, como antes.
   const finalPrices = await finalUnitPrices(event?.id, tiers.map((t) => t.offer.id));
 
-  const fotoCabeza = eventConfig.brand === 'feria' ? '/feria/atr-noche-1600.webp' : esPrincipal ? eventConfig.foto : undefined;
+  const fotoCabeza = eventConfig.brand === 'feria' || esPrincipal ? eventConfig.foto : undefined;
 
   return (
     <div className={styles.root}>

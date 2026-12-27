@@ -1,0 +1,8 @@
+.foto {
+  display: block;
+  width: 100%;
+  height: clamp(180px, 32vh, 280px);
+  margin: 0 0 1.75rem;
+  object-fit: cover;
+  border-radius: 20px;
+}

@@ -15,6 +15,7 @@ import { Button, Input } from '@boletera/ui';
 import { SiteHeader } from '@/components/SiteHeader';
 import { HoldCountdown } from '@/components/HoldCountdown';
 import { PriceBreakdown } from '@/components/storefront/PriceBreakdown';
+import { FotoEvento } from '@/components/storefront/FotoEvento';
 import { PurchaseSteps } from '@/components/storefront/PurchaseSteps';
 import { eventTicketsHref } from '@/lib/purchase-routes';
 import { API_BASE, ApiError, api, isPriceChanged } from '@/lib/api';
@@ -422,6 +423,7 @@ function CheckoutForm() {
         <SiteHeader theme="dark" />
         <main className={styles.page}>
           <section className={styles.empty} role="status">
+            <FotoEvento />
             <h1>{holdExpired ? 'Tu reserva venció' : 'Primero elige tus boletos'}</h1>
             <p>
               {holdExpired

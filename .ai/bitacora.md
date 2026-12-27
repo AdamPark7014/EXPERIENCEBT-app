@@ -34,6 +34,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - El evento, Cómo llegar y Preguntas enseñaban todas las fotos (unas 8 cada una). Ahora se reparten: cada una abre con la suya y no repite las de las otras dos (`components/auto/Rutas.tsx`). La portada las sigue enseñando todas.
 - Boletos lleva la foto del evento junto al título en computadora (en celular no, para que los precios queden arriba) y Entrar de Noche ya trae foto.
 - Verificado: tsc, build, 2 pruebas; cinco páginas de Payasos y Noche y boletos de la Feria a 390 y 1366 px sin desborde ni errores.
+- Carrito y pago vacíos llevan la foto del evento (`components/storefront/FotoEvento.tsx`). Compra simulada hasta el QR en los tres eventos a 390 y 1366 px, sin errores.
 - **Pendiente (panel, con permiso de Adam):** la foto de Noche con el letrero inventado («MARSIN…») es una foto subida al evento; hay que cambiarla ahí.
 
 ## 27-12-2026 07:50 UTC (claude-code, nube): menú del celular en blanco en Payasos, corregido en main SIN subir
@@ -4207,7 +4208,7 @@ Actualizado: 2026-12-27 05:36 UTC.
 - **(27-12) Panel y taquilla (fd829cb1):** en producción; falta verlos con sesión. Probar terminal bancaria e impresora reales.
 - **(27-12) Ronda siguiente de API, panel y taquilla:** en main sin subir; falta el sí escrito de Adam. Decidir cómo contar las compras con reembolso parcial.
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
-- **(27-12) Tienda:** en producción e2d5f745; por subir: fotos sin repetir y foto en boletos y entrar (e388150). Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
+- **(27-12) Tienda:** en producción e2d5f745; por subir: fotos sin repetir y foto en boletos, entrar, carrito y pago vacíos. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
 - **(27-12) Apps rediseñadas (público 1.5.3, equipo 1.4.0):** ver en CI las capturas de 8002eed9; aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.

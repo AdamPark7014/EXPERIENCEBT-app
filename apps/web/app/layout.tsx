@@ -207,7 +207,7 @@ export default async function RootLayout({
         </a>
         <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
           <div id="contenido" style={{ flex: 1 }}>
-            <SiteBrandProvider name={event.brand === 'auto' ? event.siteName ?? event.name : null} logo={logo} tenant={tenantSlug}>
+            <SiteBrandProvider name={event.brand === 'auto' ? event.siteName ?? event.name : null} logo={logo} tenant={tenantSlug} foto={event.foto}>
               {children}
             </SiteBrandProvider>
           </div>

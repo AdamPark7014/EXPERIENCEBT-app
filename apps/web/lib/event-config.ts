@@ -255,6 +255,7 @@ const TERROR: EventConfig = {
 const FERIA: EventConfig = {
   brand: 'feria',
   ogImage: '/og/feria.png',
+  foto: '/feria/atr-noche-1600.webp',
   name: 'Feria de Puebla',
   slug: 'feria-puebla-2027',
   edition: 'Edición 2027',
