@@ -15,6 +15,11 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Regreso:** `antes-fd829cb1` (panel `5b83cbbfa93f`, taquilla `e4c26c3cf21d`, versión 87e9d30e), con copia en `C:\dev\datos\respaldos-servidor\imagenes-87e9d30e`. Se quitaron las copias viejas (aaba1ca).
 - **Espacio:** bajó a 7.46 GB a las 07:12 porque Nexara compila en el mismo servidor; la taquilla esperó. Quedó en 10.35 GB. Medir siempre antes de cargar.
 
+## 27-12-2026 07:50 UTC (claude-code, nube): menú del celular en blanco en Payasos, corregido en main SIN subir
+- **Defecto en vivo (viene desde 56a1ea5e o antes):** en Payasos, el menú del celular de portada, evento, cómo llegar y preguntas abre con letras blancas sobre fondo blanco. Feria y Noche se ven bien.
+- Causa: la hoja del menú heredaba la letra blanca de la barra con el fondo claro de la página. Ahora usa el color hondo de la barra (`components/auto/Barra.module.scss`). También se agregó «Entrar», como en las demás páginas.
+- Verificado: tsc, build y capturas del menú abierto en Payasos y Noche a 390 px. Falta el sí escrito de Adam.
+
 ## 27-12-2026 07:08–07:43 UTC (claude-code, nube y PC de Adam): tienda e9169305 EN PRODUCCIÓN
 - Adam (07:08:46 UTC): «Sube a producción la tienda nueva, versión e9169305, y quita del servidor la copia de regreso anterior.» Corrida 52072394711, imagen 051e633ed403.
 - Lleva el encabezado único, mi cuenta, ayuda, entrar, carrito y página no encontrada.
@@ -4181,7 +4186,7 @@ Actualizado: 2026-12-27 05:36 UTC.
 - **(27-12) Panel y taquilla (fd829cb1):** en producción; falta verlos con sesión. Probar terminal bancaria e impresora reales.
 - **(27-12) Ronda siguiente de API, panel y taquilla:** en main sin subir; falta el sí escrito de Adam. Decidir cómo contar las compras con reembolso parcial.
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
-- **(27-12) Tienda:** en producción e9169305, nada pendiente de subir. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
+- **(27-12) Tienda:** en producción e9169305; **por subir: el menú en blanco de Payasos en celular**. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
 - **(27-12) Apps rediseñadas (público 1.5.2, equipo 1.3.2):** confirmar las cuatro subidas y ver capturas de iPhone; aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.

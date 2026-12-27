@@ -38,7 +38,7 @@
   max-width: none;
   max-height: 100dvh;
   background: transparent;
-  color: var(--auto-ink);
+  color: #fff;
   &::backdrop {
     background: rgb(0 0 0 / 60%);
   }
@@ -56,7 +56,9 @@
 
 .menuCaja {
   padding: max(8px, env(safe-area-inset-top)) 20px 24px;
-  background: var(--auto-bg);
+  // El mismo fondo hondo de la barra que lo abre: hereda su letra blanca, y sobre el papel claro no se leía.
+  background: var(--c-noche);
+  color: #fff;
   border-radius: 0 0 28px 28px;
   nav {
     display: grid;

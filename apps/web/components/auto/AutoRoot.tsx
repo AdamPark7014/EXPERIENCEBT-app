@@ -155,7 +155,7 @@ export function AutoRoot({
           <Link href={irABoletos} className={styles.navCta}>
             Boletos
           </Link>
-          <MenuRutas nombre={wordmark} links={[{ href: `/${q}`, label: 'Inicio', current: active === 'inicio' }, ...links]} />
+          <MenuRutas nombre={wordmark} links={[{ href: `/${q}`, label: 'Inicio', current: active === 'inicio' }, ...links, { href: '/login', label: 'Entrar', current: false }]} />
         </nav>
       </BarraSobreArte>
       {children}
