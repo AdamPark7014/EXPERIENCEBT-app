@@ -36,6 +36,11 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Regreso:** `antes-fd829cb1` (panel `5b83cbbfa93f`, taquilla `e4c26c3cf21d`, versión 87e9d30e), con copia en `C:\dev\datos\respaldos-servidor\imagenes-87e9d30e`. Se quitaron las copias viejas (aaba1ca).
 - **Espacio:** bajó a 7.46 GB a las 07:12 porque Nexara compila en el mismo servidor; la taquilla esperó. Quedó en 10.35 GB. Medir siempre antes de cargar.
 
+## 27-12-2026 19:42–19:46 UTC (claude-code, nube y PC de Adam): tienda bc05e5d6 EN PRODUCCIÓN
+- Adam (19:42:39 UTC): «Sube a producción la tienda nueva, versión bc05e5d6, y quita del servidor la copia de regreso anterior.» Corrida 52158705372, imagen bada58044577.
+- Lleva las correcciones del capataz (53de1c2b). Se quitó 826e5337a37c (e2d5f745; copia en la PC). Regreso: `antes-bc05e5d6` de web (6f5cfa75acbd, la 4dda8b6b). Solo se recreó web.
+- Mínimo en la carga 8.65 GB; quedaron 9.17.
+
 ## 27-12-2026 19:05–19:30 UTC (claude-code, nube): capataz de 4dda8b6b y sus correcciones
 - Calificación en vivo: Feria 4.5 → 6.5, Payasos 2.8 → 7.3, Noche 1.6 → 7.6. Sin fallas que bloqueen. Informes en la PC: `C:\dev\datos\capataz\ebt-vivo-*\2026-12-27_1303`.
 - Corregido en 53de1c2b: texto de 16 px en la portada de la Feria y en boletos; «Ver boletos» de la entrada en contorno desde tableta (el lleno es el de la portada); logotipo de la Feria a 24 px en teléfono; título de boletos de 30 px con el teléfono acostado; tres zonas en un renglón desde 700 px; línea de orilla encima de la sombra en las fotos con texto.
@@ -4233,7 +4238,7 @@ Actualizado: 2026-12-27 05:36 UTC.
 - **(27-12) Ronda siguiente de API, panel y taquilla:** en main sin subir (día de México, Resumen del organizador, taquilla ordenada); falta el sí escrito de Adam.
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03). Decidir cómo contar las compras con reembolso parcial.
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
-- **(27-12) Tienda:** en producción 4dda8b6b; por subir: 53de1c2b (correcciones del capataz). Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
+- **(27-12) Tienda:** en producción bc05e5d6, nada por subir. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
 - **(27-12) Apps rediseñadas (público 1.5.3, equipo 1.4.0):** ver en CI las capturas de 8002eed9; aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
