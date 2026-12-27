@@ -17,6 +17,9 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Rediseño en iPhone y Android: acceso con foto y hoja, Zonas y aforo con gente dentro y barra por zona, Recintos con la foto de su evento, Taquillas con resumen de los últimos turnos, corte de turno con su cifra principal, Auditoría con la cara de quien hizo cada cambio.
 - Commits cb75ca76, b5435bf7 y 4809c103. Android (equipo y público) y iOS equipo en verde en b5435bf7; recorridos sin pendientes.
 - Subidas: Play interno equipo 1.4.1 y público 1.5.4 listas. TestFlight de las dos lanzado sobre 4809c103, en cola por falta de Mac libres en GitHub.
+## 27-12-2026 20:25 UTC (claude, nube): taquilla, Entregar boletos (en main, SIN subir)
+- Buscar y Entregar encuentran nombres sin acentos («rodriguez» → «Rodríguez»), y Entregar ya acepta el folio con «RCP-» (antes decía que no había compras). Cambio en `apps/api/.../willcall.service.ts`: requiere subir la API.
+- Entregar rediseñada: lista con renglones, detalle de una compra, botón «Entregar N boletos» y aviso si otra caja ya los entregó. Botones de Reimprimir/correo sin cajas grises.
 
 ## 27-12-2026 20:15 UTC (claude, nube): imágenes de panel y taquilla con salida única (en main, SIN subir)
 - Mismo molde que la tienda (521e375e): `SALIDA_UNICA` en `apps/{admin,taquilla}/next.config.ts` y `docker/{admin,taquilla}.Dockerfile`. Probadas arrancando en local: páginas, estilos, iconos y favicon responden.

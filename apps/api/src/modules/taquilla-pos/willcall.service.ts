@@ -12,6 +12,9 @@ import { asPosOps, seatLabel, WILLCALL_PAGE_SIZE } from './types';
 const BUYER_EMAIL_MANAGERS = new Set(['ADMIN', 'SUPER_ADMIN', 'VENUE_MANAGER']);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** Minúsculas y sin acentos, para comparar nombres. */
+const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 @Injectable()
 export class WillcallService {
   constructor(
@@ -28,12 +31,14 @@ export class WillcallService {
     organizationId?: string,
     signal?: AbortSignal,
   ) {
-    const needle = q.trim();
+    // El recibo imprime «RCP-XXXXXXXX»; en la base el localizador no lleva ese prefijo.
+    const needle = q.trim().replace(/^RCP-/i, '');
     if (!needle) throw new BadRequestException('Query required');
     if (signal?.aborted) throw new BadRequestException('Aborted');
 
     const orgId = this.access.resolveOrganizationId(organizationId);
     const lower = needle.toLowerCase();
+    const plainNeedle = plain(needle);
     const looksLikeCode =
       needle.startsWith('BLT-') ||
       needle.startsWith('ORD-') ||
@@ -59,6 +64,9 @@ export class WillcallService {
             { publicId: { contains: needle, mode: 'insensitive' } },
             { items: { some: { tickets: { some: { code: needle } } } } },
           ];
+
+    const unaccented = await this.ordersByUnaccentedName(orgId, needle);
+    if (unaccented.length) or.push({ id: { in: unaccented } });
 
     const allowed = this.tenant.allowedEventIds();
     const orders = await this.prisma.order.findMany(
@@ -113,21 +121,21 @@ export class WillcallService {
             seatInfo: seatLabel(ticket.section, ticket.row, ticket.seatNumber),
           })),
         );
-        const name = (order.buyerName || '').toLowerCase();
+        const name = plain(order.buyerName || '');
         const email = (order.buyerEmail || '').toLowerCase();
         const publicId = (order.publicId || '').toLowerCase();
         let score = 0;
-        if (publicId === lower || email === lower || name === lower) score += 100;
+        if (publicId === lower || email === lower || name === plainNeedle) score += 100;
         else if (
           publicId.startsWith(lower) ||
           email.startsWith(lower) ||
-          name.startsWith(lower)
+          name.startsWith(plainNeedle)
         ) {
           score += 60;
         } else if (
           publicId.includes(lower) ||
           email.includes(lower) ||
-          name.includes(lower)
+          name.includes(plainNeedle)
         ) {
           score += 20;
         }
@@ -288,6 +296,20 @@ export class WillcallService {
       resent,
       emailDeliveryBlocked: updated.emailDeliveryBlocked,
     };
+  }
+
+  /** «rodriguez» encuentra a «Rodríguez»: el cajero escribe con prisa y sin acentos. */
+  private async ordersByUnaccentedName(orgId: string, needle: string): Promise<string[]> {
+    const term = plain(needle).replace(/[\\%_]/g, '\\$&');
+    if (term.length < 2) return [];
+    const rows = await this.prisma.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "Order"
+      WHERE "organizationId" = ${orgId}
+        AND status = 'COMPLETED'
+        AND translate(lower("buyerName"), 'áéíóúüñ', 'aeiouun') LIKE ${`%${term}%`}
+      ORDER BY "createdAt" DESC
+      LIMIT 60`;
+    return rows.map((row) => row.id);
   }
 
   async willcallFulfill(orderId: string, cashierId: string, terminalId?: string) {

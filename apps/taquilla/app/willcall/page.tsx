@@ -5,10 +5,10 @@ import { useRouter } from 'next/navigation';
 import { getTaquillaToken } from '@/lib/auth';
 import { OrderTicketActions } from '@/components/OrderTicketActions';
 import { PosShell } from '@/components/PosShell';
-import { willcallFulfill, willcallLookup } from '@/lib/pos';
+import { formatMxn, willcallFulfill, willcallLookup } from '@/lib/pos';
 import styles from './willcall.module.scss';
 import { apiErrorMessage } from '@/lib/api-error';
-import { buyerLabel, folioOf } from '@/lib/folio';
+import { buyerLabel, folioOf, groupSeats, realEmail, searchTerm } from '@/lib/folio';
 
 type Row = {
   orderId: string;
@@ -17,18 +17,33 @@ type Row = {
   buyerEmail: string;
   total: number;
   eventTitle: string;
+  channel?: string;
   pickedUpAt: string | null;
   tickets: { code: string; seatInfo: string; status: string }[];
 };
+
+const boletos = (n: number) => `${n} ${n === 1 ? 'boleto' : 'boletos'}`;
+
+function deliveredAt(iso: string): string {
+  return new Date(iso).toLocaleString('es-MX', {
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
 
 export default function WillcallPage() {
   const router = useRouter();
   const [q, setQ] = useState('');
   const [rows, setRows] = useState<Row[]>([]);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [verified, setVerified] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [delivering, setDelivering] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [verified, setVerified] = useState<Record<string, boolean>>({});
-  const [searched, setSearched] = useState(false);
+  /** Lo que se buscó, no lo que se va escribiendo: el aviso de «no hay» no cambia al teclear. */
+  const [searched, setSearched] = useState('');
 
   useEffect(() => {
     if (!getTaquillaToken()) router.replace('/login');
@@ -45,36 +60,52 @@ export default function WillcallPage() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  async function search(e?: FormEvent) {
-    e?.preventDefault();
-    if (!q.trim()) return;
+  function open(orderId: string | null) {
+    setOpenId(orderId);
+    setVerified(false);
+    setToast(null);
+  }
+
+  async function search(e: FormEvent) {
+    e.preventDefault();
+    const term = searchTerm(q);
+    if (!term) return;
     setLoading(true);
-    setSearched(true);
+    setSearched('');
+    setRows([]);
+    open(null);
     try {
-      const data = await willcallLookup(q.trim());
-      setRows(data as Row[]);
-      setVerified({});
+      const data = (await willcallLookup(term)) as Row[];
+      setRows(data);
+      setSearched(q.trim());
+      if (data.length === 1) setOpenId(data[0]!.orderId);
     } catch (err) {
       setToast(apiErrorMessage(err, 'No se pudo buscar'));
-      setRows([]);
     } finally {
       setLoading(false);
     }
   }
 
-  async function fulfill(orderId: string) {
-    if (!verified[orderId]) {
-      setToast('Confirma ID del comprador antes de entregar');
-      return;
-    }
+  async function fulfill(row: Row) {
+    setDelivering(true);
     try {
-      await willcallFulfill(orderId);
-      setToast('Entregado ✓');
-      await search();
+      const done = (await willcallFulfill(row.orderId)) as { pickedUpAt?: string; idempotent?: boolean };
+      const pickedUpAt = done.pickedUpAt ?? new Date().toISOString();
+      setRows((prev) => prev.map((r) => (r.orderId === row.orderId ? { ...r, pickedUpAt } : r)));
+      // Otra caja se adelantó: se dice, para no entregar dos veces.
+      setToast(
+        done.idempotent
+          ? `Ya se habían entregado el ${deliveredAt(pickedUpAt)}`
+          : `Entrega registrada: ${boletos(row.tickets.length)}`,
+      );
     } catch (err) {
       setToast(apiErrorMessage(err, 'No se pudo entregar'));
+    } finally {
+      setDelivering(false);
     }
   }
+
+  const current = rows.find((r) => r.orderId === openId) ?? null;
 
   return (
     <PosShell title="Entregar boletos" backHref="/">
@@ -90,7 +121,7 @@ export default function WillcallPage() {
 
       <form onSubmit={(e) => void search(e)} className={styles.search}>
         <label htmlFor="willcall-q" className="ebt-sr-only">
-          Nombre o folio de la orden
+          Nombre, correo o folio de la compra
         </label>
         <input
           id="willcall-q"
@@ -102,84 +133,109 @@ export default function WillcallPage() {
           enterKeyHint="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Nombre o folio"
+          placeholder="Nombre, correo o folio"
         />
         <button type="submit" disabled={loading}>
           {loading ? 'Buscando…' : 'Buscar'}
         </button>
       </form>
 
-      <ul className={styles.list}>
-        {rows.map((r) => (
-          <li key={r.orderId} className={r.pickedUpAt ? styles.picked : undefined}>
-            <div className={styles.body}>
-              <div className={styles.head}>
-                <strong>{buyerLabel(r.buyerName) || 'Sin nombre'}</strong>
-                <span className={r.pickedUpAt ? styles.badgeDone : styles.badgeWait}>
-                  {r.pickedUpAt ? 'Entregado' : 'Pendiente'}
+      {!current && rows.length > 0 && (
+        <ul className={styles.list} aria-label="Compras encontradas">
+          {rows.map((r) => (
+            <li key={r.orderId}>
+              <button type="button" className={styles.pick} onClick={() => open(r.orderId)}>
+                <span>
+                  <strong>{buyerLabel(r.buyerName) || realEmail(r.buyerEmail) || 'Sin nombre'}</strong>
+                  <small>
+                    {r.eventTitle} · {boletos(r.tickets.length)} · {folioOf(r.publicId).replace('-', '\u2011')}
+                  </small>
                 </span>
+                <b className={r.pickedUpAt ? styles.done : styles.wait}>
+                  {r.pickedUpAt ? 'Entregado' : 'Por entregar'}
+                </b>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {current && (
+        <>
+          {rows.length > 1 && (
+            <button type="button" className={styles.back} onClick={() => open(null)}>
+              Ver las {rows.length} compras
+            </button>
+          )}
+          <section className={styles.order}>
+            <header>
+              <h2>{buyerLabel(current.buyerName) || 'Sin nombre'}</h2>
+              <b className={current.pickedUpAt ? styles.done : styles.wait}>
+                {current.pickedUpAt ? `Entregado el ${deliveredAt(current.pickedUpAt)}` : 'Por entregar'}
+              </b>
+            </header>
+            <dl>
+              <div>
+                <dt>Evento</dt>
+                <dd>{current.eventTitle}</dd>
               </div>
-              <span className={styles.meta}>
-                {folioOf(r.publicId)} · {r.buyerEmail && !r.buyerEmail.endsWith('@pos.boletera.local') ? r.buyerEmail : 'sin correo'}
-              </span>
-              <span className={styles.meta}>{r.eventTitle} · ${r.total.toFixed(2)}</span>
-              <ul className={styles.ticketList}>
-                {r.tickets.map((t) => (
-                  <li key={t.code}>
-                    <code>{t.code}</code>
-                    <em>{t.seatInfo || t.status}</em>
-                  </li>
-                ))}
-              </ul>
-              {r.pickedUpAt && (
-                <em className={styles.done}>
-                  Entregado {new Date(r.pickedUpAt).toLocaleString('es-MX')}
-                </em>
-              )}
-              {!r.pickedUpAt && (
+              <div>
+                <dt>{boletos(current.tickets.length)}</dt>
+                <dd>{groupSeats(current.tickets)}</dd>
+              </div>
+              <div>
+                <dt>Folio</dt>
+                <dd>{folioOf(current.publicId)}</dd>
+              </div>
+              <div>
+                <dt>{current.channel === 'TAQUILLA' ? 'Pagado en taquilla' : 'Pagado en línea'}</dt>
+                <dd>{formatMxn(current.total)}</dd>
+              </div>
+            </dl>
+
+            {!current.pickedUpAt && (
+              <div className={styles.deliver}>
                 <label className={styles.verify}>
                   <input
                     type="checkbox"
-                    checked={Boolean(verified[r.orderId])}
-                    onChange={(e) =>
-                      setVerified((v) => ({ ...v, [r.orderId]: e.target.checked }))
-                    }
+                    checked={verified}
+                    onChange={(e) => setVerified(e.target.checked)}
                   />
                   Ya revisé su identificación y el nombre coincide
                 </label>
-              )}
-              <div className={styles.ticketActions}>
-                <OrderTicketActions
-                  orderId={r.orderId}
-                  buyerEmail={r.buyerEmail}
-                  onToast={setToast}
-                  onEmailChange={(email) =>
-                    setRows((prev) =>
-                      prev.map((row) =>
-                        row.orderId === r.orderId ? { ...row, buyerEmail: email } : row,
-                      ),
-                    )
-                  }
-                />
-              </div>
-            </div>
-            <div className={styles.actions}>
-              {!r.pickedUpAt && (
                 <button
                   type="button"
                   className={styles.primary}
-                  disabled={!verified[r.orderId]}
-                  onClick={() => void fulfill(r.orderId)}
+                  disabled={!verified || delivering}
+                  onClick={() => void fulfill(current)}
                 >
-                  Entregar
+                  {delivering ? 'Registrando…' : `Entregar ${boletos(current.tickets.length)}`}
                 </button>
-              )}
+              </div>
+            )}
+
+            <div className={styles.ticketActions}>
+              <OrderTicketActions
+                key={current.orderId}
+                orderId={current.orderId}
+                buyerEmail={realEmail(current.buyerEmail)}
+                layout="row"
+                onToast={setToast}
+                onEmailChange={(email) =>
+                  setRows((prev) =>
+                    prev.map((r) => (r.orderId === current.orderId ? { ...r, buyerEmail: email } : r)),
+                  )
+                }
+              />
             </div>
-          </li>
-        ))}
-      </ul>
-      {!loading && searched && rows.length === 0 && (
-        <p className={styles.empty}>No hay compras con «{q}». Revisa cómo se escribe o busca por folio.</p>
+          </section>
+        </>
+      )}
+
+      {searched && rows.length === 0 && (
+        <p className={styles.empty}>
+          No hay compras con «{searched}». Revisa cómo se escribe o busca por folio.
+        </p>
       )}
     </PosShell>
   );

@@ -10,7 +10,7 @@ import { PosShell } from '@/components/PosShell';
 import { scanTicket, voidOrder, willcallLookup } from '@/lib/pos';
 import styles from './buscar.module.scss';
 import { apiErrorMessage } from '@/lib/api-error';
-import { buyerLabel, folioOf, searchTerm } from '@/lib/folio';
+import { buyerLabel, folioOf, groupSeats, realEmail, searchTerm } from '@/lib/folio';
 
 function money(n: number) {
   return `$${n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -60,19 +60,6 @@ const STATUS_LABEL: Record<string, string> = {
 function looksLikeTicketCode(q: string): boolean {
   const v = q.trim();
   return v.startsWith('BLT-') || v.startsWith('{') || /^[A-Z0-9-]{8,}$/i.test(v);
-}
-
-/** La API pone un correo interno a las ventas sin correo: al cajero se le dice que no hay. */
-function realEmail(email?: string | null): string {
-  return email && !email.endsWith('@pos.boletera.local') ? email : '';
-}
-
-/** «General, General, VIP» → «General × 2, VIP». */
-function groupSeats(tickets: { code: string; seatInfo: string }[]): string {
-  const count = new Map<string, number>();
-  for (const t of tickets)
-    count.set(t.seatInfo || t.code, (count.get(t.seatInfo || t.code) ?? 0) + 1);
-  return [...count].map(([name, n]) => (n > 1 ? `${name} × ${n}` : name)).join(', ') || '—';
 }
 
 function rowToResult(row: WillcallRow): ScanResult {
