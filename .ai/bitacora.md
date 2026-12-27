@@ -4082,11 +4082,9 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-27 02:55 UTC.
-
-- **(27-12, 02:55 UTC) Panel y taquilla con el diseño aprobado, en main y SIN subir:** falta el sí de Adam; orden API, panel, taquilla. Decidir si la cuenta de plataforma puede cobrar en taquilla eventos de cualquier cliente.
 Actualizado: 2026-12-27 03:00 UTC.
 
+- **(27-12, 02:55 UTC) Panel y taquilla con el diseño aprobado, en main y SIN subir:** falta el sí de Adam; orden API, panel, taquilla. Decidir si la cuenta de plataforma puede cobrar en taquilla eventos de cualquier cliente.
 - **(27-12) Tienda, página de boletos igualada a la portada (967fa2d):** en main, sin subir; falta el sí de Adam. En producción sigue 9910006e.
 - **(27-12) Apps rediseñadas (público 1.5.0, equipo 1.3.0):** probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
