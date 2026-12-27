@@ -10,6 +10,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 27-12-2026 02:40 UTC (claude-code, nube y PC de Adam): tienda 9910006e EN PRODUCCIÓN (tres detalles visuales)
+- Adam (01:41 UTC): «Sí, sube los 3 detalles visuales…». Solo la tienda; API, panel y taquilla siguen en aaba1ca. Venta cerrada, sin cobros de prueba.
+- **En vivo:** `b289b3e5b945` (02:33 UTC), corrida 52039554369. **Regreso:** `antes-9910006e` (`3927de433339`, aaba1ca), la única de la tienda. Se quitó `antes-aaba1ca` (8819322); copia comprobada en `C:\dev\datos\respaldos-servidor\imagenes-antes-aaba1ca`.
+- 12.04 GB libres. A las 02:21 había otra carga en el servidor (Black Ticket `40d5eee0`): se esperó y no se tocó. Nexara sana.
+- Revisado: portada y `/boletos` de Feria, Payasos y Noche a 390 y 1366, 12 vistas sin fallas. Capturas en `C:\dev\temporal\ebt-revision-9910006e`. Sin capataz.
+- **Pendiente en `/boletos`:** igualar el menú al de la portada (enlaces, «Mis boletos», rueda de la Feria) y llenar mejor el ancho en computadora.
+
 ## 26-12-2026 20:40 a 27-12 01:05 UTC (claude, nube): apps móviles rediseñadas y con menos pasos (público y equipo, iPhone y Android)
 - Adam (26-12 20:39 UTC): «Todo está aún muy feo y poco ineficiente, entonces trata de llevarlo a su peak.» Guía `.ai/drafts/apps-peak-diseno.md`; maqueta 10 en `.ai/maquetas/`. Hecho con cuatro capataces.
 - **Diseño:** fondo blanco, líneas en vez de tarjetas con sombra, foto a sangre, un color de acción por pantalla, íconos 3D solo en categorías y lanzadores, barra con pastilla de cromo.
