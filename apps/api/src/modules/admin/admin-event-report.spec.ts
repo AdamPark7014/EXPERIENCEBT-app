@@ -177,9 +177,9 @@ describe('AdminService.platformLedger', () => {
     { organizationId: 'org-b', eventId: 'ev-b1', _sum: { subtotal: 200, fees: 20, commissionAmount: 10, totalAmount: 220 }, _count: 3 },
   ];
   const ALL_TIME = [
-    { organizationId: 'org-a', eventId: 'ev-a1', _sum: { subtotal: 4000, commissionAmount: 400 } },
-    { organizationId: 'org-a', eventId: 'ev-a2', _sum: { subtotal: 1000, commissionAmount: 100 } },
-    { organizationId: 'org-b', eventId: 'ev-b1', _sum: { subtotal: 200, commissionAmount: 10 } },
+    { organizationId: 'org-a', eventId: 'ev-a1', _sum: { totalAmount: 4400, fees: 400, commissionAmount: 400 }, _count: 9 },
+    { organizationId: 'org-a', eventId: 'ev-a2', _sum: { totalAmount: 1100, fees: 100, commissionAmount: 100 }, _count: 4 },
+    { organizationId: 'org-b', eventId: 'ev-b1', _sum: { totalAmount: 220, fees: 20, commissionAmount: 10 }, _count: 3 },
   ];
   const REFUNDS = [{ organizationId: 'org-a', eventId: 'ev-a2', _sum: { totalAmount: 50 }, _count: 1 }];
   const PAYOUTS = [
@@ -229,6 +229,19 @@ describe('AdminService.platformLedger', () => {
     const r = await ledger().service.platformLedger();
     expect(r.clients[0]).toMatchObject({ name: 'Feria', total: 1100, margin: 200, paid: 3000, inFlight: 700, balance: 1500 });
     expect(r.totals).toMatchObject({ collected: 1320, margin: 230, owedToClients: 1690, refunds: 50, refundCount: 1 });
+  });
+
+  it('reembolso parcial: suma lo que queda pagado y lo devuelto va a reembolsos', async () => {
+    const { service, prisma } = ledger();
+    const partial = {
+      id: 'o1', status: 'PARTIALLY_REFUNDED', organizationId: 'org-a', eventId: 'ev-a1', channel: 'WEB', currency: 'MXN',
+      subtotal: 1000, totalAmount: 1000, fees: 0, taxAmount: 0, commissionAmount: 100, refunds: [{ amount: 400 }],
+    };
+    prisma.order.findMany.mockResolvedValue([partial]);
+    const r = await service.platformLedger();
+    // Pagó $1,000 y se le devolvieron $400: quedan $600 y al cliente le tocan $540.
+    expect(r.clients[0]).toMatchObject({ total: 1700, net: 1440, refunds: 450, refundCount: 2, balance: 2040 });
+    expect(r.movements[0]).toMatchObject({ gross: 600, total: 600, commission: 60, refunded: 400 });
   });
 
   it('las cortesías no se le deben al cliente', async () => {

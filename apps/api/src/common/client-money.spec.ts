@@ -1,4 +1,4 @@
-import { clientMoney } from './client-money';
+import { afterRefund, clientMoney, groupMoney, partialRefunds, sumMoney } from './client-money';
 
 describe('clientMoney', () => {
   it('no le paga al cliente parte de nuestro cargo por servicio', () => {
@@ -22,5 +22,41 @@ describe('clientMoney', () => {
     const zero = { gross: 0, commission: 0, net: 0 };
     expect(clientMoney({ totalAmount: null })).toEqual(zero);
     expect(clientMoney({ totalAmount: 0, fees: 0, taxAmount: 0, commissionAmount: 0 })).toEqual(zero);
+  });
+});
+
+describe('reembolso parcial', () => {
+  const order = { totalAmount: 1100, fees: 100, taxAmount: 0, commissionAmount: 100, refunds: [{ amount: 440 }] };
+
+  it('queda la parte pagada, con cargo y comisión en la misma proporción', () => {
+    const kept = afterRefund(order);
+    expect(kept).toEqual({
+      subtotal: 600, fees: 60, taxAmount: 0, commissionAmount: 60, totalAmount: 660, refunded: 440, share: 0.6,
+    });
+    expect(clientMoney(kept)).toEqual({ gross: 600, commission: 60, net: 540 });
+  });
+
+  it('suma varios reembolsos, cuadra al centavo y nunca queda negativo', () => {
+    const kept = afterRefund({ ...order, totalAmount: '100.01', fees: '9.09', refunds: [{ amount: '33.33' }, { amount: 10 }] });
+    expect(kept.totalAmount).toBe(56.68);
+    expect(Math.round((kept.subtotal + kept.fees) * 100)).toBe(5668);
+    expect(clientMoney(afterRefund({ ...order, refunds: [{ amount: 5000 }] }))).toEqual({ gross: 0, commission: 0, net: 0 });
+  });
+
+  it('entra en el grupo de su evento o abre uno nuevo', async () => {
+    const row = { organizationId: 'o', eventId: 'a', channel: 'WEB', currency: 'MXN', ...order };
+    const findMany = jest.fn().mockResolvedValue([row, { ...row, eventId: 'b' }]);
+    const partials = await partialRefunds({ order: { findMany } } as never, { organizationId: 'o' });
+    expect(findMany.mock.calls[0][0].where).toEqual({ organizationId: 'o', status: 'PARTIALLY_REFUNDED' });
+    const groups = groupMoney(
+      [{ eventId: 'a', _count: 2, _sum: { totalAmount: 220, fees: 20, taxAmount: 0, commissionAmount: 20 } }],
+      partials,
+      ['eventId'],
+    );
+    expect(groups).toEqual([
+      { eventId: 'a', _count: 3, _sum: { totalAmount: 880, fees: 80, taxAmount: 0, commissionAmount: 80 } },
+      { eventId: 'b', _count: 1, _sum: { totalAmount: 660, fees: 60, taxAmount: 0, commissionAmount: 60 } },
+    ]);
+    expect(sumMoney({ totalAmount: null }, partials).totalAmount).toBe(1320);
   });
 });

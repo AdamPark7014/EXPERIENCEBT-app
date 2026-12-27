@@ -14,7 +14,7 @@ import type {
   PromoterDashboardMetrics,
 } from '@boletera/shared';
 import { PrismaService } from '../prisma/prisma.service';
-import { CLIENT_MONEY_SUM, clientMoney } from '../../common/client-money';
+import { CLIENT_MONEY_SUM, clientMoney, groupMoney, partialRefunds, sumMoney } from '../../common/client-money';
 import { startOfMexicoDay, startOfMexicoMonth, startOfMexicoWeek } from '../../common/mexico-time';
 
 type SettlementEventBreakdown = {
@@ -222,7 +222,7 @@ export class AnalyticsService {
     const startDate = new Date(year, month - 1, 1);
     const endDate = new Date(year, month, 0, 23, 59, 59, 999);
 
-    const [orderAgg, ticketByEvent, refundAgg, disputedRefunds] = await Promise.all([
+    const [orderAgg, paidByEvent, refundAgg, disputedRefunds, partials] = await Promise.all([
       this.prisma.order.aggregate({
         where: {
           organizationId,
@@ -257,7 +257,9 @@ export class AnalyticsService {
           order: { organizationId },
         },
       }),
+      partialRefunds(this.prisma, { organizationId, completedAt: { gte: startDate, lte: endDate } }),
     ]);
+    const ticketByEvent = groupMoney(paidByEvent, partials, ['eventId']);
 
     const eventIds = ticketByEvent.map((e) => e.eventId);
     const events =
@@ -279,7 +281,7 @@ export class AnalyticsService {
             FROM "OrderItem" oi
             INNER JOIN "Order" o ON o.id = oi."orderId"
             WHERE o."organizationId" = ${organizationId}
-              AND o.status = 'COMPLETED'
+              AND o.status IN ('COMPLETED', 'PARTIALLY_REFUNDED')
               AND o."completedAt" >= ${startDate}
               AND o."completedAt" <= ${endDate}
             GROUP BY o."eventId"
@@ -294,8 +296,10 @@ export class AnalyticsService {
       revenue: clientMoney(row._sum).gross,
     }));
 
-    const { gross: grossRevenue, commission: commissionAmount, net: netAmount } = clientMoney(orderAgg._sum);
-    // Solo informativo: una orden reembolsada ya no está entre las COMPLETED.
+    const { gross: grossRevenue, commission: commissionAmount, net: netAmount } = clientMoney(
+      sumMoney(orderAgg._sum, partials),
+    );
+    // Solo informativo: lo devuelto ya no está en las sumas.
     const refundAmount = Number(refundAgg._sum.amount ?? 0);
 
     const payout = await this.prisma.promoterPayout.create({

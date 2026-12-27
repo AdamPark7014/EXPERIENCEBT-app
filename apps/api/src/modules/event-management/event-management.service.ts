@@ -1,3 +1,4 @@
+import { PAID_ORDER } from '../../common/client-money';
 import {
   BadRequestException,
   Injectable,
@@ -939,7 +940,7 @@ export class EventManagementService {
       where,
       include: {
         venue: { select: { id: true, name: true, slug: true } },
-        _count: { select: { tickets: true, orders: { where: { status: 'COMPLETED' } } } },
+        _count: { select: { tickets: true, orders: { where: { status: PAID_ORDER } } } },
       },
       orderBy: [{ startsAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
@@ -977,7 +978,7 @@ export class EventManagementService {
         offers: true,
         salePhases: PRICE_PHASE_SELECT,
         seatMap: true,
-        _count: { select: { tickets: true, orders: { where: { status: 'COMPLETED' } } } },
+        _count: { select: { tickets: true, orders: { where: { status: PAID_ORDER } } } },
       },
     });
     if (!event) {

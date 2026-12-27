@@ -103,6 +103,8 @@ export type LedgerMovement = {
   serviceFees: number;
   commission: number;
   total: number;
+  /** Lo devuelto; `total` ya es lo que queda pagado. */
+  refunded: number;
   createdAt: string;
   event: { id: string; title: string; image: string | null };
   organization: { id: string; name: string; logoUrl: string | null };

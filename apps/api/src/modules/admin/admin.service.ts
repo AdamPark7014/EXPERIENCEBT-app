@@ -58,7 +58,15 @@ import type {
   UpdatePlatformClientDto,
 } from './dto/admin.dto';
 import { registrationFromPosOps } from './order-registration';
-import { CLIENT_MONEY_SUM } from '../../common/client-money';
+import {
+  CLIENT_MONEY_SUM,
+  DONE_REFUNDS,
+  PAID_ORDER,
+  afterRefund,
+  clientMoney,
+  groupMoney,
+  partialRefunds,
+} from '../../common/client-money';
 import { startOfMexicoDay } from '../../common/mexico-time';
 
 /** Public event root for new platform clients (storefront / taquilla / manager). */
@@ -114,7 +122,7 @@ const EVENT_LIST_SELECT = {
   salePhases: { select: { id: true, name: true, kind: true, startsAt: true, endsAt: true, code: true } },
   venue: { select: { id: true, name: true, city: true } },
   organization: { select: { id: true, name: true, slug: true, logoUrl: true } },
-  _count: { select: { orders: { where: { status: 'COMPLETED' } }, tickets: true } },
+  _count: { select: { orders: { where: { status: PAID_ORDER } }, tickets: true } },
   offers: { select: { soldQuantity: true } },
 } satisfies Prisma.EventSelect;
 
@@ -345,6 +353,12 @@ type OrderDetail = Prisma.OrderGetPayload<{ select: typeof ORDER_DETAIL_SELECT }
 const paidTickets = (o: { subtotal: unknown; totalAmount: unknown }) =>
   Number(o.totalAmount) > 0 ? Number(o.subtotal) : 0;
 
+/** La orden con lo que queda pagado; si no hubo reembolso parcial, queda igual. */
+const keptOrder = <T extends Parameters<typeof afterRefund>[0]>(order: T) =>
+  order.status === 'PARTIALLY_REFUNDED'
+    ? { ...order, ...afterRefund(order) }
+    : { ...order, refunded: 0, share: 1 };
+
 @Injectable()
 export class AdminService {
   private readonly logger = new Logger(AdminService.name);
@@ -530,15 +544,18 @@ export class AdminService {
     const seesMoney = internal || !viewer?.permissions || viewer.permissions.includes('order:read');
     const tz = event.timezone || 'America/Mexico_City';
 
-    const [orders, scanDays, ticketsSold, inside, refunds] = await Promise.all([
+    const [paidOrders, scanDays, ticketsSold, inside, refunds] = await Promise.all([
       this.prisma.order.findMany({
-        where: { eventId, status: 'COMPLETED' },
+        where: { eventId, status: PAID_ORDER },
         select: {
+          status: true,
           channel: true,
           subtotal: true,
           fees: true,
+          taxAmount: true,
           totalAmount: true,
           commissionAmount: true,
+          refunds: DONE_REFUNDS,
           createdAt: true,
           items: { select: { quantity: true, offerId: true, subtotal: true } },
         },
@@ -575,6 +592,9 @@ export class AdminService {
       }),
     ]);
 
+    const orders = paidOrders.map(keptOrder);
+    const partials = orders.filter((o) => o.status === 'PARTIALLY_REFUNDED');
+
     const registration = isRegistrationEvent(event.metadata) ? await this.registrationReport(eventId) : null;
 
     type Money = { orders: number; tickets: number; gross: number; serviceFees: number; commission: number; total: number };
@@ -604,7 +624,7 @@ export class AdminService {
       for (const item of o.items) {
         const row = soldByOffer.get(item.offerId) ?? { tickets: 0, gross: 0 };
         row.tickets += item.quantity;
-        row.gross += Number(o.totalAmount) > 0 ? Number(item.subtotal) : 0;
+        row.gross += Number(o.totalAmount) > 0 ? Number(item.subtotal) * o.share : 0;
         soldByOffer.set(item.offerId, row);
       }
     }
@@ -655,8 +675,10 @@ export class AdminService {
       },
       totals: money(totals),
       refunds: {
-        orders: refunds._count,
-        ...(seesMoney ? { amount: round(Number(refunds._sum.totalAmount ?? 0)) } : {}),
+        orders: refunds._count + partials.length,
+        ...(seesMoney
+          ? { amount: round(partials.reduce((n, o) => n + o.refunded, Number(refunds._sum.totalAmount ?? 0))) }
+          : {}),
       },
       byChannel: [...byChannel.entries()]
         .map(([channel, m]) => ({ channel, ...money(m) }))
@@ -816,9 +838,9 @@ export class AdminService {
     const byOrg = orgId ? { organizationId: orgId } : {};
     const scoped = { ...byOrg, ...(scopeEvent ? { eventId: scopeEvent.id } : {}) };
 
-    const [movements, periodByEvent, allTimeByEvent, refundsByEvent, payouts, orgEvents] = await Promise.all([
+    const [movements, periodPaid, allTimePaid, refundsFull, payouts, orgEvents, periodPartials, allTimePartials] = await Promise.all([
       this.prisma.order.findMany({
-        where: { status: { in: ['COMPLETED', 'REFUNDED'] }, ...inRange, ...scoped },
+        where: { status: { in: ['COMPLETED', 'PARTIALLY_REFUNDED', 'REFUNDED'] }, ...inRange, ...scoped },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take,
         select: {
@@ -829,8 +851,10 @@ export class AdminService {
           paymentMethod: true,
           subtotal: true,
           fees: true,
+          taxAmount: true,
           commissionAmount: true,
           totalAmount: true,
+          refunds: DONE_REFUNDS,
           createdAt: true,
           buyerName: true,
           event: { select: { id: true, title: true, image: true } },
@@ -847,9 +871,9 @@ export class AdminService {
       // El saldo es del cliente: se calcula con todos sus eventos aunque la vista sea de uno.
       this.prisma.order.groupBy({
         by: ['organizationId', 'eventId'],
-        // Las cortesías guardan su precio normal en `subtotal` pero nadie las pagó: no se le deben al cliente.
         where: { status: 'COMPLETED', totalAmount: { gt: 0 }, ...byOrg },
-        _sum: { subtotal: true, commissionAmount: true },
+        _sum: CLIENT_MONEY_SUM,
+        _count: true,
       }),
       this.prisma.order.groupBy({
         by: ['organizationId', 'eventId'],
@@ -866,7 +890,18 @@ export class AdminService {
       orgId
         ? this.prisma.event.findMany({ where: scopeEvent ? { id: scopeEvent.id } : byOrg, select: eventSelect })
         : noEvents,
+      partialRefunds(this.prisma, { ...inRange, ...scoped }),
+      partialRefunds(this.prisma, byOrg),
     ]);
+    const byEvent: ('organizationId' | 'eventId')[] = ['organizationId', 'eventId'];
+    const periodByEvent = groupMoney(periodPaid, periodPartials, byEvent);
+    const allTimeByEvent = groupMoney(allTimePaid, allTimePartials, byEvent);
+    // Reembolsado: las compras devueltas completas más la parte devuelta de las demás.
+    const refundsByEvent = groupMoney(
+      refundsFull,
+      periodPartials.map((o) => ({ ...o, totalAmount: o.refunded })),
+      byEvent,
+    );
 
     const round = (n: number) => Math.round(n * 100) / 100;
     const num = (v: unknown) => Number(v ?? 0);
@@ -904,7 +939,7 @@ export class AdminService {
     }
     const owedByOrg = new Map<string, number>();
     for (const r of allTimeByEvent) {
-      const net = num(r._sum.subtotal) - num(r._sum.commissionAmount);
+      const { net } = clientMoney(r._sum);
       owedByOrg.set(r.organizationId, (owedByOrg.get(r.organizationId) ?? 0) + net);
     }
     const periodRow = new Map(periodByEvent.map((r) => [r.eventId, r]));
@@ -988,7 +1023,7 @@ export class AdminService {
         refundCount: add(eventRows, 'refundCount'),
       },
       clients,
-      movements: movements.map((m) => ({
+      movements: movements.map(keptOrder).map((m) => ({
         id: m.id,
         publicId: m.publicId,
         status: m.status,
@@ -1000,6 +1035,7 @@ export class AdminService {
         serviceFees: num(m.fees),
         commission: num(m.commissionAmount),
         total: num(m.totalAmount),
+        refunded: m.refunded,
         createdAt: m.createdAt,
         event: m.event,
         organization: m.organization,
@@ -1608,7 +1644,7 @@ export class AdminService {
   async listPayouts(requestedOrgId?: string, query: AdminPagedQueryDto = {}) {
     const organizationId = this.tenant.resolveOrganization(requestedOrgId);
     const limit = this.pageSize(query.limit);
-    const [byChannel, payouts] = await Promise.all([
+    const [paidByChannel, payouts, partials] = await Promise.all([
       this.prisma.order.groupBy({
         by: ['channel', 'currency'],
         where: { organizationId, status: 'COMPLETED' },
@@ -1622,8 +1658,9 @@ export class AdminService {
         ...(query.cursor ? { skip: 1, cursor: { id: query.cursor } } : {}),
         select: PAYOUT_SELECT,
       }),
+      partialRefunds(this.prisma, { organizationId }),
     ]);
-    return { byChannel, payouts };
+    return { byChannel: groupMoney(paidByChannel, partials, ['channel', 'currency']), payouts };
   }
 
   async markPayoutProcessing(
@@ -1728,24 +1765,28 @@ export class AdminService {
     // ADMIN es el administrador del cliente: nunca ve nuestro margen.
     const internal = isPlatformRole(viewer?.role);
 
-    const orders = await this.prisma.order.findMany({
+    const paidOrders = await this.prisma.order.findMany({
       where: {
         organizationId,
-        status: 'COMPLETED',
+        status: PAID_ORDER,
         createdAt: { gte: start, lte: end },
       },
       select: {
         id: true,
+        status: true,
         channel: true,
         paymentMethod: true,
         subtotal: true,
         fees: true,
+        taxAmount: true,
         totalAmount: true,
+        refunds: DONE_REFUNDS,
         createdAt: true,
         posOps: true,
         items: { select: { quantity: true } },
       },
     });
+    const orders = paidOrders.map(keptOrder);
 
     type Bucket = {
       orders: number;

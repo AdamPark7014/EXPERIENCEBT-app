@@ -17,6 +17,11 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Rediseño en iPhone y Android: acceso con foto y hoja, Zonas y aforo con gente dentro y barra por zona, Recintos con la foto de su evento, Taquillas con resumen de los últimos turnos, corte de turno con su cifra principal, Auditoría con la cara de quien hizo cada cambio.
 - Commits cb75ca76, b5435bf7 y 4809c103. Android (equipo y público) y iOS equipo en verde en b5435bf7; recorridos sin pendientes.
 - Subidas: Play interno equipo 1.4.1 y público 1.5.4 listas. TestFlight de las dos lanzado sobre 4809c103, en cola por falta de Mac libres en GitHub.
+## 27-12-2026 21:15 UTC (claude, nube): reembolsos parciales en Contabilidad y Liquidaciones (en main, SIN subir)
+- **Decisión de Adam (27-12, 21:05 UTC):** contar lo que queda pagado tras un reembolso parcial. Antes la compra completa desaparecía de las cifras.
+- Regla en `apps/api/src/common/client-money.ts` (`afterRefund`, `partialRefunds`, `groupMoney`): boletos, cargo por servicio y comisión bajan en la misma proporción que lo devuelto. La usan Contabilidad, Liquidaciones, Ventas, reporte del evento, serie de ventas y las liquidaciones mensuales. Las cifras quedan iguales si no hay reembolsos parciales.
+- Lo devuelto en parte también suma en «Reembolsos» y se lee en Movimientos. Sin cambiar: tarjetas de «cobrado hoy» y pronósticos, que siguen contando solo compras completas.
+
 ## 27-12-2026 20:16–20:24 UTC (claude, nube y PC de Adam): API, panel y taquilla ligeros 3c53bb66 EN PRODUCCIÓN
 - Adam (20:16 UTC): «Sí, sube API, panel y taquilla.» Corrida 52165488213. API `6d6f2927b11c`, panel `24b673b585ec`, taquilla `d43129528b62`. Sanos, estilos y favicon en 200, sin 5xx ni migraciones; venta cerrada hasta el 15 de enero. **Sin revisar:** pantallas con sesión en vivo.
 - Lleva las imágenes ligeras (e61dfa43) y Entregar boletos con la búsqueda sin acentos (3c53bb66).

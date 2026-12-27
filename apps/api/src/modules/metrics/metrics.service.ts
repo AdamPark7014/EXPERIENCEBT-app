@@ -36,7 +36,7 @@ import type {
   SettlementsMetrics,
   WaitlistMetrics,
 } from '@boletera/shared';
-import { CLIENT_MONEY_SUM, clientMoney } from '../../common/client-money';
+import { CLIENT_MONEY_SUM, clientMoney, groupMoney, partialRefunds, sumMoney } from '../../common/client-money';
 import { mexicoTrunc, startOfMexicoDay, startOfMexicoMonth } from '../../common/mexico-time';
 
 const MX_TZ = 'America/Mexico_City';
@@ -1909,7 +1909,7 @@ export class MetricsService {
       });
       if (!org) throw new BadRequestException('Organización no encontrada');
 
-      const [revenueAgg, refundAgg, payouts, byEvent] = await Promise.all([
+      const [revenueAgg, refundAgg, payouts, paidByEvent, partials] = await Promise.all([
         this.prisma.order.aggregate({
           where: {
             organizationId,
@@ -1947,7 +1947,10 @@ export class MetricsService {
           orderBy: { _sum: { totalAmount: 'desc' } },
           take: 25,
         }),
+        partialRefunds(this.prisma, { organizationId, createdAt: { gte: range.from, lt: range.to } }),
       ]);
+      const byEvent = groupMoney(paidByEvent, partials, ['eventId'])
+        .sort((a, b) => b._sum.totalAmount - a._sum.totalAmount);
 
       const eventIds = byEvent.map((e) => e.eventId);
       const events =
@@ -1959,8 +1962,8 @@ export class MetricsService {
             });
       const titleMap = new Map(events.map((e) => [e.id, e.title]));
 
-      const { gross, commission, net } = clientMoney(revenueAgg._sum);
-      // Solo informativo: una orden reembolsada ya no está entre las COMPLETED.
+      const { gross, commission, net } = clientMoney(sumMoney(revenueAgg._sum, partials));
+      // Solo informativo: lo devuelto ya no está en las sumas.
       const refunds = this.toNum(refundAgg._sum.amount);
 
       return {
@@ -2036,10 +2039,14 @@ export class MetricsService {
           unit = 'mxn';
           rows = await this.prisma.$queryRaw<BucketRow[]>(Prisma.sql`
             SELECT ${Prisma.raw(mexicoTrunc(trunc, 'o."createdAt"'))} AS bucket,
-                   COALESCE(SUM(o."totalAmount" - o."fees" - o."taxAmount"), 0)::float AS value
+                   COALESCE(SUM((o."totalAmount" - o."fees" - o."taxAmount") * CASE
+                     WHEN o.status = 'PARTIALLY_REFUNDED' AND o."totalAmount" > 0 THEN GREATEST(0, 1 - (
+                       SELECT COALESCE(SUM(r.amount), 0) FROM "Refund" r
+                       WHERE r."orderId" = o.id AND r.status = 'COMPLETED') / o."totalAmount")
+                     ELSE 1 END), 0)::float AS value
             FROM "Order" o
             WHERE o."organizationId" = ${organizationId}
-              AND o.status = 'COMPLETED'
+              AND o.status IN ('COMPLETED', 'PARTIALLY_REFUNDED')
               AND o."createdAt" >= ${range.from}
               AND o."createdAt" < ${range.to}
               ${eventFilter}
@@ -2053,7 +2060,7 @@ export class MetricsService {
                    COUNT(*)::float AS value
             FROM "Order" o
             WHERE o."organizationId" = ${organizationId}
-              AND o.status = 'COMPLETED'
+              AND o.status IN ('COMPLETED', 'PARTIALLY_REFUNDED')
               AND o."createdAt" >= ${range.from}
               AND o."createdAt" < ${range.to}
               ${eventFilter}
@@ -2068,7 +2075,7 @@ export class MetricsService {
             FROM "OrderItem" oi
             INNER JOIN "Order" o ON o.id = oi."orderId"
             WHERE o."organizationId" = ${organizationId}
-              AND o.status = 'COMPLETED'
+              AND o.status IN ('COMPLETED', 'PARTIALLY_REFUNDED')
               AND o."createdAt" >= ${range.from}
               AND o."createdAt" < ${range.to}
               ${eventFilter}

@@ -14,7 +14,7 @@ import {
   roundMxn,
   toCentavos,
 } from './reporting.money';
-import { CLIENT_MONEY_SUM, clientMoney } from '../../common/client-money';
+import { CLIENT_MONEY_SUM, clientMoney, partialRefunds, sumMoney } from '../../common/client-money';
 import { mexicoTrunc, startOfMexicoDay, startOfMexicoMonth, startOfMexicoWeek } from '../../common/mexico-time';
 
 type SettlementPeriod = 'DAILY' | 'WEEKLY' | 'MONTHLY';
@@ -236,7 +236,7 @@ export class ReportingService {
     const now = new Date();
     const dateFilter = this.settlementRange(now, period);
 
-    const [orderAgg, organization, paymentGroups] = await Promise.all([
+    const [orderAgg, organization, paymentGroups, partials] = await Promise.all([
       this.prisma.order.aggregate({
         where: {
           organizationId,
@@ -255,16 +255,19 @@ export class ReportingService {
       >(Prisma.sql`
         SELECT p."gateway"::text AS gateway,
                COUNT(*)::bigint AS count,
-               COALESCE(SUM(p."amount"), 0) AS amount
+               COALESCE(SUM(p."amount" - CASE WHEN o."status" = 'PARTIALLY_REFUNDED' THEN (
+                 SELECT COALESCE(SUM(r."amount"), 0) FROM "Refund" r
+                 WHERE r."orderId" = o."id" AND r."status" = 'COMPLETED') ELSE 0 END), 0) AS amount
         FROM "Order" o
         INNER JOIN "Payment" p ON p."id" = o."paymentId"
         WHERE o."organizationId" = ${organizationId}
-          AND o."status" = 'COMPLETED'
+          AND o."status" IN ('COMPLETED', 'PARTIALLY_REFUNDED')
           AND o."createdAt" >= ${dateFilter.gte}
           AND o."createdAt" < ${dateFilter.lt}
           AND o."paymentId" IS NOT NULL
         GROUP BY p."gateway"
       `),
+      partialRefunds(this.prisma, { organizationId, createdAt: dateFilter }),
     ]);
 
     if (!organization) {
@@ -272,8 +275,8 @@ export class ReportingService {
     }
     this.tenant.assertOrganization(organization.id);
 
-    const money = clientMoney(orderAgg._sum);
-    const totalOrders = orderAgg._count._all;
+    const money = clientMoney(sumMoney(orderAgg._sum, partials));
+    const totalOrders = orderAgg._count._all + partials.length;
 
     const paymentMethods: Record<string, { count: number; amount: number }> =
       {};
