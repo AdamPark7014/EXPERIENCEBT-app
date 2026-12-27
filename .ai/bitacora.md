@@ -10,6 +10,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 27-12-2026 19:55–20:10 UTC (claude-code, nube y PC de Adam): capataz de bc05e5d6, pulido y tienda ligera (521e375e)
+- Calificación en vivo: Feria 8.4, Payasos 8.7, Noche 9.0. La única grave es falsa (`imagen-estirada`). Informes en la PC: `C:\dev\datos\capataz\ebt-vivo-*\2026-12-27_1346`.
+- a4259255: «Payasos Chispitas» junto en el título de El evento, párrafos de 58ch, tres grosores en boletos, un solo encabezado `header` en la portada de la Feria.
+- 521e375e: imagen de la tienda con la salida única de Next (`SALIDA_UNICA=1` en `docker/web.Dockerfile`; arranca con `node apps/web/server.js`). Descomprimida baja de 1,051 a 289 MB. La corrida prueba /healthz y una foto achicada. El panel y la taquilla pueden hacer lo mismo.
+- No se corrige: `ritmo-desparejo` (la separación ya es pareja: 104, 88 y 48 px), fotos sin 2x (las subidas llegan a 1920 px) y títulos grandes de portada (decisión de Adam).
+- Corrección: el id de la imagen bc05e5d6 es bada58044576.
+- Lista en la PC (corrida 52163960421, imagen 759527d77764), sin subir: falta el sí de Adam.
+
 ## 27-12-2026 19:42–19:53 UTC (claude, nube y PC de Adam): API, panel y taquilla bc05e5d6 EN PRODUCCIÓN
 - Adam (19:42 UTC): «Sí, sube API, panel y taquilla.» Corrida 52158705372. API `fc44f2455f5d` (19:49), panel `cb540f233079` (19:51), taquilla `76584b905805` (19:52). Sanos, sin 5xx ni migraciones; la venta sigue cerrada hasta el 15 de enero. **Sin revisar:** pantallas con sesión en vivo.
 - **Regreso:** `antes-bc05e5d6` (bf169762), con copia en `C:\dev\datos\respaldos-servidor\imagenes-bf169762`. Se quitaron las copias anteriores.
@@ -4243,7 +4251,7 @@ Actualizado: 2026-12-27 05:36 UTC.
 - **(27-12) API, panel y taquilla bc05e5d6:** en producción; falta verlos con sesión. Resolver el espacio del servidor de fondo (8.50 GB; Nexara falla bajo 8.03).
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03). Decidir cómo contar las compras con reembolso parcial.
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
-- **(27-12) Tienda:** en producción bc05e5d6, nada por subir. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
+- **(27-12) Tienda:** en producción bc05e5d6; por subir: 521e375e (pulido e imagen ligera). Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
 - **(27-12) Apps rediseñadas (público 1.5.3, equipo 1.4.0):** ver en CI las capturas de 8002eed9; aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
