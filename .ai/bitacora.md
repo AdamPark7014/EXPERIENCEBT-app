@@ -13,6 +13,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 ## 27-12-2026 20:15 UTC (claude, nube): imágenes de panel y taquilla con salida única (en main, SIN subir)
 - Mismo molde que la tienda (521e375e): `SALIDA_UNICA` en `apps/{admin,taquilla}/next.config.ts` y `docker/{admin,taquilla}.Dockerfile`. Probadas arrancando en local: páginas, estilos, iconos y favicon responden.
 - **Al subir:** el servicio no debe tener un `command` que llame a `next start`; ahora arranca con `node apps/<app>/server.js`. Falta permiso de Adam.
+- Corrida 52164559818 (e61dfa43), en verde. Tamaño comprimido: panel 376 → 80 MB, taquilla 256 → 76 MB.
 
 ## 27-12-2026 20:09–20:11 UTC (claude-code, nube y PC de Adam): tienda ligera 521e375e EN PRODUCCIÓN
 - Adam (20:09:00 UTC): «Sube a producción la tienda nueva, versión 521e375e, y quita del servidor la copia de regreso anterior.» Corrida 52163960421, imagen 759527d77764.
