@@ -189,6 +189,7 @@ fun TeamScreen(
         title = "Usuarios y permisos",
         onBack = onBack,
         actions = {
+            PildoraOrganizacion(st.organizations, st.organizationId, vm::selectOrganization)
             IconButton(onClick = onOpenRoles) {
                 Icon(Icons.Outlined.Badge, contentDescription = "Roles personalizados", tint = EbtColors.Muted)
             }
@@ -196,7 +197,6 @@ fun TeamScreen(
         topExtra = {
             Column {
                 if (!online) EbtSyncBar("Sin conexión: solo lectura.", EbtTone.Warning)
-                OrgSelectorBar(st.organizations, st.organizationId, vm::selectOrganization)
             }
         },
         bottomBar = {
@@ -296,6 +296,7 @@ private fun MemberRow(member: TeamMember, onOpen: () -> Unit) {
     val acceso = formatDay(member.lastLogin)?.let { "Último acceso: $it" } ?: "Nunca ha entrado"
     EbtRow(
         title = member.displayName,
+        avatar = member.displayName,
         subtitle = member.email,
         meta = listOfNotNull(alcance, acceso).joinToString(" · "),
         trailing = if (member.active) null else ({ EbtChip("Inactivo", EbtTone.Danger) }),

@@ -1,5 +1,16 @@
 package mx.experiencebt.mobile.ui.platform
 
+import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import mx.experiencebt.mobile.ui.util.formatEventDate
+import mx.experiencebt.mobile.ui.components.EbtLanzador
+import mx.experiencebt.mobile.ui.components.CifraAjustada
+import mx.experiencebt.mobile.ui.components.tarjetaEbt
+import mx.experiencebt.mobile.ui.components.DatosDeTarjeta
+import mx.experiencebt.mobile.ui.components.EbtPildora
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -100,36 +111,55 @@ private val VeloHito = Brush.verticalGradient(
 
 /** El evento que sigue, con su arte a sangre y los dias que faltan. */
 @Composable
-internal fun PortadaHito(hito: HitoEvento, onClick: () -> Unit, modifier: Modifier = Modifier, arriba: Dp = 150.dp, pie: Dp = 42.dp) {
-    Box(modifier.fillMaxWidth().heightIn(min = 400.dp).clickable(role = Role.Button, onClick = onClick)) {
-        EbtFotoEvento(hito.evento.image, Modifier.matchParentSize(), hito.evento.title, 150.sp)
+internal fun PortadaHito(hito: HitoEvento, onClick: () -> Unit, modifier: Modifier = Modifier, arriba: Dp = 150.dp, pie: Dp = 42.dp) =
+    PortadaEvento(hito.evento, hito, modifier, arriba, pie, alto = 400.dp, onClick = onClick)
+
+/** La misma portada dentro del evento. Si ya paso o no tiene fecha, solo su nombre. */
+@Composable
+internal fun PortadaEvento(evento: EventCard, hito: HitoEvento?, modifier: Modifier = Modifier, arriba: Dp = 120.dp, pie: Dp = 42.dp, alto: Dp = 380.dp, onClick: (() -> Unit)? = null) {
+    Box(modifier.fillMaxWidth().heightIn(min = alto).then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)) {
+        EbtFotoEvento(evento.image, Modifier.matchParentSize(), evento.title, 150.sp)
         Box(Modifier.matchParentSize().background(VeloHito))
         Column(
             Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = arriba, bottom = pie),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (hito.dias > 0) {
+            if (hito != null && hito.dias > 0) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text("${hito.dias}", style = MaterialTheme.typography.displayLarge.copy(fontSize = 84.sp, lineHeight = 78.sp), color = Color.White)
                     Text(hito.rotulo, style = MaterialTheme.typography.titleSmall, color = Color.White, modifier = Modifier.padding(start = 12.dp, bottom = 10.dp))
                 }
-            } else {
+            } else if (hito != null) {
                 Text(hito.hoy, style = MaterialTheme.typography.displayLarge, color = Color.White)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(hito.evento.title, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(evento.title, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     Text(
-                        listOfNotNull(formatFechaLarga(hito.fecha), hito.evento.venue?.name?.takeIf { !hito.abreVenta }).joinToString(" · "),
+                        listOfNotNull(hito?.let { formatFechaLarga(it.fecha) } ?: formatEventDate(evento.startsAt), evento.venue?.name?.takeIf { hito?.abreVenta != true }).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.92f), modifier = Modifier.padding(top = 3.dp),
                     )
                 }
-                Spacer(Modifier.width(12.dp))
-                Box(Modifier.size(44.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = Color.Black)
+                if (onClick != null) {
+                    Spacer(Modifier.width(12.dp))
+                    Box(Modifier.size(44.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = Color.Black)
+                    }
                 }
             }
         }
+    }
+}
+
+/** Entrada a un modulo: su icono y su nombre debajo. */
+@Composable
+internal fun EbtLanzador(nombre: String, @DrawableRes art: Int?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier.clip(RoundedCornerShape(EbtDimens.Radius)).clickable(role = Role.Button, onClick = onClick).padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (art != null) Image(painterResource(art), contentDescription = null, modifier = Modifier.size(54.dp))
+        Text(nombre, style = MaterialTheme.typography.labelMedium, color = EbtColors.Paper, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
     }
 }
 
@@ -171,17 +201,20 @@ internal fun TarjetaVenta(
     alto: Dp = 40.dp,
     conEjes: Boolean = false,
     datos: List<Pair<String, String>> = emptyList(),
+    detalle: String? = null,
+    oscura: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     val tenue = Color.White.copy(alpha = 0.88f)
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(EbtColors.Cta)
+        modifier.fillMaxWidth().tarjetaEbt(oscura)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).padding(18.dp),
     ) {
         Row {
             Column(Modifier.weight(1f)) {
                 Text(titulo, style = MaterialTheme.typography.bodySmall, color = tenue)
-                Text(cifra, style = MaterialTheme.typography.displayLarge, color = Color.White, maxLines = 1)
+                CifraAjustada(cifra)
+                if (detalle != null) Text(detalle, style = MaterialTheme.typography.bodyMedium, color = Color.White, modifier = Modifier.padding(top = 2.dp))
             }
             Column(horizontalAlignment = Alignment.End) {
                 if (fuerte != null) Text(fuerte, style = MaterialTheme.typography.titleSmall, color = Color.White)
@@ -194,17 +227,7 @@ internal fun TarjetaVenta(
                 listOf(puntos.first(), puntos[puntos.size / 2], puntos.last()).forEach { Text(it.eje, style = MaterialTheme.typography.labelSmall, color = tenue) }
             }
         }
-        if (datos.isNotEmpty()) {
-            Box(Modifier.padding(vertical = 12.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.22f)))
-            Row {
-                datos.forEach { (nombre, valor) ->
-                    Column(Modifier.weight(1f)) {
-                        Text(valor, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1)
-                        Text(nombre, style = MaterialTheme.typography.labelSmall, color = tenue)
-                    }
-                }
-            }
-        }
+        DatosDeTarjeta(datos)
     }
 }
 
@@ -289,30 +312,39 @@ internal fun BarraCompras(resumen: ResumenCompras, modifier: Modifier = Modifier
 
 /** De que cliente es lo que se ve. Un boton y no una fila de filtros: casi siempre son «Todos». */
 @Composable
-internal fun PildoraCliente(modifier: Modifier = Modifier, sobreFoto: Boolean = false) {
+internal fun PildoraCliente(sobreFoto: Boolean = false) {
     val orgs by PlatformScope.orgs.collectAsState()
     val elegido by PlatformScope.selected.collectAsState()
     if (orgs.size < 2 && elegido == null) return
+    EbtPildora(
+        opciones = listOf<Pair<String?, String>>(null to "Todos los clientes") + orgs.map { it.id to it.name },
+        elegida = elegido, corto = if (elegido == null && !sobreFoto) "Todos" else null, sobreFoto = sobreFoto,
+    ) { PlatformScope.select(it) }
+}
+
+/** Lo elegido, y al tocarlo las demas opciones. */
+@Composable
+internal fun EbtPildora(opciones: List<Pair<String?, String>>, elegida: String?, modifier: Modifier = Modifier, corto: String? = null, sobreFoto: Boolean = false, onElegir: (String?) -> Unit) {
     var abierto by remember { mutableStateOf(false) }
-    val nombre = orgs.firstOrNull { it.id == elegido }?.name
+    val nombre = opciones.firstOrNull { it.first == elegida }?.second ?: "Elegir"
     val tinta = if (sobreFoto) Color.White else EbtColors.Paper
     Box(modifier) {
         Row(
             Modifier.height(48.dp).clip(CircleShape).clickable(role = Role.DropdownList) { abierto = true }
-                .semantics { contentDescription = "Cliente: ${nombre ?: "todos"}" }
+                .semantics { contentDescription = "Cliente: $nombre" }
                 .padding(vertical = 4.dp).background(if (sobreFoto) Color.Black.copy(alpha = 0.5f) else EbtColors.SurfaceHigh, CircleShape)
                 .fillMaxHeight().widthIn(max = if (sobreFoto) 230.dp else 150.dp).padding(start = 14.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(nombre ?: if (sobreFoto) "Todos los clientes" else "Todos", style = MaterialTheme.typography.labelLarge, color = tinta, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(corto ?: nombre, style = MaterialTheme.typography.labelLarge, color = tinta, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = tinta, modifier = Modifier.padding(start = 2.dp).size(20.dp))
         }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }, containerColor = EbtColors.Surface) {
-            (listOf<Pair<String?, String>>(null to "Todos los clientes") + orgs.map { it.id to it.name }).forEach { (id, texto) ->
+            opciones.forEach { (id, texto) ->
                 DropdownMenuItem(
                     text = { Text(texto, style = MaterialTheme.typography.bodyLarge, color = EbtColors.Paper) },
-                    trailingIcon = if (id == elegido) ({ Icon(Icons.Outlined.Check, contentDescription = "Elegido", tint = EbtColors.Paper) }) else null,
-                    onClick = { abierto = false; PlatformScope.select(id) },
+                    trailingIcon = if (id == elegida) ({ Icon(Icons.Outlined.Check, contentDescription = "Elegido", tint = EbtColors.Paper) }) else null,
+                    onClick = { abierto = false; onElegir(id) },
                 )
             }
         }

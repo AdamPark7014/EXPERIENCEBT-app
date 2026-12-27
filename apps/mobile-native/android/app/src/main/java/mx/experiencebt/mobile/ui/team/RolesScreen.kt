@@ -139,10 +139,10 @@ fun RolesScreen(onBack: () -> Unit, onEdit: (String?) -> Unit) {
     EbtModuleScaffold(
         title = "Roles personalizados",
         onBack = onBack,
+        actions = { PildoraOrganizacion(st.organizations, st.organizationId, vm::selectOrganization) },
         topExtra = {
             Column {
                 if (!online) EbtSyncBar("Sin conexión: solo lectura.", EbtTone.Warning)
-                OrgSelectorBar(st.organizations, st.organizationId, vm::selectOrganization)
             }
         },
         bottomBar = {

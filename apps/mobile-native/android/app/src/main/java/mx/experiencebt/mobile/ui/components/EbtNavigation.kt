@@ -61,7 +61,7 @@ val LocalBarra = compositionLocalOf<(@Composable () -> Unit)?> { null }
 
 /** La persona que entro, para el circulo de arriba a la derecha: su cuenta no vive en «Más». */
 data class EbtCuenta(val nombre: String, val abrir: () -> Unit) {
-    val iniciales: String get() = nombre.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }.ifEmpty { "·" }
+    val iniciales: String get() = iniciales(nombre)
 }
 
 val LocalCuenta = compositionLocalOf<EbtCuenta?> { null }

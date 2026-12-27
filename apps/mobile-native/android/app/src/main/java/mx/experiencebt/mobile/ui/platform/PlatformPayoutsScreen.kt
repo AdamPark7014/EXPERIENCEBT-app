@@ -1,14 +1,15 @@
 package mx.experiencebt.mobile.ui.platform
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.setValue
+import mx.experiencebt.mobile.ui.components.EbtBarra
+import mx.experiencebt.mobile.ui.components.EbtCifraPrincipal
 import android.app.Application
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,7 +19,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -28,23 +28,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import mx.experiencebt.mobile.ui.components.EbtCard
-import mx.experiencebt.mobile.ui.components.EbtChip
-import mx.experiencebt.mobile.ui.components.EbtDivider
 import mx.experiencebt.mobile.ui.components.EbtEmpty
 import mx.experiencebt.mobile.ui.components.EbtEyebrow
 import mx.experiencebt.mobile.ui.components.EbtLoading
 import mx.experiencebt.mobile.ui.components.EbtModuleScaffold
-import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.util.formatDay
 import mx.experiencebt.mobile.ui.util.formatInt
-import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.formatMoneyCorto
 import mx.experiencebt.mobile.ui.util.statusLabel
-import mx.experiencebt.mobile.ui.util.statusTone
 import mx.experiencebt.mobile.ui.components.EbtTablero
 import mx.experiencebt.mobile.ui.util.formatDayShort
 
@@ -128,28 +123,19 @@ fun PlatformPayoutsScreen(onBack: () -> Unit) {
                     contentPadding = PaddingValues(bottom = 32.dp),
                     espacio = EbtDimens.Gap,
                 ) {
-                    item(ancho = true) {
+                    if (data.payouts.isNotEmpty()) item { Saldo(data.payouts, Modifier.padding(horizontal = EbtDimens.Gutter)) }
+                    item {
                         EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                            EbtSectionHeader("Ventas por canal", "Órdenes completadas históricas")
-                            Spacer(Modifier.height(EbtDimens.GapSmall))
-                            if (data.byChannel.isEmpty()) {
-                                PlatformCardEmpty("Todavía no hay ventas completadas.")
-                            } else {
-                                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                                    HeaderCell("Canal", 1.3f)
-                                    HeaderCell("Órdenes", 1.25f)
-                                    HeaderCell("Bruto", 1.65f)
-                                    HeaderCell("Comisión", 1.3f)
-                                }
-                                EbtDivider()
-                                data.byChannel.forEach { row ->
-                                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        BodyCell(channelLabel(row.channel), 1.3f, EbtColors.Paper)
-                                        BodyCell(formatInt(row.orders), 1.25f, EbtColors.Muted)
-                                        BodyCell(formatMoneyCorto(row.gross, row.currency), 1.65f, EbtColors.Paper)
-                                        BodyCell(formatMoneyCorto(row.commission, row.currency), 1.3f, EbtColors.Muted)
-                                    }
-                                }
+                            val total = data.byChannel.sumOf { it.gross ?: 0.0 }
+                            EbtSectionHeader("Ventas por canal", if (total > 0) "${formatMoneyCorto(total)} en total" else null)
+                            if (data.byChannel.isEmpty()) PlatformCardEmpty("Todavía no hay ventas completadas.")
+                            data.byChannel.forEach { row ->
+                                EbtBarra(
+                                    nombre = channelLabel(row.channel),
+                                    valor = formatMoneyCorto(row.gross, row.currency),
+                                    ratio = if (total > 0) (row.gross ?: 0.0) / total else 0.0,
+                                    detalle = "${formatInt(row.orders)} ${if (row.orders == 1) "orden" else "órdenes"} · comisión ${formatMoneyCorto(row.commission, row.currency)}",
+                                )
                             }
                         }
                     }
@@ -168,22 +154,7 @@ fun PlatformPayoutsScreen(onBack: () -> Unit) {
                         }
                     } else {
                         items(data.payouts, key = { it.id }) { payout ->
-                            EbtRow(
-                                title = listOfNotNull(formatDayShort(payout.periodStart), formatDay(payout.periodEnd))
-                                    .joinToString(" al ")
-                                    .ifBlank { "Periodo sin fecha" },
-                                subtitle = listOfNotNull(
-                                    listOfNotNull(payout.cliente, payout.method).joinToString(" · ").ifEmpty { null },
-                                    "Venta ${formatMoneyCorto(payout.gross)}, comisión ${formatMoneyCorto(payout.commission)}",
-                                ).joinToString("\n"),
-                                meta = listOfNotNull(formatDay(payout.processedAt)?.let { "Procesada el $it" }, payout.referenceId).joinToString(" · ").ifEmpty { null },
-                                trailing = {
-                                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text(formatMoneyCorto(payout.net), style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper)
-                                        EbtChip(statusLabel(payout.status), statusTone(payout.status))
-                                    }
-                                },
-                            )
+                            Liquidacion(payout)
                         }
                     }
                 }
@@ -192,17 +163,41 @@ fun PlatformPayoutsScreen(onBack: () -> Unit) {
     }
 }
 
+/** Una transferencia que fallo se sigue debiendo; una cancelada, no. */
 @Composable
-private fun RowScope.HeaderCell(text: String, weight: Float) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelSmall,
-        color = EbtColors.Faint,
-        modifier = Modifier.weight(weight),
+private fun Saldo(payouts: List<PayoutRow>, modifier: Modifier) {
+    val vigentes = payouts.filter { it.status?.uppercase() !in setOf("CANCELLED", "CANCELED") }
+    val (pagadas, debidas) = vigentes.partition { it.pagada() }
+    val pendiente = debidas.sumOf { it.net ?: 0.0 }
+    EbtCifraPrincipal(
+        label = "Por pagar",
+        value = if (pendiente > 0) formatMoneyCorto(pendiente) else "Todo pagado",
+        modifier = modifier,
+        oscura = true,
+        datos = listOf("Pagado" to formatMoneyCorto(pagadas.sumOf { it.net ?: 0.0 }), "Comisiones" to formatMoneyCorto(vigentes.sumOf { it.commission ?: 0.0 })),
     )
 }
 
+private fun PayoutRow.pagada() = status?.uppercase() in setOf("PAID", "COMPLETED")
+
 @Composable
-private fun RowScope.BodyCell(text: String, weight: Float, color: Color) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = color, modifier = Modifier.weight(weight))
+private fun Liquidacion(payout: PayoutRow) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = EbtDimens.Gutter), verticalAlignment = Alignment.CenterVertically) {
+        SelloCierre(if (payout.pagada()) CierreCompra.Pagada else CierreCompra.de(payout.status), lado = 36.dp)
+        Column(Modifier.weight(1f).padding(horizontal = EbtDimens.Gap)) {
+            Text(
+                listOfNotNull(formatDayShort(payout.periodStart), formatDay(payout.periodEnd)).joinToString(" al ").ifBlank { "Periodo sin fecha" },
+                style = MaterialTheme.typography.titleSmall, color = EbtColors.Paper,
+            )
+            listOfNotNull(
+                listOfNotNull(payout.cliente, payout.method).joinToString(" · ").ifEmpty { null },
+                "Venta ${formatMoneyCorto(payout.gross)}, comisión ${formatMoneyCorto(payout.commission)}",
+                listOfNotNull(formatDay(payout.processedAt)?.let { "Procesada el $it" }, payout.referenceId).joinToString(" · ").ifEmpty { null },
+            ).forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted) }
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(formatMoneyCorto(payout.net), style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper)
+            Text(statusLabel(payout.status), style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+        }
+    }
 }

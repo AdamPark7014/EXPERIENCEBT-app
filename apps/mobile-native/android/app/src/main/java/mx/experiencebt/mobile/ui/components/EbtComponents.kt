@@ -272,6 +272,8 @@ fun EbtRow(
     icon: ImageVector? = null,
     /** Foto del evento a la izquierda; "" pinta el degradado de la marca. */
     foto: String? = null,
+    /** Nombre de una persona o un cliente: sus iniciales a la izquierda. */
+    avatar: String? = null,
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -284,6 +286,9 @@ fun EbtRow(
     Row(m.padding(horizontal = orilla, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (foto != null) {
             EbtFotoEvento(foto, nombre = title, modifier = Modifier.size(56.dp).clip(RoundedCornerShape(EbtDimens.RadiusSmall)))
+            Spacer(Modifier.width(EbtDimens.Gap))
+        } else if (avatar != null) {
+            EbtAvatar(avatar)
             Spacer(Modifier.width(EbtDimens.Gap))
         } else if (icon != null) {
             Icon(icon, contentDescription = null, tint = EbtColors.Paper, modifier = Modifier.size(24.dp))

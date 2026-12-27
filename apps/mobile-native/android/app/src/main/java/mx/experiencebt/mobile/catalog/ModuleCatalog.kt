@@ -33,40 +33,40 @@ object ModuleCatalog {
         ModuleGroup(
             "operation", "Operación",
             listOf(
-                ModuleDef("overview", "Resumen", EbtIconos.Inicio, listOf("event:read")),
-                ModuleDef("schedule", "Fechas y funciones", EbtIconos.Calendario, listOf("event:read")),
-                ModuleDef("orders", "Órdenes", EbtIconos.Ordenes, listOf("order:read")),
+                ModuleDef("overview", "Resumen", EbtIconos.Inicio, listOf("event:read"), art = R.drawable.mod_inicio),
+                ModuleDef("schedule", "Fechas y funciones", EbtIconos.Calendario, listOf("event:read"), art = R.drawable.mod_calendario),
+                ModuleDef("orders", "Órdenes", EbtIconos.Ordenes, listOf("order:read"), art = R.drawable.mod_ventas),
             ),
         ),
         ModuleGroup(
             "sales", "Ventas",
             listOf(
-                ModuleDef("channels", "Canales", EbtIconos.Canales, listOf("order:read")),
-                ModuleDef("boxoffices", "Taquillas", EbtIconos.Taquilla, listOf("order:read")),
+                ModuleDef("channels", "Canales", EbtIconos.Canales, listOf("order:read"), art = R.drawable.mod_compartir),
+                ModuleDef("boxoffices", "Taquillas", EbtIconos.Taquilla, listOf("order:read"), art = R.drawable.mod_taquilla),
                 ModuleDef("pos", "Vender", EbtIconos.Vender, listOf("order:write")),
-                ModuleDef("reports", "Reportes", EbtIconos.Reportes, listOf("order:read")),
+                ModuleDef("reports", "Reportes", EbtIconos.Reportes, listOf("order:read"), art = R.drawable.mod_reportes),
             ),
         ),
         ModuleGroup(
             "access", "Accesos",
             listOf(
-                ModuleDef("zones", "Zonas y aforo", EbtIconos.Lugar, listOf("access:manage", "analytics:read")),
-                ModuleDef("scan", "Control de acceso", EbtIconos.Escanear, listOf("ticket:scan")),
+                ModuleDef("zones", "Zonas y aforo", EbtIconos.Lugar, listOf("access:manage", "analytics:read"), art = R.drawable.mod_llegar),
+                ModuleDef("scan", "Control de acceso", EbtIconos.Escanear, listOf("ticket:scan"), art = R.drawable.mod_accesos),
             ),
         ),
         ModuleGroup(
             "team", "Equipo",
             listOf(
-                ModuleDef("team", "Usuarios y permisos", EbtIconos.Equipo, listOf("role:write", "analytics:read")),
-                ModuleDef("roles", "Roles personalizados", EbtIconos.Roles, listOf("role:write")),
-                ModuleDef("audit", "Auditoría", EbtIconos.Auditoria, listOf("audit:read")),
+                ModuleDef("team", "Usuarios y permisos", EbtIconos.Equipo, listOf("role:write", "analytics:read"), art = R.drawable.mod_equipo),
+                ModuleDef("roles", "Roles personalizados", EbtIconos.Roles, listOf("role:write"), art = R.drawable.mod_entrega),
+                ModuleDef("audit", "Auditoría", EbtIconos.Auditoria, listOf("audit:read"), art = R.drawable.mod_escudo),
             ),
         ),
         ModuleGroup(
             "public", "Público",
             listOf(
-                ModuleDef("public", "Página pública", EbtIconos.Pagina, listOf("event:read")),
-                ModuleDef("domains", "Dominio", EbtIconos.Dominio, listOf("tenant:manage", "event:write")),
+                ModuleDef("public", "Página pública", EbtIconos.Pagina, listOf("event:read"), art = R.drawable.mod_pagina),
+                ModuleDef("domains", "Dominio", EbtIconos.Dominio, listOf("tenant:manage", "event:write"), art = R.drawable.mod_buscar),
                 ModuleDef("settings", "Configuración", EbtIconos.Ajustes, listOf("event:write")),
             ),
         ),

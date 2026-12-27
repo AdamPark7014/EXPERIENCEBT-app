@@ -197,6 +197,7 @@ fun PosCashScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
                         EbtChip(shiftState.summaryError!!, EbtTone.Warning)
                     }
                     EbtCifraPrincipal(
+                        oscura = true,
                         label = "Efectivo esperado en caja",
                         value = formatMoneyCorto(summary.expectedCash),
                         datos = listOf(

@@ -231,7 +231,7 @@ for m in ('overview', 'schedule', 'orders', 'channels', 'boxoffices', 'reports',
     for boton, forma in {'schedule': [('Cambiar', 'fechas-venta')], 'channels': [('Repartir boletos', 'reparto')],
                          'settings': [('Entrada general', 'precio'), ('Cambiar', 'reglas')]}.get(m, []):
         if tocar(boton, bajar=2):
-            foto(f'evento-{forma}'); tocar('Cancelar')
+            foto(f'evento-{forma}'); tocar('Cerrar')
     if m in ('overview', 'schedule', 'reports', 'settings'):
         deslizar(); foto(f'evento-{m}-abajo', 1)
     atras()

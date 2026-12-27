@@ -1,22 +1,18 @@
 package mx.experiencebt.mobile.ui.event
 
+import androidx.compose.foundation.layout.size
+import mx.experiencebt.mobile.ui.platform.CabeceraOrden
+import mx.experiencebt.mobile.ui.platform.ListaOrdenes
+import mx.experiencebt.mobile.ui.platform.OrderRowView
+import mx.experiencebt.mobile.ui.platform.parseOrderRow
+import mx.experiencebt.mobile.ui.components.EbtHoja
 import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.Alignment
-import mx.experiencebt.mobile.ui.components.EbtRowDivider
 import android.app.Application
-import mx.experiencebt.mobile.ui.components.EbtFilterChip
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,9 +41,7 @@ import mx.experiencebt.mobile.ui.components.EbtChip
 import mx.experiencebt.mobile.ui.components.EbtDangerButton
 import mx.experiencebt.mobile.ui.components.EbtDivider
 import mx.experiencebt.mobile.ui.components.EbtEmpty
-import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtScreen
-import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
 import mx.experiencebt.mobile.ui.components.EbtTextField
 import mx.experiencebt.mobile.ui.theme.EbtColors
@@ -59,7 +53,6 @@ import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.statusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
 import mx.experiencebt.mobile.ui.components.EbtTablero
-import mx.experiencebt.mobile.ui.util.folio
 
 /**
  * Ordenes del evento.
@@ -75,22 +68,9 @@ private const val PageSize = 60
 private const val MaxPagesPerRequest = 5
 private const val MinRowsPerRequest = 12
 
-data class OrderRowUi(
-    val id: String,
-    val publicId: String,
-    val status: String,
-    val channel: String,
-    val total: Double?,
-    val currency: String,
-    val buyerName: String,
-    val buyerEmail: String,
-    val createdAt: String,
-    val tickets: Int?,
-)
-
 data class OrdersUiState(
     val load: LoadState = LoadState(),
-    val rows: List<OrderRowUi> = emptyList(),
+    val rows: List<OrderRowView> = emptyList(),
     val cursor: String? = null,
     val endReached: Boolean = false,
     val loadingMore: Boolean = false,
@@ -134,7 +114,7 @@ class EventOrdersViewModel(app: Application) : AndroidViewModel(app) {
             var scanned = if (reset) 0 else _state.value.scanned
             var end = false
             var pages = 0
-            val acc = mutableListOf<OrderRowUi>()
+            val acc = mutableListOf<OrderRowView>()
             try {
                 while (pages < MaxPagesPerRequest && !end && acc.size < MinRowsPerRequest) {
                     val raw = repo.orders(organizationId, cursor, PageSize)
@@ -146,7 +126,7 @@ class EventOrdersViewModel(app: Application) : AndroidViewModel(app) {
                     if (cursor == null) end = true
                     acc += raw
                         .filter { JsonMaps.str(JsonMaps.map(it, "event"), "slug") == eventSlug }
-                        .map { it.toOrderRow() }
+                        .mapNotNull { parseOrderRow(it) }
                 }
                 val nextCursor = cursor
                 val finished = end
@@ -172,39 +152,13 @@ class EventOrdersViewModel(app: Application) : AndroidViewModel(app) {
     }
 }
 
-private fun Map<String, Any?>.toOrderRow(): OrderRowUi = OrderRowUi(
-    id = JsonMaps.str(this, "id"),
-    publicId = JsonMaps.str(this, "publicId", "id"),
-    status = JsonMaps.str(this, "status"),
-    channel = JsonMaps.str(this, "channel"),
-    total = JsonMaps.num(this, "totalAmount", "total"),
-    currency = JsonMaps.str(this, "currency").ifBlank { "MXN" },
-    buyerName = JsonMaps.str(this, "buyerName"),
-    buyerEmail = JsonMaps.str(this, "buyerEmail"),
-    createdAt = JsonMaps.str(this, "createdAt"),
-    tickets = JsonMaps.int(this, "ticketsCount"),
-)
-
 @Composable
 fun EventOrdersScreen(event: EventCard, padding: PaddingValues, onOpenOrder: (String) -> Unit) {
     val vm: EventOrdersViewModel = viewModel()
     val ui by vm.state.collectAsState()
     val orgId = event.organization.id
 
-    var buscar by rememberSaveable { mutableStateOf("") }
-    var estado by rememberSaveable { mutableStateOf<String?>(null) }
-
     LaunchedEffect(event.id) { vm.bind(event.slug, orgId) }
-
-    // Los estados que hay entre las ordenes cargadas, en el orden en que importan.
-    val estados = remember(ui.rows) {
-        val orden = listOf("COMPLETED", "PENDING", "REFUNDED", "FAILED")
-        ui.rows.map { it.status }.distinct().sortedBy { s -> orden.indexOf(s).let { if (it < 0) orden.size else it } }
-    }
-    val q = buscar.trim()
-    val visibles = ui.rows.filter { r ->
-        (estado == null || r.status == estado) && (q.isEmpty() || listOf(r.buyerName, r.buyerEmail, r.publicId).any { it.contains(q, ignoreCase = true) })
-    }
 
     ConsoleStateHost(
         state = ui.load,
@@ -214,89 +168,23 @@ fun EventOrdersScreen(event: EventCard, padding: PaddingValues, onOpenOrder: (St
         modifier = Modifier.padding(padding),
     ) {
         EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { vm.refresh(event.slug, orgId) }) {
-            LazyColumn(
-                modifier = Modifier.padding(padding),
-                contentPadding = PaddingValues(bottom = 32.dp),
-            ) {
-                if (ui.rows.isEmpty()) {
-                    item(key = "vacio") {
-                        EbtEmpty(
-                            "Sin órdenes de este evento",
-                            "Se revisaron ${formatInt(ui.scanned)} órdenes de ${event.organization.name} y ninguna es de este evento. Puede haber más: sigue buscando.",
-                            if (ui.endReached) "Reintentar" else "Buscar en más páginas",
-                            onAction = {
-                                if (ui.endReached) vm.reload(event.slug, orgId) else vm.loadMore(event.slug, orgId)
-                            },
-                        )
-                    }
-                } else {
-                    item(key = "buscar") {
-                        EbtTextField(
-                            value = buscar, onValueChange = { buscar = it }, label = "Buscar por comprador, correo o folio",
-                            modifier = Modifier.padding(horizontal = EbtDimens.Gutter).padding(top = EbtDimens.GapSmall).fillMaxWidth(),
-                            imeAction = ImeAction.Search,
-                        )
-                        if (estados.size > 1) Row(
-                            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = EbtDimens.Gutter).padding(top = EbtDimens.GapSmall),
-                            horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall),
-                        ) {
-                            EbtFilterChip("Todas", estado == null, { estado = null })
-                            estados.forEach { e -> EbtFilterChip(statusLabel(e), estado == e, { estado = e }) }
-                        }
-                    }
-                    item(key = "resumen") {
-                        EbtSectionHeader(
-                            if (visibles.size == 1) "1 orden" else "${formatInt(visibles.size)} órdenes",
-                            // Solo lo cobrado: una pendiente, fallida o reembolsada no es venta.
-                            formatMoney(visibles.filter { it.status == "COMPLETED" }.sumOf { it.total ?: 0.0 }, ui.rows.firstOrNull()?.currency ?: "MXN") + " en completadas",
-                            Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 10.dp),
-                        )
-                    }
-                    if (visibles.isEmpty()) {
-                        item(key = "sin-coincidencias") {
-                            Text(
-                                if (ui.endReached) "Ninguna orden coincide." else "Ninguna de las órdenes cargadas coincide. Carga más para seguir buscando.",
-                                Modifier.padding(EbtDimens.Gutter), style = MaterialTheme.typography.bodyMedium, color = EbtColors.Muted,
-                            )
-                        }
-                    }
-                    items(visibles, key = { it.id }) { row ->
-                        EbtRow(
-                            title = row.buyerName.ifBlank { row.buyerEmail }.ifBlank { "Sin datos del comprador" },
-                            subtitle = listOf(folio(row.publicId.ifBlank { row.id }), channelLabel(row.channel)).joinToString(" · "),
-                            meta = formatEventDate(row.createdAt),
-                            trailing = {
-                                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Text(formatMoney(row.total, row.currency), style = MaterialTheme.typography.titleSmall, color = EbtColors.Paper)
-                                    EbtChip(statusLabel(row.status), statusTone(row.status))
-                                }
-                            },
-                            onClick = { onOpenOrder(row.id) },
-                        )
-                        EbtRowDivider()
-                    }
+            if (ui.rows.isEmpty()) {
+                Column(Modifier.padding(padding)) {
+                    EbtEmpty(
+                        "Sin órdenes de este evento",
+                        if (ui.endReached) "Aquí verás cada compra en cuanto llegue."
+                        else "Ninguna de las últimas ${formatInt(ui.scanned)} órdenes de ${event.organization.name} es de este evento.",
+                        if (ui.endReached) "Actualizar" else if (ui.loadingMore) "Buscando…" else "Buscar en más antiguas",
+                        onAction = { if (ui.endReached) vm.reload(event.slug, orgId) else vm.loadMore(event.slug, orgId) },
+                    )
+                    ui.moreError?.let { ConsoleNote(it, Modifier.padding(horizontal = EbtDimens.Gutter), EbtTone.Danger) }
                 }
-
-                if (ui.moreError != null) {
-                    item(key = "more-error") {
-                        ConsoleNote(
-                            ui.moreError.orEmpty(),
-                            Modifier.padding(horizontal = EbtDimens.Gutter),
-                            EbtTone.Danger,
-                        )
-                    }
-                }
-
-                if (!ui.endReached) {
-                    item(key = "mas") {
-                        EbtSecondaryButton(
-                            if (ui.loadingMore) "Buscando…" else "Cargar más",
-                            { vm.loadMore(event.slug, orgId) },
-                            Modifier.padding(EbtDimens.Gutter).fillMaxWidth(),
-                            enabled = !ui.loadingMore,
-                        )
-                    }
-                }
+            } else {
+                ListaOrdenes(
+                    ui.rows, hayMas = !ui.endReached, onAbrir = onOpenOrder, modifier = Modifier.padding(padding),
+                    fotos = mapOf(event.id to event.image), conEvento = false,
+                    cargando = ui.loadingMore, error = ui.moreError, onMas = { vm.loadMore(event.slug, orgId) },
+                )
             }
         }
     }
@@ -389,22 +277,11 @@ fun EventOrderDetailScreen(event: EventCard, orderId: String, padding: PaddingVa
                 espacio = EbtDimens.Gap,
             ) {
                 item(key = "cabecera") {
-                    EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                        EbtSectionHeader(
-                            JsonMaps.str(order, "publicId", "id").ifBlank { orderId },
-                            JsonMaps.str(JsonMaps.map(order, "event"), "title").ifBlank { event.title },
-                            trailing = { EbtChip(statusLabel(status), statusTone(status)) },
-                        )
-                        DataRow("Total", formatMoney(JsonMaps.num(order, "totalAmount"), currency))
-                        DataRow("Canal", channelLabel(JsonMaps.str(order, "channel")))
-                        DataRow("Creada", formatEventDate(JsonMaps.str(order, "createdAt")) ?: "—")
-                        val completed = formatEventDate(JsonMaps.str(order, "completedAt"))
-                        if (completed != null) DataRow("Completada", completed)
-                        val refundedAt = formatEventDate(JsonMaps.str(order, "refundedAt"))
-                        if (refundedAt != null) DataRow("Reembolsada", refundedAt)
-                        val cashier = JsonMaps.str(order, "cashierName")
-                        if (cashier.isNotBlank()) DataRow("Cajero", cashier)
-                    }
+                    CabeceraOrden(
+                        foto = event.image, evento = event.title, publicId = JsonMaps.str(order, "publicId", "id").ifBlank { orderId },
+                        status = status, createdAt = JsonMaps.str(order, "createdAt"), total = formatMoney(JsonMaps.num(order, "totalAmount"), currency),
+                        modifier = Modifier.padding(horizontal = EbtDimens.Gutter),
+                    )
                 }
 
                 item(key = "comprador") {
@@ -418,6 +295,17 @@ fun EventOrderDetailScreen(event: EventCard, orderId: String, padding: PaddingVa
                             Spacer(Modifier.height(EbtDimens.GapSmall))
                             EbtChip("Envío de correo bloqueado", EbtTone.Warning)
                         }
+                    }
+                }
+
+                item(key = "venta") {
+                    EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
+                        EbtSectionHeader("Venta")
+                        DataRow("Canal", channelLabel(JsonMaps.str(order, "channel")))
+                        DataRow("Creada", formatEventDate(JsonMaps.str(order, "createdAt")) ?: "—")
+                        formatEventDate(JsonMaps.str(order, "completedAt"))?.let { DataRow("Completada", it) }
+                        formatEventDate(JsonMaps.str(order, "refundedAt"))?.let { DataRow("Reembolsada", it) }
+                        JsonMaps.str(order, "cashierName").takeIf { it.isNotBlank() }?.let { DataRow("Cajero", it) }
                     }
                 }
 
@@ -594,12 +482,13 @@ private fun RefundDialog(
     val reasonOk = reason.trim().length in 1..120
 
     if (confirming) {
-        ConsoleDialog(
-            title = "Confirmar reembolso",
-            confirmLabel = "Sí, reembolsar",
-            working = working,
-            onConfirm = { onConfirm(reason.trim(), notes.trim().ifBlank { null }) },
-            onDismiss = { if (!working) confirming = false },
+        EbtHoja(
+            titulo = "Confirmar reembolso",
+            accion = "Sí, reembolsar",
+            cargando = working,
+            onAccion = { onConfirm(reason.trim(), notes.trim().ifBlank { null }) },
+            onCerrar = { if (!working) confirming = false },
+            peligro = true,
         ) {
             Text(
                 "Se solicita el reembolso completo de la orden a la pasarela. La operación queda en la auditoría y no se puede deshacer desde la app.",
@@ -614,13 +503,13 @@ private fun RefundDialog(
         return
     }
 
-    ConsoleDialog(
-        title = "Solicitar reembolso",
-        confirmLabel = "Continuar",
-        confirmEnabled = reasonOk,
-        working = working,
-        onConfirm = { confirming = true },
-        onDismiss = onDismiss,
+    EbtHoja(
+        titulo = "Solicitar reembolso",
+        accion = "Continuar",
+        activa = reasonOk,
+        cargando = working,
+        onAccion = { confirming = true },
+        onCerrar = onDismiss,
     ) {
         EbtTextField(
             value = reason,

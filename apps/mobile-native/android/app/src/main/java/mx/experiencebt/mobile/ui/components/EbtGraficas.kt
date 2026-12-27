@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.DisposableEffect
@@ -49,7 +47,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -76,27 +73,40 @@ import mx.experiencebt.mobile.ui.theme.fg
  * evento. Los datos van en tinta; los colores de estado solo dicen estado.
  */
 
-/** La cifra por la que se abre la pantalla, en tinta. Una por pantalla. `datos`: lo que la explica, a lo mas tres. */
+/** La superficie con color de la pantalla: el degradado de la marca o, si ya hay un boton con el, en negro. */
+fun Modifier.tarjetaEbt(oscura: Boolean = false): Modifier = clip(RoundedCornerShape(22.dp)).then(
+    if (oscura) Modifier.background(if (EbtColors.oscuro) Color(0xFF1C1F24) else Color(0xFF0A0B0D)) else Modifier.background(EbtColors.Cta),
+)
+
+/** La cifra por la que se abre la pantalla. Una por pantalla. `datos`: lo que la explica, a lo mas tres. */
 @Composable
 fun EbtCifraPrincipal(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
     detalle: String? = null,
+    oscura: Boolean = false,
     datos: List<Pair<String, String>> = emptyList(),
 ) {
-    Column(modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = EbtColors.Muted)
+    val tenue = Color.White.copy(alpha = 0.88f)
+    Column(modifier.fillMaxWidth().tarjetaEbt(oscura).padding(18.dp)) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = tenue)
         CifraAjustada(value)
-        if (!detalle.isNullOrBlank()) Text(detalle, style = MaterialTheme.typography.bodyMedium, color = EbtColors.Paper)
-        if (datos.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
-                datos.forEach { (nombre, cifra) ->
-                    Column(Modifier.weight(1f)) {
-                        Text(cifra, style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(nombre, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
-                    }
-                }
+        if (!detalle.isNullOrBlank()) Text(detalle, style = MaterialTheme.typography.bodyMedium, color = Color.White)
+        DatosDeTarjeta(datos)
+    }
+}
+
+/** Renglon de datos al pie de una tarjeta con color, tras una linea. */
+@Composable
+fun DatosDeTarjeta(datos: List<Pair<String, String>>) {
+    if (datos.isEmpty()) return
+    Box(Modifier.padding(vertical = 12.dp).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.22f)))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
+        datos.forEach { (nombre, cifra) ->
+            Column(Modifier.weight(1f)) {
+                Text(cifra, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(nombre, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.88f))
             }
         }
     }
@@ -104,14 +114,25 @@ fun EbtCifraPrincipal(
 
 /** Una cifra cortada no sirve: si no cabe, se achica hasta que entre completa. */
 @Composable
-private fun CifraAjustada(value: String) {
-    val base = MaterialTheme.typography.displayMedium
+fun CifraAjustada(value: String, modifier: Modifier = Modifier, color: Color = Color.White) {
+    val base = MaterialTheme.typography.displayLarge
     var escala by remember(value) { mutableStateOf(1f) }
     Text(
-        value, style = base.copy(fontSize = base.fontSize * escala), color = EbtColors.Paper, maxLines = 1, softWrap = false,
-        onTextLayout = { if (it.hasVisualOverflow && escala > 0.5f) escala -= 0.08f },
+        value, modifier, style = base.copy(fontSize = base.fontSize * escala), color = color, maxLines = 1, softWrap = false,
+        onTextLayout = { if (it.hasVisualOverflow && escala > 0.45f) escala -= 0.08f },
     )
 }
+
+/** Iniciales de una persona o un cliente sobre su color. */
+@Composable
+fun EbtAvatar(nombre: String, modifier: Modifier = Modifier, lado: Dp = 44.dp) {
+    Box(modifier.size(lado).clip(CircleShape).background(remember(nombre) { EbtColors.sinFoto(nombre) }), contentAlignment = Alignment.Center) {
+        Text(iniciales(nombre), fontSize = (lado.value * 0.36f).sp, fontWeight = FontWeight.SemiBold, color = Color.White, modifier = Modifier.clearAndSetSemantics {})
+    }
+}
+
+fun iniciales(nombre: String): String =
+    nombre.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }.ifEmpty { "·" }
 
 /** Un dia (o tramo) de una grafica: `eje` va abajo, `texto` es el valor escrito completo. */
 data class EbtPunto(val eje: String, val valor: Double, val texto: String)
@@ -166,27 +187,6 @@ fun EbtBarrasPorDia(puntos: List<EbtPunto>, corto: (Double) -> String, modifier:
                 Text(it.eje, style = MaterialTheme.typography.labelSmall, color = EbtColors.Faint)
             }
         }
-    }
-}
-
-/** Tendencia de un vistazo: linea en tinta con relleno suave. La grafica con cifras vive en Reportes. */
-@Composable
-fun EbtTendencia(valores: List<Double>, descripcion: String, modifier: Modifier = Modifier, alto: Dp = 64.dp) {
-    if (valores.size < 2) return
-    val tinta = EbtColors.Grafica
-    val relleno = EbtColors.SurfaceHigh
-    Canvas(modifier.fillMaxWidth().height(alto).semantics { contentDescription = descripcion }) {
-        val tope = valores.max().coerceAtLeast(1.0)
-        val margen = 3.dp.toPx()
-        val paso = size.width / (valores.size - 1)
-        val linea = Path()
-        valores.forEachIndexed { i, v ->
-            val y = margen + ((1 - v / tope) * (size.height - margen * 2)).toFloat()
-            if (i == 0) linea.moveTo(0f, y) else linea.lineTo(paso * i, y)
-        }
-        val area = Path().apply { addPath(linea); lineTo(size.width, size.height); lineTo(0f, size.height); close() }
-        drawPath(area, relleno)
-        drawPath(linea, tinta, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
@@ -301,9 +301,6 @@ fun EbtFotoEvento(url: String?, modifier: Modifier = Modifier, nombre: String = 
 
 private val Velo = Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.10f), 0.35f to Color.Black.copy(alpha = 0.22f), 1f to Color.Black.copy(alpha = 0.86f))
 
-/** Con barra de estado encima, el velo tambien oscurece arriba para que la hora se lea. */
-private val VeloASangre = Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.50f), 0.3f to Color.Black.copy(alpha = 0.10f), 0.5f to Color.Black.copy(alpha = 0.18f), 1f to Color.Black.copy(alpha = 0.86f))
-
 /** Portada: la foto del evento con su nombre encima. */
 @Composable
 fun EbtPortada(
@@ -319,18 +316,6 @@ fun EbtPortada(
         Box(Modifier.matchParentSize().background(Velo))
         if (estado != null) EbtEstadoSobreFoto(estado, tono, Modifier.align(Alignment.TopStart).padding(12.dp))
         RotuloSobreFoto(titulo, linea, Modifier.align(Alignment.BottomStart).padding(top = 56.dp))
-    }
-}
-
-/** La misma portada a sangre, bajo la barra de estado. `arriba`: los botones redondos. */
-@Composable
-fun EbtPortadaASangre(url: String?, titulo: String, linea: String?, modifier: Modifier = Modifier, arriba: @Composable RowScope.() -> Unit) {
-    EbtBarraDeEstadoClara()
-    Box(modifier.fillMaxWidth().heightIn(min = 264.dp)) {
-        EbtFotoEvento(url, Modifier.matchParentSize(), titulo, 96.sp)
-        Box(Modifier.matchParentSize().background(VeloASangre))
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, content = arriba)
-        RotuloSobreFoto(titulo, linea, Modifier.align(Alignment.BottomStart).padding(top = 120.dp))
     }
 }
 

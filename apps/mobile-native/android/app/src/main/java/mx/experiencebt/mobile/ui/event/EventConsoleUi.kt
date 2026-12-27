@@ -14,11 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -223,43 +221,4 @@ fun channelLabel(raw: String?): String {
         "PHONE" -> "Teléfono"
         else -> key.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
     }
-}
-
-// --------------------------------------------------------------- dialogos
-
-/**
- * Dialogo de formulario / confirmacion. Bloquea el boton mientras la mutacion
- * viaja para que un doble toque no mande dos peticiones.
- */
-@Composable
-fun ConsoleDialog(
-    title: String,
-    confirmLabel: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-    confirmEnabled: Boolean = true,
-    working: Boolean = false,
-    content: @Composable () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = { if (!working) onDismiss() },
-        title = { Text(title, color = EbtColors.Paper) },
-        text = { Column { content() } },
-        confirmButton = {
-            TextButton(onClick = onConfirm, enabled = confirmEnabled && !working) {
-                Text(
-                    if (working) "Enviando…" else confirmLabel,
-                    color = if (confirmEnabled && !working) EbtColors.Enlace else EbtColors.Faint,
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !working) {
-                Text("Cancelar", color = EbtColors.Muted)
-            }
-        },
-        containerColor = EbtColors.Surface,
-        titleContentColor = EbtColors.Paper,
-        textContentColor = EbtColors.Muted,
-    )
 }

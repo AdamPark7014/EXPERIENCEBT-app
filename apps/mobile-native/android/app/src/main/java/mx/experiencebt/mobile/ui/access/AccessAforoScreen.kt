@@ -161,6 +161,7 @@ private fun AforoContent(data: AforoSnapshot, state: AforoUiState, onRetry: () -
         item {
             val lugares = data.zones.sumOf { it.capacity ?: 0 }
             EbtCifraPrincipal(
+                oscura = true,
                 label = "Dentro ahora",
                 value = formatInt(data.insideNow),
                 modifier = Modifier.padding(horizontal = EbtDimens.Gutter).padding(top = EbtDimens.Gap),

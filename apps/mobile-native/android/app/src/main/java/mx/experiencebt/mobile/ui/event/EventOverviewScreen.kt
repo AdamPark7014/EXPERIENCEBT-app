@@ -1,5 +1,20 @@
 package mx.experiencebt.mobile.ui.event
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
+import mx.experiencebt.mobile.ui.components.EbtBarraDeEstadoClara
+import mx.experiencebt.mobile.ui.components.EbtPunto
+import mx.experiencebt.mobile.ui.components.lineaAbajo
+import mx.experiencebt.mobile.catalog.ModuleDef
+import mx.experiencebt.mobile.ui.util.formatDayShort
+import mx.experiencebt.mobile.ui.util.formatFechaLarga
+import mx.experiencebt.mobile.ui.platform.EbtLanzador
+import mx.experiencebt.mobile.ui.platform.PortadaEvento
+import mx.experiencebt.mobile.ui.platform.TarjetaVenta
+import mx.experiencebt.mobile.ui.platform.TituloSeccion
+import mx.experiencebt.mobile.ui.platform.hitoDe
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.Alignment
@@ -8,7 +23,6 @@ import mx.experiencebt.mobile.ui.util.formatMoneyCorto
 import mx.experiencebt.mobile.ui.components.EbtBarra
 import mx.experiencebt.mobile.ui.components.EbtLeyenda
 import mx.experiencebt.mobile.ui.components.EbtAnillo
-import mx.experiencebt.mobile.ui.components.EbtCifraPrincipal
 import mx.experiencebt.mobile.ui.components.EbtPortada
 import android.app.Application
 import androidx.compose.runtime.derivedStateOf
@@ -19,7 +33,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBackIos
 import androidx.compose.material.icons.outlined.Settings
@@ -32,10 +45,7 @@ import mx.experiencebt.mobile.catalog.ModuleGroup
 import mx.experiencebt.mobile.core.session.Memoria
 import mx.experiencebt.mobile.ui.components.EbtAvance
 import mx.experiencebt.mobile.ui.components.EbtBotonRedondo
-import mx.experiencebt.mobile.ui.components.EbtPortadaASangre
 import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
-import mx.experiencebt.mobile.ui.components.EbtRow
-import mx.experiencebt.mobile.ui.components.EbtTendencia
 import mx.experiencebt.mobile.ui.components.EbtTextButton
 import mx.experiencebt.mobile.ui.components.lineaArriba
 import androidx.compose.foundation.layout.Arrangement
@@ -69,7 +79,6 @@ import mx.experiencebt.mobile.core.model.ExecutiveMetrics
 import mx.experiencebt.mobile.core.net.JsonMaps
 import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtEmpty
-import mx.experiencebt.mobile.ui.components.EbtEyebrow
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
@@ -80,7 +89,6 @@ import mx.experiencebt.mobile.ui.util.formatInt
 import mx.experiencebt.mobile.ui.util.formatPercent
 import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.eventTone
-import mx.experiencebt.mobile.ui.util.statusTone
 import mx.experiencebt.mobile.ui.components.EbtTablero
 
 /**
@@ -94,7 +102,8 @@ import mx.experiencebt.mobile.ui.components.EbtTablero
 data class OverviewUiState(
     val load: LoadState = LoadState(),
     val hub: EventHub? = null,
-    val ventas: List<Double> = emptyList(),
+    /** Venta por dia, para la grafica de su tarjeta. */
+    val ventas: List<EbtPunto> = emptyList(),
     val live: AccessLive? = null,
     val executive: ExecutiveMetrics? = null,
 )
@@ -111,7 +120,7 @@ class EventOverviewViewModel(app: Application) : AndroidViewModel(app) {
         if (bound == eventId) return
         bound = eventId
         // Lo ultimo que se vio sale al instante; la red lo pone al dia.
-        val guardado = Memoria.leer<OverviewUiState>("evento:$eventId")
+        val guardado = Memoria.leer<OverviewUiState>("evento2:$eventId")
         _state.value = guardado ?: OverviewUiState()
         load(eventId, organizationId, visible = false)
     }
@@ -122,7 +131,7 @@ class EventOverviewViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(load = LoadState(loading = it.hub == null, refreshing = visible)) }
         carga?.cancel()
         carga = viewModelScope.launch {
-            launch { quiza { repo.timeseries(organizationId, eventId, "revenue") }?.let { r -> _state.update { it.copy(ventas = r.points.map { p -> JsonMaps.num(p, "value") ?: 0.0 }) } } }
+            launch { quiza { repo.timeseries(organizationId, eventId, "revenue") }?.let { r -> _state.update { it.copy(ventas = puntosPorDia(r.points)) } } }
             launch { quiza { repo.accessLive(organizationId, eventId) }?.let { r -> _state.update { it.copy(live = r) } } }
             launch { quiza { repo.executive(organizationId, eventId) }?.let { r -> _state.update { it.copy(executive = r) } } }
             try {
@@ -134,7 +143,7 @@ class EventOverviewViewModel(app: Application) : AndroidViewModel(app) {
                 _state.update { it.copy(load = e.toLoadState()) }
             }
         }.also { trabajo ->
-            trabajo.invokeOnCompletion { causa -> if (causa == null && _state.value.hub != null) Memoria.guardar("evento:$eventId", _state.value) }
+            trabajo.invokeOnCompletion { causa -> if (causa == null && _state.value.hub != null) Memoria.guardar("evento2:$eventId", _state.value) }
         }
     }
 
@@ -167,7 +176,13 @@ private class Resumen(hub: EventHub, event: EventCard) {
     val lugar = JsonMaps.str(JsonMaps.map(datos, "venue"), "name").ifBlank { event.venue?.name.orEmpty() }.takeIf { it.isNotBlank() }
 }
 
-/** Telefono: foto a sangre, venta, dos acciones y el resto de los modulos. */
+private fun puntosPorDia(puntos: List<Map<String, Any?>>): List<EbtPunto> = puntos.map { p ->
+    val dia = JsonMaps.str(p, "bucket")
+    val valor = JsonMaps.num(p, "value") ?: 0.0
+    EbtPunto(formatDayShort(dia) ?: dia, valor, formatMoneyCorto(valor))
+}
+
+/** Telefono: foto con los dias que faltan, venta, dos acciones, aforo y sus modulos. */
 @Composable
 fun EventHomeScreen(
     event: EventCard,
@@ -190,29 +205,29 @@ fun EventHomeScreen(
     LaunchedEffect(event.id, veResumen) { if (veResumen) vm.bind(event.id, orgId) }
 
     val r = remember(ui.hub, event) { ui.hub?.let { Resumen(it, event) } }
+    val hito = remember(event) { hitoDe(event) }
 
     EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { onRefreshEvent(); if (veResumen) vm.refresh(event.id, orgId) }) {
         val lista = rememberLazyListState()
         // Primero la foto y la venta; los modulos, un cuadro despues. Al volver ya estan, para no perder el lugar.
         var listo by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(Unit) { withFrameNanos { }; withFrameNanos { }; listo = true }
-        val sinFoto by remember { derivedStateOf { lista.firstVisibleItemIndex > 0 } }
+        val limite = with(LocalDensity.current) { 280.dp.toPx() }
+        val sinFoto by remember { derivedStateOf { lista.firstVisibleItemIndex > 0 || lista.firstVisibleItemScrollOffset > limite } }
+        if (!sinFoto) EbtBarraDeEstadoClara()
         LazyColumn(Modifier.fillMaxSize(), state = lista) {
             item(key = "foto") {
-                EbtPortadaASangre(
-                    url = event.image,
-                    titulo = r?.titulo ?: event.title,
-                    linea = listOfNotNull(r?.fecha ?: formatEventDate(event.startsAt), eventStatusLabel(event, r?.estado ?: event.status)).joinToString(" · "),
-                ) {
-                    EbtBotonRedondo(Icons.AutoMirrored.Outlined.ArrowBackIos, "Volver", onBack)
-                    Spacer(Modifier.weight(1f))
-                    if (conAjustes) EbtBotonRedondo(Icons.Outlined.Settings, "Configuración", { onOpenModule("settings") })
+                Box {
+                    PortadaEvento(event, hito)
+                    // La hoja blanca se monta sobre la foto.
+                    Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(24.dp).background(EbtColors.Ink, RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)))
                 }
                 ConsoleSyncBar()
             }
-            if (veResumen) item(key = "venta") { Venta(ui, r) { vm.refresh(event.id, orgId) } }
+            // «Vender» ya lleva el degradado: la tarjeta va en negro.
+            if (veResumen) item(key = "venta") { Venta(ui, r, event, oscura = canSell || canScan) { vm.refresh(event.id, orgId) } }
             if (canScan || canSell) item(key = "acciones") {
-                Row(Modifier.padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.GapSmall), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
+                Row(Modifier.padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.Gap), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
                     if (canSell) EbtPrimaryButton("Vender", onOpenPos, Modifier.weight(1f))
                     if (canScan) {
                         if (canSell) EbtSecondaryButton("Escanear", onOpenAccess, Modifier.weight(1f))
@@ -228,36 +243,53 @@ fun EventHomeScreen(
             }
             // Vender, escanear y ajustes ya estan a la vista; el resumen es esta pantalla.
             if (listo) groups.forEach { grupo ->
-                val filas = grupo.modules.filter { it.key !in YA_A_LA_VISTA }
-                if (filas.isEmpty()) return@forEach
-                item(key = "grupo-${grupo.id}") { EbtEyebrow(grupo.label, Modifier.padding(horizontal = EbtDimens.Gutter).padding(top = 20.dp, bottom = 2.dp)) }
-                items(filas, key = { it.key }) { m -> EbtRow(title = m.label, icon = m.icon, onClick = { onOpenModule(m.key) }) }
+                val suyos = grupo.modules.filter { it.key !in YA_A_LA_VISTA }
+                if (suyos.isNotEmpty()) item(key = "grupo-${grupo.id}") { Lanzadores(grupo.label, suyos, onOpenModule) }
             }
             if (r != null && r.canales.isNotEmpty()) item(key = "canales") { Canales(r, Modifier.padding(horizontal = EbtDimens.Gutter).padding(top = EbtDimens.Gutter)) }
             item(key = "fin") {
                 Column(Modifier.padding(horizontal = EbtDimens.Gutter).navigationBarsPadding().padding(bottom = 24.dp)) {
                     Puerta(ui.live)
-                    Mes(ui.executive, r?.moneda ?: "MXN")
+                    if ((ui.executive?.revenue ?: 0.0) > 0) Mes(ui.executive, r?.moneda ?: "MXN")
                 }
             }
         }
-        // Pasada la foto, lo que sube no se encima con la hora.
-        if (sinFoto) Box(Modifier.fillMaxWidth().background(EbtColors.Ink).statusBarsPadding())
+        // Pasada la foto, los botones van sobre fondo para no encimarse con lo que sube.
+        Row(
+            Modifier.fillMaxWidth().then(if (sinFoto) Modifier.background(EbtColors.Ink).lineaAbajo() else Modifier).statusBarsPadding().padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            EbtBotonRedondo(Icons.AutoMirrored.Outlined.ArrowBackIos, "Volver", onBack)
+            Text(
+                if (sinFoto) event.title else "", style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(horizontal = EbtDimens.Gap),
+            )
+            if (conAjustes) EbtBotonRedondo(Icons.Outlined.Settings, "Configuración", { onOpenModule("settings") })
+        }
     }
 }
 
 private val YA_A_LA_VISTA = setOf("overview", "pos", "scan", "settings")
 
 @Composable
-private fun Venta(ui: OverviewUiState, r: Resumen?, onRetry: () -> Unit) {
-    Column(Modifier.padding(horizontal = EbtDimens.Gutter).padding(top = 6.dp)) {
+private fun Lanzadores(titulo: String, modulos: List<ModuleDef>, onOpenModule: (String) -> Unit) {
+    val columnas = if (LocalDensity.current.fontScale > 1.5f) 2 else 4
+    Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        TituloSeccion(titulo)
+        modulos.chunked(columnas).forEach { fila ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = EbtDimens.GapSmall)) {
+                fila.forEach { m -> EbtLanzador(m.label, m.art, { onOpenModule(m.key) }, Modifier.weight(1f)) }
+                repeat(columnas - fila.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Venta(ui: OverviewUiState, r: Resumen?, event: EventCard, oscura: Boolean, onRetry: () -> Unit) {
+    Column(Modifier.padding(horizontal = EbtDimens.Gutter)) {
         if (r != null) {
-            EbtCifraPrincipal(
-                label = "Venta del evento",
-                value = formatMoneyCorto(r.ingreso, r.moneda),
-                detalle = listOfNotNull(r.vendidos?.let { "${formatInt(it)} boletos" }, "${formatInt(r.ordenes)} órdenes").joinToString(" · "),
-            )
-            EbtTendencia(ui.ventas, "Venta por día, últimos ${ui.ventas.size} días")
+            VentaDelEvento(event, r, ui.ventas, oscura = oscura)
         } else if (!ui.load.loading && !ui.load.forbidden) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -267,10 +299,37 @@ private fun Venta(ui: OverviewUiState, r: Resumen?, onRetry: () -> Unit) {
                 EbtTextButton("Reintentar", onRetry)
             }
         } else if (ui.load.loading) {
-            // El hueco de la cifra se reserva: al llegar no empuja los botones.
-            EbtCifraPrincipal(label = "Venta del evento", value = " ", detalle = " ")
-            Spacer(Modifier.height(64.dp))
+            // El hueco de la tarjeta se reserva: al llegar no empuja los botones.
+            Box(Modifier.fillMaxWidth().height(146.dp).background(EbtColors.SurfaceHigh, RoundedCornerShape(22.dp)))
         }
+    }
+}
+
+/** Lo que lleva vendido. Sin ventas lo dice en palabras, y cuando abre: una fila de ceros parece una falla. */
+@Composable
+private fun VentaDelEvento(event: EventCard, r: Resumen, serie: List<EbtPunto>, modifier: Modifier = Modifier, oscura: Boolean = false, conDatos: Boolean = false) {
+    val boletos = r.vendidos ?: 0
+    if (r.ingreso > 0 || boletos > 0 || r.ordenes > 0) {
+        TarjetaVenta(
+            titulo = "Venta del evento",
+            cifra = formatMoneyCorto(r.ingreso, r.moneda),
+            puntos = serie,
+            modifier = modifier,
+            fuerte = if (boletos == 1) "1 boleto" else "${formatInt(boletos)} boletos",
+            suave = if (r.ordenes == 1) "1 orden" else "${formatInt(r.ordenes)} órdenes",
+            datos = if (conDatos && r.ordenes > 0) listOf("por orden" to formatMoneyCorto(Math.round(r.ingreso / r.ordenes).toDouble(), r.moneda)) else emptyList(),
+            oscura = oscura,
+        )
+    } else {
+        val hito = hitoDe(event)
+        TarjetaVenta(
+            titulo = "Venta del evento", cifra = "Aún sin ventas", puntos = emptyList(), modifier = modifier, oscura = oscura,
+            detalle = when {
+                hito?.abreVenta == true -> "La venta abre el ${formatFechaLarga(hito.fecha).replaceFirstChar { it.lowercase() }}."
+                event.status.equals("DRAFT", ignoreCase = true) -> "Publica el evento para empezar a vender."
+                else -> "Aquí verás cada compra en cuanto llegue."
+            },
+        )
     }
 }
 
@@ -310,8 +369,8 @@ private fun Canales(r: Resumen, modifier: Modifier) {
 @Composable
 private fun Puerta(live: AccessLive?) {
     val datos = listOfNotNull(
-        live?.entriesToday?.let { Kpi("Entradas", formatInt(it)) },
-        live?.exitsToday?.let { Kpi("Salidas", formatInt(it)) },
+        live?.entriesToday?.takeIf { it > 0 }?.let { Kpi("Entradas", formatInt(it)) },
+        live?.exitsToday?.takeIf { it > 0 }?.let { Kpi("Salidas", formatInt(it)) },
     )
     if (datos.isEmpty()) return
     EbtCard {
@@ -356,20 +415,7 @@ fun EventOverviewScreen(event: EventCard, padding: PaddingValues) {
                         modifier = lado, estado = eventStatusLabel(event, r.estado), tono = eventTone(event, r.estado),
                     )
                 }
-                item(key = "venta") {
-                    Column(lado) {
-                        EbtCifraPrincipal(
-                            label = "Venta del evento",
-                            value = formatMoneyCorto(r.ingreso, r.moneda),
-                            datos = listOfNotNull(
-                                "Órdenes" to formatInt(r.ordenes),
-                                "Boletos" to formatInt(r.vendidos),
-                                if (r.ordenes > 0) "Por orden" to formatMoneyCorto(Math.round(r.ingreso / r.ordenes).toDouble(), r.moneda) else null,
-                            ),
-                        )
-                        EbtTendencia(ui.ventas, "Venta por día, últimos ${ui.ventas.size} días", Modifier.padding(top = EbtDimens.GapSmall))
-                    }
-                }
+                item(key = "venta") { VentaDelEvento(event, r, ui.ventas, lado, conDatos = true) }
                 item(key = "inventario") {
                     EbtCard(lado) {
                         EbtSectionHeader("Aforo", r.lugares?.let { "${formatInt(it)} lugares en total" })

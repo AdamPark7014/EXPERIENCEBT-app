@@ -1,6 +1,10 @@
 package mx.experiencebt.mobile.ui.platform
 
-import mx.experiencebt.mobile.ui.components.EbtIconos
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextOverflow
+import mx.experiencebt.mobile.ui.components.EbtAvatar
 import mx.experiencebt.mobile.ui.util.paisLabel
 import android.app.Application
 import androidx.compose.foundation.layout.Column
@@ -53,7 +57,6 @@ import mx.experiencebt.mobile.ui.util.formatDay
 import mx.experiencebt.mobile.ui.util.formatEventDate
 import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.eventTone
-import mx.experiencebt.mobile.ui.util.statusTone
 import mx.experiencebt.mobile.ui.components.EbtTablero
 
 data class PlatformClientsUiState(
@@ -164,7 +167,7 @@ fun PlatformClientsScreen(
                                 title = client.name,
                                 subtitle = client.storefront ?: client.email,
                                 meta = if (count == 1) "1 evento" else "$count eventos",
-                                icon = EbtIconos.Clientes,
+                                avatar = client.name,
                                 trailing = if (client.verified == true) ({ EbtChip("Verificado", EbtTone.Success) }) else null,
                                 onClick = { onOpenClient(client.id) },
                             )
@@ -199,7 +202,7 @@ fun PlatformClientDetailScreen(
     val failure = state.error
 
     EbtModuleScaffold(
-        title = client?.name ?: fallbackName ?: "Cliente",
+        title = if (client == null) fallbackName ?: "Cliente" else "",
         showBack = true,
         onBack = onBack,
     ) { padding ->
@@ -215,18 +218,15 @@ fun PlatformClientDetailScreen(
             )
             else -> EbtScreen(isRefreshing = state.refreshing, onRefresh = { vm.load(force = true) }) {
                 EbtTablero(Modifier.padding(padding), contentPadding = PaddingValues(top = EbtDimens.Gutter, bottom = 32.dp), espacio = EbtDimens.Gap) {
-                    item {
-                        EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                            EbtSectionHeader(
-                                client.name,
-                                trailing = { if (client.verified == true) EbtChip("Verificado", EbtTone.Success) },
-                            )
-                            Spacer(Modifier.height(EbtDimens.Gap))
-                            PlatformField("Correo", client.email)
-                            PlatformField("País", paisLabel(client.country))
-                            PlatformField("Alta", formatDay(client.createdAt))
-                            PlatformField("Eventos visibles", if (events.size == 1) "1 evento" else "${events.size} eventos")
-                            Spacer(Modifier.height(EbtDimens.Gap))
+                    item(ancho = true) {
+                        Column(Modifier.padding(horizontal = EbtDimens.Gutter), verticalArrangement = Arrangement.spacedBy(EbtDimens.Gutter)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                EbtAvatar(client.name, lado = 76.dp)
+                                Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text(client.name, style = MaterialTheme.typography.headlineMedium, color = EbtColors.Paper, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                    if (client.verified == true) EbtChip("Verificado", EbtTone.Success)
+                                }
+                            }
                             if (activeScope == client.id) {
                                 EbtSecondaryButton("Ver órdenes de este cliente", onOpenOrders, Modifier.fillMaxWidth())
                             } else {
@@ -239,14 +239,35 @@ fun PlatformClientDetailScreen(
                                     Modifier.fillMaxWidth(),
                                 )
                             }
-                            if (activeScope == client.id) {
-                                Spacer(Modifier.height(EbtDimens.GapSmall))
-                                Text(
-                                    "Es el cliente activo: Inicio, Órdenes, Liquidaciones, Reportes y Auditoría ya usan sus datos.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = EbtColors.Faint,
-                                )
-                            }
+                        }
+                    }
+                    item(ancho = true) {
+                        EbtSectionHeader(
+                            when (events.size) { 0 -> "Eventos"; 1 -> "1 evento"; else -> "${events.size} eventos" },
+                            null,
+                            Modifier.padding(horizontal = EbtDimens.Gutter),
+                            trailing = { EbtNuevo("Nuevo evento", onNewEvent) },
+                        )
+                    }
+                    if (events.isEmpty()) {
+                        item(ancho = true) { EbtEmpty("Sin eventos", "Este cliente todavía no tiene eventos.") }
+                    } else {
+                        items(events, key = { it.id }, ancho = true) { ev ->
+                            EbtRow(
+                                title = ev.title,
+                                foto = ev.image.orEmpty(),
+                                subtitle = listOfNotNull(formatEventDate(ev.startsAt), ev.venue?.name).joinToString(" · "),
+                                trailing = { EbtChip(eventStatusLabel(ev), eventTone(ev)) },
+                                onClick = { onOpenEvent(ev.id) },
+                            )
+                        }
+                    }
+                    item {
+                        EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
+                            EbtSectionHeader("Datos")
+                            PlatformField("Correo", client.email)
+                            PlatformField("País", paisLabel(client.country))
+                            PlatformField("Alta", formatDay(client.createdAt))
                         }
                     }
                     item {
@@ -264,27 +285,6 @@ fun PlatformClientDetailScreen(
                                     }
                                 }
                             }
-                        }
-                    }
-                    item(ancho = true) {
-                        EbtSectionHeader(
-                            "Eventos",
-                            if (events.isEmpty()) "Sin eventos visibles" else "${events.size} en tu vista",
-                            Modifier.padding(horizontal = EbtDimens.Gutter),
-                            trailing = { EbtNuevo("Nuevo evento", onNewEvent) },
-                        )
-                    }
-                    if (events.isEmpty()) {
-                        item(ancho = true) { EbtEmpty("Sin eventos", "Este cliente todavía no tiene eventos.") }
-                    } else {
-                        items(events, key = { it.id }, ancho = true) { ev ->
-                            EbtRow(
-                                title = ev.title,
-                                foto = ev.image.orEmpty(),
-                                subtitle = listOfNotNull(formatEventDate(ev.startsAt), ev.venue?.name).joinToString(" · "),
-                                trailing = { EbtChip(eventStatusLabel(ev), eventTone(ev)) },
-                                onClick = { onOpenEvent(ev.id) },
-                            )
                         }
                     }
                 }

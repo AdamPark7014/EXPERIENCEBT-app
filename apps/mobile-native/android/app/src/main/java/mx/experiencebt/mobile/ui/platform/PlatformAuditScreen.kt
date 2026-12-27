@@ -1,6 +1,5 @@
 package mx.experiencebt.mobile.ui.platform
 
-import mx.experiencebt.mobile.ui.components.EbtIconos
 import mx.experiencebt.mobile.ui.util.auditIcon
 import android.app.Application
 import androidx.compose.foundation.layout.Column
@@ -222,7 +221,7 @@ private fun ClientPicker(orgs: List<ScopeOrg>, modifier: Modifier = Modifier) {
         items(orgs, key = { it.id }) { org ->
             EbtRow(
                 title = org.name,
-                icon = EbtIconos.Clientes,
+                avatar = org.name,
                 onClick = { PlatformScope.select(org.id) },
             )
         }

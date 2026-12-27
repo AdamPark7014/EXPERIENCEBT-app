@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.event
 
+import mx.experiencebt.mobile.ui.components.EbtHoja
 import android.app.Application
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -321,13 +322,13 @@ private fun ZoneDialog(
     val capacity = capacityText.trim().toIntOrNull()
     val capacityOk = capacityText.isBlank() || (capacity != null && capacity in 0..500_000)
 
-    ConsoleDialog(
-        title = title,
-        confirmLabel = "Guardar",
-        confirmEnabled = nameOk && capacityOk,
-        working = working,
-        onConfirm = { onConfirm(name.trim(), capacity) },
-        onDismiss = onDismiss,
+    EbtHoja(
+        titulo = title,
+        accion = "Guardar",
+        activa = nameOk && capacityOk,
+        cargando = working,
+        onAccion = { onConfirm(name.trim(), capacity) },
+        onCerrar = onDismiss,
     ) {
         EbtTextField(
             value = name,

@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.event
 
+import mx.experiencebt.mobile.ui.components.EbtHoja
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -392,12 +393,12 @@ private fun RescheduleDialog(
     val timeText = String.format(Locale("es", "MX"), "%02d:%02d", hour, minute)
 
     if (confirming) {
-        ConsoleDialog(
-            title = "Confirmar reprogramación",
-            confirmLabel = "Sí, reprogramar",
-            working = working,
-            onConfirm = { onConfirm(newInstant.toString(), reason.trim()) },
-            onDismiss = { if (!working) confirming = false },
+        EbtHoja(
+            titulo = "Confirmar reprogramación",
+            accion = "Sí, reprogramar",
+            cargando = working,
+            onAccion = { onConfirm(newInstant.toString(), reason.trim()) },
+            onCerrar = { if (!working) confirming = false },
         ) {
             Text(
                 "El evento pasa de ${formatEventDate(currentStartsAt) ?: "sin fecha"} a ${dayLabel.format(date)} a las $timeText (${zone.id}).",
@@ -418,13 +419,13 @@ private fun RescheduleDialog(
         return
     }
 
-    ConsoleDialog(
-        title = "Reprogramar evento",
-        confirmLabel = "Continuar",
-        confirmEnabled = reasonOk && moved,
-        working = working,
-        onConfirm = { confirming = true },
-        onDismiss = onDismiss,
+    EbtHoja(
+        titulo = "Reprogramar evento",
+        accion = "Continuar",
+        activa = reasonOk && moved,
+        cargando = working,
+        onAccion = { confirming = true },
+        onCerrar = onDismiss,
     ) {
         Text(
             "Fecha actual: ${formatEventDate(currentStartsAt) ?: "sin definir"}",

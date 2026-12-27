@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.pos
 
+import mx.experiencebt.mobile.ui.components.EbtAvatar
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -283,7 +284,8 @@ private fun WillCallCard(
 ) {
     EbtCard {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+            EbtAvatar(order.buyerName.orEmpty())
+            Column(Modifier.weight(1f).padding(horizontal = EbtDimens.Gap)) {
                 Text(
                     order.buyerName?.takeIf { it.isNotBlank() } ?: "Sin nombre",
                     style = MaterialTheme.typography.titleMedium,
@@ -299,7 +301,7 @@ private fun WillCallCard(
             Column(horizontalAlignment = Alignment.End) {
                 Text(formatMoney(order.total), style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper)
                 Text(
-                    "${order.tickets.size} boletos",
+                    if (order.tickets.size == 1) "1 boleto" else "${order.tickets.size} boletos",
                     style = MaterialTheme.typography.labelSmall,
                     color = EbtColors.Faint,
                 )

@@ -1,5 +1,7 @@
 package mx.experiencebt.mobile.ui.event
 
+import androidx.compose.foundation.layout.Box
+import mx.experiencebt.mobile.ui.components.EbtHoja
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -188,9 +190,9 @@ private fun PrecioDialog(eventId: String, oferta: OfertaEvento, onDismiss: () ->
     val nuevo = precioDe(precio)
     val nuevoEfectivo = precioDe(efectivo)
     val efectivoMal = efectivo.isNotBlank() && nuevoEfectivo == null
-    ConsoleDialog(
-        title = oferta.nombre, confirmLabel = "Guardar", confirmEnabled = nuevo != null && !efectivoMal, working = guardado.trabajando,
-        onConfirm = {
+    EbtHoja(
+        titulo = oferta.nombre, accion = "Guardar", activa = nuevo != null && !efectivoMal, cargando = guardado.trabajando,
+        onAccion = {
             guardado.correr {
                 val body = JSONObject().put("basePrice", nuevo).put("cashPrice", nuevoEfectivo ?: JSONObject.NULL)
                 if (disponible != oferta.disponible) body.put("isAvailable", disponible)
@@ -198,7 +200,7 @@ private fun PrecioDialog(eventId: String, oferta: OfertaEvento, onDismiss: () ->
                 onSaved()
             }
         },
-        onDismiss = onDismiss,
+        onCerrar = onDismiss,
     ) {
         Campos {
             EbtTextField(
@@ -289,10 +291,10 @@ private fun ReglasDialog(eventId: String, reglas: JSONObject, onDismiss: () -> U
         compra != null && persona != null && compra > persona -> "Por compra no puede ser más que por persona."
         else -> null
     }
-    ConsoleDialog(
-        title = "Reglas de compra", confirmLabel = "Guardar", working = guardado.trabajando,
-        confirmEnabled = falta == null && topeMal(porCompra) == null && topeMal(porPersona) == null,
-        onConfirm = {
+    EbtHoja(
+        titulo = "Reglas de compra", accion = "Guardar", cargando = guardado.trabajando,
+        activa = falta == null && topeMal(porCompra) == null && topeMal(porPersona) == null,
+        onAccion = {
             guardado.correr {
                 val body = JSONObject(reglas.toString())
                     .put("status", estado).put("statusText", aviso).put("countdownTo", abre?.toString() ?: JSONObject.NULL)
@@ -301,7 +303,7 @@ private fun ReglasDialog(eventId: String, reglas: JSONObject, onDismiss: () -> U
                 onSaved(EventConsoleRepository().saveSaleSettings(eventId, body))
             }
         },
-        onDismiss = onDismiss,
+        onCerrar = onDismiss,
     ) {
         Campos {
             Elegir(estadoVenta(estado), ESTADOS_VENTA, Modifier.fillMaxWidth(), etiqueta = "Venta en línea") { estado = it }
@@ -364,10 +366,10 @@ private fun FechaOpcional(etiqueta: String, fecha: Instant?, zona: ZoneId, onCha
             }
             if (verHora) {
                 val estado = rememberTimePickerState(local.hour, local.minute, is24Hour = true)
-                ConsoleDialog(
-                    title = etiqueta, confirmLabel = "Aceptar", onDismiss = { verHora = false },
-                    onConfirm = { onChange(local.withHour(estado.hour).withMinute(estado.minute).withSecond(0).withNano(0).toInstant()); verHora = false },
-                ) { TimePicker(estado) }
+                EbtHoja(
+                    titulo = etiqueta, accion = "Aceptar", onCerrar = { verHora = false },
+                    onAccion = { onChange(local.withHour(estado.hour).withMinute(estado.minute).withSecond(0).withNano(0).toInstant()); verHora = false },
+                ) { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimePicker(estado) } }
             }
         }
     }
@@ -397,9 +399,9 @@ fun VentanasDialog(eventId: String, evento: Map<String, Any?>, zona: ZoneId, onD
         else -> null
     }
     val cambios = VENTANAS.map { it.first }.filter { fechas[it] != antes[it] }
-    ConsoleDialog(
-        title = "Fechas de venta", confirmLabel = "Guardar", confirmEnabled = falta == null && cambios.isNotEmpty(), working = guardado.trabajando,
-        onConfirm = {
+    EbtHoja(
+        titulo = "Fechas de venta", accion = "Guardar", activa = falta == null && cambios.isNotEmpty(), cargando = guardado.trabajando,
+        onAccion = {
             guardado.correr {
                 // Solo lo que cambio: mover la apertura de venta tambien mueve la de cada boleto.
                 val body = JSONObject()
@@ -408,7 +410,7 @@ fun VentanasDialog(eventId: String, evento: Map<String, Any?>, zona: ZoneId, onD
                 onSaved()
             }
         },
-        onDismiss = onDismiss,
+        onCerrar = onDismiss,
     ) {
         Campos {
             VENTANAS.forEach { (clave, nombre) -> FechaOpcional(nombre, fechas[clave], zona) { fechas[clave] = it } }
@@ -432,9 +434,9 @@ fun RepartoDialog(eventId: String, evento: Map<String, Any?>, capacidad: Int, on
     val guardado = rememberGuardado()
     fun parte(k: String) = partes[k]?.toIntOrNull() ?: 0
     val suma = CANALES.sumOf { parte(it.first) }
-    ConsoleDialog(
-        title = "Repartir boletos", confirmLabel = "Repartir", confirmEnabled = suma == 100, working = guardado.trabajando,
-        onConfirm = {
+    EbtHoja(
+        titulo = "Repartir boletos", accion = "Repartir", activa = suma == 100, cargando = guardado.trabajando,
+        onAccion = {
             guardado.correr {
                 val body = JSONObject()
                 CANALES.forEach { (k, _) ->
@@ -450,7 +452,7 @@ fun RepartoDialog(eventId: String, evento: Map<String, Any?>, capacidad: Int, on
                 onSaved()
             }
         },
-        onDismiss = onDismiss,
+        onCerrar = onDismiss,
     ) {
         Campos {
             Text(

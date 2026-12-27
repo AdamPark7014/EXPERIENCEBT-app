@@ -2,7 +2,6 @@ package mx.experiencebt.mobile.ui.platform
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
@@ -25,11 +24,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -280,14 +277,7 @@ private fun SinEventos(primero: Boolean, onNewEvent: () -> Unit) {
 private fun Accesos(onOpenModule: (String) -> Unit, onNewEvent: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = EbtDimens.GapSmall)) {
         listOf("orders" to "Órdenes", "reports" to "Reportes", "accounting" to "Cuentas", "events" to "Nuevo evento").forEach { (clave, nombre) ->
-            Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(EbtDimens.Radius))
-                    .clickable(role = Role.Button) { if (clave == "events") onNewEvent() else onOpenModule(clave) }.padding(vertical = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                ModuleCatalog.platformModule(clave)?.art?.let { Image(painterResource(it), contentDescription = null, modifier = Modifier.size(54.dp)) }
-                Text(nombre, style = MaterialTheme.typography.labelMedium, color = EbtColors.Paper, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.padding(top = 6.dp))
-            }
+            EbtLanzador(nombre, ModuleCatalog.platformModule(clave)?.art, { if (clave == "events") onNewEvent() else onOpenModule(clave) }, Modifier.weight(1f))
         }
     }
 }

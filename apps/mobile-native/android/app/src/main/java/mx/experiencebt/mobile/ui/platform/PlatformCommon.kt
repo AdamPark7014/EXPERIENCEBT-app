@@ -130,29 +130,6 @@ internal fun severityTone(severity: String?): EbtTone = when (severity?.lowercas
     else -> EbtTone.Neutral
 }
 
-internal fun severityLabel(severity: String?): String = when (severity?.lowercase()) {
-    "critical" -> "Crítica"
-    "warning" -> "Atención"
-    "info" -> "Informativa"
-    else -> "—"
-}
-
-internal fun riskTone(risk: String?): EbtTone = when (risk?.lowercase()) {
-    "critical" -> EbtTone.Danger
-    "at_risk" -> EbtTone.Warning
-    "watch" -> EbtTone.Info
-    "on_track" -> EbtTone.Success
-    else -> EbtTone.Neutral
-}
-
-internal fun riskLabel(risk: String?): String = when (risk?.lowercase()) {
-    "critical" -> "Crítico"
-    "at_risk" -> "En riesgo"
-    "watch" -> "Vigilar"
-    "on_track" -> "En ritmo"
-    else -> "—"
-}
-
 /** Canal de venta tal y como lo guarda la API, en palabras. */
 internal fun channelLabel(channel: String?): String {
     val raw = channel?.trim().orEmpty()

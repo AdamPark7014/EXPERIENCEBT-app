@@ -1,8 +1,8 @@
 package mx.experiencebt.mobile.ui.team
 
+import mx.experiencebt.mobile.ui.platform.EbtPildora
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import mx.experiencebt.mobile.ui.components.EbtSwitch
-import mx.experiencebt.mobile.ui.components.EbtFilterChip
 import mx.experiencebt.mobile.core.model.OrgRef
 import mx.experiencebt.mobile.core.model.PermissionCatalog
 import mx.experiencebt.mobile.core.team.PermissionOrigin
@@ -91,32 +90,11 @@ fun TeamStateHost(
     }
 }
 
-@Composable
-fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    EbtFilterChip(text, selected, onClick, modifier)
-}
-
 /** Selector de organizacion: solo aparece cuando el usuario alcanza varias. */
 @Composable
-fun OrgSelectorBar(
-    organizations: List<OrgRef>,
-    selectedId: String?,
-    onSelect: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun PildoraOrganizacion(organizations: List<OrgRef>, selectedId: String?, onSelect: (String) -> Unit) {
     if (organizations.size < 2) return
-    Column(modifier.fillMaxWidth().padding(horizontal = EbtDimens.Gutter, vertical = 8.dp)) {
-        EbtEyebrow("Organización")
-        Spacer(Modifier.height(6.dp))
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall),
-        ) {
-            organizations.forEach { org ->
-                ChoiceChip(org.name, org.id == selectedId, { onSelect(org.id) })
-            }
-        }
-    }
+    EbtPildora(organizations.map { it.id to it.name }, selectedId) { id -> id?.let(onSelect) }
 }
 
 @Composable
