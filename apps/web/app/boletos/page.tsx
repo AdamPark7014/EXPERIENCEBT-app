@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { QueueGate } from '@/components/QueueGate';
 import { CartNotice } from '@/components/CartNotice';
 import { SiteHeader } from '@/components/SiteHeader';
+import { foto } from '@/components/auto/photo';
 import { TicketPicker } from '@/components/TicketPicker';
 import { resolveEventConfigForTenant, scheduleLabel } from '@/lib/tenant-page';
 import { formatPrice, type TicketTier } from '@/lib/event-config';
@@ -209,68 +210,78 @@ export default async function BoletosPage({
   // se muestra el precio base y el desglose llega en el pago, como antes.
   const finalPrices = await finalUnitPrices(event?.id, tiers.map((t) => t.offer.id));
 
+  const fotoCabeza = eventConfig.brand === 'feria' ? '/feria/atr-noche-1600.webp' : esPrincipal ? eventConfig.foto : undefined;
+
   return (
     <div className={styles.root}>
       <SiteHeader theme="dark" />
-      <div className={styles.head}>
+      <div className={styles.head} data-foto={fotoCabeza ? '' : undefined}>
         <div className={styles.shell}>
-          <p className={styles.kicker}>
-            {showSlots
-              ? eventConfig.brand === 'terror'
-                ? 'Casa del Terror · Turnos'
-                : `Boletos · ${event?.title || eventConfig.name}`
-              : eventConfig.brand === 'feria'
-                ? 'Boletos oficiales'
-                : // Quien llega directo a /boletos sabe qué evento compra.
-                  `Boletos · ${event?.title || eventConfig.name}`}
-          </p>
-          <h1 className={styles.title}>
-            {showSlots
-              ? eventConfig.brand === 'terror'
-                ? 'Tu turno'
-                : 'Elige fecha y horario'
-              : sinPublicar
-                ? 'Precios'
-                : 'Elige tus accesos'}
-          </h1>
-          <p className={styles.sub}>
-            {showSlots ? (
-              <>
-                {eventConfig.brand === 'terror' ? (
-                  <>
-                    <strong>Cupo por horario</strong>
-                    <span aria-hidden="true">·</span>
-                  </>
-                ) : null}
-                {seriesEvents[0]?.venue?.name ?? eventConfig.venue.name}
-                {eventConfig.brand === 'terror' ? (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    Acceso con QR
-                  </>
-                ) : null}
-              </>
-            ) : (
-              <>
-                {/* Solo los datos que hay: sin horario no queda un «·» suelto. */}
-                <strong>
-                  {esPrincipal ? eventConfig.scheduleLabel : scheduleLabel(event?.startsAt ?? null, event?.endsAt ?? null)}
-                </strong>
-                {(esPrincipal
-                  ? // Algunas fichas traen un consejo («Llega con tiempo…») donde va el horario.
-                    [/\d/.test(eventConfig.hoursLabel) ? eventConfig.hoursLabel : '', eventConfig.venue.name]
-                  : [event?.venue?.name ?? '']
-                )
-                  .filter((x) => x && x.trim())
-                  .map((x) => (
-                    <span key={x} className={styles.subPart}>
+          <div>
+            <p className={styles.kicker}>
+              {showSlots
+                ? eventConfig.brand === 'terror'
+                  ? 'Casa del Terror · Turnos'
+                  : `Boletos · ${event?.title || eventConfig.name}`
+                : eventConfig.brand === 'feria'
+                  ? 'Boletos oficiales'
+                  : // Quien llega directo a /boletos sabe qué evento compra.
+                    `Boletos · ${event?.title || eventConfig.name}`}
+            </p>
+            <h1 className={styles.title}>
+              {showSlots
+                ? eventConfig.brand === 'terror'
+                  ? 'Tu turno'
+                  : 'Elige fecha y horario'
+                : sinPublicar
+                  ? 'Precios'
+                  : 'Elige tus accesos'}
+            </h1>
+            <p className={styles.sub}>
+              {showSlots ? (
+                <>
+                  {eventConfig.brand === 'terror' ? (
+                    <>
+                      <strong>Cupo por horario</strong>
                       <span aria-hidden="true">·</span>
-                      <span className={styles.subItem}>{x}</span>
-                    </span>
-                  ))}
-              </>
-            )}
-          </p>
+                    </>
+                  ) : null}
+                  {seriesEvents[0]?.venue?.name ?? eventConfig.venue.name}
+                  {eventConfig.brand === 'terror' ? (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      Acceso con QR
+                    </>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  {/* Solo los datos que hay: sin horario no queda un «·» suelto. */}
+                  <strong>
+                    {esPrincipal ? eventConfig.scheduleLabel : scheduleLabel(event?.startsAt ?? null, event?.endsAt ?? null)}
+                  </strong>
+                  {(esPrincipal
+                    ? // Algunas fichas traen un consejo («Llega con tiempo…») donde va el horario.
+                      [/\d/.test(eventConfig.hoursLabel) ? eventConfig.hoursLabel : '', eventConfig.venue.name]
+                    : [event?.venue?.name ?? '']
+                  )
+                    .filter((x) => x && x.trim())
+                    .map((x) => (
+                      <span key={x} className={styles.subPart}>
+                        <span aria-hidden="true">·</span>
+                        <span className={styles.subItem}>{x}</span>
+                      </span>
+                    ))}
+                </>
+              )}
+            </p>
+          </div>
+          {fotoCabeza ? (
+            <figure>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img {...foto(fotoCabeza)} sizes="(max-width: 899px) 1px, 50vw" alt="" width={1920} height={1080} loading="lazy" decoding="async" />
+            </figure>
+          ) : null}
         </div>
       </div>
 

@@ -24,6 +24,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Regreso:** `antes-fd829cb1` (panel `5b83cbbfa93f`, taquilla `e4c26c3cf21d`, versión 87e9d30e), con copia en `C:\dev\datos\respaldos-servidor\imagenes-87e9d30e`. Se quitaron las copias viejas (aaba1ca).
 - **Espacio:** bajó a 7.46 GB a las 07:12 porque Nexara compila en el mismo servidor; la taquilla esperó. Quedó en 10.35 GB. Medir siempre antes de cargar.
 
+## 27-12-2026 18:06–18:20 UTC (claude-code, nube): fotos sin repetir y foto en boletos y entrar, en main SIN subir
+- Adam (18:06 UTC): «Si ya te lo mando y continúa con todo lo demás porfa». Va en la versión que siga a e2d5f745.
+- El evento, Cómo llegar y Preguntas enseñaban todas las fotos (unas 8 cada una). Ahora se reparten: cada una abre con la suya y no repite las de las otras dos (`components/auto/Rutas.tsx`). La portada las sigue enseñando todas.
+- Boletos lleva la foto del evento junto al título en computadora (en celular no, para que los precios queden arriba) y Entrar de Noche ya trae foto.
+- Verificado: tsc, build, 2 pruebas; cinco páginas de Payasos y Noche y boletos de la Feria a 390 y 1366 px sin desborde ni errores.
+- **Pendiente (panel, con permiso de Adam):** la foto de Noche con el letrero inventado («MARSIN…») es una foto subida al evento; hay que cambiarla ahí.
+
 ## 27-12-2026 07:50 UTC (claude-code, nube): menú del celular en blanco en Payasos, corregido en main SIN subir
 - **Defecto en vivo (viene desde 56a1ea5e o antes):** en Payasos, el menú del celular de portada, evento, cómo llegar y preguntas abre con letras blancas sobre fondo blanco. Feria y Noche se ven bien.
 - Causa: la hoja del menú heredaba la letra blanca de la barra con el fondo claro de la página. Ahora usa el color hondo de la barra (`components/auto/Barra.module.scss`). También se agregó «Entrar», como en las demás páginas.

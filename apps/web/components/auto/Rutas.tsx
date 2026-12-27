@@ -40,14 +40,21 @@ function fotosDeRuta(sf: PublicStorefront, page: StorefrontPage, ruta: number) {
   const libres = propias.filter((k) => !usadas.has(k)).map(shot);
   const delTema = bancoDePortada(autoScene(sf, page), textoDelEvento(sf, page), !propias.length && !usadas.size);
   const todas = delTema.length ? delTema : bancoDe(autoScene(sf, page), textoDelEvento(sf, page)).slice(0, 1);
-  const banco = todas.map((_, i) => todas[(ruta - 1 + i) % todas.length]);
   const descritas = propias.filter((k) => usadas.has(k));
   const abre = descritas.filter((k) => k !== page.hero.image?.asset && aTodoLoAncho(sf.assets[k]) && !NO_ABRE.test(usadas.get(k)!));
-  const suya = abre[ruta - 1];
-  const suelta = suya || delTema.length ? undefined : libres.filter((x) => aTodoLoAncho(x.src))[Math.min(ruta, 3) - 1];
-  if (suelta) libres.splice(libres.indexOf(suelta), 1);
-  const cabeza = suya ? shot(suya) : (suelta ?? banco.splice(Math.max(0, banco.findIndex((b) => bancoAncho(b.src))), 1)[0]);
-  const fila = [...descritas.filter((k) => k !== suya).map(shot), ...libres, ...banco];
+  const anchas = delTema.length ? [] : libres.filter((x) => aTodoLoAncho(x.src));
+  const abreRuta = (r: number): Shot | undefined => {
+    if (abre[r - 1]) return shot(abre[r - 1]);
+    if (anchas[r - 1]) return anchas[r - 1];
+    const banco = todas.map((_, i) => todas[(r - 1 + i) % todas.length]);
+    return banco.find((b) => bancoAncho(b.src)) ?? banco[0] ?? anchas.at(-1);
+  };
+  const cabezas = [1, 2, 3].map(abreRuta);
+  const cabeza = cabezas[ruta - 1]!;
+  // Las demás se reparten entre las tres rutas: antes cada una enseñaba todas y el sitio parecía repetir la misma página.
+  const fila = [...descritas.map(shot), ...libres, ...todas]
+    .filter((x) => !cabezas.some((c) => c?.src === x.src))
+    .filter((_, i) => i % 3 === ruta - 1);
   return {
     cabeza,
     otra: (): Shot | null => fila.shift() ?? null,

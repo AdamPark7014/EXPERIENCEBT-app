@@ -546,3 +546,44 @@
     --shell-max: 1480px;
   }
 }
+
+/* La foto del evento junto al título, como en las demás páginas. En el teléfono no: ahí lo primero son los boletos. */
+.head figure {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .head[data-foto] {
+    .shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+      gap: clamp(24px, 5vw, 72px);
+      align-items: center;
+    }
+
+    // En media columna los datos no caben en un renglón: uno por renglón, sin «·» sueltos.
+    .sub {
+      flex-direction: column;
+      gap: 4px;
+
+      [aria-hidden='true'] {
+        display: none;
+      }
+    }
+
+    figure {
+      display: block;
+      margin: 0;
+      height: clamp(180px, 30vh, 300px);
+      overflow: hidden;
+      border-radius: 20px;
+    }
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+}

@@ -43,7 +43,7 @@ export default async function LoginPage() {
         name: event.name,
         tagline: event.tagline,
         schedule: event.scheduleLabel,
-        photo: event.brand === 'auto' ? autoPhoto(event.ogImage) : (BRAND_PHOTO[event.brand] ?? null),
+        photo: event.brand === 'auto' ? (event.foto ?? autoPhoto(event.ogImage)) : (BRAND_PHOTO[event.brand] ?? null),
       }}
     />
   );

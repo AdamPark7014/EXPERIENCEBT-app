@@ -44,6 +44,8 @@ export type EventConfig = {
    * enlace se comparte sin imagen. Es el canal por el que mas se difunde.
    */
   ogImage: string;
+  /** Foto del evento (nunca un cartel) para acompañar boletos y entrar. */
+  foto?: string;
   name: string;
   /** Tienda con varios eventos distintos a la venta: el nombre del cliente, para encabezado y pie. */
   siteName?: string;

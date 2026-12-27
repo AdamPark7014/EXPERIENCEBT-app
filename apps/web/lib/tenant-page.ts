@@ -217,6 +217,16 @@ export function basicPage(sf: PublicStorefront): StorefrontPage {
   };
 }
 
+/** La foto de la portada; si la portada es un cartel, la primera foto que el cliente subió. */
+function fotoDelEvento(sf: PublicStorefront, page: StorefrontPage): string | undefined {
+  const portada = page.hero.image ? sf.assets[page.hero.image.asset] : undefined;
+  const fotos = Object.keys(sf.assets)
+    .filter((k) => k.startsWith('photo:'))
+    .sort((a, b) => Number(a.slice(6)) - Number(b.slice(6)))
+    .map((k) => sf.assets[k]);
+  return [portada, ...fotos].find((url) => url && leerEncuadre(url).tipo !== 'cartel');
+}
+
 /**
  * `EventConfig` de un tenant armado desde el panel, para las páginas que ya
  * lo usan (/boletos, pie de página, metadatos). Precios y zonas salen del
@@ -232,6 +242,7 @@ export function eventConfigFromStorefront(sf: PublicStorefront): EventConfig {
   return {
     brand: 'auto',
     ogImage: sf.assets.cover ?? '/brand/ebt-512.png',
+    foto: fotoDelEvento(sf, page),
     name: sf.facts.eventName,
     siteName: sf.severalEvents ? sf.brand.name : undefined,
     slug: sf.facts.eventSlug ?? '',
