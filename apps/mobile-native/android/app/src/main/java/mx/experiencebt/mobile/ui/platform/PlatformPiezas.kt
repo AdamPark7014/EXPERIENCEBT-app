@@ -5,11 +5,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import mx.experiencebt.mobile.ui.util.formatEventDate
-import mx.experiencebt.mobile.ui.components.EbtLanzador
 import mx.experiencebt.mobile.ui.components.CifraAjustada
 import mx.experiencebt.mobile.ui.components.tarjetaEbt
 import mx.experiencebt.mobile.ui.components.DatosDeTarjeta
-import mx.experiencebt.mobile.ui.components.EbtPildora
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
