@@ -47,7 +47,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - «Egress y cumplimiento» ahora es «Salida del público», con estados y motivos en español claro. Equipo sin caja «Relacionado».
 - El permiso anterior de Adam quedó en el hilo de la tienda; la PC solo acepta el que escribe en este hilo.
 
-## 27-12-2026 22:23–22:35 UTC (claude-code, nube y PC de Adam): capataz de 5133f37f
+## 27-12-2026 22:23–22:27 UTC (claude-code, nube y PC de Adam): capataz de 5133f37f
 - Entrar, carrito, pago y legales: Feria 9.7, Payasos 9.9, Noche 9.9. Principales: 8.0, 7.7 y 8.5 (bajaron de 8.9, 9.1 y 9.5) por `imagen-estirada`: el capataz lee el tamaño declarado en `sizes`, no el del archivo. Informes en la PC: `ebt-vivo-*\2026-12-27_1544` y `ebt-resto-*` 1551, 1602 y 1603.
 - Algo era cierto: en celulares de 2x tres fotos quedaban en 1.4 veces. Corregido en a159a7d6: medido en 63 combinaciones, ninguna baja de 1.97. En pantallas de 3x sigue la versión ligera a propósito; el aviso del capataz ahí es falso.
 - CLS con las letras retrasadas 1.5 s: máximo 0.028 en 24 vistas; el 0.105 de boletos de la Feria no se repitió.
