@@ -58,6 +58,7 @@ import type {
   UpdatePlatformClientDto,
 } from './dto/admin.dto';
 import { registrationFromPosOps } from './order-registration';
+import { CLIENT_MONEY_SUM } from '../../common/client-money';
 
 /** Public event root for new platform clients (storefront / taquilla / manager). */
 const PLATFORM_EVENT_ROOT =
@@ -1611,7 +1612,7 @@ export class AdminService {
       this.prisma.order.groupBy({
         by: ['channel', 'currency'],
         where: { organizationId, status: 'COMPLETED' },
-        _sum: { totalAmount: true, commissionAmount: true },
+        _sum: CLIENT_MONEY_SUM,
         _count: true,
       }),
       this.prisma.promoterPayout.findMany({

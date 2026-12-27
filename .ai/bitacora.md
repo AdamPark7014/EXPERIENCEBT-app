@@ -17,14 +17,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Entrar: un botón lleno, Google con contorno y lo demás como enlace. Carrito vacío en un solo mensaje. Títulos de pestaña propios. Inicial de la cuenta legible en el encabezado.
 - Mi cuenta ya no brinca al cargar (el salto medido bajó de 0.20–0.39 a 0) y el celular no descarga la foto de «Entrar» que va oculta (hasta 237 KB en Payasos).
 - **Verificado:** tsc, build y 2 pruebas; diez rutas y las cuatro pestañas de la cuenta (con datos simulados) en los tres eventos a 390 y 1366 px, y la cuenta también a 360 px, sin desborde ni errores de JavaScript. **Sin probar:** transferir y aceptar un boleto contra la API real.
-## 27-12-2026 06:36–07:05 UTC (claude, nube y PC de Adam): panel y taquilla fd829cb1 aprobados y listos en la PC; ronda siguiente en main SIN subir
+## 27-12-2026 06:36–07:02 UTC (claude, nube y PC de Adam): panel y taquilla fd829cb1 aprobados y listos en la PC; ronda siguiente en main SIN subir
 - Adam (06:36 UTC): «Sí, sube panel y taquilla.» Imágenes de la corrida 52069682919 (fd829cb1) verificadas en `C:\dev\temporal\imagenes-fd829cb1`; copia de lo que está en vivo en `C:\dev\datos\respaldos-servidor\imagenes-87e9d30e`. Se suben al terminar la tienda. Al subir se quitan las copias viejas de panel (cdc190f0452d) y taquilla (11e6c0ea5b3c).
 - Adam (06:36 UTC): «Y continúa mejorando después». Lo que sigue NO va en esa subida:
 - **API (dinero):** el reporte del evento, Contabilidad y el reporte de ventas contaban las cortesías como dinero por pagar al cliente. Corregido (`paidTickets`), con 2 pruebas nuevas; 28/28 del módulo.
 - **Panel:** rehechas Dispositivos y Zonas de acceso; Ventas con la misma franja de indicadores; «Taquilla» y «Comp · house» ya se leen «Venta en mostrador» y «Cortesía»; una caja sin uso en un día ya no sale «Lista» en verde; fuera los «0.0% vs. periodo anterior».
 - **Taquilla:** Buscar muestra las últimas ventas y se abren con un toque.
 - **Verificado:** tipos, pruebas y compilación de panel y taquilla; capturas en computadora, celular y oscuro. **Sin ver con datos:** Zonas de acceso.
-- **Hallazgo sin corregir, decide Adam:** Liquidaciones calcula lo del cliente sobre el total con nuestro cargo incluido; Contabilidad, sobre el subtotal. Con los datos de prueba dan $558 y $550.
+- **Liquidaciones = Contabilidad** (Adam, 06:52 UTC, tarjeta «Igual que Contabilidad»): lo del cliente sale del precio del boleto, sin nuestro cargo, menos la comisión guardada (`common/client-money.ts`, 3 pruebas). Antes salía del total con cargo y restaba dos veces los reembolsos. Con los datos de prueba las dos dan $5,770. Liquidaciones queda más limpia; canales en español.
+- **Hallazgo sin corregir:** una compra con reembolso parcial (`PARTIALLY_REFUNDED`) no suma en Contabilidad ni en Liquidaciones, así que lo que quedó pagado no aparece como debido al cliente.
 
 ## 27-12-2026 05:08–06:05 UTC (claude, nube): otra ronda de las apps (a258e489, 8a92a12f), público 1.5.2 y equipo 1.3.2 en camino
 - Adam (05:08 UTC): «Continúa mejorando».
@@ -4150,7 +4151,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 Actualizado: 2026-12-27 05:36 UTC.
 
 - **(27-12) Panel y taquilla (fd829cb1):** aprobados; se suben al terminar la tienda. Probar terminal bancaria e impresora reales.
-- **(27-12) Ronda siguiente de API, panel y taquilla:** en main sin subir; falta el sí escrito de Adam. Decidir Liquidaciones contra Contabilidad.
+- **(27-12) Ronda siguiente de API, panel y taquilla:** en main sin subir; falta el sí escrito de Adam. Decidir cómo contar las compras con reembolso parcial.
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
 - **(27-12) Tienda, página de boletos igualada a la portada (967fa2d):** en main, sin subir; falta el sí escrito de Adam (04e5bac4, imagen lista en la PC). En producción sigue 9910006e. Después: subir las correcciones del capataz y volver a medir.
 - **(27-12) Apps rediseñadas (público 1.5.2, equipo 1.3.2):** confirmar las cuatro subidas y ver capturas de iPhone; aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).

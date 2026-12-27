@@ -14,6 +14,7 @@ import type {
   PromoterDashboardMetrics,
 } from '@boletera/shared';
 import { PrismaService } from '../prisma/prisma.service';
+import { CLIENT_MONEY_SUM, clientMoney } from '../../common/client-money';
 
 type SettlementEventBreakdown = {
   eventId: string;
@@ -210,7 +211,6 @@ export class AnalyticsService {
       select: {
         id: true,
         name: true,
-        commissionRate: true,
         currency: true,
         paypalEmail: true,
         bankAccountNumber: true,
@@ -228,7 +228,7 @@ export class AnalyticsService {
           status: 'COMPLETED',
           completedAt: { gte: startDate, lte: endDate },
         },
-        _sum: { totalAmount: true },
+        _sum: CLIENT_MONEY_SUM,
         _count: true,
       }),
       this.prisma.order.groupBy({
@@ -238,7 +238,7 @@ export class AnalyticsService {
           status: 'COMPLETED',
           completedAt: { gte: startDate, lte: endDate },
         },
-        _sum: { totalAmount: true },
+        _sum: CLIENT_MONEY_SUM,
         _count: true,
       }),
       this.prisma.refund.aggregate({
@@ -290,13 +290,12 @@ export class AnalyticsService {
       eventTitle: titleMap.get(row.eventId) ?? row.eventId,
       orders: row._count,
       ticketsSold: qtyMap.get(row.eventId) ?? 0,
-      revenue: Number(row._sum.totalAmount ?? 0),
+      revenue: clientMoney(row._sum).gross,
     }));
 
-    const grossRevenue = Number(orderAgg._sum.totalAmount ?? 0);
+    const { gross: grossRevenue, commission: commissionAmount, net: netAmount } = clientMoney(orderAgg._sum);
+    // Solo informativo: una orden reembolsada ya no está entre las COMPLETED.
     const refundAmount = Number(refundAgg._sum.amount ?? 0);
-    const commissionAmount = (grossRevenue - refundAmount) * org.commissionRate;
-    const netAmount = grossRevenue - refundAmount - commissionAmount;
 
     const payout = await this.prisma.promoterPayout.create({
       data: {
@@ -352,7 +351,7 @@ export class AnalyticsService {
         by: ['userId'],
         where: { organizationId, status: 'COMPLETED' },
         _count: true,
-        _sum: { totalAmount: true },
+        _sum: CLIENT_MONEY_SUM,
       }),
       this.prisma.user.count({
         where: {

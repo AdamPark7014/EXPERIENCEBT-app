@@ -163,7 +163,9 @@ export function normalizeChannels(payload: PayoutPayload | undefined): ChannelRo
     const channel = readString(entry, 'channel') ?? 'DESCONOCIDO';
     const currency = readString(entry, 'currency') ?? 'MXN';
     const sums = isRecord(entry._sum) ? entry._sum : {};
-    const grossCents = readAmount(sums, 'totalAmount');
+    // Venta de boletos: lo cobrado menos nuestro cargo por servicio y el impuesto, como en Contabilidad.
+    const grossCents =
+      readAmount(sums, 'totalAmount') - readAmount(sums, 'fees') - readAmount(sums, 'taxAmount');
     const commissionCents = readAmount(sums, 'commissionAmount');
     rows.push({
       id: `${channel}-${currency}`,
@@ -358,13 +360,10 @@ export function buildReconciliation(
   const summary = report?.summary;
   const metricsGross = metrics ? toCents(metrics.summary.grossRevenue) : null;
   const metricsCommission = metrics ? toCents(metrics.summary.commission) : null;
-  const metricsRefunds = metrics ? toCents(metrics.summary.refunds) : null;
   const metricsNet = metrics ? toCents(metrics.summary.netPayable) : null;
 
   const netFromComponents =
-    metricsGross === null || metricsRefunds === null || metricsCommission === null
-      ? null
-      : metricsGross - metricsRefunds - metricsCommission;
+    metricsGross === null || metricsCommission === null ? null : metricsGross - metricsCommission;
 
   const registeredNet = sumCents(periodPayouts.map((row) => row.netCents));
   const channelGross = channels.length
@@ -374,7 +373,7 @@ export function buildReconciliation(
   return [
     check({
       id: 'gross',
-      label: 'Ingreso bruto',
+      label: 'Venta de boletos',
       description: 'Reporte de liquidación contra el agregado de métricas del mismo periodo.',
       expectedLabel: 'Reporte',
       actualLabel: 'Métricas',
@@ -393,8 +392,8 @@ export function buildReconciliation(
     check({
       id: 'net',
       label: 'Neto por pagar',
-      description: 'Bruto menos reembolsos y comisión debe coincidir con el neto publicado.',
-      expectedLabel: 'Bruto − reembolsos − comisión',
+      description: 'Venta de boletos menos comisión debe coincidir con el neto publicado.',
+      expectedLabel: 'Venta − comisión',
       actualLabel: 'Neto por pagar',
       expectedCents: netFromComponents,
       actualCents: metricsNet,
@@ -402,7 +401,7 @@ export function buildReconciliation(
     check({
       id: 'channels',
       label: 'Ventas por canal',
-      description: 'Suma de los canales de venta contra el bruto del periodo.',
+      description: 'Suma de los canales de venta contra la venta de boletos del periodo.',
       expectedLabel: 'Canales',
       actualLabel: 'Métricas',
       expectedCents: channelGross,

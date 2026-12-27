@@ -18,6 +18,7 @@ import {
   type TimelineItem,
   type TimelineTone,
 } from '@boletera/ui';
+import { channelLabel } from '@/lib/event-art';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { http } from '@/lib/http';
 import {
@@ -187,7 +188,7 @@ function PayoutsCockpit() {
       alignSeries([
         toChartSeries(revenueSeriesQuery.data, {
           id: 'revenue',
-          name: 'Ingreso bruto',
+          name: 'Venta de boletos',
           color: '#2563eb',
         }),
         toChartSeries(refundsSeriesQuery.data, {
@@ -245,11 +246,11 @@ function PayoutsCockpit() {
         key: 'channel',
         header: 'Canal',
         width: 160,
-        sortValue: (row) => row.channel,
+        sortValue: (row) => channelLabel(row.channel),
         render: (row) => (
           <div className={styles.cellStack}>
-            <strong>{row.channel}</strong>
-            <small>{row.currency}</small>
+            <strong>{channelLabel(row.channel)}</strong>
+            {row.currency === 'MXN' ? null : <small>{row.currency}</small>}
           </div>
         ),
       },
@@ -263,7 +264,7 @@ function PayoutsCockpit() {
       },
       {
         key: 'gross',
-        header: 'Bruto',
+        header: 'Venta',
         width: 130,
         align: 'right',
         sortValue: (row) => row.grossCents,
@@ -445,13 +446,6 @@ function PayoutsCockpit() {
         }
       />
 
-      {!canManage ? (
-        <p className={styles.permissionBanner} role="status">
-          Puedes consultar liquidaciones y conciliación. Solo un administrador
-          puede confirmar pagos.
-        </p>
-      ) : null}
-
       <section className={styles.kpiGrid} data-kpi-strip aria-label="Indicadores de tesorería">
         <KpiCard
           label="Neto por liquidar"
@@ -461,9 +455,9 @@ function PayoutsCockpit() {
           loading={loading}
         />
         <KpiCard
-          label="Venta bruta"
+          label="Venta de boletos"
           value={formatMoney(toCents(summary?.grossRevenue ?? 0))}
-          hint={range.label}
+          hint="Sin cargo por servicio"
           loading={loading}
         />
         <KpiCard
@@ -505,8 +499,8 @@ function PayoutsCockpit() {
               <div>
                 <h2>Flujo de ingresos</h2>
                 <p className={styles.muted}>
-                  Serie {range.granularity === 'hour' ? 'horaria' : 'diaria'} · bruto vs
-                  reembolsos · MXN
+                  Serie {range.granularity === 'hour' ? 'horaria' : 'diaria'} · venta de
+                  boletos y reembolsos · MXN
                 </p>
               </div>
               <strong className={styles.amount}>

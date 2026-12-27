@@ -249,8 +249,11 @@
   text-align: center;
   font-size: 0.875rem;
   font-weight: 600;
-  text-transform: capitalize;
   color: var(--text, var(--bl-text-primary, #0a0a0a));
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
 }
 
 .calendar {
@@ -395,15 +398,6 @@
   gap: 1rem;
 }
 
-.permissionBanner {
-  margin: 0;
-  padding: 0.75rem 1rem;
-  background: #fff7ed;
-  border: 1px solid #fed7aa;
-  border-radius: var(--panel-radius-sm, 8px);
-  color: #9a3412;
-  font-size: 0.875rem;
-}
 
 .srOnly {
   position: absolute;
@@ -419,7 +413,7 @@
 
 @media (max-width: 1280px) {
   .kpiGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -434,10 +428,6 @@
 }
 
 @media (max-width: 720px) {
-  .kpiGrid {
-    grid-template-columns: 1fr 1fr;
-  }
-
   .agingList > li {
     grid-template-columns: 1fr;
     gap: 0.25rem;
@@ -524,5 +514,11 @@
 
   .cellStack {
     align-items: flex-end;
+  }
+}
+
+@media (max-width: 480px) {
+  .kpiGrid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

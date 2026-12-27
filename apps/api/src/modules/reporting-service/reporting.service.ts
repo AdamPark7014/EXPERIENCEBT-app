@@ -10,11 +10,11 @@ import { AuditService } from '../../common/audit.service';
 import { TenantContextService } from '../../common/tenant-context.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  commissionCentavos,
   fromCentavos,
   roundMxn,
   toCentavos,
 } from './reporting.money';
+import { CLIENT_MONEY_SUM, clientMoney } from '../../common/client-money';
 
 type SettlementPeriod = 'DAILY' | 'WEEKLY' | 'MONTHLY';
 
@@ -242,13 +242,12 @@ export class ReportingService {
           status: 'COMPLETED',
           createdAt: dateFilter,
         },
-        _sum: { totalAmount: true },
+        _sum: CLIENT_MONEY_SUM,
         _count: { _all: true },
-        _avg: { totalAmount: true },
       }),
       this.prisma.organization.findFirst({
         where: { id: organizationId },
-        select: { id: true, commissionRate: true },
+        select: { id: true },
       }),
       this.prisma.$queryRaw<
         Array<{ gateway: string; count: bigint; amount: Prisma.Decimal }>
@@ -272,13 +271,7 @@ export class ReportingService {
     }
     this.tenant.assertOrganization(organization.id);
 
-    const grossCentavos = toCentavos(orderAgg._sum.totalAmount ?? 0);
-    const commissionRate = organization.commissionRate ?? 0.15;
-    const commissionAmountCentavos = commissionCentavos(
-      grossCentavos,
-      commissionRate,
-    );
-    const netCentavos = grossCentavos - commissionAmountCentavos;
+    const money = clientMoney(orderAgg._sum);
     const totalOrders = orderAgg._count._all;
 
     const paymentMethods: Record<string, { count: number; amount: number }> =
@@ -298,8 +291,8 @@ export class ReportingService {
       userId: this.tenant.current().userId,
       metadata: {
         period,
-        grossCentavos,
-        commissionCentavos: commissionAmountCentavos,
+        grossCentavos: toCentavos(money.gross),
+        commissionCentavos: toCentavos(money.commission),
         totalOrders,
       },
     });
@@ -309,11 +302,11 @@ export class ReportingService {
       period,
       dateRange: dateFilter,
       summary: {
-        grossRevenue: fromCentavos(grossCentavos),
-        commission: fromCentavos(commissionAmountCentavos),
-        netRevenue: fromCentavos(netCentavos),
+        grossRevenue: money.gross,
+        commission: money.commission,
+        netRevenue: money.net,
         totalOrders,
-        avgOrderValue: roundMxn(orderAgg._avg.totalAmount ?? 0),
+        avgOrderValue: totalOrders ? roundMxn(money.gross / totalOrders) : 0,
       },
       paymentMethods,
       generatedAt: now,

@@ -36,6 +36,7 @@ import type {
   SettlementsMetrics,
   WaitlistMetrics,
 } from '@boletera/shared';
+import { CLIENT_MONEY_SUM, clientMoney } from '../../common/client-money';
 
 const MX_TZ = 'America/Mexico_City';
 const CURRENCY = 'MXN' as const;
@@ -1930,7 +1931,7 @@ export class MetricsService {
     return this.cached(cacheKey, 60, async () => {
       const org = await this.prisma.organization.findUnique({
         where: { id: organizationId },
-        select: { commissionRate: true },
+        select: { id: true },
       });
       if (!org) throw new BadRequestException('Organización no encontrada');
 
@@ -1941,7 +1942,7 @@ export class MetricsService {
             status: 'COMPLETED',
             createdAt: { gte: range.from, lt: range.to },
           },
-          _sum: { totalAmount: true, commissionAmount: true },
+          _sum: CLIENT_MONEY_SUM,
         }),
         this.prisma.refund.aggregate({
           where: {
@@ -1967,7 +1968,7 @@ export class MetricsService {
             status: 'COMPLETED',
             createdAt: { gte: range.from, lt: range.to },
           },
-          _sum: { totalAmount: true },
+          _sum: CLIENT_MONEY_SUM,
           _count: true,
           orderBy: { _sum: { totalAmount: 'desc' } },
           take: 25,
@@ -1984,12 +1985,9 @@ export class MetricsService {
             });
       const titleMap = new Map(events.map((e) => [e.id, e.title]));
 
-      const gross = this.toNum(revenueAgg._sum.totalAmount);
+      const { gross, commission, net } = clientMoney(revenueAgg._sum);
+      // Solo informativo: una orden reembolsada ya no está entre las COMPLETED.
       const refunds = this.toNum(refundAgg._sum.amount);
-      const commission =
-        this.toNum(revenueAgg._sum.commissionAmount) ||
-        (gross - refunds) * org.commissionRate;
-      const netPayable = gross - refunds - commission;
 
       return {
         organizationId,
@@ -1998,7 +1996,7 @@ export class MetricsService {
           grossRevenue: this.round(gross),
           refunds: this.round(refunds),
           commission: this.round(commission),
-          netPayable: this.round(netPayable),
+          netPayable: this.round(net),
           pendingPayouts: payouts.filter((p) => p.status === 'PENDING').length,
           completedPayouts: payouts.filter((p) => p.status === 'COMPLETED').length,
         },
@@ -2016,7 +2014,7 @@ export class MetricsService {
         byEvent: byEvent.map((e) => ({
           key: e.eventId,
           label: titleMap.get(e.eventId) ?? e.eventId,
-          value: this.round(this.toNum(e._sum.totalAmount)),
+          value: clientMoney(e._sum).gross,
           secondaryValue: e._count,
         })),
         generatedAt: new Date().toISOString(),
@@ -2059,11 +2057,12 @@ export class MetricsService {
 
       switch (metric) {
         case 'revenue':
-          label = 'Ingresos';
+          // Venta de boletos, sin nuestro cargo por servicio: la misma cifra que Contabilidad.
+          label = 'Venta de boletos';
           unit = 'mxn';
           rows = await this.prisma.$queryRaw<BucketRow[]>(Prisma.sql`
             SELECT date_trunc(${Prisma.raw(`'${trunc}'`)}, o."createdAt") AS bucket,
-                   COALESCE(SUM(o."totalAmount"), 0)::float AS value
+                   COALESCE(SUM(o."totalAmount" - o."fees" - o."taxAmount"), 0)::float AS value
             FROM "Order" o
             WHERE o."organizationId" = ${organizationId}
               AND o.status = 'COMPLETED'
