@@ -28,9 +28,10 @@ export default function PrivacidadPage() {
           Puedes solicitar acceso, corrección o eliminación contactando al organizador del evento o
           a soporte vía <Link href="/ayuda">Ayuda</Link>.
         </p>
-        <p>
-          <Link href="/terminos">Términos</Link>
-        </p>
+        <nav className={styles.more} aria-label="Más información">
+          <Link href="/ayuda">Ayuda</Link>
+          <Link href="/terminos">Términos de uso</Link>
+        </nav>
       </main>
     </>
   );

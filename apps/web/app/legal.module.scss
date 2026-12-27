@@ -24,15 +24,136 @@
   margin: 2rem 0 0.5rem;
 }
 
+// Enlaces del color del texto y subrayados: el color de la marca no siempre se lee sobre el fondo del evento.
 .page a {
-  color: var(--accent, #ff6a13);
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+
+  &:hover {
+    text-decoration-thickness: 2px;
+  }
 }
 
 .page ul {
   padding-left: 1.25rem;
 }
 
-// El color de la marca puede ser claro: como texto va su versión legible (4.5:1).
-:global(html[data-brand='auto']) .page a {
-  color: var(--bl-accent-text);
+.wide {
+  max-width: 64rem;
+}
+
+.cards {
+  display: grid;
+  gap: 1rem;
+
+  @media (min-width: 760px) {
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+  }
+
+  section {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 1.5rem;
+    background: var(--paper-0, #1c1417);
+    border: 1px solid color-mix(in srgb, var(--ink-950, #f5efe6) 14%, transparent);
+    border-radius: 16px;
+  }
+
+  h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.25rem;
+    line-height: 1.25;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.cards section > a,
+.actions a,
+.more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+// El enlace queda abajo de la tarjeta, a la misma altura que el de al lado.
+.cards section > a,
+.actions {
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+
+.actions,
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.75rem;
+}
+
+.more {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid color-mix(in srgb, var(--ink-950, #f5efe6) 14%, transparent);
+}
+
+// Página que no existe: un mensaje corto y a dónde ir.
+.lost {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: clamp(3rem, 14vh, 8rem) 1.5rem;
+  text-align: center;
+  color: var(--ink-950, #f5efe6);
+
+  h1 {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-heading), 'Bebas Neue', sans-serif;
+    font-size: clamp(2rem, 5vw, 2.75rem);
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+
+  p {
+    margin: 0 0 1.75rem;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    color: var(--ink-700, #d5c8b8);
+  }
+}
+
+.lostActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem 1.75rem;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 52px;
+    font-weight: 700;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  a:first-child {
+    padding: 0 2rem;
+    border-radius: 999px;
+    background: var(--accent, #ff6a13);
+    color: var(--pz-on-accent, #1a0d05);
+    text-decoration: none;
+  }
+}
+
+// La letra de los títulos de la Feria solo tiene un peso: en negritas el navegador la engorda y se empasta.
+:global(html[data-brand='feria']) :is(.page, .lost) h1 {
+  font-weight: 400;
+  letter-spacing: 0.02em;
 }

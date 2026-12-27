@@ -428,33 +428,30 @@ $paper: var(--paper-50, #0b0709);
 }
 
 .empty {
-  border-radius: 16px;
-  max-width: 28rem;
-  margin: 1rem auto 0;
+  max-width: 32rem;
+  margin: clamp(2rem, 10vh, 6rem) auto;
   text-align: center;
-  padding: 2.5rem 1.25rem;
-  background: var(--paper-0, #1c1417);
-  border: 1px solid $line;
 
-  h2 {
-    margin: 1rem 0 0.5rem;
+  h1 {
+    margin: 0 0 0.75rem;
     font-family: var(--font-heading), 'Bebas Neue', sans-serif;
-    font-size: 2rem;
-    letter-spacing: 0.04em;
+    font-size: clamp(2rem, 5vw, 2.75rem);
+    line-height: 1.1;
+    text-wrap: balance;
   }
 
   p {
-    margin: 0 0 1.25rem;
-    color: $mute;
+    margin: 0 0 1.5rem;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    color: var(--ink-700, #d5c8b8);
+  }
+
+  .primary {
+    min-height: 52px;
+    padding: 0 2rem;
     font-size: 1rem;
   }
-}
-
-.emptyActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  justify-content: center;
 }
 
 /* Monitores de 2560 px o más: la compra no queda como columna angosta al centro. */

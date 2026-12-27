@@ -58,7 +58,8 @@ $accent: var(--accent, #ff6a13);
   font-size: 0.875rem;
   color: $mute;
   line-height: 1.5;
-  max-width: 16rem;
+  max-width: 34rem;
+  text-wrap: pretty;
 }
 
 .col {
@@ -248,6 +249,10 @@ $accent: var(--accent, #ff6a13);
       grid-template-columns: 1fr 1fr;
       width: 100%;
       gap: 0 20px;
+    }
+    // «Tecnología de ExperienceBT» en un renglón.
+    nav a:last-child {
+      grid-column: 1 / -1;
     }
   }
 }

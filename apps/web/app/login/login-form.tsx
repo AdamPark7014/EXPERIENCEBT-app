@@ -348,13 +348,13 @@ function LoginForm({ event, providers }: { event: LoginEvent; providers: OauthPr
             <div className={styles.others}>
               <button
                 type="button"
-                className={styles.secondary}
+                className={styles.other}
                 onClick={() => changeMode(register ? 'login' : 'register')}
                 disabled={loading}
               >
                 {register ? 'Ya tengo cuenta' : 'Crear cuenta'}
               </button>
-              <Link className={styles.secondary} href={guestHref}>
+              <Link className={styles.other} href={guestHref}>
                 {guestHref.startsWith('/checkout') ? 'Pagar sin cuenta' : 'Comprar sin cuenta'}
               </Link>
             </div>

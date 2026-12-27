@@ -19,7 +19,7 @@ export default async function TerminosPage() {
 
   return (
     <>
-      <SiteHeader theme="dark" brandName={event.name} />
+      <SiteHeader theme="dark" />
       <main className={styles.page}>
         <h1>Términos de uso</h1>
         <p className={styles.updated}>Última actualización: julio 2026</p>
@@ -43,9 +43,10 @@ export default async function TerminosPage() {
           Eres responsable de la confidencialidad de tu contraseña. Puedes restablecerla desde el
           enlace de recuperación.
         </p>
-        <p>
-          <Link href="/ayuda">Ayuda</Link> · <Link href="/privacidad">Privacidad</Link>
-        </p>
+        <nav className={styles.more} aria-label="Más información">
+          <Link href="/ayuda">Ayuda</Link>
+          <Link href="/privacidad">Aviso de privacidad</Link>
+        </nav>
       </main>
     </>
   );

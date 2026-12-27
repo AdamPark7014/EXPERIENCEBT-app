@@ -4,9 +4,15 @@
   position: relative;
   min-height: calc(100vh - 64px);
   display: flex;
-  align-items: center;
+  // En el teléfono el formulario empieza arriba, no flotando a media pantalla.
+  align-items: flex-start;
   justify-content: center;
   padding: var(--space-6) var(--shell-pad);
+
+  @include m.lg {
+    align-items: center;
+  }
+
   overflow: hidden;
   background: linear-gradient(180deg, var(--paper-50) 0%, var(--paper-100) 100%);
 }
@@ -79,7 +85,9 @@
   }
 
   .eventName {
-    font-size: var(--text-lg);
+    font-family: var(--font-heading), var(--font-body), sans-serif;
+    font-size: 1.5rem;
+    line-height: 1.2;
     font-weight: 600;
     color: var(--ink-950);
   }
@@ -130,6 +138,7 @@
     font-size: clamp(2rem, 1.4rem + 2.6vw, 2.75rem);
     text-wrap: balance;
     line-height: 1.1;
+    font-family: var(--font-heading), var(--font-body), sans-serif;
   }
 
   p {
@@ -371,22 +380,43 @@
   margin-top: var(--space-4);
 }
 
-// Acciones secundarias: contorno, sin relleno. La única con color es «Entrar».
+// Lo demás va como enlace: el único botón lleno es «Entrar» y el de Google lleva contorno.
 .others {
-  display: grid;
-
-  @include m.sm {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  gap: var(--space-3);
-  margin-top: var(--space-5);
-  padding-top: var(--space-5);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
   border-top: 1px solid var(--ink-200);
 }
 
-.socialBtn,
-.secondary {
+.other {
+  display: inline-flex;
+  align-items: center;
+  @include m.tap-target;
+  padding: 0;
+  font-family: inherit;
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--ink-900);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    text-decoration-thickness: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.socialBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -468,4 +498,10 @@
   color: var(--pz-on-accent);
   background: var(--accent);
   box-shadow: none;
+}
+
+// La letra de los títulos de la Feria solo tiene un peso: en negritas el navegador la engorda y se empasta.
+:global(html[data-brand='feria']) :is(.cardHead h1, .eventName) {
+  font-weight: 400;
+  letter-spacing: 0.02em;
 }

@@ -7,7 +7,6 @@ import { accountRoleLabel, isWorkRole } from '@boletera/shared';
 import { Button, EmptyState, Input } from '@boletera/ui';
 import { OrderQrCards } from '@/components/OrderQrCards';
 import { SiteHeader } from '@/components/SiteHeader';
-import { TrustRow, TRUST_OFFICIAL, TRUST_QR, trustTransfer } from '@/components/storefront/TrustRow';
 import { API_BASE, errorMessage } from '@/lib/api';
 import { authHeaders, clearSession, getStoredUser, getToken, type AuthUser } from '@/lib/auth';
 import { groupReceived, type ReceivedGroup, type ReceivedPasses } from '@/lib/dynamic-qr';
@@ -41,7 +40,7 @@ type Toast = { type: 'ok' | 'err'; text: string };
 const TABS: { id: TabId; label: string }[] = [
   { id: 'boletos', label: 'Boletos' },
   { id: 'historial', label: 'Historial' },
-  { id: 'transferencias', label: 'Transferencias' },
+  { id: 'transferencias', label: 'Transferir' },
   { id: 'perfil', label: 'Perfil' },
 ];
 
@@ -202,15 +201,14 @@ export default function CuentaPage() {
     return list;
   }, [completedOrders]);
 
-  async function acceptTransfer(e: FormEvent) {
-    e.preventDefault();
+  async function acceptTransfer(code: string) {
     if (acceptBusy) return;
     setAcceptBusy(true);
     try {
       const res = await fetch(`${API_BASE}/tickets/transfer/accept`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders() },
-        body: JSON.stringify({ transferCode: transferCode.trim() }),
+        body: JSON.stringify({ transferCode: code.trim() }),
       });
       const data = (await res.json().catch(() => ({}))) as { message?: string };
       if (!res.ok) {
@@ -262,6 +260,8 @@ export default function CuentaPage() {
     router.push('/');
   }
 
+  const pendingReceived = receivedTransfers.filter((t) => t.status === 'PENDING');
+
   if (!ready) {
     return (
       <div className={styles.shell}>
@@ -291,15 +291,14 @@ export default function CuentaPage() {
         </div>
 
         <header className={styles.hero}>
-          <p className={styles.eyebrow}>Mi cuenta</p>
-          <h1>Mis boletos</h1>
+          <h1>Mi cuenta</h1>
           {user ? (
             <p className={styles.user}>
-              Hola, {user.firstName || user.email}
-              <span className={styles.userEmail}> · {user.email}</span>
+              {user.firstName ? `Hola, ${user.firstName} · ` : ''}
+              <span className={styles.userEmail}>{user.email}</span>
             </p>
           ) : (
-            <p className={styles.user}>Tus boletos, transferencias y preferencias</p>
+            <p className={styles.user}>Tus boletos y tus compras</p>
           )}
         </header>
 
@@ -320,8 +319,8 @@ export default function CuentaPage() {
               {item.id === 'boletos' && upcoming.length > 0 ? (
                 <span className={styles.tabBadge}>{upcoming.length}</span>
               ) : null}
-              {item.id === 'transferencias' && receivedTransfers.length > 0 ? (
-                <span className={styles.tabBadge}>{receivedTransfers.length}</span>
+              {item.id === 'transferencias' && pendingReceived.length > 0 ? (
+                <span className={styles.tabBadge}>{pendingReceived.length}</span>
               ) : null}
             </button>
           ))}
@@ -344,9 +343,9 @@ export default function CuentaPage() {
             className={styles.panel}
           >
             <div className={styles.panelHead}>
-              <h2>Próximos eventos</h2>
+              <h2>Tus boletos</h2>
               <p className={styles.hint}>
-                Abre el detalle para ver tu QR dinámico y transferir boletos.
+                Abre el QR el día del evento y muéstralo en la entrada.
               </p>
             </div>
 
@@ -385,7 +384,8 @@ export default function CuentaPage() {
             <ul className={styles.walletList}>
               {upcoming.map((order) => {
                 const parts = calendarParts(order.event.startsAt);
-                const tickets = orderTickets(order);
+                // Tres boletos de General son un solo «General», no tres renglones iguales.
+                const places = [...new Set(orderTickets(order).map(seatLabel).filter(Boolean))];
                 const count = ticketCount(order);
                 const dateAttr = isoDateAttr(order.event.startsAt);
                 return (
@@ -413,13 +413,11 @@ export default function CuentaPage() {
                           .filter(Boolean)
                           .join(' · ')}
                       </p>
-                      {tickets.slice(0, 2).map((t, idx) => (
-                        <p key={t.id ?? `${t.code}-${idx}`} className={styles.walletSeat}>
-                          {seatLabel(t) || t.code}
+                      {places.length ? (
+                        <p className={styles.walletMeta}>
+                          {places.slice(0, 3).join(', ')}
+                          {places.length > 3 ? ` y ${places.length - 3} más` : ''}
                         </p>
-                      ))}
-                      {tickets.length > 2 ? (
-                        <p className={styles.walletSeat}>+{tickets.length - 2} más</p>
                       ) : null}
                     </div>
                     <div className={styles.walletActions}>
@@ -434,11 +432,6 @@ export default function CuentaPage() {
                 );
               })}
             </ul>
-
-            <TrustRow
-              items={[TRUST_OFFICIAL, TRUST_QR, trustTransfer(true)]}
-              label="Garantías de tus boletos"
-            />
           </section>
         ) : null}
 
@@ -450,8 +443,8 @@ export default function CuentaPage() {
             className={styles.panel}
           >
             <div className={styles.panelHead}>
-              <h2>Historial de órdenes</h2>
-              <p className={styles.hint}>Compras anteriores y órdenes que ya no están activas.</p>
+              <h2>Historial</h2>
+              <p className={styles.hint}>Compras de eventos que ya pasaron y las que no se completaron.</p>
             </div>
 
             {loading ? (
@@ -464,11 +457,6 @@ export default function CuentaPage() {
               <EmptyState
                 title="Sin historial"
                 description="Aquí verás tus compras de eventos que ya pasaron."
-                action={
-                  <Link href="/boletos" className={styles.primaryLink}>
-                    Explorar eventos
-                  </Link>
-                }
               />
             ) : null}
 
@@ -503,128 +491,122 @@ export default function CuentaPage() {
             className={styles.panel}
           >
             <div className={styles.panelHead}>
-              <h2>Transferencias</h2>
-              <p className={styles.hint}>
-                Envía un boleto a otra persona o acepta un código que te compartieron.
-              </p>
+              <h2>Transferir</h2>
+              <p className={styles.hint}>Envía un boleto a otra persona o acepta uno que te mandaron.</p>
             </div>
 
-            <div className={styles.card}>
-              <h3 className={styles.cardTitle}>Aceptar boleto</h3>
-              <form onSubmit={acceptTransfer} className={styles.formStack}>
-                <Input
-                  label="Código de transferencia"
-                  value={transferCode}
-                  onChange={(e) => setTransferCode(e.target.value)}
-                  required
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-                <Button type="submit" size="md" disabled={acceptBusy || !transferCode.trim()}>
-                  {acceptBusy ? 'Aceptando…' : 'Aceptar transferencia'}
-                </Button>
-              </form>
-            </div>
-
-            <div className={styles.card}>
-              <h3 className={styles.cardTitle}>Enviar boleto</h3>
-              {myTickets.length === 0 ? (
-                <p className={styles.hint}>
-                  No tienes boletos transferibles en órdenes confirmadas.
-                </p>
-              ) : (
-                <form onSubmit={sendTransfer} className={styles.formStack}>
-                  <div className={styles.field}>
-                    <label htmlFor="transfer-ticket">Boleto</label>
-                    <select
-                      id="transfer-ticket"
-                      value={transferForm.ticketId}
-                      onChange={(e) =>
-                        setTransferForm({ ...transferForm, ticketId: e.target.value })
-                      }
-                      required
+            {pendingReceived.length > 0 ? (
+              <ul className={styles.transferList} aria-label="Boletos que te enviaron">
+                {pendingReceived.map((t) => (
+                  <li key={t.id} className={styles.incoming}>
+                    <div>
+                      <strong>Te enviaron un boleto</strong>
+                      <span>{t.ticket.event.title}</span>
+                    </div>
+                    <Button
+                      type="button"
+                      size="md"
+                      disabled={acceptBusy}
+                      onClick={() => void acceptTransfer(t.transferCode)}
                     >
-                      <option value="">Selecciona boleto</option>
-                      {myTickets.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.code} — {t.eventTitle}
-                          {seatLabel(t) ? ` (${seatLabel(t)})` : ''}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <Input
-                    label="Correo del destinatario"
-                    type="email"
-                    value={transferForm.toEmail}
-                    onChange={(e) =>
-                      setTransferForm({ ...transferForm, toEmail: e.target.value })
-                    }
-                    required
-                    autoComplete="email"
-                  />
-                  <Input
-                    label="Mensaje (opcional)"
-                    value={transferForm.message}
-                    onChange={(e) =>
-                      setTransferForm({ ...transferForm, message: e.target.value })
-                    }
-                  />
-                  <Button type="submit" size="md" disabled={sendBusy}>
-                    {sendBusy ? 'Enviando…' : 'Enviar transferencia'}
-                  </Button>
-                </form>
-              )}
-            </div>
+                      {acceptBusy ? 'Aceptando…' : 'Aceptar boleto'}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
 
             <div className={styles.transferColumns}>
-              <div>
-                <h3 className={styles.cardTitle}>Enviadas</h3>
-                {sentTransfers.length === 0 ? (
-                  <p className={styles.muted}>Aún no has enviado transferencias.</p>
+              <div className={styles.card}>
+                <h3 className={styles.cardTitle}>Enviar un boleto</h3>
+                {myTickets.length === 0 ? (
+                  <p className={styles.hint}>
+                    Aquí podrás enviar los boletos que compres.
+                  </p>
                 ) : (
-                  <ul className={styles.transferList}>
-                    {sentTransfers.map((t) => (
-                      <li key={t.id}>
-                        <strong>{t.ticket.event.title}</strong>
-                        <span>
-                          → {t.toEmail} · {transferStatusLabel(t.status)}
-                        </span>
-                        <small>Código {t.transferCode}</small>
-                      </li>
-                    ))}
-                  </ul>
+                  <form onSubmit={sendTransfer} className={styles.formStack}>
+                    <div className={styles.field}>
+                      <label htmlFor="transfer-ticket">Boleto</label>
+                      <select
+                        id="transfer-ticket"
+                        value={transferForm.ticketId}
+                        onChange={(e) =>
+                          setTransferForm({ ...transferForm, ticketId: e.target.value })
+                        }
+                        required
+                      >
+                        <option value="">Elige un boleto</option>
+                        {myTickets.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {[t.eventTitle, seatLabel(t), t.code].filter(Boolean).join(' · ')}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <Input
+                      label="Correo de quien lo recibe"
+                      type="email"
+                      value={transferForm.toEmail}
+                      onChange={(e) =>
+                        setTransferForm({ ...transferForm, toEmail: e.target.value })
+                      }
+                      required
+                      autoComplete="email"
+                    />
+                    <Input
+                      label="Mensaje (opcional)"
+                      value={transferForm.message}
+                      onChange={(e) =>
+                        setTransferForm({ ...transferForm, message: e.target.value })
+                      }
+                    />
+                    <Button type="submit" size="md" disabled={sendBusy}>
+                      {sendBusy ? 'Enviando…' : 'Enviar boleto'}
+                    </Button>
+                  </form>
                 )}
               </div>
-              <div>
-                <h3 className={styles.cardTitle}>Recibidas</h3>
-                {receivedTransfers.length === 0 ? (
-                  <p className={styles.muted}>No tienes transferencias pendientes por aceptar.</p>
-                ) : (
-                  <ul className={styles.transferList}>
-                    {receivedTransfers.map((t) => (
-                      <li key={t.id}>
-                        <strong>{t.ticket.event.title}</strong>
-                        <span>{transferStatusLabel(t.status)}</span>
-                        <small>Código {t.transferCode}</small>
-                        {t.status === 'PENDING' ? (
-                          <button
-                            type="button"
-                            className={styles.inlineAction}
-                            onClick={() => {
-                              setTransferCode(t.transferCode);
-                              window.scrollTo({ top: 0, behavior: 'smooth' });
-                            }}
-                          >
-                            Usar este código
-                          </button>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                )}
+
+              <div className={styles.card}>
+                <h3 className={styles.cardTitle}>Aceptar con código</h3>
+                <form
+                  onSubmit={(e: FormEvent) => {
+                    e.preventDefault();
+                    void acceptTransfer(transferCode);
+                  }}
+                  className={styles.formStack}
+                >
+                  <Input
+                    label="Código que te compartieron"
+                    value={transferCode}
+                    onChange={(e) => setTransferCode(e.target.value)}
+                    required
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                  <Button type="submit" variant="secondary" size="md" disabled={acceptBusy || !transferCode.trim()}>
+                    {acceptBusy ? 'Aceptando…' : 'Aceptar boleto'}
+                  </Button>
+                </form>
               </div>
             </div>
+
+            {sentTransfers.length > 0 ? (
+              <div>
+                <h3 className={styles.cardTitle}>Boletos que enviaste</h3>
+                <ul className={styles.transferList}>
+                  {sentTransfers.map((t) => (
+                    <li key={t.id}>
+                      <strong>{t.ticket.event.title}</strong>
+                      <span>
+                        Para {t.toEmail} · {transferStatusLabel(t.status)}
+                      </span>
+                      <span>Código {t.transferCode}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </section>
         ) : null}
 
@@ -636,12 +618,10 @@ export default function CuentaPage() {
             className={styles.panel}
           >
             <div className={styles.panelHead}>
-              <h2>Perfil y preferencias</h2>
-              <p className={styles.hint}>Tus datos y tu sesión.</p>
+              <h2>Perfil</h2>
             </div>
 
             <div className={styles.card}>
-              <h3 className={styles.cardTitle}>Tu cuenta</h3>
               {user ? (
                 <dl className={styles.profileGrid}>
                   <div>
@@ -671,10 +651,7 @@ export default function CuentaPage() {
                 </p>
               ) : null}
               <div className={styles.profileActions}>
-                <Link href="/boletos" className={styles.primaryLink}>
-                  Explorar eventos
-                </Link>
-                <Button type="button" variant="ghost" size="md" onClick={logout}>
+                <Button type="button" variant="secondary" size="md" onClick={logout}>
                   Cerrar sesión
                 </Button>
               </div>

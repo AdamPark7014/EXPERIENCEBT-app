@@ -10,6 +10,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 27-12-2026 06:34 UTC (claude-code, nube): mi cuenta, ayuda, entrar, carrito y página no encontrada, en main SIN subir
+- Adam (06:34 y 06:36 UTC): «Continúa mejorando todo va» y «Y continúa mejorando todo va». Va en la versión que siga a 56a1ea5e.
+- **Mi cuenta:** en eventos oscuros «Ver QR» salía blanco sobre blanco; corregido. Las cuatro pestañas caben desde 360 px, un boleto recibido se acepta con un botón (antes: copiar el código), «General» ya no se repite por boleto y se quitaron las fichas de confianza.
+- **Página no encontrada** propia en español (antes la de Next, en inglés y sin menú). Ayuda en cuatro tarjetas con su acción; enlaces subrayados del color del texto; Términos con el logo del evento.
+- Entrar: un botón lleno, Google con contorno y lo demás como enlace. Carrito vacío en un solo mensaje. Títulos de pestaña propios. Inicial de la cuenta legible en el encabezado.
+- **Verificado:** tsc, build y 2 pruebas; diez rutas y las cuatro pestañas de la cuenta (con datos simulados) en los tres eventos a 390 y 1366 px, y la cuenta también a 360 px, sin desborde ni errores de JavaScript. **Sin probar:** transferir y aceptar un boleto contra la API real.
+
 ## 27-12-2026 05:08–06:05 UTC (claude, nube): otra ronda de las apps (a258e489, 8a92a12f), público 1.5.2 y equipo 1.3.2 en camino
 - Adam (05:08 UTC): «Continúa mejorando».
 - **Boletos:** la ficha dice cuándo abre la venta, los eventos sin foto llevan su inicial y Comprar abre con foto, fecha y lugar.

@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { EmptyState } from '@boletera/ui';
 import { SiteHeader } from '@/components/SiteHeader';
 import { PurchaseSteps } from '@/components/storefront/PurchaseSteps';
 import {
@@ -213,34 +212,23 @@ export default function CartPage() {
     <div className={styles.shell}>
       <SiteHeader theme="dark" />
       <main className={styles.page}>
-        <PurchaseSteps current="choose" />
-
-        <header className={styles.hero}>
-          <h1>Tu carrito</h1>
-          <p className={styles.lead}>
-            {items.length
-              ? 'Tus boletos están apartados. Paga antes de que se acabe el tiempo.'
-              : 'Aquí aparecen los boletos que apartes.'}
-          </p>
-        </header>
+        {items.length > 0 && (
+          <>
+            <PurchaseSteps current="choose" />
+            <header className={styles.hero}>
+              <h1>Tu carrito</h1>
+              <p className={styles.lead}>Tus boletos están apartados. Paga antes de que se acabe el tiempo.</p>
+            </header>
+          </>
+        )}
 
         {!items.length ? (
           <section className={styles.empty} aria-label="Carrito vacío">
-            <EmptyState
-              title="Todavía no eliges boletos"
-              headingLevel="h2"
-              description={`Elige tus boletos y apártalos ${holdMinutesFromSeconds()} minutos mientras pagas.`}
-              action={
-                <div className={styles.emptyActions}>
-                  <Link href="/boletos" className={styles.primary}>
-                    Elegir boletos
-                  </Link>
-                  <Link href="/" className={styles.ghost}>
-                    Ir al inicio
-                  </Link>
-                </div>
-              }
-            />
+            <h1>Todavía no eliges boletos</h1>
+            <p>Elige tus boletos y te los apartamos {holdMinutesFromSeconds()} minutos mientras pagas.</p>
+            <Link href="/boletos" className={styles.primary}>
+              Elegir boletos
+            </Link>
           </section>
         ) : (
           <div className={styles.grid}>

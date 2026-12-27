@@ -424,12 +424,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.625rem;
-  height: 1.625rem;
-  font-size: 0.75rem;
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  color: var(--paper-50, #0b0709);
-  background: linear-gradient(135deg, var(--accent, #ff6a13), var(--accent-soft, #ffb454));
+  // Tono del texto del encabezado: el color del evento encima del mismo color no se leía.
+  color: inherit;
+  background: color-mix(in srgb, currentColor 18%, transparent);
   border-radius: 50%;
 }
 

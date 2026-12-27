@@ -9,37 +9,39 @@ export default function AyudaPage() {
   return (
     <>
       <SiteHeader theme="dark" />
-      <main className={styles.page}>
+      <main className={`${styles.page} ${styles.wide}`}>
         <h1>Ayuda</h1>
         <p className={styles.updated}>Lo que necesitas para comprar y entrar</p>
 
-        <h2>Comprar boletos</h2>
-        <p>
-          Elige tus boletos y paga en línea. Al terminar ves tus boletos con su QR, y te los mandamos por correo con el
-          botón «Ver mis boletos».
-        </p>
-
-        <h2>¿No encuentras tus boletos?</h2>
-        <p>
-          <Link href="/recuperar">Recuperar mis boletos</Link>: escribe el correo de la compra y te reenviamos el enlace
-          «Ver mis boletos». No necesitas cuenta.
-        </p>
-
-        <h2>Mi cuenta</h2>
-        <ul>
-          <li>
-            <Link href="/login/forgot">Recuperar contraseña</Link>
-          </li>
-          <li>
-            <Link href="/cuenta">Ver tus órdenes y transferir boletos</Link>
-          </li>
-        </ul>
-
-        <h2>Acceso al evento</h2>
-        <p>
-          Abre tus pases en el celular y muestra el QR en la entrada. Cambia cada 15 segundos, así
-          que una captura de pantalla no sirve. La página queda guardada y funciona sin señal.
-        </p>
+        <div className={styles.cards}>
+          <section>
+            <h2>¿No encuentras tus boletos?</h2>
+            <p>Escribe el correo de la compra y te los mandamos de nuevo. No necesitas cuenta.</p>
+            <Link href="/recuperar">Recuperar mis boletos</Link>
+          </section>
+          <section>
+            <h2>Comprar boletos</h2>
+            <p>
+              Elige tus boletos y paga en línea. Al terminar ves tus boletos con su QR, y también te llegan por correo.
+            </p>
+            <Link href="/boletos">Ver boletos</Link>
+          </section>
+          <section>
+            <h2>Entrar al evento</h2>
+            <p>
+              Abre tus boletos en el celular y muestra el QR en la entrada. Cambia cada 15 segundos, así que una captura
+              de pantalla no sirve. La página queda guardada y funciona sin señal.
+            </p>
+          </section>
+          <section>
+            <h2>Mi cuenta</h2>
+            <p>Desde tu cuenta ves tus compras y puedes transferir boletos a otra persona.</p>
+            <div className={styles.actions}>
+              <Link href="/cuenta">Ir a mi cuenta</Link>
+              <Link href="/login/forgot">Recuperar contraseña</Link>
+            </div>
+          </section>
+        </div>
       </main>
     </>
   );
