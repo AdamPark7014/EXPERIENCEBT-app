@@ -136,6 +136,11 @@
   // 44 px en escritorio) para que el sitio no cambie de tamaño entre páginas.
   h1 {
     font-size: clamp(2rem, 1.4rem + 2.6vw, 2.75rem);
+
+    // Teléfono acostado: 30 px, como las demás páginas del evento.
+    @media (max-width: 959px) and (max-height: 520px) and (orientation: landscape) {
+      font-size: 30px;
+    }
     text-wrap: balance;
     line-height: 1.1;
     font-family: var(--font-heading), var(--font-body), sans-serif;
