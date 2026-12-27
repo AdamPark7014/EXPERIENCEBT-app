@@ -37,6 +37,7 @@ import type {
   WaitlistMetrics,
 } from '@boletera/shared';
 import { CLIENT_MONEY_SUM, clientMoney } from '../../common/client-money';
+import { mexicoTrunc, startOfMexicoDay, startOfMexicoMonth } from '../../common/mexico-time';
 
 const MX_TZ = 'America/Mexico_City';
 const CURRENCY = 'MXN' as const;
@@ -104,7 +105,7 @@ export class MetricsService {
         throw new BadRequestException('Parámetro "from" inválido');
       }
     } else {
-      start = this.startOfMonthMexico(end);
+      start = startOfMexicoMonth(end);
     }
     if (start >= end) {
       throw new BadRequestException('"from" debe ser anterior a "to"');
@@ -127,19 +128,6 @@ export class MetricsService {
         to: previousTo.toISOString(),
       },
     };
-  }
-
-  private startOfMonthMexico(ref: Date): Date {
-    const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: MX_TZ,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).formatToParts(ref);
-    const y = Number(parts.find((p) => p.type === 'year')?.value);
-    const m = Number(parts.find((p) => p.type === 'month')?.value);
-    // Approximate Mexico City midnight as UTC-6 (CST); good enough for range defaults.
-    return new Date(Date.UTC(y, m - 1, 1, 6, 0, 0));
   }
 
   private kpi(
@@ -415,7 +403,7 @@ export class MetricsService {
   ): Promise<BucketRow[]> {
     const trunc = this.granularityToTrunc(granularity);
     return this.prisma.$queryRaw<BucketRow[]>(Prisma.sql`
-      SELECT date_trunc(${Prisma.raw(`'${trunc}'`)}, o."createdAt") AS bucket,
+      SELECT ${Prisma.raw(mexicoTrunc(trunc, 'o."createdAt"'))} AS bucket,
              COALESCE(SUM(o."totalAmount"), 0)::float AS value
       FROM "Order" o
       WHERE o."organizationId" = ${organizationId}
@@ -1095,7 +1083,7 @@ export class MetricsService {
     organizationId: string,
     eventId?: string,
   ): Promise<AccessLiveOpsMetrics> {
-    const today = this.startOfDayMexico(new Date());
+    const today = startOfMexicoDay(new Date());
     const now = new Date();
     const cacheKey = this.cache.wrapKey([
       'access-live',
@@ -1447,20 +1435,6 @@ export class MetricsService {
     return null;
   }
 
-  private startOfDayMexico(ref: Date): Date {
-    const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: MX_TZ,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).formatToParts(ref);
-    const y = Number(parts.find((p) => p.type === 'year')?.value);
-    const m = Number(parts.find((p) => p.type === 'month')?.value);
-    const d = Number(parts.find((p) => p.type === 'day')?.value);
-    // Approximate Mexico City midnight as UTC-6 (CST), same as startOfMonthMexico.
-    return new Date(Date.UTC(y, m - 1, d, 6, 0, 0));
-  }
-
   // ---------------------------------------------------------------------------
   // Resale
   // ---------------------------------------------------------------------------
@@ -1505,7 +1479,7 @@ export class MetricsService {
           },
         }),
         this.prisma.$queryRaw<BucketRow[]>`
-          SELECT date_trunc('day', rl."listedAt") AS bucket,
+          SELECT ${Prisma.raw(mexicoTrunc('day', 'rl."listedAt"'))} AS bucket,
                  COUNT(*)::float AS value
           FROM "ResaleListing" rl
           INNER JOIN "Ticket" t ON t.id = rl."ticketId"
@@ -2061,7 +2035,7 @@ export class MetricsService {
           label = 'Venta de boletos';
           unit = 'mxn';
           rows = await this.prisma.$queryRaw<BucketRow[]>(Prisma.sql`
-            SELECT date_trunc(${Prisma.raw(`'${trunc}'`)}, o."createdAt") AS bucket,
+            SELECT ${Prisma.raw(mexicoTrunc(trunc, 'o."createdAt"'))} AS bucket,
                    COALESCE(SUM(o."totalAmount" - o."fees" - o."taxAmount"), 0)::float AS value
             FROM "Order" o
             WHERE o."organizationId" = ${organizationId}
@@ -2075,7 +2049,7 @@ export class MetricsService {
         case 'orders':
           label = 'Órdenes';
           rows = await this.prisma.$queryRaw<BucketRow[]>(Prisma.sql`
-            SELECT date_trunc(${Prisma.raw(`'${trunc}'`)}, o."createdAt") AS bucket,
+            SELECT ${Prisma.raw(mexicoTrunc(trunc, 'o."createdAt"'))} AS bucket,
                    COUNT(*)::float AS value
             FROM "Order" o
             WHERE o."organizationId" = ${organizationId}
@@ -2089,7 +2063,7 @@ export class MetricsService {
         case 'tickets':
           label = 'Boletos vendidos';
           rows = await this.prisma.$queryRaw<BucketRow[]>(Prisma.sql`
-            SELECT date_trunc(${Prisma.raw(`'${trunc}'`)}, o."createdAt") AS bucket,
+            SELECT ${Prisma.raw(mexicoTrunc(trunc, 'o."createdAt"'))} AS bucket,
                    COALESCE(SUM(oi.quantity), 0)::float AS value
             FROM "OrderItem" oi
             INNER JOIN "Order" o ON o.id = oi."orderId"
@@ -2105,7 +2079,7 @@ export class MetricsService {
           label = 'Reembolsos';
           unit = 'mxn';
           rows = await this.prisma.$queryRaw<BucketRow[]>(Prisma.sql`
-            SELECT date_trunc(${Prisma.raw(`'${trunc}'`)}, r."requestedAt") AS bucket,
+            SELECT ${Prisma.raw(mexicoTrunc(trunc, 'r."requestedAt"'))} AS bucket,
                    COALESCE(SUM(r.amount), 0)::float AS value
             FROM "Refund" r
             INNER JOIN "Order" o ON o.id = r."orderId"
@@ -2120,7 +2094,7 @@ export class MetricsService {
         case 'checkins':
           label = 'Check-ins';
           rows = await this.prisma.$queryRaw<BucketRow[]>(Prisma.sql`
-            SELECT date_trunc(${Prisma.raw(`'${trunc}'`)}, ts."scannedAt") AS bucket,
+            SELECT ${Prisma.raw(mexicoTrunc(trunc, 'ts."scannedAt"'))} AS bucket,
                    COUNT(*)::float AS value
             FROM "TicketScan" ts
             INNER JOIN "Ticket" t ON t.id = ts."ticketId"

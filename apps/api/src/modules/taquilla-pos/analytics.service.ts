@@ -3,6 +3,7 @@ import { OrderStatus, SalesChannel } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PosAccessService } from './pos-access.service';
 import type { PosAnalyticsPeriod } from './types';
+import { startOfMexicoDay } from '../../common/mexico-time';
 
 @Injectable()
 export class PosAnalyticsService {
@@ -15,7 +16,7 @@ export class PosAnalyticsService {
     const terminal = await this.access.requireTerminal(terminalId);
 
     const now = new Date();
-    let since = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let since = startOfMexicoDay(now);
     if (period === 'WEEK') since = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
     if (period === 'MONTH') since = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 

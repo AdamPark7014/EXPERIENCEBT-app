@@ -24,6 +24,7 @@ import type {
   SetPricingRulesDto,
   UpdateOfferDto,
 } from './event-management.dto';
+import { startOfMexicoDay } from '../../common/mexico-time';
 
 type EventMetadata = Record<string, unknown>;
 
@@ -792,8 +793,7 @@ export class EventManagementService {
 
     const calendar: Record<string, unknown[]> = {};
     for (const event of events) {
-      const d = event.startsAt;
-      const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const dateKey = startOfMexicoDay(event.startsAt).toISOString().slice(0, 10);
       if (!calendar[dateKey]) calendar[dateKey] = [];
       calendar[dateKey].push({
         id: event.id,

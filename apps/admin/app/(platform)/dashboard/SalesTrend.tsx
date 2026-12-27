@@ -19,6 +19,9 @@ function niceTicks(value: number): number[] {
   return Array.from({ length: Math.ceil(value / step) + 1 }, (_, i) => i * step);
 }
 
+/** Hoy en México, con el mismo formato que `SalesDay.date`. */
+const mexicoToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date());
+
 type Props = {
   title: string;
   days: readonly SalesDay[];
@@ -40,8 +43,11 @@ export function SalesTrend({ title, days, before, unit = 'money' }: Props) {
   const last = Math.max(1, days.length - 1);
   const x = (i: number) => (i / last) * 100;
   const y = (v: number) => 100 - (v / max) * 100;
-  const path = (list: readonly SalesDay[]) =>
-    list.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(2)} ${y(d.total).toFixed(2)}`).join('');
+  const path = (list: readonly SalesDay[], from = 0) =>
+    list.map((d, i) => `${i ? 'L' : 'M'}${x(from + i).toFixed(2)} ${y(d.total).toFixed(2)}`).join('');
+  // Hoy va a medias: con línea llena parecía que la venta se había desplomado.
+  const running = days.length > 2 && days[days.length - 1]?.date === mexicoToday();
+  const closed = running ? days.slice(0, -1) : days;
   const every = Math.max(1, Math.ceil(last / 5));
   const active = hover == null ? null : days[hover];
   const past = hover == null ? null : before[hover];
@@ -72,8 +78,9 @@ export function SalesTrend({ title, days, before, unit = 'money' }: Props) {
             </linearGradient>
           </defs>
           {compare ? <path d={path(before)} className={styles.before} /> : null}
-          <path d={`${path(days)}L100 100L0 100Z`} fill={`url(#${gradient})`} />
-          <path d={path(days)} className={styles.now} />
+          <path d={`${path(closed)}L${x(closed.length - 1).toFixed(2)} 100L0 100Z`} fill={`url(#${gradient})`} />
+          <path d={path(closed)} className={styles.now} />
+          {running ? <path d={path(days.slice(-2), days.length - 2)} className={styles.running} /> : null}
         </svg>
         {hover == null ? null : <span className={styles.rule} style={{ left: `${x(hover)}%` }} aria-hidden="true" />}
         {days[mark] ? (
@@ -93,7 +100,10 @@ export function SalesTrend({ title, days, before, unit = 'money' }: Props) {
         </ul>
         {active && hover != null ? (
           <div className={styles.tip} style={{ left: `${Math.min(86, Math.max(14, x(hover)))}%` }} aria-hidden="true">
-            <span>{fullDay.format(at(active.date))}</span>
+            <span>
+              {fullDay.format(at(active.date))}
+              {running && hover === days.length - 1 ? ', hasta ahora' : ''}
+            </span>
             <b>{full(active.total)}</b>
             <span>
               {count(active.orders)} {active.orders === 1 ? 'compra' : 'compras'}
@@ -110,7 +120,7 @@ export function SalesTrend({ title, days, before, unit = 'money' }: Props) {
         {days.map((d, i) =>
           (days.length - 1 - i) % every === 0 ? (
             <span key={d.date} style={{ left: `${x(i)}%` }} data-edge={i === days.length - 1 ? 'end' : i === 0 ? 'start' : undefined}>
-              {axisDay.format(at(d.date)).replace('.', '')}
+              {running && i === days.length - 1 ? 'Hoy' : axisDay.format(at(d.date)).replace('.', '')}
             </span>
           ) : null,
         )}

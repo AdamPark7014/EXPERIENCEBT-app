@@ -10,6 +10,12 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 27-12-2026 18:56–19:05 UTC (claude, nube y PC de Adam): espacio liberado y el día ya empieza a medianoche de México (en main, SIN subir)
+- Adam (18:56 UTC): «Sí, borra blackticket:8ac317ed y blackticket:cd87f4a4». Borradas solo esas dos: 8.92 → 10.58 GB. Black Ticket conserva `5549e2c3` (viva) y `40d5eee0`.
+- **Error corregido (API):** el servidor corre en UTC, así que «Hoy», semana, mes, Liquidaciones, el turno por caja y las gráficas por día cortaban a las 6 p. m. de Puebla: lo vendido de noche salía al día siguiente. Ahora todo usa `common/mexico-time.ts` (4 pruebas). No cambia ningún cobro ni dato guardado.
+- **Panel:** en las gráficas, el día de hoy va punteado y dice «Hoy»: con línea llena parecía que la venta se desplomaba.
+- **Verificado:** 642 pruebas de la API, 7 del panel, compilación y capturas con datos de prueba.
+
 ## 27-12-2026 18:05–18:43 UTC (claude, nube y PC de Adam): API, panel y taquilla bf169762 EN PRODUCCIÓN
 - Adam (18:05 UTC): «Sí, sube API, panel y taquilla.» Corrida 52149754500 (bf169762), archivos en `C:\dev\temporal\imagenes-bf169762`.
 - **API** `996b5e590297` viva desde las 18:26, sana; regreso `antes-e2d5f745` (`b290cce77465`). Sin migraciones. **Panel** `9f87b99480ef` (18:40) y **taquilla** `e7b1efb18f58` (18:42), sanos; regreso `antes-e2d5f745` (fd829cb1). Sin 5xx; la venta sigue cerrada. Quedan 8.73 GB libres. Copias de regreso en `C:\dev\datos\respaldos-servidor\imagenes-fd829cb1` e `imagenes-87e9d30e`.
@@ -4218,6 +4224,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 Actualizado: 2026-12-27 05:36 UTC.
 
 - **(27-12) Panel y taquilla (fd829cb1):** en producción; falta verlos con sesión. Probar terminal bancaria e impresora reales.
+- **(27-12) Ronda siguiente de API, panel y taquilla:** en main sin subir (día de México, Resumen del organizador, taquilla ordenada); falta el sí escrito de Adam.
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03). Decidir cómo contar las compras con reembolso parcial.
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
 - **(27-12) Tienda:** en producción 4dda8b6b, nada por subir. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.

@@ -15,6 +15,7 @@ import {
   toCentavos,
 } from './reporting.money';
 import { CLIENT_MONEY_SUM, clientMoney } from '../../common/client-money';
+import { mexicoTrunc, startOfMexicoDay, startOfMexicoMonth, startOfMexicoWeek } from '../../common/mexico-time';
 
 type SettlementPeriod = 'DAILY' | 'WEEKLY' | 'MONTHLY';
 
@@ -100,7 +101,7 @@ export class ReportingService {
   async getRealtimeDashboard(routeOrgId: string, eventId?: string) {
     const organizationId = this.resolveOrganizationId(routeOrgId);
     const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const today = startOfMexicoDay(now);
     const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
     const twoWeeksAgo = new Date(today.getTime() - 14 * 24 * 60 * 60 * 1000);
 
@@ -318,27 +319,13 @@ export class ReportingService {
     period: SettlementPeriod,
   ): { gte: Date; lt: Date } {
     if (period === 'DAILY') {
-      return {
-        gte: new Date(now.getFullYear(), now.getMonth(), now.getDate()),
-        lt: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1),
-      };
+      return { gte: startOfMexicoDay(now), lt: startOfMexicoDay(now, 1) };
     }
     if (period === 'WEEKLY') {
-      const dayOfWeek = now.getDay();
-      const startOfWeek = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate() - dayOfWeek,
-      );
-      return {
-        gte: startOfWeek,
-        lt: new Date(startOfWeek.getTime() + 7 * 24 * 60 * 60 * 1000),
-      };
+      const sunday = startOfMexicoWeek(now);
+      return { gte: sunday, lt: startOfMexicoDay(sunday, 7) };
     }
-    return {
-      gte: new Date(now.getFullYear(), now.getMonth(), 1),
-      lt: new Date(now.getFullYear(), now.getMonth() + 1, 1),
-    };
+    return { gte: startOfMexicoMonth(now), lt: startOfMexicoMonth(now, 1) };
   }
 
   // ==================== HEATMAP ANALYTICS ====================
@@ -585,12 +572,11 @@ export class ReportingService {
     const organizationId = this.resolveOrganizationId(routeOrgId);
     const forecastDays = Math.min(Math.max(Math.trunc(days) || 30, 1), 90);
     const now = new Date();
-    const start = new Date(now);
-    start.setHours(0, 0, 0, 0);
+    const start = startOfMexicoDay(now);
     const end = new Date(start.getTime() + forecastDays * 24 * 60 * 60 * 1000);
 
     const buckets = await this.prisma.$queryRaw<DayBucketRow[]>(Prisma.sql`
-      SELECT DATE_TRUNC('day', o."createdAt") AS day,
+      SELECT ${Prisma.raw(mexicoTrunc('day', 'o."createdAt"'))} AS day,
              COALESCE(SUM(o."totalAmount"), 0) AS revenue,
              COUNT(*)::int AS orders
       FROM "Order" o

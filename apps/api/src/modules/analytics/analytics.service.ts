@@ -15,6 +15,7 @@ import type {
 } from '@boletera/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { CLIENT_MONEY_SUM, clientMoney } from '../../common/client-money';
+import { startOfMexicoDay, startOfMexicoMonth, startOfMexicoWeek } from '../../common/mexico-time';
 
 type SettlementEventBreakdown = {
   eventId: string;
@@ -480,20 +481,8 @@ export class AnalyticsService {
   }
 
   private getPeriodStartDate(now: Date, period?: string): Date {
-    const start = new Date(now);
-    switch (period) {
-      case 'DAY':
-        start.setHours(0, 0, 0, 0);
-        return start;
-      case 'WEEK':
-        start.setDate(start.getDate() - start.getDay());
-        start.setHours(0, 0, 0, 0);
-        return start;
-      case 'MONTH':
-      default:
-        start.setDate(1);
-        start.setHours(0, 0, 0, 0);
-        return start;
-    }
+    if (period === 'DAY') return startOfMexicoDay(now);
+    if (period === 'WEEK') return startOfMexicoWeek(now);
+    return startOfMexicoMonth(now);
   }
 }

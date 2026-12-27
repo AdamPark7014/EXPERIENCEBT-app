@@ -59,6 +59,7 @@ import type {
 } from './dto/admin.dto';
 import { registrationFromPosOps } from './order-registration';
 import { CLIENT_MONEY_SUM } from '../../common/client-money';
+import { startOfMexicoDay } from '../../common/mexico-time';
 
 /** Public event root for new platform clients (storefront / taquilla / manager). */
 const PLATFORM_EVENT_ROOT =
@@ -358,8 +359,7 @@ export class AdminService {
 
   async dashboard(requestedOrgId?: string) {
     const organizationId = this.tenant.resolveOrganizationOrAll(requestedOrgId);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = startOfMexicoDay();
 
     const [
       ordersToday,

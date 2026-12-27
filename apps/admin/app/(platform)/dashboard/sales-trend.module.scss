@@ -71,6 +71,7 @@
 }
 
 .now,
+.running,
 .before {
   fill: none;
   stroke-linejoin: round;
@@ -80,6 +81,12 @@
 .now {
   stroke: var(--ebt-data);
   stroke-width: 2px;
+}
+
+.running {
+  stroke: var(--ebt-data);
+  stroke-width: 1.5px;
+  stroke-dasharray: 3 4;
 }
 
 .before {
