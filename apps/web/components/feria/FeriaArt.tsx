@@ -6,48 +6,6 @@ import styles from './FeriaHome.module.scss';
  * no usa el logotipo ni el arte oficial de la Feria de Puebla.
  */
 
-const CABINS = 12;
-const PALETTE = ['#ff3fa4', '#ffb000', '#2fd3c5', '#7b8cff', '#fff6e5'];
-
-const CX = 200;
-const CY = 200;
-const R = 160;
-const at = (i: number, n: number, r = R) => {
-  const a = (i / n) * Math.PI * 2;
-  return { x: CX + Math.cos(a) * r, y: CY + Math.sin(a) * r };
-};
-
-/** Rueda de la fortuna, marca del menú: un solo SVG estático. */
-export function FerrisWheel() {
-  return (
-    <svg viewBox="0 0 400 440" className={styles.wheel} focusable="false" aria-hidden="true">
-      <defs>
-        <radialGradient id="feria-hub-mark" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#fff6e5" />
-          <stop offset="100%" stopColor="#ffb000" />
-        </radialGradient>
-      </defs>
-      <path
-        d={`M${CX} ${CY} L${CX - 110} 432 M${CX} ${CY} L${CX + 110} 432 M${CX - 130} 432 H${CX + 130}`}
-        stroke="#3b2a78"
-        strokeWidth={18}
-        strokeLinecap="round"
-        fill="none"
-      />
-      <circle cx={CX} cy={CY} r={R} fill="none" stroke="#ff3fa4" strokeWidth={22} />
-      {Array.from({ length: CABINS }, (_, i) => {
-        const { x, y } = at(i, CABINS);
-        return <line key={`s${i}`} x1={CX} y1={CY} x2={x} y2={y} stroke="#fff6e5" strokeWidth={10} />;
-      })}
-      {Array.from({ length: CABINS }, (_, i) => {
-        const { x, y } = at(i, CABINS);
-        return <rect key={`c${i}`} x={x - 20} y={y} width={40} height={32} rx={10} fill={PALETTE[i % 4]} />;
-      })}
-      <circle cx={CX} cy={CY} r={30} fill="url(#feria-hub-mark)" />
-    </svg>
-  );
-}
-
 // Sobre el amarillo de la portada: sin la bandera amarilla, que no se veía.
 const BANDERAS = ['#e6007e', '#5b2a86', '#00a99d', '#fff6e5', '#1f2a5c'];
 

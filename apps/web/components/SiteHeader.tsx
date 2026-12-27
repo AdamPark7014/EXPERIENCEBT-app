@@ -36,25 +36,22 @@ const terrorNav: { href: string; label: string }[] = [
 
 /** Feria de Puebla: las mismas secciones que su portada; comprar es el botón. */
 const feriaNav: { href: string; label: string }[] = [
-  { href: '/#recintos', label: 'Atracciones' },
+  { href: '/', label: 'Inicio' },
   { href: '/#teatro', label: 'Teatro del Pueblo' },
   { href: '/#palenque', label: 'Palenque' },
+  { href: '/#recintos', label: 'Atracciones' },
   { href: '/#llegar', label: 'Cómo llegar' },
-  { href: '/ayuda', label: 'Ayuda' },
+  { href: '/recuperar', label: 'Mis boletos' },
 ];
 
-/** Evento armado por IA: solo lo que existe en cualquier evento. */
+/** Evento armado por IA: el mismo menú que su portada. */
 const autoNav: { href: string; label: string }[] = [
   { href: '/', label: 'Inicio' },
   { href: '/evento', label: 'El evento' },
-  { href: '/boletos', label: 'Boletos' },
   { href: '/como-llegar', label: 'Cómo llegar' },
   { href: '/preguntas', label: 'Preguntas' },
+  { href: '/recuperar', label: 'Mis boletos' },
 ];
-
-function defaultSurfaceBrand(): SurfaceBrand {
-  return resolveSurfaceBrand(process.env.NEXT_PUBLIC_EVENT_SLUG ?? null);
-}
 
 export function SiteHeader(props: SiteHeaderProps) {
   return (
@@ -70,16 +67,17 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
   const [name, setName] = useState('');
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [surface, setSurface] = useState<SurfaceBrand>(defaultSurfaceBrand);
   // Tienda de un evento armado por IA: su nombre, no el de la plataforma.
-  const { name: eventName, logo } = useSiteBrand();
+  const { name: eventName, logo, tenant } = useSiteBrand();
+  const [surface, setSurface] = useState<SurfaceBrand>(() => resolveSurfaceBrand(tenant));
+  const deEvento = Boolean(eventName) || surface.id === 'feria';
   const brand = brandName ?? eventName ?? surface.name;
   const showPumpkinMark = surface.id === 'pumpkin';
   const navItems = eventName ? autoNav : surface.id === 'feria' ? feriaNav : surface.id === 'terror' ? terrorNav : pumpkinNav;
 
   useEffect(() => {
-    setSurface(resolveSurfaceBrandFromHost(window.location.host));
-  }, []);
+    if (!tenant) setSurface(resolveSurfaceBrandFromHost(window.location.host));
+  }, [tenant]);
 
   useEffect(() => {
     const user = getStoredUser();
@@ -124,6 +122,7 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
       data-brand={surface.id}
       data-logo={logo && !brandName ? '' : undefined}
       data-barra=""
+      data-evento={deEvento ? '' : undefined}
     >
       <div className={styles.inner}>
         <Link href="/" className={styles.brand} aria-label={`${brand} inicio`}>
@@ -147,6 +146,7 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
               <Link
                 key={item.href}
                 href={item.href}
+                data-inicio={item.href === '/' ? '' : undefined}
                 className={active ? styles.navActive : styles.navLink}
                 onClick={() => setOpen(false)}
               >
@@ -159,7 +159,7 @@ function SiteHeaderBar({ theme = 'light', brandName }: SiteHeaderProps) {
         <div className={styles.actions}>
           {/* En la propia página de boletos ese botón no llevaría a ningún lado. */}
           {pathname === '/boletos' ? null : (
-            <Link href="/boletos" className={styles.cta} onClick={() => setOpen(false)}>
+            <Link href="/boletos" data-comprar="" className={styles.cta} onClick={() => setOpen(false)}>
               {surface.id === 'terror' ? 'Reservar turno' : 'Comprar'}
             </Link>
           )}

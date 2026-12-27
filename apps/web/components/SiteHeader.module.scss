@@ -588,6 +588,34 @@
   }
 }
 
+/* Tiendas de un evento: el mismo menú que su portada, a la derecha y de 16 px. */
+.header[data-evento] {
+  @media (min-width: 1101px) {
+    .nav {
+      margin-left: auto;
+      gap: 0;
+    }
+
+    .navLink,
+    .navActive {
+      font-size: 1rem;
+    }
+
+    // El logotipo ya lleva al inicio.
+    [data-inicio] {
+      display: none;
+    }
+
+    .actions {
+      margin-left: 0.5rem;
+    }
+  }
+
+  .userLink {
+    font-size: 1rem;
+  }
+}
+
 /* Con el logotipo del evento, en el teléfono caben él, «Entrar» y el menú: comprar ya está en el menú y en la página. */
 .header[data-logo] {
   // El logotipo mide 58 px: con 64 llenaba todo el alto.

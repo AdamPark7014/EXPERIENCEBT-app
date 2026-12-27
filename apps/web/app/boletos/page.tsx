@@ -318,26 +318,38 @@ export default async function BoletosPage({
             eventConfig={esPrincipal ? eventConfig : { ...eventConfig, tickets: [] }}
             initialId={event?.id}
           />
+        ) : sinPublicar && tickets.length > 0 ? (
+          <section className={styles.precios} aria-label="Precios">
+            <p className={styles.aviso}>
+              <strong>Muy pronto a la venta.</strong> En cuanto abra, los compras aquí mismo.
+            </p>
+            <ul>
+              {tickets.map((t) => {
+                const m = t.name.match(/^(.*?)\s*\(([^)]+)\)$/);
+                const nota = [m?.[2], t.blurb].filter(Boolean).join('. ');
+                return (
+                  <li key={t.id}>
+                    <div>
+                      <h2>{m ? m[1] : t.name}</h2>
+                      {nota ? <p>{nota.charAt(0).toLocaleUpperCase('es-MX') + nota.slice(1)}</p> : null}
+                    </div>
+                    <strong>{formatPrice(t.price)}</strong>
+                  </li>
+                );
+              })}
+            </ul>
+            <Link href="/" className={styles.conoce}>
+              Conoce el evento
+            </Link>
+          </section>
         ) : loadError || tiers.length === 0 ? (
           <div className={styles.empty} role={sinPublicar ? 'status' : 'alert'}>
             <h2>{sinPublicar ? 'Muy pronto a la venta' : 'No pudimos cargar los boletos'}</h2>
             <p>
               {sinPublicar
-                ? tickets.length
-                  ? 'Estos son los precios. En cuanto abra la venta los compras aquí mismo.'
-                  : 'Los boletos todavía no están disponibles. Vuelve pronto: aquí mismo podrás comprarlos.'
+                ? 'Los boletos todavía no están disponibles. Vuelve pronto: aquí mismo podrás comprarlos.'
                 : 'Vuelve a intentarlo en un momento. Si el problema sigue, escríbenos y te ayudamos a completar tu compra.'}
             </p>
-            {sinPublicar && tickets.length > 0 && (
-              <ul className={styles.precios} aria-label="Precios">
-                {tickets.map((t) => (
-                  <li key={t.id}>
-                    <span>{t.name}</span>
-                    <strong>{formatPrice(t.price)}</strong>
-                  </li>
-                ))}
-              </ul>
-            )}
             <Link href="/" className={styles.emptyCta}>
               {sinPublicar ? 'Conoce el evento' : 'Volver al inicio'}
             </Link>

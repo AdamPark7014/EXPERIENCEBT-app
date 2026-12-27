@@ -9,7 +9,8 @@ import {
   FERIA_UPCOMING,
   feriaNights,
 } from './feria-content';
-import { FerrisWheel, PapelPicado } from './FeriaArt';
+import { PapelPicado } from './FeriaArt';
+import { FerrisWheel } from './FeriaRueda';
 import styles from './FeriaHome.module.scss';
 
 const MEDIA = '(min-width: 960px) 620px, 100vw';

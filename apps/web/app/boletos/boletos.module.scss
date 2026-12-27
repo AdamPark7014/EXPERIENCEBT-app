@@ -176,24 +176,79 @@
   }
 }
 
+/* Antes de abrir la venta: los precios a todo el ancho, como en la portada. */
 .precios {
-  margin: 0 0 var(--space-5);
-  padding: 0;
-  list-style: none;
-  text-align: left;
+  padding: var(--space-3) 0 var(--space-6);
+
+  .aviso {
+    margin: 0 0 var(--space-5);
+    font-size: 1.125rem;
+    line-height: 1.55;
+  }
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 20px;
+    margin: 0 0 var(--space-6);
+    padding: 0;
+    list-style: none;
+  }
 
   li {
     display: flex;
+    flex-direction: column;
     justify-content: space-between;
-    gap: var(--space-4);
-    padding: 14px 0;
-    border-top: 1px solid var(--pz-hairline);
-    font-size: 1.125rem;
-
-    &:last-child { border-bottom: 1px solid var(--pz-hairline); }
+    gap: 24px;
+    padding: 28px;
+    border: 1px solid var(--pz-hairline);
+    border-radius: 20px;
+    background: var(--cabeza, var(--pz-panel));
   }
 
-  strong { white-space: nowrap; }
+  h2 {
+    margin: 0;
+    font-size: 1.75rem;
+  }
+
+  li p {
+    margin: 6px 0 0;
+    color: var(--pz-dim);
+  }
+
+  li > strong {
+    font-family: var(--font-heading), sans-serif;
+    font-size: 2.25rem;
+    font-weight: 400;
+    line-height: 1;
+  }
+
+  @media (max-width: 559px) {
+    ul { gap: 12px; }
+
+    li {
+      flex-direction: row;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 16px;
+      border-radius: 16px;
+    }
+
+    h2 { font-size: 1.375rem; }
+    li > strong { font-size: 1.75rem; }
+  }
+}
+
+.conoce {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  color: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
 }
 
 .emptyCta {
