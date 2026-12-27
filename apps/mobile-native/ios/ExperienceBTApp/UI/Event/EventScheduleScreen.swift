@@ -127,6 +127,7 @@ struct EventScheduleScreen: View {
     private var content: some View {
         ScrollView {
             EbtTablero(espacio: EbtDimens.gap) {
+                cuenta
                 datesCard
                 windowsSection
                 phasesSection
@@ -136,6 +137,24 @@ struct EventScheduleScreen: View {
             .padding(.bottom, 32)
         }
         .refreshable { await viewModel.load(eventId: event.id, initial: false) }
+    }
+
+    @ViewBuilder
+    private var cuenta: some View {
+        if let inicio = EbtFormat.parseDate(startsAt), inicio > Date() {
+            let faltan = EbtFormat.diasHasta(inicio)
+            EbtCifraPrincipal(
+                label: faltan == 0 ? "Es el día del evento" : "Faltan para el evento",
+                value: faltan == 0 ? "Hoy" : faltan == 1 ? "1 día" : "\(EbtFormat.int(faltan)) días",
+                oscura: true,
+                datos: [
+                    EbtFormat.time(JsonMaps.optionalStr(eventMap, "doorsAt")).map { EbtDato("Puertas", $0) },
+                    EbtFormat.time(startsAt).map { EbtDato("Inicio", $0) },
+                    JsonMaps.int(eventMap, "durationMinutes").map { EbtDato("Duración", EbtFormat.duracion($0)) }
+                ]
+            )
+            .padding(.horizontal, EbtDimens.gutter)
+        }
     }
 
     private var datesCard: some View {

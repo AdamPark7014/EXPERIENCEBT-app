@@ -1,16 +1,17 @@
 package mx.experiencebt.boletos.ui.fila
 
 import mx.experiencebt.boletos.ui.Carga
-import mx.experiencebt.boletos.ui.components.Divisor
 import mx.experiencebt.boletos.ui.components.QueEvento
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.app.Activity
 import android.view.WindowManager
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,8 +26,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -59,11 +60,16 @@ import mx.experiencebt.boletos.data.EstadoFila
 import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.ui.PasoFila
 import mx.experiencebt.boletos.ui.components.BotonPrimario
+import mx.experiencebt.boletos.ui.components.BotonRedondo
 import mx.experiencebt.boletos.ui.components.Hapticos
+import mx.experiencebt.boletos.ui.components.ImagenCliente
 import mx.experiencebt.boletos.ui.components.TopeLetra
+import mx.experiencebt.boletos.ui.theme.AcentoApp
 import mx.experiencebt.boletos.ui.theme.Dato
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
+import mx.experiencebt.boletos.ui.theme.TemaPaleta
+import mx.experiencebt.boletos.ui.theme.paletaPara
 import java.text.NumberFormat
 import java.time.Duration
 import java.time.Instant
@@ -75,8 +81,18 @@ import java.util.Locale
  * encendida mientras espera; al volver a primer plano pregunta de inmediato.
  */
 @Composable
-fun PantallaFila(modelo: AppModelo, alUsarTurno: () -> Unit) {
-    IconosSistema()
+fun PantallaFila(modelo: AppModelo, acento: AcentoApp = modelo.acento, alUsarTurno: () -> Unit) {
+    // La foto manda: esta pantalla es oscura en los dos temas, como el boleto.
+    TemaPaleta(paletaPara(oscuro = true, acento = acento)) { Fila(modelo, alUsarTurno) }
+}
+
+private val VeloFila = Brush.verticalGradient(
+    0f to Color.Black.copy(alpha = 0.45f), 0.25f to Color.Black.copy(alpha = 0.2f), 0.55f to Color.Black.copy(alpha = 0.8f), 0.75f to Color.Black,
+)
+
+@Composable
+private fun Fila(modelo: AppModelo, alUsarTurno: () -> Unit) {
+    IconosSistema(todoOscuro = true)
     val estado by modelo.fila.collectAsStateWithLifecycle()
     val p = LocalPaleta.current
     val ctx = LocalContext.current
@@ -90,18 +106,24 @@ fun PantallaFila(modelo: AppModelo, alUsarTurno: () -> Unit) {
     val carga by modelo.carga.collectAsStateWithLifecycle()
     val columna = Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = Medidas.margen)
 
+    val evento = (carga as? Carga.Listo)?.evento
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(p.profundo, Color.Black)))) {
+        ImagenCliente(evento?.extra?.banner ?: evento?.extra?.imagen ?: modelo.catalogo.portada, null, Modifier.fillMaxWidth().fillMaxHeight(0.72f), respaldo = {})
+        Box(Modifier.fillMaxSize().background(VeloFila))
+    }
     Column(
-        Modifier.fillMaxSize().background(p.fondo).statusBarsPadding().navigationBarsPadding(),
+        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = Medidas.xs), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = modelo::salirFila, modifier = Modifier.semantics { contentDescription = "Salir de la fila. Guardamos tu lugar." }) {
-                Icon(Icons.Outlined.Close, null, tint = p.texto)
-            }
+        Row(Modifier.fillMaxWidth().padding(horizontal = Medidas.l, vertical = Medidas.s)) {
+            BotonRedondo(Icons.Outlined.Close, "Salir de la fila. Guardamos tu lugar.", onClick = modelo::salirFila, vidrio = true)
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).then(columna).padding(bottom = Medidas.xl)) {
-            QueEvento((carga as? Carga.Listo)?.evento, modelo.catalogo, lado = 72.dp)
-            Divisor(Modifier.padding(vertical = Medidas.xl))
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).then(columna).padding(top = Medidas.xxl, bottom = Medidas.xl),
+            verticalArrangement = Arrangement.Bottom,
+        ) {
+            QueEvento(evento, modelo.catalogo, conFoto = false)
+            Spacer(Modifier.height(Medidas.xl))
             when (val fila = estado) {
                 PasoFila.Fuera -> Unit
                 PasoFila.Entrando -> Entrando()
@@ -119,7 +141,6 @@ fun PantallaFila(modelo: AppModelo, alUsarTurno: () -> Unit) {
             else -> null
         }
         if (accion != null) {
-            Divisor()
             BotonPrimario(accion.first, onClick = accion.second, modifier = columna.padding(vertical = Medidas.m))
         }
     }

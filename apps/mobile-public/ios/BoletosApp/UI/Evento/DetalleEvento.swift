@@ -372,7 +372,7 @@ private struct DatosEvento: View {
                 dato("mappin.circle", [sede, evento.venue?.city].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "),
                      enlace: mapa == nil ? nil : "Cómo llegar", lectura: "Cómo llegar a \(sede)") { if let mapa { abrir(mapa) } }
             }
-            if let org = evento.organization?.name {
+            if let org = evento.organization?.name, org != evento.title {
                 dato(evento.organization?.verified == true ? "checkmark.seal" : "person.crop.circle", org)
             }
         }

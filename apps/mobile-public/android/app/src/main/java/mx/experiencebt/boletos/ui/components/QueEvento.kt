@@ -30,7 +30,7 @@ import mx.experiencebt.boletos.ui.theme.Medidas
  * Con letra muy grande la foto se quita: el nombre va primero.
  */
 @Composable
-fun QueEvento(e: Evento?, cat: EventoCatalogo, modifier: Modifier = Modifier, lado: Dp = 96.dp) {
+fun QueEvento(e: Evento?, cat: EventoCatalogo, modifier: Modifier = Modifier, lado: Dp = 96.dp, conFoto: Boolean = true) {
     val p = LocalPaleta.current
     val titulo = e?.titulo ?: cat.titulo
     val inicia = e?.inicia
@@ -46,7 +46,7 @@ fun QueEvento(e: Evento?, cat: EventoCatalogo, modifier: Modifier = Modifier, la
     }
     if (titulo.isBlank()) return
     Row(modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
-        if (LocalDensity.current.fontScale < 1.6f) {
+        if (conFoto && LocalDensity.current.fontScale < 1.6f) {
             val forma = Modifier.size(lado).clip(RoundedCornerShape(Medidas.radioTarjeta))
             ImagenCliente(e?.extra?.banner ?: e?.extra?.imagen ?: cat.portada, null, forma) { RespaldoEvento(titulo, forma) }
             Spacer(Modifier.width(Medidas.l))

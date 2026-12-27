@@ -100,7 +100,6 @@ import mx.experiencebt.boletos.ui.components.HojaSimple
 import mx.experiencebt.boletos.ui.components.ImagenCliente
 import mx.experiencebt.boletos.ui.components.Modulo
 import mx.experiencebt.boletos.ui.components.RadioMaqueta
-import mx.experiencebt.boletos.ui.components.TituloGrande
 import mx.experiencebt.boletos.ui.components.TopeLetra
 import mx.experiencebt.boletos.ui.components.superficie
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
@@ -129,12 +128,7 @@ fun PantallaCuenta(modelo: AppModelo, cerrar: () -> Unit, irACartera: () -> Unit
     val volver = { correo = false; modelo.reiniciarCuenta() }
     when {
         s != null -> PantallaCompleta(cerrar) { Hoja { ConSesion(modelo, s, cerrar, irACartera) } }
-        correo -> PantallaCompleta(volver) {
-            Hoja {
-                BotonRedondo(Icons.AutoMirrored.Outlined.ArrowBack, "Volver", onClick = volver, modifier = Modifier.padding(top = Medidas.s))
-                ConCorreo(modelo)
-            }
-        }
+        correo -> PantallaCompleta(volver, sobreFoto = true) { ConCorreo(modelo, volver) }
         // La foto manda: esta pantalla es oscura en los dos temas.
         else -> TemaPaleta(paletaPara(oscuro = true, acento = modelo.acento)) {
             PantallaCompleta(cerrar) { Portada(modelo, cerrar) { modelo.reiniciarCuenta(); correo = true } }
@@ -159,21 +153,15 @@ private fun Hoja(contenido: @Composable ColumnScope.() -> Unit) {
 @Composable
 private fun Portada(modelo: AppModelo, cerrar: () -> Unit, usarCorreo: () -> Unit) {
     val p = LocalPaleta.current
-    val c = modelo.catalogoApp
     val ctx = LocalContext.current
     val estado by modelo.estadoCuenta.collectAsStateWithLifecycle()
     val accesos by modelo.accesos.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { modelo.cargarAccesos() }
-    val foto = c.portada?.takeIf { c.portadaEsFoto }
-        ?: c.fotoLlegar?.takeIf { u -> Encuadre.leer(u).let { it.conocido && !it.cartel } }
-
     BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(p.profundo, Color.Black)))) {
         val alto = maxHeight
         // En un teléfono corto el título baja de tamaño para no subirse a la parte clara de la foto.
         val titulo = if (alto < 700.dp) 34f else 42f
-        if (modelo.marketplace) {
-            Image(painterResource(R.drawable.foto_ebt), null, Modifier.fillMaxWidth().height(alto * 0.7f), contentScale = ContentScale.Crop)
-        } else if (foto != null) ImagenCliente(foto, null, Modifier.fillMaxWidth().height(alto * 0.7f), respaldo = {})
+        FotoAcceso(modelo, Modifier.fillMaxWidth().height(alto * 0.7f))
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
@@ -221,6 +209,21 @@ private fun Portada(modelo: AppModelo, cerrar: () -> Unit, usarCorreo: () -> Uni
     }
 }
 
+/** La foto de entrar: la de ExperienceBT o la del cliente. Sin foto no se dibuja nada y queda el color de atrás. */
+@Composable
+private fun FotoAcceso(modelo: AppModelo, modifier: Modifier) {
+    if (modelo.marketplace) {
+        Image(painterResource(R.drawable.foto_ebt), null, modifier, contentScale = ContentScale.Crop)
+        return
+    }
+    val c = modelo.catalogoApp
+    val foto = c.portada?.takeIf { c.portadaEsFoto }
+        ?: c.fotoLlegar?.takeIf { u -> Encuadre.leer(u).let { it.conocido && !it.cartel } }
+    if (foto != null) ImagenCliente(foto, null, modifier, respaldo = {})
+}
+
+private val VeloCorreo = Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.35f), Color.Black.copy(alpha = 0.82f)))
+
 @Composable
 private fun BotonEntrar(texto: String, fondo: Color, tinta: Color, cargando: Boolean = false, logo: Boolean = false, onClick: () -> Unit) {
     Row(
@@ -243,7 +246,7 @@ private fun BotonEntrar(texto: String, fondo: Color, tinta: Color, cargando: Boo
 }
 
 @Composable
-private fun ConCorreo(modelo: AppModelo) {
+private fun ConCorreo(modelo: AppModelo, volver: () -> Unit) {
     val p = LocalPaleta.current
     val estado by modelo.estadoCuenta.collectAsStateWithLifecycle()
     var modo by rememberSaveable { mutableStateOf(Modo.Entrar) }
@@ -267,75 +270,100 @@ private fun ConCorreo(modelo: AppModelo) {
         }
     }
 
-    TituloGrande(
-        when (modo) {
-            Modo.Entrar -> "Entra con tu correo"
-            Modo.Crear -> "Crear cuenta"
-            Modo.Olvide -> "Elegir contraseña"
-        },
-        subtitulo = when (modo) {
-            Modo.Olvide -> "Te mandamos un enlace para elegir una contraseña nueva. Al abrirlo, tu correo queda confirmado y aparecen todas las compras hechas con él."
-            Modo.Entrar -> "Si cambias o pierdes tu teléfono, entras y ahí están tus boletos."
-            Modo.Crear -> "Las compras de este equipo se guardan en tu cuenta al entrar."
-        },
-    )
-
-    if (modo == Modo.Crear) {
-        Campo(nombre, { nombre = it }, "Nombre", error = intento && !nombreOk, ayuda = "Escribe tu nombre", capitalizar = true)
-        Spacer(Modifier.height(Medidas.s))
-        Campo(apellido, { apellido = it }, "Apellido (opcional)", capitalizar = true)
-        Spacer(Modifier.height(Medidas.s))
-    }
-    Campo(
-        correo, { correo = it; if (!enviando) modelo.reiniciarCuenta() }, "Correo",
-        error = intento && !correoOk, ayuda = "Revisa tu correo", tipo = KeyboardType.Email,
-        accion = if (modo == Modo.Olvide) ImeAction.Send else ImeAction.Next, alEnviar = enviar,
-    )
-    if (modo != Modo.Olvide) {
-        Spacer(Modifier.height(Medidas.s))
-        CampoClave(
-            contrasena, { contrasena = it; if (!enviando) modelo.reiniciarCuenta() },
-            if (modo == Modo.Crear) "Contraseña (mínimo 8)" else "Contraseña",
-            error = intento && !claveOk, alEnviar = enviar,
-        )
-    }
-    Spacer(Modifier.height(Medidas.m))
-    BotonPrimario(
-        when (modo) {
-            Modo.Entrar -> "Entrar"
-            Modo.Crear -> "Crear cuenta"
-            Modo.Olvide -> "Enviar enlace"
-        },
-        onClick = enviar, cargando = enviando, modifier = Modifier.fillMaxWidth(),
-    )
-
-    Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-        when (val e = estado) {
-            EstadoCuenta.CorreoEnviado -> {
-                Spacer(Modifier.height(Medidas.l))
-                Franja(Icons.Outlined.MarkEmailRead, "Revisa tu correo", texto = "Si hay una cuenta con ese correo, te llegó el enlace. Búscalo también en Spam y Promociones.")
+    Column(
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(p.profundo, Color.Black)))) {
+            FotoAcceso(modelo, Modifier.matchParentSize())
+            Box(Modifier.matchParentSize().background(VeloCorreo))
+            // El borde de arriba de la hoja blanca.
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(26.dp).clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(p.fondo))
+            Column(
+                Modifier.align(Alignment.BottomCenter).statusBarsPadding().widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = Medidas.l)
+                    .padding(top = Medidas.s, bottom = 44.dp),
+            ) {
+                BotonRedondo(Icons.AutoMirrored.Outlined.ArrowBack, "Volver", onClick = volver, vidrio = true)
+                Spacer(Modifier.height(72.dp))
+                TopeLetra(1.3f) {
+                    Text(
+                        when (modo) {
+                            Modo.Entrar -> "Entra con tu correo"
+                            Modo.Crear -> "Crear cuenta"
+                            Modo.Olvide -> "Elegir contraseña"
+                        },
+                        style = MaterialTheme.typography.displaySmall, color = Color.White, modifier = Modifier.semantics { heading() },
+                    )
+                }
+                Text(
+                    when (modo) {
+                        Modo.Olvide -> "Te mandamos un enlace para elegir una contraseña nueva. Al abrirlo, tu correo queda confirmado y aparecen todas las compras hechas con él."
+                        Modo.Entrar -> "Si cambias o pierdes tu teléfono, entras y ahí están tus boletos."
+                        Modo.Crear -> "Las compras de este equipo se guardan en tu cuenta al entrar."
+                    },
+                    style = MaterialTheme.typography.bodyLarge, color = Color(0xFFD5D9DF), modifier = Modifier.padding(top = Medidas.xs),
+                )
             }
-            is EstadoCuenta.Error -> {
-                Spacer(Modifier.height(Medidas.l))
-                Franja(Icons.Outlined.ErrorOutline, "No se pudo", texto = e.mensaje)
+        }
+        Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = Medidas.l).padding(bottom = Medidas.xxl)) {
+            if (modo == Modo.Crear) {
+                Campo(nombre, { nombre = it }, "Nombre", error = intento && !nombreOk, ayuda = "Escribe tu nombre", capitalizar = true)
+                Spacer(Modifier.height(Medidas.s))
+                Campo(apellido, { apellido = it }, "Apellido (opcional)", capitalizar = true)
+                Spacer(Modifier.height(Medidas.s))
             }
-            else -> Unit
+            Campo(
+                correo, { correo = it; if (!enviando) modelo.reiniciarCuenta() }, "Correo",
+                error = intento && !correoOk, ayuda = "Revisa tu correo", tipo = KeyboardType.Email,
+                accion = if (modo == Modo.Olvide) ImeAction.Send else ImeAction.Next, alEnviar = enviar,
+            )
+            if (modo != Modo.Olvide) {
+                Spacer(Modifier.height(Medidas.s))
+                CampoClave(
+                    contrasena, { contrasena = it; if (!enviando) modelo.reiniciarCuenta() },
+                    if (modo == Modo.Crear) "Contraseña (mínimo 8)" else "Contraseña",
+                    error = intento && !claveOk, alEnviar = enviar,
+                )
+            }
+            Spacer(Modifier.height(Medidas.m))
+            BotonPrimario(
+                when (modo) {
+                    Modo.Entrar -> "Entrar"
+                    Modo.Crear -> "Crear cuenta"
+                    Modo.Olvide -> "Enviar enlace"
+                },
+                onClick = enviar, cargando = enviando, modifier = Modifier.fillMaxWidth(),
+            )
+
+            Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+                when (val e = estado) {
+                    EstadoCuenta.CorreoEnviado -> {
+                        Spacer(Modifier.height(Medidas.l))
+                        Franja(Icons.Outlined.MarkEmailRead, "Revisa tu correo", texto = "Si hay una cuenta con ese correo, te llegó el enlace. Búscalo también en Spam y Promociones.")
+                    }
+                    is EstadoCuenta.Error -> {
+                        Spacer(Modifier.height(Medidas.l))
+                        Franja(Icons.Outlined.ErrorOutline, "No se pudo", texto = e.mensaje)
+                    }
+                    else -> Unit
+                }
+            }
+
+            Spacer(Modifier.height(Medidas.l))
+            when (modo) {
+                Modo.Entrar -> {
+                    BotonTexto("Crear cuenta", onClick = { cambiar(Modo.Crear) }, color = p.acentoTexto)
+                    BotonTexto("Olvidé mi contraseña", onClick = { cambiar(Modo.Olvide) }, color = p.apagado)
+                }
+                else -> BotonTexto("Ya tengo cuenta", onClick = { cambiar(Modo.Entrar) }, color = p.acentoTexto)
+            }
+
+            Text(
+                "Comprar no necesita cuenta. Tus boletos guardados abren sin señal con o sin sesión.", style = MaterialTheme.typography.bodyMedium,
+                color = p.apagado, modifier = Modifier.padding(top = Medidas.l),
+            )
         }
     }
-
-    Spacer(Modifier.height(Medidas.l))
-    when (modo) {
-        Modo.Entrar -> {
-            BotonTexto("Crear cuenta", onClick = { cambiar(Modo.Crear) }, color = p.acentoTexto)
-            BotonTexto("Olvidé mi contraseña", onClick = { cambiar(Modo.Olvide) }, color = p.apagado)
-        }
-        else -> BotonTexto("Ya tengo cuenta", onClick = { cambiar(Modo.Entrar) }, color = p.acentoTexto)
-    }
-
-    Text(
-        "Comprar no necesita cuenta. Tus boletos guardados abren sin señal con o sin sesión.", style = MaterialTheme.typography.bodyMedium,
-        color = p.apagado, modifier = Modifier.padding(top = Medidas.l),
-    )
 }
 
 @Composable

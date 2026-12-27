@@ -7,10 +7,12 @@ struct QueEvento: View {
     @Environment(\.dynamicTypeSize) private var letra
     let pr: Presentacion
     var lado: CGFloat = 96
+    /// Sin la miniatura cuando la foto ya va de fondo.
+    var conFoto = true
 
     var body: some View {
         HStack(alignment: .center, spacing: Medida.l) {
-            if !letra.isAccessibilitySize {
+            if conFoto, !letra.isAccessibilitySize {
                 Color.clear.frame(width: lado, height: lado)
                     .overlay { ImagenCliente(ref: pr.portada, nombre: pr.titulo) }
                     .clipShape(RoundedRectangle(cornerRadius: Medida.radioTarjeta, style: .continuous))

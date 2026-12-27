@@ -184,53 +184,83 @@ private struct SinSesion: View {
     // MARK: Con correo
 
     private var formulario: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                CarteraCirculoBoton(icono: "chevron.left", etiqueta: "Atrás") { cambiarVista(false) }
-                    .padding(.leading, -2)
-                Text(titulo).font(Tipo.titulo()).tracking(Tipo.apretado(34)).foregroundStyle(p.texto)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                    .padding(.top, Medida.l)
-                Text(subtitulo).font(Tipo.cuerpo()).foregroundStyle(p.apagado)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, Medida.xs)
-
-                campos.padding(.top, Medida.xl)
-                    .onChange(of: correo) { _, _ in if estado != .enviando { estado = .nada } }
-
-                BotonPrimario(texto: boton, cargando: estado == .enviando, accion: enviar)
-                    .padding(.top, Medida.xl)
-
-                switch estado {
-                case .correoEnviado:
-                    FranjaInfo(icono: "envelope.badge", titulo: "Revisa tu correo",
-                               detalle: "Si hay una cuenta con ese correo, te llegó el enlace. Búscalo también en Spam y Promociones.")
-                        .padding(.top, Medida.l)
-                case let .error(m):
-                    Label(m, systemImage: "exclamationmark.circle").font(Tipo.secundario()).foregroundStyle(p.error)
-                        .fixedSize(horizontal: false, vertical: true).padding(.top, Medida.m)
-                default:
-                    EmptyView()
+        GeometryReader { g in
+            ScrollView {
+                VStack(spacing: 0) {
+                    cabecera(sobre: g.safeAreaInsets.top)
+                    hoja
                 }
-
-                VStack(alignment: .leading, spacing: 0) {
-                    switch modo {
-                    case .entrar:
-                        BotonTexto(texto: "Crear cuenta") { cambiar(.crear) }
-                        BotonTexto(texto: "Olvidé mi contraseña") { cambiar(.olvide) }
-                    default:
-                        BotonTexto(texto: "Ya tengo cuenta") { cambiar(.entrar) }
-                    }
-                }
-                .padding(.leading, -Medida.m)
-                .padding(.top, Medida.l)
             }
-            .padding(.horizontal, Medida.margen).padding(.top, Medida.s).padding(.bottom, Medida.xl)
-            .columna(520)
+            .scrollDismissesKeyboard(.interactively)
+            .ignoresSafeArea(.container, edges: .top)
         }
-        .scrollDismissesKeyboard(.interactively)
         .background { p.superficie.ignoresSafeArea() }
+        .statusBarHidden(!p.oscuro)
+    }
+
+    /// Título sobre la foto, con el borde redondo de la hoja abajo.
+    private func cabecera(sobre: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            CarteraCirculoBoton(icono: "chevron.left", etiqueta: "Atrás", vidrio: true) { cambiarVista(false) }
+                .padding(.leading, -2)
+            Text(titulo).font(Tipo.titulo()).tracking(Tipo.apretado(34)).foregroundStyle(Color.white)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, 72)
+            Text(subtitulo).font(Tipo.cuerpo()).foregroundStyle(Color(hex: 0xD5D8DF))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, Medida.xs)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Medida.margen).padding(.top, sobre + Medida.s).padding(.bottom, 44)
+        .columna(520)
+        .background {
+            Color.black
+                .overlay { Image("entrar_gente").resizable().scaledToFill() }
+                .overlay { LinearGradient(colors: [.black.opacity(0.3), .black.opacity(0.82)], startPoint: .top, endPoint: .bottom) }
+                .clipped()
+                .accessibilityHidden(true)
+        }
+        .overlay(alignment: .bottom) {
+            UnevenRoundedRectangle(topLeadingRadius: 26, topTrailingRadius: 26, style: .continuous)
+                .fill(p.superficie).frame(height: 26)
+        }
+    }
+
+    private var hoja: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            campos
+                .onChange(of: correo) { _, _ in if estado != .enviando { estado = .nada } }
+
+            BotonPrimario(texto: boton, cargando: estado == .enviando, accion: enviar)
+                .padding(.top, Medida.xl)
+
+            switch estado {
+            case .correoEnviado:
+                FranjaInfo(icono: "envelope.badge", titulo: "Revisa tu correo",
+                           detalle: "Si hay una cuenta con ese correo, te llegó el enlace. Búscalo también en Spam y Promociones.")
+                    .padding(.top, Medida.l)
+            case let .error(m):
+                Label(m, systemImage: "exclamationmark.circle").font(Tipo.secundario()).foregroundStyle(p.error)
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, Medida.m)
+            default:
+                EmptyView()
+            }
+
+            VStack(alignment: .leading, spacing: 0) {
+                switch modo {
+                case .entrar:
+                    BotonTexto(texto: "Crear cuenta") { cambiar(.crear) }
+                    BotonTexto(texto: "Olvidé mi contraseña") { cambiar(.olvide) }
+                default:
+                    BotonTexto(texto: "Ya tengo cuenta") { cambiar(.entrar) }
+                }
+            }
+            .padding(.leading, -Medida.m)
+            .padding(.top, Medida.l)
+        }
+        .padding(.horizontal, Medida.margen).padding(.top, Medida.xs).padding(.bottom, Medida.xl)
+        .columna(520)
     }
 
     private var campos: some View {

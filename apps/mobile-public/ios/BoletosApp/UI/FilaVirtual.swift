@@ -6,46 +6,46 @@ import UIKit
 /// aviso con la app cerrada.
 struct FilaVirtual: View {
     @Environment(Modelo.self) private var modelo
-    @Environment(\.paleta) private var p
+    /// La foto manda: esta pantalla es oscura en los dos temas, como el boleto.
+    @Environment(\.paleta) private var tema
     @Environment(\.scenePhase) private var fase
     @Environment(\.accessibilityReduceMotion) private var quieto
     /// El lector de pantalla oye el cambio de lugar como mucho cada 30 s.
     @State private var ultimoAnuncio = Date.distantPast
 
+    private var p: Paleta { modelo.paleta(de: modelo.hostCompra, oscuro: true) }
     private var esTurno: Bool { if case .turno = modelo.fila { return true }; return false }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Button { modelo.cerrarFila() } label: {
-                    Image(systemName: "xmark").font(.system(size: 16, weight: .semibold)).foregroundStyle(p.texto)
-                        .frame(width: 44, height: 44)
-                        .background(Circle().fill(p.superficie2))
-                        .frame(width: Medida.toque, height: Medida.toque)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(Presionable())
-                .accessibilityLabel("Cerrar la fila")
+                CarteraCirculoBoton(icono: "xmark", etiqueta: "Cerrar la fila", vidrio: true) { modelo.cerrarFila() }
                 .accessibilityHint("Conservas tu lugar mientras no venza")
                 Spacer()
             }
             .padding(.horizontal, Medida.l).padding(.top, Medida.s)
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    QueEvento(pr: modelo.presentacion, lado: 72)
-                    Raya().padding(.vertical, Medida.xl)
-                    contenido
+            GeometryReader { g in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        QueEvento(pr: modelo.presentacion, conFoto: false).padding(.bottom, Medida.xl)
+                        contenido
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Medida.margen).padding(.top, Medida.xxl).padding(.bottom, Medida.xl)
+                    .columna(480)
+                    .frame(minHeight: g.size.height, alignment: .bottom)
+                    .animation(Movimiento.corto(quieto), value: modelo.fila)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Medida.margen).padding(.top, Medida.s).padding(.bottom, Medida.xxl)
-                .columna(480)
-                .animation(Movimiento.corto(quieto), value: modelo.fila)
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .scrollBounceBehavior(.basedOnSize)
             pie
         }
-        .background(p.fondo.ignoresSafeArea())
+        .background { fondo }
+        .environment(\.paleta, p)
+        .environment(\.colorScheme, .dark)
+        // Con la app en claro, las letras negras de la barra de estado quedarían sobre la foto oscura.
+        .statusBarHidden(!tema.oscuro)
         .sensoryFeedback(.success, trigger: esTurno) { _, nuevo in nuevo }
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
@@ -70,6 +70,29 @@ struct FilaVirtual: View {
             try? await Task.sleep(for: .seconds(faltan))
             if !Task.isCancelled, esTurno { modelo.fila = .vencida }
         }
+    }
+
+    private var fondo: some View {
+        GeometryReader { g in
+            LinearGradient(colors: [p.profundo, .black], startPoint: .top, endPoint: .bottom)
+                .overlay(alignment: .top) {
+                    if let foto = modelo.presentacion.portada {
+                        Color.clear.frame(height: g.size.height * 0.72)
+                            .overlay { ImagenCliente(ref: foto, ambiente: true) }
+                            .clipped()
+                    }
+                }
+                .overlay {
+                    LinearGradient(stops: [
+                        .init(color: .black.opacity(0.45), location: 0),
+                        .init(color: .black.opacity(0.2), location: 0.25),
+                        .init(color: .black.opacity(0.8), location: 0.55),
+                        .init(color: .black, location: 0.75),
+                    ], startPoint: .top, endPoint: .bottom)
+                }
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
     }
 
     @ViewBuilder private var contenido: some View {
@@ -105,10 +128,7 @@ struct FilaVirtual: View {
     }
 
     private func barra(@ViewBuilder _ boton: () -> some View) -> some View {
-        VStack(spacing: 0) {
-            Raya()
-            boton().padding(.horizontal, Medida.margen).padding(.vertical, Medida.m).columna(480)
-        }
+        boton().padding(.horizontal, Medida.margen).padding(.vertical, Medida.m).columna(480)
     }
 
     private func encabezado(_ titulo: String) -> some View {

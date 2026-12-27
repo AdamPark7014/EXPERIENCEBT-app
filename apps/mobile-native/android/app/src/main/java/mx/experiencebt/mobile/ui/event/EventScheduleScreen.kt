@@ -45,6 +45,7 @@ import mx.experiencebt.mobile.core.session.AuthRepository
 import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtChip
+import mx.experiencebt.mobile.ui.components.EbtCifraPrincipal
 import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
@@ -54,8 +55,11 @@ import mx.experiencebt.mobile.ui.components.EbtTextField
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
+import mx.experiencebt.mobile.ui.util.diasHasta
 import mx.experiencebt.mobile.ui.util.duracion
 import mx.experiencebt.mobile.ui.util.formatEventDate
+import mx.experiencebt.mobile.ui.util.formatInt
+import mx.experiencebt.mobile.ui.util.formatTime
 import mx.experiencebt.mobile.ui.util.parseInstant
 import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.statusLabel
@@ -166,6 +170,24 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
                 contentPadding = PaddingValues(bottom = 32.dp),
                 espacio = EbtDimens.Gap,
             ) {
+                val faltan = parseInstant(startsAt)?.takeIf { it.isAfter(Instant.now()) }?.let { diasHasta(it) }
+                if (faltan != null) {
+                    item(key = "cuenta", ancho = true) {
+                        val duracionMin = JsonMaps.int(eventMap, "durationMinutes")
+                        EbtCifraPrincipal(
+                            label = if (faltan == 0) "Es el día del evento" else "Faltan para el evento",
+                            value = when (faltan) { 0 -> "Hoy"; 1 -> "1 día"; else -> "${formatInt(faltan)} días" },
+                            oscura = true,
+                            datos = listOfNotNull(
+                                formatTime(JsonMaps.str(eventMap, "doorsAt"))?.let { "Puertas" to it },
+                                formatTime(startsAt)?.let { "Inicio" to it },
+                                duracionMin?.let { "Duración" to duracion(it) },
+                            ),
+                            modifier = Modifier.padding(horizontal = EbtDimens.Gutter),
+                        )
+                    }
+                }
+
                 item(key = "fechas") {
                     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
                         EbtSectionHeader(

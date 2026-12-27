@@ -298,7 +298,7 @@ fun AppPlataforma(
 
         TemaAcento(modelo.acentoEvento) {
             AnimatedVisibility(visible = enFila, enter = fadeIn(tween(180)), exit = fadeOut(tween(140))) {
-                PantallaFila(modelo, alUsarTurno = { evento = true })
+                PantallaFila(modelo, modelo.acentoEvento, alUsarTurno = { evento = true })
             }
         }
         SnackbarHost(avisos, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 84.dp))
