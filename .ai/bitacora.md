@@ -17,7 +17,11 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Rediseño en iPhone y Android: acceso con foto y hoja, Zonas y aforo con gente dentro y barra por zona, Recintos con la foto de su evento, Taquillas con resumen de los últimos turnos, corte de turno con su cifra principal, Auditoría con la cara de quien hizo cada cambio.
 - Commits cb75ca76, b5435bf7 y 4809c103. Android (equipo y público) y iOS equipo en verde en b5435bf7; recorridos sin pendientes.
 - Subidas: Play interno equipo 1.4.1 y público 1.5.4 listas. TestFlight de las dos lanzado sobre 4809c103, en cola por falta de Mac libres en GitHub.
-## 27-12-2026 21:25 UTC (claude, nube): Ventas, Equipo y Salida del público (en main; Adam ya aprobó subir API y panel, 21:18 UTC)
+## 27-12-2026 21:18–21:21 UTC (claude, nube y PC de Adam): API y panel 9e7c5c49 EN PRODUCCIÓN
+- Adam (21:18 UTC): «Sí, sube API y panel.» API `4351a87c16b7`, panel `4ff6c0810d3b`: reembolsos parciales. Sanos, sin 5xx ni migraciones; venta cerrada hasta el 15 de enero. La PC subió 9e7c5c49 y no 57a1a484: esas mejoras van en la siguiente subida.
+- **Regreso:** `antes-9e7c5c49` (3c53bb66), con copia en `C:\dev\datos\respaldos-servidor\imagenes-3c53bb66`. **Espacio:** 13.49 GB libres.
+
+## 27-12-2026 21:25 UTC (claude, nube): Ventas, Equipo y Salida del público (57a1a484, en main, SIN subir)
 - Ventas del promotor: vendido, boletos, parte en línea y compra promedio en vez de tasa de aprobación. Fechas «26 dic, 8:43 p.m.».
 - «Egress y cumplimiento» ahora es «Salida del público», con estados y motivos en español claro. Equipo sin caja «Relacionado».
 - El permiso anterior de Adam quedó en el hilo de la tienda; la PC solo acepta el que escribe en este hilo.
@@ -4301,8 +4305,8 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 Actualizado: 2026-12-27 05:36 UTC.
 
 - **(27-12) Panel y taquilla (fd829cb1):** en producción; falta verlos con sesión. Probar terminal bancaria e impresora reales.
-- **(27-12) API, panel y taquilla 3c53bb66:** en producción; falta verlos con sesión. Servidor con 11.39 GB libres (Nexara falla bajo 8.03).
-- **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03). Decidir cómo contar las compras con reembolso parcial.
+- **(27-12) API y panel 9e7c5c49, taquilla 3c53bb66:** en producción; falta verlos con sesión. Por subir: 57a1a484 (Ventas, Equipo, Salida del público).
+- **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03).
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
 - **(27-12) Tienda:** en producción 991eb681; por subir: 7055fc93 (títulos con el teléfono acostado). Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
 - **(27-12) Apps rediseñadas (público 1.5.4, equipo 1.4.1):** confirmar las dos en TestFlight y ver `acceso.png` de iPhone en 4809c103 (la hoja debe llegar al borde de abajo); aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
