@@ -10,6 +10,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 2026-12-27 (tarde) · Apps: otra ronda de pantallas (equipo 1.4.1, público 1.5.4)
+
+- Pedido de Adam: «Si ya te lo mando y continúa con todo lo demás porfa».
+- Confirmado por la API de Apple: equipo 1.4.0 (8) y público 1.5.3 (1018) disponibles en TestFlight interno. Adam tiene instalada la pública; la del equipo sigue como invitación sin aceptar. Consulta de solo lectura: `mobile-estado-testflight.yml`.
+- Rediseño en iPhone y Android: acceso con foto y hoja, Zonas y aforo con gente dentro y barra por zona, Recintos con la foto de su evento, Taquillas con resumen de los últimos turnos, corte de turno con su cifra principal, Auditoría con la cara de quien hizo cada cambio.
+- Commits cb75ca76, b5435bf7 y 4809c103. Android (equipo y público) y iOS equipo en verde en b5435bf7; recorridos sin pendientes.
+- Subidas: Play interno equipo 1.4.1 y público 1.5.4 listas. TestFlight de las dos lanzado sobre 4809c103, en cola por falta de Mac libres en GitHub.
+
 ## 27-12-2026 20:15 UTC (claude, nube): imágenes de panel y taquilla con salida única (en main, SIN subir)
 - Mismo molde que la tienda (521e375e): `SALIDA_UNICA` en `apps/{admin,taquilla}/next.config.ts` y `docker/{admin,taquilla}.Dockerfile`. Probadas arrancando en local: páginas, estilos, iconos y favicon responden.
 - **Al subir:** el servicio no debe tener un `command` que llame a `next start`; ahora arranca con `node apps/<app>/server.js`. Falta permiso de Adam.
@@ -4263,7 +4271,7 @@ Actualizado: 2026-12-27 05:36 UTC.
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03). Decidir cómo contar las compras con reembolso parcial.
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
 - **(27-12) Tienda:** en producción 521e375e, nada por subir. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
-- **(27-12) Apps rediseñadas (público 1.5.3, equipo 1.4.0):** ver en CI las capturas de 8002eed9; aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
+- **(27-12) Apps rediseñadas (público 1.5.4, equipo 1.4.1):** confirmar las dos en TestFlight y ver `acceso.png` de iPhone en 4809c103 (la hoja debe llegar al borde de abajo); aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
 - **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play
