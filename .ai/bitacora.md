@@ -40,6 +40,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Taquilla:** Buscar muestra las últimas ventas y se abren con un toque.
 - **Verificado:** tipos, pruebas y compilación de panel y taquilla; capturas en computadora, celular y oscuro. **Sin ver con datos:** Zonas de acceso.
 - **Liquidaciones = Contabilidad** (Adam, 06:52 UTC, tarjeta «Igual que Contabilidad»): lo del cliente sale del precio del boleto, sin nuestro cargo, menos la comisión guardada (`common/client-money.ts`, 3 pruebas). Antes salía del total con cargo y restaba dos veces los reembolsos. Con los datos de prueba las dos dan $5,770. Liquidaciones queda más limpia; canales en español.
+- **Errores y direcciones que no existen:** panel y taquilla mostraban la página en inglés de Next, sin menú. Ahora avisan en español, con su menú y con salida; la taquilla recuerda revisar si la venta quedó antes de volver a cobrar.
 - **Hallazgo sin corregir:** una compra con reembolso parcial (`PARTIALLY_REFUNDED`) no suma en Contabilidad ni en Liquidaciones, así que lo que quedó pagado no aparece como debido al cliente.
 
 ## 27-12-2026 05:08–06:05 UTC (claude, nube): otra ronda de las apps (a258e489, 8a92a12f), público 1.5.2 y equipo 1.3.2 en camino

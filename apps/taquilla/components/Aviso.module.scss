@@ -1,0 +1,51 @@
+.aviso {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 70vh;
+  padding: 24px;
+  text-align: center;
+
+  h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  p {
+    max-width: 26rem;
+    margin: 8px 0 24px;
+    font-size: 1rem;
+    color: var(--muted);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+
+  a,
+  button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 20px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  > :first-child {
+    border-color: transparent;
+    background: var(--cta);
+    color: #fff;
+  }
+}
