@@ -36,6 +36,35 @@ function svc(opts: { orders?: number; lateRefund?: number; user?: unknown } = {}
   return { s, prisma };
 }
 
+describe('Turno que quedó abierto', () => {
+  const make = (row: unknown) => {
+    const findFirst = jest.fn().mockResolvedValue(row);
+    const s = new SessionService(
+      { posCashierSession: { findFirst } } as never,
+      { actorUserId: () => 'ana', resolveOrganizationId: () => 'o1' } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    return { s, findFirst };
+  };
+
+  it('solo busca el de quien entró, en su organización, y trae el fondo con que abrió', async () => {
+    const { s, findFirst } = make({ id: 's1', terminalId: 't1', startedAt: START, metadata: { openingCash: 750 } });
+    const r = await s.findMyOpenSession();
+    expect(findFirst.mock.calls[0][0].where).toEqual({
+      cashierId: 'ana',
+      status: 'ACTIVE',
+      terminal: { organizationId: 'o1' },
+    });
+    expect(r.session).toEqual({ sessionId: 's1', terminalId: 't1', startedAt: START, openingCash: 750 });
+  });
+
+  it('sin turno abierto responde vacío', async () => {
+    expect(await make(null).s.findMyOpenSession()).toEqual({ session: null });
+  });
+});
+
 describe('Corte de caja', () => {
   it('suma todas las ventas del turno aunque pasen de 500', async () => {
     const { s } = svc({ orders: 1200 });

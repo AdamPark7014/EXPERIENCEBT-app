@@ -107,6 +107,31 @@ export class SessionService {
     };
   }
 
+  /**
+   * El turno que esta persona dejó abierto, si hay uno. Sin esto, entrar desde otro equipo le pedía contar un fondo
+   * nuevo y ese número se perdía: `startCashierSession` sigue el turno viejo con su fondo original (27-12-2026).
+   */
+  async findMyOpenSession() {
+    const session = await this.prisma.posCashierSession.findFirst({
+      where: {
+        cashierId: this.access.actorUserId(),
+        status: PosSessionStatus.ACTIVE,
+        terminal: { organizationId: this.access.resolveOrganizationId() },
+      },
+      orderBy: { startedAt: 'desc' },
+      select: { id: true, terminalId: true, startedAt: true, metadata: true },
+    });
+    if (!session) return { session: null };
+    return {
+      session: {
+        sessionId: session.id,
+        terminalId: session.terminalId,
+        startedAt: session.startedAt,
+        openingCash: Number(asSessionMetadata(session.metadata).openingCash ?? 0),
+      },
+    };
+  }
+
   async getSessionSummary(sessionId: string) {
     const session = await this.access.requireSession(sessionId);
     const meta = asSessionMetadata(session.metadata);

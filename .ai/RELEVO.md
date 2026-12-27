@@ -8,7 +8,7 @@
 
 ## 27-12-2026 21:21 UTC (claude-code): API y panel 9e7c5c49 EN PRODUCCIÓN
 
-- Regreso: `antes-9e7c5c49`. 13.49 GB libres. En main por subir: 57a1a484. Detalle en la bitácora.
+- Regreso: `antes-9e7c5c49`. 13.49 GB libres. En main por subir: API, panel y taquilla (entrada 22:10 UTC). Detalle en la bitácora.
 
 ## 27-12-2026 20:24 UTC (claude-code): API, panel y taquilla 3c53bb66 EN PRODUCCIÓN
 

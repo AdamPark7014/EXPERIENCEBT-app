@@ -1389,8 +1389,21 @@ export class AdminService {
   /** Detalle para el panel: la orden y, si es un registro (FICTI), sus datos de registro en español. */
   async getOrderDetail(requestedOrgId: string | undefined, orderId: string) {
     const order = await this.getOrder(requestedOrgId, orderId);
-    const ops = await this.prisma.order.findUnique({ where: { id: order.id }, select: { posOps: true } });
-    return { ...order, registration: registrationFromPosOps(ops?.posOps) };
+    const [ops, cashier] = await Promise.all([
+      this.prisma.order.findUnique({ where: { id: order.id }, select: { posOps: true } }),
+      order.cashierId
+        ? this.prisma.user.findUnique({
+            where: { id: order.cashierId },
+            select: { firstName: true, lastName: true },
+          })
+        : null,
+    ]);
+    return {
+      ...order,
+      // Quién vendió, con su nombre: el identificador no le dice nada a nadie.
+      cashierName: cashier ? `${cashier.firstName} ${cashier.lastName}`.trim() || null : null,
+      registration: registrationFromPosOps(ops?.posOps),
+    };
   }
 
   async requestRefund(

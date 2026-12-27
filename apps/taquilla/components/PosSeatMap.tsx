@@ -649,7 +649,12 @@ export const PosSeatMap = memo(function PosSeatMap({
   const map = useMemo(() => normalizeSeatMap(mapData ?? { sections: [] }), [mapData]);
   const scene = useMemo(() => resolveGeometry(map), [map]);
   const projected = useMemo(() => projectTo2D(scene), [scene]);
-  const bounds = useMemo(() => projected.bounds, [projected.bounds]);
+  // El escenario cuenta en la medida: si no, queda pegado al borde de arriba o cortado.
+  const bounds = useMemo(() => {
+    const b = projected.bounds;
+    const top = Math.min(b.minY, projected.stage ? projected.stage.y : b.minY - 32);
+    return { ...b, minY: top, height: b.height + (b.minY - top) };
+  }, [projected.bounds, projected.stage]);
 
   const offersKey = useMemo(
     () => offers.map((o) => `${o.id}:${o.zone}:${o.basePrice}`).join('|'),
@@ -1259,7 +1264,7 @@ export const PosSeatMap = memo(function PosSeatMap({
                 ? { x: projected.stage.x, y: projected.stage.y, w: projected.stage.width }
                 : {
                     x: bounds.minX + (bounds.width - bounds.width * 0.42) / 2,
-                    y: bounds.minY - 32,
+                    y: bounds.minY,
                     w: bounds.width * 0.42,
                   };
               return (

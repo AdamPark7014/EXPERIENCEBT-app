@@ -66,6 +66,13 @@
     gap: 0.5rem;
   }
 
+  > small {
+    display: block;
+    margin-top: 0.625rem;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
   p {
     margin: 0.5rem 0 0;
     color: var(--danger);

@@ -293,6 +293,7 @@ export class OrganizationService {
       where: {
         organizationId,
         ...(query.action ? { action: query.action } : {}),
+        ...(query.entityId ? { entityId: query.entityId } : {}),
       },
       select: AUDIT_SELECT,
       take: limit,

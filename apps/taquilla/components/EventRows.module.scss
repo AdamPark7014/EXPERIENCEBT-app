@@ -37,6 +37,7 @@
   // En celular el precio baja junto al nombre: el nombre completo siempre cabe.
   @media (max-width: 600px) {
     grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-inline: 0;
   }
 }
 

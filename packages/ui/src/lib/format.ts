@@ -71,24 +71,26 @@ export function toDate(value: Date | string | number): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-/** Fecha y hora cortas: "12 mar 2026, 19:40". */
+/** Fecha y hora cortas: "12 mar 2026, 7:40 p.m.". */
 export function formatDateTime(value: Date | string | number): string {
   const date = toDate(value);
   if (!date) return '';
   return dateFormatter({
-    day: '2-digit',
+    day: 'numeric',
     month: 'short',
     year: 'numeric',
-    hour: '2-digit',
+    hour: 'numeric',
     minute: '2-digit',
-  }).format(date);
+  })
+    .format(date)
+    .replace(/^(\d+)-(\p{L}+)-/u, '$1 $2 ');
 }
 
-/** Solo la hora: "19:40". */
+/** Solo la hora: "7:40 p.m.". */
 export function formatTime(value: Date | string | number): string {
   const date = toDate(value);
   if (!date) return '';
-  return dateFormatter({ hour: '2-digit', minute: '2-digit' }).format(date);
+  return dateFormatter({ hour: 'numeric', minute: '2-digit' }).format(date);
 }
 
 /** Dia completo para agrupadores: "jueves, 12 de marzo de 2026". */

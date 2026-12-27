@@ -281,11 +281,6 @@
     grid-template-columns: 7.5rem minmax(0, 1fr);
     gap: 0.5rem;
     align-items: baseline;
-
-    @media (max-width: 420px) {
-      grid-template-columns: 1fr;
-      gap: 0.15rem;
-    }
   }
 
   dt {

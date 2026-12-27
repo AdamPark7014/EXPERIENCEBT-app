@@ -2,20 +2,37 @@
 
 import { useState, type FormEvent } from 'react';
 import { formatMxn } from '@/lib/pos/money';
-import type { SessionSummary } from '@/lib/pos';
+import type { OpenShift, SessionSummary } from '@/lib/pos';
 import styles from './ShiftStatus.module.scss';
 
 export type SummaryStatus = 'idle' | 'loading' | 'ready' | 'error';
+
+/** «las 2:57 p.m.»; si el turno viene de otro día, también cuál: «26 dic, 2:57 p.m.». */
+function sinceLabel(date: Date): string {
+  const hour = date.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
+  if (date.toDateString() === new Date().toDateString()) return `las ${hour}`;
+  return `${date.getDate()} ${date.toLocaleDateString('es-MX', { month: 'short' }).replace('.', '')}, ${hour}`;
+}
 
 function elapsedSince(startTime: string | null | undefined): string | null {
   if (!startTime) return null;
   const parsed = new Date(startTime);
   if (Number.isNaN(parsed.getTime())) return null;
   const minutes = Math.max(0, Math.round((Date.now() - parsed.getTime()) / 60000));
-  const since = parsed.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
-  if (minutes < 1) return `Desde las ${since}`;
+  const since = sinceLabel(parsed);
+  if (minutes < 1) return `Desde ${since}`;
   const hours = Math.floor(minutes / 60);
-  return `Desde las ${since} · ${hours > 0 ? `${hours} h ${minutes % 60} min` : `${minutes} min`}`;
+  return `Desde ${since} · ${hours > 0 ? `${hours} h ${minutes % 60} min` : `${minutes} min`}`;
+}
+
+/** «hoy a las 2:57 p.m.» o «el sáb 26 dic a las 2:57 p.m.»: un turno de otro día se tiene que notar. */
+function openedAt(iso: string): string {
+  const date = new Date(iso);
+  const hour = date.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
+  if (date.toDateString() === new Date().toDateString()) return `hoy a las ${hour}`;
+  const weekday = date.toLocaleDateString('es-MX', { weekday: 'long' });
+  const month = date.toLocaleDateString('es-MX', { month: 'long' });
+  return `el ${weekday} ${date.getDate()} de ${month} a las ${hour}`;
 }
 
 /** Lo mínimo del turno junto al cobro: desde cuándo, cuánto lleva y cuánto debe haber en el cajón. */
@@ -28,7 +45,7 @@ export function ShiftFooter({ summary, summaryStatus }: { summary: SessionSummar
       <span className={styles.live}>
         {Number.isNaN(since.getTime())
           ? 'Abierto'
-          : `Abierto desde ${since.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}`}
+          : `Abierto desde ${sinceLabel(since)}`}
       </span>
       <dl>
         <div>
@@ -54,8 +71,10 @@ export function ShiftStatus({
   openingCash,
   summary,
   summaryStatus,
+  leftOpen = null,
   onRetry,
   onOpen,
+  onContinue,
 }: {
   /** null = todavía se está leyendo el turno. */
   sessionOpen: boolean | null;
@@ -63,6 +82,9 @@ export function ShiftStatus({
   openingCash: number;
   summary: SessionSummary | null;
   summaryStatus: SummaryStatus;
+  /** Turno que esta persona dejó abierto en otro equipo. */
+  leftOpen?: OpenShift | null;
+  onContinue: (shift: OpenShift) => void;
   onRetry: () => void;
   /** Abre el turno con ese fondo, sin salir de la pantalla. */
   onOpen: (openingCash: number) => Promise<void>;
@@ -93,12 +115,21 @@ export function ShiftStatus({
     <section className={styles.shift} aria-label="Tu turno">
       <header className={styles.head}>
         <div>
-          <h2>{sessionOpen === false ? 'Abre tu turno' : cashierName || 'Tu turno'}</h2>
-          <p>{elapsedSince(summary?.startTime) ?? (sessionOpen === false ? 'Cuenta el efectivo de la caja y escríbelo aquí' : 'Turno en curso')}</p>
+          <h2>{leftOpen ? 'Tienes un turno abierto' : sessionOpen === false ? 'Abre tu turno' : cashierName || 'Tu turno'}</h2>
+          <p>{leftOpen ? `Lo abriste ${openedAt(leftOpen.startedAt)} con ${formatMxn(leftOpen.openingCash)} de fondo` : elapsedSince(summary?.startTime) ?? (sessionOpen === false ? 'Cuenta el efectivo de la caja y escríbelo aquí' : 'Turno en curso')}</p>
         </div>
       </header>
 
-      {sessionOpen === false && (
+      {leftOpen ? (
+        <div className={styles.open}>
+          <button type="button" onClick={() => onContinue(leftOpen)}>
+            Continuar mi turno
+          </button>
+          <small>Para empezar uno nuevo, continúa este y ciérralo en Corte.</small>
+        </div>
+      ) : null}
+
+      {sessionOpen === false && !leftOpen && (
         <form className={styles.open} onSubmit={(e) => void open(e)}>
           <label htmlFor="shift-fund">Fondo de caja</label>
           <div>

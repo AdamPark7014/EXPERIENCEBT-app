@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Badge, Button, EmptyState } from '@boletera/ui';
-import { ActivityFeed } from '@boletera/ui/src/components/ActivityFeed';
 import { PageHeader } from '@boletera/ui/src/components/PageHeader';
 import { Section } from '@boletera/ui/src/components/Section';
 import { StatusDot } from '@boletera/ui/src/components/StatusDot';
@@ -38,10 +37,13 @@ import {
 } from '../_lib/format';
 import { parseFraudFlagList, parseOrderDetail } from '../_lib/parse';
 import {
-  buildAuditFeed,
   buildOrderTimeline,
   describeSeat,
+  fraudReason,
+  fraudSeverityLabel,
+  fraudStatusLabel,
   fraudTone,
+  orderAuditEntries,
   orderFraudFlags,
 } from '../_lib/timeline';
 import styles from '../orders.module.scss';
@@ -57,7 +59,7 @@ type RefundResult = {
 const REFUND_STATUS_ES: Record<string, string> = {
   PENDING: 'Pendiente',
   PROCESSING: 'En proceso',
-  COMPLETED: 'Completado',
+  COMPLETED: 'Hecho',
   FAILED: 'Falló',
   REJECTED: 'Rechazado',
   CANCELLED: 'Cancelado',
@@ -95,7 +97,7 @@ export default function OrderDetailPage() {
         ? raw.event.organizationId
         : null;
   const auditOrgId = orderOrgId ?? session.organizationId;
-  const auditQuery = useAuditLog(auditOrgId, 120);
+  const auditQuery = useAuditLog(order ? auditOrgId : null, 120, order?.id);
   const fraudQuery = useFraudFlags(100, session.can('audit:read'));
 
   const cancelMutation = useCancelOrder();
@@ -143,11 +145,15 @@ export default function OrderDetailPage() {
   const [banorteRef, setBanorteRef] = useState('');
 
   const timeline = useMemo(
-    () => (order ? buildOrderTimeline(order) : []),
-    [order],
+    () =>
+      order
+        ? buildOrderTimeline(order, orderAuditEntries(auditQuery.data ?? [], order.id, order.publicId))
+        : [],
+    [auditQuery.data, order],
   );
 
   const tickets = order ? flattenTickets(order) : [];
+  const cash = order?.payment?.gateway?.toUpperCase() === 'CASH' || Number(order?.totalAmount) === 0;
   const pendingRefunds = order?.refunds.filter((r) => r.status === 'PENDING') ?? [];
 
   const flags = useMemo(() => {
@@ -156,14 +162,6 @@ export default function OrderDetailPage() {
     if (fromOrder.length > 0) return fromOrder;
     return orderFraudFlags(parseFraudFlagList(fraudQuery.data), order.id);
   }, [fraudQuery.data, order]);
-
-  const auditItems = useMemo(
-    () =>
-      order
-        ? buildAuditFeed(auditQuery.data ?? [], order.id, order.publicId)
-        : [],
-    [auditQuery.data, order],
-  );
 
   const busy =
     cancelMutation.isPending ||
@@ -178,7 +176,7 @@ export default function OrderDetailPage() {
     try {
       if (intent === 'cancel') {
         await cancelMutation.mutateAsync(order.id);
-        toast.success('Orden cancelada');
+        toast.success('Compra cancelada');
       } else if (intent === 'resend') {
         await resendMutation.mutateAsync(order.id);
         toast.success(`Correo reenviado a ${order.buyerEmail}`);
@@ -194,17 +192,17 @@ export default function OrderDetailPage() {
         const res = await refundMutation.mutateAsync(order.id);
         if (res.refund?.status === 'PENDING') {
           toast.success(
-            'Reembolso pendiente: completa el proceso en Banorte y márcalo como completado.',
+            'Reembolso pedido. Devuelve el dinero desde el banco y luego márcalo como hecho aquí.',
           );
         } else {
-          toast.success(res.message || `Reembolso: ${res.refund?.status}`);
+          toast.success(res.message || `Reembolso: ${(REFUND_STATUS_ES[res.refund?.status] ?? 'registrado').toLowerCase()}`);
         }
       } else if (intent === 'complete-refund' && refundTargetId) {
         await completeRefundMutation.mutateAsync({
           refundId: refundTargetId,
           banorteReference: banorteRef.trim() || undefined,
         });
-        toast.success('Reembolso marcado como completado · inventario liberado');
+        toast.success('Reembolso hecho. Los boletos vuelven a la venta.');
       }
       setIntent(null);
       setRefundTargetId(null);
@@ -222,11 +220,11 @@ export default function OrderDetailPage() {
     return (
       <div className={styles.page}>
         <EmptyState
-          title="No se pudo cargar la orden"
+          title="No se pudo cargar la compra"
           description={
             orderQuery.error instanceof Error
               ? orderQuery.error.message
-              : 'La orden no existe o no tienes acceso.'
+              : 'Esta compra no existe o no tienes acceso.'
           }
           illustration="error"
           tone="danger"
@@ -243,7 +241,7 @@ export default function OrderDetailPage() {
   return (
     <div className={styles.page}>
       <PageHeader bordered={false}
-        title={`Orden ${order.publicId.length > 14 ? order.publicId.slice(0, 8).toUpperCase() : order.publicId}`}
+        title={`Compra ${order.publicId.length > 14 ? order.publicId.slice(0, 8).toUpperCase() : order.publicId}`}
         description={`${order.event.title} · ${formatDateTime(order.createdAt)}`}
         actions={
           <div className={styles.detailActions}>
@@ -295,12 +293,12 @@ export default function OrderDetailPage() {
           <ChannelBadge channel={order.channel} />
           {order.emailDeliveryBlocked && (
             <Badge tone="warning" variant="soft" size="sm" dot>
-              Correo inhabilitado (ya ingresó)
+              Ya entró: correo cerrado
             </Badge>
           )}
           {pendingRefunds.length > 0 && (
             <Badge tone="warning" variant="soft" size="sm" dot>
-              {pendingRefunds.length} reembolso(s) pendiente(s)
+              {pendingRefunds.length === 1 ? 'Reembolso pendiente' : `${pendingRefunds.length} reembolsos pendientes`}
             </Badge>
           )}
         </div>
@@ -308,19 +306,18 @@ export default function OrderDetailPage() {
 
       {order.emailDeliveryBlocked && (
         <p className={styles.alertBanner} role="status">
-          Tras el primer ingreso, el reenvío y la descarga por enlace de correo quedan
-          bloqueados (también después de una salida). El escaneo de salida/reingreso sigue
-          activo. Un administrador puede usar «Forzar reenvío»; queda registrado.
-          {order.emailDeliveryBlockedAt
-            ? ` Bloqueado desde ${formatDateTime(order.emailDeliveryBlockedAt)}.`
-            : ''}
+          Esta persona ya entró
+          {order.emailDeliveryBlockedAt ? ` (${formatDateTime(order.emailDeliveryBlockedAt)})` : ''}: sus boletos ya no se
+          reenvían ni se descargan desde el correo, para que nadie más los use. En la puerta siguen sirviendo para salir y
+          volver a entrar.
         </p>
       )}
 
       {pendingRefunds.length > 0 && (
         <p className={styles.alertBanner} role="status">
-          Hay reembolsos pendientes: procésalos en la pasarela de pago y márcalos como completados
-          abajo para liberar los boletos.
+          {readOnly
+            ? 'El reembolso ya está pedido. Los boletos vuelven a la venta cuando se devuelva el dinero.'
+            : 'Falta devolver el dinero desde el banco. Al terminar, márcalo como hecho aquí abajo y los boletos vuelven a la venta.'}
         </p>
       )}
 
@@ -330,7 +327,7 @@ export default function OrderDetailPage() {
             {tickets.length === 0 ? (
               <EmptyState
                 title="Sin boletos"
-                description="Esta orden aún no tiene boletos emitidos."
+                description="Se crean cuando la compra queda pagada."
                 illustration="seats"
                 size="sm"
               />
@@ -402,7 +399,7 @@ export default function OrderDetailPage() {
                       </p>
                       <small>
                         {formatDateTime(refund.requestedAt)}
-                        {refund.notes ? ` — ${refund.notes}` : ''}
+                        {refund.notes ? ` · ${refund.notes}` : ''}
                       </small>
                     </div>
                     {!readOnly && refund.status === 'PENDING' && (
@@ -416,7 +413,7 @@ export default function OrderDetailPage() {
                           setIntent('complete-refund');
                         }}
                       >
-                        Marcar completado
+                        Marcar como hecho
                       </Button>
                     )}
                   </li>
@@ -425,31 +422,12 @@ export default function OrderDetailPage() {
           </Section>
           ) : null}
 
-          <Section title="Línea de tiempo">
-            <Timeline items={timeline} label="Cronología de la orden" density="md" />
+          <Section title="Historial">
+            <Timeline items={timeline} label="Historial de la compra" density="md" />
           </Section>
-
-          {/* Sin movimientos registrados no se muestra un bloque vacío (jerarquía, 20-12). */}
-          {auditItems.length > 0 || (Boolean(auditOrgId) && auditQuery.isPending) ? (
-          <Section title="Historial" description="Cambios y acciones registradas sobre esta orden">
-            <ActivityFeed
-              items={auditItems}
-              loading={Boolean(auditOrgId) && auditQuery.isPending}
-              label="Auditoría de la orden"
-              empty={
-                <EmptyState
-                  title="Sin cambios registrados"
-                  description="Cuando alguien reenvíe, reembolse o cancele, aparecerá aquí."
-                  illustration="inbox"
-                  size="sm"
-                />
-              }
-            />
-          </Section>
-          ) : null}
         </div>
 
-        <aside className={styles.detailSide} aria-label="Contexto de la orden">
+        <aside className={styles.detailSide} aria-label="Datos de la compra">
           <Section title="Comprador" headingLevel="h2">
             <dl className={styles.metaList}>
               <div>
@@ -516,10 +494,12 @@ export default function OrderDetailPage() {
                 <dt>Boletos</dt>
                 <dd>{money(order.subtotal ?? order.totalAmount, order.currency)}</dd>
               </div>
-              <div>
-                <dt>Cargo por servicio</dt>
-                <dd>{money(order.fees ?? 0, order.currency)}</dd>
-              </div>
+              {Number(order.fees) > 0 ? (
+                <div>
+                  <dt>Cargo por servicio</dt>
+                  <dd>{money(order.fees ?? 0, order.currency)}</dd>
+                </div>
+              ) : null}
               {Number(order.taxAmount) > 0 ? (
                 <div>
                   <dt>Impuestos</dt>
@@ -540,22 +520,27 @@ export default function OrderDetailPage() {
                 <dt>Método</dt>
                 <dd>{paymentLabel(order.paymentMethod || order.payment?.method || '', '—') || '—'}</dd>
               </div>
-              <div>
-                <dt>Pasarela</dt>
-                <dd>
-                  {order.payment
-                    ? `${gatewayLabel(order.payment.gateway)} · ${paymentStatusLabel(order.payment.status)}`
-                    : 'Sin pago'}
-                </dd>
-              </div>
-              {order.payment?.externalId && (
+              {order.payment ? (
                 <div>
-                  <dt>Referencia de pago</dt>
+                  <dt>Estado</dt>
+                  <dd>{paymentStatusLabel(order.payment.status)}</dd>
+                </div>
+              ) : null}
+              {/* En efectivo la «pasarela» y su referencia son claves internas: no le sirven a nadie. */}
+              {order.payment && !cash ? (
+                <div>
+                  <dt>Cobrado con</dt>
+                  <dd>{gatewayLabel(order.payment.gateway)}</dd>
+                </div>
+              ) : null}
+              {order.payment?.externalId && !cash ? (
+                <div>
+                  <dt>Referencia</dt>
                   <dd>
                     <code className={styles.code}>{order.payment.externalId}</code>
                   </dd>
                 </div>
-              )}
+              ) : null}
               {(order.payment?.brand || order.payment?.lastFourDigits) && (
                 <div>
                   <dt>Tarjeta</dt>
@@ -569,25 +554,25 @@ export default function OrderDetailPage() {
               )}
               {order.payment?.errorMessage && (
                 <div>
-                  <dt>Error</dt>
+                  <dt>Motivo</dt>
                   <dd className={styles.dangerText}>{order.payment.errorMessage}</dd>
                 </div>
               )}
             </dl>
           </Section>
 
-          <Section title="Canal" headingLevel="h2">
+          <Section title="Venta" headingLevel="h2">
             <dl className={styles.metaList}>
               <div>
-                <dt>Origen</dt>
+                <dt>Canal</dt>
                 <dd>
                   <ChannelBadge channel={order.channel} />
                 </dd>
               </div>
-              {order.cashierId ? (
+              {order.cashierName ? (
                 <div>
-                  <dt>Cajero</dt>
-                  <dd>{order.cashierId}</dd>
+                  <dt>Vendió</dt>
+                  <dd>{order.cashierName}</dd>
                 </div>
               ) : null}
               <div>
@@ -613,7 +598,7 @@ export default function OrderDetailPage() {
 
           {flags.length > 0 ? (
           <Section
-            title="Alertas de fraude"
+            title="Compra por revisar"
             headingLevel="h2"
           >
               <ul className={styles.fraudList}>
@@ -631,15 +616,12 @@ export default function OrderDetailPage() {
                         size="sm"
                         dot
                       >
-                        {flag.severity}
+                        {fraudSeverityLabel(flag.severity)}
                       </Badge>
-                      <span className={styles.muted}>score {flag.score}</span>
+                      <span className={styles.muted}>{fraudStatusLabel(flag.status)}</span>
                     </div>
-                    <p>{flag.reason}</p>
-                    <small className={styles.muted}>
-                      {flag.type} · {flag.status}
-                      {flag.createdAt ? ` · ${formatDateTime(flag.createdAt)}` : ''}
-                    </small>
+                    <p>{fraudReason(flag.reason)}</p>
+                    {flag.createdAt ? <small className={styles.muted}>{formatDateTime(flag.createdAt)}</small> : null}
                   </li>
                 ))}
               </ul>
@@ -652,11 +634,11 @@ export default function OrderDetailPage() {
         open={intent !== null}
         title={
           intent === 'cancel'
-            ? 'Cancelar orden'
+            ? 'Cancelar compra'
             : intent === 'refund'
-              ? 'Solicitar reembolso Banorte'
+              ? 'Reembolsar la compra'
               : intent === 'complete-refund'
-                ? 'Marcar reembolso completado'
+                ? 'Marcar el reembolso como hecho'
                 : intent === 'force-resend'
                   ? 'Forzar reenvío'
                   : intent === 'email'
@@ -665,24 +647,24 @@ export default function OrderDetailPage() {
         }
         description={
           intent === 'cancel'
-            ? `¿Cancelar la orden pendiente ${order.publicId}?`
+            ? 'Los boletos apartados vuelven a la venta. No se puede deshacer.'
             : intent === 'refund'
-              ? `¿Solicitar reembolso de ${money(order.totalAmount, order.currency)} para ${order.publicId}?`
+              ? `Se devolverán ${money(order.totalAmount, order.currency)} a ${buyerName(order.buyerName)} y sus boletos dejarán de servir.`
               : intent === 'complete-refund'
-                ? 'Confirma que el reembolso ya se procesó en Banorte. Se liberará inventario.'
+                ? 'Confirma que el dinero ya se devolvió desde el banco. Los boletos vuelven a la venta.'
                 : intent === 'force-resend'
-                  ? `El correo está inhabilitado porque el titular ya ingresó. ¿Forzar reenvío a ${order.buyerEmail}? Quedará auditado.`
+                  ? `Esta persona ya entró. Se le mandarán otra vez los boletos a ${order.buyerEmail} y quedará en el historial.`
                   : intent === 'email'
-                    ? `Hoy los boletos están a nombre de ${order.buyerEmail}. El cambio queda en la bitácora.`
-                    : `Se reenviará la confirmación a ${order.buyerEmail}.`
+                    ? `Hoy los boletos están a nombre de ${order.buyerEmail}. El cambio queda en el historial.`
+                    : `Se mandarán otra vez los boletos a ${order.buyerEmail}.`
         }
         confirmLabel={
           intent === 'cancel'
-            ? 'Cancelar orden'
+            ? 'Cancelar compra'
             : intent === 'refund'
               ? 'Solicitar reembolso'
               : intent === 'complete-refund'
-                ? 'Marcar completado'
+                ? 'Marcar como hecho'
                 : intent === 'force-resend'
                   ? 'Forzar reenvío'
                   : intent === 'email'
@@ -727,12 +709,12 @@ export default function OrderDetailPage() {
         )}
         {intent === 'complete-refund' && (
           <label className={styles.field}>
-            <span>Referencia Banorte (opcional)</span>
+            <span>Referencia del banco (opcional)</span>
             <input
               type="text"
               value={banorteRef}
               onChange={(e) => setBanorteRef(e.target.value)}
-              placeholder="REF-…"
+              placeholder="La que da el banco"
               autoComplete="off"
             />
           </label>

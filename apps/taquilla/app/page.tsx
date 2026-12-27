@@ -13,9 +13,12 @@ import {
   clearFailedSync,
   pushFailedSync,
   getOpeningCash,
+  findOpenShift,
   openShift,
+  resumeShift,
   syncOfflineSales,
   type OfflinePosPayload,
+  type OpenShift,
 } from '@/lib/pos';
 import { clearPendingSale, getPendingSale } from '@/lib/pos/idempotency';
 import type { PendingSaleState } from '@/lib/pos/types';
@@ -93,6 +96,8 @@ export default function TaquillaHome() {
   const [failedSync, setFailedSync] = useState<Array<{ clientSaleId: string; error: string; at: string }>>([]);
   const [pendingSale, setPendingSale] = useState<PendingSaleState | null>(null);
   const [syncing, setSyncing] = useState(false);
+  /** Turno que dejó abierto en otro equipo; undefined = aún se busca. */
+  const [leftOpen, setLeftOpen] = useState<OpenShift | null | undefined>(undefined);
 
   const showToast = useCallback((message: string, tone: ToastTone = 'info') => {
     setToast({ message, tone });
@@ -233,6 +238,20 @@ export default function TaquillaHome() {
     return () => window.removeEventListener('keydown', onKey);
   }, [router, reprint, events]);
 
+  useEffect(() => {
+    if (!sessionRead || sessionId) return;
+    let alive = true;
+    void findOpenShift().then((shift) => alive && setLeftOpen(shift));
+    return () => {
+      alive = false;
+    };
+  }, [sessionRead, sessionId]);
+
+  function continueShift(shift: OpenShift) {
+    resumeShift(shift, getTaquillaUser()?.id ?? '');
+    refreshSummary();
+  }
+
   async function openHere(fund: number) {
     const user = getTaquillaUser();
     if (!user?.organizationId) throw new Error('Vuelve a entrar con tu cuenta de taquilla.');
@@ -365,7 +384,9 @@ export default function TaquillaHome() {
 
         <div className={styles.side}>
           <ShiftStatus
-            sessionOpen={sessionRead ? sessionOpen : null}
+            sessionOpen={!sessionRead || (!sessionOpen && leftOpen === undefined) ? null : sessionOpen}
+            leftOpen={sessionOpen ? null : leftOpen}
+            onContinue={continueShift}
             cashierName={cashierName}
             openingCash={openingCash}
             summary={summary}

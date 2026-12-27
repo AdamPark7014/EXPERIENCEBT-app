@@ -184,8 +184,8 @@ export const queryKeys = {
   },
   audit: {
     all: scope('audit'),
-    log: (organizationId: string, limit: number) =>
-      scope('audit', organizationId, limit),
+    log: (organizationId: string, limit: number, entityId = '') =>
+      scope('audit', organizationId, limit, entityId),
   },
   billing: {
     all: scope('billing'),

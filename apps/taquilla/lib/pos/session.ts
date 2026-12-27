@@ -96,6 +96,27 @@ export async function openShift(opts: {
   return ensurePosSession(opts.organizationId, opts.cashierId, opts.openingCash);
 }
 
+export type OpenShift = { sessionId: string; terminalId: string; startedAt: string; openingCash: number };
+
+/** Turno que esta persona dejó abierto en otro equipo o navegador. Sin respuesta, se sigue como si no hubiera. */
+export async function findOpenShift(): Promise<OpenShift | null> {
+  try {
+    const res = await apiFetch('/taquilla/session/mine');
+    if (!res.ok) return null;
+    return ((await res.json()) as { session: OpenShift | null }).session;
+  } catch {
+    return null;
+  }
+}
+
+/** Sigue ese turno en este equipo, con el fondo con que se abrió. */
+export function resumeShift(shift: OpenShift, cashierId: string): void {
+  localStorage.setItem(TERMINAL_KEY, shift.terminalId);
+  localStorage.setItem(SESSION_KEY, shift.sessionId);
+  setOpeningCash(shift.openingCash);
+  setCashierId(cashierId);
+}
+
 export async function fetchSessionSummary(sessionId: string): Promise<SessionSummary> {
   const res = await apiFetch(`/taquilla/session/summary?sessionId=${encodeURIComponent(sessionId)}`);
   if (!res.ok) throw new Error('No se pudo cargar resumen de turno');

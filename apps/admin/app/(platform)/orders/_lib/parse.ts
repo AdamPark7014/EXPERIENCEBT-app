@@ -150,7 +150,7 @@ export function parseOrderDetail(data: unknown): OrderDetailView | null {
     commissionAmount:
       data.commissionAmount != null ? asAmount(data.commissionAmount) : undefined,
     paymentMethod: typeof data.paymentMethod === 'string' ? data.paymentMethod : undefined,
-    cashierId: asNullableString(data.cashierId),
+    cashierName: asNullableString(data.cashierName),
     expiresAt: typeof data.expiresAt === 'string' ? data.expiresAt : undefined,
     completedAt: asNullableString(data.completedAt),
     refundedAt: asNullableString(data.refundedAt),

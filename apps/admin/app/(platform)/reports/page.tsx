@@ -103,6 +103,7 @@ export default function ReportsPage() {
       {
         key: 'tickets',
         header: 'Boletos',
+        align: 'right',
         width: 110,
         sortValue: (r) => r.tickets,
         render: (r) => formatCount(r.tickets),
@@ -110,13 +111,15 @@ export default function ReportsPage() {
       {
         key: 'orders',
         header: 'Compras',
+        align: 'right',
         width: 110,
         sortValue: (r) => r.orders,
         render: (r) => formatCount(r.orders),
       },
       {
         key: 'gross',
-        header: internal ? 'Ventas (nominal)' : 'Ventas',
+        header: internal ? 'Precio de boletos' : 'Ventas',
+        align: 'right',
         width: 150,
         sortValue: (r) => r.gross,
         render: (r) => money(r.gross),
@@ -127,6 +130,7 @@ export default function ReportsPage() {
         {
           key: 'serviceFees',
           header: 'Cargo por servicio',
+          align: 'right',
           width: 160,
           sortValue: (r) => r.serviceFees ?? 0,
           render: (r) => money(r.serviceFees ?? 0),
@@ -134,6 +138,7 @@ export default function ReportsPage() {
         {
           key: 'total',
           header: 'Total cobrado',
+          align: 'right',
           width: 150,
           sortValue: (r) => r.total ?? 0,
           render: (r) => <strong>{money(r.total ?? 0)}</strong>,
@@ -184,6 +189,7 @@ export default function ReportsPage() {
     {
       key: 'total',
       header: 'Efectivo esperado',
+      align: 'right',
       width: 160,
       sortValue: (r) => zReportTotal(r.report),
       render: (r) => money(zReportTotal(r.report)),
@@ -253,7 +259,7 @@ export default function ReportsPage() {
       <PageHeader bordered={false}
         title="Reportes"
         // Siempre un renglón de descripción: antes aparecía al llegar el reporte y bajaba la barra 28 px.
-        description={internal ? 'Vista interna: incluye cargo por servicio.' : 'Ventas por día, canal y método de pago.'}
+        description={internal ? 'Ventas por día, canal y método de pago, con tu cargo por servicio.' : 'Ventas por día, canal y método de pago.'}
         actions={
           <div className={styles.actions}>
             <SegmentedControl
@@ -319,7 +325,7 @@ export default function ReportsPage() {
             {free ? (
               <KpiCard href="/orders" label="Ventas" value="Gratis" hint="Evento sin cobro" />
             ) : (
-              <KpiCard href="/orders" label={internal ? 'Ventas a valor nominal' : 'Ventas'} value={wholeMoney(totals.gross)} />
+              <KpiCard href="/orders" label={internal ? 'Precio de boletos' : 'Ventas'} value={wholeMoney(totals.gross)} />
             )}
             {internal && !free && (
               <>

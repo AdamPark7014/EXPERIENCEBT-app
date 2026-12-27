@@ -43,6 +43,16 @@ function pickDefault(events: EventRow[]): EventRow | null {
   return [...events].sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime())[0] ?? null;
 }
 
+/** Lo que viene o está en curso primero, de lo más próximo a lo más lejano; lo terminado al final, lo reciente antes. */
+function byRelevance(events: EventRow[]): EventRow[] {
+  const now = Date.now();
+  const past = (e: EventRow) => new Date(e.endsAt ?? e.startsAt).getTime() < now;
+  const start = (e: EventRow) => new Date(e.startsAt).getTime();
+  return [...events].sort((a, b) =>
+    past(a) !== past(b) ? (past(a) ? 1 : -1) : past(a) ? start(b) - start(a) : start(a) - start(b),
+  );
+}
+
 /**
  * Aforo (13-12-2026, Adam: «el tema del aforo no se ve bien»). Antes: rango fijo de 30 días (un evento de octubre salía
  * en ceros), aviso negro de «Vista de organizador», tabla vacía y pie con «CSV tenant-aware». Ahora es por evento: cuánta
@@ -52,7 +62,7 @@ export default function AccessReportsPage() {
   const { organizationId, role } = useSession();
   const seesSales = isSalesRole(role);
   const eventsQuery = useEvents();
-  const events = withoutArchived(eventsQuery.data ?? []);
+  const events = useMemo(() => byRelevance(withoutArchived(eventsQuery.data ?? [])), [eventsQuery.data]);
   const [picked, setPicked] = useState<string | null>(null);
   const event = events.find((e) => e.id === picked) ?? pickDefault(events);
   const report = useEventReport(event?.id ?? '');
@@ -92,6 +102,7 @@ export default function AccessReportsPage() {
   const dayMax = Math.max(1, ...days.map((d) => Math.max(d.entries, d.exits, d.people ?? 0)));
   const zones = (metrics.data?.trafficByAccessPoint.rows ?? []).filter((z) => z.key !== 'Sin zona' && z.value > 0);
   const zoneMax = Math.max(1, ...zones.map((z) => z.value));
+  const expectedZones = (r?.zones ?? []).filter((z) => z.capacity > 0);
   const gauge = live && capacity > 0 ? pct(inside, capacity) : pct(entered, expected);
 
   async function download() {
@@ -247,7 +258,33 @@ export default function AccessReportsPage() {
           </section>
 
           {notStarted && days.length === 0 ? (
-            <p className={styles.note}>Al abrir puertas verás aquí, al momento, quién entra y sale por día y por zona.</p>
+            <>
+              {/* Antes de abrir, lo útil es cuánta gente llega a cada zona; con una sola, ya lo dice la cifra de arriba. */}
+              {expectedZones.length > 1 ? (
+                <section className={styles.panel} aria-labelledby="aforo-esperado">
+                  <header className={styles.panelHead}>
+                    <h2 id="aforo-esperado">Gente esperada por zona</h2>
+                  </header>
+                  <ul className={`${styles.zones} ${styles.zonesWide}`}>
+                    {expectedZones.map((z) => (
+                      <li key={z.id}>
+                        <div className={styles.zoneHead}>
+                          <b>{z.name}</b>
+                          <span>{count(z.sold)}</span>
+                        </div>
+                        <div className={styles.zoneBar}>
+                          <span style={{ width: `${pct(z.sold, z.capacity)}%` }} />
+                        </div>
+                        <small>
+                          {count(z.capacity)} lugares · {z.sold > 0 && pct(z.sold, z.capacity) === 0 ? 'menos de 1' : pct(z.sold, z.capacity)}% lleno
+                        </small>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+              <p className={styles.note}>Al abrir puertas verás aquí, al momento, quién entra y sale por día y por zona.</p>
+            </>
           ) : days.length === 0 && zones.length === 0 ? (
             <EmptyState
               tone="neutral"

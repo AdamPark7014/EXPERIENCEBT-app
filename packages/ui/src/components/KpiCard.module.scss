@@ -132,6 +132,11 @@
   justify-content: space-between;
   gap: $space-3;
   min-height: 26px;
+
+  /* Sin nota ni tendencia no se guarda su hueco: la cifra quedaba flotando sobre un renglón vacío. */
+  &:empty {
+    display: none;
+  }
 }
 
 .spark {

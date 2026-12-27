@@ -72,13 +72,13 @@ export function formatDateTime(value: string | Date | null | undefined): string 
   const date = typeof value === 'string' ? new Date(value) : value;
   if (Number.isNaN(date.getTime())) return '—';
   return date.toLocaleString('es-MX', {
-    day: '2-digit',
+    day: 'numeric',
     month: 'short',
     year: 'numeric',
-    hour: '2-digit',
+    hour: 'numeric',
     minute: '2-digit',
     timeZone: 'America/Mexico_City',
-  });
+  }).replace(/^(\d+)-(\p{L}+)-/u, '$1 $2 ');
 }
 
 export function formatShortDate(value: string | Date): string {

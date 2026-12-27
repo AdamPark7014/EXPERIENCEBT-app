@@ -94,7 +94,7 @@ export type OrderDetailView = OrderRow & {
   taxAmount?: string | number;
   commissionAmount?: string | number;
   paymentMethod?: string;
-  cashierId?: string | null;
+  cashierName?: string | null;
   expiresAt?: string;
   completedAt?: string | null;
   refundedAt?: string | null;

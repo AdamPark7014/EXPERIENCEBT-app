@@ -148,6 +148,12 @@
   transition: opacity $duration-fast $ease-standard;
 }
 
+/* Cifras a la derecha: la flecha va antes del título, para que el título caiga justo sobre los números. */
+.right .sortButton {
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+}
+
 .sortButton:hover .sortIcon {
   opacity: 0.5;
 }

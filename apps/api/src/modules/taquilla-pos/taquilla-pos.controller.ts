@@ -322,6 +322,13 @@ export class TaquillaPosController {
     );
   }
 
+  @Get('session/mine')
+  @Permissions('order:write')
+  @ApiOperation({ summary: 'Open cashier session of the signed-in user, if any' })
+  myOpenSession() {
+    return this.posService.findMyOpenSession();
+  }
+
   @Get('session/summary')
   @Roles(...POS_READERS)
   @Permissions('order:read')

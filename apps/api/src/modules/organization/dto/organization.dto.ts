@@ -186,4 +186,10 @@ export class AuditQueryDto extends TeamQueryDto {
   @IsString()
   @Matches(AUDIT_ACTION)
   action?: string;
+
+  @ApiPropertyOptional({ description: 'Solo los registros de una compra, evento o cuenta.' })
+  @IsOptional()
+  @IsString()
+  @Matches(IDENTIFIER)
+  entityId?: string;
 }

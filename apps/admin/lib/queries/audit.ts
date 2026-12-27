@@ -17,13 +17,13 @@ export type AuditEntry = {
   metadata?: Record<string, unknown>;
 };
 
-export function useAuditLog(organizationId: string | null, limit = 80) {
+export function useAuditLog(organizationId: string | null, limit = 80, entityId?: string) {
   const { can } = useSession();
   const allowed = can('audit:read');
   return useQuery({
-    queryKey: queryKeys.audit.log(organizationId ?? '', limit),
+    queryKey: queryKeys.audit.log(organizationId ?? '', limit, entityId),
     queryFn: ({ signal }) =>
-      http<AuditEntry[]>(`/organization/${organizationId}/audit?limit=${limit}`, {
+      http<AuditEntry[]>(`/organization/${organizationId}/audit?limit=${limit}${entityId ? `&entityId=${encodeURIComponent(entityId)}` : ''}`, {
         signal,
       }),
     enabled: Boolean(organizationId) && allowed,

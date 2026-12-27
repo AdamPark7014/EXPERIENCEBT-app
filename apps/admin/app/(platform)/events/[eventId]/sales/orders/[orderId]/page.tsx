@@ -1,6 +1,6 @@
 'use client';
 
-import { buyerName, gatewayLabel, paymentStatusLabel } from '@/lib/payment-labels';
+import { buyerName, gatewayLabel, paymentLabel, paymentStatusLabel } from '@/lib/payment-labels';
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { useParams } from 'next/navigation';
@@ -23,6 +23,7 @@ import {
   money,
 } from '../../../../../orders/_lib/format';
 import { parseOrderDetail } from '../../../../../orders/_lib/parse';
+import { describeSeat } from '../../../../../orders/_lib/timeline';
 import styles from '@/components/event-workspace/event-workspace.module.scss';
 
 const TICKET_STATUS_ES: Record<string, string> = {
@@ -58,8 +59,8 @@ export default function EventSalesOrderDetailPage() {
   if (orderQuery.error || !order) {
     return (
       <ModuleErrorState
-        title="No se pudo cargar la orden"
-        error={orderQuery.error ?? new Error('La orden no existe o no tienes acceso.')}
+        title="No se pudo cargar la compra"
+        error={orderQuery.error ?? new Error('Esta compra no existe o no tienes acceso.')}
         onRetry={() => void orderQuery.refetch()}
       />
     );
@@ -68,7 +69,7 @@ export default function EventSalesOrderDetailPage() {
   return (
     <div className={styles.sectionStack}>
       <PageHeader bordered={false} headingLevel={2}
-        title={`Orden ${order.publicId.length > 14 ? order.publicId.slice(0, 8).toUpperCase() : order.publicId}`}
+        title={`Compra ${order.publicId.length > 14 ? order.publicId.slice(0, 8).toUpperCase() : order.publicId}`}
         description={`${order.event.title} · ${formatDateTime(order.createdAt)}`}
         actions={
           <div className={styles.actionsRow}>
@@ -90,7 +91,7 @@ export default function EventSalesOrderDetailPage() {
           <ChannelBadge channel={order.channel} />
           {order.emailDeliveryBlocked ? (
             <Badge tone="warning" variant="soft" size="sm" dot>
-              Correo inhabilitado
+              Ya entró: correo cerrado
             </Badge>
           ) : null}
         </div>
@@ -106,20 +107,16 @@ export default function EventSalesOrderDetailPage() {
           <dd>{buyerName(order.buyerName)}</dd>
         </div>
         <div className={styles.detailRow}>
-          <dt>Email</dt>
+          <dt>Correo</dt>
           <dd>{order.buyerEmail || '—'}</dd>
         </div>
         <div className={styles.detailRow}>
           <dt>Pago</dt>
           <dd>
             {order.payment
-              ? `${gatewayLabel(order.payment.gateway)} · ${paymentStatusLabel(order.payment.status)}`
+              ? [paymentLabel(order.paymentMethod || order.payment.method || '', gatewayLabel(order.payment.gateway)), paymentStatusLabel(order.payment.status)].filter(Boolean).join(' · ')
               : '—'}
           </dd>
-        </div>
-        <div className={styles.detailRow}>
-          <dt>Creada</dt>
-          <dd>{formatDateTime(order.createdAt)}</dd>
         </div>
       </dl>
 
@@ -155,9 +152,7 @@ export default function EventSalesOrderDetailPage() {
                   <td className={moduleStyles.mono}>{ticket.code}</td>
                   <td>{TICKET_STATUS_ES[ticket.status] ?? ticket.status}</td>
                   <td>
-                    {[ticket.section, ticket.row, ticket.seatNumber]
-                      .filter(Boolean)
-                      .join(' · ') || '—'}
+                    {describeSeat(ticket)}
                   </td>
                 </tr>
               ))}
@@ -167,8 +162,8 @@ export default function EventSalesOrderDetailPage() {
       ) : (
         <EmptyState
           size="sm"
-          title="Sin boletos en la respuesta"
-          description="Esta compra no tiene boletos asignados."
+          title="Sin boletos"
+          description="Se crean cuando la compra queda pagada."
           illustration="inbox"
         />
       )}

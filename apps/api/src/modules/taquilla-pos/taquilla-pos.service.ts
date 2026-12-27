@@ -37,6 +37,10 @@ export class TaquillaPosService {
     return this.sessions.startCashierSession(terminalId, cashierId, openingCash);
   }
 
+  findMyOpenSession() {
+    return this.sessions.findMyOpenSession();
+  }
+
   quickCheckout(
     terminalId: string,
     sessionId: string,
