@@ -99,7 +99,7 @@ struct PlatformPayoutsScreen: View {
     @MainActor
     private func reload(clearing: Bool = false) async {
         let organizationId = scope.selected
-        await loader.load(clearing: clearing) {
+        await loader.load(clearing: clearing, clave: "liquidaciones:\(organizationId ?? "")") {
             try await repository.payouts(organizationId: organizationId)
         }
     }

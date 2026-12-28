@@ -69,7 +69,7 @@ final class PosShiftViewModel: ObservableObject {
         state.loadError = (bootstrap != nil && event == nil) ? "Este evento ya no está en tu lista." : nil
         state.eventId = eventId
         state.eventTitle = event?.title ?? ""
-        state.eventDate = EbtFormat.eventDate(event?.startsAt)
+        state.eventDate = EbtFormat.eventDate(event?.startsAt, en: event?.timezone)
         state.venue = venueLine(event.flatMap { $0.venue })
         state.brandName = nonBlank(event?.organization.name)
             ?? nonBlank(bootstrap?.organization?.name)

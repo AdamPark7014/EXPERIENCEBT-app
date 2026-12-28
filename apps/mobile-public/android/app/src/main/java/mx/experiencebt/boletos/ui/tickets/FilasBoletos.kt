@@ -229,7 +229,7 @@ internal fun BarraEleccion(flujo: FlujoCompra, elegir: (() -> Unit)?, modifier: 
         }
         else -> BarraCompra(null, null, modifier) {
             Text(
-                e.extra.mensajeVenta ?: if (e.venta.puedeComprar) "La venta en línea no está disponible." else Cartelera.pastilla(ventaDe(e), null)?.texto ?: "Venta no disponible",
+                e.extra.mensajeVenta ?: if (e.venta.puedeComprar) "La venta en línea no está disponible." else Cartelera.pastilla(ventaDe(e), null, e.reloj)?.texto ?: "Venta no disponible",
                 style = MaterialTheme.typography.bodyLarge, color = p.apagado, maxLines = 2,
             )
         }

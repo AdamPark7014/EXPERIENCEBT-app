@@ -89,6 +89,8 @@ final class TeamViewModel: ObservableObject {
             state.refreshing = false
             return
         }
+        let clave = "equipo:\(organizationId):\(eventId ?? "")"
+        if state.members.isEmpty { state.members = Memoria.shared.leer(clave) ?? [] }
         state.loading = !refreshing && state.members.isEmpty
         state.refreshing = refreshing
         state.error = nil
@@ -99,6 +101,7 @@ final class TeamViewModel: ObservableObject {
             state.loading = false
             state.refreshing = false
             state.members = members
+            Memoria.shared.guardar(members, en: clave)
         } catch {
             state.loading = false
             state.refreshing = false

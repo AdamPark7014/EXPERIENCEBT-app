@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import mx.experiencebt.mobile.core.session.Memoria
 import mx.experiencebt.mobile.core.model.OrgRef
 import mx.experiencebt.mobile.core.model.TeamMember
 import mx.experiencebt.mobile.core.net.isForbidden
@@ -139,6 +140,8 @@ class TeamViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(loading = false, refreshing = false) }
             return
         }
+        val clave = "equipo:$organizationId:${eventId.orEmpty()}"
+        if (_state.value.members.isEmpty()) Memoria.leer<List<TeamMember>>(clave)?.let { v -> _state.update { it.copy(members = v) } }
         _state.update {
             it.copy(
                 loading = !refreshing && it.members.isEmpty(),
@@ -151,6 +154,7 @@ class TeamViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val members = repo.list(organizationId, eventId)
+                Memoria.guardar(clave, members)
                 _state.update { it.copy(loading = false, refreshing = false, members = members) }
             } catch (e: Exception) {
                 _state.update {

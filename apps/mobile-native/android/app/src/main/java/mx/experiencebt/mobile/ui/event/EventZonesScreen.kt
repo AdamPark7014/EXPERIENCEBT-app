@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.event
 
+import mx.experiencebt.mobile.core.session.Memoria
 import mx.experiencebt.mobile.ui.components.EbtHoja
 import android.app.Application
 import androidx.compose.foundation.clickable
@@ -84,6 +85,7 @@ class EventZonesViewModel(app: Application) : AndroidViewModel(app) {
     fun bind(eventId: String, organizationId: String, venueId: String?, wantsLive: Boolean) {
         if (bound == eventId) return
         bound = eventId
+        Memoria.leer<ZonesUiState>("zonas:$eventId")?.let { _state.value = it }
         load(eventId, organizationId, venueId, wantsLive, initial = true)
     }
 
@@ -97,7 +99,7 @@ class EventZonesViewModel(app: Application) : AndroidViewModel(app) {
         wantsLive: Boolean,
         initial: Boolean,
     ) {
-        _state.update { it.copy(load = LoadState(loading = initial, refreshing = !initial)) }
+        _state.update { it.copy(load = LoadState(loading = initial && it.zones.isEmpty(), refreshing = !initial)) }
         viewModelScope.launch {
             try {
                 // El recinto viene del bootstrap cuando esta; si no, del hub.
@@ -134,6 +136,11 @@ class EventZonesViewModel(app: Application) : AndroidViewModel(app) {
                         dentroPorZona = live?.zones.orEmpty().mapNotNull { z -> z.id?.let { id -> z.inside?.let { id to it } } }.toMap(),
                     )
                 }
+                // El aforo cambia por minuto: se recuerdan las zonas, no cuanta gente hay.
+                Memoria.guardar(
+                    "zonas:$eventId",
+                    ZonesUiState(load = LoadState.Idle, venueId = resolvedVenue, zones = zones),
+                )
             } catch (e: Exception) {
                 _state.update { it.copy(load = e.toLoadState()) }
             }

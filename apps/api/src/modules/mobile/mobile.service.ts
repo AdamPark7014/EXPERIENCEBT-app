@@ -23,6 +23,7 @@ type EventRow = Prisma.EventGetPayload<{
     status: true;
     startsAt: true;
     endsAt: true;
+    timezone: true;
     image: true;
     bannerImage: true;
     announceAt: true;
@@ -122,6 +123,7 @@ export class MobileService {
           status: event.status,
           startsAt: event.startsAt,
           endsAt: event.endsAt,
+          timezone: event.timezone,
           image: event.image ?? event.bannerImage,
           /** Publicado no es lo mismo que a la venta: la app dice «Venta el 15 ene» si aún no abre. */
           sale: this.saleFor(event),
@@ -179,6 +181,7 @@ export class MobileService {
       status: true,
       startsAt: true,
       endsAt: true,
+      timezone: true,
       image: true,
       bannerImage: true,
       announceAt: true,

@@ -191,7 +191,7 @@ struct AvisoApertura: View {
         let pr = modelo.presentacionCompra
         VStack(alignment: .leading, spacing: 0) {
             FranjaInfo(icono: "clock",
-                       titulo: evento.apertura.map(Formato.aperturaVenta) ?? pr.aperturaTexto ?? "La venta aún no abre",
+                       titulo: evento.apertura.map { Formato.aperturaVenta($0, en: evento.timezone) } ?? pr.aperturaTexto ?? "La venta aún no abre",
                        detalle: pr.ventaCerradaTexto)
             // En la misma columna que el texto de la franja.
             BotonEnlace(texto: "Agregar al calendario", accion: agendar).padding(.leading, Medida.l + 24 + Medida.m)

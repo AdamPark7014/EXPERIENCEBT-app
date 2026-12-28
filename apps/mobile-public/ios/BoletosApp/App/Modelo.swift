@@ -502,6 +502,7 @@ final class Modelo {
                 if let t = d.event?.title, !t.isEmpty { orden.titulo = t }
                 if let i = d.event?.startsAt { orden.inicia = i }
                 if let f = d.event?.endsAt { orden.termina = f }
+                if let z = d.event?.timezone, !z.isEmpty { orden.zona = z }
                 if orden.sede == nil, let s = d.event?.venue?.name, !s.isEmpty { orden.sede = s }
                 if d.status != "PENDING" { orden.urlPago = nil }
                 if orden.pagada && !antesPagada { orden.nueva = true }
@@ -675,6 +676,7 @@ final class Modelo {
         o.eventoSlug = evento.slug
         o.inicia = evento.startsAt
         o.termina = evento.endsAt
+        o.zona = evento.timezone
         o.sede = evento.venue?.name
         o.imagen = imagenEvento(evento, host: host)
         o.marca = marcaGuardada(host)

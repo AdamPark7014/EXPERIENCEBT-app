@@ -8,14 +8,16 @@ final class PlatformLoader<Value>: ObservableObject {
     @Published private(set) var loading = true
 
     @MainActor
-    func load(clearing: Bool = false, _ operation: () async throws -> Value) async {
-        if clearing { value = nil }
+    /// Con `clave`, limpiar deja lo último que se vio de esa misma clave: nunca lo de otro cliente.
+    func load(clearing: Bool = false, clave: String? = nil, _ operation: () async throws -> Value) async {
+        if clearing { value = clave.flatMap { Memoria.shared.leer($0) } }
         error = nil
         loading = true
         do {
             let result = try await operation()
             if Task.isCancelled { return }
             value = result
+            if let clave { Memoria.shared.guardar(result, en: clave) }
         } catch {
             if Task.isCancelled { return }
             self.error = error
@@ -134,7 +136,7 @@ struct PlatformOrdersScreen: View {
     @MainActor
     private func reload(clearing: Bool = false) async {
         let organizationId = scope.selected
-        await loader.load(clearing: clearing) {
+        await loader.load(clearing: clearing, clave: "ventas:\(organizationId ?? "")") {
             try await repository.orders(organizationId: organizationId, cursor: nil)
         }
         extra = []

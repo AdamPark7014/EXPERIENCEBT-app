@@ -43,8 +43,8 @@ private struct Destacado: View {
     let evento: Evento
 
     private var detalle: String {
-        let varios = evento.startsAt.flatMap { i in evento.endsAt.map { $0 > i && Falta.variosDias(i, $0) } } ?? false
-        let cuando = evento.startsAt.map { varios ? Formato.rangoFechas($0, evento.endsAt) : Formato.diaTitulo($0) }
+        let varios = evento.startsAt.flatMap { i in evento.endsAt.map { $0 > i && Falta.variosDias(i, $0, en: evento.timezone) } } ?? false
+        let cuando = evento.startsAt.map { varios ? Formato.rangoFechas($0, evento.endsAt, en: evento.timezone) : Formato.diaTitulo($0, en: evento.timezone) }
         return [cuando, evento.venue?.name ?? evento.venue?.city].compactMap { $0 }.joined(separator: " · ")
     }
 
@@ -128,7 +128,7 @@ private struct TarjetaCarril: View {
                 .clipShape(RoundedRectangle(cornerRadius: Medida.radioTarjeta, style: .continuous))
                 .padding(.bottom, 6)
             Text(evento.title).font(Tipo.renglon()).foregroundStyle(p.texto).lineLimit(2, reservesSpace: true)
-            if let d = evento.startsAt { Text(Formato.diaCorto(d)).font(Tipo.secundario()).foregroundStyle(p.apagado).lineLimit(1) }
+            if let d = evento.startsAt { Text(Formato.diaCorto(d, en: evento.timezone)).font(Tipo.secundario()).foregroundStyle(p.apagado).lineLimit(1) }
         }
         .multilineTextAlignment(.leading)
         .frame(width: 172, alignment: .leading)

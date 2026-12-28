@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.platform
 
+import mx.experiencebt.mobile.core.session.Memoria
 import mx.experiencebt.mobile.ui.util.formatMoneyCorto
 import mx.experiencebt.mobile.ui.util.formatInt
 import mx.experiencebt.mobile.ui.modulos.colorDe
@@ -87,10 +88,12 @@ class PlatformClientsViewModel(app: Application) : AndroidViewModel(app) {
     fun load(force: Boolean = false) {
         if (started && !force) return
         started = true
-        _state.update { it.copy(loading = it.clients.isEmpty(), refreshing = it.clients.isNotEmpty(), error = null) }
+        if (_state.value.clients.isEmpty()) Memoria.leer<List<PlatformClient>>("clientes")?.let { v -> _state.update { it.copy(clients = v) } }
+        _state.update { it.copy(loading = it.clients.isEmpty(), refreshing = force && it.clients.isNotEmpty(), error = null) }
         viewModelScope.launch {
             val result = attempt { repo.clients() }
             val clients = result.getOrNull()
+            if (clients != null) Memoria.guardar("clientes", clients)
             if (clients != null) PlatformScope.merge(clients.map { ScopeOrg(it.id, it.name) })
             _state.value = PlatformClientsUiState(
                 loading = false,
@@ -277,7 +280,7 @@ fun PlatformClientDetailScreen(
                             EbtRow(
                                 title = ev.title,
                                 foto = ev.image.orEmpty(),
-                                subtitle = listOfNotNull(formatEventDate(ev.startsAt), ev.venue?.name).joinToString(" · "),
+                                subtitle = listOfNotNull(formatEventDate(ev.startsAt, ev.timezone), ev.venue?.name).joinToString(" · "),
                                 trailing = { EbtChip(eventStatusLabel(ev), eventTone(ev)) },
                                 onClick = { onOpenEvent(ev.id) },
                             )

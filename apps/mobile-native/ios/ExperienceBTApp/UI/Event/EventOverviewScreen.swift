@@ -155,7 +155,7 @@ struct EventOverviewScreen: View {
         return EbtPortada(
             url: event.image,
             titulo: title.isEmpty ? event.title : title,
-            linea: [EbtFormat.eventDate(startsAt), venueName].joinedNonEmpty(),
+            linea: [EbtFormat.eventDate(startsAt, en: JsonMaps.optionalStr(eventMap, "timezone") ?? event.timezone), venueName].joinedNonEmpty(),
             estado: EbtFormat.eventStatusLabel(event, status: status),
             tono: EbtFormat.eventTone(event, status: status)
         )
@@ -244,7 +244,7 @@ struct VentaDelEvento: View {
 
     /// Por qué todavía no hay ventas, en palabras.
     static func sinVentas(_ event: EventCard) -> String {
-        if let hito = HitoEvento(event), hito.abreVenta { return "La venta abre el \(EbtFormat.fechaLarga(hito.fecha).lowercased())" }
+        if let hito = HitoEvento(event), hito.abreVenta { return "La venta abre el \(EbtFormat.fechaLarga(hito.fecha, en: event.timezone).lowercased())" }
         if event.status.uppercased() == "DRAFT" { return "Publica el evento para empezar a vender" }
         return "Aquí verás cada compra en cuanto llegue"
     }

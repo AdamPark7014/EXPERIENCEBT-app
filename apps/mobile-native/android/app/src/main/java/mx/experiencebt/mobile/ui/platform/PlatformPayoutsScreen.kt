@@ -3,6 +3,7 @@ package mx.experiencebt.mobile.ui.platform
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.setValue
+import mx.experiencebt.mobile.core.session.Memoria
 import mx.experiencebt.mobile.ui.components.EbtBarra
 import mx.experiencebt.mobile.ui.components.EbtCifraPrincipal
 import android.app.Application
@@ -25,7 +26,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtEmpty
@@ -61,14 +61,18 @@ class PlatformPayoutsViewModel(app: Application) : AndroidViewModel(app) {
     fun load(organizationId: String?, force: Boolean = false) {
         if (started && loadedScope == organizationId && !force) return
         started = true
+        // De otro cliente no se deja nada a la vista mientras llega lo suyo.
+        val previo = if (force) _state.value.data else Memoria.leer<PayoutsView>("liquidaciones:$organizationId")
         loadedScope = organizationId
-        _state.update { it.copy(loading = it.data == null, refreshing = it.data != null, error = null) }
+        _state.value = PlatformPayoutsUiState(loading = previo == null, refreshing = force && previo != null, data = previo)
         viewModelScope.launch {
             val result = attempt { repo.payouts(organizationId) }
+            result.getOrNull()?.let { Memoria.guardar("liquidaciones:$organizationId", it) }
+            if (loadedScope != organizationId) return@launch
             _state.value = PlatformPayoutsUiState(
                 loading = false,
                 refreshing = false,
-                data = result.getOrNull(),
+                data = result.getOrNull() ?: previo,
                 error = result.exceptionOrNull(),
             )
         }

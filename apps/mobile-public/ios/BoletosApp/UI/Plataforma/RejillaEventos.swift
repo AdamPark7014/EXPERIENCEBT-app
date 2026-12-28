@@ -31,8 +31,8 @@ private struct TarjetaCartelera: View {
     private var cuandoYDonde: String {
         var cuando: String?
         if let i = evento.startsAt {
-            let varios = evento.endsAt.map { $0 > i && Falta.variosDias(i, $0) } ?? false
-            cuando = varios ? Formato.rangoFechas(i, evento.endsAt) : Formato.diaCorto(i)
+            let varios = evento.endsAt.map { $0 > i && Falta.variosDias(i, $0, en: evento.timezone) } ?? false
+            cuando = varios ? Formato.rangoFechas(i, evento.endsAt, en: evento.timezone) : Formato.diaCorto(i, en: evento.timezone)
         }
         return [cuando, evento.venue?.city ?? evento.venue?.name].compactMap { $0 }.joined(separator: ", ")
     }

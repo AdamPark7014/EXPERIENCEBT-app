@@ -1297,6 +1297,7 @@ export class OrdersService {
             slug: true,
             startsAt: true,
             endsAt: true,
+            timezone: true,
             transferAllowed: true,
             nonTransferable: true,
             venue: { select: { name: true, city: true } },

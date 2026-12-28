@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.platform
 
+import mx.experiencebt.mobile.core.session.Memoria
 import mx.experiencebt.mobile.ui.event.TotalRecibo
 import androidx.compose.foundation.layout.size
 import android.app.Application
@@ -83,20 +84,20 @@ class PlatformOrdersViewModel(app: Application) : AndroidViewModel(app) {
     fun load(organizationId: String?, force: Boolean = false) {
         if (started && loadedScope == organizationId && !force) return
         started = true
+        // Las ventas de otro cliente no se quedan a la vista mientras llegan las suyas.
+        val previo = if (force) _state.value else Memoria.leer<PlatformOrdersUiState>("ventas:$organizationId") ?: PlatformOrdersUiState()
         loadedScope = organizationId
         this.organizationId = organizationId
-        _state.update { it.copy(loading = it.rows.isEmpty(), refreshing = it.rows.isNotEmpty(), error = null, moreError = null) }
+        _state.value = previo.copy(loading = previo.rows.isEmpty(), refreshing = force && previo.rows.isNotEmpty(), loadingMore = false, error = null, moreError = null)
         viewModelScope.launch {
             val result = attempt { repo.orders(organizationId, cursor = null) }
             val page = result.getOrNull()
-            _state.value = PlatformOrdersUiState(
-                loading = false,
-                refreshing = false,
-                rows = page?.rows ?: emptyList(),
-                cursor = page?.cursor,
-                hasMore = page?.hasMore ?: false,
-                error = result.exceptionOrNull(),
-            )
+            val nuevo = if (page != null) {
+                PlatformOrdersUiState(loading = false, rows = page.rows, cursor = page.cursor, hasMore = page.hasMore).also { Memoria.guardar("ventas:$organizationId", it) }
+            } else {
+                previo.copy(loading = false, refreshing = false, loadingMore = false, error = result.exceptionOrNull())
+            }
+            if (loadedScope == organizationId) _state.value = nuevo
         }
     }
 

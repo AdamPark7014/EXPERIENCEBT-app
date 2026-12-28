@@ -82,7 +82,7 @@ struct PlatformEventsScreen: View {
                                 EbtPortada(
                                     url: event.image,
                                     titulo: event.title,
-                                    linea: [EbtFormat.eventDate(event.startsAt), event.venue?.name ?? event.organization.name].joinedNonEmpty(),
+                                    linea: [EbtFormat.eventDate(event.startsAt, en: event.timezone), event.venue?.name ?? event.organization.name].joinedNonEmpty(),
                                     estado: EbtFormat.eventStatusLabel(event),
                                     tono: EbtFormat.eventTone(event)
                                 )

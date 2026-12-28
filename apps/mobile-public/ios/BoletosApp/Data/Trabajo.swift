@@ -38,6 +38,7 @@ struct EventoTrabajo: Equatable {
     let termina: Date?
     let estacion: String?
     let cliente: String?
+    var zona: String? = nil
 
     func vigente(_ ahora: Date) -> Bool {
         guard let fin = termina ?? inicia?.addingTimeInterval(12 * 3600) else { return true }
@@ -64,7 +65,8 @@ struct Trabajo: Equatable {
             eventos: filas.compactMap { e in
                 guard let titulo = texto(e["title"]), (e["status"] as? String)?.uppercased() != "CANCELLED" else { return nil }
                 return EventoTrabajo(titulo: titulo, inicia: JsonApi.fecha(e["startsAt"] as? String), termina: JsonApi.fecha(e["endsAt"] as? String),
-                                     estacion: texto(e["station"]), cliente: texto((e["organization"] as? [String: Any])?["name"]))
+                                     estacion: texto(e["station"]), cliente: texto((e["organization"] as? [String: Any])?["name"]),
+                                     zona: texto(e["timezone"]))
             }
         )
     }

@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import mx.experiencebt.boletos.data.OrdenGuardada
 import mx.experiencebt.boletos.data.Transferencia
-import mx.experiencebt.boletos.data.cliente.Fechas
 import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.ui.components.BotonPrimario
 import mx.experiencebt.boletos.ui.components.fechaSinRomper
@@ -62,7 +61,7 @@ import java.time.Instant
 internal fun fechaEventoDe(o: OrdenGuardada, rango: String): String {
     val inicia = o.iniciaEn
     val variosDias = o.termina != null && rango.contains(" – ")
-    return if (inicia != null && !variosDias) Fechas.diaYHora(inicia) else rango
+    return if (inicia != null && !variosDias) o.reloj.diaYHora(inicia) else rango
 }
 
 /** Próximos / Pasados: dos opciones en una cápsula, la elegida sobre una placa. */

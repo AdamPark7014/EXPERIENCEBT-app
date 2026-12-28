@@ -71,13 +71,13 @@ struct PaseProximo: View {
 
     private var datos: [(String, String)] {
         var r: [(String, String)] = []
-        if let i = orden.iniciaEvento, let f = orden.terminaEvento, f > i, Falta.variosDias(i, f) {
+        if let i = orden.iniciaEvento, let f = orden.terminaEvento, f > i, Falta.variosDias(i, f, en: orden.zonaEvento) {
             // La hora en que abre el primer día no dice nada de un evento de varios.
-            r.append(("Fechas", String(Formato.rangoFechas(i, f).dropLast(5))))
+            r.append(("Fechas", String(Formato.rangoFechas(i, f, en: orden.zonaEvento).dropLast(5))))
         } else if let i = orden.iniciaEvento {
-            let dia = Formato.diaCorto(i)
+            let dia = Formato.diaCorto(i, en: orden.zonaEvento)
             r.append(("Día", dia.prefix(1).uppercased() + dia.dropFirst()))
-            r.append(("Hora", Formato.horaSede(i)))
+            r.append(("Hora", Formato.horaSede(i, en: orden.zonaEvento)))
         }
         if orden.accesos <= 1, let lugar = orden.pases?.pases.first?.lugar { r.append(("Lugar", lugar)) } else { r.append(("Boletos", "\(max(1, orden.accesos))")) }
         return r
@@ -86,7 +86,7 @@ struct PaseProximo: View {
     var body: some View {
         let oscuro = orden.marca.map { Color(hexTexto: $0.profundo) } ?? modelo.profundo(de: modelo.clienteDe(orden.host))
         let vivo = orden.marca.map { Color(hexTexto: $0.acento ?? $0.primario) } ?? Color(hex: 0x1D4ED8)
-        let falta = orden.iniciaEvento.flatMap { $0 > .now ? Falta.texto($0) : nil }
+        let falta = orden.iniciaEvento.flatMap { $0 > .now ? Falta.texto($0, en: orden.zonaEvento) : nil }
         Button { modelo.boletoAbierto = orden.publicId } label: {
             HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 2) {

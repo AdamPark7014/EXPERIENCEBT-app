@@ -18,6 +18,7 @@ struct Inicio: View {
         (modelo.carga.evento?.startsAt ?? modelo.cliente.hechos?.inicia ?? propio?.inicia).flatMap { $0 > .now ? $0 : nil }
     }
     private var termina: Date? { modelo.carga.evento?.endsAt ?? modelo.cliente.hechos?.termina }
+    private var zona: String? { modelo.carga.evento?.timezone ?? modelo.cliente.hechos?.timezone ?? propio?.zonaEvento }
     /// Apertura de la venta, solo mientras siga cerrada y en el futuro.
     private var apertura: Date? {
         guard !modelo.carga.ventaAbierta else { return nil }
@@ -47,7 +48,7 @@ struct Inicio: View {
                     FranjaBoleto(orden: ajeno).padding(.top, Medida.l)
                 }
 
-                CartelEvento(boleto: propio, apertura: apertura, inicia: inicia, conPrimario: ajeno == nil)
+                CartelEvento(boleto: propio, apertura: apertura, inicia: inicia, zona: zona, conPrimario: ajeno == nil)
                     .padding(.top, Medida.l)
 
                 MosaicoAccesos(accesos: accesos(pr)).padding(.top, Medida.l)
@@ -119,19 +120,19 @@ struct Inicio: View {
         var r: [Hito] = []
         if let apertura {
             r.append(Hito(cuando: apertura, titulo: "Abre la venta en línea",
-                          detalle: "\(Formato.horaSede(apertura)) · \(Falta.texto(apertura))"))
+                          detalle: "\(Formato.horaSede(apertura, en: zona)) · \(Falta.texto(apertura, en: zona))", zona: zona))
         }
         if let inicia {
-            let fin = termina.flatMap { Falta.variosDias(inicia, $0) ? $0 : nil }
+            let fin = termina.flatMap { Falta.variosDias(inicia, $0, en: zona) ? $0 : nil }
             if fin == nil, let puertas = modelo.carga.evento?.doorsAt, puertas < inicia {
-                r.append(Hito(cuando: puertas, titulo: "Abren las puertas", detalle: Formato.horaSede(puertas)))
+                r.append(Hito(cuando: puertas, titulo: "Abren las puertas", detalle: Formato.horaSede(puertas, en: zona), zona: zona))
             }
             r.append(Hito(cuando: inicia, titulo: fin == nil ? "Empieza" : "Primer día",
-                          detalle: "\(Formato.horaSede(inicia)) · \(pr.sede ?? pr.titulo)"))
+                          detalle: "\(Formato.horaSede(inicia, en: zona)) · \(pr.sede ?? pr.titulo)", zona: zona))
             if let fin {
                 // Cierra de madrugada: la hoja enseña el último día del evento, no el siguiente.
                 r.append(Hito(cuando: fin.addingTimeInterval(-6 * 3600), titulo: "Último día",
-                              detalle: "Cierra a las \(Formato.horaSede(fin))"))
+                              detalle: "Cierra a las \(Formato.horaSede(fin, en: zona))", zona: zona))
             }
         }
         return r
@@ -237,6 +238,7 @@ struct CartelEvento: View {
     let boleto: OrdenGuardada?
     let apertura: Date?
     let inicia: Date?
+    let zona: String?
     /// `false`: el primario de la pantalla ya está en la tarjeta del boleto de otro evento.
     let conPrimario: Bool
     @State private var dejarAviso = false
@@ -293,11 +295,11 @@ struct CartelEvento: View {
                 // Con la venta cerrada se cuenta hacia la apertura (es lo que la persona espera); si no, hacia el evento.
                 if !cancelado, let meta = boleto == nil ? (apertura ?? inicia) : inicia {
                     HStack(spacing: Medida.l) {
-                        AnilloDias(cuando: meta)
+                        AnilloDias(cuando: meta, zona: zona)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(cuenta(meta, venta: boleto == nil && apertura != nil))
                                 .font(Tipo.renglon()).foregroundStyle(p.texto)
-                            Text(Formato.rangoFechas(meta, nil)).font(Tipo.secundario()).foregroundStyle(p.apagado)
+                            Text(Formato.rangoFechas(meta, nil, en: zona)).font(Tipo.secundario()).foregroundStyle(p.apagado)
                         }
                         Spacer(minLength: 0)
                     }
@@ -316,7 +318,7 @@ struct CartelEvento: View {
     }
 
     private func cuenta(_ meta: Date, venta: Bool) -> String {
-        if Falta.dias(meta) == 0 { return venta ? "La venta abre \(Falta.texto(meta))" : "El evento es hoy" }
+        if Falta.dias(meta, en: zona) == 0 { return venta ? "La venta abre \(Falta.texto(meta, en: zona))" : "El evento es hoy" }
         return venta ? "Para que abra la venta" : "Para el evento"
     }
 

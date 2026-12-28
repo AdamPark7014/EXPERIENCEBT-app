@@ -35,7 +35,12 @@ final class EventOrdersViewModel: ObservableObject {
     func bind(eventSlug: String, organizationId: String) async {
         guard bound != eventSlug else { return }
         bound = eventSlug
-        await reload(eventSlug: eventSlug, organizationId: organizationId)
+        guard let previo: OrdersUiState = Memoria.shared.leer("ordenes:\(organizationId):\(eventSlug)") else {
+            await reload(eventSlug: eventSlug, organizationId: organizationId)
+            return
+        }
+        state = previo
+        await fetch(eventSlug: eventSlug, organizationId: organizationId, reset: true)
     }
 
     @MainActor
@@ -90,6 +95,7 @@ final class EventOrdersViewModel: ObservableObject {
             state.cursor = cursor
             state.endReached = end
             state.scanned = scanned
+            if reset { Memoria.shared.guardar(state, en: "ordenes:\(organizationId):\(eventSlug)") }
         } catch {
             if reset {
                 state.load = LoadState(error)

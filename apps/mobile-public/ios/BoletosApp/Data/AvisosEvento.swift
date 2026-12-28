@@ -18,6 +18,7 @@ enum AvisosEvento {
         let titulo: String
         let inicia: Date
         let puertas: Date?
+        var zona: String? = nil
     }
 
     /// Los avisos que aún no pasan. Función pura. Tope de 20 eventos: iOS guarda 64 notificaciones por app.
@@ -25,7 +26,7 @@ enum AvisosEvento {
         eventos.sorted { $0.inicia < $1.inicia }.prefix(20).flatMap { e -> [Avisos.Programado] in
             var r = [Avisos.Programado(id: "\(prefijo)\(e.clave)-24h", fecha: e.inicia.addingTimeInterval(-24 * 3600),
                                        titulo: "Mañana empieza \(e.titulo)",
-                                       cuerpo: "A las \(Avisos.horaSede(e.inicia)). Tu boleto está en Mis boletos y abre sin señal.")]
+                                       cuerpo: "A las \(Formato.horaSede(e.inicia, en: e.zona)). Tu boleto está en Mis boletos y abre sin señal.")]
             if let puertas = e.puertas, puertas <= e.inicia {
                 r.append(Avisos.Programado(id: "\(prefijo)\(e.clave)-puertas", fecha: puertas, titulo: "Ya abren las puertas",
                                            cuerpo: "\(e.titulo): ten tu QR a la mano."))
@@ -81,7 +82,7 @@ extension Modelo {
         return ordenes.compactMap { o -> AvisosEvento.Comprado? in
             guard o.pagada, let inicia = o.iniciaEvento, inicia > .now, vistos.insert(o.claveEvento).inserted else { return nil }
             return AvisosEvento.Comprado(clave: o.claveEvento, titulo: o.titulo, inicia: inicia,
-                                         puertas: eventoConocido(o.eventoSlug, host: o.host)?.doorsAt)
+                                         puertas: eventoConocido(o.eventoSlug, host: o.host)?.doorsAt, zona: o.zonaEvento)
         }
     }
 

@@ -14,7 +14,7 @@ struct HitoEvento: Identifiable {
     let abreVenta: Bool
 
     var id: String { evento.id }
-    var dias: Int { max(0, EbtFormat.diasHasta(fecha)) }
+    var dias: Int { max(0, EbtFormat.diasHasta(fecha, en: evento.timezone)) }
     /// Ya empezó y no ha terminado.
     var enCurso: Bool { !abreVenta && fecha < Date() }
 
@@ -89,9 +89,9 @@ struct PortadaEvento: View {
     var flecha = false
 
     private var linea: String? {
-        guard let hito else { return [EbtFormat.eventDate(evento.startsAt), EbtFormat.eventStatusLabel(evento)].joinedNonEmpty() }
+        guard let hito else { return [EbtFormat.eventDate(evento.startsAt, en: evento.timezone), EbtFormat.eventStatusLabel(evento)].joinedNonEmpty() }
         return [
-            EbtFormat.fechaLarga(hito.fecha),
+            EbtFormat.fechaLarga(hito.fecha, en: evento.timezone),
             hito.abreVenta ? nil : evento.venue?.name,
             flecha || hito.abreVenta ? nil : EbtFormat.eventStatusLabel(evento)
         ].joinedNonEmpty()

@@ -132,6 +132,7 @@ object ComprasCuenta {
                 guardadaEn = ahoraMs,
                 creadaEn = fecha(o, "createdAt"),
                 eventoSlug = ev?.optStringOrNull("slug"),
+                zona = ev?.optStringOrNull("timezone"),
                 inicia = fecha(ev, "startsAt"),
                 termina = fecha(ev, "endsAt"),
             )

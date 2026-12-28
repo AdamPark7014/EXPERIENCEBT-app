@@ -79,7 +79,7 @@ import java.time.Instant
 
 /** Lo proximo que le pasa a un evento: abre su venta o se celebra. */
 internal data class HitoEvento(val evento: EventCard, val fecha: Instant, val abreVenta: Boolean) {
-    val dias: Int get() = diasHasta(fecha).coerceAtLeast(0)
+    val dias: Int get() = diasHasta(fecha, zona = evento.timezone).coerceAtLeast(0)
     /** Ya empezo y no ha terminado. */
     val enCurso: Boolean get() = !abreVenta && fecha.isBefore(Instant.now())
 
@@ -144,7 +144,7 @@ internal fun PortadaEvento(evento: EventCard, hito: HitoEvento?, modifier: Modif
                 Column(Modifier.weight(1f)) {
                     Text(evento.title, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     Text(
-                        listOfNotNull(hito?.let { formatFechaLarga(it.fecha) } ?: formatEventDate(evento.startsAt), evento.venue?.name?.takeIf { hito?.abreVenta != true }).joinToString(" · "),
+                        listOfNotNull(hito?.let { formatFechaLarga(it.fecha, evento.timezone) } ?: formatEventDate(evento.startsAt, evento.timezone), evento.venue?.name?.takeIf { hito?.abreVenta != true }).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.92f), modifier = Modifier.padding(top = 3.dp),
                     )
                 }

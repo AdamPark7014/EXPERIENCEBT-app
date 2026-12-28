@@ -24,6 +24,7 @@ final class PlatformClientsViewModel: ObservableObject {
     func load(force: Bool = false) async {
         if started && !force { return }
         started = true
+        if state.clients.isEmpty { state.clients = Memoria.shared.leer("clientes") ?? [] }
         state.loading = state.clients.isEmpty
         state.refreshing = !state.clients.isEmpty
         state.error = nil
@@ -33,6 +34,7 @@ final class PlatformClientsViewModel: ObservableObject {
             let clients = try await repository.clients()
             PlatformScope.shared.merge(clients.map { ScopeOrg(id: $0.id, name: $0.name) })
             state.clients = clients
+            Memoria.shared.guardar(clients, en: "clientes")
             state.loading = false
             state.refreshing = false
         } catch {
@@ -327,7 +329,7 @@ struct PlatformClientDetailScreen: View {
             ForEach(events) { event in
                 EbtRow(
                     title: event.title,
-                    subtitle: [EbtFormat.eventDate(event.startsAt), event.venue?.name].joinedNonEmpty(),
+                    subtitle: [EbtFormat.eventDate(event.startsAt, en: event.timezone), event.venue?.name].joinedNonEmpty(),
                     foto: event.image ?? "",
                     action: { onOpenEvent(event.id) }
                 ) {

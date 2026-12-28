@@ -1,6 +1,7 @@
 package mx.experiencebt.mobile.ui.platform
 
 import androidx.compose.ui.platform.LocalContext
+import mx.experiencebt.mobile.core.session.Memoria
 import mx.experiencebt.mobile.core.session.AuthRepository
 import android.app.Application
 import androidx.compose.foundation.background
@@ -151,9 +152,11 @@ class PlatformVenuesViewModel(app: Application) : AndroidViewModel(app) {
     fun load(force: Boolean = false) {
         if (started && !force) return
         started = true
-        _state.update { it.copy(loading = it.venues.isEmpty(), refreshing = it.venues.isNotEmpty(), error = null) }
+        if (_state.value.venues.isEmpty()) Memoria.leer<List<VenueRow>>("recintos")?.let { v -> _state.update { it.copy(venues = v) } }
+        _state.update { it.copy(loading = it.venues.isEmpty(), refreshing = force && it.venues.isNotEmpty(), error = null) }
         viewModelScope.launch {
             val r = attempt { repo.venues() }
+            r.getOrNull()?.let { Memoria.guardar("recintos", it) }
             _state.update { PlatformVenuesUiState(loading = false, venues = r.getOrNull() ?: it.venues, error = r.exceptionOrNull()) }
         }
     }
@@ -215,9 +218,10 @@ class VenueDetailViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<VenueDetailUiState> = _state
 
     fun load(id: String) {
-        _state.update { it.copy(error = null) }
+        _state.update { it.copy(detail = it.detail ?: Memoria.leer("recinto:$id"), error = null) }
         viewModelScope.launch {
             val r = attempt { repo.venue(id) }
+            r.getOrNull()?.let { Memoria.guardar("recinto:$id", it) }
             _state.update { it.copy(detail = r.getOrNull() ?: it.detail, error = r.exceptionOrNull()) }
         }
     }

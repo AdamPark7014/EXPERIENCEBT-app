@@ -227,9 +227,11 @@ struct EventCard: Codable, Equatable, Identifiable, Sendable {
     /// Permisos efectivos DENTRO de este evento. Lo que decide que modulos se ven.
     let permissions: [String]
     let hosts: Hosts
+    /// Zona horaria del evento: sus horas se dicen en la de su ciudad.
+    let timezone: String?
 
     enum CodingKeys: String, CodingKey {
-        case id, slug, title, status, startsAt, endsAt, image, sale, salesStartAt
+        case id, slug, title, status, timezone, startsAt, endsAt, image, sale, salesStartAt
         case venue, organization, station, permissions, hosts
     }
 
@@ -241,6 +243,7 @@ struct EventCard: Codable, Equatable, Identifiable, Sendable {
         status = container.value(.status, or: "")
         startsAt = container.trimmed(.startsAt)
         endsAt = container.trimmed(.endsAt)
+        timezone = container.trimmed(.timezone)
         image = container.trimmed(.image)
         sale = container.value(EventSale.self, .sale)
         salesStartAt = container.trimmed(.salesStartAt)

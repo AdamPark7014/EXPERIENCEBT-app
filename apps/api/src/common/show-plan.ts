@@ -60,12 +60,47 @@ export type ShowPlan = {
   }[];
 };
 
-/** `2027-08-30` + `15:00` en hora del centro de México (UTC−6 todo el año desde 2022). */
-export function mxInstant(date: string, time: string): Date | null {
+const sinAcentos = (t?: string | null) => (t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+/**
+ * Zona horaria según el estado y la ciudad del recinto: 20:00 en Cancún no es 20:00 en Puebla. Lo que no se
+ * reconoce queda en el centro de México. La frontera norte sigue el horario de verano de Estados Unidos.
+ */
+export function zonaDeRecinto(state?: string | null, city?: string | null): string {
+  const estado = sinAcentos(state);
+  const ciudad = sinAcentos(city);
+  if (/^(ciudad |cd\.? )?juarez$/.test(ciudad) && /^(chihuahua|chih\.?)?$/.test(estado)) return 'America/Denver';
+  if (/^(reynosa|matamoros|nuevo laredo|rio bravo)$/.test(ciudad) && /^(tamaulipas|tamps\.?)?$/.test(estado)) return 'America/Matamoros';
+  if (/^(piedras negras|ciudad acuna|acuna)$/.test(ciudad) && /^(coahuila.*|coah\.?)?$/.test(estado)) return 'America/Matamoros';
+  if (/^(baja california sur|bcs|b\.c\.s\.?)$/.test(estado)) return 'America/Mazatlan';
+  if (/^(baja california( norte)?|bc|b\.c\.?)$/.test(estado)) return 'America/Tijuana';
+  if (/^(quintana roo|q\.? ?roo\.?|qroo)$/.test(estado)) return 'America/Cancun';
+  if (/^(sonora|son\.?)$/.test(estado)) return 'America/Hermosillo';
+  if (/^(sinaloa|sin\.?)$/.test(estado)) return 'America/Mazatlan';
+  // Bahía de Banderas va con Puerto Vallarta, en hora del centro.
+  if (/^(nayarit|nay\.?)$/.test(estado)) return /banderas|vallarta|bucerias|sayulita/.test(ciudad) ? MX_TZ : 'America/Mazatlan';
+  return MX_TZ;
+}
+
+/** Minutos que la zona lleva sobre UTC en ese instante (centro de México: −360). */
+function desfase(zona: string, en: Date): number {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: zona, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    }).formatToParts(en).map((x) => [x.type, Number(x.value)]),
+  );
+  return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - en.getTime()) / 60_000);
+}
+
+/** `2027-08-30` + `15:00` en la hora de la zona (centro de México si no se dice otra). */
+export function mxInstant(date: string, time: string, zona: string = MX_TZ): Date | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
   const t = /^\d{1,2}:\d{2}$/.test(time) ? time.padStart(5, '0') : '12:00';
-  const d = new Date(`${date}T${t}:00-06:00`);
-  return Number.isNaN(d.getTime()) ? null : d;
+  const pared = new Date(`${date}T${t}:00Z`);
+  if (Number.isNaN(pared.getTime())) return null;
+  // Dos pasos: el primero puede caer del otro lado de un cambio de horario.
+  const cerca = new Date(pared.getTime() - desfase(zona, pared) * 60_000);
+  return new Date(pared.getTime() - desfase(zona, cerca) * 60_000);
 }
 
 export function cleanShowtimes(list: string[]): string[] {
@@ -92,7 +127,8 @@ export function planShows(input: ShowInput, opts: { orgSlug: string; now?: Date;
   const now = opts.now ?? new Date();
   const times = cleanShowtimes(input.showtimes);
   const slots = times.length ? times : ['12:00'];
-  const starts = slots.map((t) => mxInstant(input.date, t));
+  const zona = zonaDeRecinto(input.venue.state, input.venue.city);
+  const starts = slots.map((t) => mxInstant(input.date, t, zona));
   if (starts.some((d) => !d)) throw new ShowPlanError('La fecha debe ir como AAAA-MM-DD.');
   if (starts[0]!.getTime() < now.getTime()) throw new ShowPlanError('La fecha de la primera función ya pasó.');
   const title = input.title.trim();
@@ -119,7 +155,7 @@ export function planShows(input: ShowInput, opts: { orgSlug: string; now?: Date;
       country: 'MX',
       latitude: input.venue.latitude ?? null,
       longitude: input.venue.longitude ?? null,
-      timezone: MX_TZ,
+      timezone: zona,
       totalCapacity: tickets.reduce((s, t) => s + t.quantity, 0),
       website: mapsUrl,
     },
@@ -136,7 +172,7 @@ export function planShows(input: ShowInput, opts: { orgSlug: string; now?: Date;
           category: category as Prisma.EventUncheckedCreateInput['category'],
           startsAt,
           endsAt,
-          timezone: MX_TZ,
+          timezone: zona,
           durationMinutes: duration,
           status: 'DRAFT',
           totalCapacity: capacity,

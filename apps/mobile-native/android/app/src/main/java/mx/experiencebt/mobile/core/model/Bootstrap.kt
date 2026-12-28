@@ -91,6 +91,8 @@ data class EventCard(
     /** Permisos efectivos DENTRO de este evento. Lo que decide que modulos se ven. */
     val permissions: List<String> = emptyList(),
     val hosts: Hosts,
+    /** Zona horaria del evento: sus horas se dicen en la de su ciudad. */
+    val timezone: String? = null,
 ) {
     fun can(permission: String): Boolean = permissions.contains(permission)
 
@@ -98,6 +100,7 @@ data class EventCard(
     fun completar(previo: EventCard?): EventCard = if (previo == null) this else copy(
         image = image ?: previo.image,
         sale = sale ?: previo.sale,
+        timezone = timezone ?: previo.timezone,
         salesStartAt = if (sale == null) previo.salesStartAt else salesStartAt,
         organization = organization.copy(logoUrl = organization.logoUrl ?: previo.organization.logoUrl, brand = organization.brand ?: previo.organization.brand),
     )

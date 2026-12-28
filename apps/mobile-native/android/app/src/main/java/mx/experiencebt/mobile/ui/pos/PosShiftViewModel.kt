@@ -119,7 +119,7 @@ class PosShiftViewModel(app: Application) : AndroidViewModel(app) {
             loadError = if (boot != null && event == null) "Este evento ya no está en tu lista." else null,
             eventId = eventId,
             eventTitle = event?.title.orEmpty(),
-            eventDate = formatEventDate(event?.startsAt),
+            eventDate = formatEventDate(event?.startsAt, event?.timezone),
             venue = event?.venue?.let { venue -> listOfNotNull(venue.name, venue.city).joinToString(" · ") },
             brandName = event?.organization?.name ?: boot?.organization?.name ?: "ExperienceBT",
             organizationId = event?.organization?.id ?: boot?.organization?.id ?: boot?.user?.organizationId,

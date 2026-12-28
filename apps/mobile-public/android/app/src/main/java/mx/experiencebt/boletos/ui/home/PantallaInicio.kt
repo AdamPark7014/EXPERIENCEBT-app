@@ -122,6 +122,7 @@ fun PantallaInicio(
         ?.takeIf { !abierta && it.isAfter(instante) }
     val inicia = (evento?.inicia ?: config.hechos?.inicia ?: propio?.iniciaEn)?.takeIf { it.isAfter(instante) }
     val termina = evento?.termina ?: config.hechos?.termina
+    val reloj = Fechas.en(evento?.zona ?: config.hechos?.zona ?: propio?.zona)
 
     val pagina = config.pagina?.takeIf { !it.versionNueva }
     val abrirMapa = { abrirSede(ctx, c) }
@@ -136,15 +137,15 @@ fun PantallaInicio(
         else -> "Te enviaron $porAceptar boletos: acéptalos en Mis boletos"
     }
     val hitos = buildList {
-        apertura?.let { add(Hito(it, "Abre la venta en línea", "${Fechas.hora(it)} · ${cuantoFalta(it, instante)}")) }
+        apertura?.let { add(Hito(it, "Abre la venta en línea", "${reloj.hora(it)} · ${cuantoFalta(it, instante, reloj)}", reloj)) }
         inicia?.let { i ->
-            val fin = termina?.takeIf { Fechas.diaDe(it, esFin = true).isAfter(Fechas.diaDe(i)) }
+            val fin = termina?.takeIf { reloj.diaDe(it, esFin = true).isAfter(reloj.diaDe(i)) }
             evento?.extra?.puertas?.takeIf { fin == null && it.isBefore(i) }?.let {
-                add(Hito(it, "Abren las puertas", Fechas.hora(it)))
+                add(Hito(it, "Abren las puertas", reloj.hora(it), reloj))
             }
-            add(Hito(i, if (fin != null) "Primer día" else "Empieza", "${Fechas.hora(i)} · ${c.sede.ifBlank { c.titulo }}"))
+            add(Hito(i, if (fin != null) "Primer día" else "Empieza", "${reloj.hora(i)} · ${c.sede.ifBlank { c.titulo }}", reloj))
             // Cierra de madrugada: la hoja enseña el último día del evento, no el siguiente.
-            if (fin != null) add(Hito(fin.minusSeconds(6 * 3600), "Último día", "Cierra a las ${Fechas.hora(fin)}"))
+            if (fin != null) add(Hito(fin.minusSeconds(6 * 3600), "Último día", "Cierra a las ${reloj.hora(fin)}", reloj))
         }
     }
     val accesos = buildList {
@@ -321,24 +322,25 @@ private fun CartelEvento(
         }
         Column(Modifier.fillMaxWidth().padding(Medidas.l)) {
             // Con la venta cerrada se cuenta hacia la apertura (es lo que la persona espera); si no, hacia el evento.
+            val reloj = Fechas.en(evento?.zona ?: config.hechos?.zona ?: boleto?.zona)
             val meta = if (boleto == null) apertura ?: inicia else inicia
             if (meta != null) {
                 Row(
                     Modifier.padding(bottom = Medidas.l).semantics(mergeDescendants = true) {},
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    AnilloDias(meta)
+                    AnilloDias(meta, reloj = reloj)
                     Spacer(Modifier.width(Medidas.l))
                     Column {
                         Text(
                             when {
-                                diasHasta(meta) == 0L -> if (meta == apertura) "La venta abre ${cuantoFalta(meta)}" else "El evento es hoy"
+                                diasHasta(meta, reloj = reloj) == 0L -> if (meta == apertura) "La venta abre ${cuantoFalta(meta, reloj = reloj)}" else "El evento es hoy"
                                 meta == apertura -> "Para que abra la venta"
                                 else -> "Para el evento"
                             },
                             style = MaterialTheme.typography.titleMedium, color = p.texto,
                         )
-                        Text(Fechas.diaYHora(meta), style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+                        Text(reloj.diaYHora(meta), style = MaterialTheme.typography.bodyMedium, color = p.apagado)
                     }
                 }
             }

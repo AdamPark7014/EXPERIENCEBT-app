@@ -67,6 +67,8 @@ struct OrdenGuardada: Codable, Identifiable, Equatable {
     var eventoSlug: String? = nil
     var inicia: Date? = nil
     var termina: Date? = nil
+    /// Zona horaria del evento; sin ella (órdenes viejas), centro de México.
+    var zona: String? = nil
     /// Sede corta para la tarjeta («Auditorio Metropolitano»).
     var sede: String? = nil
     /// Cartel del evento: nombre del catálogo de la app (Feria) o URL https.
@@ -118,6 +120,7 @@ struct OrdenGuardada: Codable, Identifiable, Equatable {
     }
     /// Inicio del evento: el guardado al comprar, el del recibo o el de los pases.
     var iniciaEvento: Date? { inicia ?? detalle?.event?.startsAt ?? JsonApi.fecha(pases?.startsAt) }
+    var zonaEvento: String? { zona ?? detalle?.event?.timezone }
     var terminaEvento: Date? { termina ?? detalle?.event?.endsAt }
     /// El evento ya pasó (un día de gracia tras el fin, o tras el inicio si no hay fin). Sin fecha: próximo.
     func pasada(_ ahora: Date = .now) -> Bool {

@@ -299,6 +299,7 @@ export class TicketTransferService {
             slug: true,
             startsAt: true,
             endsAt: true,
+            timezone: true,
             venue: { select: { name: true, city: true } },
             organization: { select: { slug: true, tenantTheme: { select: { subdomain: true } } } },
           },

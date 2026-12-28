@@ -124,7 +124,7 @@ struct PlatformModulosScreen: View {
                     ForEach(deEventos) { evento in
                         EbtRow(
                             title: evento.title,
-                            subtitle: [EbtFormat.eventDate(evento.startsAt), evento.organization.name].joinedNonEmpty(),
+                            subtitle: [EbtFormat.eventDate(evento.startsAt, en: evento.timezone), evento.organization.name].joinedNonEmpty(),
                             foto: evento.image ?? "",
                             action: { onOpenEvent(evento.id) }
                         ) { EmptyView() }

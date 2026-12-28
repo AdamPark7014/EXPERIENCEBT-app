@@ -347,7 +347,7 @@ private fun CuentaTrabajo(modelo: AppModelo, s: Sesion, irABoletos: () -> Unit) 
 
 private fun renglonDe(e: EventoTrabajo, puesto: Puesto): String =
     listOfNotNull(
-        Fechas.rango(e.inicia, e.termina).takeIf { it.isNotBlank() },
+        Fechas.en(e.zona).rango(e.inicia, e.termina).takeIf { it.isNotBlank() },
         e.estacion?.takeIf { it.isNotBlank() },
         // Quien administra ExperienceBT ve eventos de varios clientes: hace falta saber de cuál.
         e.cliente?.takeIf { puesto == Puesto.Plataforma },

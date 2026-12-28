@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import mx.experiencebt.boletos.data.Evento
 import mx.experiencebt.boletos.data.cliente.EventoCatalogo
-import mx.experiencebt.boletos.data.cliente.Fechas
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
 
@@ -38,8 +37,8 @@ fun QueEvento(e: Evento?, cat: EventoCatalogo, modifier: Modifier = Modifier, la
     val cuando = when {
         e == null -> cat.fechas
         inicia == null -> ""
-        termina != null && Fechas.diaDe(termina, esFin = true) != Fechas.diaDe(inicia) -> Fechas.rango(inicia, termina)
-        else -> Fechas.larga(inicia)
+        termina != null && e.reloj.diaDe(termina, esFin = true) != e.reloj.diaDe(inicia) -> e.reloj.rango(inicia, termina)
+        else -> e.reloj.larga(inicia)
     }
     val donde = if (e == null) cat.sede else {
         listOfNotNull(e.extra.sede?.nombre, e.extra.sede?.ciudad).filter { it.isNotBlank() }.distinct().joinToString(", ")

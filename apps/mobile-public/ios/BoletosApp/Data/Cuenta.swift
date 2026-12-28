@@ -93,6 +93,7 @@ enum ComprasCuenta {
             g.eventoSlug = ev?["slug"] as? String
             g.inicia = fecha(ev?["startsAt"])
             g.termina = fecha(ev?["endsAt"])
+            g.zona = ev?["timezone"] as? String
             if let v = ev?["venue"] as? [String: Any] { g.sede = v["name"] as? String }
             return g
         }

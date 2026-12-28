@@ -86,6 +86,17 @@ class CarteleraTest {
         assertNull(Cartelera.absoluta("  ", "h"))
     }
 
+    @Test fun cadaEventoEnLaHoraDeSuCiudad() {
+        val inicio = java.time.Instant.parse("2027-01-16T02:30:00Z")
+        assertEquals("20:30", Fechas.hora(inicio))
+        assertEquals("21:30", Fechas.en("America/Cancun").hora(inicio))
+        assertEquals("18:30", Fechas.en("America/Tijuana").hora(inicio))
+        // Una zona que no existe no rompe nada: centro de México.
+        assertEquals("20:30", Fechas.en("Marte/Olimpo").hora(inicio))
+        assertEquals("20:30", Fechas.en(null).hora(inicio))
+        assertEquals("15 de enero, 20:30", Fechas.apertura(inicio))
+    }
+
     @Test fun rangosDeFechas() {
         fun i(s: String) = Instant.parse(s)
         // La Feria cierra el 10 may a las 2:00: su último día es el 9.

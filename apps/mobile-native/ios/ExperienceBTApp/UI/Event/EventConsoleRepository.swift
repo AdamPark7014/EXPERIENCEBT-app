@@ -21,7 +21,10 @@ struct EventConsoleRepository: Sendable {
     // MARK: Evento
 
     func hub(eventId: String) async throws -> EventHub {
-        try await EventsApi.hub(eventId: eventId)
+        // Lo usan cinco módulos: el que se abra después sale al instante con lo que trajo el anterior.
+        let hub = try await EventsApi.hub(eventId: eventId)
+        Memoria.shared.guardar(hub, en: "hub:\(eventId)")
+        return hub
     }
 
     func schedule(eventId: String) async throws -> EventSchedule {

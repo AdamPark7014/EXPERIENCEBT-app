@@ -149,7 +149,7 @@ fun PlatformEventsScreen(
                             EbtPortada(
                                 url = ev.image,
                                 titulo = ev.title,
-                                linea = listOfNotNull(formatEventDate(ev.startsAt), ev.venue?.name).joinToString(" · "),
+                                linea = listOfNotNull(formatEventDate(ev.startsAt, ev.timezone), ev.venue?.name).joinToString(" · "),
                                 modifier = Modifier.padding(horizontal = EbtDimens.Gutter).clip(RoundedCornerShape(EbtDimens.Radius)).clickable(role = Role.Button) { onOpenEvent(ev.id) },
                                 estado = eventStatusLabel(ev),
                                 tono = eventTone(ev),

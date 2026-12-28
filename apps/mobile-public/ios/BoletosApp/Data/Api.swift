@@ -144,6 +144,8 @@ struct Evento: Decodable, Identifiable {
     @Suave var startsAt: Date?
     @Suave var endsAt: Date?
     @Suave var doorsAt: Date?
+    /// «America/Cancun»: las fechas del evento se dicen en la hora de su ciudad.
+    @Suave var timezone: String?
     @Suave var salesStartAt: Date?
     @Suave var status: String?
     @Suave var category: String?
@@ -305,6 +307,7 @@ struct DetalleOrden: Codable, Equatable {
         let startsAt: Date?
         let endsAt: Date?
         let venue: Sede?
+        var timezone: String? = nil
     }
     struct PagoOrden: Codable, Equatable {
         let status: String?

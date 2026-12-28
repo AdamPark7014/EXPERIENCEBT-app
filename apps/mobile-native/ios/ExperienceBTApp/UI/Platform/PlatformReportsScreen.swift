@@ -144,9 +144,10 @@ struct PlatformReportsScreen: View {
         let porDia = Task { try await api.ventaPorDia(organizationId: organizationId, desde: desde, hasta: hoy) }
         let cierres = Task { try await api.compras(organizationId: organizationId, desde: desde, hasta: hoy) }
         let ritmo = Task { try await api.salesPace(organizationId: organizationId, from: range?.from, to: range?.to) }
-        await executive.load { try await resumen.value }
-        await serie.load(clearing: true) { try await porDia.value }
-        await compras.load(clearing: true) { try await cierres.value }
-        await pace.load { try await ritmo.value }
+        let clave = "\(organizationId ?? ""):\(days)"
+        await executive.load(clearing: true, clave: "mes:\(clave)") { try await resumen.value }
+        await serie.load(clearing: true, clave: "dias:\(clave)") { try await porDia.value }
+        await compras.load(clearing: true, clave: "compras:\(clave)") { try await cierres.value }
+        await pace.load(clearing: true, clave: "ritmo:\(clave)") { try await ritmo.value }
     }
 }

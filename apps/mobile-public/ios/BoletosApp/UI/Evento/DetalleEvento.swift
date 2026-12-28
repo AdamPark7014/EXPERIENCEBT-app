@@ -246,7 +246,7 @@ struct DetalleEvento: View {
                 TituloBloque(texto: "Boletos")
                 // «Agendar» ya está arriba, junto a la fecha.
                 if !e.pideCodigo, let abre = e.apertura {
-                    FranjaInfo(icono: "clock", titulo: Formato.aperturaVenta(abre), detalle: e.sale?.message.flatMap { $0.isEmpty ? nil : $0 })
+                    FranjaInfo(icono: "clock", titulo: Formato.aperturaVenta(abre, en: e.timezone), detalle: e.sale?.message.flatMap { $0.isEmpty ? nil : $0 })
                 }
                 if e.pideCodigo { SeccionCodigo(evento: e, seleccion: modelo.flujo.elegida, preventa: true).padding(.bottom, Medida.s) }
                 FilasBoletos(evento: e, abierta: enCompra && modelo.carga.seVende, alLugares: conMapa(e) ? { id in lugares(id) } : nil,
@@ -366,9 +366,9 @@ private struct DatosEvento: View {
                 .padding(.bottom, Medida.xs)
             if let e = EstadoPastilla(evento: evento), e.texto != "A la venta", evento.pideCodigo || evento.apertura == nil { e.chip.padding(.bottom, Medida.xs) }
             if let d = evento.startsAt {
-                dato("calendar", Formato.fechaLarga(d, evento.endsAt), enlace: d > .now ? "Agendar" : nil, lectura: "Agregar al calendario", accion: agendar)
+                dato("calendar", Formato.fechaLarga(d, evento.endsAt, en: evento.timezone), enlace: d > .now ? "Agendar" : nil, lectura: "Agregar al calendario", accion: agendar)
             }
-            if let puertas = evento.doorsAt { dato("door.left.hand.open", "Puertas \(Formato.horaSede(puertas))") }
+            if let puertas = evento.doorsAt { dato("door.left.hand.open", "Puertas \(Formato.horaSede(puertas, en: evento.timezone))") }
             if let sede = evento.venue?.name {
                 let mapa = PaginaBasica.mapa(evento)
                 dato("mappin.circle", [sede, evento.venue?.city].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "),

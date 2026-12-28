@@ -23,15 +23,19 @@ private val largaFmt = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM, HH:mm", mx
 private val diaLargoFmt = DateTimeFormatter.ofPattern("EEEE d MMM", mx)
 private val mesFmt = DateTimeFormatter.ofPattern("LLLL", mx)
 
+/** La zona del evento (`timezone`); vacia o desconocida, centro de Mexico. */
+private fun zonaDe(id: String?): ZoneId = if (id.isNullOrBlank() || id == zone.id) zone else runCatching { ZoneId.of(id) }.getOrDefault(zone)
+
 fun diaEnMexico(i: Instant): LocalDate = i.atZone(zone).toLocalDate()
 fun inicioDelDia(dia: LocalDate): Instant = dia.atStartOfDay(zone).toInstant()
 fun formatDiaCorto(dia: LocalDate): String = dayShortFmt.format(dia)
 
 /** Dias de calendario que faltan: mañana es 1 aunque falten dos horas. */
-fun diasHasta(fecha: Instant, ahora: Instant = Instant.now()): Int = ChronoUnit.DAYS.between(diaEnMexico(ahora), diaEnMexico(fecha)).toInt()
+fun diasHasta(fecha: Instant, ahora: Instant = Instant.now(), zona: String? = null): Int =
+    zonaDe(zona).let { ChronoUnit.DAYS.between(ahora.atZone(it).toLocalDate(), fecha.atZone(it).toLocalDate()).toInt() }
 
 /** «Viernes 1 de enero, 20:00» */
-fun formatFechaLarga(fecha: Instant): String = largaFmt.format(fecha.atZone(zone)).replaceFirstChar { it.uppercase() }
+fun formatFechaLarga(fecha: Instant, zona: String? = null): String = largaFmt.format(fecha.atZone(zonaDe(zona))).replaceFirstChar { it.uppercase() }
 
 /** «Hoy», «Ayer» o «Viernes 18 dic» */
 fun diaRelativo(fecha: Instant, ahora: Instant = Instant.now()): String = when (diasHasta(fecha, ahora)) {
@@ -43,14 +47,14 @@ fun diaRelativo(fecha: Instant, ahora: Instant = Instant.now()): String = when (
 /** «diciembre» */
 fun formatMes(fecha: Instant = Instant.now()): String = mesFmt.format(fecha.atZone(zone))
 
-fun formatEventDate(iso: String?): String? {
+fun formatEventDate(iso: String?, zona: String? = null): String? {
     val i = parseInstant(iso) ?: return null
-    return dateFmt.format(i.atZone(zone)).replaceFirstChar { it.uppercase() }
+    return dateFmt.format(i.atZone(zonaDe(zona))).replaceFirstChar { it.uppercase() }
 }
 
 fun formatDay(iso: String?): String? = parseInstant(iso)?.let { dayFmt.format(it.atZone(zone)) }
-fun formatDayShort(iso: String?): String? = parseInstant(iso)?.let { dayShortFmt.format(it.atZone(zone)) }
-fun formatTime(iso: String?): String? = parseInstant(iso)?.let { timeFmt.format(it.atZone(zone)) }
+fun formatDayShort(iso: String?, zona: String? = null): String? = parseInstant(iso)?.let { dayShortFmt.format(it.atZone(zonaDe(zona))) }
+fun formatTime(iso: String?, zona: String? = null): String? = parseInstant(iso)?.let { timeFmt.format(it.atZone(zonaDe(zona))) }
 fun formatTime(epochMs: Long): String = timeFmt.format(Instant.ofEpochMilli(epochMs).atZone(zone))
 
 fun parseInstant(iso: String?): Instant? {
@@ -101,7 +105,7 @@ fun eventStatusLabel(event: EventCard, status: String? = event.status): String {
     val sale = event.sale
     if (status?.uppercase() != "LIVE" || sale == null) return eventStatusLabel(status)
     return when (sale.state.uppercase()) {
-        "ANNOUNCED" -> formatDayShort(event.salesStartAt)?.let { "Venta el $it" } ?: "Anunciado"
+        "ANNOUNCED" -> formatDayShort(event.salesStartAt, event.timezone)?.let { "Venta el $it" } ?: "Anunciado"
         "PRESALE" -> "Preventa"; "CLOSED" -> "Venta cerrada"; "PAST" -> "Terminado"; "PAUSED" -> "Venta en pausa"
         else -> if (sale.canPurchase) "A la venta" else "Sin venta en línea"
     }

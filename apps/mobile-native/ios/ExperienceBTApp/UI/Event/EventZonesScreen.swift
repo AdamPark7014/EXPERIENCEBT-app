@@ -26,6 +26,7 @@ final class EventZonesViewModel: ObservableObject {
     func bind(eventId: String, organizationId: String, venueId: String?, wantsLive: Bool) async {
         guard bound != eventId else { return }
         bound = eventId
+        if let previo: ZonesUiState = Memoria.shared.leer("zonas:\(eventId)") { state = previo }
         await load(eventId: eventId, organizationId: organizationId, venueId: venueId, wantsLive: wantsLive, initial: true)
     }
 
@@ -37,7 +38,7 @@ final class EventZonesViewModel: ObservableObject {
         wantsLive: Bool,
         initial: Bool
     ) async {
-        state.load = LoadState(loading: initial, refreshing: !initial)
+        state.load = LoadState(loading: initial && state.zones.isEmpty, refreshing: !initial)
         do {
             // El recinto viene del bootstrap cuando está; si no, del hub.
             var resolved = venueId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -59,6 +60,8 @@ final class EventZonesViewModel: ObservableObject {
             state.load = .idle
             state.venueId = resolved
             state.zones = zones
+            // El aforo cambia por minuto: se recuerdan las zonas, no cuánta gente hay.
+            Memoria.shared.guardar(ZonesUiState(venueId: resolved, zones: zones), en: "zonas:\(eventId)")
             // Antes de abrir puertas el servidor manda ceros: ahí importa el cupo, no el aforo.
             state.live = (live?.entriesToday ?? live?.insideNow ?? 0) > 0 ? live : nil
         } catch {

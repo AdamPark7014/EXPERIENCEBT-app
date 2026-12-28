@@ -139,6 +139,8 @@ data class Hechos(
     val funciones: List<String>,
     val sede: SedeHechos?,
     val ofertas: List<OfertaHechos>,
+    /** Zona horaria del evento. */
+    val zona: String? = null,
 ) {
     companion object {
         fun leer(o: JSONObject): Hechos {
@@ -149,6 +151,7 @@ data class Hechos(
                 eventoSlug = o.texto("eventSlug").takeIf { it.isNotBlank() },
                 inicia = o.texto("startsAt").takeIf { it.isNotBlank() }?.let { runCatching { Instant.parse(it) }.getOrNull() },
                 termina = o.texto("endsAt").takeIf { it.isNotBlank() }?.let { runCatching { Instant.parse(it) }.getOrNull() },
+                zona = o.texto("timezone").takeIf { it.isNotBlank() },
                 funciones = o.textos("showtimes"),
                 sede = v?.let { SedeHechos(it.texto("name"), it.texto("city"), it.texto("state"), it.texto("address"), it.texto("mapsUrl")) }
                     ?.takeIf { it.nombre.isNotBlank() },
@@ -245,9 +248,9 @@ data class EventoCatalogo(
          */
         fun deOtro(
             c: ConfigCliente, slug: String, titulo: String, inicia: Instant?, termina: Instant?, sede: String?, ciudad: String?,
-            direccion: String?, consultaMapa: String?, imagen: String?,
+            direccion: String?, consultaMapa: String?, imagen: String?, zona: String? = null,
         ): EventoCatalogo = de(c).copy(
-            slug = slug, nombre = titulo, edicion = "", lema = "", fechas = Fechas.rango(inicia, termina), horario = "",
+            slug = slug, nombre = titulo, edicion = "", lema = "", fechas = Fechas.en(zona).rango(inicia, termina), horario = "",
             sede = sede.orEmpty(), direccion = direccion?.takeIf { it.isNotBlank() } ?: ciudad.orEmpty(),
             mapsQuery = consultaMapa ?: listOfNotNull(sede, ciudad).joinToString(" "), mapsUrl = null,
             preguntas = emptyList(), beneficios = emptyList(), portada = imagen, fotoLlegar = imagen,
@@ -271,7 +274,7 @@ data class EventoCatalogo(
                 nombre = nombre,
                 edicion = edicion,
                 lema = heroe?.intro.orEmpty(),
-                fechas = Fechas.rango(h?.inicia ?: principal?.inicia, h?.termina ?: principal?.termina),
+                fechas = Fechas.en(h?.zona ?: principal?.zona).rango(h?.inicia ?: principal?.inicia, h?.termina ?: principal?.termina),
                 horario = llegar?.horario.orEmpty(),
                 sede = sede?.nombre ?: principal?.sede.orEmpty(),
                 direccion = sede?.direccion?.takeIf { it.isNotBlank() }

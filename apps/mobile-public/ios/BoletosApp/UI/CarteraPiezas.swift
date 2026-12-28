@@ -65,16 +65,16 @@ enum CarteraLugares {
 /// «Faltan 89 días» solo con una fecha real del evento.
 enum CarteraTiempo {
     static func etiqueta(_ orden: OrdenGuardada, ahora: Date = .now) -> String? {
-        etiqueta(inicio: orden.iniciaEvento, fin: orden.terminaEvento, ahora: ahora)
+        etiqueta(inicio: orden.iniciaEvento, fin: orden.terminaEvento, ahora: ahora, en: orden.zonaEvento)
     }
 
-    static func etiqueta(inicio: Date?, fin: Date?, ahora: Date = .now) -> String? {
+    static func etiqueta(inicio: Date?, fin: Date?, ahora: Date = .now, en zona: String? = nil) -> String? {
         guard let inicio else { return nil }
         if inicio <= ahora {
             guard let fin, fin > ahora else { return nil }
             return "En curso"
         }
-        switch Falta.dias(inicio, desde: ahora) {
+        switch Falta.dias(inicio, desde: ahora, en: zona) {
         case 0: return "Es hoy"
         case 1: return "Es mañana"
         case let d: return "Faltan \(d) días"
@@ -376,7 +376,7 @@ struct FranjaBoleto: View {
     let orden: OrdenGuardada
 
     var body: some View {
-        let cuando = orden.iniciaEvento.flatMap { $0 > .now ? Falta.texto($0) : nil }
+        let cuando = orden.iniciaEvento.flatMap { $0 > .now ? Falta.texto($0, en: orden.zonaEvento) : nil }
         Button { modelo.boletoAbierto = orden.publicId } label: {
             HStack(spacing: Medida.m) {
                 CarteraFoto(orden: orden, alto: 52).frame(width: 52)

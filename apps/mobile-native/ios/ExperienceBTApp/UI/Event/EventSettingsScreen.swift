@@ -17,12 +17,13 @@ final class EventSettingsViewModel: ObservableObject {
     func bind(eventId: String) async {
         guard bound != eventId else { return }
         bound = eventId
+        state.hub = Memoria.shared.leer("hub:\(eventId)")
         await load(eventId: eventId, initial: true)
     }
 
     @MainActor
     func load(eventId: String, initial: Bool) async {
-        state.load = LoadState(loading: initial, refreshing: !initial)
+        state.load = LoadState(loading: initial && state.hub == nil, refreshing: !initial)
         do {
             state.hub = try await repository.hub(eventId: eventId)
             state.load = .idle
@@ -121,13 +122,13 @@ struct EventSettingsScreen: View {
         return EbtCard {
             EbtSectionHeader("Recinto y fechas")
             DataRow("Recinto", venueName)
-            DataRow("Inicio", EbtFormat.eventDate(JsonMaps.optionalStr(eventMap, "startsAt")) ?? "Sin definir")
-            DataRow("Fin", EbtFormat.eventDate(JsonMaps.optionalStr(eventMap, "endsAt")) ?? "Sin definir")
+            DataRow("Inicio", EbtFormat.eventDate(JsonMaps.optionalStr(eventMap, "startsAt"), en: JsonMaps.optionalStr(eventMap, "timezone")) ?? "Sin definir")
+            DataRow("Fin", EbtFormat.eventDate(JsonMaps.optionalStr(eventMap, "endsAt"), en: JsonMaps.optionalStr(eventMap, "timezone")) ?? "Sin definir")
             DataRow("Zona horaria", EbtFormat.timeZoneLabel(JsonMaps.optionalStr(eventMap, "timezone")))
-            if let published = EbtFormat.eventDate(JsonMaps.optionalStr(eventMap, "publishedAt")) {
+            if let published = EbtFormat.eventDate(JsonMaps.optionalStr(eventMap, "publishedAt"), en: JsonMaps.optionalStr(eventMap, "timezone")) {
                 DataRow("Publicado", published)
             }
-            if let cancelled = EbtFormat.eventDate(JsonMaps.optionalStr(eventMap, "cancelledAt")) {
+            if let cancelled = EbtFormat.eventDate(JsonMaps.optionalStr(eventMap, "cancelledAt"), en: JsonMaps.optionalStr(eventMap, "timezone")) {
                 DataRow("Cancelado", cancelled)
             }
         }

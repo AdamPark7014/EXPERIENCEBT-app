@@ -154,13 +154,14 @@ extension Modelo {
         let sedeNombre = evento?.venue?.name ?? hechos?.venue?.name
         let ciudad = evento?.venue?.city ?? hechos?.venue?.city
         let direccion = evento?.venue?.address ?? hechos?.venue?.address
-        let fechas = inicia.map { Formato.rangoFechas($0, termina) }
+        let zona = evento?.timezone ?? hechos?.timezone
+        let fechas = inicia.map { Formato.rangoFechas($0, termina, en: zona) }
         var filas: [Editorial.FilaDato] = []
         if let inicia {
-            filas.append(.init(icono: "calendar", titulo: "Fecha", valor: Formato.rangoFechas(inicia, termina)))
-            filas.append(.init(icono: "clock", titulo: "Hora", valor: Formato.horaSede(inicia)))
+            filas.append(.init(icono: "calendar", titulo: "Fecha", valor: Formato.rangoFechas(inicia, termina, en: zona)))
+            filas.append(.init(icono: "clock", titulo: "Hora", valor: Formato.horaSede(inicia, en: zona)))
         }
-        if let puertas = evento?.doorsAt { filas.append(.init(icono: "clock", titulo: "Puertas", valor: Formato.horaSede(puertas))) }
+        if let puertas = evento?.doorsAt { filas.append(.init(icono: "clock", titulo: "Puertas", valor: Formato.horaSede(puertas, en: zona))) }
         return Presentacion(
             nombre: evento?.title ?? hechos?.eventName ?? cliente.nombre, edicion: nil,
             lema: pagina?.hero?.intro, fechas: fechas, lugarCorto: ciudad ?? sedeNombre,
@@ -206,7 +207,7 @@ extension Modelo {
            orden.eventoSlug == nil || orden.eventoSlug == ed.slug {
             return ed.fechas
         }
-        return orden.iniciaEvento.map { Formato.rangoFechas($0, orden.terminaEvento) }
+        return orden.iniciaEvento.map { Formato.rangoFechas($0, orden.terminaEvento, en: orden.zonaEvento) }
     }
 
     // MARK: Cliente

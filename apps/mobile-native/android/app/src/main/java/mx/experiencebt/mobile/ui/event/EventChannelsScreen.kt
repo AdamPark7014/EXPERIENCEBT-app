@@ -1,5 +1,7 @@
 package mx.experiencebt.mobile.ui.event
 
+import mx.experiencebt.mobile.ui.platform.attempt
+import mx.experiencebt.mobile.core.session.Memoria
 import mx.experiencebt.mobile.ui.components.EbtCifraPrincipal
 import mx.experiencebt.mobile.ui.util.formatMoneyCorto
 import mx.experiencebt.mobile.ui.components.EbtBarra
@@ -19,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -65,25 +69,24 @@ class EventChannelsViewModel(app: Application) : AndroidViewModel(app) {
     fun bind(eventId: String) {
         if (bound == eventId) return
         bound = eventId
+        _state.value = ChannelsUiState(hub = repo.hubVisto(eventId), health = Memoria.leer<List<ChannelHealth>>("canales:$eventId").orEmpty())
         load(eventId, initial = true)
     }
 
     fun refresh(eventId: String) = load(eventId, initial = false)
 
     private fun load(eventId: String, initial: Boolean) {
-        _state.update { it.copy(load = LoadState(loading = initial, refreshing = !initial)) }
+        _state.update { it.copy(load = LoadState(loading = initial && it.hub == null, refreshing = !initial)) }
         viewModelScope.launch {
             try {
-                val hub = repo.hub(eventId)
-                var health: List<ChannelHealth> = emptyList()
-                var denied = false
-                try {
-                    health = repo.channelHealth(eventId)
-                } catch (e: Exception) {
-                    denied = e.isForbidden()
-                }
-                _state.update {
-                    it.copy(load = LoadState.Idle, hub = hub, health = health, healthForbidden = denied)
+                coroutineScope {
+                    val estado = async { attempt { repo.channelHealth(eventId) } }
+                    val hub = repo.hub(eventId)
+                    val health = estado.await().getOrNull().orEmpty()
+                    Memoria.guardar("canales:$eventId", health)
+                    _state.update {
+                        it.copy(load = LoadState.Idle, hub = hub, health = health, healthForbidden = estado.await().exceptionOrNull()?.isForbidden() == true)
+                    }
                 }
             } catch (e: Exception) {
                 _state.update { it.copy(load = e.toLoadState()) }

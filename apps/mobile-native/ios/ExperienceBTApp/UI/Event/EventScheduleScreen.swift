@@ -25,18 +25,26 @@ final class EventScheduleViewModel: ObservableObject {
     func bind(eventId: String) async {
         guard bound != eventId else { return }
         bound = eventId
+        state.hub = Memoria.shared.leer("hub:\(eventId)")
+        state.schedule = Memoria.shared.leer("fechas:\(eventId)")
         await load(eventId: eventId, initial: true)
     }
 
     @MainActor
     func load(eventId: String, initial: Bool) async {
-        state.load = LoadState(loading: initial, refreshing: !initial)
+        state.load = LoadState(loading: initial && state.hub == nil, refreshing: !initial)
         do {
-            let hub = try await repository.hub(eventId: eventId)
-            let schedule = try? await repository.schedule(eventId: eventId)
+            // A la vez: en fila, las fechas esperaban dos vueltas al servidor.
+            let api = repository
+            async let fases = try? api.schedule(eventId: eventId)
+            let hub = try await api.hub(eventId: eventId)
+            let schedule = await fases
             state.load = .idle
             state.hub = hub
-            state.schedule = schedule
+            if let schedule {
+                state.schedule = schedule
+                Memoria.shared.guardar(schedule, en: "fechas:\(eventId)")
+            }
         } catch {
             state.load = LoadState(error)
         }
@@ -142,14 +150,14 @@ struct EventScheduleScreen: View {
     @ViewBuilder
     private var cuenta: some View {
         if let inicio = EbtFormat.parseDate(startsAt), inicio > Date() {
-            let faltan = EbtFormat.diasHasta(inicio)
+            let faltan = EbtFormat.diasHasta(inicio, en: timeZone.identifier)
             EbtCifraPrincipal(
                 label: faltan == 0 ? "Es el día del evento" : "Faltan para el evento",
                 value: faltan == 0 ? "Hoy" : faltan == 1 ? "1 día" : "\(EbtFormat.int(faltan)) días",
                 oscura: true,
                 datos: [
-                    EbtFormat.time(JsonMaps.optionalStr(eventMap, "doorsAt")).map { EbtDato("Puertas", $0) },
-                    EbtFormat.time(startsAt).map { EbtDato("Inicio", $0) },
+                    EbtFormat.time(JsonMaps.optionalStr(eventMap, "doorsAt"), en: timeZone.identifier).map { EbtDato("Puertas", $0) },
+                    EbtFormat.time(startsAt, en: timeZone.identifier).map { EbtDato("Inicio", $0) },
                     JsonMaps.int(eventMap, "durationMinutes").map { EbtDato("Duración", EbtFormat.duracion($0)) }
                 ]
             )
@@ -168,13 +176,13 @@ struct EventScheduleScreen: View {
             EbtSectionHeader("Fechas", subtitle: "Horario del evento") {
                 EbtChip(EbtFormat.eventStatusLabel(event, status: status), tone: EbtFormat.eventTone(event, status: status))
             }
-            DataRow("Inicio", EbtFormat.eventDate(startsAt) ?? "Sin definir")
-            DataRow("Fin", EbtFormat.eventDate(JsonMaps.optionalStr(eventMap, "endsAt")) ?? "Sin definir")
-            DataRow("Apertura de puertas", EbtFormat.eventDate(JsonMaps.optionalStr(eventMap, "doorsAt")) ?? "Sin definir")
+            DataRow("Inicio", EbtFormat.eventDate(startsAt, en: timeZone.identifier) ?? "Sin definir")
+            DataRow("Fin", EbtFormat.eventDate(JsonMaps.optionalStr(eventMap, "endsAt"), en: timeZone.identifier) ?? "Sin definir")
+            DataRow("Apertura de puertas", EbtFormat.eventDate(JsonMaps.optionalStr(eventMap, "doorsAt"), en: timeZone.identifier) ?? "Sin definir")
             DataRow("Duración", duration.map { EbtFormat.duracion($0) } ?? "Sin definir")
             DataRow("Zona horaria", EbtFormat.timeZoneLabel(timeZone.identifier))
             if let rescheduledFrom {
-                DataRow("Fecha anterior", EbtFormat.eventDate(rescheduledFrom) ?? rescheduledFrom)
+                DataRow("Fecha anterior", EbtFormat.eventDate(rescheduledFrom, en: timeZone.identifier) ?? rescheduledFrom)
             }
             if let note {
                 DataRow("Nota", note)
@@ -194,10 +202,10 @@ struct EventScheduleScreen: View {
             EbtSectionHeader("Fechas de venta", subtitle: "Cuándo se anuncia, publica y vende") {
                 if canWrite { EbtTextButton("Cambiar") { showWindows = true } }
             }
-            DataRow("Anuncio", EbtFormat.eventDate(announce) ?? "Sin definir")
-            DataRow("Publicación automática", EbtFormat.eventDate(publish) ?? "Sin definir")
-            DataRow("Inicio de venta", EbtFormat.eventDate(salesStart) ?? "Sin definir")
-            DataRow("Cierre de venta", EbtFormat.eventDate(salesEnd) ?? "Sin definir")
+            DataRow("Anuncio", EbtFormat.eventDate(announce, en: timeZone.identifier) ?? "Sin definir")
+            DataRow("Publicación automática", EbtFormat.eventDate(publish, en: timeZone.identifier) ?? "Sin definir")
+            DataRow("Inicio de venta", EbtFormat.eventDate(salesStart, en: timeZone.identifier) ?? "Sin definir")
+            DataRow("Cierre de venta", EbtFormat.eventDate(salesEnd, en: timeZone.identifier) ?? "Sin definir")
         }
         .padding(.horizontal, EbtDimens.gutter)
         .celda()
@@ -213,7 +221,7 @@ struct EventScheduleScreen: View {
                 .padding(.horizontal, EbtDimens.gutter)
         } else {
             ForEach(Array(phases.enumerated()), id: \.offset) { _, phase in
-                PhaseCard(phase: phase)
+                PhaseCard(phase: phase, timeZone: timeZone)
             }
         }
     }
@@ -231,7 +239,7 @@ struct EventScheduleScreen: View {
                         .font(.subheadline)
                         .foregroundStyle(EbtColors.paper)
                         .padding(.top, 6)
-                    if let at = EbtFormat.eventDate(JsonMaps.optionalStr(conflict, "startsAt")) {
+                    if let at = EbtFormat.eventDate(JsonMaps.optionalStr(conflict, "startsAt"), en: timeZone.identifier) {
                         Text(at)
                             .font(.footnote)
                             .foregroundStyle(EbtColors.muted)
@@ -271,6 +279,7 @@ struct EventScheduleScreen: View {
 private struct PhaseCard: View {
 
     let phase: JsonObject
+    let timeZone: TimeZone
 
     /// En tres líneas: cómo se llama, cuándo corre y con qué condiciones vende.
     var body: some View {
@@ -281,8 +290,8 @@ private struct PhaseCard: View {
     }
 
     private var fechas: String {
-        let desde = EbtFormat.eventDate(JsonMaps.optionalStr(phase, "startsAt")).map(enFrase)
-        let hasta = EbtFormat.eventDate(JsonMaps.optionalStr(phase, "endsAt")).map(enFrase)
+        let desde = EbtFormat.eventDate(JsonMaps.optionalStr(phase, "startsAt"), en: timeZone.identifier).map(enFrase)
+        let hasta = EbtFormat.eventDate(JsonMaps.optionalStr(phase, "endsAt"), en: timeZone.identifier).map(enFrase)
         switch (desde, hasta) {
         case let (desde?, hasta?): return "Del \(desde) al \(hasta)"
         case let (desde?, nil): return "Desde el \(desde)"
@@ -402,7 +411,7 @@ private struct RescheduleSheet: View {
                 onAccion: { onConfirm(iso, reason.trimmingCharacters(in: .whitespacesAndNewlines)) },
                 onCerrar: { if !working { confirming = false } }
             ) {
-                Text("El evento pasa de \(EbtFormat.eventDate(currentStartsAt) ?? "sin fecha") a \(newDateLabel) (\(timeZone.identifier)).")
+                Text("El evento pasa de \(EbtFormat.eventDate(currentStartsAt, en: timeZone.identifier) ?? "sin fecha") a \(newDateLabel) (hora de \(EbtFormat.timeZoneLabel(timeZone.identifier))).")
                     .font(.subheadline)
                     .foregroundStyle(EbtColors.paper)
                 Text("Revisamos que el recinto esté libre y guardamos el cambio con tu motivo.")
@@ -423,7 +432,7 @@ private struct RescheduleSheet: View {
                 onAccion: { confirming = true },
                 onCerrar: onDismiss
             ) {
-                Text("Fecha actual: \(EbtFormat.eventDate(currentStartsAt) ?? "sin definir")")
+                Text("Fecha actual: \(EbtFormat.eventDate(currentStartsAt, en: timeZone.identifier) ?? "sin definir")")
                     .font(.footnote)
                     .foregroundStyle(EbtColors.muted)
                 DatePicker(

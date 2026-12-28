@@ -15,7 +15,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import mx.experiencebt.boletos.data.cliente.Fechas
 import mx.experiencebt.boletos.ui.components.BotonRedondo
 import mx.experiencebt.boletos.ui.components.Modulo
 import mx.experiencebt.boletos.ui.components.TopeLetra
@@ -125,7 +124,7 @@ private fun PantallaDetalleContenido(modelo: AppModelo, o: OrdenGuardada, cerrar
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(d?.eventoTitulo ?: o.titulo, style = MaterialTheme.typography.titleLarge, color = p.texto, maxLines = 3, overflow = TextOverflow.Ellipsis)
                             val cuando = d?.eventoInicia ?: o.iniciaEn
-                            if (cuando != null) Text(fechaSinRomper(if (o.variosDias) o.fechas else Fechas.diaYHora(cuando)), style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+                            if (cuando != null) Text(fechaSinRomper(if (o.variosDias) o.fechas else o.reloj.diaYHora(cuando)), style = MaterialTheme.typography.bodyMedium, color = p.apagado)
                             if (!grande) PastillaSituacion(o)
                         }
                     }

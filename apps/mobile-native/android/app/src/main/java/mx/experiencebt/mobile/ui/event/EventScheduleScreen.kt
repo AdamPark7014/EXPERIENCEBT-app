@@ -1,5 +1,7 @@
 package mx.experiencebt.mobile.ui.event
 
+import mx.experiencebt.mobile.ui.platform.attempt
+import mx.experiencebt.mobile.core.session.Memoria
 import mx.experiencebt.mobile.ui.components.EbtHoja
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -103,18 +107,24 @@ class EventScheduleViewModel(app: Application) : AndroidViewModel(app) {
     fun bind(eventId: String) {
         if (bound == eventId) return
         bound = eventId
+        _state.value = ScheduleUiState(hub = repo.hubVisto(eventId), schedule = Memoria.leer("fechas:$eventId"))
         load(eventId, initial = true)
     }
 
     fun refresh(eventId: String) = load(eventId, initial = false)
 
     private fun load(eventId: String, initial: Boolean) {
-        _state.update { it.copy(load = LoadState(loading = initial, refreshing = !initial)) }
+        _state.update { it.copy(load = LoadState(loading = initial && it.hub == null, refreshing = !initial)) }
         viewModelScope.launch {
             try {
-                val hub = repo.hub(eventId)
-                val schedule = try { repo.schedule(eventId) } catch (e: Exception) { null }
-                _state.update { it.copy(load = LoadState.Idle, hub = hub, schedule = schedule) }
+                // A la vez: en fila, las fechas esperaban dos vueltas al servidor.
+                coroutineScope {
+                    val fases = async { attempt { repo.schedule(eventId) }.getOrNull() }
+                    val hub = repo.hub(eventId)
+                    val schedule = fases.await()
+                    if (schedule != null) Memoria.guardar("fechas:$eventId", schedule)
+                    _state.update { it.copy(load = LoadState.Idle, hub = hub, schedule = schedule ?: it.schedule) }
+                }
             } catch (e: Exception) {
                 _state.update { it.copy(load = e.toLoadState()) }
             }
@@ -170,7 +180,7 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
                 contentPadding = PaddingValues(bottom = 32.dp),
                 espacio = EbtDimens.Gap,
             ) {
-                val faltan = parseInstant(startsAt)?.takeIf { it.isAfter(Instant.now()) }?.let { diasHasta(it) }
+                val faltan = parseInstant(startsAt)?.takeIf { it.isAfter(Instant.now()) }?.let { diasHasta(it, zona = zone.id) }
                 if (faltan != null) {
                     item(key = "cuenta", ancho = true) {
                         val duracionMin = JsonMaps.int(eventMap, "durationMinutes")
@@ -179,8 +189,8 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
                             value = when (faltan) { 0 -> "Hoy"; 1 -> "1 día"; else -> "${formatInt(faltan)} días" },
                             oscura = true,
                             datos = listOfNotNull(
-                                formatTime(JsonMaps.str(eventMap, "doorsAt"))?.let { "Puertas" to it },
-                                formatTime(startsAt)?.let { "Inicio" to it },
+                                formatTime(JsonMaps.str(eventMap, "doorsAt"), zone.id)?.let { "Puertas" to it },
+                                formatTime(startsAt, zone.id)?.let { "Inicio" to it },
                                 duracionMin?.let { "Duración" to duracion(it) },
                             ),
                             modifier = Modifier.padding(horizontal = EbtDimens.Gutter),
@@ -198,15 +208,15 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
                                 EbtChip(eventStatusLabel(event, st), eventTone(event, st))
                             },
                         )
-                        DataRow("Inicio", formatEventDate(startsAt) ?: "Sin definir")
-                        DataRow("Fin", formatEventDate(JsonMaps.str(eventMap, "endsAt")) ?: "Sin definir")
-                        DataRow("Apertura de puertas", formatEventDate(JsonMaps.str(eventMap, "doorsAt")) ?: "Sin definir")
+                        DataRow("Inicio", formatEventDate(startsAt, zone.id) ?: "Sin definir")
+                        DataRow("Fin", formatEventDate(JsonMaps.str(eventMap, "endsAt"), zone.id) ?: "Sin definir")
+                        DataRow("Apertura de puertas", formatEventDate(JsonMaps.str(eventMap, "doorsAt"), zone.id) ?: "Sin definir")
                         val duration = JsonMaps.int(eventMap, "durationMinutes")
                         DataRow("Duración", if (duration != null) duracion(duration) else "Sin definir")
                         DataRow("Zona horaria", mx.experiencebt.mobile.ui.util.timeZoneLabel(zone.id))
                         val rescheduledFrom = JsonMaps.str(eventMap, "rescheduledFrom")
                         if (rescheduledFrom.isNotBlank()) {
-                            DataRow("Fecha anterior", formatEventDate(rescheduledFrom) ?: rescheduledFrom)
+                            DataRow("Fecha anterior", formatEventDate(rescheduledFrom, zone.id) ?: rescheduledFrom)
                         }
                         val note = JsonMaps.str(eventMap, "scheduleNote")
                         if (note.isNotBlank()) DataRow("Nota", note)
@@ -224,10 +234,10 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
                             "Cuándo se anuncia, publica y vende",
                             trailing = { if (canWrite) EbtTextButton("Cambiar", { showWindows = true }) },
                         )
-                        DataRow("Anuncio", formatEventDate(announce) ?: "Sin definir")
-                        DataRow("Publicación automática", formatEventDate(publish) ?: "Sin definir")
-                        DataRow("Inicio de venta", formatEventDate(salesStart) ?: "Sin definir")
-                        DataRow("Cierre de venta", formatEventDate(salesEnd) ?: "Sin definir")
+                        DataRow("Anuncio", formatEventDate(announce, zone.id) ?: "Sin definir")
+                        DataRow("Publicación automática", formatEventDate(publish, zone.id) ?: "Sin definir")
+                        DataRow("Inicio de venta", formatEventDate(salesStart, zone.id) ?: "Sin definir")
+                        DataRow("Cierre de venta", formatEventDate(salesEnd, zone.id) ?: "Sin definir")
                     }
                 }
 
@@ -247,7 +257,7 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
                         )
                     }
                 } else {
-                    items(phases) { phase -> PhaseCard(phase) }
+                    items(phases) { phase -> PhaseCard(phase, zone) }
                 }
 
                 val conflicts = ui.schedule?.conflicts.orEmpty()
@@ -270,7 +280,7 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = EbtColors.Paper,
                             )
-                            val at = formatEventDate(JsonMaps.str(conflict, "startsAt"))
+                            val at = formatEventDate(JsonMaps.str(conflict, "startsAt"), zone.id)
                             if (at != null) {
                                 Text(at, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
                             }
@@ -354,11 +364,11 @@ private fun phaseStatusTone(status: String): EbtTone = when (status.uppercase())
 
 /** Una fase en tres lineas: como se llama, cuando corre y con que condiciones vende. */
 @Composable
-private fun PhaseCard(phase: Map<String, Any?>) {
+private fun PhaseCard(phase: Map<String, Any?>, zone: ZoneId) {
     val tipo = phaseKindLabel(JsonMaps.str(phase, "kind"))
     val nombre = JsonMaps.str(phase, "name").ifBlank { tipo }
-    val desde = formatEventDate(JsonMaps.str(phase, "startsAt"))
-    val hasta = formatEventDate(JsonMaps.str(phase, "endsAt"))
+    val desde = formatEventDate(JsonMaps.str(phase, "startsAt"), zone.id)
+    val hasta = formatEventDate(JsonMaps.str(phase, "endsAt"), zone.id)
     val fechas = when {
         desde != null && hasta != null -> "Del ${desde.replaceFirstChar(Char::lowercase)} al ${hasta.replaceFirstChar(Char::lowercase)}"
         desde != null -> "Desde el ${desde.replaceFirstChar(Char::lowercase)}"
@@ -429,7 +439,7 @@ private fun RescheduleDialog(
             onCerrar = { if (!working) confirming = false },
         ) {
             Text(
-                "El evento pasa de ${formatEventDate(currentStartsAt) ?: "sin fecha"} a ${dayLabel.format(date)} a las $timeText (${zone.id}).",
+                "El evento pasa de ${formatEventDate(currentStartsAt, zone.id) ?: "sin fecha"} a ${dayLabel.format(date)} a las $timeText (hora de ${mx.experiencebt.mobile.ui.util.timeZoneLabel(zone.id)}).",
                 style = MaterialTheme.typography.bodyMedium,
                 color = EbtColors.Paper,
             )
@@ -456,7 +466,7 @@ private fun RescheduleDialog(
         onCerrar = onDismiss,
     ) {
         Text(
-            "Fecha actual: ${formatEventDate(currentStartsAt) ?: "sin definir"}",
+            "Fecha actual: ${formatEventDate(currentStartsAt, zone.id) ?: "sin definir"}",
             style = MaterialTheme.typography.bodySmall,
             color = EbtColors.Muted,
         )

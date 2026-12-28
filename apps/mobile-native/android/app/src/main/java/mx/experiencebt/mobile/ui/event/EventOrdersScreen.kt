@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.event
 
+import mx.experiencebt.mobile.core.session.Memoria
 import mx.experiencebt.mobile.ui.platform.motivoReembolso
 import mx.experiencebt.mobile.ui.platform.aviso
 import mx.experiencebt.mobile.ui.platform.OpcionesReembolso
@@ -92,7 +93,10 @@ class EventOrdersViewModel(app: Application) : AndroidViewModel(app) {
     fun bind(eventSlug: String, organizationId: String) {
         if (bound == eventSlug) return
         bound = eventSlug
-        reload(eventSlug, organizationId)
+        val vistas = Memoria.leer<OrdersUiState>("ordenes:$organizationId:$eventSlug")
+        if (vistas == null) return reload(eventSlug, organizationId)
+        _state.value = vistas
+        fetch(eventSlug, organizationId, reset = true)
     }
 
     fun reload(eventSlug: String, organizationId: String) {
@@ -145,6 +149,7 @@ class EventOrdersViewModel(app: Application) : AndroidViewModel(app) {
                         scanned = seen,
                     )
                 }
+                if (reset) Memoria.guardar("ordenes:$organizationId:$eventSlug", _state.value)
             } catch (e: Exception) {
                 if (reset) {
                     _state.update { it.copy(load = e.toLoadState(), loadingMore = false) }

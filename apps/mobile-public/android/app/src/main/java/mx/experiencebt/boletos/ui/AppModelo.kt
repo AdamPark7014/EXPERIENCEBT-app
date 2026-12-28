@@ -68,7 +68,6 @@ import mx.experiencebt.boletos.ui.theme.AcentoApp
 import mx.experiencebt.boletos.ui.theme.acentoDe
 import mx.experiencebt.boletos.ui.wallet.ClienteApp
 import mx.experiencebt.boletos.data.cliente.Encuadre
-import mx.experiencebt.boletos.data.cliente.Fechas
 import mx.experiencebt.boletos.ui.theme.Apariencia
 import mx.experiencebt.boletos.ui.theme.TemaCliente
 import androidx.compose.runtime.getValue
@@ -495,7 +494,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         if (o.eventoSlug == null || o.eventoSlug == c.eventoPrincipal) return c.vista.let { ClienteApp(o.host, it.portada, it.fechas, it.portadaEsFoto) }
         val e = (_config.value.eventos.orEmpty() + c.eventos.orEmpty()).firstOrNull { it.host == o.host && it.slug == o.eventoSlug } ?: return ClienteApp()
         val foto = e.imagen?.let { Encuadre.leer(it) }
-        return ClienteApp(o.host, e.imagen, Fechas.rango(e.inicia, e.termina), foto != null && foto.conocido && !foto.cartel)
+        return ClienteApp(o.host, e.imagen, e.reloj.rango(e.inicia, e.termina), foto != null && foto.conocido && !foto.cartel)
     }
 
     /** Color de un boleto abierto: el de su cliente en la app ExperienceBT; el de la app en las demás. */
@@ -537,9 +536,9 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
             activoEsPrincipal -> c.vista
             e != null -> EventoCatalogo.deOtro(
                 c, eventoSlug, e.titulo, e.inicia, e.termina, e.extra.sede?.nombre, e.extra.sede?.ciudad, e.extra.sede?.direccion,
-                e.extra.sede?.consultaMapa, e.extra.banner ?: e.extra.imagen,
+                e.extra.sede?.consultaMapa, e.extra.banner ?: e.extra.imagen, e.zona,
             )
-            r != null -> EventoCatalogo.deOtro(c, eventoSlug, r.titulo, r.inicia, r.termina, r.sede, r.ciudad, null, null, r.imagen)
+            r != null -> EventoCatalogo.deOtro(c, eventoSlug, r.titulo, r.inicia, r.termina, r.sede, r.ciudad, null, null, r.imagen, r.zona)
             else -> EventoCatalogo.deOtro(c, eventoSlug, c.nombre, null, null, null, null, null, null, null)
         }
     }
@@ -1141,7 +1140,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                         host, orden.publicId, orden.token, listo.evento.titulo, EstadoPago.PENDIENTE.api,
                         emptyList(), ahora, vista = false, urlPago = orden.urlPago, creadaEn = ahora,
                         eventoSlug = listo.evento.slug, inicia = listo.evento.inicia?.toEpochMilli(),
-                        termina = listo.evento.termina?.toEpochMilli(), marca = marca,
+                        termina = listo.evento.termina?.toEpochMilli(), marca = marca, zona = listo.evento.zona,
                     ),
                 )
                 _compra.value = when {

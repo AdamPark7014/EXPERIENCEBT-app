@@ -15,25 +15,27 @@ struct Hito: Identifiable {
     let cuando: Date
     let titulo: String
     let detalle: String
+    /// Zona horaria del evento, para su hoja de calendario.
+    var zona: String? = nil
     var id: String { titulo }
 }
 
 /// Cuánto falta, en días de calendario de la sede: «mañana» es mañana aunque falten 10 horas.
 enum Falta {
-    private static var calendario: Calendar {
+    private static func calendario(_ zona: String?) -> Calendar {
         var c = Calendar(identifier: .gregorian)
         c.locale = Locale(identifier: "es_MX")
-        c.timeZone = Formato.zonaSede
+        c.timeZone = Formato.huso(zona)
         return c
     }
 
-    static func dias(_ fecha: Date, desde ahora: Date = .now) -> Int {
-        let c = calendario
+    static func dias(_ fecha: Date, desde ahora: Date = .now, en zona: String? = nil) -> Int {
+        let c = calendario(zona)
         return max(0, c.dateComponents([.day], from: c.startOfDay(for: ahora), to: c.startOfDay(for: fecha)).day ?? 0)
     }
 
-    static func texto(_ fecha: Date, desde ahora: Date = .now) -> String {
-        let d = dias(fecha, desde: ahora)
+    static func texto(_ fecha: Date, desde ahora: Date = .now, en zona: String? = nil) -> String {
+        let d = dias(fecha, desde: ahora, en: zona)
         if d > 1 { return "en \(d) días" }
         if d == 1 { return "mañana" }
         let min = Int(fecha.timeIntervalSince(ahora) / 60)
@@ -41,13 +43,13 @@ enum Falta {
         return min < 60 ? "en \(min) min" : "hoy"
     }
 
-    static func variosDias(_ inicio: Date, _ fin: Date) -> Bool {
+    static func variosDias(_ inicio: Date, _ fin: Date, en zona: String? = nil) -> Bool {
         // Un evento que cierra de madrugada sigue siendo del mismo día.
-        dias(fin.addingTimeInterval(-6 * 3600), desde: inicio) > 0
+        dias(fin.addingTimeInterval(-6 * 3600), desde: inicio, en: zona) > 0
     }
 
-    static func hoja(_ fecha: Date) -> (mes: String, dia: String) {
-        let c = calendario
+    static func hoja(_ fecha: Date, en zona: String? = nil) -> (mes: String, dia: String) {
+        let c = calendario(zona)
         let mes = c.shortMonthSymbols[c.component(.month, from: fecha) - 1].replacingOccurrences(of: ".", with: "")
         return (String(mes.prefix(3)).uppercased(), "\(c.component(.day, from: fecha))")
     }
@@ -105,9 +107,10 @@ struct CabeceraInicio: View {
 struct AnilloDias: View {
     @Environment(\.paleta) private var p
     let cuando: Date
+    var zona: String? = nil
 
     var body: some View {
-        let dias = Falta.dias(cuando)
+        let dias = Falta.dias(cuando, en: zona)
         // Se llena a lo largo de 180 días: lejos, apenas un arco; el día del evento, completo.
         let avance = min(1, max(0.06, 1 - Double(dias) / 180))
         ZStack {
@@ -184,7 +187,7 @@ struct LoQueSigue: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(hitos) { h in
-                let hoja = Falta.hoja(h.cuando)
+                let hoja = Falta.hoja(h.cuando, en: h.zona)
                 HStack(spacing: Medida.m) {
                     VStack(spacing: 0) {
                         Text(hoja.mes).font(Tipo.etiqueta()).foregroundStyle(p.fondo)

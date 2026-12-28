@@ -21,6 +21,7 @@ struct DiaEvento {
     var inicia: Date?
     var termina: Date?
     var puertas: Date?
+    var zona: String? = nil
     var cancelado = false
     var punto: CLLocationCoordinate2D?
     var info: PaginaIA.Info?
@@ -28,17 +29,17 @@ struct DiaEvento {
     /// Feria o festival de varios días: no hay un solo horario, se enseñan las fechas.
     var variosDias: Bool {
         guard let inicia, let termina, termina > inicia else { return false }
-        return Falta.variosDias(inicia, termina)
+        return Falta.variosDias(inicia, termina, en: zona)
     }
 
     /// «Noche de Rock · sáb 20 mar» o, si dura varios días, su rango.
     var subtitulo: String {
         var cuando = pr.fechas
-        if !variosDias, let inicia { cuando = Formato.diaCorto(inicia) }
+        if !variosDias, let inicia { cuando = Formato.diaCorto(inicia, en: zona) }
         return [pr.titulo, cuando].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
-    var cuenta: String? { cancelado ? "Cancelado" : CarteraTiempo.etiqueta(inicio: inicia, fin: termina) }
+    var cuenta: String? { cancelado ? "Cancelado" : CarteraTiempo.etiqueta(inicio: inicia, fin: termina, en: zona) }
 
     // MARK: Las horas
 
@@ -48,21 +49,21 @@ struct DiaEvento {
         var r = (info?.program ?? []).map { Momento(hora: $0.time ?? "", titulo: $0.title, detalle: Self.limpio($0.detail)) }
         guard !variosDias else { return r }
         if r.isEmpty, let inicia {
-            r.append(Momento(hora: Formato.horaSede(inicia), titulo: "Empieza", detalle: Self.limpio(pr.sede)))
+            r.append(Momento(hora: Formato.horaSede(inicia, en: zona), titulo: "Empieza", detalle: Self.limpio(pr.sede)))
         }
         guard !r.isEmpty else { return r }
         if let puertas, let inicia, puertas < inicia, !r.contains(where: { Self.habla($0.titulo, ["puerta", "acceso"]) }) {
-            r.insert(Momento(hora: Formato.horaSede(puertas), titulo: "Abren puertas", detalle: nil), at: 0)
+            r.insert(Momento(hora: Formato.horaSede(puertas, en: zona), titulo: "Abren puertas", detalle: nil), at: 0)
         }
         if let termina, let inicia, termina > inicia, !r.contains(where: { Self.habla($0.titulo, ["cierre", "fin de", "termina", "salida"]) }) {
-            r.append(Momento(hora: Formato.horaSede(termina), titulo: "Cierre", detalle: nil))
+            r.append(Momento(hora: Formato.horaSede(termina, en: zona), titulo: "Cierre", detalle: nil))
         }
         return r
     }
 
     /// El momento que sigue: el día del evento, el primero que aún no pasa; antes, el primero.
     func siguiente(_ lista: [Momento], ahora: Date = .now) -> Int {
-        guard let inicia, Falta.dias(inicia, desde: ahora) == 0, let ya = Self.minutos(Formato.horaSede(ahora)) else { return 0 }
+        guard let inicia, Falta.dias(inicia, desde: ahora, en: zona) == 0, let ya = Self.minutos(Formato.horaSede(ahora, en: zona)) else { return 0 }
         return lista.firstIndex { m in Self.minutos(m.hora).map { $0 > ya } ?? false } ?? max(0, lista.count - 1)
     }
 
@@ -120,7 +121,7 @@ extension Modelo {
         if plataforma {
             let e = carga.evento
             let suyo = e == nil || esElPrincipal(e?.slug, host: hostCompra)
-            return DiaEvento(pr: presentar(e, esPrincipal: suyo), inicia: e?.startsAt, termina: e?.endsAt, puertas: e?.doorsAt,
+            return DiaEvento(pr: presentar(e, esPrincipal: suyo), inicia: e?.startsAt, termina: e?.endsAt, puertas: e?.doorsAt, zona: e?.timezone,
                              cancelado: e?.cancelado ?? false, punto: Self.punto(e), info: suyo ? cliente.pagina?.info : nil)
         }
         let principal = cliente.slugPrincipal
@@ -134,14 +135,15 @@ extension Modelo {
                 if pr.sede == nil { pr.sede = o.sede }
                 if pr.portada == nil { pr.portada = imagenPase(o) }
                 pr.fechas = fechas(de: o)
-                return DiaEvento(pr: pr, inicia: o.iniciaEvento, termina: o.terminaEvento ?? e?.endsAt, puertas: e?.doorsAt,
+                return DiaEvento(pr: pr, inicia: o.iniciaEvento, termina: o.terminaEvento ?? e?.endsAt, puertas: e?.doorsAt, zona: o.zonaEvento ?? e?.timezone,
                                  cancelado: e?.cancelado ?? false, punto: Self.punto(e), info: nil)
             }
         }
         let e = eventoConocido(principal) ?? (principal == nil ? cartelera.eventos.first : nil)
         let esPrincipal = principal != nil || e == nil
         return DiaEvento(pr: presentar(e, esPrincipal: esPrincipal), inicia: e?.startsAt ?? cliente.hechos?.inicia,
-                         termina: e?.endsAt ?? cliente.hechos?.termina, puertas: e?.doorsAt, cancelado: e?.cancelado ?? false,
+                         termina: e?.endsAt ?? cliente.hechos?.termina, puertas: e?.doorsAt, zona: e?.timezone ?? cliente.hechos?.timezone,
+                         cancelado: e?.cancelado ?? false,
                          punto: Self.punto(e), info: esPrincipal ? cliente.pagina?.info : nil)
     }
 

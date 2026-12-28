@@ -57,7 +57,6 @@ import mx.experiencebt.boletos.ui.components.LocalAncho
 import mx.experiencebt.boletos.data.cliente.texto
 import mx.experiencebt.boletos.data.cliente.Cartelera
 import mx.experiencebt.boletos.data.cliente.PastillaVenta
-import mx.experiencebt.boletos.data.cliente.Fechas
 import mx.experiencebt.boletos.ui.components.pesos
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -100,11 +99,11 @@ internal fun desde(e: EventoResumen): String? = e.precioMin?.takeIf { it > 0 }?.
 /** «22 abr – 9 may 2027» si dura varios días; si no, «sáb 20 feb». */
 internal fun cuandoEs(e: EventoResumen): String? {
     val i = e.inicia ?: return null
-    return if (e.termina != null && Fechas.diaDe(e.termina, esFin = true) != Fechas.diaDe(i)) Fechas.rango(i, e.termina) else Fechas.diaCorto(i)
+    return if (e.termina != null && e.reloj.diaDe(e.termina, esFin = true) != e.reloj.diaDe(i)) e.reloj.rango(i, e.termina) else e.reloj.diaCorto(i)
 }
 
 /** Lo que cambia algo de la venta (últimos, preventa, muy pronto, agotado); «A la venta» es lo normal y no se dice. */
-internal fun avisoVenta(e: EventoResumen): PastillaVenta? = Cartelera.pastilla(e.venta, e.restantes)?.takeIf { it.texto != "A la venta" }
+internal fun avisoVenta(e: EventoResumen): PastillaVenta? = Cartelera.pastilla(e.venta, e.restantes, e.reloj)?.takeIf { it.texto != "A la venta" }
 
 /** El cartel: la foto entera con nombre, fecha y sede, y desde cuánto. No lleva botón: todo él abre el evento. */
 @Composable
@@ -218,7 +217,7 @@ internal fun EsqueletoEvento() {
 @Composable
 internal fun FranjaBoleto(modelo: AppModelo, o: OrdenGuardada, modifier: Modifier = Modifier, abrir: () -> Unit) {
     val p = LocalPaleta.current
-    val cuando = o.iniciaEn?.takeIf { it.isAfter(Instant.now()) }?.let { cuantoFalta(it) }
+    val cuando = o.iniciaEn?.takeIf { it.isAfter(Instant.now()) }?.let { cuantoFalta(it, reloj = o.reloj) }
     TopeLetra(1.4f) {
         Row(
             modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(if (p.oscuro) p.superficie2 else TintaCromo)

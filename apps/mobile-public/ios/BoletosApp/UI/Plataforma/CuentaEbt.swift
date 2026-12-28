@@ -316,7 +316,7 @@ private struct CuentaTrabajo: View {
     }
 
     private func renglon(_ e: EventoTrabajo) -> String {
-        let cuando = e.inicia.map { Formato.rangoFechas($0, e.termina).replacingOccurrences(of: " · ", with: ", ") }
+        let cuando = e.inicia.map { Formato.rangoFechas($0, e.termina, en: e.zona).replacingOccurrences(of: " · ", with: ", ") }
         // Quien administra ExperienceBT ve eventos de varios clientes: hace falta saber de cuál.
         return [cuando, e.estacion, puesto == .plataforma ? e.cliente : nil].compactMap { $0 }.joined(separator: ", ")
     }

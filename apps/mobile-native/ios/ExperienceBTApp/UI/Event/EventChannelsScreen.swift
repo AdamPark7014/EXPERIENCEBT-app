@@ -24,12 +24,14 @@ final class EventChannelsViewModel: ObservableObject {
     func bind(eventId: String) async {
         guard bound != eventId else { return }
         bound = eventId
+        state.hub = Memoria.shared.leer("hub:\(eventId)")
+        state.health = Memoria.shared.leer("canales:\(eventId)") ?? []
         await load(eventId: eventId, initial: true)
     }
 
     @MainActor
     func load(eventId: String, initial: Bool) async {
-        state.load = LoadState(loading: initial, refreshing: !initial)
+        state.load = LoadState(loading: initial && state.hub == nil, refreshing: !initial)
         do {
             let hub = try await repository.hub(eventId: eventId)
             var health: [ChannelHealth] = []
@@ -43,6 +45,7 @@ final class EventChannelsViewModel: ObservableObject {
             state.hub = hub
             state.health = health
             state.healthForbidden = denied
+            Memoria.shared.guardar(health, en: "canales:\(eventId)")
         } catch {
             state.load = LoadState(error)
         }

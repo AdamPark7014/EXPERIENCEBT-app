@@ -36,9 +36,13 @@ data class EventoResumen(
     val host: String,
     /** Dueño del evento en la app ExperienceBT (`tenant`); null en la app de un cliente. */
     val cliente: ClienteEvento? = null,
+    /** `timezone` del evento («America/Cancun»): sus fechas se dicen en la hora de su ciudad. */
+    val zona: String? = null,
 ) {
+    val reloj: FechasEn get() = Fechas.en(zona)
+
     /** «sáb 25 abr · Auditorio Metropolitano». */
-    val renglon: String get() = listOfNotNull(inicia?.let { Fechas.diaCorto(it) }, sede?.takeIf { it.isNotBlank() }).joinToString(" · ")
+    val renglon: String get() = listOfNotNull(inicia?.let { reloj.diaCorto(it) }, sede?.takeIf { it.isNotBlank() }).joinToString(" · ")
 }
 
 /** Cliente de un evento de la cartelera general: dónde se compra y con qué marca. */
@@ -95,13 +99,13 @@ object Cartelera {
         else -> (eventos?.size ?: 0) >= 2
     }
 
-    fun pastilla(v: VentaResumen, restantes: Int?): PastillaVenta? {
+    fun pastilla(v: VentaResumen, restantes: Int?, reloj: FechasEn = Fechas): PastillaVenta? {
         val estado = v.estado.uppercase()
         if (estado == "PAST") return null
         val base = when (estado) {
             "ON_SALE" -> PastillaVenta("A la venta", TonoVenta.Exito)
             "PRESALE" -> PastillaVenta("Preventa", TonoVenta.Acento)
-            "ANNOUNCED", "DRAFT" -> PastillaVenta(v.abre?.let { "Venta el " + Fechas.diaMes(it) } ?: "Muy pronto", TonoVenta.Neutro)
+            "ANNOUNCED", "DRAFT" -> PastillaVenta(v.abre?.let { "Venta el " + reloj.diaMes(it) } ?: "Muy pronto", TonoVenta.Neutro)
             "PAUSED" -> PastillaVenta("Venta en pausa", TonoVenta.Neutro)
             "CLOSED" -> PastillaVenta("Venta cerrada", TonoVenta.Neutro)
             "CANCELLED" -> PastillaVenta("Cancelado", TonoVenta.Error)
@@ -153,6 +157,7 @@ object Cartelera {
             imagen = banner ?: imagen,
             cartel = imagen ?: banner,
             proporcion = proporcion(o.texto("posterAspect")),
+            zona = o.texto("timezone").takeIf { it.isNotBlank() },
             inicia = instante(o, "startsAt"),
             termina = instante(o, "endsAt"),
             estado = o.texto("status"),
@@ -265,16 +270,19 @@ object Cartelera {
         o.texto(key).takeIf { it.isNotBlank() }?.let { runCatching { Instant.parse(it) }.getOrNull() }
 }
 
-/** Fechas de eventos en la hora de México, con meses cortos fijos (no dependen del idioma del teléfono). */
-object Fechas {
-    val ZONA: ZoneId = ZoneId.of("America/Mexico_City")
-    private val MESES = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
-    private val MESES_LARGOS = listOf(
-        "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
-    )
-    private val DIAS_LARGOS = listOf("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
-    private val DIAS = listOf("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
+/** Las fechas de un evento sin zona conocida se dicen en la hora del centro de México. */
+object Fechas : FechasEn(ZoneId.of("America/Mexico_City")) {
+    private val otras = java.util.concurrent.ConcurrentHashMap<String, FechasEn>()
 
+    /** Las fechas en la hora de la ciudad del evento; una zona vacía o que no existe cae al centro de México. */
+    fun en(zona: String?): FechasEn {
+        if (zona.isNullOrBlank() || zona == ZONA.id) return this
+        return otras.getOrPut(zona) { runCatching { ZoneId.of(zona) }.getOrNull()?.let(::FechasEn) ?: this }
+    }
+}
+
+/** Fechas en la hora de una ciudad, con meses cortos fijos (no dependen del idioma ni de la zona del teléfono). */
+open class FechasEn(val ZONA: ZoneId) {
     /**
      * Día en que «cuenta» un instante: lo que termina de madrugada (antes de las 6:00) es de la noche anterior.
      * La Feria cierra el 10 may a las 2:00 y su último día es el 9.
@@ -323,6 +331,15 @@ object Fechas {
         return "${DIAS_LARGOS[d.dayOfWeek.value - 1]} ${d.dayOfMonth} de ${MESES_LARGOS[d.monthValue - 1]}, ${hora(i)}"
     }
 
+    /** «15 de enero, 10:00». */
+    fun apertura(i: Instant): String {
+        val d = i.atZone(ZONA)
+        return "${d.dayOfMonth} de ${MESES_LARGOS[d.monthValue - 1]}, ${hora(i)}"
+    }
+
+    /** «15 ene 2027, 10:03». */
+    fun recibo(i: Instant): String = "${diaMes(i)} ${i.atZone(ZONA).year}, ${hora(i)}"
+
     /** «19:00». */
     fun hora(i: Instant): String {
         val d = i.atZone(ZONA)
@@ -335,3 +352,10 @@ object Fechas {
         return "${DIAS[d.dayOfWeek.value - 1]} ${d.dayOfMonth} ${MESES[d.monthValue - 1]}"
     }
 }
+
+private val MESES = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+private val MESES_LARGOS = listOf(
+    "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+)
+private val DIAS_LARGOS = listOf("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
+private val DIAS = listOf("lun", "mar", "mié", "jue", "vie", "sáb", "dom")

@@ -68,6 +68,7 @@ object Transferencias {
                 host = host, publicId = id, token = "", titulo = titulo, estado = EstadoPago.PAGADA.api, codigos = emptyList(),
                 guardadaEn = ahoraMs, pases = pases, vista = false, creadaEn = fecha(t, "acceptedAt"),
                 eventoSlug = ev?.optStringOrNull("slug"), inicia = fecha(ev, "startsAt"), termina = fecha(ev, "endsAt"),
+                zona = ev?.optStringOrNull("timezone"),
             )
         }
     }

@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import mx.experiencebt.boletos.data.cliente.Fechas
+import mx.experiencebt.boletos.data.cliente.FechasEn
 import mx.experiencebt.boletos.ui.components.TopeLetra
 import mx.experiencebt.boletos.ui.components.superficie
 import mx.experiencebt.boletos.ui.theme.Dato
@@ -60,7 +61,7 @@ internal data class AccesoRapido(
 )
 
 /** Algo con fecha en «Lo que sigue». */
-internal data class Hito(val cuando: Instant, val titulo: String, val detalle: String)
+internal data class Hito(val cuando: Instant, val titulo: String, val detalle: String, val reloj: FechasEn = Fechas)
 
 internal fun saludo(hora: LocalTime = LocalTime.now()): String = when (hora.hour) {
     in 5..11 -> "Buenos días"
@@ -69,11 +70,11 @@ internal fun saludo(hora: LocalTime = LocalTime.now()): String = when (hora.hour
 }
 
 /** Días de calendario que faltan, en la hora de la sede: «mañana» es mañana aunque falten 10 horas. */
-internal fun diasHasta(cuando: Instant, ahora: Instant = Instant.now()): Long =
-    ChronoUnit.DAYS.between(Fechas.diaDe(ahora), Fechas.diaDe(cuando)).coerceAtLeast(0)
+internal fun diasHasta(cuando: Instant, ahora: Instant = Instant.now(), reloj: FechasEn = Fechas): Long =
+    ChronoUnit.DAYS.between(reloj.diaDe(ahora), reloj.diaDe(cuando)).coerceAtLeast(0)
 
-internal fun cuantoFalta(cuando: Instant, ahora: Instant = Instant.now()): String {
-    val dias = diasHasta(cuando, ahora)
+internal fun cuantoFalta(cuando: Instant, ahora: Instant = Instant.now(), reloj: FechasEn = Fechas): String {
+    val dias = diasHasta(cuando, ahora, reloj)
     if (dias > 1) return "en $dias días"
     if (dias == 1L) return "mañana"
     val min = Duration.between(ahora, cuando).toMinutes()
@@ -134,9 +135,9 @@ internal fun iniciales(nombre: String): String =
 
 /** Días que faltan dentro de un anillo que se va llenando conforme se acerca la fecha. */
 @Composable
-internal fun AnilloDias(cuando: Instant, modifier: Modifier = Modifier) {
+internal fun AnilloDias(cuando: Instant, modifier: Modifier = Modifier, reloj: FechasEn = Fechas) {
     val p = LocalPaleta.current
-    val dias = diasHasta(cuando)
+    val dias = diasHasta(cuando, reloj = reloj)
     // Se llena a lo largo de 180 días: lejos, apenas un arco; el día del evento, completo.
     val avance = (1f - dias / 180f).coerceIn(0.06f, 1f)
     Box(modifier.size(68.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
@@ -228,7 +229,7 @@ internal fun LoQueSigue(hitos: List<Hito>, modifier: Modifier = Modifier) {
                 Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(vertical = Medidas.s),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                HojaFecha(h.cuando)
+                HojaFecha(h.cuando, h.reloj)
                 Spacer(Modifier.width(Medidas.m))
                 Column(Modifier.weight(1f)) {
                     Text(h.titulo, style = MaterialTheme.typography.titleMedium, color = p.texto)
@@ -240,9 +241,9 @@ internal fun LoQueSigue(hitos: List<Hito>, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun HojaFecha(cuando: Instant) {
+private fun HojaFecha(cuando: Instant, reloj: FechasEn) {
     val p = LocalPaleta.current
-    val dia = Fechas.diaDe(cuando)
+    val dia = reloj.diaDe(cuando)
     TopeLetra(1.15f) {
         Column(
             Modifier.width(52.dp).clip(RoundedCornerShape(14.dp)).background(p.superficie2),

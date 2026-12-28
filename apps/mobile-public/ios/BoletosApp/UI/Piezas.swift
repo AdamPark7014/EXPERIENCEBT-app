@@ -503,76 +503,66 @@ enum Formato {
     /// Hora con segundos (24 h) para el reloj en vivo del pase.
     static func hora(_ fecha: Date) -> String { reloj.string(from: fecha) }
 
-    /// «15 de enero, 10:00» en la hora de la sede (Puebla), no la del teléfono.
-    private static let diaYHora: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "es_MX")
-        f.timeZone = TimeZone(identifier: "America/Mexico_City")
-        f.dateFormat = "d 'de' MMMM, HH:mm"
-        return f
-    }()
-
-    /// «La venta abre el 15 de enero, 10:00» desde la fecha real de apertura que manda la API.
-    static func aperturaVenta(_ fecha: Date) -> String { "La venta abre el \(sinCorte(diaYHora.string(from: fecha)))" }
+    /// «La venta abre el 15 de enero, 10:00» desde la fecha real de apertura que manda la API, en la hora del evento.
+    static func aperturaVenta(_ fecha: Date, en zona: String? = nil) -> String {
+        "La venta abre el \(sinCorte(f("d 'de' MMMM, HH:mm", zona).string(from: fecha)))"
+    }
 
     /// Une con espacios duros: «15 de enero, 10:00» baja entero de renglón y no deja «10:00» huérfano.
     static func sinCorte(_ texto: String) -> String { texto.replacingOccurrences(of: " ", with: "\u{00A0}") }
 
-    // MARK: Fechas de eventos (ronda 9), siempre en la hora de la sede
+    // MARK: Fechas de eventos, en la hora de la ciudad del evento (`timezone`), nunca la del teléfono
 
     static let zonaSede = TimeZone(identifier: "America/Mexico_City")!
 
-    private static func formateador(_ patron: String) -> DateFormatter {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "es_MX")
-        f.timeZone = zonaSede
-        f.dateFormat = patron
-        return f
+    /// La zona del evento; vacía o desconocida, centro de México.
+    static func huso(_ zona: String?) -> TimeZone { zona.flatMap { TimeZone(identifier: $0) } ?? zonaSede }
+
+    /// Un formateador por patrón y zona: crearlos en cada tarjeta traba la lista. `NSCache` aguanta varios hilos.
+    private static let formateadores = NSCache<NSString, DateFormatter>()
+    private static func f(_ patron: String, _ zona: String?) -> DateFormatter {
+        let tz = huso(zona)
+        let clave = "\(patron)|\(tz.identifier)" as NSString
+        if let hecho = formateadores.object(forKey: clave) { return hecho }
+        let nuevo = DateFormatter()
+        nuevo.locale = Locale(identifier: "es_MX")
+        nuevo.timeZone = tz
+        nuevo.dateFormat = patron
+        formateadores.setObject(nuevo, forKey: clave)
+        return nuevo
     }
-    private static let fDiaCorto = formateador("EEE d MMM")
-    private static let fDiaAnio = formateador("EEE d MMM yyyy")
-    private static let fDiaMes = formateador("d MMM")
-    private static let fAnio = formateador("yyyy")
-    private static let fHora = formateador("HH:mm")
 
     private static func limpio(_ s: String) -> String { s.replacingOccurrences(of: ".", with: "") }
+    private static func mayuscula(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
 
-    /// «20:30» en la hora de la sede.
-    static func horaSede(_ fecha: Date) -> String { fHora.string(from: fecha) }
+    /// «20:30».
+    static func horaSede(_ fecha: Date, en zona: String? = nil) -> String { f("HH:mm", zona).string(from: fecha) }
 
     /// «vie 16 may» (tarjetas de la cartelera).
-    static func diaCorto(_ fecha: Date) -> String { limpio(fDiaCorto.string(from: fecha)) }
+    static func diaCorto(_ fecha: Date, en zona: String? = nil) -> String { limpio(f("EEE d MMM", zona).string(from: fecha)) }
 
     /// «15 ene».
-    static func diaMes(_ fecha: Date) -> String { limpio(fDiaMes.string(from: fecha)) }
+    static func diaMes(_ fecha: Date, en zona: String? = nil) -> String { limpio(f("d MMM", zona).string(from: fecha)) }
 
     /// «Sábado 20 de febrero, 20:00»; con otro año, lo dice; si dura varios días, su rango.
-    static func fechaLarga(_ inicio: Date, _ fin: Date?) -> String {
-        if let fin, fin > inicio, Falta.variosDias(inicio, fin) { return rangoFechas(inicio, fin) }
-        let otro = fAnio.string(from: inicio) != fAnio.string(from: .now)
-        let s = (otro ? fLargaAnio : fLarga).string(from: inicio)
-        return s.prefix(1).uppercased() + s.dropFirst()
+    static func fechaLarga(_ inicio: Date, _ fin: Date?, en zona: String? = nil) -> String {
+        if let fin, fin > inicio, Falta.variosDias(inicio, fin, en: zona) { return rangoFechas(inicio, fin, en: zona) }
+        let anio = f("yyyy", zona)
+        let otro = anio.string(from: inicio) != anio.string(from: .now)
+        return mayuscula(f(otro ? "EEEE d 'de' MMMM 'de' yyyy, HH:mm" : "EEEE d 'de' MMMM, HH:mm", zona).string(from: inicio))
     }
-    private static let fLarga = formateador("EEEE d 'de' MMMM, HH:mm")
-    private static let fLargaAnio = formateador("EEEE d 'de' MMMM 'de' yyyy, HH:mm")
 
     /// «Sáb 20 feb».
-    static func diaTitulo(_ fecha: Date) -> String {
-        let s = diaCorto(fecha)
-        return s.prefix(1).uppercased() + s.dropFirst()
-    }
+    static func diaTitulo(_ fecha: Date, en zona: String? = nil) -> String { mayuscula(diaCorto(fecha, en: zona)) }
 
     /// «sáb 25 abr 2027 · 20:30»; si el evento dura varios días, «22 abr – 9 may 2027».
-    static func rangoFechas(_ inicio: Date, _ fin: Date?) -> String {
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = zonaSede
-        // Un evento que termina de madrugada (antes de las 6) sigue siendo «del mismo día».
-        if let fin, !cal.isDate(inicio, inSameDayAs: fin.addingTimeInterval(-6 * 3600)), fin > inicio {
+    static func rangoFechas(_ inicio: Date, _ fin: Date?, en zona: String? = nil) -> String {
+        if let fin, fin > inicio, Falta.variosDias(inicio, fin, en: zona) {
             // La Feria cierra el 10 may a las 2:00 y su último día es el 9.
             let ultimo = fin.addingTimeInterval(-6 * 3600)
-            return "\(limpio(fDiaMes.string(from: inicio))) – \(limpio(fDiaMes.string(from: ultimo))) \(fAnio.string(from: ultimo))"
+            return "\(diaMes(inicio, en: zona)) – \(diaMes(ultimo, en: zona)) \(f("yyyy", zona).string(from: ultimo))"
         }
-        return "\(limpio(fDiaAnio.string(from: inicio))) · \(horaSede(inicio))"
+        return "\(limpio(f("EEE d MMM yyyy", zona).string(from: inicio))) · \(horaSede(inicio, en: zona))"
     }
 }
 

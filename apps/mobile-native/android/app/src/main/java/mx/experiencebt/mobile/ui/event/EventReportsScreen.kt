@@ -2,6 +2,7 @@ package mx.experiencebt.mobile.ui.event
 
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
+import mx.experiencebt.mobile.core.session.Memoria
 import mx.experiencebt.mobile.ui.util.formatCorto
 import mx.experiencebt.mobile.ui.util.formatMoneyCorto
 import mx.experiencebt.mobile.ui.components.EbtFilterChip
@@ -87,6 +88,8 @@ class EventReportsViewModel(app: Application) : AndroidViewModel(app) {
     fun bind(eventId: String, organizationId: String) {
         if (bound == eventId) return
         bound = eventId
+        // Lo ultimo que se vio; la red lo pone al dia.
+        Memoria.leer<ReportsUiState>("reportes:$eventId")?.let { _state.value = it }
         load(eventId, organizationId, initial = true)
     }
 
@@ -99,7 +102,7 @@ class EventReportsViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun load(eventId: String, organizationId: String, initial: Boolean) {
-        _state.update { it.copy(load = LoadState(loading = initial, refreshing = !initial)) }
+        _state.update { it.copy(load = LoadState(loading = initial && it.series == null, refreshing = !initial)) }
         viewModelScope.launch {
             try {
                 val rows = repo.salesPace(organizationId)
@@ -121,6 +124,7 @@ class EventReportsViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val result = repo.timeseries(organizationId, eventId, metric)
                 _state.update { it.copy(seriesLoading = false, series = result) }
+                Memoria.guardar("reportes:$eventId", _state.value.copy(load = LoadState.Idle))
             } catch (e: Exception) {
                 _state.update {
                     it.copy(

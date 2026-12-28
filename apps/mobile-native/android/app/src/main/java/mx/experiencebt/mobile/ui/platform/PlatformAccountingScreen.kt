@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import mx.experiencebt.mobile.core.session.Memoria
 import mx.experiencebt.mobile.core.api.EventsApi
 import mx.experiencebt.mobile.core.net.ApiClient
 import mx.experiencebt.mobile.core.net.JsonMaps
@@ -187,13 +188,14 @@ class PlatformAccountingViewModel(app: Application) : AndroidViewModel(app) {
     fun load(scope: LedgerScope, force: Boolean = false) {
         if (!force && _state.value.scope == scope && _state.value.data != null) return
         // Otra cuenta u otro periodo: no se dejan a la vista las cifras de la anterior.
-        _state.update { PlatformAccountingUiState(scope, loading = true, data = it.data.takeIf { _ -> it.scope == scope }) }
+        _state.update { PlatformAccountingUiState(scope, loading = true, data = it.data.takeIf { _ -> it.scope == scope } ?: Memoria.leer("cuentas:$scope")) }
         job?.cancel()
         job = viewModelScope.launch {
             val from = if (scope.dias == 0) DESDE_SIEMPRE else Instant.now().minus(scope.dias.toLong(), ChronoUnit.DAYS).toString()
             val result = attempt {
                 withContext(Dispatchers.IO) { parseLedger(JsonMaps.toMap(api.ledger(from, scope.clientId, scope.eventId))) }
             }
+            result.getOrNull()?.let { Memoria.guardar("cuentas:$scope", it) }
             _state.update { it.copy(loading = false, data = result.getOrNull() ?: it.data, error = result.exceptionOrNull()) }
         }
     }

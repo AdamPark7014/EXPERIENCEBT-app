@@ -99,7 +99,7 @@ fun PlatformModulosScreen(
                     if (deEventos.isNotEmpty()) {
                         item(key = "r-eventos") { TituloSeccion("Eventos", Modifier.padding(top = 14.dp)) }
                         items(deEventos, key = { "e-" + it.id }) { e ->
-                            EbtRow(title = e.title, foto = e.image.orEmpty(), subtitle = listOfNotNull(formatEventDate(e.startsAt), e.organization.name).joinToString(" · "), onClick = { onOpenEvent(e.id) })
+                            EbtRow(title = e.title, foto = e.image.orEmpty(), subtitle = listOfNotNull(formatEventDate(e.startsAt, e.timezone), e.organization.name).joinToString(" · "), onClick = { onOpenEvent(e.id) })
                         }
                     }
                     if (deClientes.isNotEmpty()) {

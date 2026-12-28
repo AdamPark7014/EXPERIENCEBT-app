@@ -92,7 +92,6 @@ import mx.experiencebt.boletos.data.FaseApartado
 import mx.experiencebt.boletos.data.Lugar
 import mx.experiencebt.boletos.data.Oferta
 import mx.experiencebt.boletos.data.RelojApartado
-import mx.experiencebt.boletos.data.cliente.Fechas
 import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.ui.EstadoApartado
 import mx.experiencebt.boletos.ui.Compra
@@ -325,8 +324,8 @@ private fun LoQueLlevas(evento: Evento, portada: String?, lineas: List<Pair<Ofer
         Column(Modifier.weight(1f)) {
             Text(evento.titulo, style = MaterialTheme.typography.titleMedium, color = p.texto, maxLines = 2, overflow = TextOverflow.Ellipsis)
             evento.inicia?.let { inicia ->
-                val rango = Fechas.rango(inicia, evento.termina)
-                Text(if (" – " in rango) rango else Fechas.corta(inicia), style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+                val rango = evento.reloj.rango(inicia, evento.termina)
+                Text(if (" – " in rango) rango else evento.reloj.corta(inicia), style = MaterialTheme.typography.bodyMedium, color = p.apagado)
             }
             Text(que, style = MaterialTheme.typography.bodyMedium, color = p.apagado)
         }

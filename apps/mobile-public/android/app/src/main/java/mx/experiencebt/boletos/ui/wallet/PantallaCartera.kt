@@ -5,7 +5,6 @@ import androidx.compose.runtime.LongState
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.pager.PagerState
 import mx.experiencebt.boletos.ui.components.IconosSistema
-import mx.experiencebt.boletos.data.cliente.Fechas
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.runtime.derivedStateOf
@@ -830,7 +829,7 @@ private fun PaseQr(
     val titularSobre = !(o.host == cli.host && cli.portada != null) || cli.portadaEsFoto
     val titulo = datos.eventTitle ?: o.titulo
     val fecha = listOfNotNull(
-        o.iniciaEn?.takeIf { o.termina == null || !fechasPase(o).contains(" – ") }?.let(Fechas::corta) ?: fechasPase(o).ifBlank { null },
+        o.iniciaEn?.takeIf { o.termina == null || !fechasPase(o).contains(" – ") }?.let(o.reloj::corta) ?: fechasPase(o).ifBlank { null },
         o.detalle?.sede?.ifBlank { null },
     ).joinToString(" · ")
     val dens = LocalDensity.current

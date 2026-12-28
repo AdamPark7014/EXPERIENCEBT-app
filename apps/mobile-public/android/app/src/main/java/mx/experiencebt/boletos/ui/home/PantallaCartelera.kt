@@ -364,10 +364,10 @@ private fun NombreCliente(texto: String) {
 /** Lo que dice el lector de pantalla de una tarjeta: «{título}, {fecha}, {sede}, desde {precio}, {estado}». */
 internal fun descripcionEvento(e: EventoResumen): String = listOfNotNull(
     e.titulo,
-    e.inicia?.let { mx.experiencebt.boletos.data.cliente.Fechas.diaYHora(it) },
+    e.inicia?.let { e.reloj.diaYHora(it) },
     e.sede,
     e.precioMin?.let { "desde " + pesos(it) },
-    Cartelera.pastilla(e.venta, e.restantes)?.texto,
+    Cartelera.pastilla(e.venta, e.restantes, e.reloj)?.texto,
 ).joinToString(", ")
 
 /** Pastilla de venta: verde solo para «A la venta»; preventa y últimos en el texto de acento; el resto neutro. */

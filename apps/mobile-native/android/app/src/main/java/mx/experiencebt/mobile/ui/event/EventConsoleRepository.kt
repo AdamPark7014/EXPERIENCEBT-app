@@ -2,6 +2,7 @@ package mx.experiencebt.mobile.ui.event
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import mx.experiencebt.mobile.core.session.Memoria
 import mx.experiencebt.mobile.core.api.AccessApi
 import mx.experiencebt.mobile.core.api.EventsApi
 import mx.experiencebt.mobile.core.api.TaquillaApi
@@ -34,7 +35,10 @@ class EventConsoleRepository {
 
     // ------------------------------------------------------------- evento
 
-    suspend fun hub(eventId: String): EventHub = withContext(Dispatchers.IO) { events.hub(eventId) }
+    /** Lo usan cinco modulos: el que se abra despues sale al instante con lo que trajo el anterior. */
+    suspend fun hub(eventId: String): EventHub = withContext(Dispatchers.IO) { events.hub(eventId) }.also { Memoria.guardar("hub:$eventId", it) }
+
+    fun hubVisto(eventId: String): EventHub? = Memoria.leer("hub:$eventId")
 
     suspend fun schedule(eventId: String): EventSchedule =
         withContext(Dispatchers.IO) { events.schedule(eventId) }

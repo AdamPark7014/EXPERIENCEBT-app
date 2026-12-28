@@ -41,12 +41,13 @@ final class EventReportsViewModel: ObservableObject {
     func bind(eventId: String, organizationId: String) async {
         guard bound != eventId else { return }
         bound = eventId
+        if let previo: ReportsUiState = Memoria.shared.leer("reportes:\(eventId)") { state = previo }
         await load(eventId: eventId, organizationId: organizationId, initial: true)
     }
 
     @MainActor
     func load(eventId: String, organizationId: String, initial: Bool) async {
-        state.load = LoadState(loading: initial, refreshing: !initial)
+        state.load = LoadState(loading: initial && state.series == nil, refreshing: !initial)
         do {
             let rows = try await repository.salesPace(organizationId: organizationId)
             let mine = rows.first { JsonMaps.str($0, "eventId") == eventId }
@@ -79,6 +80,7 @@ final class EventReportsViewModel: ObservableObject {
                 metric: metric
             )
             state.seriesLoading = false
+            Memoria.shared.guardar(state, en: "reportes:\(eventId)")
         } catch {
             state.seriesLoading = false
             state.series = nil

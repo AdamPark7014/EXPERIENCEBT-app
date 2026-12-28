@@ -110,6 +110,7 @@ final class AuthRepository: ObservableObject {
     /// Limpieza local cuando la API ya dijo que la sesion no vale.
     func dropSession() {
         SessionStore.shared.clear()
+        Memoria.shared.olvidar()
         bootstrap = nil
         isSignedIn = false
     }

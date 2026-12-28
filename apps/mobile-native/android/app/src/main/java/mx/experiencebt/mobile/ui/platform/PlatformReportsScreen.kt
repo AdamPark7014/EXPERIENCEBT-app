@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import mx.experiencebt.mobile.core.session.Memoria
 import mx.experiencebt.mobile.core.model.EventCard
 import mx.experiencebt.mobile.core.session.AuthRepository
 import mx.experiencebt.mobile.ui.components.EbtLeyenda
@@ -38,7 +39,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import mx.experiencebt.mobile.core.model.ExecutiveMetrics
 import mx.experiencebt.mobile.ui.components.EbtModuleScaffold
@@ -82,9 +82,11 @@ class PlatformReportsViewModel(app: Application) : AndroidViewModel(app) {
         if (started && loadedScope == organizationId && days == _state.value.days && !force) return
         started = true
         loadedScope = organizationId
-        val hadData = _state.value.executive != null || _state.value.pace.isNotEmpty()
-        if (days != _state.value.days) _state.update { it.copy(executive = null, dias = emptyList(), compras = null) }
-        _state.update { it.copy(days = days, loading = !hadData, refreshing = hadData) }
+        // Cada cliente y periodo recuerda lo suyo; lo de otro no se deja a la vista.
+        val clave = "reportes:$organizationId:$days"
+        val previo = if (force) _state.value else Memoria.leer<PlatformReportsUiState>(clave) ?: PlatformReportsUiState()
+        val hadData = previo.executive != null || previo.pace.isNotEmpty()
+        _state.value = previo.copy(days = days, loading = !hadData, refreshing = force && hadData)
         viewModelScope.launch {
             val range = if (days > 0) PlatformRepository.rangeFrom(days) else null
             val desde = if (days > 0) Instant.now().minus(days - 1L, ChronoUnit.DAYS) else PlatformRepository.inicioDeMes()
@@ -105,6 +107,7 @@ class PlatformReportsViewModel(app: Application) : AndroidViewModel(app) {
                     compras = compras.await().getOrNull(),
                 )
                 // Gana lo ultimo que se eligio, no lo ultimo que contesto.
+                if (nuevo.executive != null) Memoria.guardar(clave, nuevo)
                 if (loadedScope == organizationId && _state.value.days == days) _state.value = nuevo
             }
         }

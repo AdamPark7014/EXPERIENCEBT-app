@@ -59,13 +59,6 @@ import mx.experiencebt.boletos.ui.theme.LocalPaleta
 import mx.experiencebt.boletos.ui.theme.Medidas
 import java.time.Duration
 import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-
-/** La fecha de apertura se dice en la hora de Puebla, sin importar la zona del teléfono: «15 de enero, 10:00». */
-private val ZonaEvento: ZoneId = ZoneId.of("America/Mexico_City")
-private val FormatoApertura: DateTimeFormatter = DateTimeFormatter.ofPattern("d 'de' MMMM, HH:mm", Locale.forLanguageTag("es-MX"))
 
 /**
  * Lo que va arriba de las ofertas: la franja con la fecha en que abre la venta (y, si [calendario], «Agregar al
@@ -76,7 +69,7 @@ private val FormatoApertura: DateTimeFormatter = DateTimeFormatter.ofPattern("d 
 internal fun AvisosDeVenta(modelo: AppModelo, listo: Carga.Listo, calendario: Boolean = true) {
     val e = listo.evento
     if (!listo.ventaAbierta) {
-        val apertura = e.apertura?.let { "La venta abre el " + it.atZone(ZonaEvento).format(FormatoApertura) }
+        val apertura = e.apertura?.let { "La venta abre el " + e.reloj.apertura(it) }
         val titulo = apertura ?: e.extra.mensajeVenta ?: "La venta aún no abre".takeIf { modelo.puedeAvisar }
         if (titulo != null) Franja(Icons.Outlined.Schedule, titulo, texto = e.extra.mensajeVenta?.takeIf { it != titulo })
         // Su ícono queda en la misma columna que el reloj de la franja.

@@ -159,7 +159,7 @@ private fun EventHubRow(ev: EventCard, showOrg: Boolean, onOpen: () -> Unit, onA
             url = ev.image,
             titulo = ev.title,
             linea = listOfNotNull(
-                formatEventDate(ev.startsAt),
+                formatEventDate(ev.startsAt, ev.timezone),
                 ev.venue?.name,
                 if (showOrg) ev.organization.name else ev.station?.let { "Estación $it" },
             ).joinToString(" · "),

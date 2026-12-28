@@ -36,8 +36,8 @@ struct ComprarResumenEvento: View {
 
     private var cuando: String? {
         guard let i = evento.startsAt else { return nil }
-        if let f = evento.endsAt, f > i, Falta.variosDias(i, f) { return Formato.rangoFechas(i, f) }
-        return "\(Formato.diaTitulo(i)), \(Formato.horaSede(i))"
+        if let f = evento.endsAt, f > i, Falta.variosDias(i, f, en: evento.timezone) { return Formato.rangoFechas(i, f, en: evento.timezone) }
+        return "\(Formato.diaTitulo(i, en: evento.timezone)), \(Formato.horaSede(i, en: evento.timezone))"
     }
 
     var body: some View {

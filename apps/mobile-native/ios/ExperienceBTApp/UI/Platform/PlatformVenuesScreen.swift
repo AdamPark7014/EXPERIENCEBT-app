@@ -84,10 +84,12 @@ final class PlatformVenuesViewModel: ObservableObject {
     func load(force: Bool = false) async {
         if started && !force { return }
         started = true
+        if venues.isEmpty { venues = Memoria.shared.leer("recintos") ?? [] }
         loading = venues.isEmpty
         error = nil
         do {
             venues = try await PlatformRepository().venues()
+            Memoria.shared.guardar(venues, en: "recintos")
         } catch {
             self.error = error
         }
@@ -195,8 +197,11 @@ final class VenueDetailViewModel: ObservableObject {
     @MainActor
     func load(_ id: String) async {
         error = nil
+        if detail == nil { detail = Memoria.shared.leer("recinto:\(id)") }
         do {
-            detail = try await PlatformRepository().venue(id)
+            let nuevo = try await PlatformRepository().venue(id)
+            detail = nuevo
+            Memoria.shared.guardar(nuevo, en: "recinto:\(id)")
         } catch {
             self.error = error
         }

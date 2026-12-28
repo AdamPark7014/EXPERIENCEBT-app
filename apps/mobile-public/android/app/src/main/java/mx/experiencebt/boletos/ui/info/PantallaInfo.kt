@@ -112,18 +112,19 @@ fun PantallaInfo(modelo: AppModelo, abrirAsistente: () -> Unit = {}, abrirCuenta
     val evento = (carga as? Carga.Listo)?.evento?.takeIf { cerrar != null || modelo.activoEsPrincipal }
     val inicia = evento?.inicia ?: config.hechos?.inicia
     val termina = if (evento != null) evento.termina else config.hechos?.termina
+    val reloj = evento?.reloj ?: Fechas.en(config.hechos?.zona)
     val ahora = remember { Instant.now() }
-    val cuenta = TuDia.cuenta(inicia, termina, ahora)
+    val cuenta = TuDia.cuenta(inicia, termina, ahora, reloj)
     // El lugar solo si hay un boleto pagado de este evento en el teléfono.
     val lugar = ordenes.firstOrNull { it.pagada && it.host == c.host && (it.eventoSlug ?: c.slug) == c.slug }
         ?.pases?.pases?.firstOrNull()?.lugar
-    val momentos = TuDia.momentos(info?.programa.orEmpty(), evento?.extra?.puertas, inicia, termina, c.sede, lugar)
+    val momentos = TuDia.momentos(info?.programa.orEmpty(), evento?.extra?.puertas, inicia, termina, c.sede, lugar, reloj)
     val temas = TuDia.temas(info?.transporte.orEmpty(), info?.servicios.orEmpty())
     val rutas = TuDia.sinTema(info?.transporte.orEmpty())
         .ifEmpty { llegar?.transporte?.takeIf { it.isNotBlank() }?.let { listOf("En transporte público" to it) }.orEmpty() }
     val servicios = TuDia.sinTema(info?.servicios.orEmpty())
     val reglas = info?.reglas.orEmpty()
-    val dia = if (inicia != null && !TuDia.variosDias(inicia, termina)) Fechas.diaCorto(inicia) else c.fechas
+    val dia = if (inicia != null && !TuDia.variosDias(inicia, termina, reloj)) reloj.diaCorto(inicia) else c.fechas
     val abrirMapa: () -> Unit = { abrirSede(ctx, c) }
 
     Column(
@@ -155,7 +156,7 @@ fun PantallaInfo(modelo: AppModelo, abrirAsistente: () -> Unit = {}, abrirCuenta
         }
 
         if (momentos.isNotEmpty()) {
-            LineaDelDia(momentos, TuDia.actual(momentos, inicia, ahora))
+            LineaDelDia(momentos, TuDia.actual(momentos, inicia, ahora, reloj))
         } else if (c.fechas.isNotBlank()) {
             GrupoModulos {
                 FilaModulo(Modulo.Calendario, c.fechas, "Fechas")

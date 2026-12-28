@@ -54,13 +54,14 @@ class EventSettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun bind(eventId: String) {
         if (bound == eventId) return
         bound = eventId
+        _state.value = SettingsUiState(hub = repo.hubVisto(eventId))
         load(eventId, initial = true)
     }
 
     fun refresh(eventId: String) = load(eventId, initial = false)
 
     private fun load(eventId: String, initial: Boolean) {
-        _state.update { it.copy(load = LoadState(loading = initial, refreshing = !initial)) }
+        _state.update { it.copy(load = LoadState(loading = initial && it.hub == null, refreshing = !initial)) }
         viewModelScope.launch {
             try {
                 val hub = repo.hub(eventId)
@@ -137,12 +138,12 @@ fun EventSettingsScreen(
                                 .ifBlank { event.venue?.name.orEmpty() }
                                 .ifBlank { "Sin recinto" },
                         )
-                        DataRow("Inicio", formatEventDate(JsonMaps.str(e, "startsAt")) ?: "Sin definir")
-                        DataRow("Fin", formatEventDate(JsonMaps.str(e, "endsAt")) ?: "Sin definir")
+                        DataRow("Inicio", formatEventDate(JsonMaps.str(e, "startsAt"), JsonMaps.str(e, "timezone")) ?: "Sin definir")
+                        DataRow("Fin", formatEventDate(JsonMaps.str(e, "endsAt"), JsonMaps.str(e, "timezone")) ?: "Sin definir")
                         DataRow("Zona horaria", mx.experiencebt.mobile.ui.util.timeZoneLabel(JsonMaps.str(e, "timezone")))
-                        val published = formatEventDate(JsonMaps.str(e, "publishedAt"))
+                        val published = formatEventDate(JsonMaps.str(e, "publishedAt"), JsonMaps.str(e, "timezone"))
                         if (published != null) DataRow("Publicado", published)
-                        val cancelled = formatEventDate(JsonMaps.str(e, "cancelledAt"))
+                        val cancelled = formatEventDate(JsonMaps.str(e, "cancelledAt"), JsonMaps.str(e, "timezone"))
                         if (cancelled != null) DataRow("Cancelado", cancelled)
                     }
                 }

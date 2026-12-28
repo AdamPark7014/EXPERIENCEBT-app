@@ -134,7 +134,7 @@ struct HubView: View {
         let canScan = event.can("ticket:scan")
         let canSell = event.can("order:write")
         let linea = [
-            EbtFormat.eventDate(event.startsAt),
+            EbtFormat.eventDate(event.startsAt, en: event.timezone),
             event.venue?.name,
             showOrganization ? event.organization.name : event.station.map { "Estación \($0)" }
         ].joinedNonEmpty()

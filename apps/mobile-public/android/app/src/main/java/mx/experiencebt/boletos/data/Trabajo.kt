@@ -26,7 +26,7 @@ enum class Puesto(val clave: String, val nombre: String) {
     }
 }
 
-data class EventoTrabajo(val titulo: String, val inicia: Instant?, val termina: Instant?, val estacion: String?, val cliente: String?) {
+data class EventoTrabajo(val titulo: String, val inicia: Instant?, val termina: Instant?, val estacion: String?, val cliente: String?, val zona: String? = null) {
     fun vigente(ahora: Instant): Boolean = (termina ?: inicia?.plus(Duration.ofHours(12)))?.isAfter(ahora) ?: true
 }
 
@@ -46,6 +46,7 @@ data class Trabajo(val cliente: String?, val eventos: List<EventoTrabajo>) {
                     if (e.optString("status").uppercase() == "CANCELLED") return@mapNotNull null
                     EventoTrabajo(
                         titulo = e.optStringOrNull("title") ?: return@mapNotNull null,
+                        zona = e.optStringOrNull("timezone"),
                         inicia = instante(e, "startsAt"), termina = instante(e, "endsAt"),
                         estacion = e.optStringOrNull("station"), cliente = e.optJSONObject("organization")?.optStringOrNull("name"),
                     )

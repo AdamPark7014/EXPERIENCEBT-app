@@ -52,7 +52,6 @@ import androidx.compose.ui.unit.dp
 import mx.experiencebt.boletos.R
 import mx.experiencebt.boletos.data.OrdenGuardada
 import mx.experiencebt.boletos.data.cliente.EventoResumen
-import mx.experiencebt.boletos.data.cliente.Fechas
 import mx.experiencebt.boletos.ui.components.Icono3D
 import mx.experiencebt.boletos.ui.components.ImagenCliente
 import mx.experiencebt.boletos.ui.components.Modulo
@@ -123,14 +122,14 @@ internal fun PaseProximo(o: OrdenGuardada, evento: EventoResumen?, modifier: Mod
         o.marca?.let { m -> runCatching { Color(0xFF000000 or (m.acento ?: m.primario).removePrefix("#").toLong(16)) }.getOrNull() } ?: Color(0xFF1D4ED8)
     }
     val inicia = o.iniciaEn
-    val falta = inicia?.takeIf { it.isAfter(Instant.now()) }?.let { cuantoFalta(it) }
+    val falta = inicia?.takeIf { it.isAfter(Instant.now()) }?.let { cuantoFalta(it, reloj = o.reloj) }
     val datos = buildList {
         if (inicia != null && o.variosDias) {
             // La hora en que abre el primer día no dice nada de un evento de varios.
             add("Fechas" to o.fechas.substringBeforeLast(" "))
         } else if (inicia != null) {
-            add("Día" to Fechas.diaCorto(inicia).replaceFirstChar(Char::uppercase))
-            add("Hora" to Fechas.hora(inicia))
+            add("Día" to o.reloj.diaCorto(inicia).replaceFirstChar(Char::uppercase))
+            add("Hora" to o.reloj.hora(inicia))
         }
         val lugar = o.pases?.pases?.firstOrNull()?.lugar
         add(if (o.accesos > 1 || lugar == null) "Boletos" to "${o.accesos.coerceAtLeast(1)}" else "Lugar" to lugar)

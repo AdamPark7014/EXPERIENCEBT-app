@@ -101,6 +101,7 @@ data class DetalleOrden(
     val eventoInicia: Instant?,
     /** Sin el, un evento de varios dias se iria a «Pasados» al segundo dia. */
     val eventoTermina: Instant?,
+    val eventoZona: String? = null,
     val sede: String?,
     val ciudad: String?,
     val direccion: String?,
@@ -155,6 +156,7 @@ data class DetalleOrden(
             JSONObject()
                 .put("title", eventoTitulo ?: JSONObject.NULL)
                 .put("startsAt", eventoInicia?.toString() ?: JSONObject.NULL)
+                .put("timezone", eventoZona ?: JSONObject.NULL)
                 .put("endsAt", eventoTermina?.toString() ?: JSONObject.NULL)
                 .put(
                     "venue",
@@ -198,6 +200,7 @@ data class DetalleOrden(
                 },
                 eventoTitulo = evento?.optStringOrNull("title"),
                 eventoInicia = evento?.instante("startsAt"),
+                eventoZona = evento?.optStringOrNull("timezone"),
                 eventoTermina = evento?.instante("endsAt"),
                 sede = sede?.optStringOrNull("name"),
                 ciudad = sede?.optStringOrNull("city"),

@@ -88,6 +88,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mx.experiencebt.boletos.data.Evento
 import mx.experiencebt.boletos.data.cliente.Fechas
+import mx.experiencebt.boletos.data.cliente.FechasEn
 import mx.experiencebt.boletos.data.cliente.VentaResumen
 import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.ui.Carga
@@ -190,8 +191,9 @@ private fun Detalle(modelo: AppModelo, flujo: FlujoCompra?, error: Carga.Error?,
                                         evento.titulo, evento.inicia, evento.termina, evento.extra.sede?.nombre, evento.extra.sede?.ciudad,
                                         agendar = { evento.inicia?.let { Acciones.agendar(ctx, evento.titulo, it, enlace) } },
                                         llegar = { evento.extra.sede?.let { Acciones.abrirMapa(ctx, it.consultaMapa) } },
+                                        reloj = evento.reloj,
                                     )
-                                    resumen != null -> Cabecera(resumen.titulo, resumen.inicia, resumen.termina, resumen.sede, resumen.ciudad)
+                                    resumen != null -> Cabecera(resumen.titulo, resumen.inicia, resumen.termina, resumen.sede, resumen.ciudad, reloj = resumen.reloj)
                                     error == null -> EsqueletoCabecera()
                                 }
                             }
@@ -265,6 +267,7 @@ private fun BotonesEvento(modelo: AppModelo, e: Evento?, titulo: String?, enlace
 @Composable
 private fun Cabecera(
     titulo: String, inicia: java.time.Instant?, termina: java.time.Instant?, sede: String?, ciudad: String?, agendar: (() -> Unit)? = null, llegar: (() -> Unit)? = null,
+    reloj: FechasEn = Fechas,
 ) {
     val p = LocalPaleta.current
     TopeLetra(1.5f) {
@@ -275,8 +278,8 @@ private fun Cabecera(
     }
     Spacer(Modifier.height(Medidas.s))
     if (inicia != null) {
-        val varios = termina != null && Fechas.diaDe(termina, esFin = true) != Fechas.diaDe(inicia)
-        Dato(Icons.Outlined.CalendarMonth, if (varios) Fechas.rango(inicia, termina) else Fechas.larga(inicia), if (agendar != null) "Agendar" else null, agendar, "Agregar al calendario")
+        val varios = termina != null && reloj.diaDe(termina, esFin = true) != reloj.diaDe(inicia)
+        Dato(Icons.Outlined.CalendarMonth, if (varios) reloj.rango(inicia, termina) else reloj.larga(inicia), if (agendar != null) "Agendar" else null, agendar, "Agregar al calendario")
     }
     val lugar = listOfNotNull(sede, ciudad).filter { it.isNotBlank() }.distinct().joinToString(", ")
     if (lugar.isNotEmpty()) Dato(Icons.Outlined.Place, lugar, "Cómo llegar", llegar)
@@ -393,7 +396,7 @@ private fun Resumen(e: Evento) {
 
         if (x.puertas != null || x.organizacion != null) {
             Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Detalles", seccion = true) {
-                x.puertas?.let { Fila("Puertas", icono = Icons.Outlined.DoorFront, dato = Fechas.hora(it)) }
+                x.puertas?.let { Fila("Puertas", icono = Icons.Outlined.DoorFront, dato = e.reloj.hora(it)) }
                 x.organizacion?.let { org ->
                     Fila(
                         org, icono = if (x.verificado) Icons.Outlined.Verified else Icons.Outlined.Info,

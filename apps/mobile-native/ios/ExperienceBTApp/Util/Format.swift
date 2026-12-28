@@ -10,10 +10,13 @@ enum EbtFormat {
     static let locale = Locale(identifier: "es_MX")
     static let timeZone = TimeZone(identifier: "America/Mexico_City") ?? .current
 
-    private static func formatter(_ pattern: String) -> DateFormatter {
+    /// La zona del evento (`timezone`); vacía o desconocida, centro de México.
+    static func huso(_ id: String?) -> TimeZone { id.flatMap { TimeZone(identifier: $0) } ?? timeZone }
+
+    private static func formatter(_ pattern: String, _ zona: TimeZone = timeZone) -> DateFormatter {
         let formatter = DateFormatter()
         formatter.locale = locale
-        formatter.timeZone = timeZone
+        formatter.timeZone = zona
         formatter.dateFormat = pattern
         return formatter
     }
@@ -22,6 +25,18 @@ enum EbtFormat {
     private static let dayFormatter = formatter("d MMM yyyy")
     private static let dayShortFormatter = formatter("d MMM")
     private static let timeFormatter = formatter("HH:mm")
+
+    /// Los de otras ciudades se guardan por patrón y zona: crearlos en cada renglón traba la lista.
+    private static let deOtraZona = NSCache<NSString, DateFormatter>()
+    private static func enZona(_ base: DateFormatter, _ id: String?) -> DateFormatter {
+        let zona = huso(id)
+        guard zona != timeZone, let patron = base.dateFormat else { return base }
+        let clave = "\(patron)|\(zona.identifier)" as NSString
+        if let hecho = deOtraZona.object(forKey: clave) { return hecho }
+        let nuevo = formatter(patron, zona)
+        deOtraZona.setObject(nuevo, forKey: clave)
+        return nuevo
+    }
 
     private static let isoFractional: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
@@ -66,14 +81,16 @@ enum EbtFormat {
     }
 
     /// "Mié 9 sep · 20:00"
-    static func eventDate(_ iso: String?) -> String? {
+    static func eventDate(_ iso: String?, en zona: String? = nil) -> String? {
         guard let date = parseDate(iso) else { return nil }
-        return capitalizedFirst(eventDateFormatter.string(from: date))
+        return capitalizedFirst(enZona(eventDateFormatter, zona).string(from: date))
     }
 
     /// Días de calendario que faltan, en hora de México: mañana a primera hora es 1.
-    static func diasHasta(_ fecha: Date, desde ahora: Date = Date()) -> Int {
-        calendario.dateComponents([.day], from: calendario.startOfDay(for: ahora), to: calendario.startOfDay(for: fecha)).day ?? 0
+    static func diasHasta(_ fecha: Date, desde ahora: Date = Date(), en zona: String? = nil) -> Int {
+        var calendario = Self.calendario
+        calendario.timeZone = huso(zona)
+        return calendario.dateComponents([.day], from: calendario.startOfDay(for: ahora), to: calendario.startOfDay(for: fecha)).day ?? 0
     }
 
     static let calendario: Calendar = {
@@ -88,7 +105,7 @@ enum EbtFormat {
     private static let mesFormatter = formatter("MMMM")
 
     /// "Viernes 15 de enero, 10:00"
-    static func fechaLarga(_ fecha: Date) -> String { capitalizedFirst(fechaLargaFormatter.string(from: fecha)) }
+    static func fechaLarga(_ fecha: Date, en zona: String? = nil) -> String { capitalizedFirst(enZona(fechaLargaFormatter, zona).string(from: fecha)) }
 
     /// "Hoy", "Ayer" o "Viernes 18 dic"
     static func diaRelativo(_ fecha: Date) -> String {
@@ -111,15 +128,15 @@ enum EbtFormat {
     }
 
     /// "9 sep"
-    static func dayShort(_ iso: String?) -> String? {
+    static func dayShort(_ iso: String?, en zona: String? = nil) -> String? {
         guard let date = parseDate(iso) else { return nil }
-        return dayShortFormatter.string(from: date)
+        return enZona(dayShortFormatter, zona).string(from: date)
     }
 
     /// "20:00"
-    static func time(_ iso: String?) -> String? {
+    static func time(_ iso: String?, en zona: String? = nil) -> String? {
         guard let date = parseDate(iso) else { return nil }
-        return timeFormatter.string(from: date)
+        return enZona(timeFormatter, zona).string(from: date)
     }
 
     static func time(_ date: Date) -> String {
@@ -246,7 +263,7 @@ enum EbtFormat {
         let status = status ?? event.status
         guard normalized(status) == "LIVE", let sale = event.sale else { return eventStatusLabel(status) }
         switch normalized(sale.state) {
-        case "ANNOUNCED": return dayShort(event.salesStartAt).map { "Venta el \($0)" } ?? "Anunciado"
+        case "ANNOUNCED": return dayShort(event.salesStartAt, en: event.timezone).map { "Venta el \($0)" } ?? "Anunciado"
         case "PRESALE": return "Preventa"
         case "CLOSED": return "Venta cerrada"
         case "PAST": return "Terminado"

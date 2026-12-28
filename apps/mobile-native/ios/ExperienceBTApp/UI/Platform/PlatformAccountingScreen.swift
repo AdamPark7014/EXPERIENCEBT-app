@@ -377,7 +377,7 @@ struct PlatformAccountingScreen: View {
     @MainActor
     private func reload(clearing: Bool) async {
         let actual = scope
-        await loader.load(clearing: clearing) {
+        await loader.load(clearing: clearing, clave: "cuentas:\(actual.clientId ?? ""):\(actual.eventId ?? ""):\(actual.dias)") {
             let from = actual.dias == 0 ? "2020-01-01T00:00:00Z" : PlatformRepository.range(days: actual.dias).from
             let data = try await ApiClient.shared.get(
                 "admin/platform/ledger",

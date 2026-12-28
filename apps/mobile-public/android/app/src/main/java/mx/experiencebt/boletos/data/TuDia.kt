@@ -1,6 +1,7 @@
 package mx.experiencebt.boletos.data
 
 import mx.experiencebt.boletos.data.cliente.Fechas
+import mx.experiencebt.boletos.data.cliente.FechasEn
 import mx.experiencebt.boletos.data.cliente.Momento
 import java.time.Instant
 import java.time.LocalTime
@@ -8,10 +9,10 @@ import java.time.LocalTime
 /** Lo que «Tu día» arma con los datos de la API. Lo que no viene no sale: aquí no se inventa nada. */
 object TuDia {
     /** «Faltan 89 días», «Es mañana», «Es hoy», «En curso»; null si ya pasó o no se sabe cuándo es. */
-    fun cuenta(inicia: Instant?, termina: Instant?, ahora: Instant): String? {
-        val hoy = Fechas.diaDe(ahora)
-        val primero = Fechas.diaDe(inicia ?: return null)
-        val ultimo = termina?.let { Fechas.diaDe(it, esFin = true) }?.takeIf { !it.isBefore(primero) } ?: primero
+    fun cuenta(inicia: Instant?, termina: Instant?, ahora: Instant, reloj: FechasEn = Fechas): String? {
+        val hoy = reloj.diaDe(ahora)
+        val primero = reloj.diaDe(inicia ?: return null)
+        val ultimo = termina?.let { reloj.diaDe(it, esFin = true) }?.takeIf { !it.isBefore(primero) } ?: primero
         val dias = java.time.temporal.ChronoUnit.DAYS.between(hoy, primero)
         return when {
             dias > 1 -> "Faltan $dias días"
@@ -22,8 +23,8 @@ object TuDia {
         }
     }
 
-    fun variosDias(inicia: Instant?, termina: Instant?): Boolean =
-        inicia != null && termina != null && Fechas.diaDe(termina, esFin = true).isAfter(Fechas.diaDe(inicia))
+    fun variosDias(inicia: Instant?, termina: Instant?, reloj: FechasEn = Fechas): Boolean =
+        inicia != null && termina != null && reloj.diaDe(termina, esFin = true).isAfter(reloj.diaDe(inicia))
 
     /**
      * Los momentos del día: el programa de la ficha si existe; si no, puertas, inicio y cierre de la base. [lugar] es
@@ -31,24 +32,25 @@ object TuDia {
      */
     fun momentos(
         programa: List<Momento>, puertas: Instant?, inicia: Instant?, termina: Instant?, sede: String, lugar: String?,
+        reloj: FechasEn = Fechas,
     ): List<Momento> {
         val conHora = programa.filter { it.hora.isNotBlank() }
         if (conHora.isNotEmpty()) return conHora
-        if (inicia == null || variosDias(inicia, termina)) return emptyList()
+        if (inicia == null || variosDias(inicia, termina, reloj)) return emptyList()
         return buildList {
             if (puertas != null && puertas.isBefore(inicia)) {
-                add(Momento(Fechas.hora(puertas), "Abren puertas", lugar?.let { "Tu lugar: $it" }.orEmpty()))
+                add(Momento(reloj.hora(puertas), "Abren puertas", lugar?.let { "Tu lugar: $it" }.orEmpty()))
             }
-            add(Momento(Fechas.hora(inicia), "Empieza el evento", sede))
-            if (termina != null && termina.isAfter(inicia)) add(Momento(Fechas.hora(termina), "Termina", ""))
+            add(Momento(reloj.hora(inicia), "Empieza el evento", sede))
+            if (termina != null && termina.isAfter(inicia)) add(Momento(reloj.hora(termina), "Termina", ""))
         }
     }
 
     /** Qué momento va marcado: el que corre si es hoy; si no, el primero. */
-    fun actual(momentos: List<Momento>, inicia: Instant?, ahora: Instant): Int {
-        if (inicia == null || Fechas.diaDe(ahora) != Fechas.diaDe(inicia)) return 0
-        val reloj = ahora.atZone(Fechas.ZONA).toLocalTime()
-        return momentos.indexOfLast { m -> hora(m.hora)?.let { !it.isAfter(reloj) } == true }.coerceAtLeast(0)
+    fun actual(momentos: List<Momento>, inicia: Instant?, ahora: Instant, reloj: FechasEn = Fechas): Int {
+        if (inicia == null || reloj.diaDe(ahora) != reloj.diaDe(inicia)) return 0
+        val ya = ahora.atZone(reloj.ZONA).toLocalTime()
+        return momentos.indexOfLast { m -> hora(m.hora)?.let { !it.isAfter(ya) } == true }.coerceAtLeast(0)
     }
 
     private fun hora(t: String): LocalTime? =
@@ -87,7 +89,7 @@ object AvisosEvento {
         .distinctBy { (o, i) -> o.titulo to i }
         .flatMap { (o, inicia) ->
             val base = BASE + (((o.titulo + "|" + inicia).hashCode() and 0x3FFFFFFF) % 1_000_000) * 2
-            val hora = Fechas.hora(inicia)
+            val hora = o.reloj.hora(inicia)
             listOf(
                 Aviso(base, inicia.minusSeconds(24 * 3600), "Mañana: ${o.titulo}", "Empieza a las $hora. Tu QR ya está en Mis boletos y abre sin señal."),
                 Aviso(base + 1, inicia.minusSeconds(2 * 3600), "Hoy: ${o.titulo}", "Empieza a las $hora. Ten tu QR a la mano para entrar."),

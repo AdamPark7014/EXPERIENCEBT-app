@@ -51,7 +51,11 @@ data class Evento(
     val filaVirtual: Boolean,
     /** Ronda 9 §1.4: lo que pinta el detalle genérico. Todo opcional: una API vieja no lo manda. */
     val extra: DetalleEvento = DetalleEvento(),
+    /** `timezone` del evento: sus fechas se dicen en la hora de su ciudad. */
+    val zona: String? = null,
 ) {
+    val reloj: mx.experiencebt.boletos.data.cliente.FechasEn get() = mx.experiencebt.boletos.data.cliente.Fechas.en(zona)
+
     /** Tope por compra: `storefront.maxPerOrder ?? maxTicketsPerOrder ?? 10` (ronda 9 §1.6). */
     val maxPorOrden: Int get() = (extra.maxPorOrden ?: 10).coerceIn(1, 40)
 
@@ -684,6 +688,7 @@ class Api(val host: String) {
                 slug = o.getString("slug"),
                 titulo = o.getString("title"),
                 descripcion = o.optStringOrNull("description"),
+                zona = o.optStringOrNull("timezone"),
                 inicia = o.instant("startsAt"),
                 termina = o.instant("endsAt"),
                 ventaInicia = o.instant("salesStartAt"),

@@ -46,7 +46,12 @@ data class OrdenGuardada(
     val termina: Long? = null,
     /** Colores del cliente al comprar (`#rrggbb`), para la cabecera del pase sin red; null = canon de la app. */
     val marca: Marca? = null,
+    /** Zona horaria del evento; null en órdenes viejas (centro de México). */
+    val zona: String? = null,
 ) {
+    /** Las fechas de la orden, en la hora de la ciudad del evento. */
+    val reloj: mx.experiencebt.boletos.data.cliente.FechasEn get() = Fechas.en(zona ?: detalle?.eventoZona)
+
     val pago: EstadoPago get() = EstadoPago.deApi(estado)
 
     /** Tiene accesos que entran: pagada o con reembolso parcial. */
@@ -58,7 +63,7 @@ data class OrdenGuardada(
     private val terminaEn: Instant? get() = termina?.let { Instant.ofEpochMilli(it) } ?: detalle?.eventoTermina
 
     /** «22 abr – 9 may 2027» o vacío si no se sabe. */
-    val fechas: String get() = Fechas.rango(iniciaEn, terminaEn)
+    val fechas: String get() = reloj.rango(iniciaEn, terminaEn)
 
     /** El evento dura más de un día: se dice su rango, no la hora en que abre. */
     val variosDias: Boolean get() = fechas.contains(" – ")
@@ -89,6 +94,7 @@ data class OrdenGuardada(
             estado = estadoNuevo,
             titulo = d.eventoTitulo?.takeIf { it.isNotBlank() } ?: titulo,
             inicia = d.eventoInicia?.toEpochMilli() ?: inicia,
+            zona = d.eventoZona ?: zona,
             termina = d.eventoTermina?.toEpochMilli() ?: termina,
             creadaEn = d.creadaEn?.toEpochMilli() ?: creadaEn,
             pagoSinLugar = d.pagoSinLugar,
@@ -154,6 +160,7 @@ class Cartera(context: Context) {
                     .put("enlaceVencido", o.enlaceVencido)
                     .put("pagoSinLugar", o.pagoSinLugar)
                     .put("eventoSlug", o.eventoSlug ?: JSONObject.NULL)
+                    .put("zona", o.zona ?: JSONObject.NULL)
                     .put("inicia", o.inicia ?: JSONObject.NULL)
                     .put("termina", o.termina ?: JSONObject.NULL)
                     .put(
@@ -196,6 +203,7 @@ class Cartera(context: Context) {
                         enlaceVencido = o.optBoolean("enlaceVencido", false),
                         pagoSinLugar = o.optBoolean("pagoSinLugar", false),
                         eventoSlug = o.optStringOrNull("eventoSlug"),
+                        zona = o.optStringOrNull("zona"),
                         inicia = o.optLongOrNull("inicia"),
                         termina = o.optLongOrNull("termina"),
                         marca = o.optJSONObject("marca")?.let { m ->

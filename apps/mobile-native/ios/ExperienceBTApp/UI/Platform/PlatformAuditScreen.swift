@@ -85,7 +85,7 @@ struct PlatformAuditScreen: View {
     @MainActor
     private func reload(clearing: Bool = false) async {
         guard let organizationId = scope.selected else { return }
-        await loader.load(clearing: clearing) {
+        await loader.load(clearing: clearing, clave: "auditoria:\(organizationId)") {
             try await repository.audit(organizationId: organizationId, cursor: nil)
         }
         extra = []

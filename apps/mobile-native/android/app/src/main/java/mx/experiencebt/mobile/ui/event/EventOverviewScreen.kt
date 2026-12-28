@@ -176,7 +176,7 @@ private class Resumen(hub: EventHub, event: EventCard) {
     val ocupacion = JsonMaps.num(inventario, "occupancyPercent")?.let { it / 100.0 }
     val estado = JsonMaps.str(datos, "status").ifBlank { event.status }
     val titulo = JsonMaps.str(datos, "title").ifBlank { event.title }
-    val fecha = formatEventDate(JsonMaps.str(datos, "startsAt").ifBlank { event.startsAt })
+    val fecha = formatEventDate(JsonMaps.str(datos, "startsAt").ifBlank { event.startsAt }, JsonMaps.str(datos, "timezone").ifBlank { event.timezone })
     val lugar = JsonMaps.str(JsonMaps.map(datos, "venue"), "name").ifBlank { event.venue?.name.orEmpty() }.takeIf { it.isNotBlank() }
 }
 
@@ -299,7 +299,7 @@ fun EventHomeScreen(
 private fun sinVentas(event: EventCard): String {
     val hito = hitoDe(event)
     return when {
-        hito?.abreVenta == true -> "La venta abre el ${formatFechaLarga(hito.fecha).replaceFirstChar { it.lowercase() }}"
+        hito?.abreVenta == true -> "La venta abre el ${formatFechaLarga(hito.fecha, hito.evento.timezone).replaceFirstChar { it.lowercase() }}"
         event.status.equals("DRAFT", ignoreCase = true) -> "Publica el evento para empezar a vender"
         else -> "Aquí verás cada compra en cuanto llegue"
     }
