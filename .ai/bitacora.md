@@ -16,10 +16,10 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Falla en taquilla:** con el evento cancelado no deja devolver ventas de turnos anteriores (`void-refund.service.ts` compara con el inicio del turno y la taquilla siempre manda su `sessionId`). Corregida en 1a5cfd2d y repetida: turnos anteriores, otro cajero y tarjeta se devuelven, y las cajas cuadran al cerrar. Menor: al volver a consultar un turno ya cerrado, el esperado baja si el mismo cajero devolvió después una de esas ventas; el corte guardado no cambia.
 - Sin ver las pantallas. Una compra reembolsada sin el cargo antes de la cancelación no recibe el cargo después.
 
-## 28-12-2026 05:30–05:45 UTC (claude, nube + PC de Adam) · API y panel f412604f en producción
+## 28-12-2026 05:30–05:45 UTC (claude, nube + PC de Adam) · API, panel y tienda f412604f en producción
 
-- Permiso de Adam (05:30:30): «Si sube API panel y tienda versión f412604f y quita copias de regreso anteriores porfa». API 05:38:00, panel 05:38:25; la tienda la sube su hilo. Sin migraciones.
-- Copias de regreso: a6677bf5, una por parte. Respaldo de la base: `C:\dev\datos\respaldos-experiencebt\20261228-f412604f`. 13.3 GB libres.
+- Permiso de Adam (05:30:30): «Si sube API panel y tienda versión f412604f y quita copias de regreso anteriores porfa». API 05:38:00, panel 05:38:25; tienda 05:47:10 (`/`, `/boletos` y `/login` dan 200). Taquilla sigue en a6677bf5. Sin migraciones.
+- Copias de regreso: a6677bf5 en API y panel, 8440abd5 en la tienda (también en la PC: `C:\dev\datos\respaldos-servidor\imagenes-8440abd5-web`). Respaldo de la base: `C:\dev\datos\respaldos-experiencebt\20261228-f412604f`. 13.3 GB libres.
 
 ## 28-12-2026 05:30–05:40 UTC (claude, nube) · Evento cancelado: devolver todas las compras en línea de una vez (SIN desplegar)
 
@@ -4493,7 +4493,8 @@ Actualizado: 2026-12-28 01:10 UTC.
 - **(28-12) Devolver un evento cancelado (1a5cfd2d):** ensayado en línea y en taquilla con pagos simulados; falta subirlo con el sí de Adam y ver las pantallas.
 - **(28-12) Devoluciones de un evento cancelado, avisos de dinero pendiente en Inicio y compras de cualquier cliente:** en main; falta compilar y desplegar API y panel con el sí de Adam.
 - **(28-12) Apertura de la Feria, 15-01-2027 10:00:** Adam debe confirmar con la Feria precio y cargo; **si no llega antes, mover la fecha de venta** (hoy abriría a $1). Fallas de cobro corregidas en 4f1b768a y ensayadas de nuevo; falta subirlas. Pruebas de Adam en el evento de $1: compra real, taquilla con sesión y escaneo. Falta el contacto para compradores.
-- **(28-12) API y panel f412604f (reembolsos sin el cargo, avisos de pago sin freno, Liquidaciones):** en producción; falta verlos con sesión.
+- **(28-12) Siguiente versión 430db034:** compilando (corrida 52234003318); incluye devoluciones de evento cancelado, avisos de dinero en Inicio y el corte corregido. Falta el sí de Adam para API y panel.
+- **(28-12) API, panel y tienda f412604f (reembolsos sin el cargo, avisos de pago sin freno, Liquidaciones):** en producción; falta verlos con sesión.
 - **(28-12) Reembolsos = todo menos el cargo por servicio (Adam):** cálculo, panel, correo (962e2faf) y textos (7d6e5c3) en main y ensayados con pagos simulados; falta subirlos juntos y corregir el texto de la app del equipo. Evento cancelado o cobro sin boleto: se devuelve el 100 %.
 - **(28-12) Impresoras térmicas (617f20b5):** API en producción (a6677bf5, tabla `Printer` creada; la ruta responde 401 sin sesión) y app del equipo 1.5.0 en prueba interna. Adam debe elegir impresora; probar en papel y leer el QR en la puerta. Al pasar Android a targetSdk 37 hay que pedir el permiso de red local.
 - **(28-12) API, panel y taquilla a6677bf5:** en producción; falta verlos con sesión iniciada.
