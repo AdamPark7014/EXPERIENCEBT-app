@@ -268,10 +268,10 @@ export class DiscoveryService {
 
     if (params.when === 'WEEKEND') {
       events = events
-        .filter((e) => {
-          const d = e.startsAt.getDay();
-          return d === 5 || d === 6 || d === 0;
-        })
+        // El día se decide en la zona del evento: con el servidor en UTC, el domingo a las 8 p. m. ya era lunes.
+        .filter((e) =>
+          /^(Fri|Sat|Sun)$/.test(e.startsAt.toLocaleDateString('en-US', { weekday: 'short', timeZone: e.timezone })),
+        )
         .slice(0, take);
     }
 
