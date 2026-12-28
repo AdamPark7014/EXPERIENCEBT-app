@@ -70,14 +70,16 @@ export function PreviousEventCompare({ current }: { current: EventReport }) {
   }
   const diff = Math.round(((mine - theirs) / theirs) * 100);
   const verdict =
-    diff === 0
+    mine === 0
+      ? 'Tu venta apenas empieza.'
+      : diff === 0
         ? 'Vas igual que la edición pasada.'
         : diff > 0
           ? `Vas ${diff}% arriba de la edición pasada.`
           : `Vas ${Math.abs(diff)}% abajo de la edición pasada.`;
 
   return (
-    <Link href={`/events/${prev.id}`} className={styles.pace} data-tone={diff >= 0 ? 'up' : 'down'}>
+    <Link href={`/events/${prev.id}`} className={styles.pace} data-tone={mine === 0 ? undefined : diff >= 0 ? 'up' : 'down'}>
       <span className={styles.paceLabel}>Contra {prev.title}</span>
       <strong className={styles.paceValue}>
         {count(theirs)} <small>{theirs === 1 ? 'boleto' : 'boletos'} · tú {count(mine)}</small>

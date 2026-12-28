@@ -15,7 +15,7 @@ import styles from '../scanner.module.scss';
 const IDLE_FEEDBACK: FeedbackState = {
   verdict: 'idle',
   title: 'Listo',
-  detail: 'Apunta el lector al código',
+  detail: 'Pasa el código por el lector',
 };
 
 /**
@@ -74,7 +74,7 @@ function MobileScannerInner() {
     station.connectivity === 'offline'
       ? 'Sin red'
       : station.connectivity === 'degraded'
-        ? 'API inestable'
+        ? 'Conexión inestable'
         : 'En línea';
 
   return (
@@ -113,7 +113,7 @@ function MobileScannerInner() {
             onClick={() => station.setSoundEnabled(!station.soundEnabled)}
             aria-pressed={station.soundEnabled}
           >
-            {station.soundEnabled ? 'Sonido' : 'Mute'}
+            {station.soundEnabled ? 'Sonido activado' : 'Sonido apagado'}
           </Button>
           <Link href="/scanner" className={styles.mobileExitLink}>
             Panel
@@ -151,7 +151,7 @@ function MobileScannerInner() {
           station.setDirection(station.direction === 'ENTRY' ? 'EXIT' : 'ENTRY')
         }
       >
-        Cambiar a {station.direction === 'ENTRY' ? 'SALIDA' : 'ENTRADA'}
+        Cambiar a {station.direction === 'ENTRY' ? 'salida' : 'entrada'}
       </button>
 
       <ScanFeedback feedback={feedback} />
@@ -172,7 +172,7 @@ function MobileScannerInner() {
 
       {station.queue.length > 0 ? (
         <p className={styles.degradeBanner} role="status">
-          {station.queue.length} en cola sin confirmar
+          {station.queue.length} sin confirmar
           {station.online ? (
             <>
               {' · '}
@@ -181,7 +181,7 @@ function MobileScannerInner() {
                 className={styles.inlineSync}
                 onClick={() => void station.flushQueue()}
               >
-                Sincronizar
+                Enviar ahora
               </button>
             </>
           ) : null}

@@ -159,3 +159,36 @@
   line-height: 1.45;
   color: var(--bl-warning, #b45309);
 }
+
+/* Un renglón por tipo de boleto: nombre, cuántos hay, precio y quitar. */
+.ticketRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 72px;
+  gap: 12px;
+  align-items: end;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr 1fr;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--bl-border, #e7e7ea);
+
+    > :first-child {
+      grid-column: 1 / -1;
+    }
+
+    > button {
+      grid-column: 1 / -1;
+      justify-self: start;
+      min-height: 44px;
+    }
+  }
+}
+
+.addTicket {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  color: var(--bl-text-secondary, #52525b);
+  font-size: 0.875rem;
+}

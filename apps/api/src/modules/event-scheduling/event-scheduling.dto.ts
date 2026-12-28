@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsBoolean,
   IsDateString,
@@ -140,7 +141,35 @@ export class RecurrenceRuleDto {
   extraDates?: string[];
 }
 
+export class TemplateOfferDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name!: string;
+
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10_000_000)
+  basePrice!: number;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(250_000)
+  quantity!: number;
+}
+
 export class SeriesTemplateDto {
+  /** Varios tipos de boleto (General, Niños, VIP). Con esto no se usan `zoneName`, `capacity` ni `basePrice`. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => TemplateOfferDto)
+  offers?: TemplateOfferDto[];
+
   @Type(() => Number)
   @IsInt()
   @Min(1)

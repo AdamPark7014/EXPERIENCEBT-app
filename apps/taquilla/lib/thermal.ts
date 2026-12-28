@@ -58,7 +58,7 @@ export function printEscPos(text: string): void {
 /** Misma vía que `printEscPos`, con resultado tipado. */
 export function printEscPosDetailed(text: string): PrintResult {
   if (typeof window === 'undefined') {
-    return { ok: false, code: 'PRINT_WINDOW_FAILED', error: 'Ventana no disponible' };
+    return { ok: false, code: 'PRINT_WINDOW_FAILED', error: 'Esta pantalla no puede imprimir.' };
   }
   let w: Window | null = null;
   try {
@@ -74,7 +74,7 @@ export function printEscPosDetailed(text: string): PrintResult {
     return {
       ok: false,
       code: 'POPUP_BLOCKED',
-      error: 'Ventana de impresión bloqueada por el navegador. Permite popups para esta terminal.',
+      error: 'El navegador bloqueó la ventana de impresión. Permítela en esta página.',
     };
   }
   try {
@@ -142,7 +142,7 @@ export async function connectSerialPrinterDetailed(): Promise<PrintResult> {
     return {
       ok: false,
       code: 'SERIAL_UNSUPPORTED',
-      error: 'Web Serial no está disponible en este navegador. Usa Chrome/Edge en la terminal POS.',
+      error: 'Este navegador no puede usar la impresora por cable. Abre la taquilla en Chrome o Edge.',
     };
   }
   try {
@@ -183,7 +183,7 @@ export async function printViaSerialDetailed(text: string, kickDrawer = true): P
     return {
       ok: false,
       code: 'SERIAL_UNSUPPORTED',
-      error: 'Web Serial no está disponible en este navegador',
+      error: 'Este navegador no puede usar la impresora por cable. Abre la taquilla en Chrome o Edge.',
     };
   }
 
@@ -192,14 +192,14 @@ export async function printViaSerialDetailed(text: string, kickDrawer = true): P
     return {
       ok: false,
       code: 'PORT_MISSING',
-      error: 'No hay impresora serial conectada. Conéctala desde Ajustes.',
+      error: 'No hay impresora por cable conectada. Conéctala desde Ajustes.',
     };
   }
   if (!port.writable) {
     return {
       ok: false,
       code: 'PORT_NOT_WRITABLE',
-      error: 'El puerto serial no está listo para escribir. Reconecta la impresora.',
+      error: 'La impresora no responde. Desconéctala y vuelve a conectarla.',
     };
   }
 
@@ -244,7 +244,7 @@ export async function printBytesViaSerialDetailed(bytes: Uint8Array): Promise<Pr
     return {
       ok: false,
       code: 'SERIAL_UNSUPPORTED',
-      error: 'Web Serial no está disponible en este navegador',
+      error: 'Este navegador no puede usar la impresora por cable. Abre la taquilla en Chrome o Edge.',
     };
   }
 
@@ -253,14 +253,14 @@ export async function printBytesViaSerialDetailed(bytes: Uint8Array): Promise<Pr
     return {
       ok: false,
       code: 'PORT_MISSING',
-      error: 'No hay impresora serial conectada. Conéctala desde Ajustes.',
+      error: 'No hay impresora por cable conectada. Conéctala desde Ajustes.',
     };
   }
   if (!port.writable) {
     return {
       ok: false,
       code: 'PORT_NOT_WRITABLE',
-      error: 'El puerto serial no está listo para escribir. Reconecta la impresora.',
+      error: 'La impresora no responde. Desconéctala y vuelve a conectarla.',
     };
   }
 

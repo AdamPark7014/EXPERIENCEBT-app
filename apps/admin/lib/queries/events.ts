@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isGateOnlyRole } from '../access-ops';
+import { eventPhase } from '../event-art';
 import { http } from '../http';
 import { useSession } from '../use-session';
 import { queryKeys } from '../query-keys';
@@ -67,6 +68,26 @@ export function useSetEventsArchived() {
       );
     },
     onSettled: () => client.invalidateQueries({ queryKey: queryKeys.events.all }),
+  });
+}
+
+/** Para la puerta: lo que está pasando o viene, de lo más próximo a lo más lejano; lo terminado al final. */
+function gateEvents(events: EventRow[]): EventRow[] {
+  const now = Date.now();
+  const start = (e: EventRow) => new Date(e.startsAt).getTime();
+  const past = (e: EventRow) => eventPhase(e, now) === 'past';
+  return withoutArchived(events)
+    .filter((e) => !['CANCELLED', 'DRAFT'].includes(e.status.toUpperCase()))
+    .sort((a, b) => (past(a) !== past(b) ? (past(a) ? 1 : -1) : past(a) ? start(b) - start(a) : start(a) - start(b)));
+}
+
+/** Selectores de puerta y escáner: sin cancelados ni borradores, que nadie va a recibir. */
+export function useGateEvents() {
+  const { role } = useSession();
+  return useQuery({
+    queryKey: queryKeys.events.list({}),
+    queryFn: ({ signal }) => fetchEvents(role, signal),
+    select: gateEvents,
   });
 }
 

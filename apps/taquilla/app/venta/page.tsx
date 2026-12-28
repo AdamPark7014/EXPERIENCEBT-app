@@ -117,7 +117,8 @@ function VentaForm() {
 
   const [eventId, setEventId] = useState(eventIdParam);
   const [events, setEvents] = useState<EventOption[]>([]);
-  const [qty, setQty] = useState(1);
+  /** Cuántos lleva de cada tipo de boleto; con mapa mandan los asientos. */
+  const [cart, setCart] = useState<Record<string, number>>({});
   const [method, setMethod] = useState<PaymentMethod>(compMode ? 'COMP' : 'CASH');
   const [loading, setLoading] = useState(false);
   const [holding, setHolding] = useState(false);
@@ -270,6 +271,7 @@ function VentaForm() {
         const selected = fromUrl || offerList[0];
         if (selected) {
           setOfferId(selected.id);
+          if (fromUrl) setCart({ [selected.id]: 1 });
         }
         setCatalogLoading(false);
       })
@@ -383,7 +385,31 @@ function VentaForm() {
   const currentEvent = events.find((e) => e.id === eventId);
   const mapPending = Boolean(eventId) && currentEvent?.hasSeatMap !== false && mapEventId !== eventId;
   const bootLoading = !loadError && ((catalogLoading && events.length === 0) || !eventId || (mapPending && !mapEventId));
-  const ticketCount = mapPending ? 0 : seatMode ? selectedSeats.length : qty;
+  // Con varios tipos (adulto, niño, VIP) se arma una sola compra y todos empiezan en cero; con uno, en 1.
+  useEffect(() => {
+    // El tipo que se estaba viendo se pausó o se agotó: se pasa al primero que sí se vende.
+    if (offers.length && !offers.some((o) => o.id === offerId)) setOfferId(offers[0]!.id);
+  }, [offers, offerId]);
+  const mixed = !seatMode && offers.length > 1;
+  const minQty = mixed ? 0 : 1;
+  const qty = cart[offerId] ?? minQty;
+  const setQty = useCallback(
+    (next: number | ((q: number) => number)) =>
+      setCart((prev) => {
+        const now = prev[offerId] ?? minQty;
+        return { ...prev, [offerId]: Math.max(minQty, typeof next === 'function' ? next(now) : next) };
+      }),
+    [offerId, minQty],
+  );
+  const cartLines = useMemo(
+    () =>
+      mixed
+        ? offers.filter((o) => (cart[o.id] ?? 0) > 0).map((o) => ({ offerId: o.id, offer: o as Offer | null, quantity: cart[o.id]! }))
+        : [{ offerId, offer: offers.find((o) => o.id === offerId) ?? null, quantity: qty }],
+    [mixed, offers, cart, offerId, qty],
+  );
+  const cartCount = cartLines.reduce((sum, l) => sum + l.quantity, 0);
+  const ticketCount = mapPending ? 0 : seatMode ? selectedSeats.length : cartCount;
   const selectedOffer = useMemo(
     () => offers.find((o) => o.id === offerId) ?? null,
     [offers, offerId],
@@ -392,20 +418,24 @@ function VentaForm() {
     selectedOffer?.remainingQuantity != null && Number.isFinite(selectedOffer.remainingQuantity)
       ? selectedOffer.remainingQuantity
       : null;
-  const inventoryShortage =
-    !seatMode && remainingForOffer != null && ticketCount > remainingForOffer;
+  /** El primer tipo que ya no alcanza, con lo que queda. */
+  const shortLine = seatMode ? undefined : cartLines.find((l) => l.offer?.remainingQuantity != null && l.quantity > l.offer.remainingQuantity);
+  const inventoryShortage = Boolean(shortLine);
+  const shortageText = shortLine
+    ? `Solo ${shortLine.offer?.remainingQuantity === 1 ? 'queda' : 'quedan'} ${shortLine.offer?.remainingQuantity ?? 0} de «${shortLine.offer?.name || shortLine.offer?.zone || 'General'}»`
+    : '';
   // Precio de cada boleto elegido con una forma de pago: lo usan el total, los botones de pago y el cobro.
   const pricesFor = useCallback(
     (m: PaymentMethod): number[] => {
       const zonePrice = selectedOffer ? priceFor(selectedOffer, m) : priceFromUrl;
       if (mapPending) return [];
-      if (!seatMode) return Array.from({ length: qty }, () => zonePrice);
+      if (!seatMode) return cartLines.flatMap((l) => Array.from({ length: l.quantity }, () => (l.offer ? priceFor(l.offer, m) : zonePrice)));
       return selectedSeats.map((id) => {
         const offer = offers.find((o) => o.id === seatOffer.get(id));
         return offer ? priceFor(offer, m) : zonePrice;
       });
     },
-    [selectedOffer, priceFromUrl, mapPending, seatMode, qty, selectedSeats, offers, seatOffer],
+    [selectedOffer, priceFromUrl, mapPending, seatMode, cartLines, selectedSeats, offers, seatOffer],
   );
   const totalFor = useCallback(
     (m: PaymentMethod) => Math.round(pricesFor(m).reduce((a, b) => a + b, 0) * 100) / 100,
@@ -415,7 +445,16 @@ function VentaForm() {
   /** Un renglón por zona con sus asientos: el cajero lee en voz alta lo mismo que va a cobrar. */
   const summaryLines = useMemo(() => {
     const zoneName = (o: Offer | null) => o?.name || o?.zone || 'General';
-    if (!seatMode) return [{ key: offerId, count: ticketCount, name: zoneName(selectedOffer), seats: '', price: seatPrices[0] ?? 0 }];
+    if (!seatMode) {
+      if (mapPending) return [];
+      return cartLines.map((l) => ({
+        key: l.offerId,
+        count: l.quantity,
+        name: zoneName(l.offer),
+        seats: '',
+        price: l.offer ? priceFor(l.offer, method) : priceFromUrl,
+      }));
+    }
     const labels = new Map(mapData?.sections.flatMap((s) => (s.seats ?? []).map((t) => [t.id, t.label ?? ''] as const)));
     const byZone = new Map<string, { count: number; name: string; labels: string[]; price: number }>();
     selectedSeats.forEach((id, i) => {
@@ -434,7 +473,7 @@ function VentaForm() {
       seats: l.labels.sort((a, b) => a.localeCompare(b, 'es', { numeric: true })).join(', '),
       price: l.price,
     }));
-  }, [seatMode, offerId, ticketCount, selectedOffer, seatPrices, mapData, selectedSeats, offers, seatOffer]);
+  }, [seatMode, mapPending, cartLines, method, priceFromUrl, selectedOffer, seatPrices, mapData, selectedSeats, offers, seatOffer]);
   /** Con asientos elegidos se marcan sus zonas; sin ellos, la que se está viendo. */
   const isZoneActive = (id: string) =>
     seatMode && selectedSeats.length ? summaryLines.some((l) => l.key === id) : offerId === id;
@@ -479,12 +518,14 @@ function VentaForm() {
       const list = (await res.json()) as Array<{ id: string; offers?: Offer[] }>;
       const fresh = new Map((Array.isArray(list) ? list : []).flatMap((e) => e.offers ?? []).map((o) => [o.id, o]));
       const update = (o: Offer): Offer => ({ ...o, ...fresh.get(o.id) });
-      setOffers((prev) => prev.map(update));
+      // Un tipo agregado o pausado en el panel entra o sale de la caja sin recargar.
+      const current = (Array.isArray(list) ? list : []).find((e) => e.id === eventId)?.offers;
+      setOffers((prev) => (current?.length ? current.filter((o) => o.isAvailable !== false && o.remainingQuantity !== 0) : prev.map(update)));
       setEvents((prev) => prev.map((e) => ({ ...e, offers: e.offers?.map(update) })));
     } catch {
       /* sin conexión: se queda el último precio; el API confirma el total al cobrar */
     }
-  }, []);
+  }, [eventId]);
 
   useEffect(() => {
     // Con tarjeta el cliente puede estar pagando en la terminal: el total no se mueve en ese momento.
@@ -586,8 +627,8 @@ function VentaForm() {
   }, [seatMode, selectedSeats, eventId, offerId, dropLostSeats, showToast]);
 
   const resetAfterSale = useCallback(() => {
-    // El siguiente cliente empieza en 1: heredar la cantidad del anterior cobraba boletos de más.
-    setQty(1);
+    // El siguiente cliente empieza de cero: heredar la cantidad del anterior cobraba boletos de más.
+    setCart({});
     setCashReceived('');
     setSelectedSeats([]);
     setHoldIds([]);
@@ -620,15 +661,12 @@ function VentaForm() {
       showToast('Selecciona asientos', 'warn');
       return;
     }
-    if (!seatMode && qty < 1) {
-      showToast('Cantidad inválida', 'warn');
+    if (!seatMode && cartCount < 1) {
+      showToast('Elige cuántos boletos', 'warn');
       return;
     }
     if (inventoryShortage) {
-      showToast(
-        `Solo quedan ${remainingForOffer ?? 0} en esta zona`,
-        'warn',
-      );
+      showToast(shortageText, 'warn');
       return;
     }
     if (
@@ -661,6 +699,12 @@ function VentaForm() {
     setReceipt(null);
     const paymentAttempt = ++paymentAttemptRef.current;
 
+    const what = seatMode
+      ? { offerId, seatIds: selectedSeats }
+      : cartLines.length > 1
+        ? { offerId: cartLines[0]!.offerId, items: cartLines.map(({ offerId: id, quantity }) => ({ offerId: id, quantity })) }
+        : { offerId: cartLines[0]!.offerId, quantity: cartLines[0]!.quantity };
+
     const clientSaleId = clientSaleIdRef.current ?? crypto.randomUUID();
     clientSaleIdRef.current = clientSaleId;
 
@@ -685,9 +729,7 @@ function VentaForm() {
         terminalId,
         sessionId,
         eventId,
-        offerId,
-        quantity: seatMode ? undefined : qty,
-        seatIds: seatMode ? selectedSeats : undefined,
+        ...what,
         holdIds: holds.length ? holds : undefined,
         paymentMethod: activeMethod,
         cashierId: getCashierId(),
@@ -732,7 +774,7 @@ function VentaForm() {
       } else {
         // La venta SÍ se cobró; sólo falló el papel. Que se note la diferencia.
         showToast(
-          `La venta ${rec.receiptNumber} sí se cobró, pero no se imprimió (${print.error ?? 'revisa la impresora'}). Usa Reimprimir.`,
+          `La venta ${rec.receiptNumber} sí se cobró, pero no se imprimió. ${print.error ?? 'Revisa la impresora.'} Luego usa Reimprimir.`,
           'warn',
         );
       }
@@ -748,7 +790,7 @@ function VentaForm() {
         setCardAuthCode('');
         await refreshPrices();
       } else if (!navigator.onLine && activeMethod !== 'CARD') {
-        const qtyNeeded = seatMode ? selectedSeats.length : qty;
+        const qtyNeeded = seatMode ? selectedSeats.length : cartCount;
         if (!reserveLocalQuota(eventId, qtyNeeded || 1)) {
           showToast('Sin conexión ya no quedan boletos para esta zona en esta caja', 'err');
           return;
@@ -763,9 +805,7 @@ function VentaForm() {
             clientSaleId,
             checkoutData: {
               eventId,
-              offerId,
-              quantity: seatMode ? undefined : qty,
-              seatIds: seatMode ? selectedSeats : undefined,
+              ...what,
               paymentMethod: activeMethod === 'COMP' ? 'CASH' : activeMethod,
               cashierId: getCashierId(),
               buyerName: buyerName.trim() || undefined,
@@ -803,9 +843,10 @@ function VentaForm() {
     offerId,
     seatMode,
     selectedSeats,
-    qty,
+    cartLines,
+    cartCount,
     inventoryShortage,
-    remainingForOffer,
+    shortageText,
     method,
     receivedNum,
     totalFor,
@@ -903,7 +944,7 @@ function VentaForm() {
       } else if (e.key === '-' || e.key === '_') {
         if (!seatMode) {
           e.preventDefault();
-          setQty((q) => Math.max(1, q - 1));
+          setQty((q) => q - 1);
         }
       }
     }
@@ -919,6 +960,7 @@ function VentaForm() {
     seatMode,
     selectedSeats.length,
     remainingForOffer,
+    setQty,
     reserveSelection,
     pickMethod,
   ]);
@@ -938,9 +980,11 @@ function VentaForm() {
     (o: Offer) => {
       selectionVersionRef.current += 1;
       setOfferId(o.id);
+      // Tocar un tipo es querer uno; la cantidad se ajusta abajo.
+      if (mixed) setCart((prev) => (prev[o.id] ? prev : { ...prev, [o.id]: 1 }));
       void clearHolds();
     },
-    [clearHolds],
+    [clearHolds, mixed],
   );
 
   const canCharge =
@@ -1027,7 +1071,7 @@ function VentaForm() {
           />
         <section className={styles.col} aria-label="Evento y zona">
           <h2>
-            Zona
+            {mixed ? 'Tipo de boleto' : 'Zona'}
           </h2>
           <div className={styles.offerGrid} role="listbox" aria-label="Zonas">
             {offers.map((o) => (
@@ -1039,7 +1083,10 @@ function VentaForm() {
                 className={isZoneActive(o.id) ? styles.offerActive : styles.offerBtn}
                 onClick={() => selectOffer(o)}
               >
-                <strong>{o.name || o.zone || 'General'}</strong>
+                <strong>
+                  {o.name || o.zone || 'General'}
+                  {mixed && cart[o.id] ? <em className={styles.offerCount}>{cart[o.id]}</em> : null}
+                </strong>
                 <b className={styles.offerPrice}>
                   {priceFor(o, 'CASH') === priceFor(o, 'CARD') ? (
                     moneyShort(priceFor(o, 'CARD'))
@@ -1070,7 +1117,13 @@ function VentaForm() {
 
         <section className={styles.col} aria-label="Mapa o cantidad">
           <h2>
-            {mapPending ? 'Asientos o cantidad' : seatMode ? 'Asientos' : 'Boletos'}
+            {mapPending
+              ? 'Asientos o cantidad'
+              : seatMode
+                ? 'Asientos'
+                : mixed
+                  ? `Cuántos de ${selectedOffer?.name || selectedOffer?.zone || 'General'}`
+                  : 'Boletos'}
           </h2>
           {mapPending ? (
             <div className={styles.mapSkeleton} role="status" aria-label="Cargando el mapa" />
@@ -1086,7 +1139,7 @@ function VentaForm() {
           ) : (
             <>
               <div className={styles.qtyRow} role="group" aria-label="Cantidad">
-                <button type="button" aria-label="Menos" disabled={qty <= 1} onClick={() => setQty(Math.max(1, qty - 1))}>
+                <button type="button" aria-label="Menos" disabled={qty <= minQty} onClick={() => setQty(qty - 1)}>
                   −
                 </button>
                 {(qty <= 6 ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, qty]).map((n) => (
@@ -1116,9 +1169,9 @@ function VentaForm() {
                   +
                 </button>
               </div>
-              {remainingForOffer != null && inventoryShortage && (
+              {inventoryShortage && (
                 <p className={styles.invWarn} role="status">
-                  Solo quedan {remainingForOffer} en esta zona: reduce la cantidad.
+                  {shortageText}: reduce la cantidad.
                 </p>
               )}
             </>
@@ -1164,7 +1217,7 @@ function VentaForm() {
           <div className={styles.summaryLines}>
             {summaryLines.length === 0 ? (
               <div>
-                <span className={styles.focusHint}>Toca los asientos en el mapa</span>
+                <span className={styles.focusHint}>{seatMode ? 'Toca los asientos en el mapa' : 'Toca el tipo de boleto que quieren'}</span>
               </div>
             ) : (
               summaryLines.map((l) => (
@@ -1172,8 +1225,19 @@ function VentaForm() {
                   <span>
                     {l.count} × {l.name}
                     {l.seats ? <small>{l.seats}</small> : null}
+                    {l.count > 1 || summaryLines.length > 1 ? <small>{money(l.price)} cada uno</small> : null}
                   </span>
-                  <strong>{money(l.price)} c/u</strong>
+                  {mixed && summaryLines.length > 1 ? (
+                    <button
+                      type="button"
+                      className={styles.lineRemove}
+                      aria-label={`Quitar ${l.name}`}
+                      onClick={() => setCart((prev) => ({ ...prev, [l.key]: 0 }))}
+                    >
+                      Quitar
+                    </button>
+                  ) : null}
+                  <strong>{money(l.price * l.count)}</strong>
                 </div>
               ))
             )}
@@ -1377,7 +1441,7 @@ function VentaForm() {
                       ? 'Selecciona al menos un asiento'
                       : 'Agrega al menos un boleto'
                     : inventoryShortage
-                      ? `Solo hay ${remainingForOffer ?? 0} disponibles`
+                      ? shortageText
                       : method === 'CASH' && !cashOk
                         ? cashReceived ? 'Lo recibido no alcanza para el total' : 'Escribe cuánto te dieron o toca un monto'
                         : method === 'COMP' && !managerPin

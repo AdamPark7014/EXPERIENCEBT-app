@@ -20,7 +20,7 @@
   --scan-queued: #b45309;
   --scan-queued-bg: var(--bl-warning-subtle);
   --scan-queued-ink: var(--bl-warning-text);
-  --scan-accent: var(--bl-accent, #0f766e);
+  --scan-accent: var(--ebt-data, #1f5eff);
   --scan-offline-bg: #1a1a1a;
   --scan-offline-ink: #f4f4f5;
   --scan-radius: 12px;
@@ -310,13 +310,6 @@
   opacity: 1;
 }
 
-.feedbackLabel {
-  margin: 0;
-  font-size: 0.75rem;
-  font-weight: 700;
-  opacity: 0.78;
-}
-
 .feedbackTitle {
   margin: 0;
   font-size: 1rem;
@@ -334,18 +327,6 @@
   margin: 0;
   font-size: 1rem;
   opacity: 0.92;
-}
-
-.feedbackPresence {
-  margin: 0.35rem 0 0;
-  display: inline-flex;
-  align-self: flex-start;
-  padding: 0.28rem 0.65rem;
-  border-radius: 999px;
-  border: 1px solid currentColor;
-  font-size: 0.75rem;
-  font-weight: 700;
-  opacity: 0.95;
 }
 
 .feedbackCode {
@@ -758,10 +739,6 @@
     font-weight: 600;
   }
 
-  .resultCol .feedbackLabel {
-    font-size: 1rem;
-  }
-
   .statusCluster {
     flex-direction: column;
     align-items: flex-start;
@@ -1097,7 +1074,7 @@
 
 @media (min-width: 980px) {
   .filterRow:has(> .stationField) {
-    grid-template-columns: repeat(3, minmax(0, 11rem)) auto;
+    grid-template-columns: minmax(0, 10rem) minmax(0, 18rem) minmax(0, 11rem) auto;
     justify-content: start;
   }
 }
@@ -1124,5 +1101,53 @@
 @media (min-width: 641px) and (max-width: 900px) {
   .page {
     padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.stationSummary {
+  display: none;
+}
+
+@media (max-width: 719px) {
+  .stationSummary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    padding: 8px 12px;
+    border: 1px solid var(--bl-border);
+    border-radius: var(--panel-radius-sm, 8px);
+    background: var(--bl-surface);
+    color: var(--bl-text-primary);
+    font: inherit;
+    text-align: left;
+
+    > span {
+      display: grid;
+      min-width: 0;
+    }
+
+    b {
+      font-size: 0.9375rem;
+      font-weight: 600;
+    }
+
+    small {
+      color: var(--bl-text-secondary);
+      font-size: 0.8125rem;
+    }
+
+    em {
+      color: var(--ebt-data);
+      font-size: 0.875rem;
+      font-style: normal;
+      font-weight: 600;
+    }
+  }
+
+  .stationSummary + .filterRow:not([data-open]) {
+    display: none;
   }
 }

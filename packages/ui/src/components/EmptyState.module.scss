@@ -137,7 +137,7 @@
 
 .accent {
   --empty-soft: #{$c-accent-subtle};
-  --empty-accent: #{$c-accent};
+  --empty-accent: var(--empty-tint, #{$c-accent});
   --empty-line: #{$c-border-strong};
 }
 

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Badge, Button, EmptyState, Skeleton } from '@boletera/ui';
 import type { AccessLiveScanRow } from '@boletera/shared';
 import { useAccessLiveOps } from '@/lib/queries';
-import { useActiveEvents } from '@/lib/queries/events';
+import { useGateEvents } from '@/lib/queries/events';
 import { consoleEventLabel, defaultConsoleEventId } from '@/lib/console-event';
 import { useSession } from '@/lib/use-session';
 import {
@@ -55,7 +55,7 @@ function directionBadge(scan: AccessLiveScanRow): {
 export default function AccessLivePage() {
   const { organizationId, role } = useSession();
   const [eventId, setEventId] = useState('');
-  const events = useActiveEvents();
+  const events = useGateEvents();
   const isPromoter = role?.toUpperCase() === 'PROMOTER';
   const showLatency = !isPromoter;
 

@@ -914,3 +914,38 @@
     }
   }
 }
+
+// Cuántos lleva de ese tipo, a la vista en su renglón aunque se esté ajustando otro.
+.offerCount {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  margin-left: 0.5rem;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--data);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.lineRemove {
+  flex: none;
+  margin-left: auto;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  @media (pointer: coarse) {
+    min-height: var(--tap);
+  }
+}

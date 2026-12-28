@@ -5,6 +5,10 @@ export type ScanDirection = 'ENTRY' | 'EXIT';
 export const ENTRY_DOUBLE_DENIED_ES =
   'Entrada denegada: el boleto ya está dentro. Registra su salida antes de dejarlo entrar otra vez.';
 
+/** Sin reingreso no sirve pedir que marquen la salida: después tampoco entraría. */
+export const ENTRY_USED_NO_REENTRY_ES =
+  'Entrada denegada: el boleto ya está dentro y este evento no permite reingreso.';
+
 export const EXIT_NOT_INSIDE_ES =
   'Salida denegada: el boleto no está dentro. No hay salida que registrar.';
 
@@ -41,9 +45,9 @@ export function canAdmitExit(ticket: {
 export function entryDenialFor(ticket: {
   currentlyInside: boolean;
   status: TicketStatus;
-}): { reason: string; message: string } {
+}, reentry = true): { reason: string; message: string } {
   if (isCurrentlyInside(ticket)) {
-    return { reason: 'Already inside', message: ENTRY_DOUBLE_DENIED_ES };
+    return { reason: 'Already inside', message: reentry ? ENTRY_DOUBLE_DENIED_ES : ENTRY_USED_NO_REENTRY_ES };
   }
   return {
     reason: `Invalid status: ${ticket.status}`,

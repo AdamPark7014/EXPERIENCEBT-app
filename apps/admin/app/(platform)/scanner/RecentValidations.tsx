@@ -2,6 +2,7 @@
 
 import { Badge, Button, Card, CardHeader, EmptyState } from '@boletera/ui';
 import { formatClock, formatRelative } from './format';
+import { deniedDetail } from './useScanStation';
 import type { ScanDirection, ScanRecord, ScanVerdict } from './types';
 import styles from './scanner.module.scss';
 
@@ -20,26 +21,20 @@ function verdictTone(verdict: ScanVerdict): 'success' | 'danger' | 'neutral' {
 }
 
 function verdictLabel(verdict: ScanVerdict): string {
-  if (verdict === 'approved') return 'Permitido';
-  if (verdict === 'rejected') return 'Denegado';
-  return 'En cola';
+  if (verdict === 'approved') return 'Pasó';
+  if (verdict === 'rejected') return 'No pasó';
+  return 'Sin confirmar';
 }
 
 function directionLabel(direction: ScanDirection | undefined): string | null {
-  if (direction === 'ENTRY') return 'ENTRADA';
-  if (direction === 'EXIT') return 'SALIDA';
-  return null;
-}
-
-function presenceLabel(presence: ScanRecord['presence']): string | null {
-  if (presence === 'inside') return 'Dentro';
-  if (presence === 'outside') return 'Fuera';
+  if (direction === 'ENTRY') return 'Entrada';
+  if (direction === 'EXIT') return 'Salida';
   return null;
 }
 
 function sourceLabel(source: ScanRecord['source']): string {
   if (source === 'camera') return 'Cámara';
-  if (source === 'queue') return 'Cola';
+  if (source === 'queue') return 'Enviado después';
   return 'Teclado';
 }
 
@@ -50,8 +45,7 @@ function rowTitle(record: ScanRecord): string {
 function rowDetail(record: ScanRecord): string {
   const parts = [
     record.ticket?.code && record.ticket.code !== rowTitle(record) ? record.ticket.code : null,
-    presenceLabel(record.presence),
-    record.reason,
+    deniedDetail(record.reason),
     sourceLabel(record.source),
   ].filter(Boolean);
   return parts.join(' · ') || record.raw.slice(0, 48);

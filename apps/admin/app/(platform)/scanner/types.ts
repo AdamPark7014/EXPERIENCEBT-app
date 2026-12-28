@@ -10,7 +10,7 @@ export type ScanDirection = 'ENTRY' | 'EXIT';
 export type PresenceState = 'inside' | 'outside' | 'unknown';
 
 /** Motivo operativo de un rechazo (para UI/sonido distintos). */
-export type ScanDenyKind = 'already_inside' | 'not_inside' | 'generic';
+export type ScanDenyKind = 'already_inside' | 'not_inside' | 'setup' | 'generic';
 
 export type ScanTicketInfo = {
   code: string;

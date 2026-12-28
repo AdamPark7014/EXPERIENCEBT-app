@@ -16,6 +16,8 @@ type Props = {
   wedgeFirst?: boolean;
 };
 
+const MODE_KEY = 'ebt.scanner.inputMode';
+
 /**
  * Cámara + teclado/USB. El MediaStream vive en refs; no se guardan frames
  * en estado React. El modo teclado mantiene el foco listo para lectores wedge.
@@ -28,6 +30,10 @@ export function CameraScanner({
 }: Props) {
   const fieldId = useId();
   const [inputMode, setInputMode] = useState<InputMode>('keyboard');
+  // La puerta que lee con cámara no la elige cada vez que abre la página.
+  useEffect(() => {
+    if (window.localStorage.getItem(MODE_KEY) === 'camera') setInputMode('camera');
+  }, []);
   const [manual, setManual] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -87,17 +93,17 @@ export function CameraScanner({
   const statusLabel = (() => {
     switch (camera.status) {
       case 'requesting':
-        return 'Solicitando cámara…';
+        return 'Pidiendo permiso de cámara…';
       case 'running':
         return camera.decoderSupported
-          ? 'Cámara activa — centra el QR en el marco'
-          : 'Cámara activa (sin decodificador automático)';
+          ? 'Centra el código en el marco'
+          : 'Este navegador no lee códigos con la cámara. Usa el lector o escribe el código.';
       case 'denied':
-        return 'Cámara bloqueada — cambia a teclado / USB';
+        return 'La cámara está bloqueada. Permítela en el navegador o usa el lector.';
       case 'unsupported':
-        return 'Cámara no disponible — usa teclado / USB';
+        return 'No hay cámara disponible. Usa el lector o escribe el código.';
       case 'error':
-        return 'Error de cámara — usa teclado / USB';
+        return 'La cámara no abrió. Usa el lector o escribe el código.';
       default:
         return 'Pulsa «Escanear con cámara» para abrir el visor';
     }
@@ -109,9 +115,12 @@ export function CameraScanner({
         label="Entrada del código"
         size="sm"
         value={inputMode}
-        onValueChange={(value) => setInputMode(value)}
+        onValueChange={(value) => {
+          setInputMode(value);
+          window.localStorage.setItem(MODE_KEY, value);
+        }}
         options={[
-          { value: 'keyboard', label: 'Teclado / USB' },
+          { value: 'keyboard', label: 'Lector o teclado' },
           { value: 'camera', label: 'Cámara' },
         ]}
       />
@@ -192,14 +201,14 @@ export function CameraScanner({
             {active ? <div className={styles.viewfinder} aria-hidden="true" /> : null}
             {!active ? (
               <p className={styles.videoPlaceholder}>
-                Activa la cámara. Si el navegador bloquea el permiso, cambia a Teclado / USB.
+                Activa la cámara. Si el navegador bloquea el permiso, cambia a Lector o teclado.
               </p>
             ) : null}
           </div>
 
           {active && !camera.decoderSupported ? (
             <p className={styles.hint} role="status">
-              Este navegador no soporta BarcodeDetector. Usa Teclado / USB.
+              Este navegador no soporta BarcodeDetector. Usa Lector o teclado.
             </p>
           ) : null}
         </>

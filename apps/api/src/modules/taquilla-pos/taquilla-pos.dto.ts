@@ -56,6 +56,18 @@ export class StartSessionDto {
   openingCash?: number;
 }
 
+export class CheckoutItemDto {
+  @IsString()
+  @MaxLength(64)
+  offerId!: string;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  quantity!: number;
+}
+
 export class CheckoutDataDto {
   @IsString()
   @MaxLength(64)
@@ -71,6 +83,15 @@ export class CheckoutDataDto {
   @Min(1)
   @Max(50)
   quantity?: number;
+
+  /** Varios tipos de boleto en la misma compra (2 adultos y 2 niños); manda sobre `offerId` + `quantity`. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => CheckoutItemDto)
+  items?: CheckoutItemDto[];
 
   @IsOptional()
   @IsArray()

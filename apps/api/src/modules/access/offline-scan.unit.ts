@@ -12,7 +12,7 @@ const HOUR = 60 * MIN;
 const CODE = 'BLT-AAAA';
 
 /** Puerta en memoria: un boleto vendido en línea, su bitácora de lecturas y la auditoría. */
-function gate(ticketOver: Record<string, unknown> = {}) {
+function gate(ticketOver: Record<string, unknown> = {}, zones: Array<{ id: string }> = [], capped = 0) {
   const ticket: any = {
     id: 't1',
     code: CODE,
@@ -48,8 +48,9 @@ function gate(ticketOver: Record<string, unknown> = {}) {
         scans.find((s) => s.success === where.success && s.scannedAt > where.scannedAt.gt) ?? null),
       count: jest.fn(async () => 0),
     },
-    accessZone: { count: jest.fn(async () => 0) },
+    accessZone: { count: jest.fn(async () => capped), findMany: jest.fn(async () => zones) },
     event: { findUnique: jest.fn(async () => ({ metadata: null })) },
+    $queryRaw: jest.fn(async () => [{ id: 'z1', capacity: null, name: 'General' }]),
     $transaction: async (fn: any) => fn(prisma),
   };
   const audit = { log: jest.fn(async () => undefined) };
@@ -175,6 +176,18 @@ describe('Lecturas sin conexión que se mandan después', () => {
     const g = gate({ status: 'REFUNDED' });
     const read = NOW - 20 * MIN;
     await expect(g.scan({ qrPayload: qrAt(read), offlineScannedAt: iso(read) })).rejects.toThrow('no es válido');
+  });
+
+  it('recinto con una sola zona: la puerta no tiene que elegirla', async () => {
+    const g = gate({}, [{ id: 'z1' }]);
+    await g.scan({ qrPayload: qrAt(NOW) });
+    expect(g.scans[0]).toMatchObject({ success: true, zoneId: 'z1' });
+  });
+
+  it('varias zonas con cupo y ninguna elegida: pide la zona y el boleto sigue sin usarse', async () => {
+    const g = gate({}, [{ id: 'z1' }, { id: 'z2' }], 2);
+    await expect(g.scan({ qrPayload: qrAt(NOW) })).rejects.toThrow('zona de esta puerta');
+    expect(g.ticket.status).toBe('SOLD');
   });
 
   it('firma vieja (v1): no recibe la ventana larga, porque no caduca al transferir', async () => {

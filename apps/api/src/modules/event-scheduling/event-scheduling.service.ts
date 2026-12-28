@@ -39,6 +39,8 @@ import { PrismaService } from '../prisma/prisma.service';
 
 /** Defaults copied onto every occurrence of a series. */
 export interface SeriesTemplate {
+  /** Varios tipos de boleto; si faltan, uno solo con `zoneName`, `capacity` y `basePrice`. */
+  offers?: Array<{ name: string; basePrice: number; quantity: number }>;
   capacity: number;
   basePrice: number;
   zoneName?: string;
@@ -590,6 +592,19 @@ export class EventSchedulingService {
     return event.durationMinutes ?? DEFAULT_EVENT_DURATION_MINUTES;
   }
 
+  private offersOf(template: SeriesTemplate) {
+    if (!template.offers?.length) {
+      return template.zoneName
+        ? [{ name: template.zoneName, basePrice: template.basePrice, quantity: template.capacity }]
+        : [];
+    }
+    const offers = template.offers.map((o) => ({ ...o, name: o.name.trim() }));
+    if (new Set(offers.map((o) => o.name.toLowerCase())).size !== offers.length || offers.some((o) => !o.name)) {
+      throw new BadRequestException('Cada tipo de boleto necesita un nombre distinto.');
+    }
+    return offers;
+  }
+
   /** Creates one event + its base offer + its sale phases inside a transaction. */
   private async createOccurrence(
     tx: Prisma.TransactionClient,
@@ -614,6 +629,9 @@ export class EventSchedulingService {
       ? `${params.seriesName} — ${params.occurrence.localDate}`
       : params.seriesName;
 
+    const offers = this.offersOf(params.template);
+    const prices = offers.length ? offers.map((o) => o.basePrice) : [params.template.basePrice];
+
     const event = await tx.event.create({
       data: {
         title,
@@ -636,9 +654,9 @@ export class EventSchedulingService {
         salesStartAt: windows.salesStartAt,
         salesEndAt: windows.salesEndAt,
         image: params.template.imageUrl ?? null,
-        totalCapacity: params.template.capacity,
-        minPrice: new Decimal(params.template.basePrice),
-        maxPrice: new Decimal(params.template.basePrice),
+        totalCapacity: offers.length ? offers.reduce((sum, o) => sum + o.quantity, 0) : params.template.capacity,
+        minPrice: new Decimal(Math.min(...prices)),
+        maxPrice: new Decimal(Math.max(...prices)),
         currency: params.currency,
         metadata: {
           eventKind: params.seriesId ? 'series' : 'single',
@@ -648,16 +666,16 @@ export class EventSchedulingService {
       },
     });
 
-    if (params.template.zoneName) {
+    for (const offer of offers) {
       await tx.offer.create({
         data: {
           eventId: event.id,
-          name: params.template.zoneName,
-          zone: params.template.zoneName,
-          basePrice: new Decimal(params.template.basePrice),
+          name: offer.name,
+          zone: offer.name,
+          basePrice: new Decimal(offer.basePrice),
           currency: params.currency,
-          totalQuantity: params.template.capacity,
-          remainingQuantity: params.template.capacity,
+          totalQuantity: offer.quantity,
+          remainingQuantity: offer.quantity,
           startDate: windows.salesStartAt ?? new Date(),
           endDate: windows.salesEndAt ?? startsAt,
           isAvailable: params.status === EventStatus.SCHEDULED,

@@ -22,6 +22,8 @@ import {
 } from './types';
 
 type CheckoutInput = {
+  /** Varios tipos de boleto en la misma compra. */
+  items?: Array<{ offerId: string; quantity: number }>;
   eventId: string;
   offerId: string;
   quantity?: number;
@@ -43,6 +45,10 @@ type CheckoutInput = {
   cardLast4?: string;
   cardAuthCode?: string;
 };
+
+function itemCount(data: CheckoutInput): number | undefined {
+  return data.items?.length ? data.items.reduce((sum, item) => sum + item.quantity, 0) : undefined;
+}
 
 @Injectable()
 export class CheckoutService {
@@ -244,7 +250,7 @@ export class CheckoutService {
         subtotal,
         fees,
         taxes,
-        quantity: data.seatIds?.length ?? data.quantity ?? holds.holdIds.length,
+        quantity: data.seatIds?.length ?? itemCount(data) ?? data.quantity ?? holds.holdIds.length,
         processingTime: `${processingTime.toFixed(2)}s`,
         paymentMethod: isComp ? 'COMP' : data.paymentMethod,
         status,
@@ -366,6 +372,30 @@ export class CheckoutService {
       };
     }
 
+    if (data.items?.length) {
+      const holdIds: string[] = [];
+      let expiresAt: Date | undefined;
+      try {
+        for (const item of data.items) {
+          const created = await this.inventory.createHold({
+            eventId,
+            offerId: item.offerId,
+            quantity: item.quantity,
+            sessionId,
+            channel: SalesChannel.TAQUILLA,
+            cashierId,
+          });
+          holdIds.push(...created.holds.map((hold) => hold.id));
+          expiresAt ??= created.expiresAt;
+        }
+      } catch (error) {
+        // Se agotó uno de los tipos: lo ya apartado de los otros se suelta para que lo venda otra caja.
+        await this.releaseHolds(holdIds);
+        throw error;
+      }
+      return { holdIds, expiresAt: expiresAt ?? new Date() };
+    }
+
     const quantity = data.quantity ?? 1;
     if (quantity < 1) throw new BadRequestException('quantity must be >= 1');
     const created = await this.inventory.createHold({
@@ -405,7 +435,7 @@ export class CheckoutService {
       subtotal: Number(order.subtotal),
       fees: Number(order.fees),
       taxes: Number(order.taxAmount),
-      quantity: data.seatIds?.length ?? data.quantity ?? 0,
+      quantity: data.seatIds?.length ?? itemCount(data) ?? data.quantity ?? 0,
       processingTime: `${processingTime.toFixed(2)}s`,
       paymentMethod: isComp ? 'COMP' : data.paymentMethod,
       status: order.status,

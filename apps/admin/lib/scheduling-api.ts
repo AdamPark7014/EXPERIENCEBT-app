@@ -13,6 +13,7 @@ export type EventSeriesKind = 'SERIES' | 'RESIDENCY' | 'TOUR' | 'SEASON' | 'FEST
 export type EventSeriesStatus = 'DRAFT' | 'ACTIVE' | 'COMPLETED' | 'ARCHIVED';
 
 export type SeriesTemplate = {
+  offers?: Array<{ name: string; basePrice: number; quantity: number }>;
   capacity: number;
   basePrice: number;
   zoneName?: string;

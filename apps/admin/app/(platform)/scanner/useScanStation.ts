@@ -138,13 +138,21 @@ function seatDetail(record: ScanRecord): string {
     .join(' · ');
   return [record.ticket?.eventTitle, seat || record.ticket?.code || record.raw]
     .filter((part): part is string => Boolean(part))
-    .join(' — ');
+    .join(' · ');
+}
+
+/** «Entrada denegada: el boleto…» repite lo que ya dice el título grande. */
+export function deniedDetail(reason: string | undefined): string | undefined {
+  const text = reason?.replace(/^(entrada|salida) denegada:\s*/i, '');
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : undefined;
 }
 
 function classifyDeny(reason: string | undefined, direction: ScanDirection): ScanDenyKind {
   const text = (reason ?? '').toLowerCase();
+  if (text.includes('zona de esta puerta')) return 'setup';
   if (
     text.includes('ya dentro') ||
+    text.includes('ya está dentro') ||
     text.includes('ya usado') ||
     text.includes('already used') ||
     text.includes('already scanned') ||
@@ -192,7 +200,7 @@ function feedbackFrom(record: ScanRecord): ScanFeedback {
     return {
       id: record.id,
       verdict: 'approved',
-      title: entry ? 'DENTRO' : 'FUERA',
+      title: entry ? 'Pasa' : 'Salida registrada',
       detail: seatDetail(record),
       at: record.at,
       direction: direction ?? (entry ? 'ENTRY' : 'EXIT'),
@@ -203,8 +211,8 @@ function feedbackFrom(record: ScanRecord): ScanFeedback {
     return {
       id: record.id,
       verdict: 'queued',
-      title: 'EN COLA',
-      detail: record.reason ?? 'Sin red — no confirmado',
+      title: 'Sin confirmar',
+      detail: record.reason ?? 'No hay red. No dejes pasar hasta ver «Pasa».',
       at: record.at,
       direction,
       presence: 'unknown',
@@ -212,12 +220,24 @@ function feedbackFrom(record: ScanRecord): ScanFeedback {
   }
 
   const kind = denyKind ?? classifyDeny(record.reason, direction ?? 'ENTRY');
+  if (kind === 'setup') {
+    return {
+      id: record.id,
+      verdict: 'rejected',
+      title: 'Falta elegir la zona',
+      detail: 'El boleto no se ha revisado. Elige la zona de esta puerta y vuelve a leerlo.',
+      at: record.at,
+      direction,
+      presence: 'unknown',
+      denyKind: 'setup',
+    };
+  }
   if (kind === 'already_inside') {
     return {
       id: record.id,
       verdict: 'rejected',
-      title: 'YA DENTRO — SALIDA',
-      detail: record.reason ?? seatDetail(record),
+      title: 'Ya entró',
+      detail: deniedDetail(record.reason) ?? seatDetail(record),
       at: record.at,
       direction: direction ?? 'ENTRY',
       presence: 'inside',
@@ -228,8 +248,8 @@ function feedbackFrom(record: ScanRecord): ScanFeedback {
     return {
       id: record.id,
       verdict: 'rejected',
-      title: 'YA FUERA',
-      detail: record.reason ?? seatDetail(record),
+      title: 'Ya está fuera',
+      detail: deniedDetail(record.reason) ?? seatDetail(record),
       at: record.at,
       direction: direction ?? 'EXIT',
       presence: 'outside',
@@ -239,8 +259,8 @@ function feedbackFrom(record: ScanRecord): ScanFeedback {
   return {
     id: record.id,
     verdict: 'rejected',
-    title: 'DENEGADO',
-    detail: record.reason ?? 'Código no válido',
+    title: 'No pasa',
+    detail: deniedDetail(record.reason) ?? 'Código no válido',
     at: record.at,
     direction,
     presence: presence ?? 'unknown',
@@ -576,7 +596,7 @@ export function useScanStation(): UseScanStationResult {
             station: stationName,
             direction: directionRef.current,
             zoneId: activeZoneId,
-            reason: 'Sin red — no es acceso confirmado',
+            reason: 'No hay red. No dejes pasar hasta ver «Pasa».',
             ticket: { code: value.slice(0, 48), eventTitle: 'Cola local' },
           });
           return;
@@ -632,7 +652,7 @@ export function useScanStation(): UseScanStationResult {
               station: stationName,
               direction: directionRef.current,
               zoneId: activeZoneId,
-              reason: 'API inestable — no es acceso confirmado',
+              reason: 'La conexión falla. No dejes pasar hasta ver «Pasa».',
               ticket: { code: value.slice(0, 48), eventTitle: 'Cola' },
             });
           } else {

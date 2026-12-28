@@ -239,7 +239,7 @@ export default function AccessZonesPage() {
                         <small>{zone.gateLabels.length ? zone.gateLabels.join(', ') : 'Sin puertas asignadas'}</small>
                       </span>
                       <span className={styles.figures}>
-                        {zone.capacity != null ? `Cupo ${zone.capacity.toLocaleString('es-MX')}` : 'Sin cupo'}
+                        {zone.capacity != null ? `Cupo ${zone.capacity.toLocaleString('es-MX')}` : 'Sin límite de cupo'}
                         <small>
                           {(zone._count?.scans ?? 0).toLocaleString('es-MX')} {zone._count?.scans === 1 ? 'lectura' : 'lecturas'}
                         </small>

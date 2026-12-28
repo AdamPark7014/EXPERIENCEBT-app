@@ -62,7 +62,7 @@ export default function AccessReportsPage() {
   const { organizationId, role } = useSession();
   const seesSales = isSalesRole(role);
   const eventsQuery = useEvents();
-  const events = useMemo(() => byRelevance(withoutArchived(eventsQuery.data ?? [])), [eventsQuery.data]);
+  const events = useMemo(() => byRelevance(withoutArchived(eventsQuery.data ?? []).filter((e) => e.status.toUpperCase() !== 'CANCELLED')), [eventsQuery.data]);
   const [picked, setPicked] = useState<string | null>(null);
   const event = events.find((e) => e.id === picked) ?? pickDefault(events);
   const report = useEventReport(event?.id ?? '');

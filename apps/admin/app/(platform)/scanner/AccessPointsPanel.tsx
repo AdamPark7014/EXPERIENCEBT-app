@@ -40,7 +40,7 @@ export function AccessPointsPanel({ rows, total, loading, available }: Props) {
             </Badge>
           ) : (
             <Badge tone="neutral" variant="outline" size="sm">
-              Sin telemetría
+              Sin lecturas
             </Badge>
           )
         }

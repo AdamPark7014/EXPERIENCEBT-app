@@ -19,7 +19,7 @@ import {
   useMetricsAlerts,
   useMetricsTimeseries,
 } from '@/lib/queries';
-import { useActiveEvents } from '@/lib/queries/events';
+import { useGateEvents } from '@/lib/queries/events';
 import { consoleEventLabel, defaultConsoleEventId } from '@/lib/console-event';
 import { isGateOnlyRole } from '@/lib/access-ops';
 import { useSession } from '@/lib/use-session';
@@ -66,6 +66,8 @@ export default function ScannerPage() {
   const [eventId, setEventId] = useState('');
   const [highVis, setHighVis] = useState(false);
   const [showOps, setShowOps] = useState(false);
+  // Teléfono: estación, evento y zona se eligen una vez; plegados dejan el resultado y la lectura a la vista.
+  const [stationOpen, setStationOpen] = useState(false);
   const station = useScanStation();
   const canScan = can('ticket:scan');
 
@@ -75,11 +77,11 @@ export default function ScannerPage() {
     router.replace('/access/reports');
   }, [canScan, router, status]);
 
-  const events = useActiveEvents();
-  // Consola de ExperienceBT (sin cliente): un evento a la vez; por omisión el que está pasando, el próximo o
-  // el más reciente, y el selector enseña cuál es (sin «Todos», que en la consola no aplica).
+  const events = useGateEvents();
+  // La puerta lee para un evento: por omisión el que está pasando o el próximo. Con «Todos» no había zona y un
+  // boleto bueno salía rechazado (28-12-2026).
   const isConsole = !organizationId;
-  const selectedEventId = eventId || (isConsole ? defaultConsoleEventId(events.data) : '');
+  const selectedEventId = eventId || defaultConsoleEventId(events.data);
   const range = useMemo(() => buildScannerRange(rangeKey), [rangeKey]);
   const metricsParams = useMemo(
     () => ({
@@ -110,16 +112,21 @@ export default function ScannerPage() {
   }, []);
 
   const zones = eventZones.data?.zones ?? [];
+  const selectedEvent = events.data?.find((event) => event.id === selectedEventId);
   const selectedZone = zones.find((zone) => zone.id === station.zoneId) ?? null;
 
   useEffect(() => {
-    if (!selectedEventId) return;
-    if (!zones.length) return;
+    if (!selectedEventId || !eventZones.data) return;
+    if (!zones.length) {
+      // Sin zonas en este recinto: la guardada de otro evento haría rechazar boletos buenos.
+      if (station.zoneId) station.setZoneId('');
+      return;
+    }
     if (station.zoneId && zones.some((zone) => zone.id === station.zoneId)) return;
     station.setZoneId(zones[0]!.id);
     // Only re-bind when the event's zone catalog changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- station setters are stable; zoneId read intentionally omitted
-  }, [selectedEventId, zones]);
+  }, [selectedEventId, eventZones.data]);
 
   const gateOptions = selectedZone?.gateLabels ?? [];
 
@@ -292,7 +299,7 @@ export default function ScannerPage() {
                 size="sm"
                 onClick={() => void station.flushQueue()}
               >
-                Sincronizar cola ({queued})
+                Enviar pendientes ({queued})
               </Button>
             ) : null}
           </div>
@@ -307,12 +314,12 @@ export default function ScannerPage() {
             />
             {queued > 0 ? (
               <Badge tone="neutral" variant="soft" size="sm">
-                {queued} en cola
+                {queued} {queued === 1 ? 'pendiente' : 'pendientes'}
               </Badge>
             ) : null}
             {metricsDegraded ? (
               <Badge tone="danger" variant="soft" size="sm">
-                Métricas degradadas
+                Cifras sin actualizar
               </Badge>
             ) : null}
             {generatedAt ? (
@@ -321,7 +328,23 @@ export default function ScannerPage() {
               </Badge>
             ) : null}
           </div>
-          <div className={styles.filterRow}>
+          <button
+            type="button"
+            className={styles.stationSummary}
+            aria-expanded={stationOpen}
+            aria-controls="estacion"
+            onClick={() => setStationOpen((open) => !open)}
+          >
+            <span>
+              <b>{station.station || 'Sin estación'}</b>
+              <small>
+                {selectedEvent ? consoleEventLabel(selectedEvent, isConsole) : events.isPending ? 'Cargando eventos…' : 'Sin eventos'}
+                {selectedZone ? ` · ${selectedZone.name}` : ''}
+              </small>
+            </span>
+            <em>{stationOpen ? 'Listo' : 'Cambiar'}</em>
+          </button>
+          <div id="estacion" className={styles.filterRow} data-open={stationOpen || undefined}>
             <label className={styles.stationField}>
               <span>Estación</span>
               {gateOptions.length > 0 ? (
@@ -351,10 +374,8 @@ export default function ScannerPage() {
                 onChange={(e) => setEventId(e.target.value)}
                 disabled={events.isPending}
               >
-                {isConsole ? (
-                  events.isPending ? <option value="">Cargando eventos…</option> : null
-                ) : (
-                  <option value="">Todos</option>
+                {selectedEventId ? null : (
+                  <option value="">{events.isPending ? 'Cargando eventos…' : 'Sin eventos'}</option>
                 )}
                 {(events.data ?? []).map((event) => (
                   <option key={event.id} value={event.id}>
@@ -378,13 +399,13 @@ export default function ScannerPage() {
                   zones.map((zone) => (
                     <option key={zone.id} value={zone.id}>
                       {zone.name}
-                      {zone.capacity != null ? ` · cap ${zone.capacity}` : ''}
+                      {zone.capacity != null ? ` · cupo ${zone.capacity.toLocaleString('es-MX')}` : ''}
                     </option>
                   ))
                 )}
               </select>
             </label>
-            {seesOps ? (
+            {showOps ? (
               <SegmentedControl
                 label="Rango de métricas"
                 size="sm"
@@ -407,26 +428,26 @@ export default function ScannerPage() {
         <p className={styles.offlineBanner} role="alert">
           Sin conexión a internet
           <span className={styles.offlineBannerDetail}>
-            Los códigos se guardan en cola local. No hay confirmación de acceso hasta recuperar red
-            y sincronizar. Las métricas de plataforma no se actualizan.
+            Los códigos se guardan aquí y se envían al volver la red. Hasta entonces no hay
+            confirmación de acceso.
           </span>
         </p>
       ) : null}
       {station.connectivity === 'degraded' && !offline ? (
         <p className={styles.degradeBanner} role="status">
-          La conexión falla: este escaneo puede quedar pendiente. No dejes pasar hasta ver «Permitido».
-          Se reintenta solo{queued > 0 ? ` · ${queued} pendiente(s)` : ''}.
+          La conexión falla: este escaneo puede quedar pendiente. No dejes pasar hasta ver «Pasa».
+          Se reintenta solo{queued > 0 ? ` · ${queued} ${queued === 1 ? 'pendiente' : 'pendientes'}` : ''}.
         </p>
       ) : null}
       {platformError && !metricsDegraded && !offline ? (
         <p className={styles.degradeBanner} role="status">
-          Algunas métricas fallaron: {platformError}. El escaneo sigue disponible.
+          No se pudieron actualizar algunas cifras. Puedes seguir validando.
         </p>
       ) : null}
       {metricsDegraded && !offline ? (
         <p className={styles.degradeBanner} role="alert">
-          Sin datos de plataforma ({platformError}). Modo estación local activo — el historial de
-          abajo es solo de este navegador.
+          No se pudieron cargar las cifras del evento. Puedes seguir validando; abajo solo están las
+          lecturas de este navegador.
         </p>
       ) : null}
 
@@ -477,7 +498,7 @@ export default function ScannerPage() {
                   title="Cola sin confirmar"
                   description={
                     offline
-                      ? `${queued} pendientes · sin red — no son accesos confirmados`
+                      ? `${queued} pendientes sin red: todavía no son accesos confirmados`
                       : `${queued} pendientes de sincronizar con el servidor`
                   }
                   actions={
@@ -509,7 +530,7 @@ export default function ScannerPage() {
       {seesOps ? (
         <div>
           <Button type="button" variant="outline" size="sm" onClick={() => setShowOps((v) => !v)} aria-expanded={showOps}>
-            {showOps ? 'Ocultar operación' : 'Ver operación y métricas'}
+            {showOps ? 'Ocultar cifras' : 'Ver cifras de la puerta'}
           </Button>
         </div>
       ) : null}

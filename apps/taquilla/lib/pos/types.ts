@@ -32,6 +32,7 @@ export type OfflinePosPayload = {
     eventId: string;
     offerId: string;
     quantity?: number;
+    items?: Array<{ offerId: string; quantity: number }>;
     seatIds?: string[];
     paymentMethod: 'CASH' | 'CARD' | 'COMP';
     cashierId?: string;

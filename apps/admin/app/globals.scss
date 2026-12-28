@@ -365,8 +365,22 @@ html[data-event-brand][data-theme='dark'] {
   }
 }
 
+html[data-brand] :focus-visible {
+  outline-color: var(--bl-focus-ring);
+}
+
 /* Menú lateral (Adam, 26-12-2026: propuesta aprobada). Claro y en segundo plano: el contenido manda. */
 html[data-brand] {
+  /* Un solo azul para lo seleccionado, también en el panel de cada cliente: el rosa de la Feria parecía error. */
+  --bl-focus-ring: #1f5eff;
+  --bl-accent: #0b0c0f;
+  --bl-accent-hover: #23262d;
+  --bl-accent-active: #000000;
+  --bl-accent-subtle: #eef0f3;
+  --bl-accent-border: #868d98;
+  --bl-accent-text: #0b0c0f;
+  --bl-on-accent: #ffffff;
+  --empty-tint: var(--ebt-data);
   --shell-sidebar-bg: #f6f6f8;
   --shell-sidebar-text: #23262d;
   --shell-sidebar-muted: #616773; /* 5.3:1 sobre #f6f6f8 */
@@ -380,6 +394,14 @@ html[data-brand] {
 }
 
 html[data-brand][data-theme='dark'] {
+  --bl-focus-ring: #8fd0ff;
+  --bl-accent: #e3e7ec;
+  --bl-accent-hover: #ffffff;
+  --bl-accent-active: #c7ccd4;
+  --bl-accent-subtle: #14171c;
+  --bl-accent-border: #5d6470;
+  --bl-accent-text: #e3e7ec;
+  --bl-on-accent: #07080a;
   --shell-sidebar-bg: #111317;
   --shell-sidebar-text: #e6e8ec;
   --shell-sidebar-muted: #9aa1ab; /* 7:1 sobre #111317 */

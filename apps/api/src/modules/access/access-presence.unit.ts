@@ -28,6 +28,10 @@ describe('access presence / same-QR ENTRY↔EXIT', () => {
     expect(entryDenialFor(usedInside).message).toBe(ENTRY_DOUBLE_DENIED_ES);
   });
 
+  it('sin reingreso no pide marcar la salida', () => {
+    expect(entryDenialFor(usedInside, false).message).toContain('no permite reingreso');
+  });
+
   it('allows ENTRY again after EXIT (SOLD + not inside)', () => {
     expect(canAdmitEntry(soldOutside)).toBe(true);
     expect(exitDenialFor(soldOutside).message).toBe(EXIT_NOT_INSIDE_ES);

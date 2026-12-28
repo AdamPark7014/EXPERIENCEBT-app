@@ -10,6 +10,16 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 11:25–11:55 UTC (claude, nube) · Taquilla con varios tipos, eventos con varios boletos y escáner (SIN desplegar)
+
+- **Adam (11:16:53):** «Ya, continúa.»
+- **Taquilla:** varios tipos de boleto en una sola compra (`items` en `POST /taquilla/checkout`); si uno se agota, se suelta lo apartado de los otros. Los precios o tipos cambiados en el panel aparecen sin recargar. Avisos de impresora en español claro.
+- **Crear evento:** varios tipos (nombre, precio, cantidad) desde el inicio (`template.offers`); nombres repetidos no pasan.
+- **Escáner del panel, falla corregida:** abría con «Todos» y sin zona; donde hay zonas con cupo, un boleto bueno salía «Denegado». Ahora abre con el evento más próximo y su zona, la API usa sola la zona si el recinto tiene una, y si falta elegirla dice «Falta elegir la zona» en ámbar. La zona guardada de otro recinto se borra. En la Feria (zonas sin cupo) no pasaba.
+- **Escáner, claridad:** «Pasa», «No pasa», «Ya entró», «Salida registrada». «Ya entró» nunca se mostraba por una frase distinta. Sin reingreso ya no pide marcar la salida. En teléfono, estación, evento y zona van plegados. Recuerda si se lee con cámara.
+- **Panel de clientes:** los controles y el foco son azules; el color del evento pisaba el tema (`use-event-brand-theme.ts`) y un campo activo parecía error. Selectores de puerta y Aforo: lo próximo primero, sin cancelados.
+- Probado en local con navegador (compra 2+3, evento con 3 tipos, entra, repetido, sale). API 726 pruebas, panel 16, taquilla 9. Sin migraciones.
+
 ## 28-12-2026 11:16–11:25 UTC (claude, nube + PC de Adam) · 142a4ed8 en producción (API, panel, taquilla y tienda)
 
 - **Adam (11:16:49):** «Sí, sube API, panel, taquilla y tienda, versión 142a4ed8, y quita las copias de regreso anteriores.»

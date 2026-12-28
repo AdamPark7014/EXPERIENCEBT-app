@@ -458,7 +458,7 @@ export class AccessService {
     startedAt: number,
   ): Promise<ScanTicketResult> {
     if (!canAdmitEntry(ticket)) {
-      const denial = entryDenialFor(ticket);
+      const denial = entryDenialFor(ticket, await this.allowsReentry(ticket.eventId));
       await this.rejectScan(ticket, command, zoneId, 'ENTRY', denial.reason, denial.message, startedAt);
     }
 
@@ -714,12 +714,16 @@ export class AccessService {
   // ==================== INTERNALS ====================
 
   /** Sin reingreso: el evento lo apaga y el boleto ya tiene una salida registrada. */
-  private async reentryBlocked(ticketId: string, eventId: string): Promise<boolean> {
+  private async allowsReentry(eventId: string): Promise<boolean> {
     const event = await this.prisma.event.findUnique({
       where: { id: eventId },
       select: { metadata: true },
     });
-    if (reentryAllowed(event?.metadata)) return false;
+    return reentryAllowed(event?.metadata);
+  }
+
+  private async reentryBlocked(ticketId: string, eventId: string): Promise<boolean> {
+    if (await this.allowsReentry(eventId)) return false;
     const exits = await this.prisma.ticketScan.count({
       where: { ticketId, direction: ScanDirection.EXIT, success: true },
     });
@@ -810,12 +814,20 @@ export class AccessService {
     ticket: ScannableTicket,
     zoneId: string | undefined,
   ): Promise<string | undefined> {
-    if (!zoneId) return undefined;
+    if (!zoneId) {
+      // Recinto con una sola zona: no hay nada que elegir en la puerta.
+      const zones = await this.prisma.accessZone.findMany({
+        where: { venueId: ticket.event.venueId },
+        select: { id: true },
+        take: 2,
+      });
+      return zones.length === 1 ? zones[0]!.id : undefined;
+    }
     const zone = await this.prisma.accessZone.findFirst({
       where: { id: zoneId, venueId: ticket.event.venueId },
       select: { id: true },
     });
-    if (!zone) throw new BadRequestException('La zona de acceso no pertenece al venue del evento');
+    if (!zone) throw new BadRequestException('La zona de esta puerta es de otro recinto. Elige la del evento.');
     return zone.id;
   }
 
@@ -842,7 +854,7 @@ export class AccessService {
       undefined,
       direction,
       'Zone required when venue has capacity-limited zones',
-      'Selecciona una zona: este venue tiene aforo por zona',
+      'Elige la zona de esta puerta antes de leer boletos.',
       startedAt,
     );
   }

@@ -64,6 +64,8 @@ export async function posCheckout(params: {
   eventId: string;
   offerId: string;
   quantity?: number;
+  /** Varios tipos de boleto en la misma compra. */
+  items?: Array<{ offerId: string; quantity: number }>;
   seatIds?: string[];
   holdIds?: string[];
   paymentMethod: PaymentMethod;
@@ -100,6 +102,7 @@ export async function posCheckout(params: {
           eventId: params.eventId,
           offerId: params.offerId,
           quantity: params.quantity,
+          items: params.items,
           seatIds: params.seatIds,
           holdIds: params.holdIds,
           paymentMethod: params.paymentMethod,

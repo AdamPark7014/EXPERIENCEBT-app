@@ -339,7 +339,7 @@ export async function printTicketFacesChrome(
   opts: { reprint?: boolean } = {},
 ): Promise<TicketFacePrintResult> {
   if (typeof window === 'undefined') {
-    return { ok: false, code: 'PRINT_WINDOW_FAILED', error: 'Ventana no disponible' };
+    return { ok: false, code: 'PRINT_WINDOW_FAILED', error: 'Esta pantalla no puede imprimir.' };
   }
   const faces = await facesFromReceipt(receipt, { reprint: opts.reprint, withQr: true });
   const html = buildTicketFacesDocument(faces, `Boletos ${receipt.publicId ?? ''}`.trim());
@@ -358,7 +358,7 @@ export async function printTicketFacesChrome(
     return {
       ok: false,
       code: 'POPUP_BLOCKED',
-      error: 'Ventana de impresión bloqueada. Permite popups para esta terminal.',
+      error: 'El navegador bloqueó la ventana de impresión. Permítela en esta página.',
     };
   }
   try {

@@ -61,6 +61,8 @@ function whenLabel(local: string) {
   });
 }
 
+type TicketRow = { name: string; price: string; quantity: string };
+
 export default function NuevoEventoPage() {
   const router = useRouter();
   const toast = useToast();
@@ -75,6 +77,9 @@ export default function NuevoEventoPage() {
   const [startLocal, setStartLocal] = useState(defaultStartLocal);
   const [capacity, setCapacity] = useState('');
   const [basePrice, setBasePrice] = useState('');
+  /** Con más de un tipo de boleto el primero también lleva nombre. */
+  const [firstName, setFirstName] = useState('General');
+  const [extras, setExtras] = useState<TicketRow[]>([]);
   const [endLocal, setEndLocal] = useState(() => addMinutes(defaultStartLocal(), 120));
   const [publish, setPublish] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -91,7 +96,7 @@ export default function NuevoEventoPage() {
   function aplicarArte(r: Interpretacion) {
     const e = r.lectura?.evento;
     if (!e) return;
-    const antes = { title, description, venueId, startLocal, endLocal, basePrice, capacity };
+    const antes = { title, description, venueId, startLocal, endLocal, basePrice, capacity, firstName, extras };
     const dicho: string[] = [];
     if (e.title && !title.trim()) {
       setTitle(e.title);
@@ -114,8 +119,13 @@ export default function NuevoEventoPage() {
       dicho.push(e.showtimes.length ? 'día y hora' : 'día');
     }
     if (e.tickets.length && basePrice === inicial.current.basePrice) {
-      setBasePrice(String(Math.min(...e.tickets.map((t) => t.price))));
-      dicho.push('precio');
+      const [primero, ...otros] = e.tickets;
+      setBasePrice(String(primero!.price));
+      if (otros.length) {
+        setFirstName(primero!.name || 'General');
+        setExtras(otros.map((t) => ({ name: t.name, price: String(t.price), quantity: '' })));
+      }
+      dicho.push(otros.length ? 'tipos de boleto' : 'precio');
     }
     if (e.durationMinutes && endLocal === inicial.current.endLocal) {
       if (!e.date) setEndLocal(addMinutes(startLocal, e.durationMinutes));
@@ -129,6 +139,8 @@ export default function NuevoEventoPage() {
       setCapacity(antes.capacity);
       setStartLocal(antes.startLocal);
       setBasePrice(antes.basePrice);
+      setFirstName(antes.firstName);
+      setExtras(antes.extras);
       setEndLocal(antes.endLocal);
       setLlenado([]);
       deshacer.current = null;
@@ -145,6 +157,21 @@ export default function NuevoEventoPage() {
   const priceNum = Number(basePrice);
   const durationNum = minutesBetween(startLocal, endLocal);
 
+  const mixed = extras.length > 0;
+  const offers = [
+    { name: mixed ? firstName.trim() : 'General', basePrice: priceNum, quantity: capacityNum },
+    ...extras.map((r) => ({ name: r.name.trim(), basePrice: Number(r.price), quantity: Number(r.quantity) })),
+  ];
+  const totalTickets = offers.reduce((sum, o) => sum + (Number.isFinite(o.quantity) ? o.quantity : 0), 0);
+  const names = offers.map((o) => o.name.toLowerCase());
+  const repeated = mixed && names.some((n, i) => n && names.indexOf(n) !== i);
+  const extrasOk =
+    !repeated &&
+    offers.every((o) => o.name && Number.isInteger(o.quantity) && o.quantity > 0) &&
+    extras.every((r) => r.price !== '' && Number(r.price) >= 0);
+  const setExtra = (i: number, patch: Partial<TicketRow>) =>
+    setExtras((rows) => rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+
   const datosOk = title.trim().length >= 3 && Boolean(venueId);
   const horarioOk =
     Boolean(startLocal) &&
@@ -154,7 +181,8 @@ export default function NuevoEventoPage() {
     Number.isFinite(priceNum) &&
     priceNum >= 0 &&
     Number.isFinite(durationNum) &&
-    durationNum > 0;
+    durationNum > 0 &&
+    extrasOk;
 
   function changeStart(value: string) {
     // Al mover el inicio, el final conserva lo que dura.
@@ -190,11 +218,12 @@ export default function NuevoEventoPage() {
         venueId,
         startLocal,
         template: {
-          capacity: capacityNum,
-          basePrice: priceNum,
+          capacity: totalTickets,
+          basePrice: Math.min(...offers.map((o) => o.basePrice)),
           durationMinutes: durationNum,
           currency: 'MXN',
-          zoneName: 'General',
+          zoneName: offers[0]!.name,
+          offers: mixed ? offers : undefined,
         },
         publish,
         force: clash !== null,
@@ -365,7 +394,7 @@ export default function NuevoEventoPage() {
           <section className={styles.panel} aria-labelledby="step-horario">
             <h2 id="step-horario">Horario y cupo</h2>
             <p className={styles.lead}>
-              Función en {selectedVenue?.name ?? 'el recinto'}. Las preventas y otras zonas se agregan después, en Fechas y precios.
+              Función en {selectedVenue?.name ?? 'el recinto'}. Las preventas se agregan después, en Fechas y precios.
             </p>
             <div className={styles.fields}>
               <div className={styles.row}>
@@ -386,6 +415,11 @@ export default function NuevoEventoPage() {
                   error={endLocal && durationNum <= 0 ? 'Tiene que terminar después de empezar.' : undefined}
                   hint={durationNum > 0 ? `Dura ${lengthLabel(durationNum)}` : undefined}
                 />
+              </div>
+              <div className={mixed ? styles.ticketRow : styles.row}>
+                {mixed ? (
+                  <Input label="Tipo de boleto" requiredMark value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+                ) : null}
                 <Input
                   label="Boletos a la venta"
                   type="number"
@@ -405,6 +439,67 @@ export default function NuevoEventoPage() {
                   value={basePrice}
                   onChange={(e) => setBasePrice(e.target.value)}
                 />
+              </div>
+              {extras.map((row, i) => (
+                <div key={i} className={styles.ticketRow}>
+                  <Input
+                    label="Tipo de boleto"
+                    requiredMark
+                    placeholder="VIP, Niños…"
+                    value={row.name}
+                    onChange={(e) => setExtra(i, { name: e.target.value })}
+                  />
+                  <Input
+                    label="Boletos a la venta"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    requiredMark
+                    value={row.quantity}
+                    onChange={(e) => setExtra(i, { quantity: e.target.value })}
+                  />
+                  <Input
+                    label="Precio del boleto"
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    leading="$"
+                    requiredMark
+                    value={row.price}
+                    onChange={(e) => setExtra(i, { price: e.target.value })}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Quitar ${row.name || 'este tipo de boleto'}`}
+                    onClick={() => setExtras((rows) => rows.filter((_, j) => j !== i))}
+                  >
+                    Quitar
+                  </Button>
+                </div>
+              ))}
+              {repeated ? (
+                <p role="alert" className={styles.clash}>
+                  Hay dos boletos con el mismo nombre.
+                </p>
+              ) : null}
+              <div className={styles.addTicket}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={extras.length >= 19}
+                  onClick={() => setExtras((rows) => [...rows, { name: '', price: '', quantity: '' }])}
+                >
+                  Agregar otro tipo de boleto
+                </Button>
+                {mixed && selectedVenue?.totalCapacity && totalTickets > selectedVenue.totalCapacity ? (
+                  <span>
+                    Suman {totalTickets.toLocaleString('es-MX')}; el recinto es para{' '}
+                    {selectedVenue.totalCapacity.toLocaleString('es-MX')}.
+                  </span>
+                ) : null}
               </div>
             </div>
           </section>
@@ -433,12 +528,17 @@ export default function NuevoEventoPage() {
               </div>
               <div>
                 <dt>Boletos</dt>
-                <dd>{capacityNum.toLocaleString('es-MX')}</dd>
+                <dd>{totalTickets.toLocaleString('es-MX')}</dd>
               </div>
-              <div>
-                <dt>Precio</dt>
-                <dd>{priceNum > 0 ? `$${priceNum.toLocaleString('es-MX')}` : 'Gratis'}</dd>
-              </div>
+              {offers.map((o) => (
+                <div key={o.name}>
+                  <dt>{mixed ? o.name : 'Precio'}</dt>
+                  <dd>
+                    {o.basePrice > 0 ? `$${o.basePrice.toLocaleString('es-MX')}` : 'Gratis'}
+                    {mixed ? ` · ${o.quantity.toLocaleString('es-MX')} boletos` : ''}
+                  </dd>
+                </div>
+              ))}
             </dl>
             <label className={styles.check}>
               <input
