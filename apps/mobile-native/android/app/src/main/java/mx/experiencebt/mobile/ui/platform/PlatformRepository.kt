@@ -59,6 +59,9 @@ class PlatformRepository {
             )
         }
 
+    /** Solo lo contesta a quien opera la plataforma completa. */
+    suspend fun porDevolver(): List<PorDevolver> = withContext(Dispatchers.IO) { parsePorDevolver(JsonMaps.toMap(api.moneyWaiting())) }
+
     suspend fun alerts(organizationId: String?): List<PlatformAlert> = withContext(Dispatchers.IO) {
         if (organizationId == null) {
             // Entre los avisos de todos hace falta decir de que cliente es cada uno.

@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.platform
 
+import androidx.compose.material.icons.outlined.CurrencyExchange
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
@@ -98,6 +99,7 @@ data class PlatformHomeUiState(
     /** Lo cobrado por dia, del dia 1 a hoy. */
     val dias: List<EbtPunto> = emptyList(),
     val compras: ResumenCompras? = null,
+    val porDevolver: List<PorDevolver> = emptyList(),
 ) {
     val anyData: Boolean get() = overview != null || executive != null || alerts.isNotEmpty()
 }
@@ -130,6 +132,8 @@ class PlatformHomeViewModel(app: Application) : AndroidViewModel(app) {
                 val alerts = async { attempt { repo.alerts(organizationId) } }
                 val dias = async { attempt { repo.ventaPorDia(organizationId, desde) } }
                 val compras = async { attempt { repo.compras(organizationId, desde) } }
+                // Es de todos los clientes: con uno elegido no se sabe cual es suyo.
+                val porDevolver = async { if (organizationId == null) attempt { repo.porDevolver() }.getOrNull().orEmpty() else emptyList() }
                 val nuevo = PlatformHomeUiState(
                     loading = false,
                     refreshing = false,
@@ -140,6 +144,7 @@ class PlatformHomeViewModel(app: Application) : AndroidViewModel(app) {
                     alerts = alerts.await().getOrNull().orEmpty(),
                     dias = dias.await().getOrNull().orEmpty(),
                     compras = compras.await().getOrNull(),
+                    porDevolver = porDevolver.await(),
                 )
                 // Si mientras tanto se eligio otro cliente, estas cifras ya no son las suyas.
                 if (loadedScope == organizationId) _state.value = nuevo
@@ -156,6 +161,7 @@ class PlatformHomeViewModel(app: Application) : AndroidViewModel(app) {
 fun PlatformHomeScreen(
     vm: PlatformHomeViewModel,
     onOpenEvent: (String) -> Unit,
+    onOpenOrder: (String) -> Unit,
     onOpenClients: () -> Unit,
     /** Un modulo por su clave. */
     onOpenModule: (String) -> Unit,
@@ -173,7 +179,7 @@ fun PlatformHomeScreen(
 
     val eventos = boot?.events.orEmpty()
     val hitos = remember(eventos, orgId) { proximosHitos(eventos, orgId) }
-    val pendientes = porAtender(state, eventos, orgId, onOpenEvent, onOpenModule)
+    val pendientes = porAtender(state, eventos, orgId, onOpenEvent, onOpenOrder, onOpenModule)
     val sigue = hitos.firstOrNull()
 
     val aviso: @Composable () -> Unit = {
@@ -317,8 +323,20 @@ private fun porAtender(
     eventos: List<EventCard>,
     orgId: String?,
     onOpenEvent: (String) -> Unit,
+    onOpenOrder: (String) -> Unit,
     onOpenModule: (String) -> Unit,
 ): List<Pendiente> = buildList {
+    state.porDevolver.forEach { d ->
+        add(
+            Pendiente(Icons.Outlined.CurrencyExchange, if (d.urgente) EbtTone.Danger else EbtTone.Warning, d.titulo, d.linea) {
+                when {
+                    d.orden != null -> onOpenOrder(d.orden)
+                    d.evento != null -> onOpenEvent(d.evento)
+                    else -> onOpenModule("orders")
+                }
+            },
+        )
+    }
     state.alerts.take(3).forEach { a ->
         // La alerta trae el nombre del evento (con su cliente o su zona), no su id: se abre solo si no hay duda de cual es.
         val evento = a.entityLabel?.let { e -> eventos.filter { it.title.isNotBlank() && it.title in e }.singleOrNull() }

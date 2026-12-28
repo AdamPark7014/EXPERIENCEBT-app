@@ -204,6 +204,7 @@ struct PlatformRootView: View {
             PlatformHomeScreen(
                 viewModel: cifras,
                 onOpenEvent: onOpenEvent,
+                onOpenOrder: { path.append(.order($0)) },
                 onOpenClients: { openModule("clients") },
                 onOpenModule: openModule,
                 onNewEvent: { path.append(.eventNew(scope.selected)) },

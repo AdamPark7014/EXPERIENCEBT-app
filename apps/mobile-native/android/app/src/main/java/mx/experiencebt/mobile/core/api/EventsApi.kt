@@ -98,6 +98,9 @@ interface EventsApi {
         @Query("to") to: String? = null,
     ): ResponseBody
 
+    @GET("admin/platform/money-waiting")
+    suspend fun moneyWaiting(): ResponseBody
+
     @GET("metrics/alerts")
     suspend fun alerts(@Query("organizationId") organizationId: String?): ResponseBody
 

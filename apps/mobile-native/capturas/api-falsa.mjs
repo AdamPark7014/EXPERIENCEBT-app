@@ -314,6 +314,7 @@ const RUTAS = [
   ['GET', /^metrics\/orders$/, (_, q) => porEstado(q)],
   ['GET', /^metrics\/events\/sales-pace$/, ritmo],
   ['GET', /^metrics\/timeseries$/, (_, q) => (q.get('granularity') === 'hour' ? porHora(q) : serie(q.get('metric') || '', evento(q.get('eventId'))))],
+  ['GET', /^admin\/platform\/money-waiting$/, () => ({ unfulfilled: [], cancelled: [], atBank: POCO ? { orders: 0, amount: 0 } : { orders: 2, amount: 1366.4 } })],
   ['GET', /^metrics\/alerts$/, (_, q) => ({ alerts: POCO || !deCliente(q, 'org-noche') ? [] : [{ id: 'al-1', severity: 'warning', title: 'Quedan 236 lugares en Noche de bandas', explanation: 'Al ritmo actual se agota en 3 días.', suggestedAction: 'Revisa si abres más lugares', entityLabel: 'Noche de bandas en la explanada' }] })],
   ['GET', /^metrics\/access\/live$/, enVivo],
   ['GET', /^access\/events\/[^/]+\/zones$/, () => enVivo().byZone.map((z) => ({ id: z.zoneId, name: z.zoneName, capacity: z.capacity, occupancy: z.currentlyInside }))],

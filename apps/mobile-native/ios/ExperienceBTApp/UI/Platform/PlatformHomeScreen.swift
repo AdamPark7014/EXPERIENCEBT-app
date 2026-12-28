@@ -14,6 +14,7 @@ struct PlatformHomeUiState: Sendable {
     /// Lo cobrado cada día del mes y en qué quedaron las compras. Si no llegan, su parte no se pinta.
     var dias: [EbtPunto] = []
     var compras: ResumenCompras?
+    var porDevolver: [PorDevolver] = []
 
     var anyData: Bool { overview != nil || executive != nil || !alerts.isEmpty }
 }
@@ -44,6 +45,8 @@ final class PlatformHomeViewModel: ObservableObject {
         let mesActual = PlatformRepository.inicioDeMes()
         async let dias = try? api.ventaPorDia(organizationId: organizationId, desde: mesActual)
         async let compras = try? api.compras(organizationId: organizationId, desde: mesActual)
+        // Es de todos los clientes: con uno elegido no se sabe cuál es suyo.
+        async let deudas = organizationId == nil ? (try? api.porDevolver()) : nil
         async let avisos = Self.probar { try await api.alerts(organizationId: organizationId) }
 
         var next = PlatformHomeUiState(loading: false, refreshing: false)
@@ -65,6 +68,7 @@ final class PlatformHomeViewModel: ObservableObject {
         }
         next.dias = await dias ?? []
         next.compras = await compras
+        next.porDevolver = await deudas ?? []
         // Mientras llegaba, se eligió otro cliente: esto ya no se enseña.
         guard loadedScope == organizationId else { return }
         state = next
@@ -84,6 +88,7 @@ struct PlatformHomeScreen: View {
 
     @ObservedObject var viewModel: PlatformHomeViewModel
     let onOpenEvent: (String) -> Void
+    let onOpenOrder: (String) -> Void
     let onOpenClients: () -> Void
     /// Un módulo por su clave.
     let onOpenModule: (String) -> Void
@@ -103,11 +108,12 @@ struct PlatformHomeScreen: View {
     @State private var sinFoto = false
 
     init(
-        viewModel: PlatformHomeViewModel, onOpenEvent: @escaping (String) -> Void, onOpenClients: @escaping () -> Void,
+        viewModel: PlatformHomeViewModel, onOpenEvent: @escaping (String) -> Void, onOpenOrder: @escaping (String) -> Void, onOpenClients: @escaping () -> Void,
         onOpenModule: @escaping (String) -> Void, onNewEvent: @escaping () -> Void, onExit: @escaping () -> Void
     ) {
         self.viewModel = viewModel
         self.onOpenEvent = onOpenEvent
+        self.onOpenOrder = onOpenOrder
         self.onOpenClients = onOpenClients
         self.onOpenModule = onOpenModule
         self.onNewEvent = onNewEvent
@@ -319,7 +325,18 @@ struct PlatformHomeScreen: View {
     }
 
     private var pendientes: [Pendiente] {
-        var lista: [Pendiente] = state.alerts.prefix(3).map { alerta in
+        var lista: [Pendiente] = state.porDevolver.map { deuda in
+            Pendiente(id: deuda.id, icono: "arrow.uturn.backward", tono: deuda.urgente ? .danger : .warning, titulo: deuda.titulo, linea: deuda.linea) {
+                if let orden = deuda.orden {
+                    onOpenOrder(orden)
+                } else if let evento = deuda.evento {
+                    onOpenEvent(evento)
+                } else {
+                    onOpenModule("orders")
+                }
+            }
+        }
+        lista += state.alerts.prefix(3).map { alerta -> Pendiente in
             // La alerta trae el nombre del evento (con su cliente o su zona), no su id: se abre solo si no hay duda de cuál es.
             let suyos = events.filter { !$0.title.isEmpty && (alerta.entityLabel ?? "").contains($0.title) }
             let abrir: (() -> Void)? = suyos.count == 1 ? { onOpenEvent(suyos[0].id) } : nil

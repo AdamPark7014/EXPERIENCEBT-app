@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.platform
 
+import mx.experiencebt.mobile.ui.util.formatInt
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -147,4 +148,22 @@ private fun Motivo(nombre: String, detalle: String, puesto: Boolean, activo: Boo
             Text(detalle, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
         }
     }
+}
+
+/** Dinero de alguien que ya pago y espera a una persona. Va antes que cualquier otro pendiente. */
+data class PorDevolver(val titulo: String, val linea: String, val urgente: Boolean = true, val orden: String? = null, val evento: String? = null)
+
+/** `GET admin/platform/money-waiting`: cobros sin boleto, eventos cancelados sin devolver y reembolsos por hacer en el banco. */
+internal fun parsePorDevolver(m: Map<String, Any?>): List<PorDevolver> = buildList {
+    JsonMaps.list(m, "unfulfilled").forEach { o ->
+        add(PorDevolver(JsonMaps.str(o, "eventTitle"), "Se cobraron ${formatMoney(JsonMaps.num(o, "amount"), "MXN")} sin entregar boletos", orden = JsonMaps.str(o, "orderId")))
+    }
+    JsonMaps.list(m, "cancelled").forEach { e ->
+        val n = JsonMaps.int(e, "orders") ?: 0
+        val faltan = if (n == 1) "falta devolver 1 compra" else "faltan devolver ${formatInt(n)} compras"
+        add(PorDevolver(JsonMaps.str(e, "eventTitle"), "Evento cancelado: $faltan", evento = JsonMaps.str(e, "eventId")))
+    }
+    val banco = JsonMaps.map(m, "atBank")
+    val n = JsonMaps.int(banco, "orders") ?: 0
+    if (n > 0) add(PorDevolver(if (n == 1) "1 reembolso por hacer en el banco" else "${formatInt(n)} reembolsos por hacer en el banco", formatMoney(JsonMaps.num(banco, "amount"), "MXN"), urgente = false))
 }

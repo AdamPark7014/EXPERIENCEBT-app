@@ -185,6 +185,7 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
                 PlatformHomeScreen(
                     vm = cifras,
                     onOpenEvent = onOpenEvent,
+                    onOpenOrder = { abrir(PlatformRoutes.order(it)) },
                     onOpenClients = { abrirModulo(PlatformRoutes.Clients) },
                     onOpenModule = ::abrirModulo,
                     onNewEvent = { abrir(PlatformRoutes.eventNew(PlatformScope.selected.value)) },

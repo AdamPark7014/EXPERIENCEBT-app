@@ -44,6 +44,11 @@ struct PlatformRepository: Sendable {
         }.map { $0.dato })
     }
 
+    /// De todos los clientes. Solo se le contesta a quien opera la plataforma completa.
+    func porDevolver() async throws -> [PorDevolver] {
+        PorDevolver.lista(JsonMaps.toObject(try await ApiClient.shared.get("admin/platform/money-waiting")))
+    }
+
     /// Se lee en crudo: la ruta envuelve el resultado en `{alerts:[…]}` y el
     /// desenvoltorio de `EventsApi` no conoce esa clave.
     func alerts(organizationId: String?) async throws -> [PlatformAlert] {

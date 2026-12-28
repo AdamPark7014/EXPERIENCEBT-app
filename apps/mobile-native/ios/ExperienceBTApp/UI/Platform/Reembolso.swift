@@ -149,3 +149,34 @@ struct HojaReembolso: View {
         .accessibilityAddTraits(puesto ? [.isButton, .isSelected] : .isButton)
     }
 }
+
+/// Dinero de alguien que ya pago y espera a una persona. Va antes que cualquier otro pendiente.
+struct PorDevolver: Identifiable, Equatable, Sendable {
+    let id: String
+    let titulo: String
+    let linea: String
+    var urgente = true
+    var orden: String?
+    var evento: String?
+
+    /// `GET admin/platform/money-waiting`: cobros sin boleto, eventos cancelados sin devolver y reembolsos por hacer en el banco.
+    static func lista(_ cuerpo: JsonObject) -> [PorDevolver] {
+        var lista: [PorDevolver] = JsonMaps.list(cuerpo, "unfulfilled").map { fila in
+            let orden = JsonMaps.str(fila, "orderId")
+            let cobrado = EbtFormat.money(JsonMaps.num(fila, "amount"), currency: "MXN")
+            return PorDevolver(id: "cobro-\(orden)", titulo: JsonMaps.str(fila, "eventTitle"), linea: "Se cobraron \(cobrado) sin entregar boletos", orden: orden)
+        }
+        lista += JsonMaps.list(cuerpo, "cancelled").map { fila in
+            let evento = JsonMaps.str(fila, "eventId")
+            let cuantas = JsonMaps.int(fila, "orders") ?? 0
+            let faltan = cuantas == 1 ? "falta devolver 1 compra" : "faltan devolver \(EbtFormat.int(cuantas)) compras"
+            return PorDevolver(id: "cancelado-\(evento)", titulo: JsonMaps.str(fila, "eventTitle"), linea: "Evento cancelado: \(faltan)", evento: evento)
+        }
+        let banco = JsonMaps.object(cuerpo, "atBank")
+        if let cuantos = JsonMaps.int(banco, "orders"), cuantos > 0 {
+            let titulo = cuantos == 1 ? "1 reembolso por hacer en el banco" : "\(EbtFormat.int(cuantos)) reembolsos por hacer en el banco"
+            lista.append(PorDevolver(id: "banco", titulo: titulo, linea: EbtFormat.money(JsonMaps.num(banco, "amount"), currency: "MXN"), urgente: false))
+        }
+        return lista
+    }
+}
