@@ -153,10 +153,9 @@ export default function CuentaPage() {
     setUser(getStoredUser());
     const params = new URLSearchParams(window.location.search);
     const code = params.get('transfer');
-    if (code) {
-      setTransferCode(code);
-      setTab('transferencias');
-    }
+    if (code) setTransferCode(code);
+    // `?transfer=` sin código es el botón «Transferir boleto» de la compra.
+    if (code !== null) setTab('transferencias');
     setReady(true);
     void reload();
   }, [router, reload]);
@@ -188,6 +187,7 @@ export default function CuentaPage() {
   const myTickets = useMemo((): OwnedTicket[] => {
     const list: OwnedTicket[] = [];
     for (const order of completedOrders) {
+      if (order.event.transferable === false) continue;
       for (const ticket of orderTickets(order)) {
         if (!ticket.id) continue;
         list.push({
@@ -200,6 +200,9 @@ export default function CuentaPage() {
     }
     return list;
   }, [completedOrders]);
+
+  // Hay eventos que no dejan transferir: la pestaña sale solo si hay algo que enviar, aceptar o consultar.
+  const conTransferencias = tab === 'transferencias' || myTickets.length > 0 || receivedTransfers.length > 0 || sentTransfers.length > 0;
 
   async function acceptTransfer(code: string) {
     if (acceptBusy) return;
@@ -303,7 +306,7 @@ export default function CuentaPage() {
         </header>
 
         <div className={styles.tabBar} role="tablist" aria-label="Secciones de la cuenta">
-          {TABS.map((item) => (
+          {TABS.filter((item) => item.id !== 'transferencias' || conTransferencias).map((item) => (
             <button
               key={item.id}
               type="button"

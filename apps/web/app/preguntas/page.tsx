@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { RutaPreguntas } from '@/components/auto/Rutas';
 import { resolveEventConfig } from '@/lib/event-config';
-import { storeSale } from '@/lib/sales';
+import { seTransfiere, storeSale } from '@/lib/sales';
 import { basicPage, hasBuiltInHome, loadTenantStorefront } from '@/lib/tenant-page';
 import { tenantSlug } from '@/lib/tenant-server';
 
@@ -36,6 +36,6 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
     if (resolveEventConfig(await tenantSlug()).brand === 'feria') redirect('/#preguntas');
     notFound();
   }
-  const { salesOpen, pronto, abre } = await storeSale(sf.facts.eventSlug);
-  return <RutaPreguntas sf={{ ...sf, pronto, abre }} page={sf.page ?? basicPage(sf)} salesOpen={salesOpen} preview={preview} />;
+  const [{ salesOpen, pronto, abre }, transfiere] = await Promise.all([storeSale(sf.facts.eventSlug), seTransfiere(sf.facts.eventSlug)]);
+  return <RutaPreguntas sf={{ ...sf, pronto, abre }} page={sf.page ?? basicPage(sf)} salesOpen={salesOpen} preview={preview} transfiere={transfiere} />;
 }

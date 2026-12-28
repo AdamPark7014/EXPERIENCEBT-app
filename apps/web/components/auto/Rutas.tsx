@@ -361,10 +361,10 @@ export function RutaLlegar({ sf, page, salesOpen, preview = null }: Props) {
 // ---------------------------------------------------------------- Preguntas
 
 /** Preguntas de la compra: valen para cualquier evento de la boletera (no las escribe la IA). */
-const DE_COMPRA: { q: string; a: ReactNode }[] = [
+const DE_COMPRA: { q: string; a: ReactNode; transfiere?: true }[] = [
   { q: '¿Cómo recibo mis boletos?', a: 'Llegan a tu correo en cuanto se confirma el pago, con un código QR por boleto. También los ves en tu cuenta.' },
   { q: '¿Puedo comprar para varias personas a la vez?', a: 'Sí. Cada boleto trae su propio código QR: pueden entrar juntos con los tuyos o le pasas el suyo a cada quien.' },
-  { q: '¿Puedo pasarle un boleto a otra persona?', a: <>Sí. Entra a <Link href="/cuenta">tu cuenta</Link>, abre la orden y transfiere el boleto a quien lo va a usar.</> },
+  { transfiere: true, q: '¿Puedo pasarle un boleto a otra persona?', a: <>Sí. Entra a <Link href="/cuenta">tu cuenta</Link>, abre la orden y transfiere el boleto a quien lo va a usar.</> },
   { q: '¿No me llegó el correo?', a: <>Revisa la carpeta de correo no deseado. Si no está, entra a <Link href="/cuenta">tu cuenta</Link> con el mismo correo de la compra: ahí están tus boletos.</> },
 ];
 const DEL_DIA: { q: string; a: ReactNode }[] = [
@@ -373,7 +373,7 @@ const DEL_DIA: { q: string; a: ReactNode }[] = [
   { q: '¿Y si ese día no traigo mi celular?', a: 'Abre tu cuenta desde otro teléfono con el correo de la compra. Tus boletos siguen ahí, con su código QR.' },
 ];
 
-export function RutaPreguntas({ sf, page, salesOpen, preview = null }: Props) {
+export function RutaPreguntas({ sf, page, salesOpen, preview = null, transfiere = false }: Props & { transfiere?: boolean }) {
   const info = infoDe(page);
   const a = seccion(page, 'arrive');
   const reparto = repartirPreguntas(a?.faq ?? [], info.faq);
@@ -404,7 +404,7 @@ export function RutaPreguntas({ sf, page, salesOpen, preview = null }: Props) {
   return (
     <Marco sf={sf} page={page} salesOpen={salesOpen} preview={preview} active="preguntas" shot={fotos.cabeza} titulo="Preguntas frecuentes" dato={sf.facts.eventName} nota={fechaLarga(sf.facts)}>
       {grupo('evento', 'Sobre el evento', delEvento, deEvento)}
-      {grupo('compra', 'Sobre tu compra', DE_COMPRA, null, 'color')}
+      {grupo('compra', 'Sobre tu compra', DE_COMPRA.filter((f) => !f.transfiere || transfiere), null, 'color')}
       <Bloque
         m={{
           id: 'segura',
@@ -428,7 +428,7 @@ export function RutaPreguntas({ sf, page, salesOpen, preview = null }: Props) {
       <section className={s.ayuda} aria-labelledby="ayuda-h">
         <Titulo id="ayuda-h">¿Sigues con dudas?</Titulo>
         <ul>
-          <li><Link href="/ayuda" className={p.liga}>Centro de ayuda</Link> Cómo comprar, entrar al evento y pasarle un boleto a alguien más.</li>
+          <li><Link href="/ayuda" className={p.liga}>Centro de ayuda</Link> {transfiere ? 'Cómo comprar, entrar al evento y pasarle un boleto a alguien más.' : 'Cómo comprar y entrar al evento.'}</li>
           <li><Link href="/recuperar" className={p.liga}>Recuperar mis boletos</Link> Escribe el correo de tu compra y te reenviamos el enlace.</li>
           {mapa ? <li><a href={mapa} data-mapa="" target="_blank" rel="noreferrer noopener" className={p.liga}>Abrir en el mapa</a> {[sf.facts.venue!.name, sf.facts.venue!.city].filter(Boolean).join(', ')}.</li> : null}
         </ul>

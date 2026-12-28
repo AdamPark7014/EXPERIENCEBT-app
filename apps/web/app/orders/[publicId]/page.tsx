@@ -15,6 +15,7 @@ import { OrderQrCards } from "@/components/OrderQrCards";
 import { PaymentReturnWatcher } from "@/components/PaymentReturnWatcher";
 import { SimulateDemoPaymentButton } from "@/components/SimulateDemoPaymentButton";
 import { OrderTokenRecovery } from "@/components/OrderTokenRecovery";
+import { seTransfiere } from "@/lib/sales";
 import { isOrderToken, withOrderToken } from "@/lib/order-access";
 import { PurchaseSteps } from "@/components/storefront/PurchaseSteps";
 import { eventTicketsHref } from "@/lib/purchase-routes";
@@ -162,6 +163,8 @@ export default async function OrderPage({
   const pendingMeta = order.pendingPayment?.metadata;
   const completed = order.status === "COMPLETED";
   const pending = order.status === "PENDING";
+  // Hay eventos que no dejan transferir: el botón llevaba a un «no» del servidor.
+  const transfiere = completed && (await seTransfiere(order.event?.slug));
   const failed = isFailedStatus(order.status);
   // Pagó, pero el lugar ya no existía (apartado vencido o agotado): no es «falló», es «te devolvemos tu dinero».
   const paidNoSeat = failed && Boolean(order.posOps?.paidUnfulfilled);
@@ -281,9 +284,11 @@ export default async function OrderPage({
                     Agregar al calendario
                   </a>
                 )}
-                <Link href="/cuenta?transfer=" className={styles.ghost}>
-                  Transferir boleto
-                </Link>
+                {transfiere && (
+                  <Link href="/cuenta?transfer=" className={styles.ghost}>
+                    Transferir boleto
+                  </Link>
+                )}
               </div>
             </div>
           )}

@@ -69,3 +69,14 @@ export async function storeSale(eventSlug: string | null | undefined): Promise<{
   ]);
   return { salesOpen: puede && onlineSalesOpen(cfg), pronto, abre };
 }
+
+/** ¿Quien compró puede pasar su boleto a otra persona? Lo decide cada evento; sin respuesta no se promete. */
+export async function seTransfiere(eventSlug: string | null | undefined): Promise<boolean> {
+  if (!eventSlug) return false;
+  try {
+    const e = await api<{ transferAllowed?: boolean; nonTransferable?: boolean }>(`/discovery/events/${eventSlug}?lite=1`);
+    return e.transferAllowed === true && !e.nonTransferable;
+  } catch {
+    return false;
+  }
+}

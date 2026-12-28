@@ -24,8 +24,10 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 ## 28-12-2026 00:44–00:55 UTC (claude, nube) · Tienda: otra repasada y foto de Noche
 
 - Adam: «Si» (cambiar la foto de Noche con «MARSIN16») y «Sí, continúa con otra repasada».
-- Repasadas 14 rutas por evento en celular. Commit 5c920901, sin desplegar: la portada dice cuándo abre la venta («A la venta el 15 de enero, 10 a. m.», sale de la fecha real de la API; también en eventos del panel); `/evento`, `/como-llegar` y `/preguntas` de la Feria llevan a su sección (daban 404) y `/orders` a `/recuperar`; datos de evento para buscadores en la Feria (sin precio hasta abrir la venta); sitemap y robots con el dominio de cada evento; Términos sin «panel admin» ni «pasarela».
-- Compras simuladas en los tres eventos sin errores, 5 de 5 pruebas. Imagen: corrida 52197886048.
+- Repasadas 14 rutas por evento en celular. Commit 5c920901 y el siguiente («transferir»), sin desplegar: la portada dice cuándo abre la venta («A la venta el 15 de enero, 10 a. m.», sale de la fecha real de la API; también en eventos del panel); `/evento`, `/como-llegar` y `/preguntas` de la Feria llevan a su sección (daban 404) y `/orders` a `/recuperar`; datos de evento para buscadores en la Feria (sin precio hasta abrir la venta); sitemap y robots con el dominio de cada evento; Términos sin «panel admin» ni «pasarela».
+- «Transferir» solo se ofrece si el evento lo permite (la Feria tiene `transferAllowed: false` y Ayuda lo prometía): Ayuda, Preguntas, compra y cuenta. Lo reportó el hilo de la apertura de la Feria.
+- Falta contacto visible en la tienda (correo o teléfono): espera que Adam confirme qué buzón se atiende.
+- Compras simuladas en los tres eventos sin errores, 5 de 5 pruebas.
 - Foto de Noche: se cambia desde el panel, sin IA. Copia de la foto y de la página en la carpeta de archivos del proyecto (`tienda-peak/noche-foto/`) y en la PC (`C:\dev\temporal\noche-foto`). En curso.
 
 ## 2026-12-27 (tarde, segunda ronda) · Apps: fila virtual, entrar con correo y Fechas (público 1.5.5, equipo 1.4.2)
@@ -4374,7 +4376,7 @@ Actualizado: 2026-12-28 01:00 UTC.
 - **(27-12) API, panel y taquilla a3414815:** en producción; falta verlos con sesión iniciada.
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03).
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
-- **(27-12) Tienda:** en producción 5133f37f; por subir: 5c920901 (fecha de venta en portada, enlaces y términos; incluye a159a7d6, fotos nítidas en celulares de 2x). Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
+- **(27-12) Tienda:** en producción 5133f37f; por subir: la versión que sigue a 5c920901 (transferir según el evento, fecha de venta en portada, enlaces y términos; incluye a159a7d6, fotos nítidas en celulares de 2x). Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
 - **(27-12) Apps rediseñadas (público 1.5.5, equipo 1.4.2):** aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.

@@ -1,11 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/SiteHeader';
+import { seTransfiere } from '@/lib/sales';
+import { resolveEventConfigForTenant } from '@/lib/tenant-page';
+import { tenantSlug } from '@/lib/tenant-server';
 import styles from '../legal.module.scss';
 
 export const metadata: Metadata = { title: 'Ayuda' };
 
-export default function AyudaPage() {
+export default async function AyudaPage() {
+  const transfiere = await seTransfiere((await resolveEventConfigForTenant(await tenantSlug())).slug);
   return (
     <>
       <SiteHeader theme="dark" />
@@ -35,7 +39,11 @@ export default function AyudaPage() {
           </section>
           <section>
             <h2>Mi cuenta</h2>
-            <p>Desde tu cuenta ves tus compras y puedes transferir boletos a otra persona.</p>
+            <p>
+              {transfiere
+                ? 'Desde tu cuenta ves tus compras y puedes transferir boletos a otra persona.'
+                : 'Desde tu cuenta ves tus compras y abres tus boletos con su QR.'}
+            </p>
             <div className={styles.actions}>
               <Link href="/cuenta">Ir a mi cuenta</Link>
               <Link href="/login/forgot">Recuperar contraseña</Link>
