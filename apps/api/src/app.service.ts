@@ -1,5 +1,7 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import {
+  centumPayCredentialsFromEnv,
+  isCredentialVaultReady,
   isMercadoPagoConfigured,
   onlinePaymentProviderId,
 } from '@boletera/payments';
@@ -24,12 +26,14 @@ export class AppService {
 
     const redis: 'up' | 'down' | 'optional' = this.redis.isReady ? 'up' : 'down';
     const gateway = onlinePaymentProviderId().toUpperCase();
-    // Hoy se cobra con las cuentas dadas de alta en el panel; las llaves del entorno son la vía anterior.
+    // Se cobra con las cuentas dadas de alta en el panel o con la CentumPay del servidor (CENTUMPAY_*).
     const accounts = await this.prisma.paymentGatewayAccount
       .findMany({ where: { active: true }, select: { provider: true }, distinct: ['provider'] })
       .catch(() => []);
+    const providers = new Set(accounts.map((a) => a.provider.toUpperCase()));
+    if (centumPayCredentialsFromEnv() && isCredentialVaultReady()) providers.add('CENTUMPAY');
     const paymentsConfigured =
-      accounts.length > 0 || (gateway === 'MERCADOPAGO' && isMercadoPagoConfigured());
+      providers.size > 0 || (gateway === 'MERCADOPAGO' && isMercadoPagoConfigured());
 
     return {
       status: database === 'up' ? 'ok' : 'degraded',
@@ -37,7 +41,7 @@ export class AppService {
       version: '1.0.0',
       database,
       redis,
-      payments: accounts.map((a) => a.provider.toUpperCase()).sort().join(', ') || gateway,
+      payments: [...providers].sort().join(', ') || gateway,
       paymentsConfigured,
       timestamp: new Date().toISOString(),
     };

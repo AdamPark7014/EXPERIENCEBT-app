@@ -27,6 +27,24 @@ describe('AppController', () => {
       expect(result.status).toBe('ok');
       expect(result.service).toBe('boletera-api');
     });
+
+    it('cuenta la CentumPay del servidor aunque no haya cuentas en el panel', async () => {
+      const before = { ...process.env };
+      Object.assign(process.env, {
+        CENTUMPAY_API_KEY: 'prueba',
+        CENTUMPAY_API_SECRET: 'prueba',
+        CENTUMPAY_API_TOTP: 'prueba',
+        CENTUMPAY_API_HASH: 'prueba',
+        PAYMENT_CREDENTIALS_KEY: 'valor-de-prueba-que-no-es-una-llave-real',
+      });
+      try {
+        const result = await appController.getHealth();
+        expect(result.payments).toBe('CENTUMPAY');
+        expect(result.paymentsConfigured).toBe(true);
+      } finally {
+        process.env = before;
+      }
+    });
   });
 });
 
