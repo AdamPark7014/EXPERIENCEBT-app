@@ -10,6 +10,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 18:03–18:12 UTC (claude, nube + PC de Adam) · b8c74ea2 en producción (API, panel, taquilla y tienda)
+
+- **Adam (18:03:23):** «Sí, sube API, panel, taquilla y tienda, versión b8c74ea2, y quita las copias de regreso anteriores.»
+- En vivo: API 18:08:03, panel 18:08:27, taquilla 18:08:46, tienda 18:09:06. Sin migraciones ni errores. 12 GB libres en el servidor.
+- Copia de regreso: 6c726656 en API, panel y taquilla; 142a4ed8 en la tienda. Base respaldada en `C:\dev\datos\respaldos-experiencebt\20261228-b8c74ea2`.
+- Revisado en vivo: páginas en 200 y la disponibilidad de la Feria pesa 65 bytes (antes, 3 MB).
+
 ## 28-12-2026 17:25–17:32 UTC (claude, nube) · Tienda: que el pago no se atore y los boletos sí lleguen (ab1d264a, SIN desplegar)
 
 - **Pedido de Adam (28-12 10:12, vigente):** «continúa mejorando todo el sistema».
@@ -19,7 +26,8 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Entrar:** dentro de Instagram, Facebook o TikTok se avisa que Google solo funciona en Safari o Chrome. «Comprar sin cuenta» va a los boletos, no a un carrito vacío. Enlace de contraseña incompleto ofrece pedir otro.
 - **Pago y orden:** si el banco tarda más de un minuto se dice que no pague otra vez; una orden vencida ya no se queda «confirmando»; el recibo dice cuánto es el cargo por servicio. Se quitó «Escríbenos desde Ayuda»: Ayuda aún no tiene contacto.
 - **Probado en local con API simulada:** 38 pruebas, tsc y la compra completa en los tres eventos a 390 y 1366; boletos y cuenta sin red.
-- Pendiente: desplegar con la siguiente versión del panel.
+- En producción desde b8c74ea2 (18:09 UTC).
+
 ## 28-12-2026 17:25–18:10 UTC (claude, nube) · Panel, taquilla y API: aguantar el tamaño de la Feria
 
 - **Pedido de Adam:** «Esas cosas déjalas para después, continúa mejorando todo el sistema, ¿vale?»
@@ -29,7 +37,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Disponibilidad** (`inventory.service.ts`): la admisión general va contada por estado y no boleto por boleto (3 MB con los 20,000 de la Feria). El mapa en vivo hace una consulta cada 3 s por evento, no una por comprador. Taquilla sin red toma su cupo de `statusCounts`; una pestaña de taquilla abierta desde antes debe recargarse.
 - **«Hoy es tu evento»** (`push.service.ts`): parte de los teléfonos por páginas; antes fallaba y nadie recibía el aviso.
 - Taquilla: el icono de Efectivo y Tarjeta ya no se aplasta cuando cada método tiene su precio.
-- Pruebas: API 731 en verde, taquilla 9 de 9, venta mixta en navegador. Sin migración. **Sin subir:** va en una sola versión con ab1d264a de la tienda.
+- Pruebas: API 731 en verde, taquilla 9 de 9, venta mixta en navegador. Sin migración. En producción desde b8c74ea2 (18:08 UTC).
 
 ## 28-12-2026 12:40–14:45 UTC (claude, nube) · Apps: taquilla con varios boletos y avisos de puerta (público 1.9.0, equipo 1.8.0)
 
@@ -4672,6 +4680,7 @@ Actualizado: 2026-12-28 10:28 UTC.
 - **(28-12) Tienda ab1d264a en main, SIN desplegar:** correo mal escrito, retomar un pago, código de descuento y entrar desde otras apps. Va con la siguiente versión del panel, con un solo permiso de Adam.
 - **(28-12) Tienda 142a4ed8 en producción:** revisada en la Feria; falta ver Payasos y Noche en vivo y la cuenta con una sesión real.
 - **(28-12) Tipos de boleto, publicar, equipo y corte (entrada 09:50):** en producción desde 142a4ed8 (11:21 UTC); falta verlo con sesión.
+- **(28-12) Reportes y devoluciones al tamaño de la Feria, pago a medias en la tienda (b8c74ea2):** en producción desde las 18:09 UTC; falta verlo con sesión en vivo.
 - **(28-12) Compra de varios tipos, evento con varios boletos y escáner (6c726656):** en producción desde las 13:03 UTC; falta verlo con sesión en vivo.
 - **(28-12) e5aa5dbd en producción (API, panel, taquilla y tienda), fila de la Feria encendida:** falta verlo con sesión.
 - **(28-12) Apertura del 15 de enero:** tienda que abre sola y fila virtual (1,000 por minuto) en producción desde e5aa5dbd, 28-12. Falta que Adam vea en su teléfono la app 1.7.1 (TestFlight y Play interna) con «Prueba de pago de $1»: fila encendida y venta que abra en 5 minutos; al terminar, apagar la fila.
