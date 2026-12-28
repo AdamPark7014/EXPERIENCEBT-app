@@ -54,6 +54,7 @@ type EventOption = {
   id: string;
   title: string;
   startsAt?: string;
+  timezone?: string | null;
   venueName?: string;
   offers?: Offer[];
   hasSeatMap?: boolean;
@@ -216,6 +217,7 @@ function VentaForm() {
           id: string;
           title: string;
           startsAt?: string;
+          timezone?: string | null;
           venue?: { name?: string };
           organization?: { name?: string };
           offers?: Offer[];
@@ -225,6 +227,7 @@ function VentaForm() {
           id: e.id,
           title: e.title,
           startsAt: e.startsAt,
+          timezone: e.timezone,
           // La taquilla general vende eventos de varios clientes: se muestra el organizador.
           venueName: [e.venue?.name, e.organization?.name].filter(Boolean).join(' · ') || undefined,
           offers: e.offers,
@@ -255,6 +258,7 @@ function VentaForm() {
               month: 'long',
               hour: 'numeric',
               minute: '2-digit',
+              timeZone: ev.timezone || 'America/Mexico_City',
             })
           : '';
         setEventMeta([when && when.charAt(0).toUpperCase() + when.slice(1), ev.venueName].filter(Boolean).join(' · '));
@@ -1407,7 +1411,7 @@ function VentaForm() {
         </section>
       </form>
 
-      <div className={styles.mobileSticky} aria-hidden={false} inert={sessionExpired}>
+      <div className={styles.mobileSticky} data-pay-bar aria-hidden={false} inert={sessionExpired}>
         <div>
           <span>
             {ticketCount} {ticketCount === 1 ? 'boleto' : 'boletos'}

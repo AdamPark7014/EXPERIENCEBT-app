@@ -186,7 +186,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
             href={publicHref}
             label={daysLeft > 1 ? 'Faltan' : 'Empieza'}
             value={countdownText(daysLeft)}
-            hint={new Date(r.event.startsAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}
+            hint={new Date(r.event.startsAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', timeZone: 'America/Mexico_City' })}
             icon={<ShellIcon name="calendar" size={16} />}
             iconColor={ICON_COLORS.teal}
           />
@@ -267,7 +267,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
             href={publicHref}
             label={daysLeft > 1 ? 'Faltan' : 'Empieza'}
             value={countdownText(daysLeft)}
-            hint={new Date(r.event.startsAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}
+            hint={new Date(r.event.startsAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', timeZone: 'America/Mexico_City' })}
             icon={<ShellIcon name="calendar" size={16} />}
             iconColor={ICON_COLORS.teal}
           />

@@ -9,6 +9,7 @@ export type PosReceipt = {
   eventName: string;
   eventStartsAt?: string | null;
   eventEndsAt?: string | null;
+  eventTimezone?: string | null;
   /** Texto de horario de puertas (ej. "11:00 am — Medianoche"). */
   hoursLabel?: string | null;
   venueLabel?: string | null;

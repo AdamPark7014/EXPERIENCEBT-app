@@ -1169,6 +1169,7 @@ export class OrdersService {
             slug: true,
             startsAt: true,
             endsAt: true,
+            timezone: true,
             organizationId: true,
             organization: { select: { slug: true } },
             venue: { select: { name: true, city: true, address: true } },
@@ -1436,6 +1437,7 @@ export class OrdersService {
       tenantSlug: order.event.organization?.slug,
       startsAt: order.event.startsAt,
       endsAt: order.event.endsAt,
+      timezone: order.event.timezone,
       venueLabel,
     });
   }

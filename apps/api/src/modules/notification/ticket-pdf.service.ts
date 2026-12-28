@@ -41,6 +41,8 @@ export type TicketPdfBuildOpts = {
   tenantSlug?: string | null;
   startsAt?: string | Date | null;
   endsAt?: string | Date | null;
+  /** Zona del evento: el servidor corre en UTC y sin ella el boleto diría otra hora. */
+  timezone?: string | null;
   venueLabel?: string | null;
   hoursLabel?: string | null;
 };
@@ -55,11 +57,13 @@ export class TicketPdfService {
     return (this.config.get<string>('DEMO_TENANT_SLUG') ?? '').trim() || null;
   }
 
-  private formatSlot(
+  formatSlot(
     startsAt?: string | Date | null,
     endsAt?: string | Date | null,
     hoursLabel?: string | null,
+    timezone?: string | null,
   ): string {
+    const timeZone = timezone || 'America/Mexico_City';
     if (hoursLabel?.trim()) return hoursLabel.trim();
     if (!startsAt) return 'Horario por confirmar';
     const start = startsAt instanceof Date ? startsAt : new Date(startsAt);
@@ -69,18 +73,19 @@ export class TicketPdfService {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
+      timeZone,
     });
-    const t0 = start.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    const t0 = start.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone });
     if (!endsAt) return `${datePart} · ${t0}`;
     const end = endsAt instanceof Date ? endsAt : new Date(endsAt);
     if (Number.isNaN(end.getTime())) return `${datePart} · ${t0}`;
-    const t1 = end.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    const t1 = end.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone });
     return `${datePart} · ${t0} – ${t1}`;
   }
 
   async buildPdfBuffer(opts: TicketPdfBuildOpts): Promise<Buffer> {
     const brand = resolveSurfaceBrand(this.resolveSlug(opts.tenantSlug));
-    const slot = this.formatSlot(opts.startsAt, opts.endsAt, opts.hoursLabel);
+    const slot = this.formatSlot(opts.startsAt, opts.endsAt, opts.hoursLabel, opts.timezone);
     const venue = (opts.venueLabel ?? '').trim();
     const buyer = (opts.buyerName || 'Titular').trim();
     const contentW = PAGE_SIZE[0] - MARGIN * 2;

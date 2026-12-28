@@ -7,6 +7,7 @@
  * Print chrome is negro / plata from surface-brand `printHeader` — never Pumpkin orange.
  */
 
+import { eventDate, eventTime, isEventMidnight } from './event-time';
 import { marcaImpresa } from './surface-brand';
 import type { PosReceipt } from './pos/types';
 
@@ -37,7 +38,7 @@ function esc(s: string): string {
     .replace(/"/g, '&quot;');
 }
 
-function formatFecha(startsAt?: string | null, endsAt?: string | null): string {
+function formatFecha(startsAt?: string | null, endsAt?: string | null, timezone?: string | null): string {
   if (!startsAt) return 'Por confirmar';
   const start = new Date(startsAt);
   if (Number.isNaN(start.getTime())) return 'Por confirmar';
@@ -47,11 +48,11 @@ function formatFecha(startsAt?: string | null, endsAt?: string | null): string {
     month: 'short',
     year: 'numeric',
   };
-  const a = start.toLocaleDateString('es-MX', opts);
+  const a = eventDate(start, timezone, opts);
   if (!endsAt) return a;
   const end = new Date(endsAt);
   if (Number.isNaN(end.getTime())) return a;
-  const b = end.toLocaleDateString('es-MX', opts);
+  const b = eventDate(end, timezone, opts);
   return a === b ? a : `${a} – ${b}`;
 }
 
@@ -59,17 +60,18 @@ function formatHorario(
   startsAt?: string | null,
   endsAt?: string | null,
   hoursLabel?: string | null,
+  timezone?: string | null,
 ): string {
   if (hoursLabel?.trim()) return hoursLabel.trim();
   if (!startsAt) return 'Consultar';
   const start = new Date(startsAt);
   if (Number.isNaN(start.getTime())) return 'Consultar';
-  const t0 = start.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+  const t0 = eventTime(start, timezone, '2-digit');
   if (!endsAt) return t0;
   const end = new Date(endsAt);
   if (Number.isNaN(end.getTime())) return t0;
-  if (end.getHours() === 0 && end.getMinutes() === 0) return `${t0} – Medianoche`;
-  const t1 = end.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+  if (isEventMidnight(end, timezone)) return `${t0} – Medianoche`;
+  const t1 = eventTime(end, timezone, '2-digit');
   return `${t0} – ${t1}`;
 }
 
@@ -281,8 +283,8 @@ export async function facesFromReceipt(
   opts: { reprint?: boolean; withQr?: boolean } = {},
 ): Promise<TicketFaceInput[]> {
   const brand = marcaImpresa();
-  const fecha = formatFecha(receipt.eventStartsAt, receipt.eventEndsAt);
-  const horario = formatHorario(receipt.eventStartsAt, receipt.eventEndsAt, receipt.hoursLabel);
+  const fecha = formatFecha(receipt.eventStartsAt, receipt.eventEndsAt, receipt.eventTimezone);
+  const horario = formatHorario(receipt.eventStartsAt, receipt.eventEndsAt, receipt.hoursLabel, receipt.eventTimezone);
   const slotLabel = `${fecha} · ${horario}`;
   const publicId = (receipt.localizador || receipt.publicId || receipt.receiptNumber || '—').trim();
   const buyer = (receipt.buyerName || 'Titular').trim();

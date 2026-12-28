@@ -10,6 +10,12 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 06:05–06:15 UTC (claude, nube) · La hora del evento, igual en todos lados (SIN desplegar)
+
+- **Error corregido:** el PDF de boletos (compras de taquilla) decía la hora en UTC, 6 horas de más, porque el servidor corre en UTC. Ahora usa la zona del evento. Lo mismo en el calendario del panel.
+- **Error corregido:** el boleto impreso y las pantallas de taquilla usaban la zona de la computadora de la caja: una con otra zona, o sin actualizar desde que se quitó el horario de verano, imprimía otra hora. Ahora sale de `apps/taquilla/lib/event-time.ts` con la zona del evento.
+- Tableta parada: la barra «Cobrar» se queda abajo. API 702 y taquilla 9 en verde.
+
 ## 28-12-2026 05:40–05:50 UTC (claude, nube) · Tienda f412604f en vivo y boletos que abren sin señal (69a3930, sin desplegar)
 
 - Adam autorizó API, panel y tienda f412604f (05:30 UTC) y repitió el texto de la tienda (05:47 UTC). En vivo 05:47 UTC; única copia de regreso 8440abd5; 5133f37f quitada; 13.3 GB libres. La subió el hilo del panel. Revisada desde fuera: 8 enlaces de la Feria en 390 y 1366 sin errores.

@@ -253,6 +253,7 @@ export class NotificationProcessor {
       tenantSlug: order.event.organization?.slug,
       startsAt: order.event.startsAt,
       endsAt: order.event.endsAt,
+      timezone: order.event.timezone,
       venueLabel: venue ? [venue.name, venue.city].filter(Boolean).join(' · ') : null,
     });
 

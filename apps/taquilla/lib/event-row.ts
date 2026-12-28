@@ -1,3 +1,5 @@
+import { eventDay } from './event-time';
+
 export type EventOffer = {
   id: string;
   name?: string;
@@ -13,6 +15,7 @@ export type EventRow = {
   id: string;
   title: string;
   startsAt: string;
+  timezone?: string | null;
   image?: string | null;
   bannerImage?: string | null;
   venue: { name: string };
@@ -55,9 +58,9 @@ export function canSell(event: EventRow, comp = false): boolean {
   return (event.offers ?? []).some((o) => o.isAvailable !== false) && (remaining === null || remaining > 0);
 }
 
-export function isToday(startsAt: string, now = new Date()): boolean {
-  const d = new Date(startsAt);
-  return !Number.isNaN(d.getTime()) && d.toDateString() === now.toDateString();
+export function isToday(event: Pick<EventRow, 'startsAt' | 'timezone'>, now = new Date()): boolean {
+  const d = new Date(event.startsAt);
+  return !Number.isNaN(d.getTime()) && eventDay(d, event.timezone) === eventDay(now, event.timezone);
 }
 
 const METHOD_LABEL: Record<string, string> = {

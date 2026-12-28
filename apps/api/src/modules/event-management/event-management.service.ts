@@ -361,7 +361,7 @@ export class EventManagementService {
 
         const event = await tx.event.create({
           data: {
-            title: `${data.name} — ${currentDate.toLocaleDateString('es-MX')}`,
+            title: `${data.name} — ${currentDate.toLocaleDateString('es-MX', { timeZone: 'America/Mexico_City' })}`,
             description: `Residencia: ${data.name}`,
             slug: this.slugify(`${data.name}-${currentDate.toISOString()}`),
             organizationId,
@@ -785,6 +785,7 @@ export class EventManagementService {
         id: true,
         title: true,
         startsAt: true,
+        timezone: true,
         totalCapacity: true,
         status: true,
         metadata: true,
@@ -802,6 +803,7 @@ export class EventManagementService {
         startTime: event.startsAt.toLocaleTimeString('es-MX', {
           hour: '2-digit',
           minute: '2-digit',
+          timeZone: event.timezone,
         }),
         venue: event.venue.name,
         capacity: event.totalCapacity,

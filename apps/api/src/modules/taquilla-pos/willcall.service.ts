@@ -384,6 +384,7 @@ export class WillcallService {
       eventName: order.event.title,
       eventStartsAt: startsAt,
       eventEndsAt: endsAt,
+      eventTimezone: order.event.timezone,
       hoursLabel: null,
       venueLabel,
       buyerName: order.buyerName,

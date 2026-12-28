@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useMemo, useState } from 'react';
 import { canSell, eventStock, isToday, opensAt, ventaHref, type EventRow } from '@/lib/event-row';
+import { eventDate, eventTime } from '@/lib/event-time';
 import { EventThumb } from './EventThumb';
 import { useMostrador } from './Mostrador';
 import styles from './EventRail.module.scss';
@@ -12,13 +13,13 @@ function line(event: EventRow, comp: boolean): string {
   const date = new Date(event.startsAt);
   const when = Number.isNaN(date.getTime())
     ? 'Fecha por confirmar'
-    : isToday(event.startsAt)
-      ? `Hoy, ${date.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}`
-      : date.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+    : isToday(event)
+      ? `Hoy, ${eventTime(date, event.timezone)}`
+      : eventDate(date, event.timezone, { day: 'numeric', month: 'short' });
   const { remaining } = eventStock(event);
   const opens = comp ? null : opensAt(event);
   if (remaining !== null && remaining <= 0) return `${when} · Agotado`;
-  if (opens) return `Abre el ${opens.toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}`;
+  if (opens) return `Abre el ${eventDate(opens, event.timezone, { day: 'numeric', month: 'long' })}`;
   if (!canSell(event, comp)) return `${when} · Sin boletos a la venta`;
   return remaining === null ? when : `${when} · ${remaining.toLocaleString('es-MX')} disponibles`;
 }

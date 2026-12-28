@@ -12,6 +12,7 @@
 
 import { escpos, padBetween, padCenter } from './escpos';
 import type { PosReceipt } from './pos/types';
+import { eventDate, eventTime, isEventMidnight } from './event-time';
 import { marcaImpresa } from './surface-brand';
 
 export {
@@ -105,17 +106,17 @@ function formatSaleWhen(iso: string): string {
 }
 
 /** FECHA: 29 OCT - 2 NOV 2026 */
-function formatFecha(startsAt?: string | null, endsAt?: string | null): string {
+function formatFecha(startsAt?: string | null, endsAt?: string | null, timezone?: string | null): string {
   if (!startsAt) return 'POR CONFIRMAR';
   const start = new Date(startsAt);
   if (Number.isNaN(start.getTime())) return 'POR CONFIRMAR';
   const opts: Intl.DateTimeFormatOptions = { day: '2-digit', month: 'short', year: 'numeric' };
-  const a = start.toLocaleDateString('es-MX', opts).toUpperCase();
+  const a = eventDate(start, timezone, opts).toUpperCase();
   if (!endsAt) return a;
   const end = new Date(endsAt);
   if (Number.isNaN(end.getTime())) return a;
   // Misma noche / medianoche: mostrar solo día de apertura si el fin es al día siguiente temprano.
-  const b = end.toLocaleDateString('es-MX', opts).toUpperCase();
+  const b = eventDate(end, timezone, opts).toUpperCase();
   return a === b ? a : `${a} - ${b}`;
 }
 
@@ -124,19 +125,18 @@ function formatHorario(
   startsAt?: string | null,
   endsAt?: string | null,
   hoursLabel?: string | null,
+  timezone?: string | null,
 ): string {
   if (hoursLabel?.trim()) return hoursLabel.trim().toUpperCase();
   if (!startsAt) return 'CONSULTAR';
   const start = new Date(startsAt);
   if (Number.isNaN(start.getTime())) return 'CONSULTAR';
-  const t0 = start.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+  const t0 = eventTime(start, timezone, '2-digit');
   if (!endsAt) return t0;
   const end = new Date(endsAt);
   if (Number.isNaN(end.getTime())) return t0;
-  const hours = end.getHours();
-  const mins = end.getMinutes();
-  if (hours === 0 && mins === 0) return `${t0} - MEDIANOCHE`;
-  const t1 = end.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+  if (isEventMidnight(end, timezone)) return `${t0} - MEDIANOCHE`;
+  const t1 = eventTime(end, timezone, '2-digit');
   return `${t0} - ${t1}`;
 }
 
@@ -156,8 +156,8 @@ export function buildTicketsJob(
   const b = escpos();
   const fallback: string[] = [];
   const localizador = (receipt.localizador || receipt.publicId || '').trim();
-  const fecha = formatFecha(receipt.eventStartsAt, receipt.eventEndsAt);
-  const horario = formatHorario(receipt.eventStartsAt, receipt.eventEndsAt, receipt.hoursLabel);
+  const fecha = formatFecha(receipt.eventStartsAt, receipt.eventEndsAt, receipt.eventTimezone);
+  const horario = formatHorario(receipt.eventStartsAt, receipt.eventEndsAt, receipt.hoursLabel, receipt.eventTimezone);
   const lugar = (receipt.venueLabel || '').trim().toUpperCase() || 'SEDE POR CONFIRMAR';
   const nombre = (receipt.buyerName || '').trim().toUpperCase() || 'SIN NOMBRE';
   const saleWhen = formatSaleWhen(receipt.timestamp);

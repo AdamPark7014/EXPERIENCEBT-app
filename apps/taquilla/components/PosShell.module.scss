@@ -85,3 +85,19 @@
   background: var(--cta);
   border-radius: 8px;
 }
+
+// Pantalla alta (tableta parada): la barra de cobro se queda abajo aunque la venta sea corta.
+.pageWide:has(> [data-pay-bar]) {
+  @media (max-width: 899px) {
+    display: flex;
+    flex-direction: column;
+
+    > form {
+      margin-bottom: 1.5rem;
+    }
+
+    > [data-pay-bar] {
+      margin-top: auto;
+    }
+  }
+}

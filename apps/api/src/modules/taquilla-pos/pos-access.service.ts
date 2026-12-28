@@ -147,6 +147,7 @@ export class PosAccessService {
           status: true,
           startsAt: true,
           endsAt: true,
+          timezone: true,
           organizationId: true,
           venue: { select: { name: true, city: true, address: true } },
         },

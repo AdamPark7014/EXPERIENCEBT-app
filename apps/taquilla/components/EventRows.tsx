@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { canSell, eventStock, opensAt, isToday, type EventRow } from '@/lib/event-row';
+import { eventDate, eventTime } from '@/lib/event-time';
 import { EventThumb } from './EventThumb';
 import styles from './EventRows.module.scss';
 
@@ -36,13 +37,13 @@ export function EventRows({
             <span className={styles.info}>
               <strong>
                 {event.title}
-                {isToday(event.startsAt) && <em className={styles.today}>Hoy</em>}
+                {isToday(event) && <em className={styles.today}>Hoy</em>}
               </strong>
               <span>
                 {[
                   event.venue?.name,
                   dated
-                    ? date.toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+                    ? `${eventDate(date, event.timezone, { day: 'numeric', month: 'short' })}, ${eventTime(date, event.timezone)}`
                     : 'Fecha por confirmar',
                 ]
                   .filter(Boolean)
@@ -53,7 +54,7 @@ export function EventRows({
               <b>{from > 0 ? `Desde ${money(from)}` : off ? 'Sin boletos a la venta' : 'Gratis'}</b>
               <small className={remaining !== null && remaining > 0 && remaining < 20 ? styles.low : undefined}>
                 {opens && !soldOut
-                  ? `La venta abre el ${opens.toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}`
+                  ? `La venta abre el ${eventDate(opens, event.timezone, { day: 'numeric', month: 'long' })}`
                   : soldOut
                   ? 'Agotado'
                   : remaining !== null
