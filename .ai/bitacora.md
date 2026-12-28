@@ -17,6 +17,11 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Con la API caída, a quien ya pagó se le decía «Orden no encontrada». Ahora ve sus pases guardados o «No pudimos abrir tu compra», y se reintenta solo.
 - El comprador ya no ve «Internal server error», «Failed to fetch» ni «Too Many Requests»; si falla al pagar, dice que no se le cobró. El pago se recupera solo tras un corte de red. Pantalla de error general en español (`app/error.tsx`).
 - 11 de 11 pruebas; compras simuladas en los tres eventos en 390 y 1366 sin errores. Sin probar en un iPhone real.
+## 28-12-2026 05:50–06:05 UTC (claude, nube) · Entrar varios a la vez desde el mismo wifi (SIN desplegar)
+
+- **Error corregido:** un filtro general dejaba solo 5 entradas por minuto por dirección IP, así que varios cajeros en el wifi del recinto (o compradores de una red celular) quedaban bloqueados. Ahora son 60 por IP; adivinar la contraseña de una cuenta sigue frenado por correo (5 fallos). Crear cuenta: 20 por minuto. Recuperar contraseña: 3 por correo y 15 por IP cada 15 min.
+- **Error corregido:** taquilla enseñaba «Rate limit exceeded» y otros mensajes en inglés; panel y taquilla ahora los detectan con `packages/shared/src/idioma-error.ts`.
+- Panel revisado en 390 y 1440 px (33 páginas como plataforma, 20 como promotor): sin textos cortados, letra chica ni desbordes; se agrandaron dos enlaces para el dedo.
 
 ## 28-12-2026 05:41–05:50 UTC (claude, nube) · Ensayo de evento cancelado (9e949904, sin desplegar)
 

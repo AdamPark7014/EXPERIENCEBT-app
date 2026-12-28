@@ -25,6 +25,8 @@ export class AntiAbuseInterceptor implements NestInterceptor {
       Request & { user?: AuthenticatedUser }
     >();
     const policy = this.policy(request);
+    const recovery = policy?.name === 'password-recovery' ? this.email(request) : undefined;
+    if (recovery) this.consume(`password-recovery:email:${recovery}`, 3, 15 * 60_000);
     if (policy) {
       const ip = request.ip ?? request.socket.remoteAddress ?? 'unknown';
       this.consume(`${policy.name}:ip:${ip}`, policy.ipLimit ?? policy.limit, policy.ttl);
@@ -37,9 +39,11 @@ export class AntiAbuseInterceptor implements NestInterceptor {
 
   private policy(request: Request): { name: string; limit: number; ipLimit?: number; ttl: number } | undefined {
     const path = request.path.toLowerCase();
-    if (path.includes('/auth/login')) return { name: 'login', limit: 5, ttl: 60_000 };
+    // Los cajeros de un recinto y los compradores de una red celular salen por la misma dirección. Adivinar la
+    // contraseña de una cuenta lo frena LoginProtectionService, por correo.
+    if (path.includes('/auth/login')) return { name: 'login', limit: 60, ttl: 60_000 };
     if (path.includes('/auth/forgot-password')) {
-      return { name: 'password-recovery', limit: 3, ttl: 15 * 60_000 };
+      return { name: 'password-recovery', limit: 15, ttl: 15 * 60_000 };
     }
     // La configuración pública de pago (qué pasarela, llave pública) solo se lee al abrir el pago: no cuenta
     // como intento de cobro; si contara, recargar el pago unas veces dejaba al comprador sin pasarela (429).
@@ -54,6 +58,11 @@ export class AntiAbuseInterceptor implements NestInterceptor {
       return { name: 'payment', limit: 20, ipLimit: 60, ttl: 60_000 };
     }
     return undefined;
+  }
+
+  private email(request: Request): string | undefined {
+    const email = (request.body as { email?: unknown } | undefined)?.email;
+    return typeof email === 'string' ? email.trim().toLowerCase().slice(0, 254) : undefined;
   }
 
   private consume(key: string, limit: number, ttl: number): void {

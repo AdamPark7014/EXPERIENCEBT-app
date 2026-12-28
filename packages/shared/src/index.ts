@@ -26,3 +26,4 @@ export * from './event-seat-map';
 export * from './sale-settings';
 export * from './comp-list';
 export * from './roles';
+export * from './idioma-error';

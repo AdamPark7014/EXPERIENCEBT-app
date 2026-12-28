@@ -8,7 +8,7 @@ import {
 } from '@/lib/http';
 
 const KNOWN_MESSAGES: ReadonlyArray<readonly [RegExp, string]> = [
-  [/invalid credentials|credenciales/i, 'Credenciales inválidas. Verifica tu email y contraseña.'],
+  [/invalid credentials|credenciales/i, 'Credenciales inválidas. Verifica tu correo y contraseña.'],
   [/password must be at least/i, 'La contraseña debe tener al menos 8 caracteres.'],
   [/invalid or expired reset token/i, 'El enlace de restablecimiento no es válido o ya expiró.'],
   [/invalid refresh token/i, 'Tu sesión expiró. Inicia sesión nuevamente.'],
@@ -49,7 +49,7 @@ export function authErrorMessage(
     return 'No tienes permisos para acceder a este panel.';
   }
   if (error instanceof AuthenticationError) {
-    return translateRawMessage(error.message) || 'Credenciales inválidas. Verifica tu email y contraseña.';
+    return translateRawMessage(error.message) || 'Credenciales inválidas. Verifica tu correo y contraseña.';
   }
   if (error instanceof ServerError) {
     return 'El servidor no pudo completar la solicitud. Intenta de nuevo en unos minutos.';

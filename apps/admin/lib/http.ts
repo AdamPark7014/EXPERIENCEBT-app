@@ -1,3 +1,4 @@
+import { mensajeEnIngles } from '@boletera/shared';
 import { clearSession, getTokenStorage } from './session';
 import { addCsrfHeader } from './auth-cookies';
 import { nestEmbedLoginHref, shouldUseEmbedLogin } from './embed-auth';
@@ -83,9 +84,18 @@ function humanMessage(status: number): string {
   return 'No se pudo completar. Intenta de nuevo.';
 }
 
+/** Mensajes del API en inglés que sí le sirven a la persona. */
+const KNOWN_ENGLISH: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^invalid credentials/i, 'Credenciales inválidas. Verifica tu correo y contraseña.'],
+  [/^password must be at least 8/i, 'La contraseña debe tener al menos 8 caracteres.'],
+  [/^invalid or expired reset token/i, 'El enlace de restablecimiento no es válido o ya expiró.'],
+];
+
 function friendly(message: string, status: number): string {
   const text = message.trim();
-  if (!text || TECHNICAL_MESSAGE.test(text) || text.length > 240) return humanMessage(status);
+  const known = KNOWN_ENGLISH.find(([pattern]) => pattern.test(text));
+  if (known) return known[1];
+  if (!text || TECHNICAL_MESSAGE.test(text) || mensajeEnIngles(text) || text.length > 240) return humanMessage(status);
   return text;
 }
 

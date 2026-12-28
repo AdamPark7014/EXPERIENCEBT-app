@@ -468,7 +468,7 @@ export class AuthService {
 
     await this.notifications.enqueueEmail({
       to: user.email,
-      subject: 'Restablecer contraseña — Boletera',
+      subject: 'Restablecer contraseña de ExperienceBT',
       template: 'password-reset',
       data: { resetUrl, firstName: user.firstName },
     });

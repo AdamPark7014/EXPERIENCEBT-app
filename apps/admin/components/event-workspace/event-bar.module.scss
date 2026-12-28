@@ -44,6 +44,16 @@
   font-size: 0.8125rem;
   text-decoration: none;
 
+  @media (max-width: 640px) {
+    // Más alto para el dedo, sin mover el nombre del evento.
+    &#{&} {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+      margin-block: -0.5rem;
+    }
+  }
+
   &:hover {
     color: var(--bl-text-primary);
     text-decoration: underline;

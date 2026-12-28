@@ -4,6 +4,8 @@
  * fechas ISO se escriben como fecha local y lo técnico se cambia por una frase que diga qué hacer.
  */
 
+import { mensajeEnIngles } from '@boletera/shared';
+
 /**
  * El API manda el id interno del asiento («evento-…-vip-prueba-A-1»). Al cajero se le dice la
  * fila y número del final («A-1»); si la venta conoce el nombre de la sección lo antepone ella.
@@ -16,6 +18,7 @@ function seatName(id: string): string {
 type Rule = [RegExp, string | ((m: RegExpMatchArray) => string)];
 
 const RULES: Rule[] = [
+  [/rate limit exceeded|too many (requests|failed attempts)/i, 'Demasiados intentos seguidos. Espera un minuto e intenta de nuevo.'],
   [/^Seat (\S+) not available$/i, (m) => `El asiento ${seatName(m[1]!)} ya no está disponible. Elige otro.`],
   [/^Seat (\S+) held by another user$/i, (m) => `El asiento ${seatName(m[1]!)} lo está apartando otra caja. Elige otro.`],
   [/^Seat (\S+) could not be sold$/i, (m) => `No se pudo vender el asiento ${seatName(m[1]!)}. Elige otro.`],
@@ -90,8 +93,7 @@ export function apiErrorMessage(err: unknown, fallback: string): string {
   }
   const out = [...new Set(parts.map(translateOne).filter(Boolean))].join(' · ');
   // Un mensaje en inglés que no conocemos no se le enseña al cajero: mejor la frase del lugar.
-  const looksEnglish = /\b(the|not|is|are|required|invalid|must|failed|error|cannot|already)\b/i.test(out) && !/[áéíóúñ]/i.test(out);
-  return (looksEnglish ? fallback : out).slice(0, 240) || fallback;
+  return (mensajeEnIngles(out) ? fallback : out).slice(0, 240) || fallback;
 }
 
 /** El precio cambió desde que se mostró el total: la venta no se hizo. */

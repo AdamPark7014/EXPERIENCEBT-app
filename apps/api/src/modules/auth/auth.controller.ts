@@ -40,9 +40,9 @@ export class AuthController {
   ) {}
 
   @Post('login')
-  // 30/min por IP: en la sede varios cajeros comparten IP pública. Sigue
+  // 60/min por IP: en la sede varios cajeros comparten IP pública. Sigue
   // frenando fuerza bruta (bcrypt + bloqueo por intentos fallidos).
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
   async login(
     @Body() body: LoginDto,
     @Request() request: ExpressRequest,
@@ -54,7 +54,7 @@ export class AuthController {
   }
 
   @Post('register')
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   async register(
     @Body() body: RegisterDto,
     @Request() request: ExpressRequest,
@@ -178,13 +178,14 @@ export class AuthController {
   }
 
   @Post('forgot-password')
-  @Throttle({ default: { limit: 3, ttl: 15 * 60_000 } })
+  // Por correo son 3 (AntiAbuseInterceptor); por IP caben más, porque un wifi o una red celular la comparten.
+  @Throttle({ default: { limit: 15, ttl: 15 * 60_000 } })
   forgotPassword(@Body() body: ForgotPasswordDto) {
     return this.auth.forgotPassword(body.email);
   }
 
   @Post('reset-password')
-  @Throttle({ default: { limit: 5, ttl: 15 * 60_000 } })
+  @Throttle({ default: { limit: 15, ttl: 15 * 60_000 } })
   resetPassword(@Body() body: ResetPasswordDto) {
     return this.auth.resetPassword(body.token, body.email, body.password);
   }
