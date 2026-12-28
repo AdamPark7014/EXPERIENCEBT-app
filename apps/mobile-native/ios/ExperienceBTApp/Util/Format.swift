@@ -335,62 +335,6 @@ enum EbtFormat {
         }
     }
 
-    private static let auditNouns: [String: String] = [
-        "order": "Orden", "event": "Evento", "user": "Usuario", "role": "Rol", "ticket": "Boleto",
-        "payment": "Pago", "pos": "Taquilla", "session": "Turno", "terminal": "Terminal", "domains": "Dominio",
-        "domain": "Dominio", "access": "Acceso", "zone": "Zona", "layout": "Plano", "venue": "Recinto",
-        "inventory": "Inventario", "hold": "Apartado", "pricing": "Precios", "fraud": "Fraude", "flag": "Señal",
-        "platform": "Plataforma", "client": "Cliente", "organization": "Cliente", "organizer": "Organizador", "refund": "Reembolso",
-        "payout": "Liquidación", "gateway": "Pasarela", "offer": "Tipo de boleto", "venuelayout": "Plano", "eventlayout": "Plano",
-        "accesszone": "Zona", "possession": "Turno", "posterminal": "Terminal",
-    ]
-
-    private static let auditVerbs: [String: String] = [
-        "create": "alta", "created": "alta", "update": "cambio", "updated": "cambio", "delete": "baja",
-        "remove": "baja", "removed": "baja", "deleted": "baja", "publish": "publicación", "published": "publicación",
-        "login": "entrada", "logout": "salida", "refund": "reembolso", "cancel": "cancelación", "cancelled": "cancelación",
-        "completed": "completado", "failed": "falló", "reversed": "reversa", "start": "inicio", "end": "cierre",
-        "init": "alta", "save": "guardado", "saved": "guardado", "released": "liberado", "checkout": "venta",
-        "void": "anulación", "exchange": "cambio de boleto", "approved": "aprobado", "rejected": "rechazado", "register": "alta",
-        "resolved": "resuelto", "sync": "sincronización", "set": "asignado", "requested": "solicitado", "applied": "aplicado",
-        "generated": "generado", "handoff": "relevo", "fulfill": "entrega",
-    ]
-
-    /// «order.refund» → «Orden: reembolso». Lo que no conoce se enseña tal cual, sin esconderlo.
-    static func auditActionLabel(_ action: String) -> String {
-        let parts = action.lowercased().components(separatedBy: CharacterSet(charactersIn: "._ ")).filter { !$0.isEmpty }
-        guard let last = parts.last else { return "Acción" }
-        let verb = parts.count > 1 ? auditVerbs[last] : nil
-        let subjects = verb == nil ? parts : Array(parts.dropLast())
-        let names = subjects.map { auditNouns[$0] ?? $0 }
-        let what = ([capitalizedFirst(names[0])] + names.dropFirst().map { $0.lowercased() }).joined(separator: " · ")
-        guard let verb else { return what }
-        return what + ": " + verb
-    }
-
-    static func auditEntityLabel(_ type: String?) -> String? {
-        guard let type, !type.isEmpty else { return nil }
-        return auditNouns[type.lowercased().replacingOccurrences(of: "_", with: "")] ?? type
-    }
-
-    /// Icono de la entidad auditada, el mismo de su módulo.
-    static func auditIcon(_ type: String?) -> String {
-        switch (type ?? "").lowercased().replacingOccurrences(of: "_", with: "") {
-        case "order", "payment", "refund": return "mod-ventas"
-        case "event", "offer": return "mod-eventos"
-        case "user": return "mod-equipo"
-        case "role": return "mod-escudo"
-        case "ticket", "hold", "inventory": return "mod-boletos"
-        case "payout", "gateway": return "mod-pago"
-        case "pos", "session", "possession", "terminal", "posterminal": return "mod-taquilla"
-        case "access": return "mod-accesos"
-        case "zone", "accesszone", "venue", "layout", "venuelayout", "eventlayout": return "mod-llegar"
-        case "client", "organization", "organizer", "platform": return "mod-clientes"
-        case "domain", "domains": return "mod-pagina"
-        default: return "mod-reloj"
-        }
-    }
-
     private static func normalized(_ status: String?) -> String {
         (status ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
     }

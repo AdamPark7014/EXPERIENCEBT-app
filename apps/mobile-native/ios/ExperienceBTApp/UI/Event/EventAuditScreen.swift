@@ -75,9 +75,9 @@ struct EventAuditScreen: View {
     private var state: AuditUiState { viewModel.state }
     private var organizationId: String { event.organization.id }
 
-    private var visible: [JsonObject] {
-        guard onlyThisEvent else { return state.rows }
-        return state.rows.filter { JsonMaps.str($0, "entityId") == event.id }
+    private var visible: [AuditEntry] {
+        let filas = state.rows.compactMap(AuditEntry.init)
+        return onlyThisEvent ? filas.filter { $0.entityId == event.id } : filas
     }
 
     var body: some View {
@@ -93,66 +93,21 @@ struct EventAuditScreen: View {
     }
 
     private var content: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                filterBar
-
-                EbtSectionHeader(
-                    onlyThisEvent ? "Acciones sobre este evento" : "Acciones de \(event.organization.name)",
-                    subtitle: visible.count == 1 ? "1 acción" : "\(EbtFormat.int(visible.count)) acciones"
+        ListaAuditoria(
+            filas: visible, hayMas: !state.endReached, cargando: state.loadingMore, error: state.moreError,
+            vacio: onlyThisEvent
+                ? "En las \(EbtFormat.int(state.rows.count)) acciones más recientes no hay ninguna de este evento."
+                : "Aquí verás quién hizo cada cambio y cuándo.",
+            onMas: { Task { await viewModel.loadMore(organizationId: organizationId) } },
+            cabecera: {
+                EbtSegmentos(
+                    opciones: [(valor: true, nombre: "Este evento"), (valor: false, nombre: "Todas")],
+                    elegida: $onlyThisEvent
                 )
                 .padding(.horizontal, EbtDimens.gutter)
-                .padding(.vertical, 8)
-
-                if visible.isEmpty {
-                    EbtEmpty(
-                        onlyThisEvent ? "Sin acciones de este evento" : "Sin acciones registradas",
-                        body: onlyThisEvent
-                            ? "En las \(EbtFormat.int(state.rows.count)) acciones más recientes no hay ninguna de este evento."
-                            : "Aquí verás quién hizo cada cambio y cuándo.",
-                        actionLabel: state.endReached ? nil : "Cargar más",
-                        onAction: state.endReached ? nil : {
-                            Task { await viewModel.loadMore(organizationId: organizationId) }
-                        }
-                    )
-                } else {
-                    ForEach(Array(visible.enumerated()), id: \.offset) { _, row in
-                        EbtRow(
-                            title: EbtFormat.auditActionLabel(JsonMaps.str(row, "action")),
-                            subtitle: JsonMaps.optionalStr(row, "userName"),
-                            meta: EbtFormat.eventDate(JsonMaps.optionalStr(row, "createdAt")),
-                            icon: EbtFormat.auditIcon(JsonMaps.optionalStr(row, "entityType")),
-                            avatar: JsonMaps.optionalStr(row, "userName")
-                        )
-                        EbtRowDivider()
-                    }
-                }
-
-                if let moreError = state.moreError {
-                    ConsoleNote(moreError, tone: .danger)
-                        .padding(.horizontal, EbtDimens.gutter)
-                }
-
-                if !state.endReached && !state.rows.isEmpty {
-                    EbtSecondaryButton(
-                        state.loadingMore ? "Cargando…" : "Cargar más",
-                        isEnabled: !state.loadingMore
-                    ) {
-                        Task { await viewModel.loadMore(organizationId: organizationId) }
-                    }
-                    .padding(EbtDimens.gutter)
-                }
+                .padding(.bottom, EbtDimens.gap)
             }
-            .padding(.bottom, 32)
-        }
-        .refreshable { await viewModel.load(organizationId: organizationId, initial: false) }
-    }
-
-    private var filterBar: some View {
-        EbtSegmentos(
-            opciones: [(valor: true, nombre: "Este evento"), (valor: false, nombre: "Todas")],
-            elegida: $onlyThisEvent
         )
-        .padding(EbtDimens.gutter)
+        .refreshable { await viewModel.load(organizationId: organizationId, initial: false) }
     }
 }

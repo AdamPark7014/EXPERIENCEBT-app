@@ -1,6 +1,5 @@
 package mx.experiencebt.mobile.ui.platform
 
-import mx.experiencebt.mobile.ui.util.auditIcon
 import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,15 +26,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import mx.experiencebt.mobile.core.net.toUserMessage
 import mx.experiencebt.mobile.ui.components.EbtEmpty
-import mx.experiencebt.mobile.ui.components.EbtEyebrow
 import mx.experiencebt.mobile.ui.components.EbtLoading
 import mx.experiencebt.mobile.ui.components.EbtModuleScaffold
-import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
 import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
-import mx.experiencebt.mobile.ui.util.formatEventDate
 
 data class PlatformAuditUiState(
     val loading: Boolean = false,
@@ -139,55 +135,10 @@ fun PlatformAuditScreen(onBack: () -> Unit) {
                 Modifier.padding(padding),
             )
             else -> EbtScreen(isRefreshing = state.refreshing, onRefresh = { orgId?.let { vm.load(it, force = true) } }) {
-                LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(bottom = 32.dp)) {
-                    item {
-                        EbtEyebrow(
-                            if (state.entries.size == 1) "1 acción" else "${state.entries.size} acciones",
-                            Modifier.padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.GapSmall),
-                        )
-                    }
-                    items(state.entries, key = { it.id }) { entry ->
-                        EbtRow(
-                            title = auditActionLabel(entry.action),
-                            subtitle = entry.userName,
-                            meta = formatEventDate(entry.createdAt),
-                            avatar = entry.userName?.ifBlank { null },
-                            icon = auditIcon(entry.entityType),
-                        )
-                    }
-                    val more = state.moreError
-                    if (more != null) {
-                        item {
-                            Text(
-                                more,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = EbtColors.Danger,
-                                modifier = Modifier.padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.GapSmall),
-                            )
-                        }
-                    }
-                    if (state.hasMore) {
-                        item {
-                            Spacer(Modifier.height(EbtDimens.Gap))
-                            EbtPrimaryButton(
-                                text = if (state.loadingMore) "Cargando…" else "Cargar más",
-                                onClick = { vm.loadMore() },
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = EbtDimens.Gutter),
-                                enabled = !state.loadingMore,
-                                loading = state.loadingMore,
-                            )
-                        }
-                    } else {
-                        item {
-                            Text(
-                                "No hay más registros.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = EbtColors.Faint,
-                                modifier = Modifier.padding(EbtDimens.Gutter),
-                            )
-                        }
-                    }
-                }
+                ListaAuditoria(
+                    state.entries, state.hasMore, Modifier.padding(padding),
+                    cargando = state.loadingMore, error = state.moreError, onMas = vm::loadMore,
+                )
             }
         }
     }
@@ -227,13 +178,4 @@ private fun ClientPicker(orgs: List<ScopeOrg>, modifier: Modifier = Modifier) {
             )
         }
     }
-}
-
-/** Las acciones llegan en mayusculas con guiones bajos; asi se leen mejor. */
-internal fun auditActionLabel(action: String): String = when (action.uppercase()) {
-    "ORDER_REFUND_REQUESTED" -> "Reembolso solicitado"
-    "ORDER_CANCELLED" -> "Orden cancelada"
-    "PLATFORM_CLIENT_UPDATED" -> "Cliente actualizado"
-    "PLATFORM_CLIENT_CREATED" -> "Cliente creado"
-    else -> mx.experiencebt.mobile.ui.util.auditActionLabel(action)
 }

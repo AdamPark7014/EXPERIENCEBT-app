@@ -246,8 +246,12 @@ const ROLES = [
   { id: 'ro-2', name: 'Caja con reembolsos', description: 'Vende y devuelve', permissions: ['order:read', 'order:write', 'payment:refund'], usersCount: 1 },
 ];
 
-const AUDITORIA = [['order.refund', 'Order', 'or-5'], ['event.update', 'Event', 'ev-feria'], ['user.login', 'User', 'us-2'], ['event.publish', 'Event', 'ev-feria'], ['role.create', 'Role', 'ro-1'], ['event.update', 'Event', 'ev-noche']]
-  .map(([action, entityType, entityId], i) => ({ id: `au-${i}`, action, entityType, entityId, userId: EQUIPO[i % 3].id, userName: `${EQUIPO[i % 3].firstName} ${EQUIPO[i % 3].lastName}`, ipAddress: `192.0.2.${10 + i}`, createdAt: hace(12 + i * 95), metadata: {} }));
+const AUDITORIA = [
+  ['pos.session.end', 'POSSession', 'tu-1', 2, 12], ['pos.checkout', 'Order', 'or-1', 2, 31], ['pos.checkout', 'Order', 'or-2', 2, 34], ['pos.checkout', 'Order', 'or-3', 2, 40],
+  ['REFUND_COMPLETED', 'Order', 'or-5', null, 95], ['ORDER_REFUND_REQUESTED', 'Order', 'or-5', 0, 97], ['EVENT_OFFER_UPDATED', 'Event', 'ev-feria', 1, 190],
+  ['inventory.hold.created', 'Hold', 'ap-1', null, 200], ['EVENT_PUBLISHED', 'Event', 'ev-feria', 1, 1500], ['TEAM_MEMBER_INVITED', 'User', 'us-4', 0, 1560],
+  ['ticket.scan.denied', 'Ticket', 'bo-1', 2, 1700], ['AUTH_LOGIN_SUCCEEDED', 'User', 'us-2', 1, 3100], ['EVENT_SALE_WINDOWS_UPDATED', 'Event', 'ev-noche', 0, 3200],
+].map(([action, entityType, entityId, quien, minutos], i) => ({ id: `au-${i}`, action, entityType, entityId, userId: quien === null ? null : EQUIPO[quien].id, userName: quien === null ? null : `${EQUIPO[quien].firstName} ${EQUIPO[quien].lastName}`, ipAddress: `192.0.2.${10 + i}`, createdAt: hace(minutos), metadata: {} }));
 
 const turno = () => ({
   sessionId: 'tu-1', startTime: hace(190), totalTransactions: 38, totalRevenue: 18640, cashSales: 11240, cardSales: 7400, compCount: 2, openingCash: 2000, dropsTotal: 5000, expectedCash: 8240, byMethod: { CASH: 11240, CARD: 7400 },

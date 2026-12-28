@@ -1,8 +1,6 @@
 package mx.experiencebt.mobile.ui.util
 
-import androidx.compose.ui.graphics.vector.ImageVector
 import mx.experiencebt.mobile.core.model.EventCard
-import mx.experiencebt.mobile.ui.components.EbtIconos
 import mx.experiencebt.mobile.ui.theme.EbtTone
 import java.text.NumberFormat
 import java.time.Instant
@@ -143,55 +141,6 @@ fun timeZoneLabel(id: String?): String = when (id) {
     "America/Mexico_City" -> "Centro de México"; "America/Cancun" -> "Quintana Roo"; "America/Tijuana" -> "Baja California"
     "America/Hermosillo" -> "Sonora"; "America/Mazatlan" -> "Pacífico"
     else -> id.substringAfterLast('/').replace('_', ' ')
-}
-
-private val auditNouns = mapOf(
-    "order" to "Orden", "event" to "Evento", "user" to "Usuario", "role" to "Rol", "ticket" to "Boleto",
-    "payment" to "Pago", "pos" to "Taquilla", "session" to "Turno", "terminal" to "Terminal", "domains" to "Dominio",
-    "domain" to "Dominio", "access" to "Acceso", "zone" to "Zona", "layout" to "Plano", "venue" to "Recinto",
-    "inventory" to "Inventario", "hold" to "Apartado", "pricing" to "Precios", "fraud" to "Fraude", "flag" to "Señal",
-    "platform" to "Plataforma", "client" to "Cliente", "organization" to "Cliente", "organizer" to "Organizador", "refund" to "Reembolso",
-    "payout" to "Liquidación", "gateway" to "Pasarela", "offer" to "Tipo de boleto", "venuelayout" to "Plano", "eventlayout" to "Plano",
-    "accesszone" to "Zona", "possession" to "Turno", "posterminal" to "Terminal",
-)
-
-private val auditVerbs = mapOf(
-    "create" to "alta", "created" to "alta", "update" to "cambio", "updated" to "cambio", "delete" to "baja",
-    "remove" to "baja", "removed" to "baja", "deleted" to "baja", "publish" to "publicación", "published" to "publicación",
-    "login" to "entrada", "logout" to "salida", "refund" to "reembolso", "cancel" to "cancelación", "cancelled" to "cancelación",
-    "completed" to "completado", "failed" to "falló", "reversed" to "reversa", "start" to "inicio", "end" to "cierre",
-    "init" to "alta", "save" to "guardado", "saved" to "guardado", "released" to "liberado", "checkout" to "venta",
-    "void" to "anulación", "exchange" to "cambio de boleto", "approved" to "aprobado", "rejected" to "rechazado", "register" to "alta",
-    "resolved" to "resuelto", "sync" to "sincronización", "set" to "asignado", "requested" to "solicitado", "applied" to "aplicado",
-    "generated" to "generado", "handoff" to "relevo", "fulfill" to "entrega",
-)
-
-/** «order.refund» → «Orden: reembolso». Lo que no conoce se enseña tal cual, sin esconderlo. */
-fun auditActionLabel(action: String): String {
-    val partes = action.lowercase().split('.', '_', ' ').filter { it.isNotBlank() }
-    if (partes.isEmpty()) return "Acción"
-    val verbo = auditVerbs[partes.last()]
-    val sujetos = if (verbo != null && partes.size > 1) partes.dropLast(1) else partes
-    val que = sujetos.map { auditNouns[it] ?: it }.let { n -> n.first().replaceFirstChar { c -> c.uppercase() } + n.drop(1).joinToString("") { s -> " · " + s.lowercase() } }
-    return if (verbo != null && partes.size > 1) "$que: $verbo" else que
-}
-
-fun auditEntityLabel(type: String?): String? = type?.takeIf { it.isNotBlank() }?.let { auditNouns[it.lowercase().replace("_", "")] ?: it }
-
-/** Icono de la entidad auditada, el mismo de su modulo. */
-fun auditIcon(type: String?): ImageVector = when (type?.lowercase()?.replace("_", "")) {
-    "order", "payment", "refund" -> EbtIconos.Ordenes
-    "event", "offer" -> EbtIconos.Eventos
-    "user" -> EbtIconos.Equipo
-    "role" -> EbtIconos.Auditoria
-    "ticket", "hold", "inventory" -> EbtIconos.Boletos
-    "payout", "gateway" -> EbtIconos.Pago
-    "pos", "session", "possession", "terminal", "posterminal" -> EbtIconos.Taquilla
-    "access" -> EbtIconos.Escanear
-    "zone", "accesszone", "venue", "layout", "venuelayout", "eventlayout" -> EbtIconos.Lugar
-    "client", "organization", "organizer", "platform" -> EbtIconos.Clientes
-    "domain", "domains" -> EbtIconos.Pagina
-    else -> EbtIconos.Historial
 }
 
 /** 300 → «5 horas»; 95 → «1 h 35 min». */

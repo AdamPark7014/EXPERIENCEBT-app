@@ -154,17 +154,6 @@ func platformChannelLabel(_ channel: String?) -> String {
     }
 }
 
-/// Las acciones llegan en mayúsculas con guiones bajos; así se leen mejor.
-func platformAuditActionLabel(_ action: String) -> String {
-    switch action.uppercased() {
-    case "ORDER_REFUND_REQUESTED": return "Reembolso solicitado"
-    case "ORDER_CANCELLED": return "Orden cancelada"
-    case "PLATFORM_CLIENT_UPDATED": return "Cliente actualizado"
-    case "PLATFORM_CLIENT_CREATED": return "Cliente creado"
-    default: return EbtFormat.auditActionLabel(action)
-    }
-}
-
 /// La API responde 400 cuando una cuenta que opera varios clientes no nombra
 /// ninguno. No es un fallo del usuario: es la señal de que hay que elegir
 /// cliente.

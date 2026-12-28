@@ -15,6 +15,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Taquilla de la app (f6dfda01):** varios tipos de boleto en una compra, con más y menos en cada tarjeta. Manda `items` solo con dos tipos o más; la API lo acepta desde 6c726656.
 - **Puerta (f4e315b9):** la app reconoce las frases nuevas de la API: «Falta elegir la zona», «Ya salió» y «Boleto rechazado» en vez de «No se pudo validar». Al salir ya no dice «Puede reingresar», porque en la Feria no se puede. Las frases quedan amarradas en `VeredictoTest.kt`: si cambian en `apps/api/src/modules/access`, cambian ahí.
 - **Después de esa subida, para la siguiente versión:** el motivo del rechazo va sin «Entrada denegada:» y la tarjeta de boleto del iPhone enseña zona y cargos igual que en Android.
+- **Auditoría, para la siguiente versión:** por día, con hora, filtros por tema y las mismas palabras que el panel. La tabla sale de `labels.ts` del panel con `node scripts/mobile/auditoria-textos.mjs`; al agregar una acción se cambia ahí y se corre el script. Se agregaron 16 acciones que el panel enseñaba como «Otro cambio» (falta desplegar el panel).
 - Versiones anteriores (1.8.0 y 1.7.0) quedaron en TestFlight y en la prueba interna de Play. Pruebas de Android y compilación de iPhone en verde; pantallas revisadas en teléfono, letra grande, teléfono chico y tableta.
 
 ## 28-12-2026 13:00–13:05 UTC (claude, nube + PC de Adam) · 6c726656 en producción (API, panel y taquilla)

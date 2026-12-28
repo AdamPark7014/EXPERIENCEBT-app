@@ -2,10 +2,7 @@ package mx.experiencebt.mobile.ui.event
 
 import android.app.Application
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -14,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -26,17 +22,11 @@ import kotlinx.coroutines.launch
 import mx.experiencebt.mobile.core.model.EventCard
 import mx.experiencebt.mobile.core.net.JsonMaps
 import mx.experiencebt.mobile.core.net.toUserMessage
-import mx.experiencebt.mobile.ui.util.auditActionLabel
-import mx.experiencebt.mobile.ui.util.auditIcon
-import mx.experiencebt.mobile.ui.components.EbtEmpty
-import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtScreen
-import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
 import mx.experiencebt.mobile.ui.components.EbtSegmentos
-import mx.experiencebt.mobile.ui.components.EbtSectionHeader
+import mx.experiencebt.mobile.ui.platform.ListaAuditoria
+import mx.experiencebt.mobile.ui.platform.parseAudit
 import mx.experiencebt.mobile.ui.theme.EbtDimens
-import mx.experiencebt.mobile.ui.theme.EbtTone
-import mx.experiencebt.mobile.ui.util.formatEventDate
 import mx.experiencebt.mobile.ui.util.formatInt
 
 /**
@@ -124,10 +114,8 @@ fun EventAuditScreen(event: EventCard, padding: PaddingValues) {
 
     LaunchedEffect(orgId) { vm.bind(orgId) }
 
-    val visible = if (onlyThisEvent) {
-        ui.rows.filter { JsonMaps.str(it, "entityId") == event.id }
-    } else {
-        ui.rows
+    val visible = remember(ui.rows, onlyThisEvent) {
+        parseAudit(ui.rows).filter { !onlyThisEvent || it.entityId == event.id }
     }
 
     ConsoleStateHost(
@@ -138,72 +126,18 @@ fun EventAuditScreen(event: EventCard, padding: PaddingValues) {
         modifier = Modifier.padding(padding),
     ) {
         EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { vm.refresh(orgId) }) {
-            LazyColumn(
-                modifier = Modifier.padding(padding),
-                contentPadding = PaddingValues(bottom = 32.dp),
+            ListaAuditoria(
+                visible, !ui.endReached, Modifier.padding(padding),
+                cargando = ui.loadingMore, error = ui.moreError,
+                vacio = if (onlyThisEvent) "En las ${formatInt(ui.rows.size)} acciones más recientes no hay ninguna de este evento." else "Aquí verás quién hizo cada cambio y cuándo.",
+                onMas = { vm.loadMore(orgId) },
             ) {
-                item(key = "filtro") {
-                    EbtSegmentos(
-                        listOf("evento" to "Este evento", "todas" to "Todas"),
-                        if (onlyThisEvent) "evento" else "todas",
-                        { onlyThisEvent = it == "evento" },
-                        Modifier.padding(EbtDimens.Gutter),
-                    )
-                }
-
-                item(key = "header") {
-                    EbtSectionHeader(
-                        if (onlyThisEvent) "Acciones sobre este evento" else "Acciones de ${event.organization.name}",
-                        if (visible.size == 1) "1 acción" else "${formatInt(visible.size)} acciones",
-                        Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 8.dp),
-                    )
-                }
-
-                if (visible.isEmpty()) {
-                    item(key = "vacio") {
-                        EbtEmpty(
-                            if (onlyThisEvent) "Sin acciones de este evento" else "Sin acciones registradas",
-                            if (onlyThisEvent) {
-                                "En las ${formatInt(ui.rows.size)} acciones más recientes no hay ninguna de este evento."
-                            } else {
-                                "Aquí verás quién hizo cada cambio y cuándo."
-                            },
-                            if (!ui.endReached) "Cargar más" else null,
-                            onAction = if (!ui.endReached) ({ vm.loadMore(orgId) }) else null,
-                        )
-                    }
-                } else {
-                    items(visible) { row ->
-                        EbtRow(
-                            title = auditActionLabel(JsonMaps.str(row, "action")),
-                            subtitle = JsonMaps.str(row, "userName"),
-                            meta = formatEventDate(JsonMaps.str(row, "createdAt")),
-                            avatar = JsonMaps.str(row, "userName").ifBlank { null },
-                            icon = auditIcon(JsonMaps.str(row, "entityType")),
-                        )
-                    }
-                }
-
-                if (ui.moreError != null) {
-                    item(key = "more-error") {
-                        ConsoleNote(
-                            ui.moreError.orEmpty(),
-                            Modifier.padding(horizontal = EbtDimens.Gutter),
-                            EbtTone.Danger,
-                        )
-                    }
-                }
-
-                if (!ui.endReached && ui.rows.isNotEmpty()) {
-                    item(key = "mas") {
-                        EbtSecondaryButton(
-                            if (ui.loadingMore) "Cargando…" else "Cargar más",
-                            { vm.loadMore(orgId) },
-                            Modifier.padding(EbtDimens.Gutter).fillMaxWidth(),
-                            enabled = !ui.loadingMore,
-                        )
-                    }
-                }
+                EbtSegmentos(
+                    listOf("evento" to "Este evento", "todas" to "Todas"),
+                    if (onlyThisEvent) "evento" else "todas",
+                    { onlyThisEvent = it == "evento" },
+                    Modifier.padding(horizontal = EbtDimens.Gutter).padding(bottom = EbtDimens.Gap),
+                )
             }
         }
     }

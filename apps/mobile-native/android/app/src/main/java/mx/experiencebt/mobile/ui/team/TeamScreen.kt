@@ -190,7 +190,7 @@ fun TeamScreen(
     LaunchedEffect(eventId) { vm.start(eventId) }
 
     EbtModuleScaffold(
-        title = "Usuarios",
+        title = "Equipo",
         onBack = onBack,
         actions = {
             PildoraOrganizacion(st.organizations, st.organizationId, vm::selectOrganization)

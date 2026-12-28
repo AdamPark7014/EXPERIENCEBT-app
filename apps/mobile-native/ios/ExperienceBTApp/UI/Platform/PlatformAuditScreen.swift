@@ -53,33 +53,13 @@ struct PlatformAuditScreen: View {
     }
 
     private func list(_ entries: [AuditEntry]) -> some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                if entries.isEmpty {
-                    EbtEmpty("Sin registros", body: "Este cliente todavía no tiene acciones auditadas.")
-                } else {
-                    ForEach(entries) { entry in
-                        row(entry)
-                        EbtRowDivider()
-                    }
-                    PlatformMoreFooter(hasMore: hasMore, loading: loadingMore, error: moreError) {
-                        Task { await more(after: entries.last?.id) }
-                    }
-                }
-            }
-            .padding(.bottom, 32)
-        }
-        .refreshable { await reload() }
-    }
-
-    private func row(_ entry: AuditEntry) -> some View {
-        EbtRow(
-            title: platformAuditActionLabel(entry.action),
-            subtitle: entry.userName,
-            meta: EbtFormat.eventDate(entry.createdAt),
-            icon: EbtFormat.auditIcon(entry.entityType),
-            avatar: entry.userName
+        ListaAuditoria(
+            filas: entries, hayMas: hasMore, cargando: loadingMore, error: moreError,
+            vacio: "Este cliente todavía no tiene acciones registradas.",
+            onMas: { Task { await more(after: entries.last?.id) } },
+            cabecera: { EmptyView() }
         )
+        .refreshable { await reload() }
     }
 
     @MainActor
