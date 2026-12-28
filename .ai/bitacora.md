@@ -13,7 +13,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 ## 28-12-2026 04:57–05:05 UTC (claude, nube) · Ensayo de reembolsos (962e2faf) y límite que frena los avisos de pago
 
 - Con CentumPay simulado y cargo de $5: cliente, sin boleto, evento cancelado, parcial y cobro sin boleto de punta a punta cumplen la regla de Adam. Boletos de vuelta a la venta, QR rechazado, correo y contabilidad cuadran. No es un cobro ni una devolución real.
-- **Falla nueva:** `apps/api/src/common/anti-abuse.interceptor.ts` limita a 20 por minuto por IP también los avisos de CentumPay. De 40 compras pagadas, 20 avisos recibieron 429 y a los 44 s seguían sin boletos. Pasada al hilo de API.
+- **Falla nueva:** `apps/api/src/common/anti-abuse.interceptor.ts` limita a 20 por minuto por IP también los avisos de CentumPay. De 40 compras pagadas, 20 avisos recibieron 429 y a los 44 s seguían sin boletos. Corregida en 806c4c88 y repetida a las 05:05 UTC: 200 avisos seguidos desde una misma dirección, 200 compras con boletos. Los reembolsos también se repitieron bien.
 - La app del equipo todavía dice «reembolso completo»; pasado al hilo de apps.
 
 ## 28-12-2026 04:46–05:00 UTC (claude, nube) · Política de reembolsos (decisión de Adam; el código aún NO la cumple)
@@ -4456,7 +4456,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 Actualizado: 2026-12-28 01:10 UTC.
 
 - **(28-12) Apertura de la Feria, 15-01-2027 10:00:** Adam debe confirmar con la Feria precio y cargo; **si no llega antes, mover la fecha de venta** (hoy abriría a $1). Fallas de cobro corregidas en 4f1b768a y ensayadas de nuevo; falta subirlas. Pruebas de Adam en el evento de $1: compra real, taquilla con sesión y escaneo. Falta el contacto para compradores.
-- **(28-12) Antes del 15 de enero:** subir 806c4c88 (los avisos de CentumPay ya no comparten el límite de los cobros) y repetir el ensayo de la ráfaga.
+- **(28-12) Antes del 15 de enero:** subir 806c4c88 (los avisos de CentumPay ya no topan con el límite de 20 por minuto). Ensayado con pagos simulados; espera el sí de Adam.
 - **(28-12) Reembolsos = todo menos el cargo por servicio (Adam):** cálculo, panel, correo (962e2faf) y textos (7d6e5c3) en main y ensayados con pagos simulados; falta subirlos juntos y corregir el texto de la app del equipo. Evento cancelado o cobro sin boleto: se devuelve el 100 %.
 - **(28-12) Avisos de pago sin freno, reembolsos sin el cargo y Liquidaciones:** en main (los avisos, antes del 15-01); falta desplegar API y panel, junto con los textos de la tienda (7d6e5c3), con el sí de Adam.
 - **(28-12) Impresoras térmicas (617f20b5):** en main; falta desplegar la API (migración `Printer`) con el sí de Adam, y después la versión nueva de las apps. Adam debe elegir impresora; probar en papel y leer el QR en la puerta. Al pasar Android a targetSdk 37 hay que pedir el permiso de red local.
