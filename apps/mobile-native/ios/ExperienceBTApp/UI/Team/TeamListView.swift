@@ -176,7 +176,7 @@ struct TeamListView: View {
 
     private var scaffold: some View {
         EbtModuleScaffold(
-            title: "Usuarios y permisos",
+            title: "Equipo",
             onBack: { dismiss() }
         ) {
             content

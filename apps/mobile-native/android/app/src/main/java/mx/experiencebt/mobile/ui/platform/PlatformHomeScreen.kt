@@ -277,7 +277,7 @@ private fun SinEventos(primero: Boolean, onNewEvent: () -> Unit) {
 @Composable
 private fun Accesos(onOpenModule: (String) -> Unit, onNewEvent: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = EbtDimens.GapSmall)) {
-        listOf("orders" to "Órdenes", "reports" to "Reportes", "accounting" to "Cuentas", "events" to "Nuevo evento").forEach { (clave, nombre) ->
+        listOf("orders" to "Ventas", "reports" to "Reportes", "accounting" to "Contabilidad", "events" to "Nuevo evento").forEach { (clave, nombre) ->
             EbtLanzador(nombre, ModuleCatalog.platformModule(clave)?.art, { if (clave == "events") onNewEvent() else onOpenModule(clave) }, Modifier.weight(1f))
         }
     }
@@ -320,7 +320,7 @@ private fun porAtender(
         add(Pendiente(Icons.Outlined.WarningAmber, severityTone(a.severity), a.title, listOfNotNull(a.entityLabel, a.suggestedAction ?: a.explanation).joinToString(" · "), null))
     }
     val fraude = state.overview?.fraudFlags ?: 0
-    if (fraude > 0) add(Pendiente(EbtIconos.Auditoria, EbtTone.Danger, if (fraude == 1) "1 compra sospechosa" else "$fraude compras sospechosas", "Revísalas en Órdenes") { onOpenModule("orders") })
+    if (fraude > 0) add(Pendiente(EbtIconos.Auditoria, EbtTone.Danger, if (fraude == 1) "1 compra sospechosa" else "$fraude compras sospechosas", "Revísalas en Ventas") { onOpenModule("orders") })
     val sin = state.compras?.cuenta(CierreCompra.SinTerminar) ?: 0
     if (sin > 0) add(Pendiente(Icons.Outlined.AccessTime, EbtTone.Warning, if (sin == 1) "1 compra sin terminar" else "${formatInt(sin)} compras sin terminar", "Este mes") { onOpenModule("orders") })
     val borradores = eventos.filter { it.status.equals("DRAFT", ignoreCase = true) && (orgId == null || it.organization.id == orgId) }

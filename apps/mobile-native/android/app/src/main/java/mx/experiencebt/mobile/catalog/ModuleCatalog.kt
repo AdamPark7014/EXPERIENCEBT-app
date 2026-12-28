@@ -22,6 +22,10 @@ data class ModuleDef(
     val anyOf: List<String> = emptyList(),
     /** Icono 3D, el mismo del panel (`Icono3D.tsx`): solo en los lanzadores de «Más». */
     @DrawableRes val art: Int? = null,
+    /** Exige todos los de `anyOf`, no solo uno. */
+    val todos: Boolean = false,
+    /** Se llega desde otro modulo: abre por su ruta, pero no se ofrece suelto. */
+    val dentroDe: String? = null,
 )
 
 data class ModuleGroup(val id: String, val label: String, val modules: List<ModuleDef>)
@@ -35,30 +39,33 @@ object ModuleCatalog {
             listOf(
                 ModuleDef("overview", "Resumen", EbtIconos.Inicio, listOf("event:read"), art = R.drawable.mod_inicio),
                 ModuleDef("schedule", "Fechas y funciones", EbtIconos.Calendario, listOf("event:read"), art = R.drawable.mod_calendario),
-                ModuleDef("orders", "Órdenes", EbtIconos.Ordenes, listOf("order:read"), art = R.drawable.mod_ventas),
+                ModuleDef("orders", "Ventas", EbtIconos.Ordenes, listOf("order:read"), art = R.drawable.mod_ventas),
+                ModuleDef("mensajes", "Mensajes", EbtIconos.Mensajes, art = R.drawable.mod_chat),
             ),
         ),
         ModuleGroup(
-            "sales", "Ventas",
+            "sales", "Vender",
             listOf(
                 ModuleDef("channels", "Canales", EbtIconos.Canales, listOf("order:read"), art = R.drawable.mod_compartir),
                 ModuleDef("boxoffices", "Taquillas", EbtIconos.Taquilla, listOf("order:read"), art = R.drawable.mod_taquilla),
                 ModuleDef("pos", "Vender", EbtIconos.Vender, listOf("order:write")),
                 ModuleDef("reports", "Reportes", EbtIconos.Reportes, listOf("order:read"), art = R.drawable.mod_reportes),
+                ModuleDef("cortesias", "Cortesías", EbtIconos.Regalo, listOf("event:write", "order:write"), art = R.drawable.mod_regalo, todos = true),
+                ModuleDef("espera", "Lista de espera", EbtIconos.Espera, listOf("event:write", "venue:manage", "analytics:read"), art = R.drawable.mod_reloj),
             ),
         ),
         ModuleGroup(
             "access", "Accesos",
             listOf(
-                ModuleDef("zones", "Zonas y aforo", EbtIconos.Lugar, listOf("access:manage", "analytics:read"), art = R.drawable.mod_llegar),
-                ModuleDef("scan", "Control de acceso", EbtIconos.Escanear, listOf("ticket:scan"), art = R.drawable.mod_accesos),
+                ModuleDef("zones", "Zonas", EbtIconos.Lugar, listOf("access:manage", "analytics:read"), art = R.drawable.mod_llegar),
+                ModuleDef("scan", "Escáner", EbtIconos.Escanear, listOf("ticket:scan"), art = R.drawable.mod_accesos),
             ),
         ),
         ModuleGroup(
-            "team", "Equipo",
+            "team", "Administración",
             listOf(
-                ModuleDef("team", "Usuarios y permisos", EbtIconos.Equipo, listOf("role:write", "analytics:read"), art = R.drawable.mod_equipo),
-                ModuleDef("roles", "Roles personalizados", EbtIconos.Roles, listOf("role:write"), art = R.drawable.mod_entrega),
+                ModuleDef("team", "Equipo", EbtIconos.Equipo, listOf("role:write", "analytics:read"), art = R.drawable.mod_equipo),
+                ModuleDef("roles", "Roles personalizados", EbtIconos.Roles, listOf("role:write"), art = R.drawable.mod_entrega, dentroDe = "team"),
                 ModuleDef("audit", "Auditoría", EbtIconos.Auditoria, listOf("audit:read"), art = R.drawable.mod_escudo),
             ),
         ),
@@ -66,7 +73,7 @@ object ModuleCatalog {
             "public", "Público",
             listOf(
                 ModuleDef("public", "Página pública", EbtIconos.Pagina, listOf("event:read"), art = R.drawable.mod_pagina),
-                ModuleDef("domains", "Dominio", EbtIconos.Dominio, listOf("tenant:manage", "event:write"), art = R.drawable.mod_buscar),
+                ModuleDef("domains", "Dominio", EbtIconos.Dominio, listOf("tenant:manage", "event:write"), art = R.drawable.mod_buscar, dentroDe = "settings"),
                 ModuleDef("settings", "Configuración", EbtIconos.Ajustes, listOf("event:write")),
             ),
         ),
@@ -86,8 +93,8 @@ object ModuleCatalog {
         ModuleGroup(
             "cross", "Operación de todos los clientes",
             listOf(
-                ModuleDef("orders", "Órdenes", EbtIconos.Ordenes, art = R.drawable.mod_ventas),
-                ModuleDef("accounting", "Cuentas", EbtIconos.Pago, art = R.drawable.mod_pago),
+                ModuleDef("orders", "Ventas", EbtIconos.Ordenes, art = R.drawable.mod_ventas),
+                ModuleDef("accounting", "Contabilidad", EbtIconos.Pago, art = R.drawable.mod_pago),
                 ModuleDef("payouts", "Liquidaciones", EbtIconos.Liquidaciones, art = R.drawable.mod_cortes),
                 ModuleDef("reports", "Reportes", EbtIconos.Reportes, art = R.drawable.mod_reportes),
             ),
@@ -96,7 +103,7 @@ object ModuleCatalog {
             "governance", "Gobierno",
             listOf(
                 ModuleDef("audit", "Auditoría", EbtIconos.Auditoria, art = R.drawable.mod_escudo),
-                ModuleDef("team", "Operadores", EbtIconos.Equipo, art = R.drawable.mod_equipo),
+                ModuleDef("team", "Equipo", EbtIconos.Equipo, art = R.drawable.mod_equipo),
             ),
         ),
     )
@@ -104,7 +111,7 @@ object ModuleCatalog {
     /** Modulos de la consola de un evento para ESTE usuario en ESE evento. */
     fun eventModules(event: EventCard, isPlatformOperator: Boolean): List<ModuleGroup> =
         eventGroups.map { g ->
-            g.copy(modules = g.modules.filter { m -> isPlatformOperator || m.anyOf.isEmpty() || m.anyOf.any(event::can) })
+            g.copy(modules = g.modules.filter { m -> isPlatformOperator || m.anyOf.isEmpty() || if (m.todos) m.anyOf.all(event::can) else m.anyOf.any(event::can) })
         }.filter { it.modules.isNotEmpty() }
 
     fun eventModule(key: String): ModuleDef? = eventGroups.flatMap { it.modules }.firstOrNull { it.key == key }

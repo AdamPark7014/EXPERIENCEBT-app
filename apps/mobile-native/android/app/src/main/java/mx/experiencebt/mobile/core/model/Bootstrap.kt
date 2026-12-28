@@ -99,6 +99,7 @@ data class EventCard(
         image = image ?: previo.image,
         sale = sale ?: previo.sale,
         salesStartAt = if (sale == null) previo.salesStartAt else salesStartAt,
+        organization = organization.copy(logoUrl = organization.logoUrl ?: previo.organization.logoUrl, brand = organization.brand ?: previo.organization.brand),
     )
 
     /** La cartelera ya trae la foto heredada y la venta al momento. */
@@ -106,6 +107,7 @@ data class EventCard(
         image = publico.image ?: publico.bannerImage ?: image,
         sale = publico.sale ?: sale,
         salesStartAt = if (publico.sale != null) publico.salesStartAt else salesStartAt,
+        organization = organization.copy(logoUrl = publico.tenant?.logoUrl ?: organization.logoUrl, brand = publico.tenant?.brand ?: organization.brand),
     )
 }
 
@@ -120,10 +122,19 @@ data class EventoPublico(
     val bannerImage: String? = null,
     val sale: EventSale? = null,
     val salesStartAt: String? = null,
+    val tenant: ClientePublico? = null,
 )
 
 @JsonClass(generateAdapter = false)
 data class VenueRef(val id: String, val name: String, val city: String? = null)
 
 @JsonClass(generateAdapter = false)
-data class OrgRef(val id: String, val name: String, val slug: String)
+data class OrgRef(val id: String, val name: String, val slug: String, val logoUrl: String? = null, val brand: MarcaCliente? = null)
+
+/** Los colores del cliente, «#1a0b3b». */
+@JsonClass(generateAdapter = false)
+data class MarcaCliente(val primary: String? = null, val secondary: String? = null, val accent: String? = null)
+
+/** El cliente segun la cartelera publica. */
+@JsonClass(generateAdapter = false)
+data class ClientePublico(val logoUrl: String? = null, val brand: MarcaCliente? = null)

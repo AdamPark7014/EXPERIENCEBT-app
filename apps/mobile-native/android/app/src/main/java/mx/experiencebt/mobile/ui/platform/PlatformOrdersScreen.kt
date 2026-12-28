@@ -146,7 +146,7 @@ fun PlatformOrdersScreen(
     val fotos = remember(boot) { boot?.events.orEmpty().associate { it.id to it.image } }
     val failure = state.error
 
-    EbtModuleScaffold(title = "Órdenes", showBack = true, onBack = onBack, actions = { PildoraCliente() }) { padding ->
+    EbtModuleScaffold(title = "Ventas", showBack = true, onBack = onBack, actions = { PildoraCliente() }) { padding ->
         when {
             state.loading && state.rows.isEmpty() -> EbtLoading("Cargando órdenes…", Modifier.padding(padding))
             state.rows.isEmpty() && failure != null -> Column(Modifier.padding(padding)) {

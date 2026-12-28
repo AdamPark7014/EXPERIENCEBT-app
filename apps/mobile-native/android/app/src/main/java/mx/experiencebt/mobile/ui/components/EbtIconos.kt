@@ -7,7 +7,11 @@ import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.CorporateFare
+import androidx.compose.material.icons.outlined.CardGiftcard
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.Domain
 import androidx.compose.material.icons.outlined.Festival
 import androidx.compose.material.icons.outlined.Group
@@ -49,5 +53,9 @@ object EbtIconos {
     val Pago = Icons.Outlined.CreditCard
     val Liquidaciones = Icons.Outlined.AccountBalance
     val Historial = Icons.Outlined.History
+    val Mensajes = Icons.Outlined.ChatBubbleOutline
+    val Regalo = Icons.Outlined.CardGiftcard
+    val Espera = Icons.Outlined.HourglassEmpty
+    val Modulos = Icons.Outlined.GridView
     val Cuenta = Icons.Outlined.AccountCircle
 }

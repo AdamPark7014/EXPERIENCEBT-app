@@ -261,11 +261,11 @@ struct PlatformRootView: View {
         case .events:
             page("Eventos", modulo: "events") { PlatformEventsScreen(onOpenEvent: onOpenEvent) }
         case .orders:
-            page("Órdenes", modulo: "orders") { PlatformOrdersScreen(onOpenOrder: { path.append(.order($0)) }) }
+            page("Ventas", modulo: "orders") { PlatformOrdersScreen(onOpenOrder: { path.append(.order($0)) }) }
         case .account:
             page("Tu cuenta") { cuenta }
         case .accounting:
-            page("Cuentas") { PlatformAccountingScreen() }
+            page("Contabilidad") { PlatformAccountingScreen() }
         case .payouts:
             page("Liquidaciones", modulo: "payouts") { PlatformPayoutsScreen() }
         case .reports:

@@ -22,7 +22,7 @@ struct EventHomeScreen: View {
     private var state: OverviewUiState { viewModel.state }
     private var modulos: [ModuleDef] { groups.flatMap(\.modules) }
     /// Los que ya están en la pantalla con otro botón.
-    private func enRejilla(_ modulo: ModuleDef) -> Bool { !["overview", "pos", "scan", "settings"].contains(modulo.key) }
+    private func enRejilla(_ modulo: ModuleDef) -> Bool { !["overview", "pos", "scan", "settings"].contains(modulo.key) && modulo.dentroDe == nil }
 
     private func hay(_ key: String) -> Bool { modulos.contains { $0.key == key } }
 

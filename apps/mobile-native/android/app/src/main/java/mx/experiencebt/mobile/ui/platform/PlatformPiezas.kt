@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,6 +58,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.experiencebt.mobile.core.model.EventCard
+import mx.experiencebt.mobile.ui.event.EbtGlobo
 import mx.experiencebt.mobile.ui.components.EbtFotoEvento
 import mx.experiencebt.mobile.ui.components.EbtPunto
 import mx.experiencebt.mobile.ui.theme.EbtColors
@@ -151,12 +153,15 @@ internal fun PortadaEvento(evento: EventCard, hito: HitoEvento?, modifier: Modif
 
 /** Entrada a un modulo: su icono y su nombre debajo. */
 @Composable
-internal fun EbtLanzador(nombre: String, @DrawableRes art: Int?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun EbtLanzador(nombre: String, @DrawableRes art: Int?, onClick: () -> Unit, modifier: Modifier = Modifier, globo: Int = 0) {
     Column(
         modifier.clip(RoundedCornerShape(EbtDimens.Radius)).clickable(role = Role.Button, onClick = onClick).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (art != null) Image(painterResource(art), contentDescription = null, modifier = Modifier.size(54.dp))
+        Box {
+            if (art != null) Image(painterResource(art), contentDescription = null, modifier = Modifier.size(58.dp))
+            if (globo > 0) EbtGlobo(globo, Modifier.align(Alignment.TopEnd).offset(x = 7.dp, y = (-5).dp))
+        }
         Text(nombre, style = MaterialTheme.typography.labelMedium, color = EbtColors.Paper, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
     }
 }
@@ -322,16 +327,16 @@ internal fun PildoraCliente(sobreFoto: Boolean = false) {
 
 /** Lo elegido, y al tocarlo las demas opciones. */
 @Composable
-internal fun EbtPildora(opciones: List<Pair<String?, String>>, elegida: String?, modifier: Modifier = Modifier, corto: String? = null, sobreFoto: Boolean = false, onElegir: (String?) -> Unit) {
+internal fun EbtPildora(opciones: List<Pair<String?, String>>, elegida: String?, modifier: Modifier = Modifier, que: String = "Cliente", ancho: Dp = 150.dp, corto: String? = null, sobreFoto: Boolean = false, onElegir: (String?) -> Unit) {
     var abierto by remember { mutableStateOf(false) }
     val nombre = opciones.firstOrNull { it.first == elegida }?.second ?: "Elegir"
     val tinta = if (sobreFoto) Color.White else EbtColors.Paper
     Box(modifier) {
         Row(
             Modifier.height(48.dp).clip(CircleShape).clickable(role = Role.DropdownList) { abierto = true }
-                .semantics { contentDescription = "Cliente: $nombre" }
+                .semantics { contentDescription = "$que: $nombre" }
                 .padding(vertical = 4.dp).background(if (sobreFoto) Color.Black.copy(alpha = 0.5f) else EbtColors.SurfaceHigh, CircleShape)
-                .fillMaxHeight().widthIn(max = if (sobreFoto) 230.dp else 150.dp).padding(start = 14.dp, end = 8.dp),
+                .fillMaxHeight().widthIn(max = if (sobreFoto) 230.dp else ancho).padding(start = 14.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(corto ?: nombre, style = MaterialTheme.typography.labelLarge, color = tinta, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))

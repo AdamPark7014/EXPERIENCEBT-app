@@ -43,7 +43,7 @@ final class Capturas: XCTestCase {
         if tocar("Taquilla") { foto("taquilla-venta"); tocar("Volver") }
         tocar("Feria de Puebla")
         if !esTableta { foto("evento-resumen"); tocar("Volver"); puertaOscura() }
-        for (modulo, nombre) in [("Resumen", "resumen"), ("Órdenes", "ordenes"), ("Reportes", "reportes"), ("Usuarios y permisos", "equipo")] where esTableta && tocar(modulo) {
+        for (modulo, nombre) in [("Resumen", "resumen"), ("Ventas", "ordenes"), ("Reportes", "reportes"), ("Equipo", "equipo")] where esTableta && tocar(modulo) {
             // La primera página web del simulador tarda en arrancar.
             if nombre == "pagina" { _ = app.webViews.staticTexts.firstMatch.waitForExistence(timeout: 30) }
             foto("evento-\(nombre)")
@@ -56,8 +56,8 @@ final class Capturas: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         foto("mis-eventos")
         tocar("Feria de Puebla"); foto("evento-resumen")
-        tocar("Usuarios y permisos"); foto("evento-equipo")
-        tocar("Órdenes"); foto("evento-ordenes")
+        tocar("Equipo"); foto("evento-equipo")
+        tocar("Ventas"); foto("evento-ordenes")
         tocar("Salir del evento")
         tocar("Taquilla"); foto("taquilla-venta")
     }
@@ -100,11 +100,11 @@ final class Capturas: XCTestCase {
             }
         }
         if !esTableta { tocar("Más"); foto("plataforma-mas") }
-        irA("Órdenes") {
+        irA("Ventas") {
             foto("plataforma-ordenes")
             if tocar("Lucía") { foto("plataforma-orden"); tocar("Volver") }
         }
-        irA("Cuentas") {
+        irA("Contabilidad") {
             foto("plataforma-cuentas")
             if tocar("Producciones Ágora") {
                 foto("plataforma-cuentas-cliente")
@@ -112,7 +112,7 @@ final class Capturas: XCTestCase {
                 tocar("Todos los clientes")
             }
         }
-        for (modulo, nombre) in [("Liquidaciones", "liquidaciones"), ("Reportes", "reportes"), ("Auditoría", "auditoria"), ("Operadores", "operadores")] {
+        for (modulo, nombre) in [("Liquidaciones", "liquidaciones"), ("Reportes", "reportes"), ("Auditoría", "auditoria"), ("Equipo", "operadores")] {
             irA(modulo) { foto("plataforma-\(nombre)") }
         }
         if esTableta {
@@ -196,9 +196,9 @@ final class Capturas: XCTestCase {
         // En iPhone el resumen y el menú son la misma pantalla.
         if !esTableta { foto("evento-resumen"); app.swipeUp(); foto("evento-menu", espera: 1); app.swipeDown() }
         let modulos = (esTableta ? [("Resumen", "resumen")] : []) + [
-            ("Fechas y funciones", "fechas"), ("Órdenes", "ordenes"), ("Canales", "canales"),
-            ("Taquillas", "taquillas"), ("Reportes", "reportes"), ("Zonas y aforo", "zonas"), ("Usuarios y permisos", "equipo"),
-            ("Roles personalizados", "roles"), ("Auditoría", "auditoria"), ("Página pública", "pagina"), ("Dominio", "dominio"),
+            ("Fechas y funciones", "fechas"), ("Ventas", "ordenes"), ("Mensajes", "mensajes"), ("Canales", "canales"),
+            ("Taquillas", "taquillas"), ("Reportes", "reportes"), ("Cortesías", "cortesias"), ("Lista de espera", "espera"),
+            ("Zonas", "zonas"), ("Equipo", "equipo"), ("Auditoría", "auditoria"), ("Página pública", "pagina"),
             ("Configuración", "configuracion")
         ]
         for (modulo, nombre) in modulos where tocar(modulo) {
@@ -209,6 +209,8 @@ final class Capturas: XCTestCase {
             let formas = ["fechas": [("Cambiar", "fechas-venta")], "canales": [("Repartir boletos", "reparto")],
                           "configuracion": [("Entrada general", "precio"), ("Cambiar", "reglas")]]
             for (boton, forma) in formas[nombre] ?? [] where tocar(boton) { foto("evento-\(forma)"); tocar("Cerrar") }
+            if nombre == "mensajes", tocar("Taquilla 1") { foto("evento-conversacion"); tocar("Volver") }
+            if nombre == "espera", tocar("Avisar que hay lugares") { foto("evento-espera-aviso"); tocar("Cerrar") }
             if nombre == "ordenes", tocar("Lucía") { foto("evento-orden"); tocar("Volver") }
             if !esTableta { tocar("Volver") }
         }

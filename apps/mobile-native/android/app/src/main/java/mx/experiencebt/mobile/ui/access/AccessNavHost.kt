@@ -125,7 +125,7 @@ fun AccessNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
 
     EbtModuleScaffold(
         pleno = pleno,
-        title = tabs.firstOrNull { it.route == currentRoute }?.label ?: "Control de acceso",
+        title = tabs.firstOrNull { it.route == currentRoute }?.label ?: "Escáner",
         onBack = { if (currentRoute != AccessRoutes.Scan) goToTab(nav, AccessRoutes.Scan) else onExit() },
         actions = {
             if (grande || currentRoute == AccessRoutes.Settings || event == null || !canScan) {

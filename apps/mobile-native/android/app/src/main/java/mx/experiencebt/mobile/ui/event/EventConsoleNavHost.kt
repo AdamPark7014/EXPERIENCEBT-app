@@ -55,12 +55,14 @@ private object Nav {
     const val Modules = "modules"
     const val OrderDetail = "orders/detail/{orderId}"
     const val ZReportDetail = "boxoffices/detail/{sessionId}"
+    const val Hilo = "mensajes/hilo/{hiloId}"
     const val TeamMember = "team/member/{userId}"
     const val TeamCreate = "team/create"
     const val RoleEditor = "roles/editor?roleId={roleId}"
 
     fun orderDetail(orderId: String) = "orders/detail/$orderId"
     fun zReportDetail(sessionId: String) = "boxoffices/detail/$sessionId"
+    fun hilo(hiloId: String) = "mensajes/hilo/$hiloId"
     fun teamMember(userId: String) = "team/member/$userId"
     fun roleEditor(roleId: String?) =
         if (roleId.isNullOrBlank()) "roles/editor" else "roles/editor?roleId=$roleId"
@@ -163,7 +165,7 @@ fun EventConsoleNavHost(
     }
 
     val menu = remember(groups) {
-        groups.map { g -> EbtMenuGrupo(g.label, g.modules.map { EbtMenuItem(it.key, it.label, it.icon) }) }
+        groups.map { g -> EbtMenuGrupo(g.label, g.modules.filter { it.dentroDe == null }.map { EbtMenuItem(it.key, it.label, it.icon) }) }
     }
     val entry by nav.currentBackStackEntryAsState()
     val ruta = entry?.destination?.route
@@ -268,6 +270,26 @@ fun EventConsoleNavHost(
             ebtComposable("zones", EbtNavStyle.Push) {
                 ModulePage("zones", event, ::goBack) { padding ->
                     EventZonesScreen(event = event, padding = padding)
+                }
+            }
+
+            ebtComposable("mensajes", EbtNavStyle.Push) {
+                ModulePage("mensajes", event, ::goBack) { padding ->
+                    EventMensajesScreen(event.id, padding) { id -> nav.navigate(Nav.hilo(id)) { launchSingleTop = true } }
+                }
+            }
+
+            ebtComposable(Nav.Hilo, EbtNavStyle.Push, arguments = listOf(navArgument("hiloId") { type = NavType.StringType })) { entry ->
+                EventHiloScreen(event.id, entry.arguments?.getString("hiloId").orEmpty(), ::goBack)
+            }
+
+            ebtComposable("cortesias", EbtNavStyle.Push) {
+                ModulePage("cortesias", event, ::goBack) { padding -> EventCortesiasScreen(event, padding) }
+            }
+
+            ebtComposable("espera", EbtNavStyle.Push) {
+                ModulePage("espera", event, ::goBack) { padding ->
+                    EventEsperaScreen(event, padding, puedeAvisar = (b.isPlatformOperator || event.can("event:write")) && b.user.role != "VENUE_MANAGER")
                 }
             }
 

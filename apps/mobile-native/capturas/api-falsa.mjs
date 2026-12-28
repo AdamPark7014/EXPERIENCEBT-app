@@ -29,7 +29,9 @@ const PERMISOS = [
 ];
 const TODOS = PERMISOS.map((p) => p[0]);
 
-const org = (id, name, slug) => ({ id, name, slug });
+const marca = (primary, accent) => ({ primary, secondary: '#ffffff', accent });
+const MARCAS = { feriapuebla: marca('#1a0b3b', '#e6007e'), 'prueba-noche': marca('#0b1026', '#f2a33a'), pruebapayasos: marca('#7a1020', '#ffd400') };
+const org = (id, name, slug) => ({ id, name, slug, logoUrl: null, brand: MARCAS[slug] ?? null });
 const ORGS = [org('org-feria', 'Feria de Puebla', 'feriapuebla'), org('org-noche', 'Prueba Noche', 'prueba-noche'), org('org-risas', 'Prueba Payasos', 'pruebapayasos')];
 // Como la ve quien pregunta: 10.0.2.2 en el emulador, 127.0.0.1 en el simulador.
 let anfitrion = `127.0.0.1:${PUERTO}`;
@@ -52,6 +54,7 @@ const cartelera = () => EVENTOS.filter((e) => e.status === 'LIVE').map((e) => ({
   id: e.id, slug: e.slug, title: e.title, status: e.status, image: `/muestra/${e.foto}.webp`, bannerImage: null,
   sale: e.id === 'ev-feria' ? { state: 'ANNOUNCED', canPurchase: false } : { state: 'ON_SALE', canPurchase: true },
   salesStartAt: e.id === 'ev-feria' ? fecha(19) : null,
+  tenant: { slug: e.org.slug, name: e.org.name, logoUrl: null, brand: e.org.brand },
 }));
 
 const USUARIO = { id: 'us-prueba', email: 'equipo@ejemplo.test', firstName: 'Mariana', lastName: 'Torres', role: 'SUPER_ADMIN', organizationId: null };
@@ -260,11 +263,35 @@ const REGLAS = { status: 'auto', statusText: '', countdownTo: null, maxPerOrder:
 const CANALES_PARTES = { web: { enabled: true, allocation: 75 }, taquilla: { enabled: true, allocation: 20, locations: [] }, api: { enabled: true, allocation: 5, partners: [] }, phone: { enabled: false, allocation: 0 } };
 const ventasCsv = () => ['publicId,event,channel,total,currency,createdAt,buyerEmail', ...ORDENES.filter((o) => o.status === 'COMPLETED').map((o) => [o.publicId, o.event.title, o.channel, o.totalAmount, 'MXN', o.createdAt, o.buyerEmail].join(','))].join('\n');
 
+// Conversaciones del evento: los avisos, un tema del equipo y dos estaciones.
+const HILOS = [
+  ['hi-avisos', 'Avisos del evento', 'BROADCAST', 'Los leen todos', 1, 34], ['hi-equipo', 'Montaje y proveedores', 'TOPIC', 'Administración y operación', 0, 180],
+  ['hi-taq', 'Taquilla 1', 'STATION', 'Taquilla y supervisión', 2, 6], ['hi-puerta', 'Puerta norte', 'STATION', 'Puerta y supervisión', 0, 1500],
+];
+const hiloDe = ([id, title, kind, audience, unread, min]) => ({ id, title, kind, audience, canWrite: kind !== 'BROADCAST', closed: false, unread, lastMessageAt: hace(min) });
+const conversacion = (m) => ({
+  event: { id: evento(m[1]).id, title: evento(m[1]).title }, level: 'PLATFORM', levelLabel: 'ExperienceBT', canWriteInternalNote: true,
+  lanes: [{ id: 'team', label: 'Equipo', canCreateTopic: true, unread: 1, threads: HILOS.slice(0, 2).map(hiloDe) }, { id: 'stations', label: 'Estaciones', canCreateTopic: false, unread: 2, threads: HILOS.slice(2).map(hiloDe) }],
+});
+const MENSAJES = [
+  ['Karla Peña', 'Taquilla', false, 'Buenas tardes, ya abrí la taquilla con el fondo completo.', 1490], ['Mariana Torres', 'Administración', true, 'Perfecto. Hoy se venden también los pases de niños.', 1482],
+  ['Karla Peña', 'Taquilla', false, 'Me estoy quedando sin cambio, ¿me pueden mandar billetes de 50?', 14], ['Luis Ortega', 'Gerencia', false, 'Va en camino, llega en diez minutos.', 9], ['Karla Peña', 'Taquilla', false, 'Gracias, aquí espero.', 6],
+].map(([authorName, authorLevel, mine, body, min], i) => ({ id: `ms-${i}`, body, internalNote: false, authorKind: 'USER', authorName, authorLevel, mine, createdAt: hace(min) }));
+const EN_ESPERA = [['Lucía', 'Hernández', 2, 'PENDING'], ['Jorge', 'Méndez', 4, 'PENDING'], ['Ana Sofía', 'Ruiz', 1, 'NOTIFIED'], ['Carlos', 'Ibarra', 2, 'CONVERTED'], ['Fernanda', 'Vega', 3, 'PENDING'], ['Raúl', 'Castro', 2, 'PENDING']]
+  .map(([firstName, lastName, quantity, status], i) => ({ id: `es-${i}`, firstName, lastName, email: `espera${i + 1}@ejemplo.test`, quantity, status, createdAt: hace(9000 - i * 700) }));
+const INVITADOS = [['Lucía Hernández', 2], ['Jorge Méndez', 1], ['Ana Sofía Ruiz', 2]].map(([name, quantity], i) => ({ line: i + 1, name, email: `invitado${i + 1}@ejemplo.test`, quantity }));
+
 const NO_ESTA = Symbol('404');
 // Como en producción: sin cliente (ni evento), estas rutas responden 400.
 const PIDEN_CLIENTE = /^(metrics\/|admin\/payouts$|admin\/orders\/)/;
 
 const RUTAS = [
+  ['GET', /^events\/([^/]+)\/conversation$/, conversacion],
+  ['GET', /^events\/[^/]+\/conversation\/threads\/([^/]+)\/messages$/, (m) => ({ thread: { ...hiloDe(HILOS.find((h) => h[0] === m[1]) ?? HILOS[2]), lane: 'stations', laneLabel: 'Estaciones', canWriteInternalNote: true }, messages: m[1] === 'hi-taq' ? MENSAJES : MENSAJES.slice(1, 2) })],
+  ['POST', /^events\/[^/]+\/conversation\/threads\/[^/]+\/messages$/, () => ({ ...MENSAJES[1], id: 'ms-nuevo', body: 'Enterada, gracias.', createdAt: hace(0) })],
+  ['POST', /^events\/manage\/[^/]+\/comps$/, () => ({ dryRun: true, offer: { id: 'of-gral', name: 'Entrada general' }, totalTickets: 5, recipients: INVITADOS, errors: [] })],
+  ['GET', /^waitlist\/event\/[^/]+$/, () => EN_ESPERA],
+  ['GET', /^waitlist\/event\/[^/]+\/stats$/, () => ({ total: 131, byStatus: [['PENDING', 84], ['NOTIFIED', 30], ['CONVERTED', 17]].map(([status, _count]) => ({ status, _count })) })],
   ['POST', /^auth\/(login|refresh)$/, () => ({ accessToken: 'prueba', refreshToken: 'prueba', expiresIn: 86400, user: { ...USUARIO, permissions: TODOS } })],
   ['GET', /^mobile\/bootstrap$/, bootstrap],
   ['GET', /^marketplace\/events$/, cartelera],

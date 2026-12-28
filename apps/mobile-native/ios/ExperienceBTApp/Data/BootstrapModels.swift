@@ -194,6 +194,20 @@ struct EventoPublico: Decodable, Sendable {
     let bannerImage: String?
     let sale: EventSale?
     let salesStartAt: String?
+    let tenant: ClientePublico?
+}
+
+/// El cliente según la cartelera pública.
+struct ClientePublico: Decodable, Sendable {
+    let logoUrl: String?
+    let brand: MarcaCliente?
+}
+
+/// Los colores del cliente, «#1a0b3b».
+struct MarcaCliente: Codable, Equatable, Hashable, Sendable {
+    var primary: String?
+    var secondary: String?
+    var accent: String?
 }
 
 struct EventCard: Codable, Equatable, Identifiable, Sendable {
@@ -208,7 +222,7 @@ struct EventCard: Codable, Equatable, Identifiable, Sendable {
     var sale: EventSale?
     var salesStartAt: String?
     let venue: VenueRef?
-    let organization: OrgRef
+    var organization: OrgRef
     let station: String?
     /// Permisos efectivos DENTRO de este evento. Lo que decide que modulos se ven.
     let permissions: [String]
@@ -243,12 +257,16 @@ struct EventCard: Codable, Equatable, Identifiable, Sendable {
     mutating func completar(con previo: EventCard) {
         if image == nil { image = previo.image }
         if sale == nil { (sale, salesStartAt) = (previo.sale, previo.salesStartAt) }
+        organization.logoUrl = organization.logoUrl ?? previo.organization.logoUrl
+        organization.brand = organization.brand ?? previo.organization.brand
     }
 
     /// La cartelera ya trae la foto heredada y la venta al momento.
     mutating func actualizar(con publico: EventoPublico) {
         image = publico.image ?? publico.bannerImage ?? image
         if let venta = publico.sale { (sale, salesStartAt) = (venta, publico.salesStartAt) }
+        organization.logoUrl = publico.tenant?.logoUrl ?? organization.logoUrl
+        organization.brand = publico.tenant?.brand ?? organization.brand
     }
 }
 
@@ -277,8 +295,10 @@ struct OrgRef: Codable, Equatable, Identifiable, Sendable {
     let id: String
     let name: String
     let slug: String
+    var logoUrl: String?
+    var brand: MarcaCliente?
 
-    enum CodingKeys: String, CodingKey { case id, name, slug }
+    enum CodingKeys: String, CodingKey { case id, name, slug, logoUrl, brand }
 
     init(id: String, name: String, slug: String) {
         self.id = id
@@ -291,5 +311,7 @@ struct OrgRef: Codable, Equatable, Identifiable, Sendable {
         id = container.value(.id, or: "")
         name = container.value(.name, or: "")
         slug = container.value(.slug, or: "")
+        logoUrl = container.trimmed(.logoUrl)
+        brand = container.value(MarcaCliente.self, .brand)
     }
 }

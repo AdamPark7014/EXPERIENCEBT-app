@@ -19,7 +19,7 @@ enum Surface: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .platform: return "Plataforma"
         case .events: return "Mis eventos"
-        case .access: return "Control de acceso"
+        case .access: return "Escáner"
         case .pos: return "Taquilla"
         }
     }

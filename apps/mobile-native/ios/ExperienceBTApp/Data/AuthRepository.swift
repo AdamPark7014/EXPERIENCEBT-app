@@ -40,8 +40,8 @@ final class AuthRepository: ObservableObject {
         var fresh = try await AuthApi.bootstrap()
         // Lo que ya se sabía de cada evento sigue a la vista mientras llega la cartelera.
         let previos = Dictionary((bootstrap?.events ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        // Sin `sale` la lista viene de una API que tampoco hereda la foto.
-        let faltaCartelera = fresh.events.contains { $0.sale == nil }
+        // Sin `sale` o sin marca, la lista viene de una API anterior.
+        let faltaCartelera = fresh.events.contains { $0.sale == nil || $0.organization.brand == nil }
         for i in fresh.events.indices {
             if let previo = previos[fresh.events[i].id] { fresh.events[i].completar(con: previo) }
         }

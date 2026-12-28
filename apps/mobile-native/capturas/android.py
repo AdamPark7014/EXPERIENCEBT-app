@@ -200,12 +200,12 @@ if como:
     salir(como)
 if not TABLETA:
     tocar('Más'); foto('plataforma-mas')
-como = ir_a('Órdenes'); foto('plataforma-ordenes')
+como = ir_a('Ventas'); foto('plataforma-ordenes')
 if tocar_que_empiece('EBT-'):
     foto('plataforma-orden'); atras()
 salir(como)
-# Cuentas: todos los clientes, uno, y uno de sus eventos
-como = ir_a('Cuentas')
+# Contabilidad: todos los clientes, uno, y uno de sus eventos
+como = ir_a('Contabilidad')
 if como:
     foto('plataforma-cuentas')
     if tocar('Producciones Ágora', bajar=3):
@@ -215,7 +215,7 @@ if como:
         atras()
     deslizar(); foto('plataforma-cuentas-abajo', 1)
     salir(como)
-for modulo, nombre in (('Liquidaciones', 'liquidaciones'), ('Reportes', 'reportes'), ('Auditoría', 'auditoria'), ('Operadores', 'operadores')):
+for modulo, nombre in (('Liquidaciones', 'liquidaciones'), ('Reportes', 'reportes'), ('Auditoría', 'auditoria'), ('Equipo', 'operadores')):
     como = ir_a(modulo)
     if como:
         foto(f'plataforma-{nombre}'); salir(como)
@@ -225,13 +225,15 @@ tocar('Tu cuenta'); foto('plataforma-cuenta'); atras()
 
 # Consola de un evento: cada módulo por su liga
 liga('eventos'); foto('mis-eventos')
-for m in ('overview', 'schedule', 'orders', 'channels', 'boxoffices', 'reports', 'zones', 'team', 'roles', 'audit', 'public', 'domains', 'settings'):
+for m in ('overview', 'schedule', 'orders', 'channels', 'boxoffices', 'reports', 'zones', 'mensajes', 'cortesias', 'espera', 'team', 'roles', 'audit', 'public', 'domains', 'settings'):
     liga(f'evento/ev-feria/{m}'); foto(f'evento-{m}')
     # Lo que se cambia de la venta sin salir de la app.
     for boton, forma in {'schedule': [('Cambiar', 'fechas-venta')], 'channels': [('Repartir boletos', 'reparto')],
+                         'mensajes': [('Taquilla 1', 'conversacion')], 'espera': [('Avisar que hay lugares', 'espera-aviso')],
                          'settings': [('Entrada general', 'precio'), ('Cambiar', 'reglas')]}.get(m, []):
         if tocar(boton, bajar=2):
-            foto(f'evento-{forma}'); tocar('Cerrar')
+            foto(f'evento-{forma}')
+            atras() if m == 'mensajes' else tocar('Cerrar')
     if m in ('overview', 'schedule', 'reports', 'settings'):
         deslizar(); foto(f'evento-{m}-abajo', 1)
     atras()

@@ -17,7 +17,7 @@ enum class Surface(
     /** Hub de organizador: mis eventos, cada uno con su consola. */
     EVENTS("events", "Mis eventos", "Ventas, fechas, canales, accesos y equipo"),
     /** Control de acceso en puerta. */
-    ACCESS("access", "Control de acceso", "Escanear, validar y ver aforo en vivo"),
+    ACCESS("access", "Escáner", "Escanear, validar y ver aforo en vivo"),
     /** Taquilla. */
     POS("pos", "Taquilla", "Vender, entrega de boletos, corte de caja e impresora"),
 }

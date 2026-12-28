@@ -247,7 +247,7 @@ fun PlatformAccountingScreen(onBack: (() -> Unit)? = null) {
         title = when {
             eventId != null -> eventName ?: "Evento"
             clientId != null -> clientName ?: "Cliente"
-            else -> "Cuentas"
+            else -> "Contabilidad"
         },
         showBack = clientId != null || onBack != null,
         onBack = { if (clientId != null) subir() else onBack?.invoke() },

@@ -252,9 +252,9 @@ struct PlatformHomeScreen: View {
 
     private var accesos: some View {
         HStack(alignment: .top, spacing: 4) {
-            EbtLanzador(nombre: "Órdenes", icono: "mod-ventas") { onOpenModule("orders") }
+            EbtLanzador(nombre: "Ventas", icono: "mod-ventas") { onOpenModule("orders") }
             EbtLanzador(nombre: "Reportes", icono: "mod-reportes") { onOpenModule("reports") }
-            EbtLanzador(nombre: "Cuentas", icono: "mod-pago") { onOpenModule("accounting") }
+            EbtLanzador(nombre: "Contabilidad", icono: "mod-pago") { onOpenModule("accounting") }
             EbtLanzador(nombre: "Nuevo evento", icono: "mod-eventos", abrir: onNewEvent)
         }
         .padding(.horizontal, EbtDimens.gapSmall)
@@ -312,7 +312,7 @@ struct PlatformHomeScreen: View {
             )
         }
         if let flags = state.overview?.fraudFlags, flags > 0 {
-            lista.append(Pendiente(id: "fraude", icono: "shield", tono: .danger, titulo: flags == 1 ? "1 compra sospechosa" : "\(flags) compras sospechosas", linea: "Revísalas en Órdenes", accion: { onOpenModule("orders") }))
+            lista.append(Pendiente(id: "fraude", icono: "shield", tono: .danger, titulo: flags == 1 ? "1 compra sospechosa" : "\(flags) compras sospechosas", linea: "Revísalas en Ventas", accion: { onOpenModule("orders") }))
         }
         if let sin = state.compras?.sinTerminar, sin > 0 {
             lista.append(Pendiente(id: "sin-terminar", icono: "clock", tono: .warning, titulo: sin == 1 ? "1 compra sin terminar" : "\(EbtFormat.int(sin)) compras sin terminar", linea: "Este mes", accion: { onOpenModule("orders") }))

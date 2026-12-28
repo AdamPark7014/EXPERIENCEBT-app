@@ -5,6 +5,7 @@ enum EventRoute: Hashable {
     case module(String)
     case orderDetail(String)
     case zReport(String)
+    case hilo(String)
 }
 
 /// Módulos que abren otra superficie en vez de una ruta de esta consola.
@@ -175,6 +176,8 @@ struct EventWorkspaceView: View {
                 ConsolePage(title: "Corte de turno", onBack: goBack) {
                     EventZReportDetailScreen(sessionId: sessionId)
                 }
+            case .hilo(let id):
+                EventHiloScreen(eventId: event.id, hiloId: id, onBack: goBack)
             }
         } else {
             ConsolePage(title: "Evento", onBack: goBack) {
@@ -215,6 +218,14 @@ struct EventWorkspaceView: View {
             }
         case "reports":
             page(title, event) { EventReportsScreen(event: event) }
+        case "mensajes":
+            page(title, event) { EventMensajesScreen(eventId: event.id) { path.append(.hilo($0)) } }
+        case "cortesias":
+            page(title, event) { EventCortesiasScreen(event: event) }
+        case "espera":
+            page(title, event) {
+                EventEsperaScreen(event: event, puedeAvisar: (isPlatformOperator || event.can("event:write")) && auth.bootstrap?.user.role != "VENUE_MANAGER")
+            }
         case "zones":
             page(title, event) { EventZonesScreen(event: event) }
         case "audit":

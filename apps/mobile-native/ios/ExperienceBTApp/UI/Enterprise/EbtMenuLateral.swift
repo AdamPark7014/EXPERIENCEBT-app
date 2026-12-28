@@ -23,7 +23,7 @@ struct EbtMenuGrupo: Identifiable, Hashable, Sendable {
         self.init(
             id: group.id,
             label: group.label,
-            items: group.modules.map { EbtMenuItem(key: $0.key, label: $0.label, icon: $0.icon) }
+            items: group.modules.filter { $0.dentroDe == nil }.map { EbtMenuItem(key: $0.key, label: $0.label, icon: $0.icon) }
         )
     }
 }

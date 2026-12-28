@@ -273,7 +273,8 @@ struct EbtModuleIcon: View {
         "mod-compartir": "arrow.triangle.branch", "mod-comprar": "cart", "mod-cortes": "banknote",
         "mod-entrega": "person.text.rectangle", "mod-equipo": "person.2", "mod-escudo": "checkmark.shield",
         "mod-pagina": "iphone", "mod-pago": "creditcard", "mod-reloj": "clock",
-        "mod-reportes": "chart.bar", "mod-taquilla": "storefront", "mod-ventas": "list.bullet.rectangle"
+        "mod-reportes": "chart.bar", "mod-taquilla": "storefront", "mod-ventas": "list.bullet.rectangle",
+        "mod-chat": "bubble.left.and.bubble.right", "mod-regalo": "gift", "mod-recibo": "printer"
     ]
 
     var body: some View {

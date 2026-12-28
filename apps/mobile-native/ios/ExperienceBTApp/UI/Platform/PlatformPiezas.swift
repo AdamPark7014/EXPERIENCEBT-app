@@ -141,12 +141,15 @@ struct PortadaEvento: View {
 struct EbtLanzador: View {
     let nombre: String
     let icono: String
+    /// Lo que espera respuesta.
+    var globo = 0
     let abrir: () -> Void
 
     var body: some View {
         Button(action: abrir) {
             VStack(spacing: 6) {
-                EbtIcono3D(icono, size: 54)
+                EbtIcono3D(icono, size: 58)
+                    .overlay(alignment: .topTrailing) { if globo > 0 { EbtGlobo(n: globo).offset(x: 7, y: -5) } }
                 Text(nombre)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(EbtColors.paper)
@@ -158,7 +161,22 @@ struct EbtLanzador: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(nombre)
+        .accessibilityLabel(globo > 0 ? "\(nombre), \(globo) sin leer" : nombre)
+    }
+}
+
+/// Lo que espera respuesta, en un círculo rojo.
+struct EbtGlobo: View {
+    let n: Int
+
+    var body: some View {
+        Text(n > 99 ? "99+" : "\(n)")
+            .font(.system(size: 13, weight: .bold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 6)
+            .frame(minWidth: 22, minHeight: 22)
+            .background(Color(ebtHex: 0xD92D3A), in: Capsule())
+            .accessibilityLabel(n == 1 ? "1 sin leer" : "\(n) sin leer")
     }
 }
 

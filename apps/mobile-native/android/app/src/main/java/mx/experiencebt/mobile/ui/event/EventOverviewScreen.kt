@@ -243,7 +243,7 @@ fun EventHomeScreen(
                 }
             }
             // Vender, escanear y ajustes ya estan a la vista; el resumen es esta pantalla.
-            val demas = modulos.filter { it.key !in YA_A_LA_VISTA }
+            val demas = modulos.filter { it.key !in YA_A_LA_VISTA && it.dentroDe == null }
             if (listo && demas.isNotEmpty()) item(key = "modulos") { Lanzadores("Administrar", demas, onOpenModule) }
             if (r != null && r.canales.isNotEmpty()) item(key = "canales") { Canales(r, Modifier.padding(horizontal = EbtDimens.Gutter).padding(top = EbtDimens.Gutter)) }
             item(key = "fin") {

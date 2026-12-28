@@ -31,7 +31,15 @@ type EventRow = Prisma.EventGetPayload<{
     salesEndAt: true;
     salePhases: { select: typeof SALE_PHASE };
     organizationId: true;
-    organization: { select: { id: true; name: true; slug: true } };
+    organization: {
+      select: {
+        id: true;
+        name: true;
+        slug: true;
+        logoUrl: true;
+        tenantTheme: { select: { logoUrl: true; primaryColor: true; secondaryColor: true; accentColor: true } };
+      };
+    };
     venue: { select: { id: true; name: true; city: true } };
   };
 }>;
@@ -119,7 +127,7 @@ export class MobileService {
           sale: this.saleFor(event),
           salesStartAt: event.salesStartAt,
           venue: event.venue,
-          organization: event.organization,
+          organization: this.organizationRef(event.organization),
           station: assignment?.station ?? null,
           /** Permisos DENTRO de este evento: los de la org, afinados otra vez. */
           permissions: this.permissionsFor(role, user.accessPolicy, assignment, user.accessRole),
@@ -159,7 +167,7 @@ export class MobileService {
    * los de su organizacion — que es exactamente como se comportaba la API antes
    * de que existiera esta tabla.
    */
-  private visibleEvents(
+  private async visibleEvents(
     user: { organizationId: string | null; eventScoped: boolean },
     isPlatformOperator: boolean,
     assignedIds: string[],
@@ -179,7 +187,15 @@ export class MobileService {
       salesEndAt: true,
       salePhases: { select: SALE_PHASE },
       organizationId: true,
-      organization: { select: { id: true, name: true, slug: true } },
+      organization: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          logoUrl: true,
+          tenantTheme: { select: { logoUrl: true, primaryColor: true, secondaryColor: true, accentColor: true } },
+        },
+      },
       venue: { select: { id: true, name: true, city: true } },
     } as const;
 
@@ -187,20 +203,41 @@ export class MobileService {
     if (isPlatformOperator) {
       where = {};
     } else if (user.eventScoped) {
-      if (assignedIds.length === 0) return Promise.resolve([]);
+      if (assignedIds.length === 0) return [];
       where = { id: { in: assignedIds } };
     } else if (user.organizationId) {
       where = { organizationId: user.organizationId };
     } else {
-      return Promise.resolve([]);
+      return [];
     }
 
-    return this.prisma.event.findMany({
-      where,
+    // Lo que viene entra primero, del mas proximo al mas lejano: con muchos eventos, el tope no
+    // puede dejar fuera justo el que sigue. Lo que sobra de la pagina lo llenan los ya pasados.
+    const now = new Date();
+    const upcoming = await this.prisma.event.findMany({
+      where: { AND: [where, { OR: [{ endsAt: { gte: now } }, { endsAt: null, startsAt: { gte: now } }] }] },
       select,
-      orderBy: [{ startsAt: 'desc' }],
+      orderBy: [{ startsAt: 'asc' }],
       take: EVENT_PAGE,
     });
+    if (upcoming.length === EVENT_PAGE) return upcoming;
+    const past = await this.prisma.event.findMany({
+      where: { AND: [where, { OR: [{ endsAt: { lt: now } }, { endsAt: null, startsAt: { lt: now } }] }] },
+      select,
+      orderBy: [{ startsAt: 'desc' }],
+      take: EVENT_PAGE - upcoming.length,
+    });
+    return [...upcoming, ...past];
+  }
+
+  /** El cliente del evento con su logo y sus colores: la app pinta cada evento con su marca. */
+  private organizationRef(org: EventRow['organization']) {
+    const { tenantTheme: theme, logoUrl, ...ref } = org;
+    return {
+      ...ref,
+      logoUrl: theme?.logoUrl ?? logoUrl,
+      brand: theme ? { primary: theme.primaryColor, secondary: theme.secondaryColor, accent: theme.accentColor } : null,
+    };
   }
 
   private async organizationCard(organizationId: string) {

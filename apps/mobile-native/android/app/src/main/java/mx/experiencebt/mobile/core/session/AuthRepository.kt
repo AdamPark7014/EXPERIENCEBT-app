@@ -64,8 +64,8 @@ class AuthRepository private constructor(context: Context) {
         val fresco = sessionApi.bootstrap()
         val boot = fresco.copy(events = fresco.events.map { it.completar(previos[it.id]) })
         guardar(boot)
-        // Sin `sale` la lista viene de una API que tampoco hereda la foto.
-        if (fresco.events.any { it.sale == null }) fondo.launch { completarEventos() }
+        // Sin `sale` o sin marca, la lista viene de una API anterior.
+        if (fresco.events.any { it.sale == null || it.organization.brand == null }) fondo.launch { completarEventos() }
         boot
     }
 
