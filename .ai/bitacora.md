@@ -10,6 +10,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 01:09–01:16 UTC (claude, nube) · Segundo ensayo de la apertura con 4f1b768a: las cuatro fallas ya no se repiten
+
+- Mismo ensayo aparte, con CentumPay y Brevo simulados. Compra reciente pagada sin aviso, con 250 carritos pendientes: confirmada en 34 s; una de hace 2 h entre 150: 64 s; rechazada y luego aprobada: entrega boleto y correo. La lectura meses antes se rechaza y el boleto entra bien el día. 20 personas en la misma red entran a la fila sin 429.
+- Taquilla, corte, entrega en línea, QR, 500 compras a la vez y últimos 100 boletos: igual de bien. 68 pruebas de pagos, acceso, fila e impresión en verde.
+- **Quedan menores:** la conciliación revisa 60 cobros recientes cada 30 s, así que con 1,000 pendientes y sin avisos tardaría unos 8 min; `/health` sigue en `paymentsConfigured: false` si solo está la cuenta CentumPay del servidor (así se probó). Avisado al hilo de la API.
+- **Sin desplegar:** 4f1b768a trae la migración `20261228010000_printers`; falta el permiso de Adam en el hilo de la API.
+
 ## 28-12-2026 00:47–01:00 UTC (claude, nube) · Ensayo de la apertura de la Feria, sin tocar producción
 
 - Adam: «prepara la apertura de la feria». En la tarjeta del precio eligió «Falta confirmarlo con la Feria»: no se cambia nada.
@@ -4381,7 +4388,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-28 01:10 UTC.
 
-- **(28-12) Apertura de la Feria, 15-01-2027 10:00:** Adam debe confirmar con la Feria precio y cargo; **si no llega antes, mover la fecha de venta** (hoy abriría a $1). Corregir y subir las fallas (1) y (2) de la entrada del 28-12 y repetir el ensayo. Pruebas de Adam en el evento de $1: compra real, taquilla con sesión y escaneo. Falta contacto y política de reembolsos.
+- **(28-12) Apertura de la Feria, 15-01-2027 10:00:** Adam debe confirmar con la Feria precio y cargo; **si no llega antes, mover la fecha de venta** (hoy abriría a $1). Fallas de cobro corregidas en 4f1b768a y ensayadas de nuevo; falta subirlas. Pruebas de Adam en el evento de $1: compra real, taquilla con sesión y escaneo. Falta contacto y política de reembolsos.
 - **(28-12) Módulos por perfil, conciliación de CentumPay y taquilla:** en main; falta desplegar API, panel y taquilla con el sí de Adam.
 - **(27-12) Panel y taquilla (fd829cb1):** en producción; falta verlos con sesión. Probar terminal bancaria e impresora reales.
 - **(27-12) API, panel y taquilla a3414815:** en producción; falta verlos con sesión iniciada.
