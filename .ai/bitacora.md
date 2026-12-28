@@ -10,6 +10,17 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 17:25–17:32 UTC (claude, nube) · Tienda: que el pago no se atore y los boletos sí lleguen (ab1d264a, SIN desplegar)
+
+- **Pedido de Adam (28-12 10:12, vigente):** «continúa mejorando todo el sistema».
+- **Correo mal escrito** (`lib/correo.ts`): «gmial.com» o «hotmail.con» propone el correcto en pago, crear cuenta, recuperar y lista de espera. Nunca lo cambia solo.
+- **Pago a medias** (`lib/pago-pendiente.ts`, `PagoPendienteAviso`): quien regresa de la pasarela veía «Primero elige tus boletos»; ahora «Tienes un pago sin terminar», o «Tu compra ya quedó» si sí entró. Se pregunta a `/orders/:id/status`; dura 2 horas.
+- **Código de descuento:** Enter lo aplica (antes mandaba a pagar sin descuento) y no se paga con un código escrito sin aplicar. Ya no se pide el precio con cada letra.
+- **Entrar:** dentro de Instagram, Facebook o TikTok se avisa que Google solo funciona en Safari o Chrome. «Comprar sin cuenta» va a los boletos, no a un carrito vacío. Enlace de contraseña incompleto ofrece pedir otro.
+- **Pago y orden:** si el banco tarda más de un minuto se dice que no pague otra vez; una orden vencida ya no se queda «confirmando»; el recibo dice cuánto es el cargo por servicio. Se quitó «Escríbenos desde Ayuda»: Ayuda aún no tiene contacto.
+- **Probado en local con API simulada:** 38 pruebas, tsc y la compra completa en los tres eventos a 390 y 1366; boletos y cuenta sin red.
+- Pendiente: desplegar con la siguiente versión del panel.
+
 ## 28-12-2026 12:40–14:45 UTC (claude, nube) · Apps: taquilla con varios boletos y avisos de puerta (público 1.9.0, equipo 1.8.0)
 
 - **Taquilla de la app (f6dfda01):** varios tipos de boleto en una compra, con más y menos en cada tarjeta. Manda `items` solo con dos tipos o más; la API lo acepta desde 6c726656.
@@ -4648,6 +4659,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-28 10:28 UTC.
 
+- **(28-12) Tienda ab1d264a en main, SIN desplegar:** correo mal escrito, retomar un pago, código de descuento y entrar desde otras apps. Va con la siguiente versión del panel, con un solo permiso de Adam.
 - **(28-12) Tienda 142a4ed8 en producción:** revisada en la Feria; falta ver Payasos y Noche en vivo y la cuenta con una sesión real.
 - **(28-12) Tipos de boleto, publicar, equipo y corte (entrada 09:50):** en producción desde 142a4ed8 (11:21 UTC); falta verlo con sesión.
 - **(28-12) Compra de varios tipos, evento con varios boletos y escáner (6c726656):** en producción desde las 13:03 UTC; falta verlo con sesión en vivo.
