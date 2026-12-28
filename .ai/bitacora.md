@@ -10,27 +10,34 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
-## 28-12-2026 05:57–06:01 UTC (claude, nube) · La hora del evento, igual en todos lados (SIN desplegar)
+## 28-12-2026 06:05–06:15 UTC (claude, nube + PC de Adam) · API, panel, taquilla y tienda 40a3e02c en producción
+
+- Permiso de Adam (06:05:40): «Sí, sube API, panel, taquilla y tienda, versión 40a3e02c, y quita las copias de regreso anteriores.» En vivo: API 06:12:33, panel 06:12:58, taquilla 06:13:16, tienda 06:13:36. Sin migraciones ni fallas.
+- Comprobado sin sesión: salud, los tres login, portada y `/boletos` dan 200; siete entradas seguidas ya no se bloquean. Falta verlo con sesión.
+- Una copia de regreso por parte: f412604f (API, panel, tienda) y a6677bf5 (taquilla), también en `C:\dev\datos\respaldos-servidor`. Base: `C:\dev\datos\respaldos-experiencebt\20261228-40a3e02c`. 13.3 GB libres; la PC, 57 GB.
+- En main para la siguiente: «fin de semana» de la cartelera se decide con la hora del evento.
+
+## 28-12-2026 05:57–06:01 UTC (claude, nube) · La hora del evento, igual en todos lados (en vivo con 40a3e02c)
 
 - **Error corregido:** el PDF de boletos (compras de taquilla) decía la hora en UTC, 6 horas de más, porque el servidor corre en UTC. Ahora usa la zona del evento. Lo mismo en el calendario del panel.
 - **Error corregido:** el boleto impreso y las pantallas de taquilla usaban la zona de la computadora de la caja: una con otra zona, o sin actualizar desde que se quitó el horario de verano, imprimía otra hora. Ahora sale de `apps/taquilla/lib/event-time.ts` con la zona del evento.
 - Tableta parada: la barra «Cobrar» se queda abajo. API 702 y taquilla 9 en verde.
 
-## 28-12-2026 05:40–05:50 UTC (claude, nube) · Tienda f412604f en vivo y boletos que abren sin señal (69a3930, sin desplegar)
+## 28-12-2026 05:40–05:50 UTC (claude, nube) · Tienda f412604f en vivo y boletos que abren sin señal (69a3930, en vivo con 40a3e02c)
 
 - Adam autorizó API, panel y tienda f412604f (05:30 UTC) y repitió el texto de la tienda (05:47 UTC). En vivo 05:47 UTC; única copia de regreso 8440abd5; 5133f37f quitada; 13.3 GB libres. La subió el hilo del panel. Revisada desde fuera: 8 enlaces de la Feria en 390 y 1366 sin errores.
 - **La tienda prometía «funciona sin señal» y no era cierto:** los pases se guardaban en el teléfono, pero la página no abría sin red. Ahora `apps/web/public/pases-sw.js` guarda la página de la orden (solo `/orders/<id>` y sus archivos; compra y pago van siempre a la red). Probado con la tienda apagada: abre y el QR sigue cambiando.
 - Con la API caída, a quien ya pagó se le decía «Orden no encontrada». Ahora ve sus pases guardados o «No pudimos abrir tu compra», y se reintenta solo.
 - El comprador ya no ve «Internal server error», «Failed to fetch» ni «Too Many Requests»; si falla al pagar, dice que no se le cobró. El pago se recupera solo tras un corte de red. Pantalla de error general en español (`app/error.tsx`).
 - 11 de 11 pruebas; compras simuladas en los tres eventos en 390 y 1366 sin errores. Sin probar en un iPhone real.
-## 28-12-2026 05:48–05:57 UTC (claude, nube) · Entrar varios a la vez desde el mismo wifi (SIN desplegar)
+## 28-12-2026 05:48–05:57 UTC (claude, nube) · Entrar varios a la vez desde el mismo wifi (en vivo con 40a3e02c)
 
 - **Error corregido:** un filtro general dejaba solo 5 entradas por minuto por dirección IP, así que varios cajeros en el wifi del recinto (o compradores de una red celular) quedaban bloqueados. Ahora son 60 por IP; adivinar la contraseña de una cuenta sigue frenado por correo (5 fallos). Crear cuenta: 20 por minuto. Recuperar contraseña: 3 por correo y 15 por IP cada 15 min.
 - **Error corregido:** taquilla enseñaba «Rate limit exceeded» y otros mensajes en inglés; panel y taquilla ahora los detectan con `packages/shared/src/idioma-error.ts`.
 - Lo mismo en otras rutas que el público o las cajas llaman desde una sola IP: PIN de gerente 60 por minuto (cada cajero sigue con 5 fallos), recuperar boletos 60 cada 15 min (por correo sigue 1 cada 15 min y 3 al día), marca 600, fotos 3,000, cartelera 600, avisos del teléfono 200, reclamar y recibir boletos 120.
 - Panel revisado en 390 y 1440 px (33 páginas como plataforma, 20 como promotor): sin textos cortados, letra chica ni desbordes; se agrandaron dos enlaces para el dedo.
 
-## 28-12-2026 05:41–05:50 UTC (claude, nube) · Ensayo de evento cancelado (9e949904, sin desplegar)
+## 28-12-2026 05:41–05:50 UTC (claude, nube) · Ensayo de evento cancelado (9e949904, en vivo con 40a3e02c)
 
 - Pagos simulados. En línea bien: 248 compras devueltas en grupo, sin duplicados con dos llamadas a la vez; parciales y pendientes previos llegan al 100 %; el cobro sin boleto entra completo.
 - **Falla en taquilla:** con el evento cancelado no deja devolver ventas de turnos anteriores (`void-refund.service.ts` compara con el inicio del turno y la taquilla siempre manda su `sessionId`). Corregida en 1a5cfd2d y repetida: turnos anteriores, otro cajero y tarjeta se devuelven, y las cajas cuadran al cerrar. Menor: al volver a consultar un turno ya cerrado, el esperado baja si el mismo cajero devolvió después una de esas ventas; el corte guardado no cambia.
@@ -41,7 +48,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Permiso de Adam (05:30:30): «Si sube API panel y tienda versión f412604f y quita copias de regreso anteriores porfa». API 05:38:00, panel 05:38:25; tienda 05:47:10 (`/`, `/boletos` y `/login` dan 200). Taquilla sigue en a6677bf5. Sin migraciones.
 - Copias de regreso: a6677bf5 en API y panel, 8440abd5 en la tienda (también en la PC: `C:\dev\datos\respaldos-servidor\imagenes-8440abd5-web`). Respaldo de la base: `C:\dev\datos\respaldos-experiencebt\20261228-f412604f`. 13.3 GB libres.
 
-## 28-12-2026 05:30–05:40 UTC (claude, nube) · Evento cancelado: devolver todas las compras en línea de una vez (SIN desplegar)
+## 28-12-2026 05:30–05:40 UTC (claude, nube) · Evento cancelado: devolver todas las compras en línea de una vez (en vivo con 40a3e02c)
 
 - Adam (05:30): aprobó subir API, panel y tienda f412604f (en curso) y pidió seguir con todo. Lo de abajo NO va en f412604f.
 - Antes, al cancelar un evento había que abrir compra por compra. Ahora, Evento > Ventas enseña «Devoluciones por cancelación»: cuánto falta pedir, cuánto falta hacer en el banco, lo devuelto y lo que toca a taquilla; un botón pide todas (25 por llamada, con avance) y las del banco se descargan en una lista y se marcan como hechas varias a la vez.
@@ -4510,14 +4517,10 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-28 01:10 UTC.
 
-- **(28-12) Devolver un evento cancelado (1a5cfd2d):** ensayado en línea y en taquilla con pagos simulados; falta subirlo con el sí de Adam y ver las pantallas.
-- **(28-12) Devoluciones de un evento cancelado, avisos de dinero pendiente en Inicio y compras de cualquier cliente:** en main; falta compilar y desplegar API y panel con el sí de Adam.
+- **(28-12) 40a3e02c en producción (API, panel, taquilla y tienda):** falta verlo con sesión: devoluciones de evento cancelado, avisos de dinero en Inicio, PDF de taquilla; y probar una devolución real en el portal de CentumPay.
 - **(28-12) Apertura de la Feria, 15-01-2027 10:00:** Adam debe confirmar con la Feria precio y cargo; **si no llega antes, mover la fecha de venta** (hoy abriría a $1). Fallas de cobro corregidas en 4f1b768a y ensayadas de nuevo; falta subirlas. Pruebas de Adam en el evento de $1: compra real, taquilla con sesión y escaneo. Falta el contacto para compradores.
-- **(28-12) Siguiente versión (main posterior a 1699532b):** compilando; incluye entrada de varios cajeros, boletos sin señal, devoluciones de evento cancelado, avisos de dinero en Inicio y el corte corregido. Falta el sí de Adam para API, panel, taquilla y tienda.
-- **(28-12) API, panel y tienda f412604f (reembolsos sin el cargo, avisos de pago sin freno, Liquidaciones):** en producción; falta verlos con sesión.
 - **(28-12) Reembolsos = todo menos el cargo por servicio (Adam):** cálculo, panel, correo (962e2faf) y textos (7d6e5c3) en main y ensayados con pagos simulados; falta subirlos juntos y corregir el texto de la app del equipo. Evento cancelado o cobro sin boleto: se devuelve el 100 %.
 - **(28-12) Impresoras térmicas (617f20b5):** API en producción (a6677bf5, tabla `Printer` creada; la ruta responde 401 sin sesión) y app del equipo 1.5.0 en prueba interna. Adam debe elegir impresora; probar en papel y leer el QR en la puerta. Al pasar Android a targetSdk 37 hay que pedir el permiso de red local.
-- **(28-12) API, panel y taquilla a6677bf5:** en producción; falta verlos con sesión iniciada.
 - **(27-12) Panel y taquilla (fd829cb1):** en producción; falta verlos con sesión. Probar terminal bancaria e impresora reales.
 - **(27-12) API, panel y taquilla a3414815:** en producción; falta verlos con sesión iniciada.
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03).
