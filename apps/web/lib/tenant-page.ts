@@ -12,6 +12,8 @@ import { resolveEventConfig, type EventConfig } from './event-config';
 export type PublicStorefront = {
   /** El evento sigue en borrador: la tienda dice «Muy pronto», no invita a ver boletos que aún no existen. Lo pone la tienda. */
   pronto?: boolean;
+  /** Cuándo abre la venta de un evento ya anunciado («15 de enero, 10 a. m.»). Vacío si ya abrió o no hay fecha. */
+  abre?: string;
   page: StorefrontPage | null;
   preview: boolean;
   facts: StorefrontEventFacts;

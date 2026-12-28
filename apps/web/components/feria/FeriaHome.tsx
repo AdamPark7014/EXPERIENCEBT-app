@@ -23,9 +23,9 @@ const MEDIA = '(min-width: 960px) 960px, (max-width: 479px) and (min-resolution:
  * lo ponen el amarillo, el papel picado y las fotos; el resto es un solo fondo claro. Todo el copy viene de
  * `EventConfig` y `feria-content.ts`; los precios los respalda el inventario real en /boletos.
  *
- * `salesOpen`: con la venta en línea cerrada los botones no prometen «Comprar» (en /boletos se avisa cuándo abre).
+ * `salesOpen`: con la venta en línea cerrada los botones no prometen «Comprar» y `abre` dice cuándo se podrá.
  */
-export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; salesOpen?: boolean }) {
+export function FeriaHome({ event, salesOpen = false, abre = '' }: { event: EventConfig; salesOpen?: boolean; abre?: string }) {
   const general = event.tickets.find((t) => t.featured) ?? event.tickets[0];
   // Llega con la entrada ya puesta: un paso menos.
   const comprar = `/boletos?zona=${encodeURIComponent(general.zone ?? general.id)}`;
@@ -61,6 +61,7 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
               <strong>{event.scheduleLabel}</strong>
               <span>{event.venue.name}, Los Fuertes</span>
             </p>
+            {abre ? <p className={styles.abre}>A la venta el {abre}</p> : null}
             <p className={styles.heroIntro}>{event.intro}</p>
             <div className={styles.heroBuy}>
               <p>
@@ -229,7 +230,7 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
               />
             </figure>
           </div>
-          <div className={styles.faq}>
+          <div className={styles.faq} id="preguntas">
             <h2>Antes de comprar</h2>
             {FERIA_FAQ.map((f, i) => (
               <details key={f.q} open={i === 0}>
@@ -246,6 +247,7 @@ export function FeriaHome({ event, salesOpen = false }: { event: EventConfig; sa
             <h2 id="final-h">Nos vemos en la feria</h2>
             <p>
               {event.scheduleLabel}, {event.venue.name}
+              {abre ? <strong>A la venta el {abre}</strong> : null}
             </p>
           </div>
           <Link href={comprar} className={styles.cta}>

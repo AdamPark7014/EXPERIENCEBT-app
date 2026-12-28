@@ -48,7 +48,7 @@ export type EventoDePortada = {
   saleMode?: string;
   saleZones?: ZonaDelMapa[];
   offers?: SaleZoneOffer[] | null;
-  sale?: { canPurchase?: boolean } | null;
+  sale?: { state?: string; canPurchase?: boolean; nextChangeAt?: string | null } | null;
 };
 
 type Texto = { name: string; text: string };
@@ -276,7 +276,7 @@ export function Portada({
       desde={desde}
       varios={varios}
       href={hasMap ? '#mapa' : irA}
-      aviso={pronto ? 'Muy pronto a la venta' : ''}
+      aviso={pronto ? 'Muy pronto a la venta' : !abierta && sf.abre ? `A la venta el ${sf.abre}` : ''}
       etiqueta={hasMap ? 'Elegir lugar' : comprar}
     />
   );

@@ -1,3 +1,4 @@
+import { aperturaDeVenta } from './format';
 import { ApiError, api } from '@/lib/api';
 
 export type PaymentConfig = {
@@ -41,19 +42,30 @@ export async function storeSalesOpen(eventSlug: string | null | undefined): Prom
   return (await storeSale(eventSlug)).salesOpen;
 }
 
-/** Lo mismo y, además, si el evento todavía no se publica (`pronto`). */
-export async function storeSale(eventSlug: string | null | undefined): Promise<{ salesOpen: boolean; pronto: boolean }> {
+type VentaDeEvento = { state?: string; canPurchase?: boolean; nextChangeAt?: string | null };
+
+/** «15 de enero, 10 a. m.» si el evento está anunciado y su venta tiene fecha; si no, vacío. */
+export function abreVenta(sale: VentaDeEvento | null | undefined): string {
+  return sale?.canPurchase === false && sale.state === 'ANNOUNCED' ? aperturaDeVenta(sale.nextChangeAt) : '';
+}
+
+/** Lo mismo y, además, si el evento todavía no se publica (`pronto`) o cuándo abre su venta (`abre`). */
+export async function storeSale(eventSlug: string | null | undefined): Promise<{ salesOpen: boolean; pronto: boolean; abre: string }> {
   let pronto = false;
+  let abre = '';
   const [cfg, puede] = await Promise.all([
     fetchPaymentConfig(),
     eventSlug
-      ? api<{ sale?: { canPurchase?: boolean } | null }>(`/discovery/events/${eventSlug}?lite=1`)
-          .then((e) => e.sale?.canPurchase !== false)
+      ? api<{ sale?: VentaDeEvento | null }>(`/discovery/events/${eventSlug}?lite=1`)
+          .then((e) => {
+            abre = abreVenta(e.sale);
+            return e.sale?.canPurchase !== false;
+          })
           .catch((e: unknown) => {
             pronto = e instanceof ApiError && e.status === 404;
             return !pronto;
           })
       : Promise.resolve(true),
   ]);
-  return { salesOpen: puede && onlineSalesOpen(cfg), pronto };
+  return { salesOpen: puede && onlineSalesOpen(cfg), pronto, abre };
 }

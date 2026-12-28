@@ -104,7 +104,7 @@ function Marco({ sf, page, salesOpen, preview, active, shot, titulo, dato, nota,
             <p>
               <strong>{dato}</strong> {nota ? <span>{nota}</span> : null}
             </p>
-            {sf.pronto ? <p>Muy pronto a la venta</p> : null}
+            {sf.pronto ? <p>Muy pronto a la venta</p> : sf.abre ? <p>A la venta el {sf.abre}</p> : null}
             <Link href="/boletos" className={p.boton} data-cta-cabecera="">{boton}</Link>
           </div>
         </section>

@@ -5,18 +5,19 @@ import { headers } from 'next/headers';
 import { AttractionIcon } from '@/components/AttractionIcon';
 import { HeroVideo } from '@/components/HeroVideo';
 import { Portada, type EventoDePortada } from '@/components/auto/Portada';
+import { JsonLd } from '@/components/storefront/JsonLd';
 import { SinFicha } from '@/components/auto/SinFicha';
 import { ApiError, api, apiCachedSafe, REVALIDATE } from '@/lib/api';
 import { FeriaHome } from '@/components/feria/FeriaHome';
 import { separarEventos } from '@/lib/boletos-eventos';
-import { fetchPaymentConfig, onlineSalesOpen } from '@/lib/sales';
-import type { EventListItem } from '@/lib/storefront-types';
+import { abreVenta, fetchPaymentConfig, onlineSalesOpen } from '@/lib/sales';
+import type { EventDetail, EventListItem } from '@/lib/storefront-types';
 import {
   formatPrice,
   resolveEventConfig,
   type EventConfig,
 } from '@/lib/event-config';
-import { OG_IMAGE_SIZE, absoluteUrl, siteUrlForHost } from '@/lib/seo';
+import { OG_IMAGE_SIZE, SITE_URL, absoluteUrl, eventJsonLd, siteUrlForHost } from '@/lib/seo';
 import { basicPage, hasBuiltInHome, loadTenantStorefront, resolveEventConfigForTenant, type PublicStorefront } from '@/lib/tenant-page';
 import styles from './page.module.scss';
 
@@ -116,7 +117,7 @@ export default async function Home({
         : [];
       return (
         <Portada
-          sf={{ ...priced.sf, pronto: sinPublicar }}
+          sf={{ ...priced.sf, pronto: sinPublicar, abre: abreVenta(seatEvent?.sale) }}
           page={sf.page ?? basicPage(sf)}
           salesOpen={salesOpen}
           seatEvent={priced.seatEvent}
@@ -144,10 +145,16 @@ export default async function Home({
     const priced = offers.map((o) => (o.id && finals.has(o.id) ? { ...o, basePrice: finals.get(o.id)!.total } : o));
     // Con pasarela lista pero la venta en línea aún sin abrir (fecha o fase), la portada no promete «Comprar».
     const saleState = live?.id
-      ? await apiCachedSafe<{ canPurchase?: boolean }>(`/events/schedule/public/events/${live.id}/sale-state`, 60)
+      ? await apiCachedSafe<{ state?: string; canPurchase?: boolean; nextChangeAt?: string | null }>(`/events/schedule/public/events/${live.id}/sale-state`, 60)
       : null;
     const open = salesOpen && saleState?.canPurchase !== false;
-    return <FeriaHome event={withLivePrices(event, priced)} salesOpen={open} />;
+    return (
+      <>
+        {/* Para los buscadores: qué es, cuándo y dónde. El precio se anuncia solo con la venta abierta. */}
+        {live?.id ? <JsonLd data={{ ...eventJsonLd({ ...live, offers: open ? priced : [] } as EventDetail), url: SITE_URL }} /> : null}
+        <FeriaHome event={withLivePrices(event, priced)} salesOpen={open} abre={salesOpen ? abreVenta(saleState) : ''} />
+      </>
+    );
   }
 
   return (

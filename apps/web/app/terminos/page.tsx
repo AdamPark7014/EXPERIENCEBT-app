@@ -22,21 +22,20 @@ export default async function TerminosPage() {
       <SiteHeader theme="dark" />
       <main className={styles.page}>
         <h1>Términos de uso</h1>
-        <p className={styles.updated}>Última actualización: julio 2026</p>
+        <p className={styles.updated}>Última actualización: diciembre 2026</p>
         <p>
-          {siteLabel} es el sitio oficial de boletos del evento. Al usar el sitio web, el
-          panel admin o la taquilla aceptas estos términos.
+          {siteLabel} es el sitio oficial de boletos del evento. Al comprar aquí o en
+          la taquilla aceptas estos términos.
         </p>
         <h2>Compras</h2>
         <p>
-          Los precios y disponibilidad los define el organizador. El pago se procesa en la pasarela
-          de pagos de cada evento. La confirmación genera boletos con QR
-          de acceso.
+          Los precios y disponibilidad los define el organizador. El pago lo procesa el
+          proveedor de pagos del evento. Al confirmarse recibes tus boletos con su código QR de acceso.
         </p>
         <h2>Reembolsos</h2>
         <p>
-          Las políticas de reembolso las define el promotor. Cuando apliquen, el personal puede
-          iniciar el reembolso desde el panel; la liquidación final depende de la pasarela de pagos del evento.
+          Las políticas de reembolso las define el organizador. Cuando aplica un reembolso, el tiempo en que
+          se refleja depende del proveedor de pagos y de tu banco.
         </p>
         <h2>Cuentas</h2>
         <p>

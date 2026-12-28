@@ -1,13 +1,15 @@
 import type { MetadataRoute } from 'next';
 
-import { SITE_URL } from '@/lib/seo';
+import { headers } from 'next/headers';
+import { siteUrlForHost } from '@/lib/seo';
 
 /**
  * Storefront público. Se indexa el catálogo; se excluye todo lo transaccional y
  * lo que vive detrás de sesión: no aporta a búsqueda y gasta presupuesto de
  * rastreo en URLs que para un bot siempre salen vacías.
  */
-export default function robots(): MetadataRoute.Robots {
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const h = await headers();
   return {
     rules: [
       {
@@ -17,6 +19,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/cart', '/checkout', '/cuenta', '/login', '/api/'],
       },
     ],
-    sitemap: `${SITE_URL}/sitemap.xml`,
+    sitemap: `${siteUrlForHost(h.get('x-forwarded-host') || h.get('host'))}/sitemap.xml`,
   };
 }

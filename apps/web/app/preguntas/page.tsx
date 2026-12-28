@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { RutaPreguntas } from '@/components/auto/Rutas';
+import { resolveEventConfig } from '@/lib/event-config';
 import { storeSale } from '@/lib/sales';
 import { basicPage, hasBuiltInHome, loadTenantStorefront } from '@/lib/tenant-page';
 import { tenantSlug } from '@/lib/tenant-server';
@@ -30,7 +31,11 @@ export async function generateMetadata({ searchParams }: { searchParams: Search 
 export default async function Page({ searchParams }: { searchParams: Search }) {
   const preview = await previewOf(searchParams);
   const sf = await load(preview);
-  if (!sf) notFound();
-  const { salesOpen, pronto } = await storeSale(sf.facts.eventSlug);
-  return <RutaPreguntas sf={{ ...sf, pronto }} page={sf.page ?? basicPage(sf)} salesOpen={salesOpen} preview={preview} />;
+  if (!sf) {
+    // La Feria trae esto en su portada: un enlace escrito a mano llega a la sección, no a un error.
+    if (resolveEventConfig(await tenantSlug()).brand === 'feria') redirect('/#preguntas');
+    notFound();
+  }
+  const { salesOpen, pronto, abre } = await storeSale(sf.facts.eventSlug);
+  return <RutaPreguntas sf={{ ...sf, pronto, abre }} page={sf.page ?? basicPage(sf)} salesOpen={salesOpen} preview={preview} />;
 }

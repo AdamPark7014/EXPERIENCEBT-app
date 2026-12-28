@@ -1,27 +1,36 @@
 import type { MetadataRoute } from 'next';
 
-import { SITE_URL } from '@/lib/seo';
+import { headers } from 'next/headers';
+import { siteUrlForHost } from '@/lib/seo';
+import { hasBuiltInHome } from '@/lib/tenant-page';
+import { tenantSlug } from '@/lib/tenant-server';
 
 /**
- * Rutas estables del storefront. Las fichas de evento (`/events/[slug]`) no se
- * listan aquí todavía: dependen de la API y un sitemap que falle en build
- * tumbaría la página. Se añaden cuando el listado se genere en servidor.
+ * Las páginas públicas de la tienda que pide el buscador, con su propio dominio. `/events` no va: en una
+ * tienda de un solo evento reenvía a la portada.
  */
 const ROUTES: ReadonlyArray<readonly [string, MetadataRoute.Sitemap[number]['changeFrequency'], number]> = [
   ['', 'daily', 1],
   ['/boletos', 'daily', 0.9],
-  ['/events', 'daily', 0.9],
-  ['/venues', 'weekly', 0.6],
-  ['/ciudades', 'weekly', 0.6],
   ['/ayuda', 'monthly', 0.4],
   ['/terminos', 'yearly', 0.3],
   ['/privacidad', 'yearly', 0.3],
 ];
 
-export default function sitemap(): MetadataRoute.Sitemap {
+/** Las que solo tiene un evento armado desde el panel; la Feria las trae en su portada. */
+const DEL_EVENTO: typeof ROUTES = [
+  ['/evento', 'weekly', 0.7],
+  ['/como-llegar', 'weekly', 0.6],
+  ['/preguntas', 'weekly', 0.6],
+];
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const h = await headers();
+  const base = siteUrlForHost(h.get('x-forwarded-host') || h.get('host'));
+  const rutas = hasBuiltInHome(await tenantSlug()) ? ROUTES : [...ROUTES, ...DEL_EVENTO];
   const lastModified = new Date();
-  return ROUTES.map(([path, changeFrequency, priority]) => ({
-    url: `${SITE_URL}${path}`,
+  return rutas.map(([path, changeFrequency, priority]) => ({
+    url: `${base}${path}`,
     lastModified,
     changeFrequency,
     priority,

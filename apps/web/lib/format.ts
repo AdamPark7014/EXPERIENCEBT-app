@@ -232,3 +232,13 @@ export function paymentMethodLabel(method: string | null | undefined): string {
   if (!method) return 'Pago en línea';
   return PAYMENT_METHOD_LABEL[method] ?? method;
 }
+
+/** `15 de enero, 10 a. m.`: cuándo abre una venta. Vacío si no hay fecha o ya pasó. */
+export function aperturaDeVenta(value: string | number | Date | null | undefined, ahora: Date = new Date()): string {
+  const d = toDate(value);
+  if (!d || d <= ahora) return '';
+  const anio = { year: 'numeric' } as const;
+  const otroAnio = dateFormatter(anio).format(d) !== dateFormatter(anio).format(ahora) && d.getTime() - ahora.getTime() > 180 * 86_400_000;
+  const dia = dateFormatter({ day: 'numeric', month: 'long', ...(otroAnio ? anio : {}) }).format(d);
+  return `${dia}, ${timeOfDay(d)}`;
+}
