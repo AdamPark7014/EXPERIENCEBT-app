@@ -172,6 +172,11 @@ export default function AccessZonesPage() {
           title="Las zonas son de cada cliente"
           description="Entra al evento y abre Accesos para ver su puerta."
           illustration="inbox"
+          action={
+            <Link href="/events" className={page.ghostButton}>
+              Ver eventos
+            </Link>
+          }
         />
       ) : venuesQuery.isPending ? (
         <Skeleton height={40} />

@@ -30,6 +30,7 @@ import {
   canCancel,
   canForceResendEmail,
   canRequestRefund,
+  hasBuyerEmail,
   canResendEmail,
   flattenTickets,
   formatDateTime,
@@ -274,7 +275,7 @@ export default function OrderDetailPage() {
         description={`${order.event.title} · ${formatDateTime(order.createdAt)}`}
         actions={
           <div className={styles.detailActions}>
-            {!readOnly && canResendEmail(order) && (
+            {!readOnly && hasBuyerEmail(order) && canResendEmail(order) && (
               <Button
                 variant="secondary"
                 size="sm"
@@ -284,7 +285,7 @@ export default function OrderDetailPage() {
                 Reenviar correo
               </Button>
             )}
-            {!readOnly && canForceResendEmail(order, session.role) && (
+            {!readOnly && hasBuyerEmail(order) && canForceResendEmail(order, session.role) && (
               <Button
                 variant="secondary"
                 size="sm"
@@ -478,19 +479,23 @@ export default function OrderDetailPage() {
               <div>
                 <dt>Correo</dt>
                 <dd className={styles.emailRow}>
-                  <a href={`mailto:${order.buyerEmail}`}>{order.buyerEmail}</a>
+                  {hasBuyerEmail(order) ? (
+                    <a href={`mailto:${order.buyerEmail}`}>{order.buyerEmail}</a>
+                  ) : (
+                    <span>Sin correo</span>
+                  )}
                   {readOnly ? null : (
                   <button
                     type="button"
                     className={styles.inlineAction}
                     disabled={busy}
                     onClick={() => {
-                      setNewEmail(order.buyerEmail);
+                      setNewEmail(hasBuyerEmail(order) ? order.buyerEmail : '');
                       setResendToNew(canResendEmail(order));
                       setIntent('email');
                     }}
                   >
-                    Corregir
+                    {hasBuyerEmail(order) ? 'Corregir' : 'Agregar'}
                   </button>
                   )}
                 </dd>
@@ -696,7 +701,9 @@ export default function OrderDetailPage() {
                 : intent === 'force-resend'
                   ? `Esta persona ya entró. Se le mandarán otra vez los boletos a ${order.buyerEmail} y quedará en el historial.`
                   : intent === 'email'
-                    ? `Hoy los boletos están a nombre de ${order.buyerEmail}. El cambio queda en el historial.`
+                    ? hasBuyerEmail(order)
+                      ? `Hoy los boletos están a nombre de ${order.buyerEmail}. El cambio queda en el historial.`
+                      : 'Esta venta de mostrador se hizo sin correo. El cambio queda en el historial.'
                     : `Se mandarán otra vez los boletos a ${order.buyerEmail}.`
         }
         confirmLabel={

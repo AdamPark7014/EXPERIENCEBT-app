@@ -171,6 +171,13 @@ export function canCancel(order: { status: string }): boolean {
   return order.status === 'PENDING' || order.status === 'FAILED';
 }
 
+/** La taquilla guarda un correo interno cuando el comprador no da el suyo: no le dice nada a nadie. */
+export const POS_MAIL = '@pos.boletera.local';
+
+export function hasBuyerEmail(order: { buyerEmail?: string | null }): boolean {
+  return Boolean(order.buyerEmail) && !order.buyerEmail?.endsWith(POS_MAIL);
+}
+
 export function canResendEmail(order: {
   status: string;
   emailDeliveryBlocked?: boolean;

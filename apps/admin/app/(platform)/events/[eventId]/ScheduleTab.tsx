@@ -65,6 +65,12 @@ function formatWhen(iso: string | null | undefined, timezone: string) {
   });
 }
 
+function formatDay(iso: string, timezone: string) {
+  return new Date(iso)
+    .toLocaleDateString('es-MX', { day: 'numeric', month: 'short', timeZone: timezone })
+    .replace('.', '');
+}
+
 type WindowFields = {
   doorsAt: string;
   durationMinutes: string;
@@ -355,11 +361,16 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
         ) : null}
 
         {data.conflicts.length > 0 ? (
-          <ul className={styles.hintDanger} style={{ paddingLeft: '1.1rem' }}>
-            {data.conflicts.map((conflict, index) => (
-              <li key={`${conflict.message}-${index}`}>{conflict.message}</li>
-            ))}
-          </ul>
+          <p className={styles.hint}>
+            En el mismo recinto y fechas:{' '}
+            {data.conflicts
+              .map((conflict) =>
+                conflict.withTitle
+                  ? `${conflict.withTitle}${conflict.startsAt ? ` (desde ${formatDay(conflict.startsAt, timezone)})` : ''}`
+                  : conflict.message,
+              )
+              .join(' · ')}
+          </p>
         ) : null}
       </Card>
 

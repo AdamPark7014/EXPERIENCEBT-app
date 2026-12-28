@@ -3,11 +3,8 @@
 import Link from 'next/link';
 import { buyerName, gatewayLabel, paymentStatusLabel } from '@/lib/payment-labels';
 import type { OrderRow } from '@/lib/queries/orders';
-import { canResendEmail, channelLabel, formatShortDate, money, statusMeta } from '../_lib/format';
+import { POS_MAIL, canResendEmail, channelLabel, formatShortDate, money, statusMeta } from '../_lib/format';
 import styles from './orders-table.module.scss';
-
-/** La taquilla guarda un correo interno cuando el comprador no da el suyo: no le dice nada a nadie. */
-const POS_MAIL = '@pos.boletera.local';
 
 type Props = {
   orders: readonly OrderRow[];

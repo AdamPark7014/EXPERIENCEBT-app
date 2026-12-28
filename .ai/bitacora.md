@@ -17,6 +17,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Los textos de tienda y corporativo no mencionan el cargo. Pasado a los hilos de API/panel y de tienda, para la ronda posterior a a6677bf5. Textos y cálculo deben publicarse juntos.
 - **Decisión de Adam (28-12, 04:48 UTC, tarjeta):** si el evento se cancela o se cobró sin entregar boleto, se devuelve el 100 %, con el cargo. Según notas de prensa, Profeco pide devolver también los cargos si el evento se cancela.
 - La anulación de una venta en taquilla devuelve el total; se propuso dejarla así.
+
 ## 28-12-2026 04:47–05:05 UTC (claude, nube) · Reembolsos: todo menos el cargo por servicio (SIN desplegar)
 
 - **Regla de Adam (28-12):** «Rembolosos siempre es todo menos el cargo por servicio vale». Tarjeta (04:48): si el evento se cancela o se cobró sin entregar boleto, se devuelve el 100 %, también el cargo.
@@ -25,6 +26,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Cuentas: lo devuelto sale primero de los boletos y el cargo se queda como ingreso (`client-money.ts`, `afterRefund`); igual en reportes, Contabilidad y métricas.
 - El comprador recibe un correo con lo devuelto y el aviso de que sus boletos ya no sirven (no a ventas de mostrador sin correo).
 - La anulación en taquilla no cambia: corrige una venta del turno y devuelve todo.
+- Repaso del panel (después de 962e2faf, va en la imagen siguiente): la compra de mostrador ya no enseña un correo inventado (dice «Sin correo» y deja agregarlo), los eventos en las mismas fechas y recinto salen en una línea y Zonas de acceso lleva a los eventos.
 - Además, Liquidaciones enseña todos los días del periodo (194618f9). Pruebas: API 679 en verde y un reembolso completo en el panel local ($104 cobrados, $100 devueltos, $4 de cargo). Sin probar: la devolución real con el banco.
 
 ## 28-12-2026 00:47–03:40 UTC (claude, nube) · Apps: entrada según quién entra, módulos nuevos y otra repasada (público 1.6.0, equipo 1.5.0)
