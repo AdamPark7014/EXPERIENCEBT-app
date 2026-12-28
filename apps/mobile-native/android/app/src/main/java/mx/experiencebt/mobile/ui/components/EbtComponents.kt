@@ -475,6 +475,9 @@ fun EbtTextField(
         keyboardActions = KeyboardActions(
             onNext = { onImeAction?.invoke() ?: focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) },
             onDone = { onImeAction?.invoke() ?: focus.clearFocus() },
+            onSearch = { focus.clearFocus(); onImeAction?.invoke() },
+            onGo = { focus.clearFocus(); onImeAction?.invoke() },
+            onSend = { onImeAction?.invoke() },
         ),
         leadingIcon = leading,
         trailingIcon = trailing,

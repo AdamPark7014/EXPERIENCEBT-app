@@ -20,6 +20,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 ## 28-12-2026 18:30–19:00 UTC (claude, nube) · Apps: entregar boletos comprados en línea
 
 - **Falla corregida (Android y iPhone, avisada por el hilo del panel):** una compra en línea sin recoger se podía «Reimprimir», y la puerta rechazaba ese papel hasta registrar la entrega. Ahora hay un solo botón: «Entregar e imprimir», con la casilla de identificación igual que la web; registra y luego imprime. Si otra caja ya la entregó, lo dice y no imprime. Lo demás solo tiene «Reimprimir». Las versiones publicadas hasta 1.9.1 y 1.8.1 todavía tienen la falla.
+- En Android, la tecla «Buscar» del teclado en Boletos ya busca. API e7b7c009 en producción ya manda `pickedUpAt` al escanear en taquilla.
 - **API b8c74ea2 revisada contra las apps:** la admisión general de la Feria se ve bien (20,000 disponibles); las apps no cuentan `tickets` de `/inventory/:id/availability`.
 
 ## 28-12-2026 18:14–18:45 UTC (claude, nube) · Panel, taquilla y API: un día lleno en taquilla y puerta (en vivo desde 19:33 UTC, e7b7c009)
@@ -67,7 +68,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Puerta (f4e315b9):** la app reconoce las frases nuevas de la API: «Falta elegir la zona», «Ya salió» y «Boleto rechazado» en vez de «No se pudo validar». Al salir ya no dice «Puede reingresar», porque en la Feria no se puede. Las frases quedan amarradas en `VeredictoTest.kt`: si cambian en `apps/api/src/modules/access`, cambian ahí.
 - **Después de esa subida, para la siguiente versión:** el motivo del rechazo va sin «Entrada denegada:» y la tarjeta de boleto del iPhone enseña zona y cargos igual que en Android.
 - **Auditoría, para la siguiente versión:** por día, con hora, filtros por tema y las mismas palabras que el panel. La tabla sale de `labels.ts` del panel con `node scripts/mobile/auditoria-textos.mjs`; al agregar una acción se cambia ahí y se corre el script. Se agregaron 16 acciones que el panel enseñaba como «Otro cambio» (falta desplegar el panel).
-- Público 1.9.0 (1024) y equipo 1.8.0 (14) confirmados en TestFlight y en la prueba interna de Play. Público 1.9.1 y equipo 1.8.1, con la auditoría nueva y los rechazos cortos, en subida desde a61d0ea9 o posterior.
+- Público 1.9.0 (1024) y equipo 1.8.0 (14) confirmados en TestFlight y en la prueba interna de Play. Público 1.9.1 (1025) y equipo 1.8.1 (15), con la auditoría nueva y los rechazos cortos, también confirmados en los dos.
 - Versiones anteriores (1.8.0 y 1.7.0) quedaron en TestFlight y en la prueba interna de Play. Pruebas de Android y compilación de iPhone en verde; pantallas revisadas en teléfono, letra grande, teléfono chico y tableta.
 
 ## 28-12-2026 13:00–13:05 UTC (claude, nube + PC de Adam) · 6c726656 en producción (API, panel y taquilla)
@@ -4716,7 +4717,7 @@ Actualizado: 2026-12-28 10:28 UTC.
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03).
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
 - **(27-12) Tienda:** en producción e5aa5dbd (revisada en vivo 28-12 07:29 UTC: cuenta regresiva y apertura del 15 de enero, 8 enlaces sin errores). Por subir, sin prisa: en /boletos, «deja esta página abierta» solo el día de la apertura. Por hacer: foto de Noche desde el panel y contacto visible (correo o teléfono) cuando Adam lo confirme. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
-- **(28-12) Apps (público 1.9.0 y equipo 1.8.0 listos; 1.9.1 y 1.8.1 subiendo):** medir la rapidez. Para cuando Adam quiera, no pedírselo ahora: ensayar la apertura sola con fila, impresora con papel real, y probar puerta y compra completa en teléfonos reales.
+- **(28-12) Apps (público 1.9.0 y equipo 1.8.0 listos; 1.9.1 y 1.8.1 también; falta publicar la entrega de compras en línea):** medir la rapidez. Para cuando Adam quiera, no pedírselo ahora: ensayar la apertura sola con fila, impresora con papel real, y probar puerta y compra completa en teléfonos reales.
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
 - **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play

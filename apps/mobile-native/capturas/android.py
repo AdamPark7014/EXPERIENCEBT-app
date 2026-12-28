@@ -287,10 +287,10 @@ if any(n[0] == 'Caja' for n in pantalla()):
         foto('taquilla-cobro'); tocar('Nueva venta')
     for t, n in (('Boletos', 'boletos'), ('Caja', 'caja'), ('Ajustes', 'ajustes')):
         tocar(t); foto(f'taquilla-{n}')
-    if t == 'Boletos' and tocar('Nombre, correo, folio o código', segundos=4):
-        sh('input text Hern'); sh('input keyevent 66'); foto('taquilla-entregar')
-        if tocar('Ya revisé su identificación y el nombre coincide', segundos=4) and tocar_que_empiece('Entregar e imprimir'):
-            foto('taquilla-entregado')
+        if t == 'Boletos' and tocar('Nombre, correo, folio o código', segundos=4):
+            sh('input text Hern'); sh('input keyevent 66'); foto('taquilla-entregar')
+            if tocar('Ya revisé su identificación y el nombre coincide', segundos=4) and tocar_que_empiece('Entregar e imprimir'):
+                foto('taquilla-entregado')
     if tocar('Escribir la dirección de la impresora', bajar=1):
         foto('taquilla-impresora'); atras()
     if not TABLETA and tocar('Inicio'):
