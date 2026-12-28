@@ -19,7 +19,7 @@ struct PlatformModulosScreen: View {
 
     private static let deEntrada = ["events", "accounting", "orders"]
     private static let modulos = ModuleCatalog.platformGroups.flatMap(\.modules).filter { $0.key != "home" }
-    private static let nuevoEvento = ModuleDef("nuevo-evento", "Nuevo evento", "mod-boletos", "")
+    private static let nuevoEvento = ModuleDef("nuevo-evento", "Nuevo evento", "mod-calendario", "")
 
     private var state: PlatformHomeUiState { viewModel.state }
     private var usuario: String? { auth.bootstrap?.user.id }

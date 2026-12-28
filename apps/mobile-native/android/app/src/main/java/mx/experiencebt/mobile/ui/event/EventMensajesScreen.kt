@@ -30,7 +30,7 @@ import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -214,7 +214,7 @@ private fun RenglonHilo(h: HiloEvento, onClick: () -> Unit) {
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = EbtDimens.Gutter, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val icono = when (h.tipo) { "BROADCAST" -> Icons.Outlined.Campaign; "STATION" -> Icons.Outlined.Storefront; else -> Icons.Outlined.Forum }
+        val icono = when (h.tipo) { "BROADCAST" -> Icons.Outlined.Campaign; "STATION" -> Icons.Outlined.Place; else -> Icons.Outlined.Forum }
         Box(
             Modifier.size(50.dp).clip(RoundedCornerShape(16.dp)).then(if (nuevo) Modifier.background(EbtColors.Cta) else Modifier.background(EbtColors.SurfaceHigh)),
             contentAlignment = Alignment.Center,

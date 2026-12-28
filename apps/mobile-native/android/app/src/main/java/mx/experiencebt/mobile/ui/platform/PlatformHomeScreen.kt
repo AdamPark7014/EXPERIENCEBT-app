@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import mx.experiencebt.mobile.R
 import mx.experiencebt.mobile.ui.modulos.altoFicha
 import mx.experiencebt.mobile.ui.modulos.CartelEvento
 import androidx.compose.foundation.lazy.items
@@ -280,7 +281,7 @@ private fun SinEventos(primero: Boolean, onNewEvent: () -> Unit) {
 private fun Accesos(onOpenModule: (String) -> Unit, onNewEvent: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = EbtDimens.GapSmall)) {
         listOf("orders" to "Ventas", "reports" to "Reportes", "accounting" to "Contabilidad", "events" to "Nuevo evento").forEach { (clave, nombre) ->
-            EbtLanzador(nombre, ModuleCatalog.platformModule(clave)?.art, { if (clave == "events") onNewEvent() else onOpenModule(clave) }, Modifier.weight(1f))
+            EbtLanzador(nombre, if (clave == "events") R.drawable.mod_calendario else ModuleCatalog.platformModule(clave)?.art, { if (clave == "events") onNewEvent() else onOpenModule(clave) }, Modifier.weight(1f))
         }
     }
 }

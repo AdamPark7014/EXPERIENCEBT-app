@@ -269,7 +269,7 @@ struct PlatformHomeScreen: View {
             EbtLanzador(nombre: "Ventas", icono: "mod-ventas") { onOpenModule("orders") }
             EbtLanzador(nombre: "Reportes", icono: "mod-reportes") { onOpenModule("reports") }
             EbtLanzador(nombre: "Contabilidad", icono: "mod-pago") { onOpenModule("accounting") }
-            EbtLanzador(nombre: "Nuevo evento", icono: "mod-eventos", abrir: onNewEvent)
+            EbtLanzador(nombre: "Nuevo evento", icono: "mod-calendario", abrir: onNewEvent)
         }
         .padding(.horizontal, EbtDimens.gapSmall)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)

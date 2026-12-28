@@ -167,7 +167,17 @@ internal fun EbtLanzador(nombre: String, @DrawableRes art: Int?, onClick: () -> 
             if (art != null) Image(painterResource(art), contentDescription = null, modifier = Modifier.size(58.dp))
             if (globo > 0) EbtGlobo(globo, Modifier.align(Alignment.TopEnd).offset(x = 7.dp, y = (-5).dp))
         }
-        Text(nombre, style = MaterialTheme.typography.labelMedium, color = EbtColors.Paper, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+        // En un telefono angosto una palabra larga («Liquidaciones») se achica antes que partirse.
+        val base = MaterialTheme.typography.labelMedium
+        var escala by remember(nombre) { mutableStateOf(1f) }
+        Text(
+            nombre, style = base.copy(fontSize = base.fontSize * escala), color = EbtColors.Paper, textAlign = TextAlign.Center,
+            maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp),
+            onTextLayout = { r ->
+                val corte = if (r.lineCount > 1) r.getLineEnd(0) else nombre.length
+                if (corte in 1 until nombre.length && nombre[corte - 1] != ' ' && nombre[corte] != ' ' && escala > 0.7f) escala -= 0.06f
+            },
+        )
     }
 }
 

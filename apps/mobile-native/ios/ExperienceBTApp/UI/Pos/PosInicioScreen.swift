@@ -30,7 +30,7 @@ struct PosInicioScreen: View {
                 .padding(.bottom, 10)
             VStack(spacing: 10) {
                 Ficha("Vender", "Efectivo o tarjeta, en tres toques", fondo: .marca, grande: true, veces: 1.25, onAbrir: { ir(PosTabs.sell) }) {
-                    EbtIcono3D("mod-boletos", size: 136)
+                    EbtIcono3D("mod-comprar", size: 136)
                         .rotationEffect(.degrees(-6))
                         .offset(x: 6)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)

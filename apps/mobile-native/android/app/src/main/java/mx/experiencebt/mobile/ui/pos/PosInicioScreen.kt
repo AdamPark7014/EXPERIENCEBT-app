@@ -81,7 +81,7 @@ internal fun PosInicioScreen(
                     modifier = Modifier.padding(horizontal = EbtDimens.Gutter).fillMaxWidth().height(altoFicha() * 1.25f),
                 ) {
                     Image(
-                        painterResource(R.drawable.mod_boletos), contentDescription = null,
+                        painterResource(R.drawable.mod_comprar), contentDescription = null,
                         modifier = Modifier.align(Alignment.CenterEnd).offset(x = 6.dp).size(136.dp).rotate(-6f),
                     )
                 }

@@ -137,7 +137,7 @@ fun PlatformModulosScreen(
     if (editando) HojaFavoritos(modulos, favoritos, onCerrar = { editando = false }, onGuardar = { Favoritos.get(context).guardar(usuario, "plataforma", it); editando = false })
 }
 
-private val NUEVO_EVENTO = ModuleDef("nuevo-evento", "Nuevo evento", mx.experiencebt.mobile.ui.components.EbtIconos.Eventos, art = mx.experiencebt.mobile.R.drawable.mod_boletos)
+private val NUEVO_EVENTO = ModuleDef("nuevo-evento", "Nuevo evento", mx.experiencebt.mobile.ui.components.EbtIconos.Eventos, art = mx.experiencebt.mobile.R.drawable.mod_calendario)
 
 @Composable
 private fun FichaDeModulo(m: ModuleDef, state: PlatformHomeUiState, modifier: Modifier, onClick: () -> Unit) {
