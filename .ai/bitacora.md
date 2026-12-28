@@ -10,12 +10,19 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 19:26–19:36 UTC (claude, nube + PC de Adam) · e7b7c009 en producción (API, panel y taquilla)
+
+- **Adam (19:26:43):** «Sí, sube API, panel y taquilla, versión e7b7c009, y quita las copias de regreso anteriores.»
+- En vivo: API 19:32:40, panel 19:33:04, taquilla 19:33:22. Sin migraciones ni errores. La tienda sigue en b8c74ea2. 12 GB libres en el servidor.
+- Copia de regreso: b8c74ea2 en esas tres; 142a4ed8 en la tienda. Base respaldada en `C:\dev\datos\respaldos-experiencebt\20261228-e7b7c009`.
+- La PC de Adam bajó de 39 a 21 GB libres en una hora, por algo ajeno a este despliegue.
+
 ## 28-12-2026 18:30–19:00 UTC (claude, nube) · Apps: entregar boletos comprados en línea
 
 - **Falla corregida (Android y iPhone, avisada por el hilo del panel):** una compra en línea sin recoger se podía «Reimprimir», y la puerta rechazaba ese papel hasta registrar la entrega. Ahora hay un solo botón: «Entregar e imprimir», con la casilla de identificación igual que la web; registra y luego imprime. Si otra caja ya la entregó, lo dice y no imprime. Lo demás solo tiene «Reimprimir». Las versiones publicadas hasta 1.9.1 y 1.8.1 todavía tienen la falla.
 - **API b8c74ea2 revisada contra las apps:** la admisión general de la Feria se ve bien (20,000 disponibles); las apps no cuentan `tickets` de `/inventory/:id/availability`.
 
-## 28-12-2026 18:14–18:45 UTC (claude, nube) · Panel, taquilla y API: un día lleno en taquilla y puerta (SIN desplegar)
+## 28-12-2026 18:14–18:45 UTC (claude, nube) · Panel, taquilla y API: un día lleno en taquilla y puerta (en vivo desde 19:33 UTC, e7b7c009)
 
 - **Pedido de Adam (28-12 10:12, vigente):** «continúa mejorando todo el sistema».
 - **Medido en local con 280 mil compras:** 15 cajas a la vez, 27 ventas por segundo, 0.5 s por cobro y ningún boleto duplicado (208 vendidos, 208 marcados). Puerta con 20–30 teléfonos: más de 130 lecturas por segundo; dos puertas con el mismo boleto, solo pasa una.
@@ -4696,6 +4703,7 @@ Actualizado: 2026-12-28 10:28 UTC.
 - **(28-12) Tienda 142a4ed8 en producción:** revisada en la Feria; falta ver Payasos y Noche en vivo y la cuenta con una sesión real.
 - **(28-12) Tipos de boleto, publicar, equipo y corte (entrada 09:50):** en producción desde 142a4ed8 (11:21 UTC); falta verlo con sesión.
 - **(28-12) Reportes y devoluciones al tamaño de la Feria, pago a medias en la tienda (b8c74ea2):** en producción desde las 18:09 UTC; falta verlo con sesión en vivo.
+- **(28-12) Puerta por teléfono, buscar y entregar en una pantalla (e7b7c009):** en producción desde las 19:33 UTC; falta probar una entrega real con impresora.
 - **(28-12) Compra de varios tipos, evento con varios boletos y escáner (6c726656):** en producción desde las 13:03 UTC; falta verlo con sesión en vivo.
 - **(28-12) e5aa5dbd en producción (API, panel, taquilla y tienda), fila de la Feria encendida:** falta verlo con sesión.
 - **(28-12) Apertura del 15 de enero:** tienda que abre sola y fila virtual (1,000 por minuto) en producción desde e5aa5dbd, 28-12. Falta que Adam vea en su teléfono la app 1.7.1 (TestFlight y Play interna) con «Prueba de pago de $1»: fila encendida y venta que abra en 5 minutos; al terminar, apagar la fila.
