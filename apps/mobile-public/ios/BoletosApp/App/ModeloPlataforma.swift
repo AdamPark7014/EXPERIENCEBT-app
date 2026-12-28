@@ -87,6 +87,7 @@ extension Modelo {
     }
 
     func buscar(_ filtro: String?) {
+        guard filtro != Self.guardados else { pestana = .guardados; return }
         filtroBuscar = filtro
         pestana = .buscar
     }

@@ -18,9 +18,11 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ConfirmationNumber
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.ConfirmationNumber
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.Search
@@ -54,11 +56,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.statusBarsPadding
 import mx.experiencebt.boletos.ui.components.Ancho
 
-/** Los cuatro lugares de la app ExperienceBT. */
+/** Los lugares de la app ExperienceBT. */
 enum class Lugar(val titulo: String, val icono: ImageVector, val iconoActivo: ImageVector) {
     Inicio("Inicio", Icons.Outlined.Home, Icons.Filled.Home),
     Buscar("Buscar", Icons.Outlined.Search, Icons.Outlined.Search),
     Boletos("Boletos", Icons.Outlined.ConfirmationNumber, Icons.Filled.ConfirmationNumber),
+    Guardados("Guardados", Icons.Outlined.FavoriteBorder, Icons.Filled.Favorite),
     Cuenta("Cuenta", Icons.Outlined.PersonOutline, Icons.Filled.Person),
 }
 

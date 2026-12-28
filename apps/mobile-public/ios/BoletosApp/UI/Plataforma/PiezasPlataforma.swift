@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Las cuatro pestañas de la app ExperienceBT, con el evento, su compra y su día apilados encima. El color del cliente solo
+/// Las pestañas de la app ExperienceBT, con el evento, su compra y su día apilados encima. El color del cliente solo
 /// aparece ahí dentro.
 struct PilaPlataforma: View {
     @Environment(Modelo.self) private var modelo
@@ -12,6 +12,7 @@ struct PilaPlataforma: View {
             Group {
                 switch m.pestana {
                 case .buscar: Buscar()
+                case .guardados: Buscar(soloGuardados: true)
                 case .cartera: MisBoletos()
                 case .cuenta: Cuenta()
                 case .inicio, .comprar, .info: InicioEbt()
@@ -39,7 +40,7 @@ struct PilaPlataforma: View {
     }
 }
 
-/// Menú lateral del iPad: los mismos cuatro lugares que la barra, con la activa en su placa de cromo.
+/// Menú lateral del iPad: los mismos lugares que la barra, con la activa en su placa de cromo.
 struct RielPlataforma: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
@@ -58,7 +59,7 @@ struct RielPlataforma: View {
                 }
             }
             .padding(.leading, amplio ? Medida.s : 0).padding(.bottom, 18)
-            ForEach([Pestana.inicio, .buscar, .cartera, .cuenta], id: \.self) { t in lugar(t, amplio: amplio) }
+            ForEach([Pestana.inicio, .buscar, .cartera, .guardados, .cuenta], id: \.self) { t in lugar(t, amplio: amplio) }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, amplio ? 14 : Medida.s).padding(.vertical, 18)
@@ -109,14 +110,14 @@ struct AvatarIniciales: View {
     let nombre: String
     let lado: CGFloat
 
-    private var letras: String {
+    static func letras(_ nombre: String) -> String {
         let base = nombre.split(separator: "@").first.map(String.init) ?? nombre
         return base.split(whereSeparator: { $0 == " " || $0 == "." }).filter { $0.lowercased() != "de" }
             .prefix(2).compactMap { $0.first.map(String.init) }.joined().uppercased()
     }
 
     var body: some View {
-        Text(letras).font(lado > 50 ? Tipo.renglon() : Tipo.nota()).foregroundStyle(p.texto)
+        Text(Self.letras(nombre)).font(lado > 50 ? Tipo.renglon() : Tipo.nota()).foregroundStyle(p.texto)
             .frame(width: lado, height: lado)
             .background(Circle().fill(p.superficie2))
             .dynamicTypeSize(...DynamicTypeSize.large)

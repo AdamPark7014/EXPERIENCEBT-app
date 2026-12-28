@@ -583,6 +583,7 @@ extension Pestana {
         case .buscar: "Buscar"
         case .comprar: "Comprar"
         case .cartera: "Boletos"
+        case .guardados: "Guardados"
         case .info: "Info"
         case .cuenta: "Cuenta"
         }
@@ -593,6 +594,7 @@ extension Pestana {
         case .buscar: "magnifyingglass"
         case .comprar: "cart"
         case .cartera: "ticket"
+        case .guardados: "heart"
         case .info: "info.circle"
         case .cuenta: "person"
         }
@@ -600,9 +602,10 @@ extension Pestana {
     var iconoActivo: String { self == .buscar ? icono : icono + ".fill" }
 }
 
-/// Barra acoplada abajo, con línea superior: ícono de línea y pastilla de cromo en la pestaña activa. Ocupa su propio
-/// lugar (`safeAreaInset`), así que nunca tapa contenido.
+/// Barra de abajo: una cápsula que flota sobre el contenido, con la pestaña activa en su placa de cromo.
 struct BarraPestanas: View {
+    /// Lo que el contenido se mete debajo de la barra.
+    static let velo: CGFloat = 22
     @Environment(\.paleta) private var p
     @Environment(\.accessibilityReduceMotion) private var quieto
     @Binding var pestana: Pestana
@@ -621,18 +624,18 @@ struct BarraPestanas: View {
                     alTocar(t)
                     withAnimation(Movimiento.corto(quieto)) { pestana = t }
                 } label: {
-                    VStack(spacing: 4) {
+                    VStack(spacing: 3) {
                         Image(systemName: activa ? t.iconoActivo : t.icono)
                             .font(.system(size: 18, weight: activa ? .semibold : .regular))
-                            .foregroundStyle(activa ? p.sobreCromo : p.apagado)
-                            .frame(width: 56, height: 30)
-                            .background { if activa { Capsule().fill(Cromo.pastilla) } }
-                            .overlay(alignment: .topTrailing) { if n > 0 { Globo(n: n).offset(x: 0, y: -4) } }
-                        Text(t.titulo).font(Tipo.pestana(activa)).foregroundStyle(activa ? p.texto : p.apagado)
-                            .lineLimit(1).minimumScaleFactor(0.85)
+                            .frame(width: 44, height: 24)
+                            .overlay(alignment: .topTrailing) { if n > 0 { Globo(n: n).offset(x: 4, y: -6) } }
+                        Text(t.titulo).font(Tipo.pestana(activa)).lineLimit(1).minimumScaleFactor(0.8)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 56)
-                    .contentShape(Rectangle())
+                    .foregroundStyle(activa ? p.sobreCromo : p.apagado)
+                    .padding(.horizontal, 2)
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .background { if activa { Capsule().fill(Cromo.pastilla) } }
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(n > 0 ? "\(t.titulo), \(n) por ver" : t.titulo)
@@ -641,12 +644,21 @@ struct BarraPestanas: View {
                 .accessibilityAddTraits(activa ? [.isSelected, .isButton] : .isButton)
             }
         }
-        .padding(.horizontal, Medida.s).padding(.top, Medida.s).padding(.bottom, 2)
-        .frame(maxWidth: 640)
+        .padding(5)
+        .background {
+            Capsule().fill(p.oscuro ? Color(hex: 0x17191D) : .white)
+                .shadow(color: Color(hex: 0x0B1A33).opacity(p.oscuro ? 0 : 0.18), radius: 14, y: 5)
+        }
+        .overlay { Capsule().strokeBorder(p.linea, lineWidth: 1).allowsHitTesting(false) }
+        .padding(.horizontal, Medida.m).padding(.top, 10).padding(.bottom, 4)
+        .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
         .dynamicTypeSize(...DynamicTypeSize.large)
-        .background(p.fondo, ignoresSafeAreaEdges: .bottom)
-        .overlay(alignment: .top) { Raya() }
+        .background {
+            LinearGradient(stops: [.init(color: p.fondo.opacity(0), location: 0), .init(color: p.fondo, location: 0.4)], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea(edges: .bottom)
+                .allowsHitTesting(false)
+        }
         .sensoryFeedback(.selection, trigger: pestana)
     }
 }

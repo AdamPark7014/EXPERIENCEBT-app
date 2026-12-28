@@ -373,7 +373,10 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     private var llaveEspera: String? = null
 
     /** Favoritos locales por `host|slug` (ronda 9 §2.6). */
-    private val _favoritos = MutableStateFlow(prefs.getStringSet("favoritos", emptySet())?.toSet().orEmpty())
+    private val _favoritos = MutableStateFlow(
+        if (BuildConfig.DEMO && Demo.pantalla in setOf("inicio-comprador", "guardados")) DemoPlataforma.eventos().drop(2).map { llaveFavorito(it.host, it.slug) }.toSet()
+        else prefs.getStringSet("favoritos", emptySet())?.toSet().orEmpty(),
+    )
     val favoritos: StateFlow<Set<String>> = _favoritos
 
     private val _recuperacion = MutableStateFlow<Recuperacion>(Recuperacion.Quieta)
@@ -2048,7 +2051,10 @@ object Demo {
 
     /** `-e pantalla cuenta-taquilla` y las demás: la cuenta de muestra de ese puesto. */
     private val puesto: mx.experiencebt.boletos.data.Puesto?
-        get() = mx.experiencebt.boletos.data.Puesto.entries.firstOrNull { pantalla == "cuenta-" + it.name.lowercase() || pantalla == "trabajo-" + it.name.lowercase() }
+        get() = mx.experiencebt.boletos.data.Puesto.entries.firstOrNull {
+            val suyo = it.name.lowercase()
+            pantalla == "cuenta-$suyo" || pantalla == "trabajo-$suyo" || pantalla == "inicio-$suyo"
+        }
 
     /** `trabajo-taquilla` abre los módulos del puesto contra la API de prueba; las demás pantallas, la app del comprador. */
     val comoPublico: Boolean get() = pantalla?.startsWith("trabajo-") != true

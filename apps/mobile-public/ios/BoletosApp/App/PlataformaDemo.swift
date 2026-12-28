@@ -204,6 +204,10 @@ extension Modelo {
             let puesto = Puesto(clave: String(p.dropFirst("trabajo-".count)))
             accesoCuenta = ("prueba-\(puesto.rawValue)", .now.addingTimeInterval(86_400))
             cuenta = PlataformaDemo.sesion(puesto)
+        case "inicio-comprador", "guardados":
+            cuenta = PlataformaDemo.sesion(.comprador)
+            favoritos = Set(cartelera.eventos.dropFirst(2).map { Favoritos.clave(host: hostDe($0), slug: $0.slug) })
+            if pantalla == "guardados" { pestana = .guardados }
         case "inicio-equipo":
             verComoPublico = true
             cuenta = PlataformaDemo.sesion(.organizador)

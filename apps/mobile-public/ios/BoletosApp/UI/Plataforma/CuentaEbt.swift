@@ -9,7 +9,6 @@ struct Cuenta: View {
     @Environment(\.paleta) private var p
     @AppStorage("apariencia") private var apariencia: Apariencia = .claro
     @State private var privacidad = false
-    @State private var codigo = false
 
     var body: some View {
         let s = modelo.cuenta
@@ -19,7 +18,7 @@ struct Cuenta: View {
                 // Quién es y su trabajo a la izquierda; lo personal y los ajustes a la derecha.
                 EnColumnas {
                     if let s {
-                        if s.puesto.trabaja { CuentaTrabajo(sesion: s) } else { CuentaComprador(sesion: s) { codigo = true } }
+                        if s.puesto.trabaja { CuentaTrabajo(sesion: s) } else { CuentaComprador(sesion: s) }
                     } else {
                         CuentaSinSesion()
                     }
@@ -60,9 +59,6 @@ struct Cuenta: View {
         }
         .background(p.fondo)
         .refreshable { await modelo.sincronizarCuenta() }
-        .sheet(isPresented: $codigo) {
-            HojaCodigo().presentationDetents([.medium, .large]).presentationDragIndicator(.visible).environment(\.paleta, p)
-        }
         .sheet(isPresented: $privacidad) {
             HojaPrivacidad().presentationDetents([.medium, .large]).presentationDragIndicator(.visible).environment(\.paleta, p)
         }
@@ -106,18 +102,13 @@ private struct CuentaSinSesion: View {
                 CarteraFilaCompra(icono: "arrow.down.doc", titulo: "Recuperar mis boletos", detalle: "Te mandamos el enlace a tu correo") { FlechaFila() }
             }
             .buttonStyle(PresionFila())
-            DivisorFila()
-            Button { modelo.buscar(Modelo.guardados) } label: {
-                CarteraFilaCompra(icono: "heart", titulo: "Eventos guardados") { FlechaFila() }
-            }
-            .buttonStyle(PresionFila())
         }
         .padding(.top, Medida.l)
     }
 }
 
 /// La hoja de recuperar vive en Mis boletos.
-@MainActor private func recuperarBoletos(_ modelo: Modelo) {
+@MainActor func recuperarBoletos(_ modelo: Modelo) {
     modelo.pestana = .cartera
     modelo.recuperarAbierto = true
 }
@@ -158,11 +149,11 @@ private struct Credencial: View {
     }
 }
 
+/// Quién es y lo suyo; los accesos a sus boletos viven en Inicio.
 private struct CuentaComprador: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.ancho) private var ancho
     let sesion: Sesion
-    let conCodigo: () -> Void
 
     var body: some View {
         let pagadas = modelo.ordenes.filter(\.pagada)
@@ -171,12 +162,6 @@ private struct CuentaComprador: View {
             Credencial(sesion: sesion, cifras: [("\(proximas)", proximas == 1 ? "compra próxima" : "compras próximas"),
                                                 ("\(pagadas.count - proximas)", "ya vividas")])
             ForEach(modelo.buzon.recibidas.filter { $0.pendiente && $0.codigo != nil }) { t in CarteraAvisoRecibido(transferencia: t) }
-            MosaicoAccesos(accesos: [
-                AccesoRapido(titulo: "Boletos", modulo: "boletos") { modelo.pestana = .cartera },
-                AccesoRapido(titulo: "Guardados", modulo: "corazon") { modelo.buscar(Modelo.guardados) },
-                AccesoRapido(titulo: "Tengo un código", modulo: "regalo", accion: conCodigo),
-                AccesoRapido(titulo: "Recuperar", modulo: "recuperar") { recuperarBoletos(modelo) },
-            ])
             if !ancho.doble { Personales(sesion: sesion, conBoletos: false) }
         }
         .task { await modelo.cargarBuzon() }
@@ -186,13 +171,9 @@ private struct CuentaComprador: View {
 /// Lo de comprador: juntar compras, confirmar el correo y los avisos del día.
 private struct Personales: View {
     @Environment(Modelo.self) private var modelo
-    @Environment(\.openURL) private var abrir
-    @Environment(\.scenePhase) private var fase
     let sesion: Sesion
     let conBoletos: Bool
     @State private var correoEnviado = false
-    @State private var avisos = false
-    @State private var sinPermiso = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -227,21 +208,9 @@ private struct Personales: View {
             .buttonStyle(PresionFila())
             .disabled(modelo.sincronizandoCuenta)
             DivisorFila()
-            CarteraFilaCompra(icono: "bell", titulo: "Avisos de mis eventos", detalle: modelo.detalleAvisos) {
-                Toggle("Avisos de mis eventos", isOn: Binding(get: { avisos }, set: { cambiar($0) })).labelsHidden().tint(Color(hex: 0x1F9D5B))
-            }
+            FilaAvisos()
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        .task { avisos = await modelo.avisosEventoActivos() }
-        .onChange(of: fase) { _, nueva in
-            if nueva == .active { Task { avisos = await modelo.avisosEventoActivos() } }
-        }
-        .alert("Activa las notificaciones", isPresented: $sinPermiso) {
-            Button("Abrir Ajustes") { if let url = URL(string: UIApplication.openNotificationSettingsURLString) { abrir(url) } }
-            Button("Ahora no", role: .cancel) {}
-        } message: {
-            Text("Están apagadas para esta app. Enciéndelas en Ajustes y te avisamos antes de tu evento.")
-        }
     }
 
     private func confirmar() {
@@ -252,6 +221,31 @@ private struct Personales: View {
             } catch {
                 modelo.aviso = "No pudimos enviar el enlace. Inténtalo en unos minutos."
             }
+        }
+    }
+}
+
+/// El interruptor de los avisos del día del evento; pide el permiso la primera vez.
+struct FilaAvisos: View {
+    @Environment(Modelo.self) private var modelo
+    @Environment(\.openURL) private var abrir
+    @Environment(\.scenePhase) private var fase
+    @State private var avisos = false
+    @State private var sinPermiso = false
+
+    var body: some View {
+        CarteraFilaCompra(icono: "bell", titulo: "Avisos de mis eventos", detalle: modelo.detalleAvisos) {
+            Toggle("Avisos de mis eventos", isOn: Binding(get: { avisos }, set: { cambiar($0) })).labelsHidden().tint(Color(hex: 0x1F9D5B))
+        }
+        .task { avisos = await modelo.avisosEventoActivos() }
+        .onChange(of: fase) { _, nueva in
+            if nueva == .active { Task { avisos = await modelo.avisosEventoActivos() } }
+        }
+        .alert("Activa las notificaciones", isPresented: $sinPermiso) {
+            Button("Abrir Ajustes") { if let url = URL(string: UIApplication.openNotificationSettingsURLString) { abrir(url) } }
+            Button("Ahora no", role: .cancel) {}
+        } message: {
+            Text("Están apagadas para esta app. Enciéndelas en Ajustes y te avisamos antes de tu evento.")
         }
     }
 

@@ -72,10 +72,7 @@ import mx.experiencebt.boletos.ui.components.TituloSeccion
 import mx.experiencebt.boletos.ui.components.TintaCromo
 import mx.experiencebt.boletos.ui.components.TopeLetra
 import mx.experiencebt.boletos.ui.cuenta.DialogoBorrar
-import mx.experiencebt.boletos.ui.cuenta.HojaCodigo
 import mx.experiencebt.boletos.ui.cuenta.SIN_PERMISO
-import mx.experiencebt.boletos.ui.home.AccesoRapido
-import mx.experiencebt.boletos.ui.home.MosaicoAccesos
 import mx.experiencebt.boletos.ui.info.Segmentado
 import mx.experiencebt.boletos.ui.theme.Dato
 import mx.experiencebt.boletos.ui.theme.LocalPaleta
@@ -90,7 +87,7 @@ import mx.experiencebt.boletos.ui.components.LocalAncho
  * su puesto y el regreso a sus módulos (`EquipoVista`). Los boletos personales de quien trabaja van aparte.
  */
 @Composable
-internal fun PantallaCuentaEbt(modelo: AppModelo, entrar: () -> Unit, irABoletos: () -> Unit, recuperar: () -> Unit, irAGuardados: () -> Unit) {
+internal fun PantallaCuentaEbt(modelo: AppModelo, entrar: () -> Unit, irABoletos: () -> Unit, recuperar: () -> Unit) {
     val p = LocalPaleta.current
     val ctx = LocalContext.current
     val sesion by modelo.cuenta.collectAsStateWithLifecycle()
@@ -98,7 +95,6 @@ internal fun PantallaCuentaEbt(modelo: AppModelo, entrar: () -> Unit, irABoletos
     val estado by modelo.estadoCuenta.collectAsStateWithLifecycle()
     var privacidad by rememberSaveable { mutableStateOf(false) }
     var borrar by rememberSaveable { mutableStateOf(false) }
-    var codigo by rememberSaveable { mutableStateOf(false) }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = Medidas.margen).padding(bottom = Medidas.xl),
@@ -109,9 +105,9 @@ internal fun PantallaCuentaEbt(modelo: AppModelo, entrar: () -> Unit, irABoletos
         // Quién es y su trabajo a la izquierda; lo personal y los ajustes a la derecha.
         EnColumnas(doble, principal = {
         when {
-            s == null -> SinSesion(entrar, recuperar, irAGuardados)
+            s == null -> SinSesion(entrar, recuperar)
             s.puesto.trabaja -> CuentaTrabajo(modelo, s, irABoletos)
-            else -> CuentaComprador(modelo, s, irABoletos, recuperar, irAGuardados, codigo = { codigo = true })
+            else -> CuentaComprador(modelo, s)
         }
         if (s != null) (estado as? EstadoCuenta.Error)?.takeIf { !borrar }?.let {
             Franja(Icons.Outlined.ErrorOutline, "No se pudo", texto = it.mensaje, modifier = Modifier.padding(top = Medidas.l))
@@ -144,7 +140,6 @@ internal fun PantallaCuentaEbt(modelo: AppModelo, entrar: () -> Unit, irABoletos
         }
     }
 
-    if (codigo) HojaCodigo(modelo) { codigo = false }
     if (privacidad) {
         val s = sesion
         HojaSimple(onCerrar = { privacidad = false }) {
@@ -193,7 +188,7 @@ private fun EnColumnas(doble: Boolean, principal: @Composable () -> Unit, latera
 private fun Titulo(texto: String) = TituloSeccion(texto, Modifier.padding(top = Medidas.xl, bottom = Medidas.m))
 
 @Composable
-private fun SinSesion(entrar: () -> Unit, recuperar: () -> Unit, irAGuardados: () -> Unit) {
+private fun SinSesion(entrar: () -> Unit, recuperar: () -> Unit) {
     val forma = RoundedCornerShape(Medidas.radioPase)
     Box(Modifier.fillMaxWidth().heightIn(min = 300.dp).clip(forma).background(TintaCromo)) {
         Image(painterResource(R.drawable.foto_ebt), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
@@ -211,7 +206,6 @@ private fun SinSesion(entrar: () -> Unit, recuperar: () -> Unit, irAGuardados: (
     }
     GrupoModulos(Modifier.padding(top = Medidas.l)) {
         FilaModulo(Modulo.Recuperar, "Recuperar mis boletos", "Te mandamos el enlace a tu correo", onClick = recuperar)
-        FilaModulo(Modulo.Corazon, "Eventos guardados", divisor = true, onClick = irAGuardados)
     }
 }
 
@@ -244,10 +238,9 @@ private fun Credencial(s: Sesion, tipo: String, cifras: List<Pair<String, String
     }
 }
 
+/** Quién es y lo suyo; los accesos a sus boletos viven en Inicio. */
 @Composable
-private fun CuentaComprador(
-    modelo: AppModelo, s: Sesion, irABoletos: () -> Unit, recuperar: () -> Unit, irAGuardados: () -> Unit, codigo: () -> Unit,
-) {
+private fun CuentaComprador(modelo: AppModelo, s: Sesion) {
     val ordenes by modelo.cartera.ordenes.collectAsStateWithLifecycle()
     val buzon by modelo.buzon.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { modelo.cargarBuzon() }
@@ -258,28 +251,14 @@ private fun CuentaComprador(
 
     Credencial(s, s.puesto.nombre, listOf("$proximos" to if (proximos == 1) "compra próxima" else "compras próximas", "${pagadas.size - proximos}" to "ya vividas"))
     porAceptar.forEach { AvisoRecibido(modelo, it, Modifier.padding(top = Medidas.m)) }
-    MosaicoAccesos(
-        listOf(
-            AccesoRapido("Boletos", Modulo.Boletos, accion = irABoletos),
-            AccesoRapido("Guardados", Modulo.Corazon, accion = irAGuardados),
-            AccesoRapido("Tengo un código", Modulo.Regalo, accion = codigo),
-            AccesoRapido("Recuperar", Modulo.Recuperar, accion = recuperar),
-        ),
-        Modifier.padding(top = Medidas.l),
-    )
     if (!LocalAncho.current.doble) Personales(modelo, s, null)
 }
 
 /** Lo de comprador: juntar compras, confirmar el correo y los avisos del día. */
 @Composable
 private fun Personales(modelo: AppModelo, s: Sesion, irABoletos: (() -> Unit)?, arriba: Boolean = irABoletos == null) {
-    val ctx = LocalContext.current
     val sincronizando by modelo.sincronizando.collectAsStateWithLifecycle()
     val estado by modelo.estadoCuenta.collectAsStateWithLifecycle()
-    val avisos by modelo.avisosEventos.collectAsStateWithLifecycle()
-    val permiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        if (AvisosApertura.permitidas(ctx)) modelo.cambiarAvisosEventos(true) else modelo.avisar(SIN_PERMISO)
-    }
     GrupoModulos(Modifier.padding(top = if (arriba) Medidas.l else 0.dp)) {
         if (irABoletos != null) FilaModulo(Modulo.Boletos, "Mis boletos", "Los que compraste para ti", onClick = irABoletos)
         if (!s.verificada) {
@@ -294,13 +273,24 @@ private fun Personales(modelo: AppModelo, s: Sesion, irABoletos: (() -> Unit)?, 
             Modulo.Recibo, if (sincronizando) "Actualizando…" else "Traer mis compras", "De la web u otro equipo",
             divisor = irABoletos != null || !s.verificada, chevron = !sincronizando, onClick = if (sincronizando) null else ({ modelo.sincronizarCuenta() }),
         )
-        FilaInterruptor(Modulo.Avisos, "Avisos de mis eventos", "Un día y 2 horas antes", avisos, divisor = true) { si ->
-            when {
-                !si -> modelo.cambiarAvisosEventos(false)
-                AvisosApertura.permitidas(ctx) -> modelo.cambiarAvisosEventos(true)
-                Build.VERSION.SDK_INT >= 33 -> permiso.launch(Manifest.permission.POST_NOTIFICATIONS)
-                else -> modelo.avisar(SIN_PERMISO)
-            }
+        FilaAvisos(modelo, divisor = true)
+    }
+}
+
+/** El interruptor de los avisos del día del evento; pide el permiso la primera vez. */
+@Composable
+internal fun FilaAvisos(modelo: AppModelo, divisor: Boolean = false) {
+    val ctx = LocalContext.current
+    val avisos by modelo.avisosEventos.collectAsStateWithLifecycle()
+    val permiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        if (AvisosApertura.permitidas(ctx)) modelo.cambiarAvisosEventos(true) else modelo.avisar(SIN_PERMISO)
+    }
+    FilaInterruptor(Modulo.Avisos, "Avisos de mis eventos", "Un día y 2 horas antes", avisos, divisor = divisor) { si ->
+        when {
+            !si -> modelo.cambiarAvisosEventos(false)
+            AvisosApertura.permitidas(ctx) -> modelo.cambiarAvisosEventos(true)
+            Build.VERSION.SDK_INT >= 33 -> permiso.launch(Manifest.permission.POST_NOTIFICATIONS)
+            else -> modelo.avisar(SIN_PERMISO)
         }
     }
 }

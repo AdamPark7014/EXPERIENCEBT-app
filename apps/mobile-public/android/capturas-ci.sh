@@ -54,6 +54,9 @@ tomar() {
 principales() {
   tomar inicio -e apariencia claro
   adb shell input swipe 300 1500 300 300 600; sleep 2; adb exec-out screencap -p > "$DIR/capturas/${pre}inicio-abajo.png"
+  tomar inicio-comprador -e apariencia claro -e pantalla inicio-comprador
+  adb shell input swipe 300 1500 300 700 600; sleep 2; adb exec-out screencap -p > "$DIR/capturas/${pre}inicio-comprador-abajo.png"
+  tomar guardados -e apariencia claro -e pantalla guardados
   tomar buscar -e apariencia claro -e pantalla buscar
   tomar cartera -e apariencia claro -e pestana cartera
   tomar cuenta -e apariencia claro -e pantalla cuenta
@@ -118,6 +121,7 @@ tableta() {
   tomar "inicio$suf" -e apariencia "$ap"
   adb shell input swipe 700 820 700 200 600; sleep 2
   adb exec-out screencap -p > "$DIR/capturas/${pre}inicio-abajo$suf.png"; [ -s "$DIR/capturas/${pre}inicio-abajo$suf.png" ] || rm -f "$DIR/capturas/${pre}inicio-abajo$suf.png"
+  tomar "inicio-comprador$suf" -e apariencia "$ap" -e pantalla inicio-comprador
   tomar "cartera$suf" -e apariencia "$ap" -e pestana cartera
   tomar "boleto$suf" -e apariencia "$ap" --ez boleto true
   for p in buscar cuenta evento evento-feria cuenta-comprador cuenta-administrador cuenta-plataforma \
@@ -146,7 +150,7 @@ case "$PARTE" in
   oscuro)
     tomar inicio-oscuro -e apariencia oscuro
     tomar cartera-oscuro -e apariencia oscuro -e pestana cartera
-    for p in buscar cuenta evento; do tomar "$p-oscuro" -e apariencia oscuro -e pantalla "$p"; done
+    for p in inicio-comprador buscar cuenta evento; do tomar "$p-oscuro" -e apariencia oscuro -e pantalla "$p"; done
     puestos oscuro; trabajos oscuro; nuevas oscuro; mapas oscuro; ronda9 oscuro
     ;;
   tableta|tableta-b)

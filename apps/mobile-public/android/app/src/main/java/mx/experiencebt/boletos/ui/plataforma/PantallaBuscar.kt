@@ -45,13 +45,13 @@ import mx.experiencebt.boletos.ui.theme.Medidas
 import mx.experiencebt.boletos.ui.components.LocalAncho
 import androidx.compose.foundation.layout.widthIn
 
-/** Toda la cartelera: por nombre, lugar o ciudad, y con filtros de categoría y de lo guardado. */
+/** Toda la cartelera: por nombre, lugar o ciudad, y con filtros de categoría. Con [GUARDADOS] es la lista de lo guardado, sin buscador. */
 @Composable
 internal fun PantallaBuscar(modelo: AppModelo, filtro: String?, filtrar: (String?) -> Unit, verEvento: (EventoResumen) -> Unit) {
     val p = LocalPaleta.current
     val estado by modelo.cartelera.collectAsStateWithLifecycle()
     val favoritos by modelo.favoritos.collectAsStateWithLifecycle()
-    var busca by rememberSaveable { mutableStateOf(Demo.busca) }
+    var busca by rememberSaveable { mutableStateOf(if (filtro == GUARDADOS) "" else Demo.busca) }
     var menu by remember { mutableStateOf<EventoResumen?>(null) }
     val texto = busca.trim()
     // null mientras busca.
@@ -73,7 +73,7 @@ internal fun PantallaBuscar(modelo: AppModelo, filtro: String?, filtrar: (String
     LaunchedEffect(Unit) { if (estado.eventos.isEmpty() && !estado.cargando) modelo.cargarCartelera() }
 
     fun guardado(e: EventoResumen) = AppModelo.llaveFavorito(e.host, e.slug) in favoritos
-    val hayGuardados = estado.eventos.any { guardado(it) }
+    val guardados = filtro == GUARDADOS
     val categorias = remember(estado.eventos) { Cartelera.facetasDe(estado.eventos).categorias.map { it.first } }
     val base = if (texto.isEmpty()) estado.eventos else hallados
     val lista = base?.filter {
@@ -89,19 +89,18 @@ internal fun PantallaBuscar(modelo: AppModelo, filtro: String?, filtrar: (String
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Medidas.xl)) {
         item("titulo") {
             Column(Modifier.statusBarsPadding().padding(horizontal = Medidas.margen)) {
-                TituloGrande("Buscar")
-                Box(Modifier.widthIn(max = 640.dp)) { CampoBuscar(busca, { busca = it }) }
+                TituloGrande(if (guardados) "Guardados" else "Buscar")
+                if (!guardados) Box(Modifier.widthIn(max = 640.dp)) { CampoBuscar(busca, { busca = it }) }
             }
         }
-        if (categorias.size >= 2 || hayGuardados || filtro != null) item("filtros") {
+        if (!guardados && (categorias.size >= 2 || filtro != null)) item("filtros") {
             LazyRow(
                 Modifier.padding(vertical = Medidas.m), contentPadding = PaddingValues(horizontal = Medidas.margen), horizontalArrangement = Arrangement.spacedBy(Medidas.s),
             ) {
                 item { ChipCategoria("Todo", filtro == null) { filtrar(null) } }
-                if (hayGuardados || filtro == GUARDADOS) item { ChipCategoria("Guardados", filtro == GUARDADOS) { filtrar(GUARDADOS) } }
                 items(categorias, key = { it }) { k -> ChipCategoria(Cartelera.categoria(k) ?: k, filtro.equals(k, ignoreCase = true)) { filtrar(k) } }
             }
-        } else item("aire") { Hueco(Medidas.l) }
+        } else if (!guardados) item("aire") { Hueco(Medidas.l) }
 
         when {
             fallo || (texto.isEmpty() && estado.sinRed && estado.eventos.isEmpty()) -> item("fallo") {

@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// Toda la cartelera: por nombre, lugar o ciudad, y con filtros de categoría y de lo guardado.
+/// Toda la cartelera: por nombre, lugar o ciudad, y con filtros de categoría. Con `soloGuardados`, la lista de lo guardado.
 struct Buscar: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.paleta) private var p
     @Environment(\.dynamicTypeSize) private var letra
+    var soloGuardados = false
     @State private var busca = ""
     /// `nil` mientras busca.
     @State private var hallados: [Evento]?
@@ -15,16 +16,20 @@ struct Buscar: View {
 
     private var lista: [Evento]? {
         guard let base = texto.isEmpty ? modelo.cartelera.eventos : hallados else { return nil }
+        if soloGuardados { return base.filter(guardado) }
         guard let f = modelo.filtroBuscar else { return base }
-        return f == Modelo.guardados ? base.filter(guardado) : base.filter { $0.category?.uppercased() == f }
+        return base.filter { $0.category?.uppercased() == f }
     }
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                TituloPantalla("Buscar").padding(.horizontal, Medida.margen)
-                CampoBuscar(texto: $busca).frame(maxWidth: 640).padding(.horizontal, Medida.margen).padding(.top, Medida.m)
-                filtros.padding(.vertical, Medida.l)
+                TituloPantalla(soloGuardados ? "Guardados" : "Buscar").padding(.horizontal, Medida.margen)
+                    .padding(.bottom, soloGuardados ? Medida.l : 0)
+                if !soloGuardados {
+                    CampoBuscar(texto: $busca).frame(maxWidth: 640).padding(.horizontal, Medida.margen).padding(.top, Medida.m)
+                    filtros.padding(.vertical, Medida.l)
+                }
                 resultado.padding(.horizontal, Medida.margen)
             }
             .padding(.bottom, Medida.xl)
@@ -33,7 +38,7 @@ struct Buscar: View {
         .background(p.fondo)
         .refreshable { await modelo.recargar() }
         #if DEBUG
-        .onAppear { if let b = UserDefaults.standard.string(forKey: "busca") { busca = b } }
+        .onAppear { if !soloGuardados, let b = UserDefaults.standard.string(forKey: "busca") { busca = b } }
         #endif
         // Espera a que deje de escribir; al teclear otra letra la búsqueda anterior se cancela.
         .task(id: texto) {
@@ -53,12 +58,10 @@ struct Buscar: View {
 
     @ViewBuilder private var filtros: some View {
         let claves = modelo.categorias.map(\.key)
-        let hayGuardados = modelo.cartelera.eventos.contains(where: guardado)
-        if claves.count >= 2 || hayGuardados || modelo.filtroBuscar != nil {
+        if claves.count >= 2 || modelo.filtroBuscar != nil {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: Medida.s) {
                     chip("Todo", nil)
-                    if hayGuardados || modelo.filtroBuscar == Modelo.guardados { chip("Guardados", Modelo.guardados) }
                     ForEach(claves, id: \.self) { chip(ChipsCategoria.nombre($0), $0) }
                 }
             }
@@ -87,7 +90,7 @@ struct Buscar: View {
         if fallo || (texto.isEmpty && sinCartelera) {
             FranjaInfo(icono: "wifi.slash", titulo: "No pudimos buscar", detalle: "Revisa tu conexión y escribe de nuevo.")
         } else if let lista, !(lista.isEmpty && cargando) {
-            if lista.isEmpty, texto.isEmpty, modelo.hayMasEventos, modelo.filtroBuscar != Modelo.guardados {
+            if lista.isEmpty, texto.isEmpty, modelo.hayMasEventos, !soloGuardados {
                 // El filtro no halló nada en lo ya bajado, pero la cartelera sigue.
                 EsqueletoCartelera().task(id: modelo.cartelera.eventos.count) { await modelo.cargarMasEventos() }
             } else if lista.isEmpty {
@@ -115,7 +118,7 @@ struct Buscar: View {
             return ("Nada con «\(texto)»", modelo.filtroBuscar == nil ? "Prueba con el nombre del evento, el lugar o la ciudad."
                                                                         : "Quita el filtro para buscar en toda la cartelera.")
         }
-        if modelo.filtroBuscar == Modelo.guardados {
+        if soloGuardados {
             return ("No has guardado eventos", "Toca el corazón de un evento y lo encuentras aquí. Si aún no abre su venta, te avisamos.")
         }
         if modelo.filtroBuscar != nil { return ("Sin eventos en esta categoría", "Toca «Todo» para ver la cartelera completa.") }

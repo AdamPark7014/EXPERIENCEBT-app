@@ -56,9 +56,10 @@ import mx.experiencebt.boletos.ui.wallet.PantallaDetalle
 import mx.experiencebt.boletos.ui.wallet.PantallaRecuperar
 import androidx.compose.ui.unit.Dp
 import mx.experiencebt.boletos.ui.components.LocalAncho
+import mx.experiencebt.boletos.ui.components.VeloBarra
 
 /**
- * La app ExperienceBT: los eventos de todos los clientes. El casco (Inicio, Buscar, Mis boletos y Cuenta) lleva la marca
+ * La app ExperienceBT: los eventos de todos los clientes. El casco (Inicio, Buscar, Boletos, Guardados y Cuenta) lleva la marca
  * de ExperienceBT; el color de un cliente solo aparece dentro de su evento, en su compra y en su boleto.
  */
 @Composable
@@ -83,6 +84,8 @@ fun AppPlataforma(
     var detalle by rememberSaveable { mutableStateOf<String?>(null) }
     var recuperar by rememberSaveable { mutableStateOf(false) }
     var entrar by rememberSaveable { mutableStateOf(false) }
+    // Inicio lleva una foto hasta arriba, detrás de la hora.
+    var fotoArriba by remember { mutableStateOf(false) }
 
     // Solo si hay fila o no: su avance lo lee la pantalla de la fila, no toda la app.
     val enFila by remember(modelo) { modelo.fila.map { it !is PasoFila.Fuera }.distinctUntilChanged() }.collectAsStateWithLifecycle(modelo.fila.value !is PasoFila.Fuera)
@@ -159,6 +162,7 @@ fun AppPlataforma(
     LaunchedEffect(pantallaDemo) {
         when (pantallaDemo) {
             "buscar" -> lugar = Lugar.Buscar
+            "guardados" -> lugar = Lugar.Guardados
             "cuenta", "cuenta-sesion" -> lugar = Lugar.Cuenta
             "entrar", "cuenta-correo" -> { lugar = Lugar.Cuenta; entrar = true }
             "cartera-sesion" -> lugar = Lugar.Boletos
@@ -198,7 +202,9 @@ fun AppPlataforma(
                 if (!ancho.grande) BarraPlataforma(lugar, irA, globo)
             },
         ) { relleno ->
-            Box(Modifier.fillMaxSize().padding(relleno).consumeWindowInsets(relleno)) {
+            // El contenido se mete un poco debajo de la barra, donde se desvanece.
+            val abajo = (relleno.calculateBottomPadding() - VeloBarra).coerceAtLeast(0.dp)
+            Box(Modifier.fillMaxSize().padding(bottom = abajo).consumeWindowInsets(relleno)) {
                 AnimatedContent(
                     targetState = lugar, modifier = Modifier.align(Alignment.TopCenter).widthIn(max = if (ancho.grande) 1200.dp else 640.dp)
                         .then(if (ancho.grande) Modifier.navigationBarsPadding().padding(horizontal = 12.dp) else Modifier).fillMaxSize(),
@@ -210,15 +216,19 @@ fun AppPlataforma(
                             Lugar.Inicio -> PantallaInicioEbt(
                                 modelo, verEvento = verEvento, verBoleto = verBoleto,
                                 buscar = { f -> filtro = f; lugar = Lugar.Buscar }, irACuenta = { lugar = Lugar.Cuenta },
+                                irABoletos = { lugar = Lugar.Boletos }, irAGuardados = { lugar = Lugar.Guardados },
+                                verCompra = { detalle = it }, recuperar = { recuperar = true }, entrar = { entrar = true },
+                                tapada = evento || dia || asistente || entrar || recuperar || enFila || boleto != null || detalle != null,
+                                conFoto = { fotoArriba = it },
                             )
                             Lugar.Buscar -> PantallaBuscar(modelo, filtro, filtrar = { filtro = it }, verEvento = verEvento)
+                            Lugar.Guardados -> PantallaBuscar(modelo, GUARDADOS, filtrar = {}, verEvento = verEvento)
                             Lugar.Boletos -> PantallaCartera(
                                 modelo, abrir = { boleto = it }, irABoletos = { lugar = Lugar.Inicio }, irAInfo = {},
                                 abrirDetalle = { detalle = it }, abrirRecuperar = { recuperar = true }, abrirCuenta = { entrar = true },
                             )
                             Lugar.Cuenta -> PantallaCuentaEbt(
                                 modelo, entrar = { entrar = true }, irABoletos = { lugar = Lugar.Boletos }, recuperar = { recuperar = true },
-                                irAGuardados = { filtro = GUARDADOS; lugar = Lugar.Buscar },
                             )
                         }
                     }
@@ -226,7 +236,7 @@ fun AppPlataforma(
             }
         }
         // El contenido que sube no choca con la hora y la batería.
-        Box(Modifier.padding(start = ancho.riel).fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(p.fondo))
+        if (!fotoArriba) Box(Modifier.padding(start = ancho.riel).fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(p.fondo))
 
         // Dentro del evento manda el color de su cliente.
         TemaAcento(modelo.acentoEvento) {

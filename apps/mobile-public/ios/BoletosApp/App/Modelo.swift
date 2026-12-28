@@ -28,7 +28,7 @@ enum Compra: Equatable {
 }
 
 /// `buscar` y `cuenta` solo están en la app ExperienceBT; `comprar` e `info`, en las de un solo cliente.
-enum Pestana: Hashable { case inicio, buscar, comprar, cartera, info, cuenta }
+enum Pestana: Hashable { case inicio, buscar, comprar, cartera, guardados, info, cuenta }
 
 /// Inicio de un evento (la Feria) o cartelera de varios (ronda 9 §1.3).
 enum ModoInicio: String { case evento, cartelera }

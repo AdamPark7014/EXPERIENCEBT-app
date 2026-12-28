@@ -91,7 +91,7 @@ struct Raiz: View {
                     }
                 } else {
                     switch m.pestana {
-                    case .inicio, .buscar, .cuenta: InicioPila()
+                    case .inicio, .buscar, .guardados, .cuenta: InicioPila()
                     case .comprar: NavigationStack { Comprar() }
                     case .cartera: MisBoletos()
                     case .info: Info()
@@ -104,6 +104,8 @@ struct Raiz: View {
                 BarraPestanas(pestana: $m.pestana, pestanas: pestanas, pendientes: pendientes) { t in
                     if t == .buscar { modelo.filtroBuscar = nil }
                 }
+                // El contenido se mete un poco debajo de la barra, donde se desvanece.
+                .padding(.top, -BarraPestanas.velo)
             }
         }
         .background(p.fondo.ignoresSafeArea())
@@ -184,7 +186,7 @@ struct Raiz: View {
     }
 
     private var pestanas: [Pestana] {
-        if modelo.plataforma { return [.inicio, .buscar, .cartera, .cuenta] }
+        if modelo.plataforma { return [.inicio, .buscar, .cartera, .guardados, .cuenta] }
         return modelo.modoInicio == .cartelera ? [.inicio, .cartera, .info] : [.inicio, .comprar, .cartera, .info]
     }
 }

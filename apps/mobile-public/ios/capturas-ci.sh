@@ -34,6 +34,9 @@ tomar() {
 
 principales() {
   tomar inicio
+  tomar inicio-comprador -pantalla inicio-comprador
+  tomar inicio-visitante -vacio YES
+  tomar guardados -pantalla guardados
   tomar inicio-equipo -pantalla inicio-equipo
   tomar buscar -pestana buscar
   tomar buscar-texto -pestana buscar -busca rock
@@ -49,6 +52,7 @@ principales() {
 tableta() {
   local ap=$1 suf=""; [ "$ap" = oscuro ] && suf="-oscuro"
   tomar "inicio$suf" -apariencia "$ap" $GIRO
+  tomar "inicio-comprador$suf" -pantalla inicio-comprador -apariencia "$ap" $GIRO
   tomar "inicio-equipo$suf" -pantalla inicio-equipo -apariencia "$ap" $GIRO
   tomar "buscar$suf" -pestana buscar -apariencia "$ap" $GIRO
   tomar "cartera$suf" -pestana cartera -apariencia "$ap" $GIRO
@@ -91,6 +95,7 @@ for P in $TRABAJOS; do tomar "trabajo-$P" -pantalla "trabajo-$P"; done
 for P in entrar cuenta-correo recuperar detalle-compra evento-feria tu-dia aviso-activo comprar; do tomar "$P" -pantalla "$P"; done
 tomar boleto -boleto YES
 tomar inicio-oscuro -apariencia oscuro
+tomar inicio-comprador-oscuro -pantalla inicio-comprador -apariencia oscuro
 tomar buscar-oscuro -pestana buscar -apariencia oscuro
 tomar cartera-oscuro -pestana cartera -apariencia oscuro
 tomar cuenta-oscuro -pestana cuenta -apariencia oscuro

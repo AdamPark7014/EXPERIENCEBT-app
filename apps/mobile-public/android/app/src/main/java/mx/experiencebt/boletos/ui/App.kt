@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import mx.experiencebt.boletos.ui.home.Globo
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mx.experiencebt.boletos.ui.components.BarraInferior
+import mx.experiencebt.boletos.ui.components.VeloBarra
 import mx.experiencebt.boletos.ui.components.PestanaBarra
 import mx.experiencebt.boletos.ui.evento.PantallaEvento
 import mx.experiencebt.boletos.ui.fila.PantallaFila
@@ -224,7 +225,9 @@ fun AppBoletos(
                 )
             },
         ) { relleno ->
-            Box(Modifier.fillMaxSize().padding(relleno).consumeWindowInsets(relleno)) {
+            // El contenido se mete un poco debajo de la barra, donde se desvanece.
+            val abajo = (relleno.calculateBottomPadding() - VeloBarra).coerceAtLeast(0.dp)
+            Box(Modifier.fillMaxSize().padding(bottom = abajo).consumeWindowInsets(relleno)) {
                 // En tableta el contenido va centrado con ancho de lectura, no estirado a toda la pantalla.
                 AnimatedContent(
                     modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp).fillMaxSize(),
