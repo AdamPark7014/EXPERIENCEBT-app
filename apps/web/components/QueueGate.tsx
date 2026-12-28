@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { API_BASE } from '@/lib/api';
-import { readQueue, validPass, writeQueue } from '@/lib/queue';
+import { timeOfDay } from '@/lib/format';
+import { alRechazarFila, readQueue, writeQueue } from '@/lib/queue';
 import styles from './QueueGate.module.scss';
 
 type Status =
@@ -13,6 +14,7 @@ type Status =
 
 type View =
   | { kind: 'checking' }
+  | { kind: 'joining' }
   | { kind: 'open' }
   | { kind: 'admitted'; until: string }
   | { kind: 'waiting'; ahead: number; etaSeconds: number }
@@ -25,10 +27,6 @@ function etaLabel(seconds: number): string {
   const h = Math.floor(min / 60);
   const m = min % 60;
   return m ? `unas ${h} h ${m} min` : `unas ${h} h`;
-}
-
-function timeLabel(iso: string): string {
-  return new Date(iso).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
 }
 
 /**
@@ -73,7 +71,10 @@ export function QueueGate({ eventId, enabled = true, children }: { eventId: stri
           : `${API_BASE}/queue/${encodeURIComponent(eventId)}/status?ticket=${encodeURIComponent(ticket)}`;
       try {
         const res = await fetch(url, { method: join || !ticket ? 'POST' : 'GET', cache: 'no-store' });
-        if (res.status === 429) return 'retry' as const;
+        if (res.status === 429) {
+          setView((v) => (v.kind === 'checking' ? { kind: 'joining' } : v));
+          return 'retry' as const;
+        }
         if (!res.ok) throw new Error(String(res.status));
         const s = (await res.json()) as Status;
         apply(s);
@@ -92,23 +93,50 @@ export function QueueGate({ eventId, enabled = true, children }: { eventId: stri
       setView({ kind: 'open' });
       return;
     }
-    const pass = validPass(eventId);
-    if (pass) {
-      setView({ kind: 'admitted', until: readQueue(eventId).passExpiresAt! });
-      return;
-    }
     let cancelled = false;
-    const loop = async (first: boolean) => {
-      const state = await poll(first && !readQueue(eventId).ticket);
-      if (cancelled || (state !== 'waiting' && state !== 'retry')) return;
-      timer.current = setTimeout(() => void loop(false), state === 'retry' ? 15_000 : 5_000);
+    let busy = false;
+    const loop = async () => {
+      if (busy) return;
+      busy = true;
+      if (timer.current) clearTimeout(timer.current);
+      const state = await poll(!readQueue(eventId).ticket);
+      busy = false;
+      if (cancelled || state === 'open' || state === 'expired') return;
+      // Ya con turno se sigue preguntando, más despacio, para avisar cuando vence.
+      const espera = state === 'waiting' ? 5_000 : state === 'admitted' ? 45_000 : 10_000 + Math.random() * 10_000;
+      timer.current = setTimeout(() => void loop(), espera);
     };
-    void loop(true);
+    // El teléfono casi detiene los temporizadores de una pestaña de fondo: al volver se pregunta de inmediato.
+    const alVolver = () => {
+      if (document.visibilityState === 'visible' && timer.current) void loop();
+    };
+    void loop();
+    document.addEventListener('visibilitychange', alVolver);
+    const dejaDeOir = alRechazarFila(eventId, (code) => {
+      writeQueue(eventId, {});
+      if (code === 'QUEUE_REQUIRED') setRound((r) => r + 1);
+      else setView({ kind: 'expired' });
+    });
     return () => {
       cancelled = true;
       if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+      document.removeEventListener('visibilitychange', alVolver);
+      dejaDeOir();
     };
   }, [enabled, eventId, poll, round]);
+
+  // Quien espera se va a otra pestaña: el título le dice cómo va.
+  const enPestana =
+    !enabled ? '' : view.kind === 'waiting' ? `${view.ahead === 0 ? 'Eres el siguiente' : `${view.ahead.toLocaleString('es-MX')} antes que tú`} · Fila` : view.kind === 'admitted' ? '¡Es tu turno!' : '';
+  useEffect(() => {
+    if (!enPestana) return;
+    const antes = document.title;
+    document.title = enPestana;
+    return () => {
+      document.title = antes;
+    };
+  }, [enPestana]);
 
   if (view.kind === 'open' || !enabled) return <>{children}</>;
 
@@ -116,7 +144,7 @@ export function QueueGate({ eventId, enabled = true, children }: { eventId: stri
     return (
       <>
         <p className={styles.turn} role="status">
-          Es tu turno. Tienes hasta las <strong>{timeLabel(view.until)}</strong> para apartar tus boletos.
+          Es tu turno. Tienes hasta las <strong>{timeOfDay(view.until)}</strong> para apartar tus boletos.
         </p>
         {children}
       </>
@@ -127,11 +155,20 @@ export function QueueGate({ eventId, enabled = true, children }: { eventId: stri
   // no tienen fila y el apartado lo valida el servidor de todos modos.
   if (view.kind === 'checking') return <>{children}</>;
 
+  if (view.kind === 'joining') {
+    return (
+      <div className={styles.room} role="status">
+        <h3 className={styles.title}>Te estamos formando</h3>
+        <p className={styles.muted}>Hay mucha gente entrando. En unos segundos te damos tu lugar; no recargues la página.</p>
+      </div>
+    );
+  }
+
   if (view.kind === 'expired') {
     return (
       <div className={styles.room} role="status">
         <h3 className={styles.title}>Tu turno venció</h3>
-        <p className={styles.muted}>Pasó el tiempo para apartar. Puedes volver a formarte.</p>
+        <p className={styles.muted}>Se acabó tu tiempo para apartar o ya usaste tu turno. Puedes volver a formarte.</p>
         <button
           type="button"
           className={styles.button}

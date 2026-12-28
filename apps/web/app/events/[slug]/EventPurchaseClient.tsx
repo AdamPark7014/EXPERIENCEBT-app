@@ -19,7 +19,7 @@ import type { Venue3DViewerProps } from '@boletera/venue-3d';
 import { API_BASE, api, errorMessage } from '@/lib/api';
 import { useCartStore, type CartOfferLine } from '@/lib/cart-store';
 import { moneyAuto, plural } from '@/lib/format';
-import { queueHeaders } from '@/lib/queue';
+import { avisaFila, queueHeaders } from '@/lib/queue';
 import type { CartPricing, HoldResponse, OfferSummary } from '@/lib/storefront-types';
 import styles from './event.module.scss';
 
@@ -437,6 +437,7 @@ export function EventPurchaseClient({
       }
       goCheckout(lines, holdData.expiresAt);
     } catch (e) {
+      avisaFila(eventId, e);
       const lost = await dropLostSeats();
       setError(lost ?? errorMessage(e, 'No se pudieron reservar los asientos. Inténtalo de nuevo.'));
     } finally {
@@ -501,6 +502,7 @@ export function EventPurchaseClient({
       }
       goCheckout(lines, holdData.expiresAt);
     } catch (e) {
+      avisaFila(eventId, e);
       setError(errorMessage(e, 'No se pudieron reservar boletos. Inténtalo de nuevo.'));
     } finally {
       setLoading(false);

@@ -31,7 +31,8 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 - El ensayo de la Feria vio que quien ya tenía la tienda abierta a las 10:00 seguía viendo «La venta abre el…» hasta recargar. `components/AperturaVenta.tsx`: a la hora exacta (reloj del servidor, no el del teléfono) pregunta a la API y, si ya abrió, actualiza la página sin recargar; entre 0 y 6 s al azar por persona, con reintentos y al volver a la pestaña. Portada, boletos, ficha y rutas de los tres eventos, con cuenta regresiva.
 - La portada de la Feria ya no usa la copia de 60 s del estado de venta: sale del mismo evento que el precio.
-- Ensayo con hora simulada: 9 de 9 pantallas abrieron solas (2 a 7 s), incluso con el teléfono 3 minutos atrasado; compras simuladas sin errores; 13 de 13 pruebas. No probado con carga ni con la fila virtual encendida.
+- Ensayo con hora simulada: 9 de 9 pantallas abrieron solas (2 a 7 s), incluso con el teléfono 3 minutos atrasado; compras simuladas sin errores; 13 de 13 pruebas. No probado con carga.
+- Fila virtual en la tienda, probada con turnos simulados de la apertura al pago. Corregido: con el reloj del teléfono adelantado no se mandaba el turno y no se podía apartar; si el turno vence o ya se usó sale «Volver a formarme»; si hay demasiada gente formándose dice «Te estamos formando» y reintenta; el título de la pestaña avisa «¡Es tu turno!».
 - **Debe estar en vivo antes del 15-01-2027, 10:00.**
 
 ## 28-12-2026 06:41–06:55 UTC (claude, nube) · Crear y mover eventos, usado de principio a fin (SIN desplegar)

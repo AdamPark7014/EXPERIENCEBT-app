@@ -5,7 +5,7 @@ import { newIdempotencyKey } from '@/lib/checkout-guards';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { api, API_BASE, errorMessage } from '@/lib/api';
-import { queueHeaders } from '@/lib/queue';
+import { avisaFila, queueHeaders } from '@/lib/queue';
 import { EVENT, formatPrice } from '@/lib/event-config';
 import { releaseHoldIds, useCartStore, type CartOfferLine } from '@/lib/cart-store';
 import {
@@ -249,6 +249,7 @@ export function TicketPicker({
       router.push(`/checkout?${params}`);
     } catch (e) {
       if (createdHoldIds.length) void releaseHoldIds(createdHoldIds);
+      avisaFila(eventId, e);
       setError(errorMessage(e, 'No se pudieron reservar los boletos'));
       setLoading(false);
     }
