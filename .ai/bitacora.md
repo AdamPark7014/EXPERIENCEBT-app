@@ -10,6 +10,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 05:40–05:50 UTC (claude, nube) · Tienda f412604f en vivo y boletos que abren sin señal (69a3930, sin desplegar)
+
+- Adam autorizó API, panel y tienda f412604f (05:30 UTC) y repitió el texto de la tienda (05:47 UTC). En vivo 05:47 UTC; única copia de regreso 8440abd5; 5133f37f quitada; 13.3 GB libres. La subió el hilo del panel. Revisada desde fuera: 8 enlaces de la Feria en 390 y 1366 sin errores.
+- **La tienda prometía «funciona sin señal» y no era cierto:** los pases se guardaban en el teléfono, pero la página no abría sin red. Ahora `apps/web/public/pases-sw.js` guarda la página de la orden (solo `/orders/<id>` y sus archivos; compra y pago van siempre a la red). Probado con la tienda apagada: abre y el QR sigue cambiando.
+- Con la API caída, a quien ya pagó se le decía «Orden no encontrada». Ahora ve sus pases guardados o «No pudimos abrir tu compra», y se reintenta solo.
+- El comprador ya no ve «Internal server error», «Failed to fetch» ni «Too Many Requests»; si falla al pagar, dice que no se le cobró. El pago se recupera solo tras un corte de red. Pantalla de error general en español (`app/error.tsx`).
+- 11 de 11 pruebas; compras simuladas en los tres eventos en 390 y 1366 sin errores. Sin probar en un iPhone real.
+
 ## 28-12-2026 05:41–05:50 UTC (claude, nube) · Ensayo de evento cancelado (9e949904, sin desplegar)
 
 - Pagos simulados. En línea bien: 248 compras devueltas en grupo, sin duplicados con dos llamadas a la vez; parciales y pendientes previos llegan al 100 %; el cobro sin boleto entra completo.
@@ -4502,7 +4510,7 @@ Actualizado: 2026-12-28 01:10 UTC.
 - **(27-12) API, panel y taquilla a3414815:** en producción; falta verlos con sesión iniciada.
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03).
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
-- **(27-12) Tienda:** en producción 8440abd5; por subir junto con el cálculo de reembolsos de la API: 7d6e5c3. Por hacer: foto de Noche desde el panel y contacto visible (correo o teléfono) cuando Adam lo confirme. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
+- **(27-12) Tienda:** en producción f412604f; por subir: 69a3930 (boletos sin señal y errores en español). Por hacer: foto de Noche desde el panel y contacto visible (correo o teléfono) cuando Adam lo confirme. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
 - **(28-12) Apps por perfil (público 1.6.0, equipo 1.5.0):** desplegar la API pendiente (marca por cliente y tabla `Printer`; pide el sí de Adam); ver la impresora con papel real; aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
