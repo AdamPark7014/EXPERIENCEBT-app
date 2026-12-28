@@ -10,6 +10,16 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 10:15–10:28 UTC (claude, nube) · Tienda: cuenta del comprador y página del evento (61a36253, SIN desplegar)
+
+- **Pedido de Adam (10:12:43):** «Esas cosas déjalas para después, continúa mejorando todo el sistema, ¿vale?».
+- **Cuenta** (`app/cuenta`, `lib/cuenta.ts`): abre sin señal con lo último guardado (`pases-sw.js` guarda también `/cuenta`; la copia va sin códigos y se borra al cerrar sesión). Un fallo de red ya no borra lo que estaba en pantalla. Se puede **cancelar un envío** (la API ya lo permitía). El selector nombra «General · boleto 1 de 2» en vez del código y no ofrece usados ni enviados. Montos con centavos ($1.66 salía «$2»). «Volver a comprar» en compras vencidas. Una compra de otra tienda se abre en su dominio.
+- **`/events/<slug>`** en tiendas con página propia (Feria y las armadas desde el panel) reenvía a la portada o a `/boletos`: era una segunda versión sin diseño. Se queda solo si el evento tiene butacas numeradas. Su foto ya va optimizada (297 KB a 15 KB).
+- **`/boletos` agotado:** lista de espera con correo (antes solo existía en `/events/<slug>`).
+- **Buscadores:** Payasos y Noche ya llevan los datos del evento (JSON-LD), con su propio dominio.
+- **Probado en local con API simulada:** 17 pruebas, tsc, compras en los tres eventos a 390 y 1366, boleto y cuenta sin red, enviar y cancelar, agotado. Falta con una cuenta real en vivo.
+- Pendiente: desplegar junto con la versión del panel.
+
 ## 28-12-2026 09:46–10:00 UTC (claude, nube) · Apps en TestFlight y revisión en iPhone y iPad
 
 - **TestFlight confirmado:** público 1.7.1 (1022) y equipo 1.6.0 (12), en pruebas.
@@ -4584,8 +4594,9 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-28 07:10 UTC.
+Actualizado: 2026-12-28 10:28 UTC.
 
+- **(28-12) Tienda 61a36253 en main, SIN desplegar:** cuenta sin señal, cancelar envíos, lista de espera y página del evento sin duplicar. Va en la misma versión que el panel, con un solo permiso de Adam.
 - **(28-12) e5aa5dbd en producción (API, panel, taquilla y tienda), fila de la Feria encendida:** falta verlo con sesión.
 - **(28-12) Apertura del 15 de enero:** tienda que abre sola y fila virtual (1,000 por minuto) en producción desde e5aa5dbd, 28-12. Falta que Adam vea en su teléfono la app 1.7.1 (TestFlight y Play interna) con «Prueba de pago de $1»: fila encendida y venta que abra en 5 minutos; al terminar, apagar la fila.
 - **(28-12) 40a3e02c en producción (API, panel, taquilla y tienda):** falta verlo con sesión: devoluciones de evento cancelado, avisos de dinero en Inicio, PDF de taquilla; y probar una devolución real en el portal de CentumPay.
