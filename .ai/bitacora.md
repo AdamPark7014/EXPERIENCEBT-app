@@ -4641,6 +4641,7 @@ Actualizado: 2026-12-28 10:28 UTC.
 
 - **(28-12) Tienda 142a4ed8 en producción:** revisada en la Feria; falta ver Payasos y Noche en vivo y la cuenta con una sesión real.
 - **(28-12) Tipos de boleto, publicar, equipo y corte (entrada 09:50):** en producción desde 142a4ed8 (11:21 UTC); falta verlo con sesión.
+- **(28-12) Compra de varios tipos, evento con varios boletos y escáner (6c726656):** en producción desde las 13:03 UTC; falta verlo con sesión en vivo.
 - **(28-12) e5aa5dbd en producción (API, panel, taquilla y tienda), fila de la Feria encendida:** falta verlo con sesión.
 - **(28-12) Apertura del 15 de enero:** tienda que abre sola y fila virtual (1,000 por minuto) en producción desde e5aa5dbd, 28-12. Falta que Adam vea en su teléfono la app 1.7.1 (TestFlight y Play interna) con «Prueba de pago de $1»: fila encendida y venta que abra en 5 minutos; al terminar, apagar la fila.
 - **(28-12) 40a3e02c en producción (API, panel, taquilla y tienda):** falta verlo con sesión: devoluciones de evento cancelado, avisos de dinero en Inicio, PDF de taquilla; y probar una devolución real en el portal de CentumPay.
