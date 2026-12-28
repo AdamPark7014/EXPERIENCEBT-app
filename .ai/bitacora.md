@@ -10,6 +10,16 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 00:47–03:40 UTC (claude, nube) · Apps: entrada según quién entra, módulos nuevos y otra repasada (público 1.6.0, equipo 1.5.0)
+
+- Adam aprobó la propuesta (`.ai/maquetas/maqueta-12-modulos.jpg`) y pidió que, con muchos eventos, esas zonas enseñen siempre **los más próximos**, con la marca de cada uno. Regla igual a la del panel (`apps/admin/lib/event-art.ts`).
+- Equipo: Inicio y Módulos con favoritos por persona y búsqueda; el evento, la taquilla y la puerta tienen su propia portada. Nuevos: Mensajes, Cortesías y Lista de espera. Cada perfil ve solo lo que sus permisos abren.
+- Público: comprador con pase del próximo evento, «Todo lo tuyo» y Guardados en la barra; quien no tiene boleto ve la cartelera.
+- Escáner: «Aún no abren las puertas» en ámbar con el texto del servidor. Dominio con Ver página y Compartir; Roles dice los permisos en palabras; las alertas de Inicio abren su evento.
+- Incluye la impresión por Wi-Fi. Capturas vistas en Android, iPhone y iPad (claro, oscuro, letra grande, teléfono chico).
+- **Sin desplegar:** la API que manda la marca de cada cliente y el orden por fecha (`mobile.service.ts`, d8563a75), y la tabla `Printer`. Sin ella la app ordena por su cuenta, usa el color de siempre y solo imprime el comprobante propio.
+- El emulador de tableta en GitHub se muere a ratos (una vez en oscuro y otra en claro, mismo código): es del emulador, no de la app.
+
 ## 28-12-2026 01:02–01:25 UTC (claude, nube) · Imprimir boletos desde el teléfono en térmicas de red (617f20b5, SIN desplegar)
 
 - Pedido de Adam: imprimir desde el teléfono por Wi-Fi si falla la computadora. Todavía no tiene modelo de impresora: pidió un backend que se adapte a cualquiera.
@@ -4417,7 +4427,7 @@ Actualizado: 2026-12-28 01:10 UTC.
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03).
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
 - **(27-12) Tienda:** en producción 8440abd5. Por hacer: foto de Noche desde el panel y contacto visible (correo o teléfono) cuando Adam lo confirme. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
-- **(27-12) Apps rediseñadas (público 1.5.5, equipo 1.4.2):** aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
+- **(28-12) Apps por perfil (público 1.6.0, equipo 1.5.0):** desplegar la API pendiente (marca por cliente y tabla `Printer`; pide el sí de Adam); ver la impresora con papel real; aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
 - **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play
