@@ -4459,7 +4459,7 @@ Actualizado: 2026-12-28 01:10 UTC.
 - **(28-12) Antes del 15 de enero:** subir 806c4c88 (los avisos de CentumPay ya no topan con el límite de 20 por minuto). Ensayado con pagos simulados; espera el sí de Adam.
 - **(28-12) Reembolsos = todo menos el cargo por servicio (Adam):** cálculo, panel, correo (962e2faf) y textos (7d6e5c3) en main y ensayados con pagos simulados; falta subirlos juntos y corregir el texto de la app del equipo. Evento cancelado o cobro sin boleto: se devuelve el 100 %.
 - **(28-12) Avisos de pago sin freno, reembolsos sin el cargo y Liquidaciones:** en main (los avisos, antes del 15-01); falta desplegar API y panel, junto con los textos de la tienda (7d6e5c3), con el sí de Adam.
-- **(28-12) Impresoras térmicas (617f20b5):** en main; falta desplegar la API (migración `Printer`) con el sí de Adam, y después la versión nueva de las apps. Adam debe elegir impresora; probar en papel y leer el QR en la puerta. Al pasar Android a targetSdk 37 hay que pedir el permiso de red local.
+- **(28-12) Impresoras térmicas (617f20b5):** API en producción (a6677bf5, tabla `Printer` creada; la ruta responde 401 sin sesión) y app del equipo 1.5.0 en prueba interna. Adam debe elegir impresora; probar en papel y leer el QR en la puerta. Al pasar Android a targetSdk 37 hay que pedir el permiso de red local.
 - **(28-12) Módulos por perfil, conciliación de CentumPay y taquilla:** en main; falta desplegar API, panel y taquilla con el sí de Adam.
 - **(27-12) Panel y taquilla (fd829cb1):** en producción; falta verlos con sesión. Probar terminal bancaria e impresora reales.
 - **(27-12) API, panel y taquilla a3414815:** en producción; falta verlos con sesión iniciada.
