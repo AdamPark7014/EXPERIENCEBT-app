@@ -10,6 +10,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 05:30–05:40 UTC (claude, nube) · Evento cancelado: devolver todas las compras en línea de una vez (SIN desplegar)
+
+- Adam (05:30): aprobó subir API, panel y tienda f412604f (en curso) y pidió seguir con todo. Lo de abajo NO va en f412604f.
+- Antes, al cancelar un evento había que abrir compra por compra. Ahora, Evento > Ventas enseña «Devoluciones por cancelación»: cuánto falta pedir, cuánto falta hacer en el banco, lo devuelto y lo que toca a taquilla; un botón pide todas (25 por llamada, con avance) y las del banco se descargan en una lista y se marcan como hechas varias a la vez.
+- API: `GET/POST /admin/events/:id/refunds` y `POST …/refunds/complete` (`modules/admin/event-refunds.service.ts`), solo ADMIN y SUPER_ADMIN con `payment:refund`, y solo con el evento cancelado. Lo vendido en taquilla no entra: ese dinero se entrega en la mano.
+- Dos clics a la vez ya no piden dos reembolsos de la misma compra. Un reembolso pedido antes de cancelar el evento deja pendiente el cargo por servicio, que ahora también se debe.
+- Pruebas: API 688 y panel 16 en verde; en local, 111 compras pedidas y 3 marcadas. Sin probar con el banco.
+- CentumPay no devuelve por API: cada devolución se hace en su portal.
+
 ## 28-12-2026 04:46–05:20 UTC (claude, nube + PC de Adam) · API, panel y taquilla a6677bf5 en producción
 
 - Aprobado por Adam a las 04:45:59 («Sí, sube API, panel y taquilla.»). Migración `20261228010000_printers` aplicada (era la única pendiente; `Printer` con 0 filas).
@@ -4463,6 +4472,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-28 01:10 UTC.
 
+- **(28-12) Devoluciones de un evento cancelado, todas de una vez:** en main; falta compilar y desplegar API y panel con el sí de Adam.
 - **(28-12) Apertura de la Feria, 15-01-2027 10:00:** Adam debe confirmar con la Feria precio y cargo; **si no llega antes, mover la fecha de venta** (hoy abriría a $1). Fallas de cobro corregidas en 4f1b768a y ensayadas de nuevo; falta subirlas. Pruebas de Adam en el evento de $1: compra real, taquilla con sesión y escaneo. Falta el contacto para compradores.
 - **(28-12) Antes del 15 de enero:** subir 806c4c88 (los avisos de CentumPay ya no topan con el límite de 20 por minuto). Ensayado con pagos simulados; espera el sí de Adam.
 - **(28-12) Reembolsos = todo menos el cargo por servicio (Adam):** cálculo, panel, correo (962e2faf) y textos (7d6e5c3) en main y ensayados con pagos simulados; falta subirlos juntos y corregir el texto de la app del equipo. Evento cancelado o cobro sin boleto: se devuelve el 100 %.

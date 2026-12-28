@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type, type TransformFnParams } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsBoolean,
   IsDateString,
@@ -142,6 +143,27 @@ export class EventIdParamDto {
   @IsString()
   @Matches(IDENTIFIER)
   eventId!: string;
+}
+
+export class RequestEventRefundsDto {
+  /** Las que ya fallaron en esta vuelta: sin esto la siguiente llamada volvería a empezar por ellas. */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(1_000)
+  @IsString({ each: true })
+  @Matches(IDENTIFIER, { each: true })
+  skip?: string[];
+}
+
+export class CompleteEventRefundsDto {
+  @ApiProperty()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  @Matches(IDENTIFIER, { each: true })
+  refundIds!: string[];
 }
 
 export class PayoutIdParamDto {

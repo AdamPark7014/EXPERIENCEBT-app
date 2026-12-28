@@ -18,6 +18,7 @@ export const queryKeys = {
     detail: (eventId: string) => scope('events', 'detail', eventId),
     hub: (eventId: string) => scope('events', 'hub', eventId),
     report: (eventId: string) => scope('events', 'report', eventId),
+    refunds: (eventId: string) => scope('events', 'refunds', eventId),
     calendar: (month: number, year: number) => scope('events', 'calendar', year, month),
     byVenue: (venueId: string) => scope('events', 'venue', venueId),
   },

@@ -43,7 +43,7 @@ import {
   gatewayEnumFor,
   providerIdForGateway,
 } from './payment-gateway.service';
-import { isPaidUnfulfilled, refundLimit, refundPlan } from '../../common/refund-policy';
+import { forcedReason, isPaidUnfulfilled, refundLimit, refundPlan } from '../../common/refund-policy';
 import { takeGaTicket } from '../inventory/take-ga-ticket';
 
 initDefaultProviders();
@@ -681,7 +681,22 @@ export class PaymentService {
     }
   }
 
-  async createRefund(data: {
+  /** Compras con una devolución pidiéndose ahora: dos clics a la vez no la piden dos veces (hay una sola API). */
+  private readonly refunding = new Set<string>();
+
+  async createRefund(data: Parameters<PaymentService['refundOrder']>[0]) {
+    if (this.refunding.has(data.orderId)) {
+      throw new ConflictException('Ya se está pidiendo el reembolso de esta compra.');
+    }
+    this.refunding.add(data.orderId);
+    try {
+      return await this.refundOrder(data);
+    } finally {
+      this.refunding.delete(data.orderId);
+    }
+  }
+
+  private async refundOrder(data: {
     orderId: string;
     reason: string;
     amount?: number;
@@ -820,7 +835,7 @@ export class PaymentService {
     const refund = await this.prisma.refund.findFirst({
       where: { id: refundId },
       include: {
-        order: { select: { id: true, organizationId: true, totalAmount: true, fees: true, status: true } },
+        order: { select: { id: true, organizationId: true, totalAmount: true, fees: true, status: true, posOps: true, event: { select: { status: true } } } },
       },
     });
     if (!refund) throw new NotFoundException('Refund not found');
@@ -851,7 +866,10 @@ export class PaymentService {
       select: { amount: true, reason: true },
     });
     const refundedTotal = completed.reduce((sum, r) => sum + Number(r.amount), 0);
-    const full = refundedTotal >= refundLimit(refund.order, completed.map((r) => r.reason)) - 0.009;
+    // Pedido antes de cancelar el evento: todavía se debe el cargo por servicio, así que la compra no queda cerrada.
+    const forced = forcedReason(refund.order);
+    const reasons = [...completed.map((r) => r.reason), ...(forced ? [forced] : [])];
+    const full = refundedTotal >= refundLimit(refund.order, reasons) - 0.009;
     await this.applyRefundInventory(refund.orderId, organizationId, full);
     await this.notifyRefund(refund.orderId, refundId);
 

@@ -20,6 +20,7 @@ import { OrganizationWide } from '../auth/organization-wide.decorator';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { AdminService } from './admin.service';
+import { EventRefundsService } from './event-refunds.service';
 import {
   AdminLedgerQueryDto,
   AdminOrdersQueryDto,
@@ -30,7 +31,9 @@ import {
   CompletePayoutDto,
   CreatePlatformClientDto,
   CreateVenueDto,
+  CompleteEventRefundsDto,
   EventIdParamDto,
+  RequestEventRefundsDto,
   OrderIdParamDto,
   PayoutIdParamDto,
   PlatformClientOrgParamDto,
@@ -55,7 +58,10 @@ type AuthedRequest = { user: AuthenticatedUser };
 @UseGuards(JwtAuthGuard, RolesGuard, OrgAccessGuard)
 @ApiBearerAuth()
 export class AdminController {
-  constructor(private readonly admin: AdminService) {}
+  constructor(
+    private readonly admin: AdminService,
+    private readonly eventRefunds: EventRefundsService,
+  ) {}
 
   @Get('dashboard')
   @OrganizationWide('always')
@@ -237,6 +243,38 @@ export class AdminController {
       role: req.user?.role,
       permissions: req.user?.permissions,
     });
+  }
+
+  @Get('events/:eventId/refunds')
+  @Roles('ADMIN', 'SUPER_ADMIN')
+  @Permissions('payment:refund')
+  @ApiOperation({ summary: 'Devoluciones del evento: por pedir, en el banco, hechas y de mostrador' })
+  eventRefundSummary(@Param() params: EventIdParamDto) {
+    return this.eventRefunds.summary(params.eventId);
+  }
+
+  @Post('events/:eventId/refunds')
+  @Roles('ADMIN', 'SUPER_ADMIN')
+  @Permissions('payment:refund')
+  @ApiOperation({ summary: 'Pide la devolución de las siguientes compras de un evento cancelado' })
+  requestEventRefunds(
+    @Param() params: EventIdParamDto,
+    @Body() body: RequestEventRefundsDto,
+    @Request() req: AuthedRequest,
+  ) {
+    return this.eventRefunds.requestNext(params.eventId, req.user.email || req.user.sub || 'staff', body.skip);
+  }
+
+  @Post('events/:eventId/refunds/complete')
+  @Roles('ADMIN', 'SUPER_ADMIN')
+  @Permissions('payment:refund')
+  @ApiOperation({ summary: 'Marca como hechas las devoluciones que ya se hicieron en el banco' })
+  completeEventRefunds(
+    @Param() params: EventIdParamDto,
+    @Body() body: CompleteEventRefundsDto,
+    @Request() req: AuthedRequest,
+  ) {
+    return this.eventRefunds.complete(params.eventId, body.refundIds, req.user.email || req.user.sub || 'staff');
   }
 
   @Post('events/:eventId/archive')

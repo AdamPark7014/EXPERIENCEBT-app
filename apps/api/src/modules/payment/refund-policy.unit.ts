@@ -9,6 +9,7 @@ type Refund = { id: string; amount: number; status: RefundStatus; reason: Refund
 /** Una compra de $1,100 con $100 de cargo por servicio. `auto` dice si la pasarela devuelve sola. */
 function setup({ status = OrderStatus.COMPLETED as OrderStatus, event = EventStatus.LIVE as EventStatus, posOps = null as object | null, auto = true } = {}) {
   const refunds: Refund[] = [];
+  const live = { event };
   const order = { id: 'o', eventId: 'e', organizationId: 'org', status, totalAmount: 1100, fees: 100, posOps, buyerEmail: 'a@b.mx' };
   const tx = {
     order: {
@@ -29,7 +30,7 @@ function setup({ status = OrderStatus.COMPLETED as OrderStatus, event = EventSta
       findFirst: jest.fn(async () => ({
         ...order,
         payment: { gateway: PaymentGateway.CENTUMPAY, externalId: 'tok' },
-        event: { status: event },
+        event: { status: live.event },
         refunds: refunds.filter((r) => r.status !== RefundStatus.FAILED),
       })),
       findUnique: jest.fn(async () => ({ buyerEmail: order.buyerEmail })),
@@ -42,7 +43,7 @@ function setup({ status = OrderStatus.COMPLETED as OrderStatus, event = EventSta
       }),
       findFirst: jest.fn(async ({ where }: any) => {
         const refund = refunds.find((r) => r.id === where.id);
-        return refund ? { ...refund, orderId: 'o', order: { ...order } } : null;
+        return refund ? { ...refund, orderId: 'o', order: { ...order, event: { status: live.event } } } : null;
       }),
       findMany: jest.fn(async () => refunds.filter((r) => r.status === RefundStatus.COMPLETED)),
       updateMany: jest.fn(async ({ where, data }: any) => {
@@ -65,7 +66,7 @@ function setup({ status = OrderStatus.COMPLETED as OrderStatus, event = EventSta
     { log: jest.fn() } as never,
     {} as never,
   );
-  return { service, order, refunds, refund, tx, mail };
+  return { service, order, refunds, refund, tx, mail, live };
 }
 
 const ask = (reasonCode?: RefundReason, amount?: number) => ({ orderId: 'o', reason: 'CUSTOMER_REQUEST', reasonCode, amount });
@@ -125,5 +126,24 @@ describe('reembolsos (Adam, 27-12-2026)', () => {
     expect(mail).toHaveBeenCalledTimes(1);
     await service.completeManualRefund(refund.id, 'staff');
     expect(tx.offer.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('dos clics a la vez piden un solo reembolso', async () => {
+    const { service, refunds } = setup({ auto: false });
+    const results = await Promise.allSettled([service.createRefund(ask()), service.createRefund(ask())]);
+    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(refunds).toHaveLength(1);
+  });
+
+  it('pedido antes de cancelar el evento: al marcarlo hecho todavía se debe el cargo', async () => {
+    const { service, order, live, refund } = setup({ auto: false });
+    const first = await service.createRefund(ask());
+    live.event = EventStatus.CANCELLED;
+    await service.completeManualRefund(first.refund.id, 'staff');
+    expect(order.status).toBe(OrderStatus.PARTIALLY_REFUNDED);
+    const second = await service.createRefund(ask());
+    expect(refund.mock.calls[1]![1]).toBe(100);
+    await service.completeManualRefund(second.refund.id, 'staff');
+    expect(order.status).toBe(OrderStatus.REFUNDED);
   });
 });

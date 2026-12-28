@@ -12,6 +12,7 @@ import { useDebounced } from '@/lib/use-debounced';
 import { useSession } from '@/lib/use-session';
 import { OrdersTable } from '../../../orders/_components/OrdersTable';
 import { CHANNEL_LABELS, STATUS_META } from '../../../orders/_lib/format';
+import { EventRefunds } from './EventRefunds';
 import styles from '../../../orders/orders.module.scss';
 
 const FILTERS: FilterDefinition[] = [
@@ -31,8 +32,8 @@ const FILTERS: FilterDefinition[] = [
 
 /** Compras del evento. Busca y filtra el servidor: antes solo buscaba entre las 200 más recientes. */
 export default function EventSalesPage() {
-  const { eventId } = useEventWorkspace();
-  const { role } = useSession();
+  const { eventId, event } = useEventWorkspace();
+  const { role, can } = useSession();
   const toast = useToast();
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<FilterSelection>({});
@@ -57,6 +58,9 @@ export default function EventSalesPage() {
 
   return (
     <div className={styles.list}>
+      {event?.status === 'CANCELLED' && role !== 'PROMOTER' && can('payment:refund') ? (
+        <EventRefunds eventId={eventId} />
+      ) : null}
       <div className={styles.listBar}>
         <FilterBar
           filters={FILTERS}
