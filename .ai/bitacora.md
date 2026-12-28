@@ -10,6 +10,16 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 18:14–18:45 UTC (claude, nube) · Panel, taquilla y API: un día lleno en taquilla y puerta (SIN desplegar)
+
+- **Pedido de Adam (28-12 10:12, vigente):** «continúa mejorando todo el sistema».
+- **Medido en local con 280 mil compras:** 15 cajas a la vez, 27 ventas por segundo, 0.5 s por cobro y ningún boleto duplicado (208 vendidos, 208 marcados). Puerta con 20–30 teléfonos: más de 130 lecturas por segundo; dos puertas con el mismo boleto, solo pasa una.
+- **Puerta:** el límite de 600 lecturas por minuto era por IP y todos los teléfonos de la sede comparten una; con más de diez la fila se detenía. Ahora es por sesión (`access/session-tracker.ts`). El aviso de «demasiadas solicitudes» sale en español.
+- **Taquilla:** Buscar y Entregar quedan en una pantalla (`/buscar`; `/willcall` redirige). Reimprimir una compra en línea sin registrar la entrega sacaba boletos que la puerta rechaza: ahora primero se entrega y luego se imprime, con un solo botón.
+- **Entradas y salidas:** la descarga estaba en inglés, sin evento, y fallaba con más de 32,767 lecturas; ahora en español, por páginas, hasta 150,000. Armar el Excel detenía toda la API casi medio minuto; con 60 mil lecturas baja en 8 s.
+- Motivos de rechazo en `packages/shared/src/motivo-lectura.ts` (faltaba traducir la falta de zona en «Puerta en vivo»).
+- Pruebas: API 735, panel 16 y taquilla 9 en verde. Sin migración.
+
 ## 28-12-2026 18:03–18:12 UTC (claude, nube + PC de Adam) · b8c74ea2 en producción (API, panel, taquilla y tienda)
 
 - **Adam (18:03:23):** «Sí, sube API, panel, taquilla y tienda, versión b8c74ea2, y quita las copias de regreso anteriores.»

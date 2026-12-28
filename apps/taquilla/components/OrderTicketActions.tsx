@@ -35,12 +35,15 @@ export function OrderTicketActions({
   onEmailChange,
   onToast,
   layout = 'stack',
+  canPrint = true,
 }: {
   orderId: string;
   buyerEmail?: string | null;
   onEmailChange?: (email: string) => void;
   onToast: (msg: string) => void;
   layout?: 'stack' | 'row';
+  /** Una compra en línea sin entregar no se imprime: la puerta rechaza ese papel hasta que se registra la entrega. */
+  canPrint?: boolean;
 }) {
   const [busy, setBusy] = useState<'print' | 'mail' | 'email' | null>(null);
   const [editing, setEditing] = useState(false);
@@ -112,14 +115,16 @@ export function OrderTicketActions({
   return (
     <div className={styles.wrap}>
       <div className={layout === 'row' ? styles.row : styles.wrap}>
-        <button
-          type="button"
-          className={styles.btn}
-          disabled={busy !== null}
-          onClick={() => void reprint()}
-        >
-          {busy === 'print' ? 'Imprimiendo…' : 'Reimprimir'}
-        </button>
+        {canPrint && (
+          <button
+            type="button"
+            className={styles.btn}
+            disabled={busy !== null}
+            onClick={() => void reprint()}
+          >
+            {busy === 'print' ? 'Imprimiendo…' : 'Reimprimir'}
+          </button>
+        )}
         {buyerEmail && (
           <button
             type="button"

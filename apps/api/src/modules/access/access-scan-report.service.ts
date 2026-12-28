@@ -1,10 +1,12 @@
+import { motivoLectura } from '@boletera/shared';
 import { csvCell } from '../../common/csv';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildSimpleXlsx } from './access-scan-xlsx';
 
-const MAX_ROWS = 50_000;
+const MAX_ROWS = 150_000;
+const PAGE = 5_000;
 const TZ = 'America/Mexico_City';
 
 export type ScanReportDirection = 'ENTRY' | 'EXIT';
@@ -32,16 +34,17 @@ export type ScanReportRow = {
   eventTitle: string;
 };
 
-const HEADERS = [
-  'timestamp',
-  'direction',
-  'ticket_code',
-  'buyer',
-  'zone',
-  'device',
-  'result',
-  'reason',
-] as const;
+const COLUMNS: ReadonlyArray<readonly [string, (row: ScanReportRow) => string]> = [
+  ['Fecha y hora', (r) => r.timestamp],
+  ['Evento', (r) => r.eventTitle],
+  ['Movimiento', (r) => (r.direction === 'EXIT' ? 'Salida' : r.direction === 'ENTRY' ? 'Entrada' : '')],
+  ['Resultado', (r) => (r.result === 'OK' ? 'Pasó' : 'No pasó')],
+  ['Motivo', (r) => r.reason],
+  ['Boleto', (r) => r.ticketCode],
+  ['Comprador', (r) => r.buyer],
+  ['Zona', (r) => r.zone],
+  ['Quién leyó', (r) => r.device],
+];
 
 const EXIT_DENY_RE = /not inside|valid for exit|salida|exit lost|no est[aá] dentro/i;
 
@@ -94,30 +97,10 @@ function resolveResult(success: boolean): 'OK' | 'DENY' {
   return success ? 'OK' : 'DENY';
 }
 
-function resolveReason(success: boolean, reason: string | null): string {
-  if (success) return '';
-  if (!reason || reason === 'ENTRY' || reason === 'EXIT') return 'Denied';
-  return reason;
-}
-
-
 function toCsv(rows: ScanReportRow[]): string {
   const lines = [
-    HEADERS.join(','),
-    ...rows.map((r) =>
-      [
-        r.timestamp,
-        r.direction,
-        r.ticketCode,
-        r.buyer,
-        r.zone,
-        r.device,
-        r.result,
-        r.reason,
-      ]
-        .map(csvCell)
-        .join(','),
-    ),
+    COLUMNS.map(([title]) => title).join(','),
+    ...rows.map((row) => COLUMNS.map(([, value]) => csvCell(value(row))).join(',')),
   ];
   return `\uFEFF${lines.join('\n')}`;
 }
@@ -184,17 +167,8 @@ export class AccessScanReportService {
     if (filters.format === 'xlsx') {
       const xlsx = buildSimpleXlsx(
         'Escaneos',
-        [...HEADERS],
-        rows.map((r) => [
-          r.timestamp,
-          r.direction,
-          r.ticketCode,
-          r.buyer,
-          r.zone,
-          r.device,
-          r.result,
-          r.reason,
-        ]),
+        COLUMNS.map(([title]) => title),
+        rows.map((row) => COLUMNS.map(([, value]) => value(row))),
       );
       return {
         filename: `${base}.xlsx`,
@@ -225,6 +199,39 @@ export class AccessScanReportService {
     return { from: start, to: end };
   }
 
+  /** De a poco: con las relaciones, más de 32,767 lecturas en una consulta fallan, y la Feria las pasa en dos días. */
+  private async readScans(where: Prisma.TicketScanWhereInput) {
+    const read = (after?: string) =>
+      this.prisma.ticketScan.findMany({
+        where,
+        select: {
+          id: true,
+          scannedAt: true,
+          success: true,
+          direction: true,
+          reason: true,
+          scannedBy: true,
+          channel: true,
+          zone: { select: { name: true } },
+          ticket: { select: { code: true, buyerName: true, event: { select: { title: true } } } },
+        },
+        orderBy: [{ scannedAt: 'desc' }, { id: 'desc' }],
+        take: PAGE,
+        ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+      });
+    const scans = await read();
+    for (let page = scans; page.length === PAGE; ) {
+      if (scans.length >= MAX_ROWS) {
+        throw new BadRequestException(
+          `Son más de ${MAX_ROWS.toLocaleString('es-MX')} lecturas. Elige menos días y descárgalas por partes.`,
+        );
+      }
+      page = await read(page[page.length - 1]!.id);
+      scans.push(...page);
+    }
+    return scans;
+  }
+
   private async loadRows(
     filters: ScanReportFilters,
     range: { from: Date; to: Date },
@@ -240,27 +247,7 @@ export class AccessScanReportService {
       },
     };
 
-    const scans = await this.prisma.ticketScan.findMany({
-      where,
-      select: {
-        scannedAt: true,
-        success: true,
-        direction: true,
-        reason: true,
-        scannedBy: true,
-        channel: true,
-        zone: { select: { name: true } },
-        ticket: {
-          select: {
-            code: true,
-            buyerName: true,
-            event: { select: { title: true } },
-          },
-        },
-      },
-      orderBy: { scannedAt: 'desc' },
-      take: MAX_ROWS,
-    });
+    const scans = await this.readScans(where);
 
     const userIds = [...new Set(scans.map((s) => s.scannedBy).filter(Boolean))];
     const users = userIds.length
@@ -280,7 +267,7 @@ export class AccessScanReportService {
       const direction = resolveScanDirection(s.success, s.direction, s.reason);
       const device =
         userLabel.get(s.scannedBy) ||
-        (s.channel ? String(s.channel) : '') ||
+        (s.channel === 'TAQUILLA' ? 'Taquilla' : s.channel ? String(s.channel) : '') ||
         s.scannedBy ||
         '';
       return {
@@ -291,7 +278,7 @@ export class AccessScanReportService {
         zone: s.zone?.name ?? '',
         device,
         result: resolveResult(s.success),
-        reason: resolveReason(s.success, s.reason),
+        reason: s.success ? '' : motivoLectura(s.reason),
         eventTitle: s.ticket.event.title,
       };
     });

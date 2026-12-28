@@ -7,7 +7,15 @@ import { OrderTicketActions } from '@/components/OrderTicketActions';
 import { useMostrador } from '@/components/Mostrador';
 import { RecentSales } from '@/components/OperatorBoard';
 import { PosShell } from '@/components/PosShell';
-import { scanTicket, voidOrder, willcallLookup } from '@/lib/pos';
+import {
+  fetchReceipt,
+  getTerminalId,
+  printReceipt,
+  scanTicket,
+  voidOrder,
+  willcallFulfill,
+  willcallLookup,
+} from '@/lib/pos';
 import styles from './buscar.module.scss';
 import { apiErrorMessage } from '@/lib/api-error';
 import { buyerLabel, folioOf, groupSeats, realEmail, searchTerm } from '@/lib/folio';
@@ -15,6 +23,12 @@ import { paymentLabel } from '@/lib/event-row';
 
 function money(n: number) {
   return `$${n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+const boletos = (n: number) => `${n} ${n === 1 ? 'boleto' : 'boletos'}`;
+
+function deliveredAt(iso: string): string {
+  return new Date(iso).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 }
 
 type ScanResult = {
@@ -28,6 +42,8 @@ type ScanResult = {
   orderId?: string;
   publicId?: string;
   buyerEmail?: string;
+  buyerName?: string;
+  pickedUpAt?: string | null;
   total?: number;
   tickets?: { code: string; status: string; seatInfo: string }[];
 };
@@ -54,7 +70,6 @@ type WillcallRow = Payment & {
 const STATUS_LABEL: Record<string, string> = {
   COMPLETADA: 'Pagada',
   COMPLETED: 'Pagada',
-  ENTREGADO: 'Entregado',
   ANULADA: 'Anulada',
   SOLD: 'Válido',
   USED: 'Ya entró',
@@ -82,13 +97,19 @@ function looksLikeTicketCode(q: string): boolean {
   return v.startsWith('BLT-') || v.startsWith('{') || /^[A-Z0-9-]{8,}$/i.test(v);
 }
 
+/** Se compró en línea y nadie la ha recogido. */
+const waitsPickup = (order: { channel?: string; pickedUpAt?: string | null }) =>
+  Boolean(order.channel && order.channel !== 'TAQUILLA' && !order.pickedUpAt);
+
 function rowToResult(row: WillcallRow): ScanResult {
   return {
-    status: row.pickedUpAt ? 'ENTREGADO' : 'COMPLETADA',
+    status: 'COMPLETADA',
     eventId: '',
     eventTitle: row.eventTitle,
     seatInfo: groupSeats(row.tickets),
-    valid: !row.pickedUpAt,
+    valid: true,
+    buyerName: row.buyerName,
+    pickedUpAt: row.pickedUpAt,
     orderId: row.orderId,
     publicId: row.publicId,
     buyerEmail: realEmail(row.buyerEmail),
@@ -117,6 +138,8 @@ export default function BuscarPage() {
   const [voiding, setVoiding] = useState(false);
   const [managerPin, setManagerPin] = useState('');
   const [askVoid, setAskVoid] = useState(false);
+  const [verified, setVerified] = useState(false);
+  const [delivering, setDelivering] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const buffer = useRef('');
   const lastKey = useRef(0);
@@ -160,6 +183,8 @@ export default function BuscarPage() {
     setResult(null);
     setOrders([]);
     setAskVoid(false);
+    setVerified(false);
+    setToast(null);
     setManagerPin('');
 
     try {
@@ -170,7 +195,12 @@ export default function BuscarPage() {
         try {
           const data = await scanTicket(code);
           const scan = data as ScanResult;
-          setResult({ ...scan, buyerEmail: realEmail(scan.buyerEmail) });
+          setResult({
+            ...scan,
+            buyerEmail: realEmail(scan.buyerEmail),
+            // Se entrega la compra completa, no solo el boleto que se escaneó.
+            seatInfo: waitsPickup(scan) && scan.tickets?.length ? groupSeats(scan.tickets) : scan.seatInfo,
+          });
           return;
         } catch {
           /* cae a búsqueda por orden/nombre */
@@ -197,6 +227,37 @@ export default function BuscarPage() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     await runLookup(query);
+  }
+
+  /** Registra la entrega y luego imprime: así el papel ya sirve en la puerta cuando sale de la impresora. */
+  async function deliver(order: ScanResult) {
+    if (!order.orderId) return;
+    setDelivering(true);
+    try {
+      const done = (await willcallFulfill(order.orderId)) as { pickedUpAt?: string; idempotent?: boolean };
+      const pickedUpAt = done.pickedUpAt ?? new Date().toISOString();
+      setResult({ ...order, pickedUpAt });
+      // Otra caja se adelantó: se dice y no se imprime, para no entregar dos veces.
+      if (done.idempotent) {
+        setToast(`Ya se habían entregado el ${deliveredAt(pickedUpAt)}`);
+        return;
+      }
+      const count = boletos(order.tickets?.length ?? 1);
+      try {
+        const print = await printReceipt(await fetchReceipt(order.orderId, getTerminalId() || 'terminal'));
+        setToast(
+          print.ok
+            ? `Entrega registrada: ${count}`
+            : `Entrega registrada, pero no se imprimió. ${print.error ?? ''} Usa Reimprimir.`,
+        );
+      } catch {
+        setToast('Entrega registrada, pero no se imprimió. Usa Reimprimir.');
+      }
+    } catch (err) {
+      setToast(apiErrorMessage(err, 'No se pudo entregar'));
+    } finally {
+      setDelivering(false);
+    }
   }
 
   async function doVoid() {
@@ -227,10 +288,11 @@ export default function BuscarPage() {
   );
   const online = Boolean(result?.channel && result.channel !== 'TAQUILLA');
   const voidable = sold && !online;
+  const pickup = Boolean(sold && result && waitsPickup(result) && result.status !== 'USED');
   const step = result ? refundStep(result) : null;
 
   return (
-    <PosShell title="Buscar boleto u orden" backHref="/">
+    <PosShell title="Buscar o entregar boletos" backHref="/">
       {toast && (
         <p className={styles.toast} role="status">
           {toast}
@@ -238,7 +300,7 @@ export default function BuscarPage() {
       )}
 
       <p className={styles.hint}>
-        Escanea el boleto, o escribe el nombre, el correo o el folio del recibo.
+        Escanea el boleto, o escribe el nombre, el correo o el folio de la compra.
       </p>
 
       <form onSubmit={(e) => void submit(e)} className={styles.search}>
@@ -281,10 +343,10 @@ export default function BuscarPage() {
                     {buyerLabel(row.buyerName) || realEmail(row.buyerEmail) || 'Sin nombre'}
                   </strong>
                   <small>
-                    {row.eventTitle} · {folioOf(row.publicId)}
+                    {row.eventTitle} · {boletos(row.tickets.length)} · {folioOf(row.publicId)}
                   </small>
                 </span>
-                <b>{money(row.total)}</b>
+                {waitsPickup(row) ? <b className={styles.wait}>Por entregar</b> : <b>{money(row.total)}</b>}
               </button>
             </li>
           ))}
@@ -313,11 +375,21 @@ export default function BuscarPage() {
         <section className={styles.result}>
           <header>
             <strong>{result.eventTitle}</strong>
-            <span className={result.valid ? styles.ok : styles.bad}>
-              {STATUS_LABEL[result.status] ?? result.status}
+            <span className={result.valid && !pickup ? styles.ok : styles.bad}>
+              {pickup
+                ? 'Por entregar'
+                : sold && online && result.pickedUpAt && result.status !== 'USED'
+                  ? `Entregado el ${deliveredAt(result.pickedUpAt)}`
+                  : (STATUS_LABEL[result.status] ?? result.status)}
             </span>
           </header>
           <dl>
+            {result.buyerName && result.buyerName !== 'Taquilla' ? (
+              <div>
+                <dt>Comprador</dt>
+                <dd>{buyerLabel(result.buyerName)}</dd>
+              </div>
+            ) : null}
             <div>
               <dt>Acceso</dt>
               <dd>{result.seatInfo}</dd>
@@ -345,9 +417,28 @@ export default function BuscarPage() {
             )}
           </dl>
 
+          {pickup ? (
+            <div className={styles.deliver}>
+              <label className={styles.verify}>
+                <input type="checkbox" checked={verified} onChange={(e) => setVerified(e.target.checked)} />
+                Ya revisé su identificación y el nombre coincide
+              </label>
+              <button
+                type="button"
+                className={styles.primary}
+                disabled={!verified || delivering}
+                onClick={() => void deliver(result)}
+              >
+                {delivering ? 'Entregando…' : `Entregar e imprimir ${boletos(result.tickets?.length ?? 1)}`}
+              </button>
+            </div>
+          ) : null}
+
           {result.orderId && result.status !== 'ANULADA' && (
             <div className={styles.ticketActions}>
               <OrderTicketActions
+                key={result.orderId}
+                canPrint={!pickup}
                 orderId={result.orderId}
                 buyerEmail={result.buyerEmail}
                 layout="row"

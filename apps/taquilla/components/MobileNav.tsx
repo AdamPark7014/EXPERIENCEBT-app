@@ -13,7 +13,6 @@ import styles from './MobileNav.module.scss';
 const ITEMS: { href: string; mod: Modulo; label: string }[] = [
   { href: '/', mod: 'venta', label: 'Vender' },
   { href: '/buscar', mod: 'buscar', label: 'Buscar' },
-  { href: '/willcall', mod: 'entrega', label: 'Entregar' },
   { href: '/corte', mod: 'corte', label: 'Corte' },
   { href: '/ajustes', mod: 'ajustes', label: 'Ajustes' },
 ];

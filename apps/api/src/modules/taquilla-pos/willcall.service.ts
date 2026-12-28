@@ -458,6 +458,7 @@ export class WillcallService {
                 channel: true,
                 posOps: true,
                 buyerEmail: true,
+                buyerName: true,
                 items: { select: { tickets: { select: { code: true, status: true, section: true, row: true, seatNumber: true } } } },
               },
             },
@@ -488,6 +489,8 @@ export class WillcallService {
           ? {
               ...paidWith(ticket.orderItem.order),
               buyerEmail: ticket.orderItem.order.buyerEmail,
+              buyerName: ticket.orderItem.order.buyerName,
+              pickedUpAt: asPosOps(ticket.orderItem.order.posOps).pickedUpAt ?? null,
               tickets: ticket.orderItem.order.items.flatMap((item) =>
                 item.tickets.map((t) => ({
                   code: t.code,
@@ -515,6 +518,8 @@ export class WillcallService {
         paymentMethod: true,
         totalAmount: true,
         organizationId: true,
+        buyerEmail: true,
+        buyerName: true,
         event: { select: { title: true } },
         items: {
           select: {
@@ -547,6 +552,9 @@ export class WillcallService {
       orderId: order.id,
       publicId: order.publicId,
       ...paidWith(order),
+      buyerEmail: order.buyerEmail,
+      buyerName: order.buyerName,
+      pickedUpAt: asPosOps(order.posOps).pickedUpAt ?? null,
       total: Number(order.totalAmount),
       tickets: order.items.flatMap((item) =>
         item.tickets.map((ticket) => ({

@@ -381,3 +381,49 @@
 .ticketActions {
   margin-top: 1rem;
 }
+
+.deliver {
+  margin-top: 0.75rem;
+}
+
+.verify {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: var(--tap, 44px);
+  font-size: 0.875rem;
+  color: var(--text);
+  cursor: pointer;
+
+  input {
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: var(--data);
+  }
+}
+
+.primary {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 0.5rem;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--cta-fg);
+  background: var(--cta);
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.pickOrder .wait {
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: var(--warn);
+}

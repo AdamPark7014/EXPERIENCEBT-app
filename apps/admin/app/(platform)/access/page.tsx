@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { Badge, Button, EmptyState, Skeleton } from '@boletera/ui';
-import type { AccessLiveScanRow } from '@boletera/shared';
+import { motivoLectura, type AccessLiveScanRow } from '@boletera/shared';
 import { useAccessLiveOps } from '@/lib/queries';
 import { useGateEvents } from '@/lib/queries/events';
 import { consoleEventLabel, defaultConsoleEventId } from '@/lib/console-event';
@@ -21,23 +21,6 @@ function formatLatencyMs(ms: number | null | undefined): string {
   if (ms < 1000) return `${Math.round(ms)} ms`;
   return `${(ms / 1000).toFixed(1)} s`;
 }
-
-/** El motivo se guarda como código interno; en pantalla va en español. */
-const DENY_REASONS: Record<string, string> = {
-  'Already inside': 'Ya estaba dentro',
-  'Not inside': 'No estaba dentro',
-  'Ticket not found': 'Boleto no encontrado',
-  'Invalid rotating signature': 'QR vencido o alterado',
-  'Too early': 'Todavía no abren puertas',
-  'Re-entry disabled for event': 'Ya salió y no hay reingreso',
-  'Later movement recorded': 'Lectura más vieja que la última',
-  'Concurrent scan lost the admission race': 'Lo leyó otra puerta al mismo tiempo',
-};
-const denyReason = (reason: string) => {
-  if (reason.startsWith('Zone at capacity')) return `Zona llena ${reason.match(/\d+\/\d+/)?.[0] ?? ''}`.trim();
-  if (reason.startsWith('Invalid status')) return 'Boleto cancelado, reembolsado o sin pagar';
-  return DENY_REASONS[reason] ?? reason;
-};
 
 function directionBadge(scan: AccessLiveScanRow): {
   label: string;
@@ -310,7 +293,7 @@ export default function AccessLivePage() {
                               {' · '}
                               {scan.eventTitle}
                               {!scan.success && scan.reason
-                                ? ` · ${denyReason(scan.reason)}`
+                                ? ` · ${motivoLectura(scan.reason)}`
                                 : null}
                             </span>
                           </div>

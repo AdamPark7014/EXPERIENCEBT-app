@@ -62,8 +62,9 @@ import { AppService } from './app.service';
         '../../.env',
       ],
     }),
-    ThrottlerModule.forRoot([
-      {
+    ThrottlerModule.forRoot({
+      errorMessage: 'Demasiadas solicitudes seguidas. Espera un momento e intenta de nuevo.',
+      throttlers: [{
         // Límite global por IP. En la sede TODOS los dispositivos (cajeros,
         // admins, escáneres) salen por una sola IP pública y el admin hace
         // ~15 peticiones por pantalla: 120/min se agotaba en minutos. Las
@@ -71,8 +72,8 @@ import { AppService } from './app.service';
         // @Throttle más estricto.
         ttl: 60_000,
         limit: Number(process.env.THROTTLE_LIMIT_PER_MIN) || 1200,
-      },
-    ]),
+      }],
+    }),
 
   CommonModule,
     TenantModule,

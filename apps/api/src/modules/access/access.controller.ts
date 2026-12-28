@@ -37,6 +37,7 @@ import {
   ScanTicketDto,
   TicketIdParamDto,
 } from './access.dto';
+import { sessionTracker } from './session-tracker';
 
 @ApiTags('Access')
 @Controller('access')
@@ -47,8 +48,8 @@ export class AccessController {
   ) {}
 
   /**
-   * Per-IP throttle for gate scans. A venue leaves through one public IP, and each phone reads about one ticket per
-   * second: 60/min blocked the line with two doors open. 600/min covers ten phones; only staff with ticket:scan gets in.
+   * Límite por sesión y no por IP: todos los teléfonos de la sede salen por una sola IP, y con 600 lecturas por minuto
+   * entre todos la fila se detenía desde el décimo. Una sesión inventada no pasa de `JwtAuthGuard`.
    * Storage: Nest default in-memory (ThrottlerModule has no Redis storage wired).
    * Multi-replica: limits are per process — set THROTTLE_SCAN_LIMIT_PER_MIN if needed.
    */
@@ -57,6 +58,7 @@ export class AccessController {
     default: {
       limit: Number(process.env.THROTTLE_SCAN_LIMIT_PER_MIN) || 600,
       ttl: 60_000,
+      getTracker: sessionTracker,
     },
   })
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -67,7 +69,7 @@ export class AccessController {
   @ApiBearerAuth()
   @ApiOperation({
     summary:
-      'ENTRY or EXIT at the gate (internal ops). PROMOTER denied. Idempotency-Key for safe retries. Throttled 600/min/IP (in-memory).',
+      'ENTRY or EXIT at the gate (internal ops). PROMOTER denied. Idempotency-Key for safe retries. Throttled 600/min per session (in-memory).',
   })
   scan(
     @CurrentUser() user: AuthenticatedUser,

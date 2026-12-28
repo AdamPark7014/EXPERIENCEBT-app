@@ -7,15 +7,15 @@ import { deflateRawSync } from 'zlib';
 
 type ZipEntry = { name: string; data: Buffer };
 
+const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, byte) => {
+  let crc = byte;
+  for (let bit = 0; bit < 8; bit += 1) crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
+  return crc >>> 0;
+});
+
 function crc32(buf: Buffer): number {
   let crc = 0xffffffff;
-  for (let i = 0; i < buf.length; i += 1) {
-    crc ^= buf[i];
-    for (let j = 0; j < 8; j += 1) {
-      const mask = -(crc & 1);
-      crc = (crc >>> 1) ^ (0xedb88320 & mask);
-    }
-  }
+  for (const byte of buf) crc = (crc >>> 8) ^ CRC_TABLE[(crc ^ byte) & 0xff]!;
   return (crc ^ 0xffffffff) >>> 0;
 }
 
@@ -125,11 +125,13 @@ export function buildSimpleXlsx(
   rows: readonly (readonly string[])[],
 ): Buffer {
   const shared: string[] = [];
+  // Un índice y no `indexOf`: con 60,000 lecturas la búsqueda detenía toda la API casi medio minuto.
+  const indexes = new Map<string, number>();
   const indexOf = (value: string): number => {
-    const i = shared.indexOf(value);
-    if (i >= 0) return i;
-    shared.push(value);
-    return shared.length - 1;
+    const known = indexes.get(value);
+    if (known !== undefined) return known;
+    indexes.set(value, shared.length);
+    return shared.push(value) - 1;
   };
 
   const cellXml = (r: number, c: number, value: string): string => {

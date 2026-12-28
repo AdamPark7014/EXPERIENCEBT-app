@@ -17,7 +17,6 @@ import styles from './TopBar.module.scss';
 const LINKS: { href: string; mod: Modulo; label: string; hot?: string }[] = [
   { href: '/', mod: 'venta', label: 'Vender', hot: 'F1' },
   { href: '/buscar', mod: 'buscar', label: 'Buscar', hot: 'F3' },
-  { href: '/willcall', mod: 'entrega', label: 'Entregar', hot: 'F4' },
   { href: '/corte', mod: 'corte', label: 'Corte', hot: 'F12' },
   { href: '/ajustes', mod: 'ajustes', label: 'Ajustes' },
 ];
@@ -50,7 +49,7 @@ export function TopBar() {
     function onKey(e: KeyboardEvent) {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
       const link = LINKS.find((l) => l.hot === e.key);
-      // En su propia pantalla, F3, F4 y F12 hacen lo de esa pantalla (ir al buscador, cerrar el turno).
+      // En su propia pantalla, F3 y F12 hacen lo de esa pantalla (ir al buscador, cerrar el turno).
       if (!link || (link.href === '/' ? path === '/' : path.startsWith(link.href))) return;
       e.preventDefault();
       router.push(link.href);

@@ -123,7 +123,7 @@ export function formatHourShort(iso: string): string {
   if (Number.isNaN(date.getTime())) return iso;
   return date.toLocaleTimeString('es-MX', {
     timeZone: 'America/Mexico_City',
-    hour: '2-digit',
+    hour: 'numeric',
     minute: '2-digit',
   });
 }

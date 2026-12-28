@@ -395,13 +395,13 @@ export default function TaquillaHome() {
             onOpen={openHere}
           />
           <nav className={styles.actions} aria-label="Acciones frecuentes">
-            <Link href="/willcall">
+            <Link href="/buscar">
               <ActionIcon mod="entrega" />
               <span>
                 <strong>Entregar boletos</strong>
                 <small>Compras en línea que recogen aquí</small>
               </span>
-              <kbd>F4</kbd>
+              <kbd>F3</kbd>
             </Link>
             <Link href="/eventos?comp=1">
               <ActionIcon mod="cortesia" />
