@@ -7,31 +7,38 @@ import { EmptyState, PageHeader, SearchInput, Skeleton } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
 import { ClientAvatar } from '@/components/gallery/ClientAvatar';
 import { ShellIcon } from '@/components/shell/icons';
-import { eventPhase } from '@/lib/event-art';
+import { calendarDaysTo, countdownText, eventPhase, money as formatMoney, nextMilestone, type NextMilestone } from '@/lib/event-art';
 import type { EventRow } from '@/lib/platform-api';
 import { useEvents } from '@/lib/queries/events';
 import { usePlatformClients, type PlatformClientRow } from '@/lib/queries/platform-clients';
 import { useLaunchOverview, type LaunchRow } from '@/lib/queries/launch';
-import { useServicePlans } from '@/lib/queries/platform-ops';
+import { usePlatformLedger, type LedgerClient } from '@/lib/queries/event-report';
 import { useSession } from '@/lib/use-session';
 import page from '@/components/gallery/page.module.scss';
 import styles from './clients.module.scss';
 
-const LAUNCH_LABEL: Record<LaunchRow['state'], string> = { live: 'A la venta', ready: 'Listo para vender', blocked: 'Falta' };
+const LAUNCH_LABEL: Record<LaunchRow['state'], string> = { live: 'A la venta', ready: 'Puede salir a la venta', blocked: 'Falta' };
+
+function whenText({ kind, at }: NextMilestone): string {
+  if (kind === 'live') return 'Está pasando ahora';
+  const days = calendarDaysTo(at);
+  const text = days > 1 ? `en ${days} días` : countdownText(days).toLowerCase();
+  return kind === 'sale' ? `La venta abre ${text}` : `Empieza ${text}`;
+}
 
 function ClientLine({
   row,
   events,
-  plan,
+  money,
   launch,
 }: {
   row: PlatformClientRow;
   events: EventRow[];
-  plan?: string;
+  money?: LedgerClient;
   launch?: LaunchRow;
 }) {
   const live = events.filter((e) => eventPhase(e) === 'current').length;
-  const past = events.filter((e) => eventPhase(e) === 'past').length;
+  const next = nextMilestone(events);
   return (
     <li>
       <Link href={`/clients/${row.organization.id}`} className={styles.line}>
@@ -49,23 +56,34 @@ function ClientLine({
             ))}
           </small>
         </span>
-        <span className={styles.plan}>{plan ?? 'Sin plan'}</span>
+        <span className={styles.next}>
+          {next ? (
+            <>
+              <span>{next.event.title}</span>
+              <small>
+                {whenText(next)}
+                {live > 1 ? ` · ${live} eventos` : ''}
+              </small>
+            </>
+          ) : (
+            <small>Sin eventos por venir</small>
+          )}
+        </span>
         <span className={styles.launch} data-state={launch?.state}>
           {launch ? (
             <>
-              <span className={styles.launchText}>
-                <span>{launch.state === 'blocked' && launch.next ? `Falta: ${launch.next}` : LAUNCH_LABEL[launch.state]}</span>
-                <small>{launch.percent}%</small>
-              </span>
-              <span className={styles.launchBar} aria-hidden="true">
-                <i style={{ width: `${launch.percent}%` }} />
-              </span>
+              <span>{launch.state === 'blocked' && launch.next ? `Falta: ${launch.next}` : LAUNCH_LABEL[launch.state]}</span>
+              <small>{launch.open > 0 ? `${launch.open} por resolver` : 'Todo listo'}</small>
             </>
           ) : null}
         </span>
-        <span className={styles.stats}>
-          {live} {live === 1 ? 'actual' : 'actuales'}
-          {past > 0 ? <small>{past} {past === 1 ? 'pasado' : 'pasados'}</small> : null}
+        <span className={styles.money}>
+          {money ? (
+            <>
+              <b>{formatMoney(money.total)}</b>
+              <small>{money.balance > 0 ? `${formatMoney(money.balance)} por liquidar` : 'Nada por liquidar'}</small>
+            </>
+          ) : null}
         </span>
         <ShellIcon name="chevronRight" size={16} />
       </Link>
@@ -73,16 +91,16 @@ function ClientLine({
   );
 }
 
-/** Clientes (13-12-2026): un renglón por promotor, con lo que le falta para vender. Entras y ves sus eventos. */
+/** Clientes (13-12-2026): un renglón por promotor, con su próximo evento, lo que le falta y lo cobrado. Entras y ves sus eventos. */
 export default function PlatformClientsPage() {
   const { role, can } = useSession();
   const allowed = isPlatformRole(role) && can('tenant:manage');
   const clientsQuery = usePlatformClients(allowed);
   const eventsQuery = useEvents();
-  const plansQuery = useServicePlans(allowed);
-  const planByOrg = useMemo(
-    () => new Map((plansQuery.data ?? []).map((p) => [p.organizationId, p.summary])),
-    [plansQuery.data],
+  const ledger = usePlatformLedger({ days: 0 }, allowed);
+  const moneyByOrg = useMemo(
+    () => new Map((ledger.data?.clients ?? []).map((c) => [c.organizationId, c])),
+    [ledger.data],
   );
   const launchQuery = useLaunchOverview(allowed);
   const launchByOrg = useMemo(
@@ -121,7 +139,7 @@ export default function PlatformClientsPage() {
     <div className={page.page}>
       <PageHeader bordered={false}
         title="Clientes"
-        description="Entra a un cliente para ver sus eventos, su marca y sus dominios."
+        description="Lo próximo de cada uno, qué le falta para vender y cuánto lleva cobrado."
         actions={
           <Link href="/clients/nuevo" className={page.chromeButton}>
             Nuevo cliente
@@ -159,7 +177,7 @@ export default function PlatformClientsPage() {
               key={row.organization.id}
               row={row}
               events={eventsByOrg.get(row.organization.id) ?? []}
-              plan={planByOrg.get(row.organization.id)}
+              money={moneyByOrg.get(row.organization.id)}
               launch={launchByOrg.get(row.organization.id)}
             />
           ))}

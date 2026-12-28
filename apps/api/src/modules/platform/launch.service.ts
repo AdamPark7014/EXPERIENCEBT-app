@@ -59,12 +59,12 @@ export class LaunchService {
       where: { tenantTheme: { isNot: null } },
       select: { id: true },
     });
-    const out: { organizationId: string; state: LaunchReport['state']; percent: number; headline: string; next: string | null }[] = [];
+    const out: { organizationId: string; state: LaunchReport['state']; percent: number; open: number; headline: string; next: string | null }[] = [];
     for (const org of orgs) {
       try {
         const r = buildLaunchReport(await this.facts(org.id));
         const next = r.steps.find((s) => s.blocking && s.state === 'todo') ?? r.steps.find((s) => s.state === 'auto') ?? r.steps.find((s) => s.state === 'warn');
-        out.push({ organizationId: org.id, state: r.state, percent: r.percent, headline: r.headline, next: next ? next.title : null });
+        out.push({ organizationId: org.id, state: r.state, percent: r.percent, open: r.open, headline: r.headline, next: next ? next.title : null });
       } catch (err) {
         this.logger.warn(`Lanzamiento de ${org.id}: ${String(err)}`);
       }

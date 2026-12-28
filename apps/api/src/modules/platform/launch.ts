@@ -75,6 +75,8 @@ export type LaunchReport = {
   /** live = ya vende · ready = un clic · blocked = falta algo que solo hace una persona. */
   state: 'live' | 'ready' | 'blocked';
   percent: number;
+  /** Pasos que alguien tiene que resolver (los automáticos no cuentan). */
+  open: number;
   headline: string;
   steps: LaunchStep[];
   blockers: string[];
@@ -361,6 +363,8 @@ export function buildLaunchReport(facts: LaunchFacts): LaunchReport {
   const warnings = steps.filter((s) => s.state === 'warn').map((s) => `${s.title}: ${s.detail}`);
   const done = steps.filter((s) => s.state === 'done').length;
   const percent = Math.round((done / steps.length) * 100);
+  // Lo que hace falta que alguien resuelva; lo que la plataforma hace sola no cuenta.
+  const open = steps.filter((s) => s.state === 'todo' || s.state === 'warn').length;
   const saleStep = steps.find((s) => s.key === 'sale')!;
 
   let state: LaunchReport['state'];
@@ -370,7 +374,11 @@ export function buildLaunchReport(facts: LaunchFacts): LaunchReport {
     headline = blockers.length === 1 ? 'Falta un paso para poder vender' : `Faltan ${blockers.length} pasos para poder vender`;
   } else if (autoActions.length) {
     state = 'ready';
-    headline = saleStep.state === 'done' ? 'A la venta, con cambios por aplicar' : 'Listo para salir a la venta';
+    headline = saleStep.state === 'done'
+        ? 'A la venta, con cambios por aplicar'
+        : open > 0
+          ? `Ya puede salir a la venta, con ${plural(open, 'pendiente', 'pendientes')}`
+          : 'Listo para salir a la venta';
   } else {
     state = 'live';
     headline = warnings.length ? 'A la venta, con pendientes' : 'A la venta, todo en orden';
@@ -379,6 +387,7 @@ export function buildLaunchReport(facts: LaunchFacts): LaunchReport {
   return {
     state,
     percent,
+    open,
     headline,
     steps,
     blockers,

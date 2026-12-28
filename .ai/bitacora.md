@@ -61,7 +61,10 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Taquilla: el teléfono tiene los mismos cinco destinos que la computadora (faltaba Entregar); Corte ofrece continuar el turno abierto en otro equipo.
 - Taquilla, Ajustes: «Impresoras para el teléfono» da de alta las térmicas de red (rutas `taquilla/printing`); probado con dirección local, dirección inválida y quitar.
 - Panel: los días que faltan se cuentan por calendario en México en todas las pantallas (`calendarDaysTo`); antes Módulos decía 3 y el evento 4.
-- API: `/health` y `launch-readiness` también cuentan la CentumPay del servidor (en main después de a122b2ca, viaja en la siguiente imagen). Pendiente: subir los 60 cobros por vuelta de la conciliación cuando CentumPay confirme su límite de consultas.
+- API: `/health` y `launch-readiness` también cuentan la CentumPay del servidor.
+- API: con mucha venta la conciliación de CentumPay sigue revisando los cobros recientes hasta 25 s por vuelta (nunca más de 5 consultas a la vez; si CentumPay falla, espera a la siguiente). Prueba con 1,000 pendientes.
+- Panel: Clientes enseña próximo evento, qué falta y cobrado; el avance cuenta pasos (3/9) y ya no dice «listo» junto a «33%»; Auditoría con nombres para impresoras y reventa y sin las consultas de liquidación; Equipo en teléfono en renglones.
+- Taquilla: Corte sin turno explica qué hacer.
 - Pruebas: API 657, panel 15, taquilla 7; tipos limpios. Revisado con los seis perfiles en local.
 
 ## 27-12-2026 22:05–22:16 UTC (claude, nube y PC de Adam): API, panel y taquilla a3414815 EN PRODUCCIÓN

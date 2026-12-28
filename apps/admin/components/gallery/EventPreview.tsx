@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { Skeleton } from '@boletera/ui';
 import type { EventRow } from '@/lib/platform-api';
 import { count, eventArt, eventStatusText, formatEventDate, isFreeEvent, money } from '@/lib/event-art';
 import { useEventReport } from '@/lib/queries/event-report';
@@ -72,9 +73,13 @@ export function EventPreview({ event, canPrice = false, canSell = false }: Props
 
       {error ? (
         <p className={styles.note}>No se pudo cargar su venta. Ábrelo para verla.</p>
+      ) : isPending ? (
+        <div aria-busy="true">
+          <Skeleton shape="rect" height={126} />
+        </div>
       ) : (
         <>
-          <dl className={styles.figures} aria-busy={isPending || undefined}>
+          <dl className={styles.figures}>
             {figures.map(([label, value, note]) => (
               <div key={label}>
                 <dt>{label}</dt>

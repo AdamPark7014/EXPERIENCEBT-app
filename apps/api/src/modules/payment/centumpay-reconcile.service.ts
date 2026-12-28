@@ -2,6 +2,8 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { PaymentService } from './payment.service';
 
 const CADA_MS = 30_000;
+/** Con mucha venta sigue revisando los cobros recientes hasta agotar este tiempo; así 1,000 pendientes no esperan minutos. */
+const PRESUPUESTO_MS = 25_000;
 
 /**
  * Conciliación de CentumPay dentro del api (no depende del worker): cada 30 s
@@ -25,13 +27,21 @@ export class CentumPayReconcileService implements OnModuleInit, OnModuleDestroy 
     if (this.timer) clearInterval(this.timer);
   }
 
-  private async vuelta() {
+  async vuelta() {
     if (this.corriendo) return;
     this.corriendo = true;
     try {
-      const r = await this.payments.reconcileCentumPay();
-      if (r.completed || r.failed) {
-        this.logger.log(`CentumPay: ${r.completed} pagadas, ${r.failed} rechazadas de ${r.checked}`);
+      const inicio = new Date();
+      let r = await this.payments.reconcileCentumPay();
+      const total = { checked: r.checked, completed: r.completed, failed: r.failed };
+      while (r.more && Date.now() - inicio.getTime() < PRESUPUESTO_MS) {
+        r = await this.payments.reconcileCentumPay(60, { onlyFresh: true, uncheckedSince: inicio });
+        total.checked += r.checked;
+        total.completed += r.completed;
+        total.failed += r.failed;
+      }
+      if (total.completed || total.failed) {
+        this.logger.log(`CentumPay: ${total.completed} pagadas, ${total.failed} rechazadas de ${total.checked}`);
       }
     } catch (error) {
       this.logger.warn(`CentumPay conciliación: ${error instanceof Error ? error.message : error}`);

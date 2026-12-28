@@ -52,11 +52,12 @@ function doneText(done: GoLiveResult['done']): string {
   return parts.length ? `Listo: ${parts.join(', ')}.` : 'Todo estaba al día.';
 }
 
-function Ring({ percent, state }: { percent: number; state: LaunchReport['state'] }) {
+/** Cuenta pasos y no porcentaje: «33%» junto a «listo» parecía una contradicción. */
+function Ring({ done, total, state }: { done: number; total: number; state: LaunchReport['state'] }) {
   const r = 34;
   const c = 2 * Math.PI * r;
   return (
-    <div className={styles.ring} data-state={state} role="img" aria-label={`Avance ${percent} por ciento`}>
+    <div className={styles.ring} data-state={state} role="img" aria-label={`${done} de ${total} pasos listos`}>
       <svg viewBox="0 0 80 80" width="56" height="56" aria-hidden="true">
         <circle cx="40" cy="40" r={r} className={styles.ringTrack} />
         <circle
@@ -65,11 +66,13 @@ function Ring({ percent, state }: { percent: number; state: LaunchReport['state'
           r={r}
           className={styles.ringValue}
           strokeDasharray={c}
-          strokeDashoffset={c * (1 - percent / 100)}
+          strokeDashoffset={c * (1 - (total > 0 ? done / total : 0))}
           transform="rotate(-90 40 40)"
         />
       </svg>
-      <b>{percent}%</b>
+      <b>
+        {done}/{total}
+      </b>
     </div>
   );
 }
@@ -308,7 +311,7 @@ function EventBlock({
           <b>{event.title}</b>
           <small>{when.format(new Date(event.startsAt))}</small>
           <small>
-            {count.format(sold)} de {count.format(total)} vendidos
+            {total > 0 ? `${count.format(sold)} de ${count.format(total)} vendidos` : 'Falta decir cuántos boletos hay'}
           </small>
         </span>
         <span className={styles.eventChip} data-on={event.onSale && (saleText ?? 'A la venta') === 'A la venta'}>
@@ -390,14 +393,16 @@ export function LaunchPanel({ orgId, saleHost }: { orgId: string; saleHost: stri
   return (
     <section className={styles.launch} data-state={report.state} aria-labelledby="lanzamiento">
       <div className={styles.top}>
-        <Ring percent={report.percent} state={report.state} />
+        <Ring done={done.length} total={report.steps.length} state={report.state} />
         <div className={styles.topText}>
           <h2 id="lanzamiento">{report.headline}</h2>
           <p>
             {report.state === 'live'
               ? `${saleHost} está vendiendo.`
               : report.state === 'ready'
-                ? 'Un clic y la plataforma hace el resto.'
+                ? report.open > 0
+                  ? 'Los pendientes no detienen la venta; resuélvelos cuando puedas.'
+                  : 'Un clic y la plataforma hace el resto.'
                 : 'Completa lo marcado en rojo; lo demás lo hace la plataforma.'}
           </p>
         </div>
@@ -489,7 +494,7 @@ export function LaunchPanel({ orgId, saleHost }: { orgId: string; saleHost: stri
 
       <div className={styles.body}>
         <div className={styles.col}>
-          <h3>{pending.length ? `Por resolver (${pending.length})` : 'Nada por resolver'}</h3>
+          <h3>{report.open > 0 ? `Por resolver (${report.open})` : pending.length ? 'Lo hace la plataforma' : 'Nada por resolver'}</h3>
           {pending.length ? (
             <ul className={styles.steps}>
               {pending.map((s) => (

@@ -616,7 +616,23 @@
 
 /* ---------- celular ---------- */
 @media (max-width: 640px) {
-  .summary { grid-template-columns: 1fr; }
+  // En renglones: qué es a la izquierda y cuánto a la derecha, como el resumen del evento.
+  .summary {
+    grid-template-columns: 1fr;
+
+    > div {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 52px;
+      padding: 0;
+      border-left: 0;
+    }
+    > div + div { border-top: 1px solid var(--bl-border-subtle); border-left: 0; }
+    dt { margin: 0; }
+    dd { text-align: right; }
+  }
   .row,
   .row[data-wide] {
     grid-template-columns: auto minmax(0, 1fr) auto;

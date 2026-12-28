@@ -1,5 +1,6 @@
 import { OrderStatus } from '@prisma/client';
 import * as payments from '@boletera/payments';
+import { CentumPayReconcileService } from './centumpay-reconcile.service';
 import { PaymentService } from './payment.service';
 
 jest.mock('@boletera/payments', () => ({ ...jest.requireActual('@boletera/payments'), getProvider: jest.fn() }));
@@ -28,6 +29,7 @@ function setup(ages: number[], paid: string[], orderStatus: OrderStatus = OrderS
         intents
           .filter((i) => !done.has(i.orderId))
           .filter((i) => i.createdAt >= where.createdAt.gte && (!where.createdAt.lt || i.createdAt < where.createdAt.lt))
+          .filter((i) => !where.updatedAt || i.updatedAt < where.updatedAt.lt)
           .sort((a, b) => +a.updatedAt - +b.updatedAt)
           .slice(0, take),
       ),
@@ -78,7 +80,31 @@ describe('conciliación de CentumPay', () => {
 
   it('una orden rechazada que después aparece pagada también se recupera', async () => {
     const { service, done } = setup([5], ['tok0'], OrderStatus.FAILED);
-    expect(await service.reconcileCentumPay()).toEqual({ checked: 1, completed: 1, failed: 0 });
+    expect(await service.reconcileCentumPay()).toEqual({ checked: 1, completed: 1, failed: 0, more: false });
     expect(done.has('o0')).toBe(true);
+  });
+
+  it('con mil compras recientes pendientes, una sola pasada del timer revisa todas una vez y nunca más de 5 a la vez', async () => {
+    const { service, done, capture } = setup(Array.from({ length: 1000 }, (_, i) => 1 + i * 0.02), ['tok0', 'tok999']);
+    let open = 0;
+    let peak = 0;
+    const base = capture.getMockImplementation()!;
+    capture.mockImplementation(async (token) => {
+      peak = Math.max(peak, (open += 1));
+      await new Promise((resolve) => setImmediate(resolve));
+      open -= 1;
+      return base(token);
+    });
+    await new CentumPayReconcileService(service).vuelta();
+    expect(capture).toHaveBeenCalledTimes(1000);
+    expect([...done].sort()).toEqual(['o0', 'o999']);
+    expect(peak).toBeLessThanOrEqual(5);
+  });
+
+  it('si CentumPay falla, no insiste: espera a la siguiente vuelta', async () => {
+    const { service, capture } = setup(Array.from({ length: 200 }, () => 5), []);
+    capture.mockRejectedValue(new Error('sin respuesta'));
+    await new CentumPayReconcileService(service).vuelta();
+    expect(capture).toHaveBeenCalledTimes(60);
   });
 });

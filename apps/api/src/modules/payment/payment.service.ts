@@ -1012,17 +1012,21 @@ export class PaymentService {
    * Los carritos abandonados se quedan pendientes hasta 6 horas: si se tomaban siempre los más viejos, con 50
    * abandonados una compra recién pagada no se revisaba nunca. Ahora se revisan por turnos (el que lleva más sin
    * revisarse va primero) y los de la última media hora tienen su propio lugar, porque ahí está casi todo lo pagado.
+   *
+   * `more` dice si quedaron recientes sin revisar y CentumPay está contestando: el timer sigue de inmediato solo con
+   * esos (`onlyFresh`). Nunca hay más de 5 consultas a la vez, así que más vueltas no son más carga simultánea.
    */
-  async reconcileCentumPay(limit = 60) {
+  async reconcileCentumPay(limit = 60, options: { onlyFresh?: boolean; uncheckedSince?: Date } = {}) {
     const now = Date.now();
     const take = Math.min(Math.max(limit, 1), 200);
     const recent = new Date(now - 30 * 60 * 1000);
-    const pending = (createdAt: Prisma.DateTimeFilter) =>
+    const pending = (createdAt: Prisma.DateTimeFilter, updatedAt?: Prisma.DateTimeFilter) =>
       this.prisma.paymentIntent.findMany({
         where: {
           provider: PaymentGateway.CENTUMPAY,
           status: PaymentStatus.PENDING,
           createdAt,
+          ...(updatedAt ? { updatedAt } : {}),
           externalId: { not: null },
           orderId: { not: null },
         },
@@ -1031,18 +1035,18 @@ export class PaymentService {
         select: { id: true, externalId: true, orderId: true, metadata: true },
       });
     const [fresh, older] = await Promise.all([
-      pending({ gte: recent }),
-      pending({ gte: new Date(now - 6 * 60 * 60 * 1000), lt: recent }),
+      pending({ gte: recent }, options.uncheckedSince && { lt: options.uncheckedSince }),
+      options.onlyFresh ? [] : pending({ gte: new Date(now - 6 * 60 * 60 * 1000), lt: recent }),
     ]);
     const intents = [...fresh, ...older];
-    if (!intents.length) return { checked: 0, completed: 0, failed: 0 };
+    if (!intents.length) return { checked: 0, completed: 0, failed: 0, more: false };
     // Se forman otra vez al final de la fila antes de preguntar: si una falla, no detiene a las demás.
     await this.prisma.paymentIntent.updateMany({
       where: { id: { in: intents.map((intent) => intent.id) }, status: PaymentStatus.PENDING },
       data: { updatedAt: new Date(now) },
     });
 
-    const count = { completed: 0, failed: 0 };
+    const count = { completed: 0, failed: 0, error: 0 };
     const queue = [...intents];
     const worker = async () => {
       for (let intent = queue.shift(); intent; intent = queue.shift()) {
@@ -1051,14 +1055,19 @@ export class PaymentService {
       }
     };
     await Promise.all(Array.from({ length: 5 }, worker));
-    return { checked: intents.length, ...count };
+    return {
+      checked: intents.length,
+      completed: count.completed,
+      failed: count.failed,
+      more: fresh.length === take && count.error === 0,
+    };
   }
 
   private async reconcileCentumPayIntent(intent: {
     externalId: string | null;
     orderId: string | null;
     metadata: Prisma.JsonValue;
-  }): Promise<'completed' | 'failed' | null> {
+  }): Promise<'completed' | 'failed' | 'error' | null> {
     try {
       const order = await this.prisma.order.findUnique({
         where: { id: intent.orderId! },
@@ -1083,7 +1092,7 @@ export class PaymentService {
       this.logger.warn(
         `CentumPay conciliación ${intent.orderId}: ${error instanceof Error ? error.message : error}`,
       );
-      return null;
+      return 'error';
     }
   }
 

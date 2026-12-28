@@ -41,6 +41,7 @@ export type LaunchEvent = {
 export type LaunchReport = {
   state: 'live' | 'ready' | 'blocked';
   percent: number;
+  open: number;
   headline: string;
   steps: LaunchStep[];
   blockers: string[];
@@ -53,6 +54,7 @@ export type LaunchRow = {
   organizationId: string;
   state: LaunchReport['state'];
   percent: number;
+  open: number;
   headline: string;
   next: string | null;
 };

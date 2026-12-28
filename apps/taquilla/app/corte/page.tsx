@@ -609,10 +609,8 @@ export default function CortePage() {
         <div className={styles.empty}>
           {leftOpen ? (
             <>
-              <p>
-                Tu turno sigue abierto en otro equipo, con {formatMxn(leftOpen.openingCash)} de fondo. Continúalo aquí para
-                hacer el corte.
-              </p>
+              <h2>Tu turno sigue abierto en otro equipo</h2>
+              <p>Tiene {formatMxn(leftOpen.openingCash)} de fondo. Continúalo aquí para contar el efectivo y cerrarlo.</p>
               <button
                 type="button"
                 className={styles.secondaryBtn}
@@ -626,7 +624,8 @@ export default function CortePage() {
             </>
           ) : (
             <>
-              <p>No hay turno abierto en esta caja. Ábrelo antes de tu primera venta.</p>
+              <h2>No hay turno abierto en esta caja</h2>
+              <p>Ábrelo antes de tu primera venta; al terminar, aquí cuentas el efectivo y lo cierras.</p>
               <Link href="/" className={styles.secondaryBtn}>
                 Abrir turno
               </Link>
