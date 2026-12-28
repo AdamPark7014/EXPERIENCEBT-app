@@ -13,7 +13,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 ## 28-12-2026 05:41–05:50 UTC (claude, nube) · Ensayo de evento cancelado (9e949904, sin desplegar)
 
 - Pagos simulados. En línea bien: 248 compras devueltas en grupo, sin duplicados con dos llamadas a la vez; parciales y pendientes previos llegan al 100 %; el cobro sin boleto entra completo.
-- **Falla en taquilla:** con el evento cancelado no deja devolver ventas de turnos anteriores (`void-refund.service.ts` compara con el inicio del turno y la taquilla siempre manda su `sessionId`). Pasada al hilo de API; hay que corregirla antes de compilar y repetir esa parte.
+- **Falla en taquilla:** con el evento cancelado no deja devolver ventas de turnos anteriores (`void-refund.service.ts` compara con el inicio del turno y la taquilla siempre manda su `sessionId`). Corregida en 1a5cfd2d y repetida: turnos anteriores, otro cajero y tarjeta se devuelven, y las cajas cuadran al cerrar. Menor: al volver a consultar un turno ya cerrado, el esperado baja si el mismo cajero devolvió después una de esas ventas; el corte guardado no cambia.
 - Sin ver las pantallas. Una compra reembolsada sin el cargo antes de la cancelación no recibe el cargo después.
 
 ## 28-12-2026 05:30–05:45 UTC (claude, nube + PC de Adam) · API y panel f412604f en producción
@@ -4490,7 +4490,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-28 01:10 UTC.
 
-- **(28-12) Taquilla, evento cancelado:** permitir devolver ventas de turnos anteriores antes de subir la versión que sigue a f412604f; repetir el ensayo.
+- **(28-12) Devolver un evento cancelado (1a5cfd2d):** ensayado en línea y en taquilla con pagos simulados; falta subirlo con el sí de Adam y ver las pantallas.
 - **(28-12) Devoluciones de un evento cancelado, avisos de dinero pendiente en Inicio y compras de cualquier cliente:** en main; falta compilar y desplegar API y panel con el sí de Adam.
 - **(28-12) Apertura de la Feria, 15-01-2027 10:00:** Adam debe confirmar con la Feria precio y cargo; **si no llega antes, mover la fecha de venta** (hoy abriría a $1). Fallas de cobro corregidas en 4f1b768a y ensayadas de nuevo; falta subirlas. Pruebas de Adam en el evento de $1: compra real, taquilla con sesión y escaneo. Falta el contacto para compradores.
 - **(28-12) API y panel f412604f (reembolsos sin el cargo, avisos de pago sin freno, Liquidaciones):** en producción; falta verlos con sesión.
