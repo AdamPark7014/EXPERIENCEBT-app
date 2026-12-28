@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getOrgId, getTaquillaToken, getTaquillaUser, apiFetch } from '@/lib/auth';
 import { PosShell } from '@/components/PosShell';
+import { NetworkPrinters } from '@/components/NetworkPrinters';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import {
   connectSerialPrinter,
@@ -313,6 +314,13 @@ export default function AjustesPage() {
             Imprimir boleto térmico de prueba
           </button>
           <p className={styles.smoke}>La prueba lleva QR y acentos y no toca ninguna venta.</p>
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <h2>Impresoras para el teléfono</h2>
+        <div className={styles.body}>
+          <NetworkPrinters />
         </div>
       </section>
 

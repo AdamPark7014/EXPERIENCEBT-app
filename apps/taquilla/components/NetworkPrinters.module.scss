@@ -1,0 +1,46 @@
+.list {
+  margin: 0 0 1rem;
+  padding: 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  strong,
+  small {
+    display: block;
+  }
+
+  strong {
+    color: var(--text);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  small {
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+}
+
+/* Con `.wrap` delante para ganarle al botón sólido de la sección de Ajustes. */
+.wrap button.plain {
+  flex: none;
+  margin: 0;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text);
+}
+
+.wrap .hint {
+  margin-top: 0.75rem;
+  font-size: 0.75rem;
+}
