@@ -213,7 +213,10 @@ final class Capturas: XCTestCase {
             ("Zonas", "zonas"), ("Equipo", "equipo"), ("Auditoría", "auditoria"), ("Página pública", "pagina"),
             ("Configuración", "configuracion")
         ]
-        for (modulo, nombre) in modulos where tocar(modulo) {
+        for (modulo, nombre) in modulos {
+            // Lo que queda detrás de la barra flotante «se puede tocar», pero el toque lo recibe la barra: se sube antes.
+            if !esTableta, !["ordenes", "mensajes"].contains(nombre) { app.swipeUp(); Thread.sleep(forTimeInterval: 1) }
+            guard tocar(modulo) else { continue }
             // La primera página web del simulador tarda en arrancar.
             if nombre == "pagina" { _ = app.webViews.staticTexts.firstMatch.waitForExistence(timeout: 30) }
             foto("evento-\(nombre)")
