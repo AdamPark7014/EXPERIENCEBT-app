@@ -113,7 +113,7 @@ internal object DemoPlataforma {
                     JSONArray(
                         suyos.map { f ->
                             JSONObject().put("title", f.titulo).put("status", "SCHEDULED").put("startsAt", f.inicia).put("endsAt", f.termina ?: JSONObject.NULL)
-                                .put("station", when (p) { Puesto.Acceso -> "Puerta 2"; Puesto.Taquilla -> "Taquilla norte"; else -> JSONObject.NULL })
+                                .put("image", f.foto).put("station", when (p) { Puesto.Acceso -> "Puerta 2"; Puesto.Taquilla -> "Taquilla norte"; else -> JSONObject.NULL })
                                 .put("organization", JSONObject().put("name", f.cliente))
                         },
                     ),

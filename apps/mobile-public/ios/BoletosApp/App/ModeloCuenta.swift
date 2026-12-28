@@ -95,7 +95,7 @@ extension Modelo {
                 cuenta = s
             }
         }
-        if plataforma, cuenta?.puesto.trabaja == true, let o = try? await apiCuenta.trabajo(acceso: a) { trabajo = Trabajo.leer(o) }
+        if plataforma, cuenta?.puesto.trabaja == true, let o = try? await apiCuenta.trabajo(acceso: a) { trabajo = Trabajo.leer(o, host: hostCasa) }
         await sincronizarRecibidos(a)
         guard let arr = try? await apiCuenta.comprasDeCuenta(acceso: a) else { return }
         var nuevas: [String] = []

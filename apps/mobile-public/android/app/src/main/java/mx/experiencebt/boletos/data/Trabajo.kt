@@ -1,5 +1,6 @@
 package mx.experiencebt.boletos.data
 
+import mx.experiencebt.boletos.data.cliente.Cartelera
 import org.json.JSONObject
 import java.time.Duration
 import java.time.Instant
@@ -26,7 +27,7 @@ enum class Puesto(val clave: String, val nombre: String) {
     }
 }
 
-data class EventoTrabajo(val titulo: String, val inicia: Instant?, val termina: Instant?, val estacion: String?, val cliente: String?, val zona: String? = null) {
+data class EventoTrabajo(val titulo: String, val inicia: Instant?, val termina: Instant?, val estacion: String?, val cliente: String?, val zona: String? = null, val imagen: String? = null) {
     fun vigente(ahora: Instant): Boolean = (termina ?: inicia?.plus(Duration.ofHours(12)))?.isAfter(ahora) ?: true
 }
 
@@ -36,7 +37,8 @@ data class Trabajo(val cliente: String?, val eventos: List<EventoTrabajo>) {
     fun vigentes(ahora: Instant): List<EventoTrabajo> = eventos.filter { it.vigente(ahora) }.sortedBy { it.inicia ?: Instant.MAX }
 
     companion object {
-        fun leer(o: JSONObject): Trabajo {
+        /** `host`: contra el que se completan los carteles que llegan sin dominio. */
+        fun leer(o: JSONObject, host: String = ""): Trabajo {
             val org = o.optJSONObject("organization")
             val arr = o.optJSONArray("events")
             return Trabajo(
@@ -47,6 +49,7 @@ data class Trabajo(val cliente: String?, val eventos: List<EventoTrabajo>) {
                     EventoTrabajo(
                         titulo = e.optStringOrNull("title") ?: return@mapNotNull null,
                         zona = e.optStringOrNull("timezone"),
+                        imagen = e.optStringOrNull("image")?.takeIf { host.isNotBlank() || !it.startsWith("/") }?.let { Cartelera.absoluta(it, host) },
                         inicia = instante(e, "startsAt"), termina = instante(e, "endsAt"),
                         estacion = e.optStringOrNull("station"), cliente = e.optJSONObject("organization")?.optStringOrNull("name"),
                     )

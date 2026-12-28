@@ -63,6 +63,9 @@ import mx.experiencebt.boletos.ui.EstadoCuenta
 import mx.experiencebt.boletos.ui.components.BotonPrimario
 import mx.experiencebt.boletos.ui.components.BotonTexto
 import mx.experiencebt.boletos.ui.components.FilaInterruptor
+import mx.experiencebt.boletos.ui.components.Divisor
+import mx.experiencebt.boletos.ui.components.ImagenCliente
+import mx.experiencebt.boletos.ui.components.RespaldoEvento
 import mx.experiencebt.boletos.ui.components.FilaModulo
 import mx.experiencebt.boletos.ui.components.FilasContacto
 import mx.experiencebt.boletos.ui.components.Franja
@@ -335,13 +338,28 @@ private fun CuentaTrabajo(modelo: AppModelo, s: Sesion, irABoletos: () -> Unit) 
         )
     }
     if (eventos.isNotEmpty()) GrupoModulos(Modifier.padding(bottom = Medidas.l)) {
-        eventos.take(3).forEachIndexed { i, e -> FilaModulo(Modulo.Calendario, e.titulo, renglonDe(e, puesto), divisor = i > 0) }
+        eventos.take(3).forEachIndexed { i, e -> FilaTrabajo(e, renglonDe(e, puesto), divisor = i > 0) }
     }
     BotonPrimario("Volver a mi trabajo", onClick = { modelo.verComoPublico(false) }, modifier = Modifier.fillMaxWidth())
 
     if (!LocalAncho.current.doble) {
         Titulo("Lo personal")
         Personales(modelo, s, irABoletos)
+    }
+}
+
+/** Un evento asignado, con su cartel: se reconoce antes de leerse. */
+@Composable
+private fun FilaTrabajo(e: EventoTrabajo, linea: String, divisor: Boolean) {
+    val p = LocalPaleta.current
+    if (divisor) Divisor()
+    Row(Modifier.fillMaxWidth().padding(vertical = Medidas.s), verticalAlignment = Alignment.CenterVertically) {
+        val forma = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp))
+        ImagenCliente(e.imagen, null, forma) { RespaldoEvento(e.titulo, forma) }
+        Column(Modifier.weight(1f).padding(start = Medidas.m)) {
+            Text(e.titulo, style = MaterialTheme.typography.titleMedium, color = p.texto)
+            if (linea.isNotBlank()) Text(linea, style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+        }
     }
 }
 

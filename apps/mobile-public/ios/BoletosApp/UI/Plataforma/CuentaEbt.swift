@@ -302,7 +302,7 @@ private struct CuentaTrabajo: View {
                     VStack(spacing: 0) {
                         ForEach(Array(eventos.prefix(3).enumerated()), id: \.offset) { i, e in
                             if i > 0 { DivisorFila() }
-                            CarteraFilaCompra(icono: "calendar", titulo: e.titulo, detalle: renglon(e)) { EmptyView() }
+                            fila(e)
                         }
                     }
                 }
@@ -313,6 +313,23 @@ private struct CuentaTrabajo: View {
                 Personales(sesion: sesion, conBoletos: true)
             }
         }
+    }
+
+    /// Un evento asignado, con su cartel: se reconoce antes de leerse.
+    private func fila(_ e: EventoTrabajo) -> some View {
+        HStack(spacing: Medida.m) {
+            Color.clear.frame(width: 52, height: 52)
+                .overlay { ImagenCliente(ref: e.imagen, nombre: e.titulo) }
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(e.titulo).font(Tipo.fila()).foregroundStyle(p.texto)
+                Text(renglon(e)).font(Tipo.secundario()).foregroundStyle(p.apagado)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, Medida.s)
+        .accessibilityElement(children: .combine)
     }
 
     private func renglon(_ e: EventoTrabajo) -> String {

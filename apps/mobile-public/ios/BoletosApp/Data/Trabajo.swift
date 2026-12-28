@@ -39,6 +39,7 @@ struct EventoTrabajo: Equatable {
     let estacion: String?
     let cliente: String?
     var zona: String? = nil
+    var imagen: String? = nil
 
     func vigente(_ ahora: Date) -> Bool {
         guard let fin = termina ?? inicia?.addingTimeInterval(12 * 3600) else { return true }
@@ -56,7 +57,8 @@ struct Trabajo: Equatable {
         eventos.filter { $0.vigente(ahora) }.sorted { ($0.inicia ?? .distantFuture) < ($1.inicia ?? .distantFuture) }
     }
 
-    static func leer(_ o: [String: Any]) -> Trabajo {
+    /// `host`: contra el que se completan los carteles que llegan sin dominio.
+    static func leer(_ o: [String: Any], host: String? = nil) -> Trabajo {
         let org = o["organization"] as? [String: Any]
         let filas = o["events"] as? [[String: Any]] ?? []
         let tema = org?["tenantTheme"] as? [String: Any]
@@ -66,9 +68,16 @@ struct Trabajo: Equatable {
                 guard let titulo = texto(e["title"]), (e["status"] as? String)?.uppercased() != "CANCELLED" else { return nil }
                 return EventoTrabajo(titulo: titulo, inicia: JsonApi.fecha(e["startsAt"] as? String), termina: JsonApi.fecha(e["endsAt"] as? String),
                                      estacion: texto(e["station"]), cliente: texto((e["organization"] as? [String: Any])?["name"]),
-                                     zona: texto(e["timezone"]))
+                                     zona: texto(e["timezone"]), imagen: cartel(e["image"], host))
             }
         )
+    }
+
+    private static func cartel(_ v: Any?, _ host: String?) -> String? {
+        guard let ruta = texto(v) else { return nil }
+        if ruta.hasPrefix("https://") || ruta.hasPrefix("asset:") { return ruta }
+        guard let host, ruta.hasPrefix("/") else { return nil }
+        return "https://\(host)\(ruta)"
     }
 
     private static func texto(_ v: Any?) -> String? { (v as? String).flatMap { $0.isEmpty ? nil : $0 } }

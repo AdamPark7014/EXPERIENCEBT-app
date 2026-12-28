@@ -662,47 +662,37 @@ private struct PosDoneStep: View {
 
     var body: some View {
         EbtPaneles {
-            VStack(alignment: .leading, spacing: 6) {
-                Image(systemName: sale.pending ? "clock.arrow.circlepath" : "checkmark")
-                    .font(.system(size: 26, weight: .heavy))
-                    .foregroundStyle(.white)
-                    .frame(width: 56, height: 56)
-                    .background(Color(ebtHex: sale.pending ? 0x8A5A00 : 0x0F7A43), in: Circle())
-                    .accessibilityHidden(true)
-                    .padding(.bottom, 8)
-                Text(sale.pending ? "Venta guardada sin red" : "Venta hecha")
-                    .font(EbtTipo.pantalla)
-                    .foregroundStyle(EbtColors.paper)
-                Text("\(sale.quantity) × \(sale.offerName) · \(PosPayment.label(sale.paymentMethod)) · \(EbtFormat.moneyCorto(sale.total))")
-                    .font(.body)
-                    .foregroundStyle(EbtColors.muted)
-                if let folio = sale.localizador ?? sale.pendingReference {
-                    Text("Folio \(EbtFormat.folio(folio))")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(EbtColors.paper)
-                        .textSelection(.enabled)
+            EbtTalon {
+                HStack(spacing: 10) {
+                    Image(systemName: sale.pending ? "clock.arrow.circlepath" : "checkmark")
+                        .font(.system(size: 15, weight: .heavy))
+                        .frame(width: 32, height: 32)
+                        .background(Color(ebtHex: sale.pending ? 0x8A5A00 : 0x0F7A43), in: Circle())
+                        .accessibilityHidden(true)
+                    Text(sale.pending ? "Venta guardada sin red" : "Venta hecha").font(.headline)
                 }
-                if sale.pending {
-                    Text("Se envía sola al volver la red y ahí se emiten los boletos.")
-                        .font(.footnote)
-                        .foregroundStyle(EbtColors.muted)
-                }
-            }
-            .padding(.vertical, EbtDimens.gapSmall)
-            if let change = sale.change, change > 0 {
+                // Lo que el cajero tiene que hacer ahora va en grande: el cambio, si hay que darlo.
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Cambio")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(EbtColors.muted)
-                    Text(EbtFormat.moneyCorto(change))
-                        .font(EbtTipo.heroe)
-                        .foregroundStyle(EbtColors.success)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
+                    Text(cambio == nil ? "Cobrado" : "Entrega de cambio").font(.subheadline).opacity(0.82)
+                    Text(EbtFormat.moneyCorto(cambio ?? sale.total)).font(EbtTipo.heroe).lineLimit(1).minimumScaleFactor(0.5)
+                    Text(cambio == nil ? pago : "Cobrado \(EbtFormat.moneyCorto(sale.total)) · \(pago)").font(.subheadline)
                 }
+                .padding(.top, 18)
                 .accessibilityElement(children: .combine)
+            } pie: {
+                Text("\(sale.quantity) × \(sale.offerName)").font(.title3.weight(.semibold))
+                if let folio = sale.localizador ?? sale.pendingReference {
+                    DatoDeTalon(nombre: sale.pending ? "Referencia" : "Folio", valor: EbtFormat.folio(folio))
+                }
+                ForEach(sale.tickets) { ticket in
+                    DatoDeTalon(nombre: asiento(ticket.seatInfo), valor: ticket.code)
+                }
             }
-            if !sale.tickets.isEmpty { boletos }
+            if sale.pending {
+                Text("Se envía sola al volver la red y ahí se emiten los boletos. El recibo sale marcado como pendiente.")
+                    .font(.footnote)
+                    .foregroundStyle(EbtColors.muted)
+            }
         } derecha: {
             if let printMessage {
                 Text(printMessage)
@@ -726,25 +716,16 @@ private struct PosDoneStep: View {
         sale.tickets.isEmpty ? "Imprimir recibo" : sale.tickets.count == 1 ? "Imprimir boleto" : "Imprimir boletos"
     }
 
-    private var boletos: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Boletos")
-                .font(.headline)
-                .foregroundStyle(EbtColors.paper)
-                .padding(.bottom, 4)
-            ForEach(sale.tickets) { ticket in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(ticket.code)
-                        .font(.body)
-                        .foregroundStyle(EbtColors.paper)
-                    if let seat = ticket.seatInfo, !seat.isEmpty {
-                        Text(seat).font(.footnote).foregroundStyle(EbtColors.muted)
-                    }
-                }
-                .padding(.vertical, 10)
-                EbtDivider()
-            }
-        }
+    private var cambio: Double? {
+        guard sale.paymentMethod == PosPayment.cash, let cambio = sale.change, cambio > 0 else { return nil }
+        return cambio
+    }
+
+    private var pago: String { PosPayment.label(sale.paymentMethod) }
+
+    private func asiento(_ lugar: String?) -> String {
+        guard let lugar, !lugar.isEmpty else { return "Código" }
+        return lugar
     }
 
     @MainActor

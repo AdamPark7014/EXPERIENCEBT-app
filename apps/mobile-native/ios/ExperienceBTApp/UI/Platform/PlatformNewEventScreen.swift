@@ -567,8 +567,20 @@ struct PlatformNewEventScreen: View {
     }
 
     private func resultado(_ c: EventoCreado) -> some View {
+        VStack(spacing: EbtDimens.gap) {
+            EbtTalon {
+                Text("Ya quedó").font(.subheadline).opacity(0.82)
+                Text(c.titulo).font(EbtTipo.pantalla).padding(.top, 28)
+            } pie: {
+                Text(c.ids.count == 1 ? "1 función" : "\(c.ids.count) funciones").font(.subheadline.weight(.semibold))
+            }
+            siguiente(c)
+        }
+    }
+
+    private func siguiente(_ c: EventoCreado) -> some View {
         EbtCard {
-            EbtSectionHeader(c.titulo, subtitle: "Ábrelo para revisar y poner sus boletos a la venta.")
+            EbtSectionHeader("Falta ponerlo a la venta", subtitle: "Ábrelo, revísalo y abre la venta de sus boletos.")
             PasosAlta(pasos: c.pasos)
             VStack(spacing: EbtDimens.gapSmall) {
                 EbtPrimaryButton("Abrir el evento") { onOpenEvent(c.ids[0]) }

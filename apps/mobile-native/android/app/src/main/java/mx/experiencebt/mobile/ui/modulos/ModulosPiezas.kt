@@ -86,11 +86,12 @@ private fun hex(s: String?): Color? =
     s?.trim()?.removePrefix("#")?.takeIf { it.length == 6 }?.toLongOrNull(16)?.let { Color(0xFF000000 or it) }
 
 /** El color del cliente, oscurecido lo justo para que el texto blanco se lea encima. Sin marca, tinta. */
-internal fun colorDe(evento: EventCard): Color {
-    val marca = evento.organization.brand
-    var c = hex(marca?.primary) ?: hex(marca?.accent) ?: return Color(0xFF11141A)
+internal fun colorDe(evento: EventCard): Color = colorDe(evento.organization.brand?.primary, evento.organization.brand?.accent)
+
+internal fun colorDe(principal: String?, acento: String?): Color {
+    var c = hex(principal) ?: hex(acento) ?: return Color(0xFF11141A)
     // Un negro o un blanco no dicen de quien es: ahi manda el acento.
-    if (c.luminance() < 0.004f || c.luminance() > 0.8f) c = hex(marca?.accent) ?: c
+    if (c.luminance() < 0.004f || c.luminance() > 0.8f) c = hex(acento) ?: c
     while (c.luminance() > 0.09f) c = lerp(c, Color.Black, 0.18f)
     return c
 }

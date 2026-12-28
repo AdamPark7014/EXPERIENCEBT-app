@@ -1,7 +1,9 @@
 package mx.experiencebt.mobile.ui.platform
 
+import mx.experiencebt.mobile.ui.components.EbtTalon
 import mx.experiencebt.mobile.ui.components.EbtIconos
 import android.app.Application
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -315,8 +317,15 @@ fun PlatformNewEventScreen(organizationId: String?, onOpenEvent: (String) -> Uni
                 verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
             ) {
                 if (creado != null) {
+                    EbtTalon(
+                        Modifier.padding(horizontal = EbtDimens.Gutter),
+                        pie = { Text(if (creado.ids.size == 1) "1 función" else "${creado.ids.size} funciones", style = MaterialTheme.typography.titleSmall) },
+                    ) {
+                        Text("Ya quedó", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.82f))
+                        Text(creado.titulo, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = 28.dp))
+                    }
                     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                        EbtSectionHeader(creado.titulo, "Ábrelo para revisar y poner sus boletos a la venta.")
+                        EbtSectionHeader("Falta ponerlo a la venta", "Ábrelo, revísalo y abre la venta de sus boletos.")
                         PasosAlta(creado.pasos)
                         Spacer(Modifier.height(EbtDimens.Gap))
                         EbtPrimaryButton("Abrir el evento", { onOpenEvent(creado.ids.first()) }, Modifier.fillMaxWidth())

@@ -7,6 +7,8 @@ struct ClienteCreado: Sendable {
     let nombre: String
     let pasos: [PasoAlta]
     let ligaPromotor: String?
+    let pagina: String
+    let color: Color
 }
 
 /// Alta de un cliente desde el teléfono (Adam, 25-12-2026): adjuntar su arte y
@@ -142,7 +144,10 @@ final class NuevoClienteViewModel: ObservableObject {
         ArtePendiente.dejar(id, arte.artes, arte.lectura)
         PlatformScope.shared.merge([ScopeOrg(id: id, name: nombre)])
         let liga = JsonMaps.optionalStr(JsonMaps.object(respuesta, "invite"), "resetPath").map { "https://admin.\(AltaTexto.dominio)\($0)" }
-        creado = ClienteCreado(id: id, nombre: nombre, pasos: pasos, ligaPromotor: liga)
+        creado = ClienteCreado(
+            id: id, nombre: nombre, pasos: pasos, ligaPromotor: liga,
+            pagina: "\(slug).\(AltaTexto.dominio)", color: ColorDeCliente.de(form["primaryColor"], form["accentColor"])
+        )
     }
 }
 
@@ -243,8 +248,20 @@ struct PlatformNewClientScreen: View {
     }
 
     private func resultado(_ c: ClienteCreado) -> some View {
+        VStack(spacing: EbtDimens.gap) {
+            EbtTalon(fondo: c.color) {
+                Text("Ya quedó").font(.subheadline).opacity(0.82)
+                Text(c.nombre).font(EbtTipo.pantalla).padding(.top, 28)
+            } pie: {
+                Text(c.pagina).font(.subheadline.weight(.semibold))
+            }
+            siguiente(c)
+        }
+    }
+
+    private func siguiente(_ c: ClienteCreado) -> some View {
         EbtCard {
-            EbtSectionHeader("Ya quedó \(c.nombre)", subtitle: "Falta dar de alta su evento para poder vender.")
+            EbtSectionHeader("Sigue su evento", subtitle: "Sin evento todavía no puede vender.")
             PasosAlta(pasos: c.pasos)
             VStack(spacing: EbtDimens.gapSmall) {
                 EbtPrimaryButton("Dar de alta su evento") { onNewEvent(c.id) }

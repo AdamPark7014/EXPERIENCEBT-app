@@ -1,5 +1,14 @@
 package mx.experiencebt.mobile.ui.components
 
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.foundation.Canvas
@@ -112,6 +121,46 @@ fun DatosDeTarjeta(datos: List<Pair<String, String>>) {
                 Text(nombre, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.88f))
             }
         }
+    }
+}
+
+/**
+ * Boleto: lo que se entrega como terminado (una venta, un cliente nuevo, la credencial de quien entro).
+ * Dos partes separadas por el corte; los bocados se perforan de verdad y dejan ver el fondo.
+ */
+@Composable
+fun EbtTalon(
+    modifier: Modifier = Modifier,
+    fondo: Color = if (EbtColors.oscuro) Color(0xFF1C1F24) else Color(0xFF0A0B0D),
+    pie: @Composable ColumnScope.() -> Unit,
+    contenido: @Composable ColumnScope.() -> Unit,
+) {
+    CompositionLocalProvider(LocalContentColor provides Color.White) {
+        Column(
+            modifier.fillMaxWidth().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(lerp(fondo, Color.White, 0.14f), fondo))),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 10.dp), content = contenido)
+            Canvas(Modifier.fillMaxWidth().height(22.dp)) {
+                val radio = size.height / 2
+                drawLine(
+                    Color.White.copy(alpha = 0.35f), Offset(radio * 2, radio), Offset(size.width - radio * 2, radio), 1.5.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx())),
+                )
+                drawCircle(Color.Black, radio, Offset(0f, radio), blendMode = BlendMode.Clear)
+                drawCircle(Color.Black, radio, Offset(size.width, radio), blendMode = BlendMode.Clear)
+            }
+            Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 18.dp), content = pie)
+        }
+    }
+}
+
+/** Un dato escrito en el boleto. */
+@Composable
+fun DatoDeTalon(nombre: String, valor: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
+        Text(nombre, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.82f))
+        Text(valor, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
     }
 }
 

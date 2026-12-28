@@ -318,21 +318,24 @@ struct PlatformAccountScreen: View {
 
     var body: some View {
         ScrollView {
-            HStack(spacing: EbtDimens.gutter) {
-                EbtAvatar(nombre: nombre, lado: 76)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(nombre.isEmpty ? "Tu sesión" : nombre).font(EbtTipo.pantalla).foregroundStyle(EbtColors.paper)
-                    if let correo = auth.bootstrap?.user.email {
-                        Text(correo).font(.subheadline).foregroundStyle(EbtColors.muted)
-                    }
+            // Su credencial: quién es y con qué permiso entró.
+            EbtTalon {
+                EbtAvatar(nombre: nombre, lado: 72)
+                Text(nombre.isEmpty ? "Tu sesión" : nombre).font(EbtTipo.pantalla).padding(.top, 16)
+                if let correo = auth.bootstrap?.user.email {
+                    Text(correo).font(.subheadline).opacity(0.82)
                 }
-                Spacer(minLength: 0)
+            } pie: {
+                HStack {
+                    Text(EbtFormat.roleName(auth.bootstrap?.user.role)).font(.headline)
+                    Spacer()
+                    EbtMark(size: 36)
+                }
             }
             .padding(.horizontal, EbtDimens.gutter)
             .padding(.top, EbtDimens.gap)
             .columna()
             EbtCard {
-                PlatformField("Rol", EbtFormat.roleName(auth.bootstrap?.user.role))
                 PlatformField("Organización", auth.bootstrap?.organization?.name ?? "Opera toda la plataforma")
                 PlatformField("Cliente activo", scope.name(of: scope.selected) ?? "Todos")
                 PlatformField("Versión del sistema", auth.bootstrap?.app?.apiVersion)

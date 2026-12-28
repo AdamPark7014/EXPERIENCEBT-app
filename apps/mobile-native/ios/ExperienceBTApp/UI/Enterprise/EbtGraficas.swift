@@ -61,6 +61,82 @@ struct DatosDeTarjeta: View {
     }
 }
 
+/// Boleto: lo que se entrega como terminado (una venta, un cliente nuevo, la credencial de quien entró).
+/// Dos partes separadas por el corte; los bocados se perforan de verdad y dejan ver el fondo.
+struct EbtTalon<Contenido: View, Pie: View>: View {
+    var fondo = Color(claro: 0x0A0B0D, oscuro: 0x1C1F24)
+    @ViewBuilder let contenido: Contenido
+    @ViewBuilder let pie: Pie
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) { contenido }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(EdgeInsets(top: 20, leading: 20, bottom: 10, trailing: 20))
+            corte
+            VStack(alignment: .leading, spacing: 8) { pie }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(EdgeInsets(top: 10, leading: 20, bottom: 20, trailing: 20))
+        }
+        .foregroundStyle(.white)
+        .background {
+            ZStack {
+                fondo
+                LinearGradient(colors: [.white.opacity(0.14), .clear], startPoint: .topLeading, endPoint: .bottomTrailing)
+            }
+        }
+        .overlayPreferenceValue(CorteDelTalon.self) { ancla in
+            GeometryReader { geo in
+                if let ancla {
+                    let y = geo[ancla].midY
+                    ForEach([0, geo.size.width], id: \.self) { x in
+                        Circle().frame(width: 22, height: 22).position(x: x, y: y).blendMode(.destinationOut)
+                    }
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+        .compositingGroup()
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+
+    private var corte: some View {
+        RayaDeTalon()
+            .stroke(.white.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
+            .frame(height: 22)
+            .padding(.horizontal, 22)
+            .anchorPreference(key: CorteDelTalon.self, value: .bounds) { $0 }
+            .accessibilityHidden(true)
+    }
+}
+
+private struct CorteDelTalon: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
+}
+
+private struct RayaDeTalon: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { $0.move(to: CGPoint(x: rect.minX, y: rect.midY)); $0.addLine(to: CGPoint(x: rect.maxX, y: rect.midY)) }
+    }
+}
+
+/// Un dato escrito en el boleto.
+struct DatoDeTalon: View {
+    let nombre: String
+    let valor: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: EbtDimens.gap) {
+            Text(nombre).font(.subheadline).opacity(0.82)
+            Text(valor).font(.subheadline.weight(.semibold)).multilineTextAlignment(.trailing).textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 extension View {
     /// La superficie con color de una pantalla: el degradado de la marca, o negra.
     func tarjetaEbt(oscura: Bool = false, fondo: Color? = nil) -> some View {

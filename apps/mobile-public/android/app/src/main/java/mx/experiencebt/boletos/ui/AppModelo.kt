@@ -406,7 +406,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     val comoPublico: StateFlow<Boolean> = _comoPublico
     fun verComoPublico(si: Boolean) { _comoPublico.value = si }
 
-    private val _asignado = MutableStateFlow(if (BuildConfig.DEMO) Demo.trabajo else boveda.trabajo?.let { runCatching { Trabajo.leer(it) }.getOrNull() })
+    private val _asignado = MutableStateFlow(if (BuildConfig.DEMO) Demo.trabajo else boveda.trabajo?.let { runCatching { Trabajo.leer(it, hostCliente) }.getOrNull() })
     /** Cliente y eventos asignados de una cuenta de trabajo; null en la de un comprador. */
     val asignado: StateFlow<Trabajo?> = _asignado
 
@@ -1840,7 +1840,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                     if (nueva != s) { boveda.guardar(nueva); _cuenta.value = nueva }
                 }
                 if (_cuenta.value?.puesto?.trabaja == true) {
-                    runCatching { apiCuenta.trabajo(a) }.getOrNull()?.let { o -> boveda.trabajo = o; _asignado.value = Trabajo.leer(o) }
+                    runCatching { apiCuenta.trabajo(a) }.getOrNull()?.let { o -> boveda.trabajo = o; _asignado.value = Trabajo.leer(o, hostCliente) }
                 } else if (_asignado.value != null) {
                     boveda.trabajo = null
                     _asignado.value = null

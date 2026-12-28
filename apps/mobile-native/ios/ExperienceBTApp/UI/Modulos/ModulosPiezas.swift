@@ -33,9 +33,12 @@ enum ColorDeCliente {
     }
 
     static func de(_ evento: EventCard) -> Color {
-        let marca = evento.organization.brand
-        let acento = Tono(marca?.accent)
-        guard var tono = Tono(marca?.primary) ?? acento else { return Color(ebtHex: 0x11141A) }
+        de(evento.organization.brand?.primary, evento.organization.brand?.accent)
+    }
+
+    static func de(_ principal: String?, _ secundario: String?) -> Color {
+        let acento = Tono(secundario)
+        guard var tono = Tono(principal) ?? acento else { return Color(ebtHex: 0x11141A) }
         // Un negro o un blanco no dicen de quién es: ahí manda el acento.
         if tono.luz < 0.004 || tono.luz > 0.8, let acento { tono = acento }
         while tono.luz > 0.09 {

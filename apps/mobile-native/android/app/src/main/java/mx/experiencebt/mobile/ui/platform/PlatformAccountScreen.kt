@@ -5,9 +5,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import mx.experiencebt.mobile.ui.theme.EbtColors
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +25,9 @@ import mx.experiencebt.mobile.ui.components.EbtDangerButton
 import mx.experiencebt.mobile.ui.components.EbtModuleScaffold
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtAvatar
+import mx.experiencebt.mobile.ui.components.EbtMark
+import mx.experiencebt.mobile.ui.components.EbtTalon
+import mx.experiencebt.mobile.ui.util.roleName
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.components.columna
 
@@ -43,17 +45,23 @@ fun PlatformAccountScreen(onBack: () -> Unit, onLogout: () -> Unit) {
             LazyColumn(Modifier.padding(padding).columna(), contentPadding = PaddingValues(bottom = 32.dp)) {
                 item {
                     val nombre = boot?.user?.displayName.orEmpty()
-                    Row(Modifier.fillMaxWidth().padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.Gap), verticalAlignment = Alignment.CenterVertically) {
-                        EbtAvatar(nombre, lado = 76.dp)
-                        Column(Modifier.padding(start = EbtDimens.Gutter)) {
-                            Text(nombre.ifBlank { "Tu sesión" }, style = MaterialTheme.typography.headlineMedium, color = EbtColors.Paper)
-                            boot?.user?.email?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = EbtColors.Muted) }
-                        }
+                    // Su credencial: quien es y con que permiso entro.
+                    EbtTalon(
+                        Modifier.padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.Gap),
+                        pie = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(roleName(boot?.user?.role), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                                EbtMark(36.dp)
+                            }
+                        },
+                    ) {
+                        EbtAvatar(nombre, lado = 72.dp)
+                        Text(nombre.ifBlank { "Tu sesión" }, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 16.dp))
+                        boot?.user?.email?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.82f)) }
                     }
                 }
                 item {
                     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                        PlatformField("Rol", mx.experiencebt.mobile.ui.util.roleName(boot?.user?.role))
                         PlatformField("Organización", boot?.organization?.name ?: "Opera toda la plataforma")
                         PlatformField("Cliente activo", orgs.firstOrNull { it.id == orgId }?.name ?: "Todos")
                         PlatformField("Versión del sistema", boot?.app?.apiVersion)

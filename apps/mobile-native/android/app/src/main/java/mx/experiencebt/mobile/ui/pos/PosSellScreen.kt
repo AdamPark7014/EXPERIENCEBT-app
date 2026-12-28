@@ -18,7 +18,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -47,7 +48,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -71,6 +71,9 @@ import mx.experiencebt.mobile.core.pos.PosSaleRequest
 import mx.experiencebt.mobile.core.pos.aCentavos
 import mx.experiencebt.mobile.core.pos.billetesPara
 import mx.experiencebt.mobile.core.session.Memoria
+import mx.experiencebt.mobile.ui.components.CifraAjustada
+import mx.experiencebt.mobile.ui.components.DatoDeTalon
+import mx.experiencebt.mobile.ui.components.EbtTalon
 import mx.experiencebt.mobile.ui.components.EbtEmpty
 import mx.experiencebt.mobile.ui.components.EbtError
 import mx.experiencebt.mobile.ui.components.EbtForbidden
@@ -82,7 +85,6 @@ import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
 import mx.experiencebt.mobile.ui.components.EbtSegmentos
 import mx.experiencebt.mobile.ui.components.EbtTextField
 import mx.experiencebt.mobile.ui.components.LocalAncho
-import mx.experiencebt.mobile.ui.components.lineaAbajo
 import mx.experiencebt.mobile.ui.components.lineaArriba
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
@@ -479,26 +481,30 @@ private fun Cobrada(sale: PosSale, vm: PosSellViewModel, shift: PosShiftViewMode
 
     EbtPaneles(
         izquierda = {
-            Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }.padding(top = 8.dp)) {
+            val cambio = sale.change?.takeIf { sale.paymentMethod == PosPayment.CASH && it > 0 }
+            EbtTalon(
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                pie = {
+                    Text("${sale.quantity} × ${sale.offerName}", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 4.dp))
+                    val localizador = if (sale.pending) sale.pendingReference else sale.localizador ?: sale.receiptNumber
+                    if (!localizador.isNullOrBlank()) DatoDeTalon(if (sale.pending) "Referencia" else "Folio", folio(localizador))
+                    sale.tickets.forEach { ticket -> DatoDeTalon(ticket.seatInfo?.takeIf { it.isNotBlank() } ?: "Código", ticket.code) }
+                },
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        if (sale.pending) Icons.Outlined.CloudOff else Icons.Outlined.CheckCircle, contentDescription = null,
-                        tint = if (sale.pending) EbtColors.Warning else EbtColors.Success, modifier = Modifier.size(28.dp),
-                    )
-                    Text(if (sale.pending) "Venta guardada sin red" else "Venta hecha", style = MaterialTheme.typography.titleLarge, color = EbtColors.Paper, modifier = Modifier.padding(start = 10.dp))
+                    Box(
+                        Modifier.size(32.dp).background(if (sale.pending) Color(0xFF8A5A00) else Color(0xFF0F7A43), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(if (sale.pending) Icons.Outlined.CloudOff else Icons.Outlined.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
+                    Text(if (sale.pending) "Venta guardada sin red" else "Venta hecha", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 10.dp))
                 }
-                if (sale.paymentMethod == PosPayment.CASH) {
-                    Text("Cambio", style = MaterialTheme.typography.labelMedium, color = EbtColors.Muted, modifier = Modifier.padding(top = 20.dp))
-                    Text(formatMoneyCorto(sale.change ?: 0.0), style = MaterialTheme.typography.displayLarge, color = EbtColors.Success)
-                }
-            }
-            Column(Modifier.fillMaxWidth()) {
-                val localizador = if (sale.pending) sale.pendingReference else sale.localizador ?: sale.receiptNumber
-                if (!localizador.isNullOrBlank()) Dato(if (sale.pending) "Referencia" else "Folio", folio(localizador))
-                Dato("Total", formatMoneyCorto(sale.total))
-                Dato("Pago", PosPayment.label(sale.paymentMethod))
-                Dato("Boletos", "${sale.quantity} × ${sale.offerName}")
-                sale.tickets.forEach { ticket -> Dato(ticket.seatInfo?.takeIf { it.isNotBlank() } ?: "Código", ticket.code) }
+                // Lo que el cajero tiene que hacer ahora va en grande: el cambio, si hay que darlo.
+                Text(if (cambio != null) "Entrega de cambio" else "Cobrado", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.82f), modifier = Modifier.padding(top = 18.dp))
+                CifraAjustada(formatMoneyCorto(cambio ?: sale.total))
+                val pago = PosPayment.label(sale.paymentMethod)
+                Text(if (cambio != null) "Cobrado ${formatMoneyCorto(sale.total)} · $pago" else pago, style = MaterialTheme.typography.bodyMedium)
             }
             if (sale.pending) {
                 Text("Se envía sola al volver la red y ahí se emiten los boletos. El recibo sale marcado como pendiente.", style = MaterialTheme.typography.bodyMedium, color = EbtColors.Muted)
@@ -526,14 +532,6 @@ private fun Cobrada(sale: PosSale, vm: PosSellViewModel, shift: PosShiftViewMode
             EbtPrimaryButton("Nueva venta", onClick = vm::newSale, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp))
         },
     )
-}
-
-@Composable
-private fun Dato(nombre: String, valor: String) {
-    Row(Modifier.fillMaxWidth().lineaAbajo().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
-        Text(nombre, style = MaterialTheme.typography.bodyLarge, color = EbtColors.Muted)
-        Text(valor, style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-    }
 }
 
 private fun pesos(centavos: Long): String = formatMoneyCorto(centavos / 100.0)

@@ -2,6 +2,7 @@ package mx.experiencebt.mobile.ui.platform
 
 import android.app.Application
 import android.content.Intent
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,6 +35,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
+import mx.experiencebt.mobile.ui.modulos.colorDe
+import mx.experiencebt.mobile.ui.components.EbtTalon
 import mx.experiencebt.mobile.core.net.toUserMessage
 import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtModuleScaffold
@@ -61,7 +64,7 @@ internal fun subdominioDe(s: String, escribiendo: Boolean = false): String {
 }
 
 /** Lo que quedo del alta y a donde seguir. */
-internal class ClienteCreado(val id: String, val nombre: String, val pasos: List<PasoAlta>, val ligaPromotor: String?)
+internal class ClienteCreado(val id: String, val nombre: String, val pasos: List<PasoAlta>, val ligaPromotor: String?, val pagina: String, val color: Color)
 
 /**
  * Alta de un cliente desde el telefono (Adam, 25-12-2026): adjuntar su arte y que la IA arme la marca. Mismo recorrido y
@@ -179,7 +182,7 @@ class NuevoClienteViewModel(app: Application) : AndroidViewModel(app) {
             }
             ArtePendiente.dejar(id, arte.artes.toList(), arte.lectura)
             PlatformScope.merge(listOf(ScopeOrg(id, nombre)))
-            creado = ClienteCreado(id, nombre, pasos, r.optJSONObject("invite")?.texto("resetPath")?.let { "https://admin.$DOMINIO$it" })
+            creado = ClienteCreado(id, nombre, pasos, r.optJSONObject("invite")?.texto("resetPath")?.let { "https://admin.$DOMINIO$it" }, "${subdominioDe(form["slug"])}.$DOMINIO", colorDe(form["primaryColor"], form["accentColor"]))
             creando = false
         }
     }
@@ -254,8 +257,12 @@ fun PlatformNewClientScreen(onNewEvent: (String) -> Unit, onOpenClient: (String)
 @Composable
 private fun Resultado(c: ClienteCreado, onNewEvent: (String) -> Unit, onOpenClient: (String) -> Unit) {
     val context = LocalContext.current
+    EbtTalon(Modifier.padding(horizontal = EbtDimens.Gutter), fondo = c.color, pie = { Text(c.pagina, style = MaterialTheme.typography.titleSmall) }) {
+        Text("Ya quedó", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.82f))
+        Text(c.nombre, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = 28.dp))
+    }
     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-        EbtSectionHeader("Ya quedó ${c.nombre}", "Falta dar de alta su evento para poder vender.")
+        EbtSectionHeader("Sigue su evento", "Sin evento todavía no puede vender.")
         PasosAlta(c.pasos)
         Spacer(Modifier.height(EbtDimens.Gap))
         EbtPrimaryButton("Dar de alta su evento", { onNewEvent(c.id) }, Modifier.fillMaxWidth())
