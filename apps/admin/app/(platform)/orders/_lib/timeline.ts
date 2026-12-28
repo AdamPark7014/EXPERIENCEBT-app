@@ -93,7 +93,7 @@ export function buildOrderTimeline(
   if (order.status === 'FAILED') {
     items.push({
       id: 'failed',
-      title: 'El pago no pasó',
+      title: order.refundOptions ? 'Se cobró sin boletos que entregar' : 'El pago no pasó',
       description: order.payment?.errorMessage ?? undefined,
       timestamp: order.updatedAt ?? order.createdAt,
       tone: 'danger',

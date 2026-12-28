@@ -10,13 +10,23 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 05:30–05:45 UTC (claude, nube + PC de Adam) · API y panel f412604f en producción
+
+- Permiso de Adam (05:30:30): «Si sube API panel y tienda versión f412604f y quita copias de regreso anteriores porfa». API 05:38:00, panel 05:38:25; la tienda la sube su hilo. Sin migraciones.
+- Copias de regreso: a6677bf5, una por parte. Respaldo de la base: `C:\dev\datos\respaldos-experiencebt\20261228-f412604f`. 13.3 GB libres.
+
 ## 28-12-2026 05:30–05:40 UTC (claude, nube) · Evento cancelado: devolver todas las compras en línea de una vez (SIN desplegar)
 
 - Adam (05:30): aprobó subir API, panel y tienda f412604f (en curso) y pidió seguir con todo. Lo de abajo NO va en f412604f.
 - Antes, al cancelar un evento había que abrir compra por compra. Ahora, Evento > Ventas enseña «Devoluciones por cancelación»: cuánto falta pedir, cuánto falta hacer en el banco, lo devuelto y lo que toca a taquilla; un botón pide todas (25 por llamada, con avance) y las del banco se descargan en una lista y se marcan como hechas varias a la vez.
 - API: `GET/POST /admin/events/:id/refunds` y `POST …/refunds/complete` (`modules/admin/event-refunds.service.ts`), solo ADMIN y SUPER_ADMIN con `payment:refund`, y solo con el evento cancelado. Lo vendido en taquilla no entra: ese dinero se entrega en la mano.
 - Dos clics a la vez ya no piden dos reembolsos de la misma compra. Un reembolso pedido antes de cancelar el evento deja pendiente el cargo por servicio, que ahora también se debe.
-- Pruebas: API 688 y panel 16 en verde; en local, 111 compras pedidas y 3 marcadas. Sin probar con el banco.
+- Inicio enseña primero el dinero que espera a una persona: cobros sin boleto que entregar, eventos cancelados sin devolver y reembolsos por hacer en el banco (`GET /admin/platform/money-waiting`). Ventas filtra «Reembolso: por hacer en el banco».
+- **Error corregido:** la cuenta de ExperienceBT veía en Ventas las compras de todos, pero al abrir (o reembolsar) la de otro cliente daba «sin acceso».
+- **Error corregido:** una compra cobrada sin boletos se podía cancelar, y con eso perdía su reembolso. Ahora solo se reembolsa.
+- Taquilla: con el evento cancelado, cualquier cajero devuelve (con PIN de gerente) y el corte de cada quien cuadra: el efectivo cuenta en la caja de donde salió.
+- El Resumen de un evento cancelado ya no habla de ritmo de venta ni de días que faltan.
+- Pruebas: API 696 y panel 16 en verde; en local, 111 compras pedidas y 3 marcadas. Sin probar con el banco.
 - CentumPay no devuelve por API: cada devolución se hace en su portal.
 
 ## 28-12-2026 04:46–05:20 UTC (claude, nube + PC de Adam) · API, panel y taquilla a6677bf5 en producción
@@ -4472,11 +4482,10 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-28 01:10 UTC.
 
-- **(28-12) Devoluciones de un evento cancelado, todas de una vez:** en main; falta compilar y desplegar API y panel con el sí de Adam.
+- **(28-12) Devoluciones de un evento cancelado, avisos de dinero pendiente en Inicio y compras de cualquier cliente:** en main; falta compilar y desplegar API y panel con el sí de Adam.
 - **(28-12) Apertura de la Feria, 15-01-2027 10:00:** Adam debe confirmar con la Feria precio y cargo; **si no llega antes, mover la fecha de venta** (hoy abriría a $1). Fallas de cobro corregidas en 4f1b768a y ensayadas de nuevo; falta subirlas. Pruebas de Adam en el evento de $1: compra real, taquilla con sesión y escaneo. Falta el contacto para compradores.
-- **(28-12) Antes del 15 de enero:** subir 806c4c88 (los avisos de CentumPay ya no topan con el límite de 20 por minuto). Ensayado con pagos simulados; espera el sí de Adam.
+- **(28-12) API y panel f412604f (reembolsos sin el cargo, avisos de pago sin freno, Liquidaciones):** en producción; falta verlos con sesión.
 - **(28-12) Reembolsos = todo menos el cargo por servicio (Adam):** cálculo, panel, correo (962e2faf) y textos (7d6e5c3) en main y ensayados con pagos simulados; falta subirlos juntos y corregir el texto de la app del equipo. Evento cancelado o cobro sin boleto: se devuelve el 100 %.
-- **(28-12) Avisos de pago sin freno, reembolsos sin el cargo y Liquidaciones:** en main (los avisos, antes del 15-01); falta desplegar API y panel, junto con los textos de la tienda (7d6e5c3), con el sí de Adam.
 - **(28-12) Impresoras térmicas (617f20b5):** API en producción (a6677bf5, tabla `Printer` creada; la ruta responde 401 sin sesión) y app del equipo 1.5.0 en prueba interna. Adam debe elegir impresora; probar en papel y leer el QR en la puerta. Al pasar Android a targetSdk 37 hay que pedir el permiso de red local.
 - **(28-12) API, panel y taquilla a6677bf5:** en producción; falta verlos con sesión iniciada.
 - **(27-12) Panel y taquilla (fd829cb1):** en producción; falta verlos con sesión. Probar terminal bancaria e impresora reales.

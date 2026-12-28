@@ -33,6 +33,22 @@ export type RefundBatch = {
   remaining: number;
 };
 
+export type MoneyWaiting = {
+  unfulfilled: { orderId: string; eventTitle: string; amount: number }[];
+  cancelled: { eventId: string; eventTitle: string; orders: number }[];
+  atBank: Sum;
+};
+
+/** Dinero por devolver que espera a una persona, de todos los clientes. */
+export function useMoneyWaiting(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.events.moneyWaiting(),
+    queryFn: ({ signal }) => http<MoneyWaiting>('/admin/platform/money-waiting', { signal }),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
 export function useEventRefunds(eventId: string, enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.events.refunds(eventId),

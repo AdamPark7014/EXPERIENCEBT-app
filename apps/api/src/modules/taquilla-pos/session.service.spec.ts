@@ -2,7 +2,7 @@ import { SessionService } from './session.service';
 
 const START = new Date('2027-04-22T10:00:00Z');
 
-function svc(opts: { orders?: number; lateRefund?: number; user?: unknown } = {}) {
+function svc(opts: { orders?: number; lateRefund?: number; user?: unknown; voided?: unknown[] } = {}) {
   const session = {
     id: 's1',
     terminalId: 't1',
@@ -23,7 +23,9 @@ function svc(opts: { orders?: number; lateRefund?: number; user?: unknown } = {}
     items: [{ quantity: 1 }],
   }));
   const prisma = {
-    order: { findMany: jest.fn(({ take }: { take?: number }) => Promise.resolve(take ? all.slice(0, take) : all)) },
+    order: { findMany: jest.fn(({ take, where }: { take?: number; where: { status: string } }) =>
+        Promise.resolve(where.status === 'REFUNDED' ? (opts.voided ?? []) : take ? all.slice(0, take) : all),
+      ) },
     refund: { aggregate: jest.fn().mockResolvedValue({ _sum: { amount: opts.lateRefund ?? null } }) },
     user: { findFirst: jest.fn().mockResolvedValue(opts.user ?? null) },
     $transaction: jest.fn(),
@@ -66,6 +68,21 @@ describe('Turno que quedó abierto', () => {
 });
 
 describe('Corte de caja', () => {
+  it('lo que devolvió otro cajero sigue en esta caja; lo que devolvió este, no', async () => {
+    const { s, prisma } = svc({
+      orders: 1,
+      voided: [
+        { totalAmount: 80, posOps: { voidedBy: 'luis' } },
+        { totalAmount: 30, posOps: { voidedBy: 'ana' } },
+      ],
+    });
+    const r = await s.getSessionSummary('s1');
+    expect(r.cashSales).toBe(130);
+    expect(r.expectedCash).toBe(500 + 130 - 100);
+    // Y al revés: lo que este cajero devolvió de una venta de otro sale de su caja.
+    expect(prisma.refund.aggregate.mock.calls[0][0].where.order.OR).toContainEqual({ cashierId: { not: 'ana' } });
+  });
+
   it('suma todas las ventas del turno aunque pasen de 500', async () => {
     const { s } = svc({ orders: 1200 });
     const r = await s.getSessionSummary('s1');

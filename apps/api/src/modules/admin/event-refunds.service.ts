@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { EventStatus, OrderStatus, PaymentGateway, RefundReason, RefundStatus, SalesChannel } from '@prisma/client';
+import { EventStatus, OrderStatus, PaymentGateway, Prisma, RefundReason, RefundStatus, SalesChannel } from '@prisma/client';
 import { isPaidUnfulfilled, refundPlan } from '../../common/refund-policy';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaymentService } from '../payment/payment.service';
@@ -107,6 +107,61 @@ export class EventRefundsService {
         paidAt: order.createdAt,
         reference: order.payment?.externalId ?? null,
       })),
+    };
+  }
+
+  /**
+   * Dinero de compradores que espera a una persona, de todos los clientes: cobros sin boleto que entregar, eventos
+   * cancelados sin devolver y reembolsos por hacer en el banco. Antes solo se veían abriendo cada compra.
+   */
+  async waiting() {
+    const [unfulfilled, cancelled, atBank] = await Promise.all([
+      this.prisma.order.findMany({
+        where: {
+          status: OrderStatus.FAILED,
+          posOps: { path: ['paidUnfulfilled'], not: Prisma.AnyNull },
+          refunds: { none: { status: { in: [RefundStatus.PENDING, RefundStatus.COMPLETED] } } },
+        },
+        orderBy: { createdAt: 'asc' },
+        take: 20,
+        select: { id: true, totalAmount: true, event: { select: { title: true } } },
+      }),
+      this.prisma.order.groupBy({
+        by: ['eventId'],
+        where: {
+          event: { status: EventStatus.CANCELLED },
+          status: { in: [OrderStatus.COMPLETED, OrderStatus.PARTIALLY_REFUNDED] },
+          totalAmount: { gt: 0 },
+          channel: { not: SalesChannel.TAQUILLA },
+          payment: { gateway: { not: PaymentGateway.CASH } },
+        },
+        _count: { _all: true },
+      }),
+      this.prisma.refund.aggregate({
+        where: { status: RefundStatus.PENDING, order: { event: { status: { not: EventStatus.CANCELLED } } } },
+        _count: { _all: true },
+        _sum: { amount: true },
+      }),
+    ]);
+    const events = cancelled.length
+      ? await this.prisma.event.findMany({
+          where: { id: { in: cancelled.map((row) => row.eventId) } },
+          select: { id: true, title: true },
+        })
+      : [];
+    const title = new Map(events.map((event) => [event.id, event.title]));
+    return {
+      unfulfilled: unfulfilled.map((order) => ({
+        orderId: order.id,
+        eventTitle: order.event.title,
+        amount: Number(order.totalAmount),
+      })),
+      cancelled: cancelled.map((row) => ({
+        eventId: row.eventId,
+        eventTitle: title.get(row.eventId) ?? '',
+        orders: row._count._all,
+      })),
+      atBank: { orders: atBank._count._all, amount: Number(atBank._sum.amount ?? 0) },
     };
   }
 

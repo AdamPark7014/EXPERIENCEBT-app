@@ -45,16 +45,17 @@ export function useOrders(filters: OrdersListFilters = {}) {
   });
 }
 
-export type OrdersSearch = { eventId?: string; q?: string; statuses?: readonly string[]; channels?: readonly string[] };
+export type OrdersSearch = { eventId?: string; q?: string; statuses?: readonly string[]; channels?: readonly string[]; refund?: 'pending' };
 
 const ORDERS_PAGE = 50;
 
-function ordersSearchParams({ eventId, q, statuses, channels }: OrdersSearch) {
+function ordersSearchParams({ eventId, q, statuses, channels, refund }: OrdersSearch) {
   const search = new URLSearchParams();
   if (eventId) search.set('eventId', eventId);
   if (q?.trim()) search.set('q', q.trim());
   if (statuses?.length) search.set('status', statuses.join(','));
   if (channels?.length) search.set('channel', channels.join(','));
+  if (refund) search.set('refund', refund);
   return search;
 }
 

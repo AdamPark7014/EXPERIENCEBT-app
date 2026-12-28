@@ -148,7 +148,7 @@ export class SessionService {
     };
     // Los totales salen de todas las ventas del turno: con un tope (antes 500) el corte de un turno
     // largo salía con menos dinero del cobrado. La lista de abajo sí va recortada.
-    const [orders, recent, lateRefunds] = await Promise.all([
+    const [orders, recent, lateRefunds, voided] = await Promise.all([
       this.prisma.order.findMany({
         where: soldInShift,
         select: { totalAmount: true, paymentMethod: true, posOps: true },
@@ -168,7 +168,7 @@ export class SessionService {
         orderBy: { createdAt: 'desc' },
         take: 12,
       }),
-      // Efectivo devuelto en este turno por ventas de turnos anteriores: salió de esta caja.
+      // Efectivo devuelto en este turno por ventas de turnos anteriores o de otro cajero: salió de esta caja.
       this.prisma.refund.aggregate({
         where: {
           status: RefundStatus.COMPLETED,
@@ -178,10 +178,14 @@ export class SessionService {
             organizationId: session.terminal.organizationId,
             channel: SalesChannel.TAQUILLA,
             paymentMethod: 'CASH',
-            createdAt: { lt: session.startedAt },
+            OR: [{ createdAt: { lt: session.startedAt } }, { cashierId: { not: session.cashierId } }],
           },
         },
         _sum: { amount: true },
+      }),
+      this.prisma.order.findMany({
+        where: { ...soldInShift, status: 'REFUNDED', paymentMethod: 'CASH' },
+        select: { totalAmount: true, posOps: true },
       }),
     ]);
     const cashRefunds = Number(lateRefunds._sum.amount ?? 0);
@@ -190,6 +194,14 @@ export class SessionService {
     let cardSales = 0;
     let compCount = 0;
     const byMethod: Record<string, number> = {};
+
+    // Lo vendió este cajero y lo devolvió otro desde su caja: aquí el efectivo sigue adentro.
+    for (const order of voided) {
+      const { voidedBy } = asPosOps(order.posOps) as { voidedBy?: unknown };
+      if (typeof voidedBy !== 'string' || voidedBy === session.cashierId) continue;
+      cashSales += Number(order.totalAmount);
+      byMethod.CASH = (byMethod.CASH ?? 0) + Number(order.totalAmount);
+    }
 
     for (const order of orders) {
       const ops = asPosOps(order.posOps);

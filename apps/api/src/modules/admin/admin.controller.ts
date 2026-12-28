@@ -245,6 +245,15 @@ export class AdminController {
     });
   }
 
+  @Get('platform/money-waiting')
+  @OrganizationWide('always')
+  @Roles('SUPER_ADMIN')
+  @Permissions('payment:refund')
+  @ApiOperation({ summary: 'Dinero por devolver que espera a una persona, de todos los clientes' })
+  moneyWaiting() {
+    return this.eventRefunds.waiting();
+  }
+
   @Get('events/:eventId/refunds')
   @Roles('ADMIN', 'SUPER_ADMIN')
   @Permissions('payment:refund')

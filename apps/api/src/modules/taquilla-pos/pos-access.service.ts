@@ -144,6 +144,7 @@ export class PosAccessService {
         select: {
           id: true,
           title: true,
+          status: true,
           startsAt: true,
           endsAt: true,
           organizationId: true,

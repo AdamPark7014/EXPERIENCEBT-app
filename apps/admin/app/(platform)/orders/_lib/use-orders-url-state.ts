@@ -10,6 +10,7 @@ export type OrdersUrlState = {
   q: string;
   statuses: readonly string[];
   channels: readonly string[];
+  refund: 'pending' | undefined;
   range: MetricsRangeKey;
   filterSelection: FilterSelection;
 };
@@ -35,15 +36,17 @@ export function useOrdersUrlState() {
     const q = searchParams.get('q') ?? '';
     const statuses = parseList(searchParams.get('status')).filter(isOrderStatus);
     const channels = parseList(searchParams.get('channel')).filter(isSalesChannel);
+    const refund = searchParams.get('refund') === 'pending' ? 'pending' : undefined;
     const rangeRaw = searchParams.get('range') ?? 'all';
     const range: MetricsRangeKey = isMetricsRangeKey(rangeRaw) ? rangeRaw : 'all';
 
     const filterSelection: FilterSelection = {
       ...(statuses.length ? { status: statuses } : {}),
       ...(channels.length ? { channel: channels } : {}),
+      ...(refund ? { refund: [refund] } : {}),
     };
 
-    return { q, statuses, channels, range, filterSelection };
+    return { q, statuses, channels, refund, range, filterSelection };
   }, [searchParams]);
 
   const replaceParams = useCallback(
@@ -69,6 +72,7 @@ export function useOrdersUrlState() {
       replaceParams({
         status: selection.status?.length ? selection.status.join(',') : null,
         channel: selection.channel?.length ? selection.channel.join(',') : null,
+        refund: selection.refund?.[0] ?? null,
       });
     },
     [replaceParams],

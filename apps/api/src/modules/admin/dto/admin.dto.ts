@@ -93,6 +93,11 @@ export class AdminOrdersQueryDto extends AdminPagedQueryDto {
   @IsString()
   @Matches(/^[A-Z_]+(,[A-Z_]+)*$/)
   channel?: string;
+
+  @ApiPropertyOptional({ description: '«pending»: con un reembolso por hacer en el banco.' })
+  @IsOptional()
+  @IsIn(['pending'])
+  refund?: 'pending';
 }
 
 export class AdminLedgerQueryDto {

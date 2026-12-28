@@ -11,6 +11,7 @@ import { calendarDaysTo, channelLabel, count, eventArt, eventPhase, money } from
 import type { EventRow } from '@/lib/platform-api';
 import { usePlatformOverview } from '@/lib/queries/analytics';
 import { usePlatformLedger, type LedgerClient } from '@/lib/queries/event-report';
+import { useMoneyWaiting, type MoneyWaiting } from '@/lib/queries/event-refunds';
 import { useEvents } from '@/lib/queries/events';
 import { useSalesReport } from '@/lib/queries/reports';
 import { PlatformOpsDenied, usePlatformOpsAccess } from '../_lib/platform-ops-gate';
@@ -37,8 +38,45 @@ function dayKey(ms: number): string {
 type Task = { id: string; tone: 'danger' | 'warning' | 'info'; title: string; detail: string; href: string; event?: EventRow };
 
 /** Lo que pide una decisión hoy, de lo más urgente a lo menos. Todo sale de datos que ya se cargaron. */
-function pendingTasks(events: readonly EventRow[], clients: readonly LedgerClient[], now: number): Task[] {
+function pendingTasks(
+  events: readonly EventRow[],
+  clients: readonly LedgerClient[],
+  waiting: MoneyWaiting | undefined,
+  now: number,
+): Task[] {
   const tasks: Array<Task & { rank: number }> = [];
+  // Primero, el dinero de alguien que ya pagó.
+  for (const o of waiting?.unfulfilled ?? []) {
+    tasks.push({
+      id: `${o.orderId}-unfulfilled`,
+      rank: -2,
+      tone: 'danger',
+      title: o.eventTitle,
+      detail: `Se cobraron ${money(o.amount)} sin entregar boletos`,
+      href: `/orders/${o.orderId}`,
+    });
+  }
+  for (const e of waiting?.cancelled ?? []) {
+    tasks.push({
+      id: `${e.eventId}-refunds`,
+      event: events.find((row) => row.id === e.eventId),
+      rank: -1,
+      tone: 'danger',
+      title: e.eventTitle,
+      detail: `Evento cancelado: ${e.orders === 1 ? 'falta devolver 1 compra' : `faltan devolver ${count(e.orders)} compras`}`,
+      href: `/events/${e.eventId}/sales`,
+    });
+  }
+  if (waiting?.atBank.orders) {
+    tasks.push({
+      id: 'refunds-at-bank',
+      rank: -1,
+      tone: 'warning',
+      title: 'Reembolsos',
+      detail: `${waiting.atBank.orders === 1 ? 'Falta 1 reembolso' : `Faltan ${count(waiting.atBank.orders)} reembolsos`} por hacer en el banco: ${money(waiting.atBank.amount)}`,
+      href: '/orders?refund=pending',
+    });
+  }
   for (const e of events) {
     const phase = eventPhase(e, now);
     if (phase !== 'current' && phase !== 'draft') continue;
@@ -141,6 +179,7 @@ export function PlatformHome() {
   const eventsQuery = useEvents();
   const ledger = usePlatformLedger({ days }, allowed);
   const lifetime = usePlatformLedger({ days: 0 }, allowed);
+  const waiting = useMoneyWaiting(allowed);
   // El doble del periodo en una sola consulta: la mitad vieja es la comparación.
   const report = useSalesReport(`home-${days}`, {
     from: new Date(Date.now() - (days * 2 - 1) * DAY_MS).toISOString(),
@@ -173,8 +212,8 @@ export function PlatformHome() {
     return map;
   }, [lifetime.data]);
   const tasks = useMemo(
-    () => pendingTasks(events, lifetime.data?.clients ?? [], Date.now()),
-    [events, lifetime.data],
+    () => pendingTasks(events, lifetime.data?.clients ?? [], waiting.data, Date.now()),
+    [events, lifetime.data, waiting.data],
   );
 
   if (!allowed) return <PlatformOpsDenied />;

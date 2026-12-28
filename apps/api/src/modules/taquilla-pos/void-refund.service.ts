@@ -5,6 +5,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import {
+  EventStatus,
   OrderStatus,
   Prisma,
   RefundReason,
@@ -42,7 +43,10 @@ export class VoidRefundService {
     const actorId = this.access.actorUserId();
     const cashierId = data.cashierId || actorId;
     const order = await this.access.requireTaquillaOrder(data.orderId);
-    this.access.assertCashierOwnsOrder(order, cashierId);
+    // Si el evento se canceló, devuelve quien esté en la caja: el cajero que vendió puede no estar. El PIN de gerente
+    // se sigue pidiendo.
+    const eventCancelled = order.event.status === EventStatus.CANCELLED;
+    if (!eventCancelled) this.access.assertCashierOwnsOrder(order, cashierId);
     this.access.assertVoidableStatus(order.status);
 
     await this.managerPin.assertManagerPin(order.organizationId, data.managerPin);
@@ -163,7 +167,7 @@ export class VoidRefundService {
           data: {
             orderId: locked.id,
             amount: locked.totalAmount,
-            reason: RefundReason.CUSTOMER_CHANGED_MIND,
+            reason: eventCancelled ? RefundReason.EVENT_CANCELLED : RefundReason.CUSTOMER_CHANGED_MIND,
             status: RefundStatus.COMPLETED,
             notes: reason,
             requestedBy: cashierId,

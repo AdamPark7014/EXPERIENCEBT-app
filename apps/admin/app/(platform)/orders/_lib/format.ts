@@ -167,7 +167,9 @@ export function collectExceptions(orders: readonly OrderRowLike[]): OrderExcepti
   return out.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
 }
 
-export function canCancel(order: { status: string }): boolean {
+export function canCancel(order: { status: string; refundOptions?: unknown }): boolean {
+  // Se cobró y no hubo boletos: cancelarla la sacaría de la lista de dinero por devolver.
+  if (order.refundOptions) return false;
   return order.status === 'PENDING' || order.status === 'FAILED';
 }
 

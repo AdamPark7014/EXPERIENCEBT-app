@@ -92,7 +92,7 @@ function OrdersOperationsCenter() {
   const deferredQ = useDebounced(url.q);
 
   const metricsRange = metricsRangeIso(url.range);
-  const search = { q: deferredQ, statuses: url.statuses, channels: url.channels };
+  const search = { q: deferredQ, statuses: url.statuses, channels: url.channels, refund: url.refund };
   const ordersQuery = useOrdersPages(search);
   const countQuery = useOrdersCount(search);
   const { organizationId: sessionOrgId, role } = useSession();
@@ -111,7 +111,7 @@ function OrdersOperationsCenter() {
 
   const orders = ordersQuery.data?.pages.flat() ?? [];
   const total = countQuery.data?.total ?? orders.length;
-  const hasActiveFilters = Boolean(url.q) || url.statuses.length > 0 || url.channels.length > 0;
+  const hasActiveFilters = Boolean(url.q) || url.statuses.length > 0 || url.channels.length > 0 || Boolean(url.refund);
 
   const exceptions = collectExceptions(orders);
   // Eventos gratuitos (registro sin cobro): no se muestran cobros, pagos ni reembolsos que siempre valen cero.
@@ -142,6 +142,11 @@ function OrdersOperationsCenter() {
         value,
         label,
       })),
+    },
+    {
+      id: 'refund',
+      label: 'Reembolso',
+      options: [{ value: 'pending', label: 'Por hacer en el banco' }],
     },
   ];
 

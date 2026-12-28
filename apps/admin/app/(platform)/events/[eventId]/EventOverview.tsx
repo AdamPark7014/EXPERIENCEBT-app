@@ -175,6 +175,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
   const minPrice = r.zones.length ? Math.min(...r.zones.map((z) => z.price)) : null;
   const saleCard = saleCardCopy(sale, statusLabel(r.event.status), now);
   const trend = dailySeries(r.byDay, free, now);
+  const cancelled = r.event.status === 'CANCELLED';
   const pace = salesPace(r.byDay, cap.available, r.event.startsAt, now);
 
   return (
@@ -252,7 +253,16 @@ export function EventOverview({ eventId }: { eventId: string }) {
           icon={<ShellIcon name="analytics" size={16} />}
           iconColor={ICON_COLORS.blue}
         />
-        {!started ? (
+        {cancelled ? (
+          <KpiCard
+            href={salesHref}
+            label="Evento"
+            value="Cancelado"
+            hint={!ops && r.totals.gross > 0 ? 'Ver devoluciones' : 'Sin venta'}
+            icon={<ShellIcon name="calendar" size={16} />}
+            iconColor={ICON_COLORS.teal}
+          />
+        ) : !started ? (
           <KpiCard
             href={publicHref}
             label={daysLeft > 1 ? 'Faltan' : 'Empieza'}
@@ -283,7 +293,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
       </div>
       )}
 
-      {!presale && !free && !ended && pace ? (
+      {!presale && !free && !ended && !cancelled && pace ? (
         <Link href="/reports" className={styles.pace}>
           <span className={styles.paceLabel}>Ritmo de venta</span>
           <strong className={styles.paceValue}>

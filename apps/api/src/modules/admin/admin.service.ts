@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { isPlatformRole } from '@boletera/shared';
 import {
+  RefundStatus,
   Currency,
   EventCategory,
   EventSeriesKind,
@@ -70,7 +71,7 @@ import {
   keepsFee,
   partialRefunds,
 } from '../../common/client-money';
-import { refundOptions } from '../../common/refund-policy';
+import { isPaidUnfulfilled, refundOptions } from '../../common/refund-policy';
 import { startOfMexicoDay } from '../../common/mexico-time';
 
 /** Public event root for new platform clients (storefront / taquilla / manager). */
@@ -1349,6 +1350,7 @@ export class AdminService {
       ...(query.eventId ? { eventId: query.eventId } : allowed ? { eventId: { in: [...allowed] } } : {}),
       ...(statuses.length ? { status: { in: statuses } } : {}),
       ...(channels.length ? { channel: { in: channels } } : {}),
+      ...(query.refund === 'pending' ? { refunds: { some: { status: RefundStatus.PENDING } } } : {}),
       ...(contains
         ? {
             OR: [
@@ -1378,7 +1380,6 @@ export class AdminService {
   }
 
   async getOrder(requestedOrgId: string | undefined, orderId: string): Promise<OrderDetail> {
-    const organizationId = this.tenant.resolveOrganization(requestedOrgId);
     // Probe by id so a foreign tenant gets 403 (E2E authz), not a soft 404 —
     // without loading buyer/payment payload before the ownership check.
     const probe = await this.prisma.order.findFirst({
@@ -1386,6 +1387,11 @@ export class AdminService {
       select: { id: true, organizationId: true, eventId: true },
     });
     if (!probe) throw new NotFoundException('Order not found');
+    // ExperienceBT ve en Ventas las compras de todos: sin elegir cliente, manda el de la compra. Antes tomaba el de
+    // su propia cuenta y abrir (o reembolsar) la compra de otro cliente daba «sin acceso».
+    const { privileged } = this.tenant.current();
+    const organizationId =
+      privileged && !requestedOrgId ? probe.organizationId : this.tenant.resolveOrganization(requestedOrgId);
     this.tenant.assertResourceOrganization(probe.organizationId, organizationId);
     this.tenant.assertEvent(probe.eventId);
 
@@ -1637,8 +1643,13 @@ export class AdminService {
     data: CancelOrderDto,
   ) {
     const order = await this.getOrder(requestedOrgId, orderId);
-    if (order.status === 'COMPLETED' || order.status === 'REFUNDED') {
+    if (order.status === 'COMPLETED' || order.status === 'PARTIALLY_REFUNDED' || order.status === 'REFUNDED') {
       throw new BadRequestException('Use refund for completed orders');
+    }
+    const ops = await this.prisma.order.findUnique({ where: { id: order.id }, select: { posOps: true } });
+    // Cancelada dejaría de aparecer como dinero por devolver y el comprador se quedaría sin su reembolso.
+    if (isPaidUnfulfilled({ status: order.status, posOps: ops?.posOps })) {
+      throw new BadRequestException('Esta compra sí se cobró: hay que reembolsarla, no cancelarla.');
     }
     if (order.status === 'CANCELLED') {
       throw new BadRequestException('Order already cancelled');
