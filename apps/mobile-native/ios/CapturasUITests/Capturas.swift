@@ -122,8 +122,8 @@ final class Capturas: XCTestCase {
             foto("plataforma-cuentas")
             if tocar("Producciones Ágora") {
                 foto("plataforma-cuentas-cliente")
-                if tocar("Noche de Rock en la Explanada") { foto("plataforma-cuentas-evento"); tocar("Producciones Ágora") }
-                tocar("Todos los clientes")
+                if tocar("Noche de Rock en la Explanada") { foto("plataforma-cuentas-evento"); tocar(esTableta ? "Producciones Ágora" : "Volver") }
+                tocar(esTableta ? "Todos los clientes" : "Volver")
             }
         }
         for (modulo, nombre) in [("Liquidaciones", "liquidaciones"), ("Reportes", "reportes"), ("Auditoría", "auditoria"), ("Equipo", "operadores")] {

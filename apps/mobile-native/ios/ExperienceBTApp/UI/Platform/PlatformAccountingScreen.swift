@@ -124,11 +124,26 @@ struct PlatformAccountingScreen: View {
     private static let eventosALaVista = 4
     private static let cobrosALaVista = 10
 
-    init() {}
+    /// En el teléfono la pantalla lleva su propio marco: una sola flecha, que sube un nivel o sale.
+    private let onBack: (() -> Void)?
+
+    init(onBack: (() -> Void)? = nil) { self.onBack = onBack }
+
+    private var titulo: String {
+        scope.eventId != nil ? scope.eventName ?? "Evento" : scope.clientId != nil ? scope.clientName ?? "Cliente" : "Contabilidad"
+    }
 
     var body: some View {
+        if let onBack {
+            EbtModuleScaffold(title: titulo, context: nil, onBack: { if scope.clientId == nil { onBack() } else { subir() } }) { contenido }
+        } else {
+            contenido
+        }
+    }
+
+    private var contenido: some View {
         VStack(alignment: .leading, spacing: EbtDimens.gap) {
-            if scope.clientId != nil { encabezado }
+            if scope.clientId != nil, onBack == nil { encabezado }
             periodo
             if let data = loader.value {
                 ScrollView {

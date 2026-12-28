@@ -272,7 +272,7 @@ struct PlatformRootView: View {
         case .account:
             page("Tu cuenta") { cuenta }
         case .accounting:
-            page("Contabilidad") { PlatformAccountingScreen() }
+            PlatformAccountingScreen(onBack: { if !path.isEmpty { path.removeLast() } })
         case .payouts:
             page("Liquidaciones", modulo: "payouts") { PlatformPayoutsScreen() }
         case .reports:

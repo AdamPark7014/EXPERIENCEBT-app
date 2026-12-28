@@ -114,7 +114,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          emulator-options: -no-window -gpu ${{ startsWith(matrix.parte, 'tableta') && 'swangle_indirect' || 'swiftshader_indirect' }} -noaudio -no-boot-anim -camera-back emulated
           script: python3 apps/mobile-native/capturas/android.py "$(ls apk/*.apk | head -n1)" capturas ${{ matrix.parte }}
       - name: Rutas sin datos de prueba
         if: always()
