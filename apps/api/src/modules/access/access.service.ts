@@ -16,10 +16,12 @@ import {
   canAdmitEntry,
   canAdmitExit,
   entryDenialFor,
+  entryOpensAt,
   exitDenialFor,
   REENTRY_DISABLED_ES,
   reentryAllowed,
   type ScanDirection as GateDirection,
+  tooEarlyMessage,
 } from './access-presence';
 import { markEmailDeliveryBlockedAfterEntry } from './email-delivery-block';
 import { LATER_MOVEMENT_ES, offlineReadAt, offlineScanNote } from './offline-scan';
@@ -106,7 +108,9 @@ const ticketSelection = {
   section: true,
   row: true,
   seatNumber: true,
-  event: { select: { id: true, title: true, organizationId: true, venueId: true } },
+  event: {
+    select: { id: true, title: true, organizationId: true, venueId: true, startsAt: true, doorsAt: true },
+  },
   orderItem: { select: { order: { select: { channel: true, posOps: true } } } },
 } satisfies Prisma.TicketSelect;
 
@@ -456,6 +460,12 @@ export class AccessService {
     if (!canAdmitEntry(ticket)) {
       const denial = entryDenialFor(ticket);
       await this.rejectScan(ticket, command, zoneId, 'ENTRY', denial.reason, denial.message, startedAt);
+    }
+
+    // Una lectura de práctica meses antes gastaba el boleto, y donde no hay reingreso ya no volvía a entrar.
+    const opensAt = entryOpensAt(ticket.event);
+    if (opensAt && (command.provenReadAt ?? new Date()) < opensAt) {
+      await this.rejectScan(ticket, command, zoneId, 'ENTRY', 'Too early', tooEarlyMessage(ticket.event), startedAt);
     }
 
     if (await this.reentryBlocked(ticket.id, ticket.eventId)) {

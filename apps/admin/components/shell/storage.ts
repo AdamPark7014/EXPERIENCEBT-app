@@ -4,8 +4,6 @@ const KEYS = {
   // preferencia clara guardada antes no lo tape; quien quiera claro lo vuelve a elegir.
   theme: 'ebt.admin.tema',
   themeLegacy: 'ebt.admin.tema',
-  collapsed: 'ebt.admin.nav.collapsed',
-  collapsedLegacy: 'ticketos.admin.nav.collapsed',
   favorites: 'ebt.admin.nav.favorites',
   favoritesLegacy: 'ticketos.admin.nav.favorites',
   compact: 'ebt.admin.nav.compact',
@@ -72,14 +70,6 @@ export function applyThemeAttribute(preference: ThemePreference): 'light' | 'dar
     document.documentElement.setAttribute('data-theme-preference', preference);
   }
   return resolved;
-}
-
-export function readCollapsedGroups(): string[] {
-  return readJsonArray(KEYS.collapsed, KEYS.collapsedLegacy);
-}
-
-export function writeCollapsedGroups(ids: readonly string[]): void {
-  writeJsonArray(KEYS.collapsed, KEYS.collapsedLegacy, ids);
 }
 
 export function readFavorites(): string[] {

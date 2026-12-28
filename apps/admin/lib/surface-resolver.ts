@@ -6,6 +6,7 @@
  */
 
 import type { HostSurface } from '@boletera/shared';
+import { roleHomeHref } from './access-ops';
 import { http } from './http';
 
 export type BootstrapEventCard = {
@@ -111,6 +112,7 @@ export function resolveLanding(input: {
 
 export function landingPath(
   landing: Landing,
+  role: string | null | undefined,
   hostSurface?: HostSurface | string | null,
 ): string {
   switch (landing.kind) {
@@ -119,7 +121,7 @@ export function landingPath(
       return '/dashboard';
     case 'events_hub':
     case 'nothing':
-      return '/events';
+      return roleHomeHref(role);
     case 'event':
       return `/events/${landing.eventId}`;
     case 'access':
@@ -127,7 +129,7 @@ export function landingPath(
     case 'pos':
       return '/scanner';
     default:
-      return '/events';
+      return roleHomeHref(role);
   }
 }
 
@@ -143,7 +145,7 @@ export function roleFallbackLandingPath(
   if (r === 'SCANNER') return '/scanner';
   if (r === 'TAQUILLA') return '/scanner';
   if (r === 'PROMOTER' || r === 'VENUE_MANAGER' || r === 'ADMIN') {
-    return '/events';
+    return roleHomeHref(r);
   }
   return hostHomeHref ?? hostDefaultLandingPath(hostSurface);
 }
@@ -166,7 +168,7 @@ export async function resolvePostLoginHref(opts: {
       events: boot.events ?? [],
       hostSurface: opts.hostSurface,
     });
-    return landingPath(landing, opts.hostSurface);
+    return landingPath(landing, boot.user?.role ?? opts.role, opts.hostSurface);
   } catch {
     return roleFallbackLandingPath(opts.role, opts.hostSurface, opts.hostHomeHref);
   }

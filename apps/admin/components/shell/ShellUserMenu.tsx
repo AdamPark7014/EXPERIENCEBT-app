@@ -32,7 +32,7 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts, variant = 'sidebar
   // En la consola de ExperienceBT la configuración es de cada cliente; lo propio es el equipo.
   const settings =
     mode === 'platform'
-      ? { href: '/team', label: 'Equipo y auditoría' }
+      ? { href: '/team', label: 'Equipo' }
       : { href: '/settings/organization', label: 'Configuración' };
   const topbar = variant === 'topbar';
   const { preference, setPreference } = useTheme();
@@ -179,7 +179,7 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts, variant = 'sidebar
             }}
           >
             <ShellIcon name="close" size={16} />
-            {busy === 'all' ? 'Revocando…' : 'Cerrar todas las sesiones'}
+            {busy === 'all' ? 'Cerrando…' : 'Cerrar todas las sesiones'}
           </button>
         </div>
       </div>

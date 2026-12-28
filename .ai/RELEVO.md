@@ -6,6 +6,10 @@
 - **HEAD:** (ver git log)
 - **Tarea:** aaba1ca en producción en API, panel, taquilla y tienda. Regreso: `antes-aaba1ca`. Detalle en la bitácora.
 
+## 28-12-2026 01:10 UTC (claude-code, nube): API, panel y taquilla nuevas en main, SIN desplegar
+
+- Módulos por perfil, próximo evento, conciliación de CentumPay por turnos. Primero la API. Detalle en la bitácora.
+
 ## 27-12-2026 21:21 UTC (claude-code): API y panel 9e7c5c49 EN PRODUCCIÓN
 
 - API, panel y taquilla a3414815 en vivo. Regreso: `antes-a3414815`. 13.26 GB libres. Detalle en la bitácora.

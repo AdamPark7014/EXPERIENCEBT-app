@@ -50,7 +50,10 @@ function len(name) {
 
 // ---------------------------------------------------------------- plataforma
 
-function checkPayments() {
+async function checkPayments(prisma) {
+  // Con una cuenta activa dada de alta en el panel (CentumPay, por ejemplo), Mercado Pago no hace falta.
+  const accounts = await prisma.paymentGatewayAccount.count({ where: { active: true } });
+  if (accounts > 0) return;
   const gateway = (process.env.PAYMENTS_GATEWAY || '').trim() || '(sin definir)';
   if (!present('MP_ACCESS_TOKEN')) {
     report(
@@ -319,7 +322,7 @@ function printHuman(orgs) {
 async function main() {
   const prisma = new PrismaClient();
   try {
-    checkPayments();
+    await checkPayments(prisma);
     checkMail();
     checkSecrets();
     await checkPlatformOperator(prisma);

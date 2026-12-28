@@ -217,86 +217,6 @@
   color: var(--shell-sidebar-muted);
 }
 
-/* GLOBAL vs EVENT MODE chrome */
-
-.sidebarEventMode {
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--shell-accent, #c7ccd4) 18%, transparent) 0%,
-      transparent 140px
-    ),
-    radial-gradient(120% 22% at 0% 0%, var(--shell-accent-soft, rgba(199, 204, 212, 0.12)), transparent 70%),
-    var(--shell-sidebar-bg, #0a0a0a);
-  border-right-color: color-mix(in srgb, var(--shell-accent, #c7ccd4) 35%, var(--shell-sidebar-border, color-mix(in srgb, currentColor 8%, transparent)));
-}
-
-.modeChip {
-  display: inline-flex;
-  align-self: flex-start;
-  margin: 0 0.75rem 0.75rem;
-  padding: 0.2rem 0.5rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  border-radius: 999px;
-  border: 1px solid var(--shell-sidebar-border, color-mix(in srgb, currentColor 8%, transparent));
-  color: var(--shell-sidebar-muted);
-
-  &[data-mode='event'] {
-    color: var(--shell-sidebar-text, #f4f4f5);
-    border-color: color-mix(in srgb, var(--shell-accent, #c7ccd4) 45%, transparent);
-    background: var(--shell-accent-soft, rgba(199, 204, 212, 0.12));
-  }
-
-  &[data-mode='global'] {
-    background: color-mix(in srgb, currentColor 4%, transparent);
-  }
-}
-
-.eventContext {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin: 0 0 0.75rem;
-  padding: 0.5rem 0.5rem 0.75rem;
-  border-radius: var(--panel-radius-sm, 8px);
-  border: 1px solid color-mix(in srgb, var(--shell-accent, #c7ccd4) 28%, transparent);
-  background: color-mix(in srgb, currentColor 4%, transparent);
-}
-
-.backToEvents {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--shell-sidebar-muted);
-  text-decoration: none;
-  border-radius: var(--panel-radius-sm, 8px);
-  transition: background 0.15s, color 0.15s;
-
-  &:hover {
-    background: var(--shell-sidebar-hover);
-    color: var(--shell-sidebar-text, #f4f4f5);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--shell-focus);
-    outline-offset: 2px;
-  }
-
-  .sidebarCompact & {
-    justify-content: center;
-    padding: 0.75rem;
-  }
-
-  .navIcon {
-    transform: rotate(180deg);
-  }
-}
-
 .closeBtn {
   display: none;
   width: 28px;
@@ -418,97 +338,6 @@
   }
 }
 
-.navGroup {
-  margin-bottom: 0.5rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 4%, transparent);
-
-  &:last-child {
-    border-bottom: none;
-    margin-bottom: 0;
-    padding-bottom: 0;
-  }
-
-  &[data-group='intelligence'] .navLabel,
-  &[data-group='revenue'] .navLabel {
-    letter-spacing: 0.1em;
-  }
-}
-
-.navGroupToggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  margin: 0;
-  padding: 0.25rem 0.25rem 0.25rem 0.25rem;
-  gap: 0.25rem;
-  color: var(--shell-sidebar-muted);
-  border-radius: var(--panel-radius-sm, 8px);
-  /* Sin esto el <button> conserva `buttonface` y su borde: sobre el lateral
-     negro se veia como una caja gris clara. `.navGroupChevron` ya lo hacia. */
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  text-align: left;
-
-  .navLabel {
-    margin: 0;
-    flex: 1 1 auto;
-    padding: 0.25rem 0.5rem;
-    border-radius: var(--panel-radius-sm, 8px);
-    text-decoration: none;
-    color: inherit;
-
-    &:hover {
-      color: var(--shell-sidebar-muted);
-      background: var(--shell-sidebar-hover);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--shell-focus);
-      outline-offset: 2px;
-    }
-
-    &[aria-current='page'] {
-      color: var(--shell-sidebar-text);
-    }
-  }
-}
-
-.navGroupChevron {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 1.75rem;
-  height: 1.75rem;
-  margin: 0;
-  padding: 0;
-  border: none;
-  border-radius: var(--panel-radius-sm, 8px);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--shell-sidebar-muted);
-    background: var(--shell-sidebar-hover);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--shell-focus);
-    outline-offset: 2px;
-  }
-}
-
-.navLabel {
-  margin: 0 0.75rem 0.5rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--shell-sidebar-muted);
-}
-
 .navItemRow {
   position: relative;
   display: flex;
@@ -567,10 +396,6 @@
       left: 0;
     }
   }
-
-  .navIcon {
-    color: #fff;
-  }
 }
 
 .favBtn {
@@ -608,87 +433,6 @@
     outline: 2px solid var(--shell-focus);
     outline-offset: 2px;
   }
-}
-
-.favBtnActive {
-  color: var(--shell-accent, #c9ccd1);
-}
-
-.navSubRow {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  margin: 0 0 0.25rem 1.75rem;
-}
-
-.navSubItem,
-.navSubActive {
-  flex: 1;
-  min-width: 0;
-  padding: 0.3125rem 0.5rem;
-  font-size: 0.75rem;
-  color: var(--shell-sidebar-muted);
-  text-decoration: none;
-  border-radius: var(--panel-radius-sm, 8px);
-  overflow-wrap: anywhere; // nada cortado con «…» (Adam, 13-12-2026)
-  transition: background 0.15s, color 0.15s;
-
-  &:focus-visible {
-    outline: 2px solid var(--shell-focus);
-    outline-offset: 2px;
-  }
-}
-
-.navSubItem:hover {
-  background: var(--shell-sidebar-hover);
-  color: var(--shell-sidebar-text, #f4f4f5);
-}
-
-.navSubActive {
-  background: var(--shell-accent-soft);
-  color: var(--shell-sidebar-text, #f4f4f5);
-}
-
-.navSubTag,
-.navSubTagActive {
-  flex-shrink: 0;
-  padding: 0.1875rem 0.5rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--shell-sidebar-muted);
-  text-decoration: none;
-  border: 1px solid var(--shell-sidebar-border);
-  border-radius: 4px;
-  transition: color 0.15s, border-color 0.15s;
-
-  &:focus-visible {
-    outline: 2px solid var(--shell-focus);
-    outline-offset: 2px;
-  }
-}
-
-.navSubTag:hover {
-  color: var(--shell-sidebar-text, #f4f4f5);
-  border-color: color-mix(in srgb, currentColor 14%, transparent);
-}
-
-.navSubTagActive {
-  color: var(--shell-accent, #c9ccd1);
-  border-color: var(--shell-accent-soft, rgba(199, 204, 212, 0.3));
-}
-
-/* Mosaico de color por sección (estilo menú de apps), ícono en blanco. */
-.navIcon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--panel-radius-sm, 8px);
-  background: var(--icon-tone, #64748b);
-  color: #fff;
-  flex-shrink: 0;
-  box-shadow: inset 0 1px 0 color-mix(in srgb, currentColor 13%, transparent);
 }
 
 .navText {
@@ -785,7 +529,6 @@
   max-height: none;
   overflow: visible;
 }
-
 
 .userMenu {
   display: flex;
@@ -1563,25 +1306,6 @@
 
   &[aria-current='page'] {
     color: var(--bl-text-primary, #0b0c0f);
-
-    .bottomIcon {
-      box-shadow: 0 0 0 2px var(--bl-elevated, #fff), 0 0 0 4px var(--icon-tone, #64748b);
-    }
-  }
-}
-
-.bottomIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--panel-radius-sm, 8px);
-  background: var(--icon-tone, #64748b);
-  color: #fff;
-
-  &[data-more] {
-    background: #3b4250;
   }
 }
 
@@ -1738,13 +1462,6 @@
   gap: 8px;
 }
 
-/* Táctil: encabezados de grupo («Mi evento») también de 44 px. */
-@media (pointer: coarse) {
-  .navGroupToggle {
-    min-height: 44px;
-  }
-}
-
 /* ═══════════════════════════════════════════════════════════════════════════
    «Cromo y escenario» (Adam, 19-12-2026: «super premium, futurista, tech, con
    demasiado punch»). Va al final para ganarle a lo de arriba sin tocarlo.
@@ -1845,16 +1562,6 @@
   @media (max-width: 900px) {
     display: none;
   }
-}
-
-.navLabel {
-  margin: 0 8px 4px;
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-
-.navGroup {
-  border-bottom: 0;
 }
 
 .navItem,
@@ -1992,19 +1699,6 @@
   box-shadow: 0 0 10px currentColor;
 }
 
-/* Barra inferior del teléfono: vidrio oscuro, íconos de línea y la opción activa en plata. */
-.bottomIcon {
-  width: 44px;
-  height: 28px;
-  border-radius: 999px;
-  background: transparent;
-  color: color-mix(in srgb, var(--icon-tone, currentColor) 62%, #ffffff);
-
-  &[data-more] {
-    background: transparent;
-  }
-}
-
 .bottomItem[aria-current='page'] {
   background: color-mix(in srgb, currentColor 9%, transparent);
 }
@@ -2049,31 +1743,6 @@
   .navItem,
   .active {
     min-height: 44px;
-  }
-}
-
-/* En claro la barra del teléfono es blanca: el tono va puro, no aclarado. */
-:global(html:not([data-theme='dark'])) .bottomItem:not([aria-current='page']) .bottomIcon {
-  color: var(--icon-tone, currentColor);
-}
-
-/* ── Barra inferior: «Más» solo si no caben todos, con los que faltan (Adam, 25-12-2026) ── */
-.bottomMore {
-  position: absolute;
-  right: 8px;
-  bottom: calc(100% + 8px);
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
-  gap: 8px;
-  width: min(320px, calc(100vw - 16px));
-  padding: 12px;
-  border: 1px solid var(--bl-border, #e1e4e9);
-  border-radius: var(--panel-radius, 14px);
-  background: var(--bl-elevated, #fff);
-  box-shadow: 0 12px 32px rgba(11, 12, 15, 0.18);
-
-  &[hidden] {
-    display: none;
   }
 }
 

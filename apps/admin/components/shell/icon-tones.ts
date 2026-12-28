@@ -49,6 +49,12 @@ const BY_ICON: Partial<Record<IconName, string>> = {
   external: C.teal,
   check: C.green,
   chat: C.violet,
+  grid: C.slate,
+  door: C.orange,
+  layers: C.green,
+  bank: C.violet,
+  card: C.green,
+  monitor: C.sky,
 };
 
 export function iconColor(name: IconName): string {

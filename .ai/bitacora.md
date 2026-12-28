@@ -45,6 +45,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Rediseño en iPhone y Android: acceso con foto y hoja, Zonas y aforo con gente dentro y barra por zona, Recintos con la foto de su evento, Taquillas con resumen de los últimos turnos, corte de turno con su cifra principal, Auditoría con la cara de quien hizo cada cambio.
 - Commits cb75ca76, b5435bf7 y 4809c103. Android (equipo y público) y iOS equipo en verde en b5435bf7; recorridos sin pendientes.
 - Subidas: Play interno equipo 1.4.1 y público 1.5.4 listas. TestFlight de las dos lanzado sobre 4809c103, en cola por falta de Mac libres en GitHub.
+## 28-12-2026 01:10 UTC (claude, nube): módulos por perfil, próximo evento y cobros que se quedaban sin boletos (SIN desplegar)
+- Adam (00:47 UTC): otra repasada, módulos «de entrada rápida», ni de más ni de menos y según el perfil. (00:57 UTC): donde haya muchos eventos, enseñar siempre el más próximo con su propio branding.
+- Panel: un solo catálogo (`components/shell/nav-config.ts`) decide menú, barra del teléfono, buscador y la pantalla nueva `/modulos` (buscador de módulos, eventos, clientes y compras; favoritos; áreas). Cada perfil ve lo suyo; prueba en `app/(platform)/_lib/modulos.test.ts`. Con 8 módulos o menos no hay «Módulos» en el menú.
+- Arriba de Módulos, el evento que sigue (`nextMilestone`, misma regla que las apps: apertura de venta, si no la fecha) con su cartel y colores.
+- Un cliente ya no abre pantallas de la consola (Clientes, Recintos, Equipo): lo lleva a su inicio. Al entrar, cada quien llega a su inicio y no a Eventos. Liquidaciones más corta y sin tecnicismos.
+- API, hallazgos del ensayo de apertura: la conciliación de CentumPay revisa por turnos y primero lo reciente (antes 50 carritos abandonados tapaban las compras pagadas); una orden rechazada y luego aprobada entrega boletos o queda «pagada sin boletos» con alerta; una lectura más de 24 h antes de abrir puertas ya no gasta el boleto; límites de la fila virtual para celulares que comparten IP; `/health` y `launch-readiness.cjs` cuentan las cuentas de cobro del panel.
+- Taquilla: el teléfono tiene los mismos cinco destinos que la computadora (faltaba Entregar); Corte ofrece continuar el turno abierto en otro equipo.
+- Pruebas: API 657, panel 15, taquilla 7; tipos limpios. Revisado con los seis perfiles en local.
+
 ## 27-12-2026 22:05–22:16 UTC (claude, nube y PC de Adam): API, panel y taquilla a3414815 EN PRODUCCIÓN
 - Adam: «Si continúa» (22:01), «Sí, sube API, panel y taquilla.» (22:01 y 22:14 UTC). Primero subió 57a1a484 (API y panel) y luego a3414815 (las tres).
 - Vivas: API `7f8b3690e5b7`, panel `477ec73fba06`, taquilla `3bcc8c2e6e6d`. Sanas, sin 5xx ni migraciones; `taquilla/session/mine` sin sesión da 401.
@@ -4371,7 +4380,9 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 Actualizado: 2026-12-28 01:00 UTC.
 
 - **(28-12) Apertura de la Feria, 15-01-2027 10:00:** Adam debe confirmar con la Feria precio y cargo; **si no llega antes, mover la fecha de venta** (hoy abriría a $1). Corregir y subir las fallas (1) y (2) de la entrada del 28-12 y repetir el ensayo. Pruebas de Adam en el evento de $1: compra real, taquilla con sesión y escaneo. Falta contacto y política de reembolsos.
+Actualizado: 2026-12-28 01:10 UTC.
 
+- **(28-12) Módulos por perfil, conciliación de CentumPay y taquilla:** en main; falta desplegar API, panel y taquilla con el sí de Adam.
 - **(27-12) Panel y taquilla (fd829cb1):** en producción; falta verlos con sesión. Probar terminal bancaria e impresora reales.
 - **(27-12) API, panel y taquilla a3414815:** en producción; falta verlos con sesión iniciada.
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03).

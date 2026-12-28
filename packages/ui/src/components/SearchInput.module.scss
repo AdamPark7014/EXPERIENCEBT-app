@@ -48,6 +48,11 @@
   color: $c-text-primary;
   font: inherit;
 
+  /* El marco completo ya marca el foco: sin un segundo recuadro adentro. */
+  &:focus-visible {
+    outline: none;
+  }
+
   &::placeholder {
     color: $c-text-tertiary;
   }

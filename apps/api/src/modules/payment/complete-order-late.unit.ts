@@ -2,12 +2,12 @@ import { HoldStatus, OrderStatus, PaymentStatus, TicketStatus } from '@prisma/cl
 import { PaymentService } from './payment.service';
 
 /** Base en memoria con lo que toca completeOrder. */
-function fakeDb(opts: { holdStatus: HoldStatus; seatStatus: TicketStatus }) {
+function fakeDb(opts: { holdStatus: HoldStatus; seatStatus: TicketStatus; orderStatus?: OrderStatus }) {
   const state = {
     order: {
       id: 'o1',
       organizationId: 'org',
-      status: OrderStatus.PENDING as OrderStatus,
+      status: opts.orderStatus ?? (OrderStatus.PENDING as OrderStatus),
       eventId: 'e1',
       buyerEmail: 'a@b.mx',
       buyerName: 'A',
@@ -37,7 +37,7 @@ function fakeDb(opts: { holdStatus: HoldStatus; seatStatus: TicketStatus }) {
     order: {
       findFirst: jest.fn(async () => ({ ...state.order })),
       updateMany: jest.fn(async ({ where, data }: any) => {
-        if (where.status && state.order.status !== where.status) return { count: 0 };
+        if (!where.status.in.includes(state.order.status) || state.order.paymentId !== where.paymentId) return { count: 0 };
         Object.assign(state.order, data);
         return { count: 1 };
       }),
@@ -118,5 +118,30 @@ describe('pago que llega después de vencer el apartado', () => {
     await service(db).completeOrder('o1', 'tok');
     expect(state.order.status).toBe(OrderStatus.COMPLETED);
     expect(state.ticket.status).toBe(TicketStatus.SOLD);
+  });
+
+  it('rechazada y después aprobada en la misma ventana: entrega los boletos', async () => {
+    const { db, state } = fakeDb({
+      holdStatus: HoldStatus.ACTIVE,
+      seatStatus: TicketStatus.HELD,
+      orderStatus: OrderStatus.FAILED,
+    });
+    await service(db).completeOrder('o1', 'tok');
+    expect(state.order.status).toBe(OrderStatus.COMPLETED);
+    expect(state.ticket.status).toBe(TicketStatus.SOLD);
+  });
+
+  it('rechazada y después aprobada, con el lugar ya vendido: avisa una sola vez', async () => {
+    const { db, state } = fakeDb({
+      holdStatus: HoldStatus.EXPIRED,
+      seatStatus: TicketStatus.SOLD,
+      orderStatus: OrderStatus.FAILED,
+    });
+    const payments = service(db);
+    expect(await payments.completeOrder('o1', 'tok')).toEqual(expect.objectContaining({ unfulfilled: true }));
+    expect((state.order.posOps as { paidUnfulfilled?: unknown }).paidUnfulfilled).toBeDefined();
+    db.payment.create.mockClear();
+    expect(await payments.completeOrder('o1', 'tok')).not.toHaveProperty('unfulfilled');
+    expect(db.payment.create).not.toHaveBeenCalled();
   });
 });

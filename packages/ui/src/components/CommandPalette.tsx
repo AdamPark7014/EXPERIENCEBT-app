@@ -313,7 +313,7 @@ export function CommandPalette({
             <kbd>↓</kbd> navegar
           </span>
           <span>
-            <kbd>↵</kbd> ejecutar
+            <kbd>↵</kbd> abrir
           </span>
           <span>
             <kbd>Esc</kbd> cerrar

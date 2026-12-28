@@ -51,7 +51,12 @@ export type IconName =
   | 'upload'
   | 'check'
   | 'dot'
-  | 'chat';
+  | 'chat'
+  | 'grid'
+  | 'door'
+  | 'layers'
+  | 'bank'
+  | 'card';
 
 type IconProps = SVGProps<SVGSVGElement> & {
   name: IconName;
@@ -113,6 +118,11 @@ const PATHS: Record<IconName, string> = {
   external: 'M14 4h6v6M10 14 20 4M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
   check: 'M5 12l5 5L20 7',
   dot: 'M12 12h.01',
+  grid: 'M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z',
+  door: 'M3 20.5h18M6 20.5V4.5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v16M14 12.5h.01',
+  layers: 'M12 3.5l8.5 4.7-8.5 4.7-8.5-4.7zM3.5 12.4l8.5 4.7 8.5-4.7M3.5 16.3 12 21l8.5-4.7',
+  bank: 'M4 9.5 12 4l8 5.5zM6.5 9.5v7M10.2 9.5v7M13.8 9.5v7M17.5 9.5v7M4 20h16M5 16.5h14',
+  card: 'M3 6.5h18v11H3zM3 10.5h18M7 14.5h3',
 };
 
 export function ShellIcon({ name, size = 18, ...rest }: IconProps) {

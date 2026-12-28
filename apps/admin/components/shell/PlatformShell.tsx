@@ -237,7 +237,7 @@ function PlatformShellInner({ children }: PlatformShellProps) {
       </div>
 
       {!scannerKiosk ? (
-        <ShellBottomBar pathname={pathname} />
+        <ShellBottomBar pathname={pathname} favorites={prefs.favorites} />
       ) : null}
 
       {!scannerKiosk && mobileOpen ? (

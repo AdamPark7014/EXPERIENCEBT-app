@@ -374,25 +374,25 @@ export function buildReconciliation(
     check({
       id: 'gross',
       label: 'Venta de boletos',
-      description: 'Reporte de liquidación contra el agregado de métricas del mismo periodo.',
+      description: 'La venta del reporte debe ser igual a la suma de las compras.',
       expectedLabel: 'Reporte',
-      actualLabel: 'Métricas',
+      actualLabel: 'Compras',
       expectedCents: reportAmount(summary?.grossRevenue),
       actualCents: metricsGross,
     }),
     check({
       id: 'commission',
       label: 'Comisión de plataforma',
-      description: 'Comisión calculada en el reporte contra la registrada en las compras.',
+      description: 'La comisión del reporte debe ser igual a la guardada en cada compra.',
       expectedLabel: 'Reporte',
-      actualLabel: 'Métricas',
+      actualLabel: 'Compras',
       expectedCents: reportAmount(summary?.commission),
       actualCents: metricsCommission,
     }),
     check({
       id: 'net',
       label: 'Neto por pagar',
-      description: 'Venta de boletos menos comisión debe coincidir con el neto publicado.',
+      description: 'Venta de boletos menos comisión.',
       expectedLabel: 'Venta − comisión',
       actualLabel: 'Neto por pagar',
       expectedCents: netFromComponents,
@@ -401,17 +401,17 @@ export function buildReconciliation(
     check({
       id: 'channels',
       label: 'Ventas por canal',
-      description: 'Suma de los canales de venta contra la venta de boletos del periodo.',
+      description: 'Lo vendido en línea y en taquilla debe sumar la venta total.',
       expectedLabel: 'Canales',
-      actualLabel: 'Métricas',
+      actualLabel: 'Compras',
       expectedCents: channelGross,
       actualCents: metricsGross,
     }),
     check({
       id: 'registered',
-      label: 'Liquidaciones registradas',
+      label: 'Pagos generados',
       description:
-        'Neto por pagar del periodo contra la suma de las liquidaciones ya generadas.',
+        'Lo que se debe del periodo contra los pagos ya generados.',
       expectedLabel: 'Neto por pagar',
       actualLabel: 'Registrado',
       expectedCents: metricsNet,
@@ -432,7 +432,7 @@ export const RECONCILIATION_LABEL: Record<ReconciliationSeverity, string> = {
   ok: 'Cuadra',
   warning: 'Diferencia menor',
   error: 'Descuadre',
-  unknown: 'Sin datos',
+  unknown: 'Aún no aplica',
 };
 
 /** Filtra por texto libre sobre referencia, id y periodo. */

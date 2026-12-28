@@ -1,0 +1,86 @@
+.next {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 16px 32px;
+  min-height: 148px;
+  padding: 24px;
+  border-radius: 10px;
+  background: linear-gradient(100deg, var(--next-bg) 40%, var(--next-accent) 160%);
+  color: var(--next-ink);
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--shell-focus);
+    outline-offset: 3px;
+  }
+
+  /* Con cartel: un velo oscuro del lado del texto lo deja legible sobre cualquier foto. */
+  &[data-art]::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(90deg, rgb(8 8 12 / 82%), rgb(8 8 12 / 45%));
+  }
+}
+
+.art {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.when,
+.what,
+.sold {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.when strong {
+  font-size: 3.25rem;
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.what strong {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.sold {
+  text-align: right;
+
+  strong {
+    font-size: 1.25rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (max-width: 640px) {
+  .next {
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-height: 168px;
+    padding: 16px;
+  }
+
+  .what {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

@@ -78,6 +78,22 @@ function fetchEventBrand(query: { slug?: string; org?: string }): Promise<ThemeD
   return pending;
 }
 
+/** Marca de un cliente cualquiera, para pintar su evento con sus colores. */
+export function useOrganizationBrand(orgId: string | null | undefined): ThemeDrivenBrand | null {
+  const [found, setFound] = useState<{ orgId: string; brand: ThemeDrivenBrand | null } | null>(null);
+  useEffect(() => {
+    if (!orgId) return;
+    let alive = true;
+    void fetchEventBrand({ org: orgId }).then((brand) => {
+      if (alive) setFound({ orgId, brand });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [orgId]);
+  return found && found.orgId === orgId ? found.brand : null;
+}
+
 /**
  * Marca del panel.
  *

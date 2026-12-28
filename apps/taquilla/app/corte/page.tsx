@@ -20,6 +20,7 @@ import {
   clearCloseIntent,
   endSession,
   fetchSessionSummary,
+  findOpenShift,
   formatMxn,
   getCashierId,
   getCloseIntent,
@@ -27,10 +28,12 @@ import {
   getSessionId,
   handoffShift,
   parseMoneyInput,
+  resumeShift,
   retryCloseIntent,
   SESSION_KEY,
   type Centavos,
   type CloseIntentState,
+  type OpenShift,
   type SessionSummary,
 } from '@/lib/pos';
 import {
@@ -111,11 +114,17 @@ export default function CortePage() {
     window.setTimeout(() => setToast(null), 4000);
   }, []);
 
+  const [leftOpen, setLeftOpen] = useState<OpenShift | null>(null);
   const loadReport = useCallback(() => {
     const sessionId = getSessionId();
     if (!sessionId) {
       setReport(null);
-      setReportStatus('empty');
+      // Antes de decir «no hay turno» se busca el que dejó abierto en otro equipo: Inicio sí lo enseñaba y aquí no.
+      setReportStatus('loading');
+      void findOpenShift().then((shift) => {
+        setLeftOpen(shift);
+        setReportStatus('empty');
+      });
       return;
     }
     setReportStatus('loading');
@@ -598,10 +607,31 @@ export default function CortePage() {
 
       {reportStatus === 'empty' && recovery.kind === 'none' && (
         <div className={styles.empty}>
-          <p>No hay turno abierto en esta caja. Ábrelo al entrar o con tu primera venta.</p>
-          <Link href="/" className={styles.secondaryBtn}>
-            Volver al inicio
-          </Link>
+          {leftOpen ? (
+            <>
+              <p>
+                Tu turno sigue abierto en otro equipo, con {formatMxn(leftOpen.openingCash)} de fondo. Continúalo aquí para
+                hacer el corte.
+              </p>
+              <button
+                type="button"
+                className={styles.secondaryBtn}
+                onClick={() => {
+                  resumeShift(leftOpen, getTaquillaUser()?.id ?? '');
+                  loadReport();
+                }}
+              >
+                Continuar mi turno
+              </button>
+            </>
+          ) : (
+            <>
+              <p>No hay turno abierto en esta caja. Ábrelo antes de tu primera venta.</p>
+              <Link href="/" className={styles.secondaryBtn}>
+                Abrir turno
+              </Link>
+            </>
+          )}
         </div>
       )}
 

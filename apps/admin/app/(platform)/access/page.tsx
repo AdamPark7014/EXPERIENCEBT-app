@@ -28,8 +28,16 @@ const DENY_REASONS: Record<string, string> = {
   'Not inside': 'No estaba dentro',
   'Ticket not found': 'Boleto no encontrado',
   'Invalid rotating signature': 'QR vencido o alterado',
+  'Too early': 'Todavía no abren puertas',
+  'Re-entry disabled for event': 'Ya salió y no hay reingreso',
+  'Later movement recorded': 'Lectura más vieja que la última',
+  'Concurrent scan lost the admission race': 'Lo leyó otra puerta al mismo tiempo',
 };
-const denyReason = (reason: string) => DENY_REASONS[reason] ?? reason;
+const denyReason = (reason: string) => {
+  if (reason.startsWith('Zone at capacity')) return `Zona llena ${reason.match(/\d+\/\d+/)?.[0] ?? ''}`.trim();
+  if (reason.startsWith('Invalid status')) return 'Boleto cancelado, reembolsado o sin pagar';
+  return DENY_REASONS[reason] ?? reason;
+};
 
 function directionBadge(scan: AccessLiveScanRow): {
   label: string;
@@ -79,31 +87,13 @@ export default function AccessLivePage() {
     return rows.map((ev) => ({ id: ev.id, title: consoleEventLabel(ev, isConsole) }));
   }, [events.data, isConsole]);
 
-  const latencyHint = useMemo(() => {
-    const lat = data?.latency;
-    if (!lat) return 'Sin muestras aún';
-    const parts: string[] = [];
-    if (lat.sampleCountToday > 0) {
-      parts.push(`${formatCount(lat.sampleCountToday)} hoy`);
-    }
-    if (lat.p95MsToday != null) {
-      parts.push(`p95 ${formatLatencyMs(lat.p95MsToday)}`);
-    }
-    if (lat.sampleCountLastHour > 0) {
-      parts.push(
-        `${formatCount(lat.sampleCountLastHour)} / 1 h · media ${formatLatencyMs(lat.avgMsLastHour)}`,
-      );
-    }
-    return parts.join(' · ') || 'Sin muestras aún';
-  }, [data?.latency]);
-
   return (
     <div className={styles.wrap}>
       <header className={styles.header}>
         <div className={styles.headerText}>
-          <h1 className={styles.title}>Acceso en vivo</h1>
+          <h1 className={styles.title}>Puerta en vivo</h1>
           <p className={styles.subtitle}>
-            Quién está dentro, el flujo del día por zona y los últimos escaneos de la puerta.
+            Quién está dentro, el movimiento de hoy por zona y las últimas lecturas.
           </p>
         </div>
         <div className={styles.headerMeta}>
@@ -147,7 +137,7 @@ export default function AccessLivePage() {
         </button>
         {live.isError && data ? (
           <Badge tone="warning" size="sm" variant="soft">
-            Última lectura en caché
+            Datos de hace un momento
           </Badge>
         ) : null}
       </div>
@@ -157,7 +147,7 @@ export default function AccessLivePage() {
           {[0, 1, 2, 3, 4, ...(showLatency ? [5] : [])].map((i) => (
             <Skeleton key={i} height={96} radius={10} delay={i * 60} />
           ))}
-          <span className={styles.srOnly}>Cargando métricas de acceso…</span>
+          <span className={styles.srOnly}>Cargando la puerta…</span>
         </div>
       ) : null}
 
@@ -166,7 +156,7 @@ export default function AccessLivePage() {
           headingLevel="h2"
           tone="danger"
           illustration="error"
-          title="No se pudo cargar el acceso en vivo"
+          title="No se pudo cargar la puerta en vivo"
           description={errorMessage(
             live.error,
             'Revisa la sesión o reintenta en unos segundos.',
@@ -197,12 +187,12 @@ export default function AccessLivePage() {
             <article className={`${styles.kpi} ${styles.kpiAccent}`}>
               <span className={styles.kpiLabel}>Dentro ahora</span>
               <strong className={styles.kpiValue}>{formatCount(data.currentlyInside)}</strong>
-              <span className={styles.kpiHint}>Boletos ya escaneados</span>
+              <span className={styles.kpiHint}>Entraron y no han salido</span>
             </article>
             <article className={`${styles.kpi} ${styles.kpiSuccess}`}>
               <span className={styles.kpiLabel}>Entradas hoy</span>
               <strong className={styles.kpiValue}>{formatCount(data.entriesToday)}</strong>
-              <span className={styles.kpiHint}>Entradas admitidas</span>
+              <span className={styles.kpiHint}>Boletos que pasaron</span>
             </article>
             <article className={styles.kpi}>
               <span className={styles.kpiLabel}>Salidas hoy</span>
@@ -217,19 +207,19 @@ export default function AccessLivePage() {
             <article
               className={`${styles.kpi} ${data.denyRate >= 15 ? styles.kpiDanger : ''}`}
             >
-              <span className={styles.kpiLabel}>Tasa de rechazo</span>
+              <span className={styles.kpiLabel}>Rechazos</span>
               <strong className={styles.kpiValue}>{formatPercentPoints(data.denyRate)}</strong>
               <span className={styles.kpiHint}>
-                {formatCount(data.deniesToday)} denegados hoy
+                {formatCount(data.deniesToday)} hoy
               </span>
             </article>
             {showLatency ? (
               <article className={styles.kpi}>
-                <span className={styles.kpiLabel}>Latencia media</span>
+                <span className={styles.kpiLabel}>Tiempo por lectura</span>
                 <strong className={styles.kpiValue}>
                   {formatLatencyMs(data.latency?.avgMsToday ?? data.latency?.avgMsLastHour)}
                 </strong>
-                <span className={styles.kpiHint}>{latencyHint}</span>
+                <span className={styles.kpiHint}>Promedio de hoy</span>
               </article>
             ) : null}
           </section>
@@ -242,7 +232,7 @@ export default function AccessLivePage() {
                     Por zona
                   </h2>
                   <p className={styles.panelDesc}>
-                    Dentro según su última entrada; flujo del día por punto
+                    Quién sigue dentro y el movimiento de hoy
                   </p>
                 </div>
               </header>
@@ -253,7 +243,7 @@ export default function AccessLivePage() {
                       size="sm"
                       illustration="inbox"
                       title="Sin movimiento por zona hoy"
-                      description="Cuando haya escaneos con zona (o sin zona asignada), el desglose aparece aquí."
+                      description="En cuanto se lea un boleto verás aquí su zona."
                     />
                   </div>
                 ) : (
@@ -291,7 +281,7 @@ export default function AccessLivePage() {
               <header className={styles.panelHead}>
                 <div>
                   <h2 id="feed-heading" className={styles.panelTitle}>
-                    Últimos escaneos
+                    Últimas lecturas
                   </h2>
                   <p className={styles.panelDesc}>Los 40 más recientes de las últimas 24 horas</p>
                 </div>
@@ -302,8 +292,8 @@ export default function AccessLivePage() {
                     <EmptyState
                       size="sm"
                       illustration="inbox"
-                      title="Todavía no hay escaneos"
-                      description="Aquí aparecen en cuanto la puerta registre entradas, salidas o rechazos."
+                      title="Todavía no hay lecturas"
+                      description="Aquí aparece cada entrada, salida o rechazo."
                     />
                   </div>
                 ) : (

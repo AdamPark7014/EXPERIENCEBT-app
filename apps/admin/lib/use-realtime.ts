@@ -52,7 +52,7 @@ export function useRealtime<T>({
     const connect = () => {
       if (disposed) return;
       setStatus(attempts === 0 ? 'connecting' : 'reconnecting');
-      source = new EventSource(url);
+      source = new EventSource(url, { withCredentials: true });
 
       source.onopen = () => {
         attempts = 0;

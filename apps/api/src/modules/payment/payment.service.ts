@@ -55,6 +55,15 @@ type IntentMeta = {
   intentId?: string;
 };
 
+/** Órdenes que un cobro confirmado todavía puede completar: pendientes, o rechazadas que nunca recibieron un pago. */
+const UNPAID_ORDER = {
+  status: { in: [OrderStatus.PENDING, OrderStatus.FAILED] },
+  paymentId: null,
+} satisfies Prisma.OrderWhereInput;
+
+const isUnpaidOrder = (order: { status: OrderStatus; paymentId: string | null }) =>
+  !order.paymentId && (order.status === OrderStatus.PENDING || order.status === OrderStatus.FAILED);
+
 @Injectable()
 export class PaymentService {
   private readonly logger = new Logger(PaymentService.name);
@@ -279,8 +288,10 @@ export class PaymentService {
   }
 
   /**
-   * Idempotent order completion. Uses a conditional PENDING→COMPLETED update so
+   * Idempotent order completion. Uses a conditional unpaid→COMPLETED update so
    * concurrent webhooks/reconciles cannot double-fulfill inventory.
+   * Una orden rechazada también se reclama si la pasarela confirma después el cobro (el comprador
+   * reintentó en la misma ventana): antes se quedaba en FAILED, cobrada, sin boletos y sin alerta.
    */
   async completeOrder(
     orderId: string,
@@ -309,7 +320,7 @@ export class PaymentService {
           where: {
             id: orderId,
             organizationId: prefetched.organizationId,
-            status: OrderStatus.PENDING,
+            ...UNPAID_ORDER,
           },
           data: {
             status: OrderStatus.COMPLETED,
@@ -456,9 +467,16 @@ export class PaymentService {
     const at = new Date();
     const current = await this.prisma.order.findFirst({
       where: { id: order.id, organizationId: order.organizationId },
-      select: { status: true, posOps: true, totalAmount: true, currency: true, paymentMethod: true },
+      select: {
+        status: true,
+        paymentId: true,
+        posOps: true,
+        totalAmount: true,
+        currency: true,
+        paymentMethod: true,
+      },
     });
-    if (!current || current.status !== OrderStatus.PENDING) {
+    if (!current || !isUnpaidOrder(current)) {
       return { order: current, payment: null, alreadyCompleted: true as const };
     }
     const intent = await this.prisma.paymentIntent.findFirst({
@@ -486,7 +504,7 @@ export class PaymentService {
           },
         }));
       await tx.order.updateMany({
-        where: { id: order.id, status: OrderStatus.PENDING },
+        where: { id: order.id, ...UNPAID_ORDER },
         data: {
           status: OrderStatus.FAILED,
           paymentId: payment.id,
@@ -990,52 +1008,83 @@ export class PaymentService {
    * CentumPay: revisa con `token_status` los cobros que siguen pendientes (el
    * aviso puede no llegar o llegar cuando CentumPay falla). Lo llama un timer
    * del api cada 30 s; mismo camino que el aviso, así que no duplica boletos.
+   *
+   * Los carritos abandonados se quedan pendientes hasta 6 horas: si se tomaban siempre los más viejos, con 50
+   * abandonados una compra recién pagada no se revisaba nunca. Ahora se revisan por turnos (el que lleva más sin
+   * revisarse va primero) y los de la última media hora tienen su propio lugar, porque ahí está casi todo lo pagado.
    */
-  async reconcileCentumPay(limit = 50) {
-    const desde = new Date(Date.now() - 6 * 60 * 60 * 1000);
-    const intents = await this.prisma.paymentIntent.findMany({
-      where: {
-        provider: PaymentGateway.CENTUMPAY,
-        status: PaymentStatus.PENDING,
-        createdAt: { gte: desde },
-        externalId: { not: null },
-        orderId: { not: null },
-      },
-      orderBy: { createdAt: 'asc' },
-      take: Math.min(Math.max(limit, 1), 200),
-      select: { externalId: true, orderId: true, metadata: true },
+  async reconcileCentumPay(limit = 60) {
+    const now = Date.now();
+    const take = Math.min(Math.max(limit, 1), 200);
+    const recent = new Date(now - 30 * 60 * 1000);
+    const pending = (createdAt: Prisma.DateTimeFilter) =>
+      this.prisma.paymentIntent.findMany({
+        where: {
+          provider: PaymentGateway.CENTUMPAY,
+          status: PaymentStatus.PENDING,
+          createdAt,
+          externalId: { not: null },
+          orderId: { not: null },
+        },
+        orderBy: { updatedAt: 'asc' },
+        take,
+        select: { id: true, externalId: true, orderId: true, metadata: true },
+      });
+    const [fresh, older] = await Promise.all([
+      pending({ gte: recent }),
+      pending({ gte: new Date(now - 6 * 60 * 60 * 1000), lt: recent }),
+    ]);
+    const intents = [...fresh, ...older];
+    if (!intents.length) return { checked: 0, completed: 0, failed: 0 };
+    // Se forman otra vez al final de la fila antes de preguntar: si una falla, no detiene a las demás.
+    await this.prisma.paymentIntent.updateMany({
+      where: { id: { in: intents.map((intent) => intent.id) }, status: PaymentStatus.PENDING },
+      data: { updatedAt: new Date(now) },
     });
-    let completed = 0;
-    let failed = 0;
-    const provider = getProvider('centumpay');
-    for (const intent of intents) {
+
+    const count = { completed: 0, failed: 0 };
+    const queue = [...intents];
+    const worker = async () => {
+      for (let intent = queue.shift(); intent; intent = queue.shift()) {
+        const outcome = await this.reconcileCentumPayIntent(intent);
+        if (outcome) count[outcome] += 1;
+      }
+    };
+    await Promise.all(Array.from({ length: 5 }, worker));
+    return { checked: intents.length, ...count };
+  }
+
+  private async reconcileCentumPayIntent(intent: {
+    externalId: string | null;
+    orderId: string | null;
+    metadata: Prisma.JsonValue;
+  }): Promise<'completed' | 'failed' | null> {
+    try {
       const order = await this.prisma.order.findUnique({
         where: { id: intent.orderId! },
-        select: { id: true, organizationId: true, status: true },
+        select: { id: true, organizationId: true, status: true, paymentId: true },
       });
-      if (!order || order.status !== OrderStatus.PENDING) continue;
+      // Rechazada y sin pago también se revisa: el comprador pudo reintentar en la misma ventana.
+      if (!order || !isUnpaidOrder(order)) return null;
       const accountId = (intent.metadata as { gatewayAccountId?: unknown } | null)?.gatewayAccountId;
-      if (typeof accountId !== 'string' || !accountId) continue;
+      if (typeof accountId !== 'string' || !accountId) return null;
       const account = await this.gateways.accountForOrder(accountId, order.organizationId);
-      if (!account) continue;
-      try {
-        const r = await provider.capture(intent.externalId!, undefined, account);
-        const status = r.success ? 'completed' : r.errorCode === 'DECLINED' ? 'failed' : null;
-        if (!status) continue;
-        await this.applyWebhookResult(
-          { orderId: order.id, intentId: intent.externalId!, status },
-          'centumpay',
-          order.organizationId,
-        );
-        if (status === 'completed') completed++;
-        else failed++;
-      } catch (error) {
-        this.logger.warn(
-          `CentumPay conciliación ${order.id}: ${error instanceof Error ? error.message : error}`,
-        );
-      }
+      if (!account) return null;
+      const r = await getProvider('centumpay').capture(intent.externalId!, undefined, account);
+      const status = r.success ? 'completed' : r.errorCode === 'DECLINED' ? 'failed' : null;
+      if (!status || (status === 'failed' && order.status === OrderStatus.FAILED)) return null;
+      await this.applyWebhookResult(
+        { orderId: order.id, intentId: intent.externalId!, status },
+        'centumpay',
+        order.organizationId,
+      );
+      return status;
+    } catch (error) {
+      this.logger.warn(
+        `CentumPay conciliación ${intent.orderId}: ${error instanceof Error ? error.message : error}`,
+      );
+      return null;
     }
-    return { checked: intents.length, completed, failed };
   }
 
   async handleBanorteWebhook(payload: unknown, signature?: string) {
@@ -1111,7 +1160,7 @@ export class PaymentService {
     } else if (result.status === 'reversed') {
       await this.reverseCompletedOrder(order.id, order.organizationId, source, result.intentId);
     } else if (result.status === 'failed') {
-      await this.prisma.order.updateMany({
+      const failed = await this.prisma.order.updateMany({
         where: {
           id: order.id,
           organizationId: order.organizationId,
@@ -1119,13 +1168,15 @@ export class PaymentService {
         },
         data: { status: OrderStatus.FAILED },
       });
-      await this.audit.log({
-        action: 'payment.order.failed',
-        entityType: 'Order',
-        entityId: order.id,
-        organizationId: order.organizationId,
-        metadata: { source: `${source}_webhook` },
-      });
+      if (failed.count > 0) {
+        await this.audit.log({
+          action: 'payment.order.failed',
+          entityType: 'Order',
+          entityId: order.id,
+          organizationId: order.organizationId,
+          metadata: { source: `${source}_webhook` },
+        });
+      }
     }
 
     return { received: true, status: result.status };

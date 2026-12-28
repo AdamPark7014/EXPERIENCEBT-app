@@ -218,3 +218,24 @@ describe('Campo offlineScannedAt en la petición', () => {
     await expect(parse({ ticketCode: 'A', provenReadAt: iso(NOW) })).rejects.toThrow();
   });
 });
+
+describe('lecturas antes de la apertura', () => {
+  const event = (startsAt: Date, doorsAt: Date | null = null) => ({
+    event: { id: 'e1', title: 'Feria', organizationId: 'o1', venueId: 'v1', startsAt, doorsAt },
+    orderItem: { order: { channel: 'TAQUILLA', posOps: null } },
+  });
+
+  it('una práctica semanas antes no gasta el boleto', async () => {
+    const { ticket, scans, scan } = gate(event(new Date(Date.now() + 30 * 24 * HOUR)));
+    await expect(scan({ ticketCode: CODE })).rejects.toThrow('No se marcó su entrada');
+    expect(ticket.status).toBe('SOLD');
+    expect(scans[0]).toMatchObject({ success: false, reason: 'Too early' });
+  });
+
+  it('el mismo día entra, y una hora de puertas mal capturada no estorba', async () => {
+    const soon = new Date(Date.now() + 3 * HOUR);
+    const { ticket, scan } = gate(event(soon, new Date(Date.now() + 90 * 24 * HOUR)));
+    await scan({ ticketCode: CODE });
+    expect(ticket.status).toBe('USED');
+  });
+});

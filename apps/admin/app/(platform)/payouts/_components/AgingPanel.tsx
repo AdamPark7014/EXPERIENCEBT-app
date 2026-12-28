@@ -10,7 +10,7 @@ type AgingPanelProps = {
   loading: boolean;
 };
 
-/** Antigüedad del saldo abierto: cuánto lleva el dinero sin salir del banco. */
+/** Desde cuándo se debe abierto: cuánto lleva el dinero sin salir del banco. */
 export function AgingPanel({ buckets, loading }: AgingPanelProps) {
   const total = buckets.reduce((sum, bucket) => sum + bucket.amountCents, 0);
   const overdue = buckets
@@ -20,7 +20,7 @@ export function AgingPanel({ buckets, loading }: AgingPanelProps) {
   return (
     <section className={styles.card} aria-label="Antigüedad de saldos">
       <header className={styles.cardHead}>
-        <h2>Antigüedad del saldo</h2>
+        <h2>Desde cuándo se debe</h2>
         {overdue > 0 && (
           <Badge tone="danger" variant="soft" size="sm">
             {formatMoney(overdue)} vencido
@@ -30,12 +30,12 @@ export function AgingPanel({ buckets, loading }: AgingPanelProps) {
 
       {loading ? (
         <p className={styles.muted} role="status">
-          Calculando antigüedad…
+          Calculando…
         </p>
       ) : total === 0 ? (
         <EmptyState
-          title="Sin saldo abierto"
-          description="Todas las liquidaciones del histórico están pagadas o canceladas."
+          title="Nada pendiente"
+          description="Todos los pagos están hechos o cancelados."
           illustration="success"
           tone="success"
           size="sm"
@@ -65,7 +65,7 @@ export function AgingPanel({ buckets, loading }: AgingPanelProps) {
                   {bucket.label}
                 </Badge>
                 <span className={styles.agingCount}>
-                  {formatCount(bucket.count)} liquidación(es)
+                  {formatCount(bucket.count)} {bucket.count === 1 ? 'pago' : 'pagos'}
                 </span>
                 <span className={styles.amount}>{formatMoney(bucket.amountCents)}</span>
               </li>

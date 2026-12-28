@@ -12,11 +12,8 @@ import {
   KpiCard,
   PageHeader,
   SegmentedControl,
-  Timeline,
   type DataTableColumn,
   type FilterDefinition,
-  type TimelineItem,
-  type TimelineTone,
 } from '@boletera/ui';
 import { channelLabel } from '@/lib/event-art';
 import { useToast } from '@/components/Toast/ToastProvider';
@@ -56,7 +53,7 @@ import {
 import { PERIOD_OPTIONS, periodRange } from './_lib/period';
 import { isPlatformRole } from '@boletera/shared';
 import { alignSeries, toChartSeries } from './_lib/series';
-import type { ChannelRow, PayoutRow, PayoutStatus, SettlementPeriod } from './_lib/types';
+import type { ChannelRow, PayoutRow, SettlementPeriod } from './_lib/types';
 import { usePayoutsUrlState } from './_lib/use-payouts-url-state';
 import styles from './payouts.module.scss';
 
@@ -71,10 +68,6 @@ const STATUS_FILTERS: FilterDefinition[] = [
     })),
   },
 ];
-
-function timelineTone(status: PayoutStatus): TimelineTone {
-  return PAYOUT_STATUS_META[status].tone;
-}
 
 function PayoutsCockpit() {
   const session = useSession();
@@ -219,20 +212,6 @@ function PayoutsCockpit() {
           { count: 0, amountCents: 0 },
         ),
     [aging],
-  );
-
-  const timelineItems = useMemo<TimelineItem[]>(
-    () =>
-      payouts.slice(0, 8).map((row) => ({
-        id: row.id,
-        title: `${PAYOUT_STATUS_META[row.status].label} · ${formatMoney(row.netCents)}`,
-        description: row.referenceId
-          ? `Ref. ${row.referenceId}`
-          : 'Referencia bancaria pendiente',
-        timestamp: row.processedAt ?? row.periodEnd ?? undefined,
-        tone: timelineTone(row.status),
-      })),
-    [payouts],
   );
 
   type ChannelTableRow = ChannelRow & Record<string, unknown>;
@@ -411,14 +390,9 @@ function PayoutsCockpit() {
     <main className={styles.page}>
       <PageHeader bordered={false}
         title="Liquidaciones"
-        description={`Lo que se le debe a cada promotor y lo ya pagado · ${range.label}`}
+        description={`${canManage ? 'Lo que se le debe a cada cliente y lo ya pagado' : 'Lo que te toca de tu venta y lo que ya te pagamos'} · ${range.label}`}
         actions={
           <div className={styles.headerActions}>
-            {!canManage ? (
-              <Badge tone="warning" variant="soft" size="sm">
-                Solo lectura
-              </Badge>
-            ) : null}
             <Button
               variant="secondary"
               size="sm"
@@ -446,11 +420,11 @@ function PayoutsCockpit() {
         }
       />
 
-      <section className={styles.kpiGrid} data-kpi-strip aria-label="Indicadores de tesorería">
+      <section className={styles.kpiGrid} data-kpi-strip aria-label="Resumen de dinero">
         <KpiCard
           label="Neto por liquidar"
           value={formatMoney(toCents(summary?.netPayable ?? 0))}
-          hint={`${formatCount(totals.openCount)} abiertas`}
+          hint={`${formatCount(totals.openCount)} ${totals.openCount === 1 ? 'pago pendiente' : 'pagos pendientes'}`}
           tone="info"
           loading={loading}
         />
@@ -484,8 +458,8 @@ function PayoutsCockpit() {
           value={formatCount(overdueAging.count)}
           hint={
             overdueAging.count
-              ? `${formatMoney(overdueAging.amountCents)} en riesgo`
-              : 'Sin partidas vencidas'
+              ? `${formatMoney(overdueAging.amountCents)} sin pagar`
+              : 'Todo al corriente'
           }
           tone={overdueAging.count ? 'danger' : 'success'}
           loading={loading}
@@ -497,11 +471,8 @@ function PayoutsCockpit() {
           <article className={styles.card}>
             <header className={styles.cardHead}>
               <div>
-                <h2>Flujo de ingresos</h2>
-                <p className={styles.muted}>
-                  Serie {range.granularity === 'hour' ? 'horaria' : 'diaria'} · venta de
-                  boletos y reembolsos · MXN
-                </p>
+                <h2>Venta de boletos y reembolsos</h2>
+                <p className={styles.muted}>{range.granularity === 'hour' ? 'Por hora' : 'Por día'}</p>
               </div>
               <strong className={styles.amount}>
                 {formatMoney(toCents(summary?.grossRevenue ?? 0))}
@@ -509,7 +480,7 @@ function PayoutsCockpit() {
             </header>
             {seriesLoading ? (
               <div className={styles.chartEmpty} role="status">
-                Cargando serie…
+                Cargando la venta…
               </div>
             ) : chartSeries.length ? (
               <AreaChart
@@ -526,29 +497,27 @@ function PayoutsCockpit() {
 
           <article className={styles.card}>
             <header className={styles.cardHead}>
-              <div>
-                <h2>Liquidaciones</h2>
-                <p className={styles.muted}>Seguimiento, filtros y evidencia bancaria</p>
-              </div>
+              <h2>{canManage ? 'Pagos a clientes' : 'Pagos que te hacemos'}</h2>
             </header>
-            <div className={styles.filters}>
-              <FilterBar
-                filters={STATUS_FILTERS}
-                value={filterSelection}
-                onChange={setFilterSelection}
-                search={{
-                  value: q,
-                  onChange: setSearch,
-                  placeholder: 'ID, referencia o fecha',
-                }}
-              />
-            </div>
-            <div className={styles.tableMeta}>
-              <span>
-                {formatCount(filteredPayouts.length)} de {formatCount(payouts.length)}{' '}
-                liquidaciones
-              </span>
-            </div>
+            {payouts.length ? (
+              <>
+                <div className={styles.filters}>
+                  <FilterBar
+                    filters={STATUS_FILTERS}
+                    value={filterSelection}
+                    onChange={setFilterSelection}
+                    search={{
+                      value: q,
+                      onChange: setSearch,
+                      placeholder: 'Referencia o fecha',
+                    }}
+                  />
+                </div>
+                <p className={styles.tableMeta}>
+                  {formatCount(filteredPayouts.length)} de {formatCount(payouts.length)}
+                </p>
+              </>
+            ) : null}
             <DataTable
               className={styles.payoutTable}
               label="Liquidaciones a promotor"
@@ -560,8 +529,14 @@ function PayoutsCockpit() {
               onRowClick={(row) => setSelectedId(row.id)}
               empty={
                 <EmptyState
-                  title="Sin liquidaciones"
-                  description="Cambia los filtros o genera la liquidación del periodo."
+                  title={payouts.length ? 'Ninguno coincide' : 'Todavía no hay pagos'}
+                  description={
+                    payouts.length
+                      ? 'Prueba con otra referencia, fecha o estado.'
+                      : canManage
+                        ? 'Aquí aparece cada pago cuando se genera, con su referencia bancaria.'
+                        : 'Cuando te depositemos lo vendido, verás aquí la fecha, el monto y la referencia.'
+                  }
                   illustration="inbox"
                   size="sm"
                 />
@@ -572,8 +547,8 @@ function PayoutsCockpit() {
           <article className={styles.card}>
             <header className={styles.cardHead}>
               <div>
-                <h2>Conciliación por canal</h2>
-                <p className={styles.muted}>Compras pagadas, acumuladas</p>
+                <h2>Por canal</h2>
+                <p className={styles.muted}>Todas las compras pagadas, no solo las de este periodo</p>
               </div>
             </header>
             <DataTable
@@ -597,14 +572,18 @@ function PayoutsCockpit() {
         </div>
 
         <aside className={styles.stack}>
-          <AgingPanel buckets={aging} loading={loading} />
-          <PayoutCalendar
-            month={calendar}
-            selectedId={selectedId}
-            onSelect={(row) => setSelectedId(row.id)}
-            onCursorChange={setCalendarCursor}
-            onToday={() => setCalendarCursor(new Date())}
-          />
+          {payouts.length ? (
+            <>
+              <AgingPanel buckets={aging} loading={loading} />
+              <PayoutCalendar
+                month={calendar}
+                selectedId={selectedId}
+                onSelect={(row) => setSelectedId(row.id)}
+                onCursorChange={setCalendarCursor}
+                onToday={() => setCalendarCursor(new Date())}
+              />
+            </>
+          ) : null}
           <ReconciliationPanel
             checks={reconciliation}
             periodLabel={range.label}
@@ -615,26 +594,6 @@ function PayoutsCockpit() {
               void settlementsQuery.refetch();
             }}
           />
-          <article className={styles.card}>
-            <header className={styles.cardHead}>
-              <div>
-                <h2>Movimientos de dinero</h2>
-                <p className={styles.muted}>Últimos movimientos</p>
-              </div>
-            </header>
-            {timelineItems.length ? (
-              <Timeline label="Movimientos de tesorería" items={timelineItems} density="sm" />
-            ) : (
-              <div className={styles.emptyWrap}>
-                <EmptyState
-                  title="Sin movimientos"
-                  description="Las liquidaciones aparecerán conforme se generen."
-                  illustration="inbox"
-                  size="sm"
-                />
-              </div>
-            )}
-          </article>
         </aside>
       </section>
 
@@ -678,7 +637,7 @@ function PayoutsFallback() {
       />
       <section className={styles.kpiGrid} data-kpi-strip aria-busy="true">
         <KpiCard label="Neto por liquidar" value="—" loading />
-        <KpiCard label="Venta bruta" value="—" loading />
+        <KpiCard label="Venta de boletos" value="—" loading />
         <KpiCard label="Comisión de la plataforma" value="—" loading />
         <KpiCard label="Saldo pendiente" value="—" loading />
         <KpiCard label="Más de 7 días sin pagar" value="—" loading />

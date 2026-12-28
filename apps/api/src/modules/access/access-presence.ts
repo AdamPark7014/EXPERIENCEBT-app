@@ -77,3 +77,30 @@ export function reentryAllowed(metadata: unknown): boolean {
   if (!access || typeof access !== 'object' || Array.isArray(access)) return true;
   return (access as { allowReentry?: unknown }).allowReentry !== false;
 }
+
+/** Cuánto antes de abrir puertas ya se deja entrar: montaje, prensa y pruebas del mismo día. */
+const EARLY_ENTRY_MS = 24 * 60 * 60 * 1000;
+
+type GateSchedule = { startsAt?: Date | null; doorsAt?: Date | null };
+
+/** Apertura de puertas; si la hora capturada es posterior al inicio, vale el inicio. */
+function doorsOpenAt(event: GateSchedule): Date | null {
+  if (!event.startsAt) return null;
+  return event.doorsAt && event.doorsAt < event.startsAt ? event.doorsAt : event.startsAt;
+}
+
+/** Desde cuándo una lectura marca la entrada, o `null` si el evento no tiene fecha. */
+export function entryOpensAt(event: GateSchedule): Date | null {
+  const doors = doorsOpenAt(event);
+  return doors && new Date(doors.getTime() - EARLY_ENTRY_MS);
+}
+
+export function tooEarlyMessage(event: GateSchedule): string {
+  const day = doorsOpenAt(event)!.toLocaleDateString('es-MX', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'America/Mexico_City',
+  });
+  return `El boleto es válido, pero las puertas abren el ${day}. No se marcó su entrada.`;
+}

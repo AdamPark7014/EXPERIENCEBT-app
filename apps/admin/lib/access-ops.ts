@@ -31,6 +31,12 @@ export function isSalesRole(role: string | null | undefined): boolean {
   return SALES_ROLE_SET.has((role ?? '').toUpperCase());
 }
 
+/** Administración: configura la cuenta, su equipo y sus cobros. */
+export function isAdminRole(role: string | null | undefined): boolean {
+  const r = (role ?? '').toUpperCase();
+  return r === 'ADMIN' || r === 'SUPER_ADMIN';
+}
+
 /** Puerta y taquilla: en el panel solo escanean (la venta vive en la taquilla). */
 export function isGateOnlyRole(role: string | null | undefined): boolean {
   const r = (role ?? '').toUpperCase();
@@ -43,10 +49,12 @@ export function roleHomeHref(role: string | null | undefined): string {
   return isSalesRole(role) ? '/dashboard' : '/access';
 }
 
+/** Consola de ExperienceBT: ningún cliente la abre. La ficha del equipo del cliente vive en Configuración. */
+const PLATFORM_PATHS = ['/clients', '/accounting', '/recintos', '/team', '/themes', '/domains', '/tenants'] as const;
 /** Ventas y dinero. */
 const SALES_PATHS = ['/dashboard', '/orders', '/sales', '/reports', '/payouts', '/billing', '/accounting'] as const;
 /** Configurar la organización, sus cuentas y su marca: administración. */
-const ADMIN_PATHS = ['/settings', '/staff', '/audit', '/clients', '/themes', '/domains', '/tenants'] as const;
+const ADMIN_PATHS = ['/settings', '/staff', '/audit', '/reports/egress'] as const;
 
 const under = (pathname: string, paths: readonly string[]) =>
   paths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -56,8 +64,11 @@ const under = (pathname: string, paths: readonly string[]) =>
  * Es comodidad, no seguridad: la API ya niega los datos; esto evita una página llena de errores.
  */
 export function redirectForRole(role: string | null | undefined, pathname: string): string | null {
-  if (!role || role.toUpperCase() === 'SUPER_ADMIN' || role.toUpperCase() === 'ADMIN') return null;
+  if (!role || role.toUpperCase() === 'SUPER_ADMIN') return null;
+  if (under(pathname, ['/team']) && isAdminRole(role)) return '/settings/team';
   if (isGateOnlyRole(role)) return under(pathname, ['/scanner']) ? null : '/scanner';
+  if (under(pathname, PLATFORM_PATHS)) return roleHomeHref(role);
+  if (isAdminRole(role)) return null;
   if (!isSalesRole(role) && under(pathname, SALES_PATHS)) return roleHomeHref(role);
   return under(pathname, ADMIN_PATHS) ? roleHomeHref(role) : null;
 }

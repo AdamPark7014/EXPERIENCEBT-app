@@ -32,6 +32,33 @@ export function eventPhase(event: EventRow, now = Date.now()): EventPhase {
   return 'current';
 }
 
+export type NextMilestone = { event: EventRow; at: number; kind: 'sale' | 'event' | 'live' };
+
+/**
+ * El evento que sigue: por apertura de venta si está anunciada y no ha abierto; si no, por su fecha (misma regla que
+ * las apps). No cuentan borradores, cancelados, terminados ni archivados.
+ */
+export function nextMilestone(events: readonly EventRow[], now = Date.now()): NextMilestone | null {
+  let next: NextMilestone | null = null;
+  for (const event of events) {
+    if (eventPhase(event, now) !== 'current') continue;
+    const starts = new Date(event.startsAt).getTime();
+    if (!Number.isFinite(starts)) continue;
+    const opens =
+      event.sale?.reason === 'NOT_YET_ON_SALE' && event.sale.nextChangeAt
+        ? new Date(event.sale.nextChangeAt).getTime()
+        : NaN;
+    const candidate: NextMilestone =
+      starts <= now
+        ? { event, at: now, kind: 'live' }
+        : opens > now && opens < starts
+          ? { event, at: opens, kind: 'sale' }
+          : { event, at: starts, kind: 'event' };
+    if (!next || candidate.at < next.at) next = candidate;
+  }
+  return next;
+}
+
 export const STATUS_LABEL: Record<string, string> = {
   DRAFT: 'Borrador',
   SCHEDULED: 'Programado',

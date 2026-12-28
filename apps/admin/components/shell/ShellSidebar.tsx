@@ -5,27 +5,14 @@ import { accountRoleLabel } from '@boletera/shared';
 import { isPromoterRole, roleHomeHref } from '@/lib/access-ops';
 import { memo, useMemo } from 'react';
 import { Tooltip } from '@boletera/ui';
-import { EventSwitcher } from '@/components/event-workspace/EventSwitcher';
 import { useAdminSurface } from '@/lib/admin-surface';
-import { useVenues } from '@/lib/queries';
 import { useSession } from '@/lib/use-session';
 import { useSurfaceBrand } from '@/lib/surface-brand';
-import {
-  EVENT_MODE_NAV_GROUPS,
-  activeEventModeSection,
-  eventModeHref,
-  filterEventModeGroups,
-  flattenEventModeItems,
-  isEventModeNavItemActive,
-  parseEventWorkspacePath,
-  resolveShellNavMode,
-  type EventModeNavItem,
-} from './event-mode-nav';
 import { LogoMark, ShellIcon } from './icons';
 import { ModuleIcon } from './ModuleIcon';
 import {
-  flattenNavItems,
-  getNavGroups,
+  LAUNCHER,
+  getMenu,
   homeHrefForMode,
   isNavItemActive,
   type NavItemDef,
@@ -54,22 +41,20 @@ type ShellSidebarProps = {
 
 function NavLink({
   item,
-  pathname,
+  active,
   compact,
-  favorite,
-  onToggleFavorite,
+  onUnpin,
   onNavigate,
   linkProps,
 }: {
   item: NavItemDef;
-  pathname: string;
+  active: boolean;
   compact: boolean;
-  favorite: boolean;
-  onToggleFavorite: (href: string) => void;
+  /** Solo en los que la persona fijó: los de todos los días no se quitan. */
+  onUnpin?: (href: string) => void;
   onNavigate: () => void;
   linkProps: LinkPropsFn;
 }) {
-  const active = isNavItemActive(pathname, item);
   const className = active ? styles.active : styles.navItem;
 
   const link = (
@@ -95,60 +80,19 @@ function NavLink({
       ) : (
         link
       )}
-      {!compact ? (
+      {onUnpin && !compact ? (
         <button
           type="button"
-          className={`${styles.favBtn} ${favorite ? styles.favBtnActive : ''}`}
-          aria-label={favorite ? `Quitar ${item.label} de favoritos` : `Añadir ${item.label} a favoritos`}
-          aria-pressed={favorite}
-          onClick={() => onToggleFavorite(item.href)}
+          className={styles.favBtn}
+          aria-label={`Quitar ${item.label} del menú`}
+          title="Quitar del menú"
+          onClick={() => onUnpin(item.href)}
         >
-          <ShellIcon name={favorite ? 'starFilled' : 'star'} size={14} />
+          <ShellIcon name="starFilled" size={14} />
         </button>
       ) : null}
     </div>
   );
-}
-
-function EventModeLink({
-  item,
-  eventId,
-  pathname,
-  compact,
-  onNavigate,
-  linkProps,
-}: {
-  item: EventModeNavItem;
-  eventId: string;
-  pathname: string;
-  compact: boolean;
-  onNavigate: () => void;
-  linkProps: LinkPropsFn;
-}) {
-  const href = eventModeHref(eventId, item.segment);
-  const active = isEventModeNavItemActive(pathname, eventId, item);
-  const link = (
-    <Link
-      href={href}
-      className={active ? styles.active : styles.navItem}
-      aria-current={active ? 'page' : undefined}
-      onClick={onNavigate}
-      title={compact ? item.label : item.blurb}
-      {...linkProps(href)}
-    >
-      <ModuleIcon name={item.icon} size={24} />
-      {!compact ? <span className={styles.navText}>{item.label}</span> : null}
-    </Link>
-  );
-
-  if (compact) {
-    return (
-      <Tooltip content={item.label} placement="right">
-        {link}
-      </Tooltip>
-    );
-  }
-  return <div className={styles.navItemRow}>{link}</div>;
 }
 
 function ShellSidebarComponent({
@@ -161,51 +105,20 @@ function ShellSidebarComponent({
   onOpenCommand,
 }: ShellSidebarProps) {
   const brand = useSurfaceBrand();
-  const { role, can } = useSession();
+  const { role } = useSession();
   const { mode: surfaceMode } = useAdminSurface();
   const homeHref = surfaceMode === 'manager' ? roleHomeHref(role) : homeHrefForMode(surfaceMode);
   // «Panel del organizador» solo es cierto para el organizador; los demás leen su propio tipo de cuenta.
   const subtitle =
     surfaceMode === 'platform' || !role || isPromoterRole(role) ? brand.adminSubtitle : accountRoleLabel(role);
-  const shellNavMode = resolveShellNavMode(pathname, surfaceMode);
-  const eventWorkspace =
-    shellNavMode === 'event' ? parseEventWorkspacePath(pathname) : null;
-
-  const eventGroups = useMemo(
-    () => (eventWorkspace ? filterEventModeGroups(EVENT_MODE_NAV_GROUPS, can) : []),
-    [can, eventWorkspace],
-  );
-  const activeEventSegment = useMemo(() => {
-    if (!eventWorkspace) return '';
-    const sectionId = activeEventModeSection(pathname, eventWorkspace.eventId);
-    return (
-      flattenEventModeItems().find((item) => item.id === sectionId)?.segment ?? ''
-    );
-  }, [eventWorkspace, pathname]);
-
-  const navGroups = useMemo(
-    () => getNavGroups(surfaceMode, role),
-    [surfaceMode, role],
-  );
-  const { data: venues = [] } = useVenues();
-  const itemsByHref = useMemo(() => {
-    const map = new Map<string, NavItemDef>();
-    for (const item of flattenNavItems(surfaceMode, role)) map.set(item.href, item);
-    return map;
-  }, [surfaceMode, role]);
-
-  const favoriteItems = useMemo(() => {
-    if (shellNavMode === 'event') return [];
-    return prefs.favorites
-      .map((href) => itemsByHref.get(href))
-      .filter((item): item is NavItemDef => Boolean(item));
-  }, [shellNavMode, itemsByHref, prefs.favorites]);
+  const menu = useMemo(() => getMenu(surfaceMode, role, prefs.favorites), [surfaceMode, role, prefs.favorites]);
+  // Dentro de un módulo que no está en el menú, «Módulos» queda marcado: de ahí se entró.
+  const inMenu = menu.items.some((item) => isNavItemActive(pathname, item));
 
   const sidebarClass = [
     styles.sidebar,
     prefs.compact ? styles.sidebarCompact : '',
     mobileOpen ? styles.sidebarOpen : '',
-    shellNavMode === 'event' ? styles.sidebarEventMode : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -215,7 +128,6 @@ function ShellSidebarComponent({
       className={sidebarClass}
       aria-label="Navegación principal"
       data-compact={prefs.compact ? 'true' : 'false'}
-      data-shell-mode={shellNavMode}
     >
       <div className={styles.sidebarTop}>
         <Link
@@ -238,12 +150,7 @@ function ShellSidebarComponent({
               ) : (
                 <p className={styles.logoText}>ExperienceBT</p>
               )}
-              <p
-                className={styles.logoSub}
-                title={shellNavMode === 'event' ? 'Modo evento' : subtitle}
-              >
-                {shellNavMode === 'event' ? 'Modo evento' : subtitle}
-              </p>
+              <p className={styles.logoSub}>{subtitle}</p>
             </div>
           ) : null}
         </Link>
@@ -285,196 +192,27 @@ function ShellSidebarComponent({
         <ShellNotifications linkProps={linkProps} placement="right" />
       </div>
 
-      {!prefs.compact && shellNavMode === 'event' ? (
-        <div
-          className={styles.modeChip}
-          data-mode={shellNavMode}
-          aria-live="polite"
-        >
-          {shellNavMode === 'event' ? 'Evento' : 'Global'}
-        </div>
-      ) : null}
-
-      <nav
-        className={styles.nav}
-        aria-label={shellNavMode === 'event' ? 'Módulos del evento' : 'Módulos'}
-      >
-        {eventWorkspace ? (
-          <>
-            <div className={styles.eventContext}>
-              <EventSwitcher
-                currentEventId={eventWorkspace.eventId}
-                sectionSegment={activeEventSegment}
-                compact={prefs.compact}
-              />
-              <Link
-                href="/events"
-                className={styles.backToEvents}
-                onClick={onCloseMobile}
-                title={prefs.compact ? 'Todos los eventos' : undefined}
-                {...linkProps('/events')}
-              >
-                <span className={styles.navIcon}>
-                  <ShellIcon name="chevronRight" size={18} />
-                </span>
-                {!prefs.compact ? (
-                  <span className={styles.navText}>← Todos los eventos</span>
-                ) : null}
-              </Link>
-            </div>
-
-            {eventGroups.map((group) => (
-              <div
-                key={group.id}
-                className={styles.navGroup}
-                data-group={group.id}
-              >
-                {!prefs.compact ? (
-                  <p className={styles.navLabel}>{group.label}</p>
-                ) : null}
-                {group.items.map((item) => (
-                  <EventModeLink
-                    key={item.id}
-                    item={item}
-                    eventId={eventWorkspace.eventId}
-                    pathname={pathname}
-                    compact={prefs.compact}
-                    onNavigate={onCloseMobile}
-                    linkProps={linkProps}
-                  />
-                ))}
-              </div>
-            ))}
-          </>
-        ) : (
-          <>
-            {favoriteItems.length > 0 ? (
-              <div className={styles.navGroup}>
-                {!prefs.compact ? <p className={styles.navLabel}>Favoritos</p> : null}
-                {favoriteItems.map((item) => (
-                  <NavLink
-                    key={`fav-${item.href}`}
-                    item={item}
-                    pathname={pathname}
-                    compact={prefs.compact}
-                    favorite
-                    onToggleFavorite={prefs.toggleFavorite}
-                    onNavigate={onCloseMobile}
-                    linkProps={linkProps}
-                  />
-                ))}
-              </div>
-            ) : null}
-
-            {navGroups.map((group) => {
-              // Un solo grupo no necesita encabezado ni plegarse: repetía el nombre de la marca que está justo arriba.
-              const single = navGroups.length === 1;
-              const collapsed = !single && prefs.isGroupCollapsed(group.id);
-              return (
-                <div key={group.id} className={styles.navGroup}>
-                  {!prefs.compact && !single ? (
-                    <button
-                      type="button"
-                      className={styles.navGroupToggle}
-                      aria-expanded={!collapsed}
-                      onClick={() => prefs.toggleGroup(group.id)}
-                    >
-                      <span className={styles.navLabel}>{group.label}</span>
-                      <ShellIcon
-                        name={collapsed ? 'chevronRight' : 'chevronDown'}
-                        size={14}
-                      />
-                    </button>
-                  ) : null}
-
-                  {!collapsed || prefs.compact ? (
-                    <>
-                      {group.items.map((item) => (
-                        <NavLink
-                          key={item.id}
-                          item={item}
-                          pathname={pathname}
-                          compact={prefs.compact}
-                          favorite={prefs.isFavorite(item.href)}
-                          onToggleFavorite={prefs.toggleFavorite}
-                          onNavigate={onCloseMobile}
-                          linkProps={linkProps}
-                        />
-                      ))}
-
-                      {group.showVenues
-                        ? venues.map((venue) => {
-                            const base = `/venues/${venue.id}`;
-                            const active = pathname.startsWith(`${base}/`);
-                            if (prefs.compact) {
-                              return (
-                                <Tooltip
-                                  key={venue.id}
-                                  content={venue.name}
-                                  placement="right"
-                                >
-                                  <Link
-                                    href={`${base}/3d?studio=1`}
-                                    className={active ? styles.active : styles.navItem}
-                                    onClick={onCloseMobile}
-                                    aria-label={`${venue.name} — Estudio 3D`}
-                                    {...linkProps(`${base}/3d?studio=1`)}
-                                  >
-                                    <ModuleIcon name="mapPin" size={24} />
-                                  </Link>
-                                </Tooltip>
-                              );
-                            }
-                            return (
-                              <div key={venue.id} className={styles.navSubRow}>
-                                <Link
-                                  href={`${base}/3d?studio=1`}
-                                  className={
-                                    active ? styles.navSubActive : styles.navSubItem
-                                  }
-                                  onClick={onCloseMobile}
-                                  title={`Estudio 3D — ${venue.name}`}
-                                  {...linkProps(`${base}/3d?studio=1`)}
-                                >
-                                  {venue.name}
-                                </Link>
-                                <Link
-                                  href={`${base}/3d?studio=1`}
-                                  className={
-                                    pathname.startsWith(`${base}/3d`)
-                                      ? styles.navSubTagActive
-                                      : styles.navSubTag
-                                  }
-                                  onClick={onCloseMobile}
-                                  title={`Estudio 3D — ${venue.name}`}
-                                  {...linkProps(`${base}/3d?studio=1`)}
-                                >
-                                  3D
-                                </Link>
-                                <Link
-                                  href={`${base}/map`}
-                                  className={
-                                    pathname === `${base}/map`
-                                      ? styles.navSubTagActive
-                                      : styles.navSubTag
-                                  }
-                                  onClick={onCloseMobile}
-                                  title={`Vista planta — ${venue.name}`}
-                                  {...linkProps(`${base}/map`)}
-                                >
-                                  Planta
-                                </Link>
-                              </div>
-                            );
-                          })
-                        : null}
-                    </>
-                  ) : null}
-                </div>
-              );
-            })}
-          </>
-        )}
+      <nav className={styles.nav} aria-label="Módulos">
+        {menu.items.map((item) => (
+          <NavLink
+            key={item.id}
+            item={item}
+            active={isNavItemActive(pathname, item)}
+            compact={prefs.compact}
+            onUnpin={menu.launcher && !item.menu ? prefs.toggleFavorite : undefined}
+            onNavigate={onCloseMobile}
+            linkProps={linkProps}
+          />
+        ))}
+        {menu.launcher ? (
+          <NavLink
+            item={LAUNCHER}
+            active={!inMenu}
+            compact={prefs.compact}
+            onNavigate={onCloseMobile}
+            linkProps={linkProps}
+          />
+        ) : null}
       </nav>
 
       <div className={styles.sidebarFooter}>

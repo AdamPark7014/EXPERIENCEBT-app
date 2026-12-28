@@ -10,10 +10,10 @@ export function bottomBarSlots(width: number): number {
 }
 
 /**
- * Reparte los módulos del perfil (Adam, 25-12-2026): si todos caben van todos en la barra y no hay «Más»; si no,
- * «Más» ocupa el último lugar y lleva solo los que no cupieron. Nunca se repite un módulo ni queda uno fuera.
+ * Reparte los módulos del perfil: si todos caben van todos en la barra; si no, los primeros del menú y «Módulos»
+ * en el último lugar, que abre la pantalla con todos (Adam, 28-12-2026).
  */
-export function splitBottomBar<T>(items: readonly T[], slots: number): { bar: T[]; more: T[] } {
-  if (items.length <= slots) return { bar: [...items], more: [] };
-  return { bar: items.slice(0, slots - 1), more: items.slice(slots - 1) };
+export function splitBottomBar<T>(all: readonly T[], menu: readonly T[], slots: number): { bar: T[]; launcher: boolean } {
+  if (all.length <= slots) return { bar: [...all], launcher: false };
+  return { bar: menu.slice(0, slots - 1), launcher: true };
 }

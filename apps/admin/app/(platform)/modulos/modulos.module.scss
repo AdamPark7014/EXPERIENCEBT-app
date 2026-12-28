@@ -1,0 +1,187 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
+  color: var(--bl-text-primary);
+}
+
+.head {
+  display: grid;
+  /* Los lados miden lo mismo: el buscador no se mueve cuando el botón desaparece. */
+  grid-template-columns: 160px minmax(0, 560px) 160px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+
+  > button {
+    justify-self: end;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+}
+
+.search {
+  min-width: 0;
+}
+
+.area {
+  min-width: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--bl-border);
+
+  h2 {
+    margin: 0 0 12px;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+}
+
+.grid,
+.results {
+  display: grid;
+  margin: 0 -10px;
+  padding: 0;
+  list-style: none;
+}
+
+.grid {
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 4px 8px;
+}
+
+.tile,
+.results a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 120ms ease;
+
+  &:hover {
+    background: var(--bl-surface-sunken);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--shell-focus);
+    outline-offset: 2px;
+  }
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  strong {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  span {
+    color: var(--bl-text-secondary);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+}
+
+.star {
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  color: var(--bl-text-secondary);
+
+  &[data-on] {
+    color: var(--ebt-data);
+  }
+}
+
+.note {
+  margin: 0;
+  color: var(--bl-text-secondary);
+  font-size: 0.875rem;
+
+  &:empty {
+    display: none;
+  }
+}
+
+/* Teléfono: cuatro por renglón, ícono y nombre, como la pantalla de inicio. */
+@media (max-width: 640px) {
+  .page {
+    gap: 20px;
+  }
+
+  .head {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .search {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px 4px;
+    margin-inline: -6px;
+  }
+
+  .grid .tile {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 8px;
+    height: 100%;
+    padding: 6px 2px;
+    text-align: center;
+
+    .copy {
+      align-items: center;
+      max-width: 100%;
+    }
+
+    .copy span {
+      display: none;
+    }
+
+    .copy strong {
+      font-size: 0.75rem;
+      font-weight: 500;
+      line-height: 1.25;
+    }
+  }
+
+  .star {
+    position: absolute;
+    top: 0;
+    right: 8px;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    border-radius: 999px;
+    background: var(--bl-elevated);
+    box-shadow: 0 0 0 1px var(--bl-border);
+
+    svg {
+      width: 13px;
+      height: 13px;
+    }
+  }
+}

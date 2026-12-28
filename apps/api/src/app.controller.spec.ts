@@ -13,7 +13,7 @@ describe('AppController', () => {
       providers: [
         AppService,
         // Sin base ni Redis reales: el health solo pregunta «SELECT 1» y si Redis está listo.
-        { provide: PrismaService, useValue: { $queryRaw: async () => [{ '?column?': 1 }] } },
+        { provide: PrismaService, useValue: { $queryRaw: async () => [{ '?column?': 1 }], paymentGatewayAccount: { findMany: async () => [] } } },
         { provide: RedisService, useValue: { isReady: true } },
       ],
     }).compile();

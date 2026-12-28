@@ -1,10 +1,6 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { SubdivisionHub } from '@/components/shell/SubdivisionHub';
-import { NAV_GROUPS } from '@/components/shell/nav-config';
-
-const GROUP = NAV_GROUPS.find((g) => g.id === 'operation')!;
-
-export default function OperationHubPage() {
-  return <SubdivisionHub group={GROUP} />;
+/** La portada vieja de tarjetas: ahora es «Módulos». */
+export default function Page() {
+  redirect('/modulos');
 }

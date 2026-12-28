@@ -24,8 +24,12 @@ export class AppService {
 
     const redis: 'up' | 'down' | 'optional' = this.redis.isReady ? 'up' : 'down';
     const gateway = onlinePaymentProviderId().toUpperCase();
+    // Hoy se cobra con las cuentas dadas de alta en el panel; las llaves del entorno son la vía anterior.
+    const accounts = await this.prisma.paymentGatewayAccount
+      .findMany({ where: { active: true }, select: { provider: true }, distinct: ['provider'] })
+      .catch(() => []);
     const paymentsConfigured =
-      gateway === 'MERCADOPAGO' ? isMercadoPagoConfigured() : false;
+      accounts.length > 0 || (gateway === 'MERCADOPAGO' && isMercadoPagoConfigured());
 
     return {
       status: database === 'up' ? 'ok' : 'degraded',
@@ -33,7 +37,7 @@ export class AppService {
       version: '1.0.0',
       database,
       redis,
-      payments: gateway,
+      payments: accounts.map((a) => a.provider.toUpperCase()).sort().join(', ') || gateway,
       paymentsConfigured,
       timestamp: new Date().toISOString(),
     };
