@@ -2040,9 +2040,9 @@ export class MetricsService {
           rows = await this.prisma.$queryRaw<BucketRow[]>(Prisma.sql`
             SELECT ${Prisma.raw(mexicoTrunc(trunc, 'o."createdAt"'))} AS bucket,
                    COALESCE(SUM((o."totalAmount" - o."fees" - o."taxAmount") * CASE
-                     WHEN o.status = 'PARTIALLY_REFUNDED' AND o."totalAmount" > 0 THEN GREATEST(0, 1 - (
+                     WHEN o.status = 'PARTIALLY_REFUNDED' AND o."totalAmount" > o."fees" THEN GREATEST(0, 1 - (
                        SELECT COALESCE(SUM(r.amount), 0) FROM "Refund" r
-                       WHERE r."orderId" = o.id AND r.status = 'COMPLETED') / o."totalAmount")
+                       WHERE r."orderId" = o.id AND r.status = 'COMPLETED') / (o."totalAmount" - o."fees"))
                      ELSE 1 END), 0)::float AS value
             FROM "Order" o
             WHERE o."organizationId" = ${organizationId}

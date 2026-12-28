@@ -123,6 +123,8 @@ const ACTIONS: Record<string, readonly [label: string, topic: AuditTopic, sensit
   ORDER_CANCELLED: ['Canceló una compra', 'money', true],
   ORDER_REFUND: ['Reembolsó una compra', 'money', true],
   ORDER_REFUND_REQUESTED: ['Pidió un reembolso', 'money', true],
+  REFUND_REQUESTED: ['Reembolso por terminar en el banco', 'money', true],
+  REFUND_COMPLETED: ['Reembolso hecho', 'money', true],
   REFUND_MANUAL_COMPLETED: ['Hizo un reembolso', 'money', true],
   PAYOUT_APPROVE: ['Aprobó un pago al organizador', 'money', true],
   PAYOUT_PROCESSING: ['Pago al organizador en camino', 'money'],

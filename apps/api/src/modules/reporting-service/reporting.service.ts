@@ -14,7 +14,7 @@ import {
   roundMxn,
   toCentavos,
 } from './reporting.money';
-import { CLIENT_MONEY_SUM, clientMoney, partialRefunds, sumMoney } from '../../common/client-money';
+import { CLIENT_MONEY_SUM, clientMoney, countOrders, partialRefunds, sumMoney } from '../../common/client-money';
 import { mexicoTrunc, startOfMexicoDay, startOfMexicoMonth, startOfMexicoWeek } from '../../common/mexico-time';
 
 type SettlementPeriod = 'DAILY' | 'WEEKLY' | 'MONTHLY';
@@ -254,17 +254,23 @@ export class ReportingService {
         Array<{ gateway: string; count: bigint; amount: Prisma.Decimal }>
       >(Prisma.sql`
         SELECT p."gateway"::text AS gateway,
-               COUNT(*)::bigint AS count,
-               COALESCE(SUM(p."amount" - CASE WHEN o."status" = 'PARTIALLY_REFUNDED' THEN (
-                 SELECT COALESCE(SUM(r."amount"), 0) FROM "Refund" r
-                 WHERE r."orderId" = o."id" AND r."status" = 'COMPLETED') ELSE 0 END), 0) AS amount
+               COUNT(*) FILTER (WHERE o."status" <> 'REFUNDED')::bigint AS count,
+               COALESCE(SUM(p."amount" - CASE WHEN o."status" = 'COMPLETED' THEN 0 ELSE back."amount" END), 0) AS amount
         FROM "Order" o
         INNER JOIN "Payment" p ON p."id" = o."paymentId"
+        CROSS JOIN LATERAL (
+          SELECT COALESCE(SUM(r."amount"), 0) AS "amount" FROM "Refund" r
+          WHERE r."orderId" = o."id" AND r."status" = 'COMPLETED'
+        ) back
         WHERE o."organizationId" = ${organizationId}
-          AND o."status" IN ('COMPLETED', 'PARTIALLY_REFUNDED')
+          AND (
+            o."status" IN ('COMPLETED', 'PARTIALLY_REFUNDED')
+            -- Reembolsada con el cargo por servicio conservado: ese cargo sigue cobrado (ver keepsFee).
+            OR (o."status" = 'REFUNDED' AND o."fees" > 0
+                AND ABS(o."totalAmount" - o."fees" - back."amount") <= 0.01)
+          )
           AND o."createdAt" >= ${dateFilter.gte}
           AND o."createdAt" < ${dateFilter.lt}
-          AND o."paymentId" IS NOT NULL
         GROUP BY p."gateway"
       `),
       partialRefunds(this.prisma, { organizationId, createdAt: dateFilter }),
@@ -276,7 +282,7 @@ export class ReportingService {
     this.tenant.assertOrganization(organization.id);
 
     const money = clientMoney(sumMoney(orderAgg._sum, partials));
-    const totalOrders = orderAgg._count._all + partials.length;
+    const totalOrders = orderAgg._count._all + countOrders(partials);
 
     const paymentMethods: Record<string, { count: number; amount: number }> =
       {};

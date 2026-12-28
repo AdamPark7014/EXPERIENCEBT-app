@@ -43,6 +43,7 @@ import {
   gatewayEnumFor,
   providerIdForGateway,
 } from './payment-gateway.service';
+import { isPaidUnfulfilled, refundLimit, refundPlan } from '../../common/refund-policy';
 import { takeGaTicket } from '../inventory/take-ga-ticket';
 
 initDefaultProviders();
@@ -693,20 +694,23 @@ export class PaymentService {
       where: { id: data.orderId },
       include: {
         payment: true,
+        event: { select: { status: true } },
         refunds: {
           where: { status: { in: [RefundStatus.PENDING, RefundStatus.COMPLETED] } },
-          select: { id: true, amount: true, status: true, notes: true },
+          select: { id: true, amount: true, status: true, reason: true, notes: true },
         },
       },
     });
     if (!order?.payment) throw new BadRequestException('No payment found');
     const organizationId = this.resolveStaffOrganization(order.organizationId);
 
+    const unfulfilled = isPaidUnfulfilled(order);
     if (
       order.status !== OrderStatus.COMPLETED &&
-      order.status !== OrderStatus.PARTIALLY_REFUNDED
+      order.status !== OrderStatus.PARTIALLY_REFUNDED &&
+      !unfulfilled
     ) {
-      throw new BadRequestException('Only completed orders can be refunded');
+      throw new BadRequestException('Solo se puede reembolsar una compra pagada.');
     }
 
     if (data.idempotencyKey) {
@@ -724,17 +728,20 @@ export class PaymentService {
       }
     }
 
-    const refundAmount = data.amount ?? Number(order.totalAmount);
-    if (refundAmount <= 0) throw new BadRequestException('Invalid refund amount');
-    if (refundAmount > Number(order.totalAmount) + 0.009) {
-      throw new BadRequestException('Refund exceeds order total');
+    // Dos reembolsos abiertos a la vez terminarían devolviendo el doble.
+    if (order.refunds.some((r) => r.status === RefundStatus.PENDING)) {
+      throw new ConflictException('Ya hay un reembolso pedido para esta compra. Márcalo como hecho antes de pedir otro.');
     }
-
-    const alreadyRefunded = order.refunds
-      .filter((r) => r.status === RefundStatus.COMPLETED)
-      .reduce((s, r) => s + Number(r.amount), 0);
-    if (alreadyRefunded + refundAmount > Number(order.totalAmount) + 0.009) {
-      throw new ConflictException('Refund would exceed remaining refundable amount');
+    const plan = refundPlan(order, data.reasonCode);
+    const refundAmount = data.amount ?? plan.amount;
+    if (plan.amount <= 0 || refundAmount <= 0) {
+      throw new BadRequestException('No queda nada por devolver en esta compra.');
+    }
+    if (refundAmount > plan.amount + 0.009) {
+      throw new BadRequestException(`Se pueden devolver hasta $${plan.amount.toFixed(2)}: el cargo por servicio no se reembolsa.`);
+    }
+    if (unfulfilled && refundAmount < plan.amount - 0.009) {
+      throw new BadRequestException('Se cobró sin entregar boletos: hay que devolver todo.');
     }
 
     const gateway = order.payment.gateway;
@@ -748,17 +755,13 @@ export class PaymentService {
       refundAccount ?? undefined,
     );
     const requestedBy = data.requestedBy ?? 'admin';
-    const reasonCode = data.reasonCode ?? RefundReason.CUSTOMER_REQUEST;
+    const reasonCode = plan.reasonCode;
     const notes = [
       data.notes,
-      data.reason,
+      // El motivo ya va en su propia columna; aquí solo lo que alguien escribió.
+      data.reason in RefundReason ? null : data.reason,
       data.idempotencyKey ? `idempotency:${data.idempotencyKey}` : null,
       result.error,
-      result.success
-        ? `Refund completed via ${providerId}`
-        : providerId === 'banorte'
-          ? 'Pending manual Banorte portal refund — call POST /payments/refunds/:id/complete when done'
-          : `Refund pending / failed via ${providerId}`,
     ]
       .filter(Boolean)
       .join(' | ');
@@ -793,9 +796,8 @@ export class PaymentService {
     });
 
     if (result.success) {
-      const full =
-        alreadyRefunded + refundAmount >= Number(order.totalAmount) - 0.009;
-      await this.applyRefundInventory(order.id, organizationId, full);
+      await this.applyRefundInventory(order.id, organizationId, refundAmount >= plan.amount - 0.009);
+      await this.notifyRefund(order.id, refund.id);
     }
 
     return {
@@ -818,7 +820,7 @@ export class PaymentService {
     const refund = await this.prisma.refund.findFirst({
       where: { id: refundId },
       include: {
-        order: { select: { id: true, organizationId: true, totalAmount: true, status: true } },
+        order: { select: { id: true, organizationId: true, totalAmount: true, fees: true, status: true } },
       },
     });
     if (!refund) throw new NotFoundException('Refund not found');
@@ -844,16 +846,14 @@ export class PaymentService {
       return { refund: current, alreadyCompleted: true };
     }
 
-    const completedRefunds = await this.prisma.refund.aggregate({
-      where: {
-        orderId: refund.orderId,
-        status: RefundStatus.COMPLETED,
-      },
-      _sum: { amount: true },
+    const completed = await this.prisma.refund.findMany({
+      where: { orderId: refund.orderId, status: RefundStatus.COMPLETED },
+      select: { amount: true, reason: true },
     });
-    const refundedTotal = Number(completedRefunds._sum.amount ?? 0);
-    const full = refundedTotal >= Number(refund.order.totalAmount) - 0.009;
+    const refundedTotal = completed.reduce((sum, r) => sum + Number(r.amount), 0);
+    const full = refundedTotal >= refundLimit(refund.order, completed.map((r) => r.reason)) - 0.009;
     await this.applyRefundInventory(refund.orderId, organizationId, full);
+    await this.notifyRefund(refund.orderId, refundId);
 
     await this.audit.log({
       action: 'REFUND_MANUAL_COMPLETED',
@@ -868,6 +868,17 @@ export class PaymentService {
     return { refund: updated, inventoryReleased: true };
   }
 
+  /** Aviso al comprador cuando el dinero ya se devolvió. Si el correo falla, el reembolso ya está hecho. */
+  private async notifyRefund(orderId: string, refundId: string) {
+    try {
+      const order = await this.prisma.order.findUnique({ where: { id: orderId }, select: { buyerEmail: true } });
+      // Las ventas de mostrador sin correo llevan uno interno que no existe.
+      if (order?.buyerEmail && !order.buyerEmail.endsWith('@pos.boletera.local')) await this.notifications.enqueueRefundNotification(orderId, order.buyerEmail, refundId);
+    } catch (error) {
+      this.logger.warn(`Aviso de reembolso ${refundId}: ${error instanceof Error ? error.message : error}`);
+    }
+  }
+
   private async applyRefundInventory(
     orderId: string,
     organizationId: string,
@@ -876,16 +887,18 @@ export class PaymentService {
     await this.prisma.$transaction(async (tx) => {
       const order = await tx.order.findFirst({
         where: { id: orderId, organizationId },
-        select: { id: true, status: true, eventId: true },
+        select: { id: true, status: true, eventId: true, posOps: true },
       });
       if (!order) throw new NotFoundException('Order not found');
       if (order.status === OrderStatus.REFUNDED) return;
+      const refundable: OrderStatus[] = [OrderStatus.COMPLETED, OrderStatus.PARTIALLY_REFUNDED];
+      if (isPaidUnfulfilled(order)) refundable.push(OrderStatus.FAILED);
 
       await tx.order.updateMany({
         where: {
           id: orderId,
           organizationId,
-          status: { in: [OrderStatus.COMPLETED, OrderStatus.PARTIALLY_REFUNDED] },
+          status: { in: refundable },
         },
         data: {
           status: fullRefund ? OrderStatus.REFUNDED : OrderStatus.PARTIALLY_REFUNDED,

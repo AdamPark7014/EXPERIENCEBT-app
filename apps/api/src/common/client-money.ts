@@ -41,6 +41,21 @@ export const DONE_REFUNDS = {
   select: { amount: true },
 } satisfies Prisma.Order$refundsArgs;
 
+/**
+ * Compras reembolsadas donde se quedó el cargo por servicio (regla de Adam, 27-12-2026): ya no cuentan como compra
+ * ni para el cliente, pero ese cargo sigue siendo ingreso nuestro. Lo decide `keepsFee` con sus reembolsos.
+ */
+const REFUNDED_KEEPING_FEE = {
+  status: 'REFUNDED',
+  fees: { gt: 0 },
+  refunds: { some: { status: 'COMPLETED' } },
+} satisfies Prisma.OrderWhereInput;
+
+/** Todas las órdenes donde queda dinero. Hay que pasarlas por `hasMoney` y por `afterRefund`. */
+export const ORDER_WITH_MONEY = {
+  OR: [{ status: PAID_ORDER }, REFUNDED_KEEPING_FEE],
+} satisfies Prisma.OrderWhereInput;
+
 type RefundableOrder = {
   status?: string;
   totalAmount: Amount;
@@ -60,32 +75,56 @@ export type KeptMoney = {
   refunded: number;
   /** Parte de la compra que sigue pagada, de 0 a 1. */
   share: number;
+  /** Ya no es una compra: se reembolsó y solo queda el cargo por servicio. */
+  closed: boolean;
 };
 
+const returnedCents = (order: RefundableOrder) =>
+  Math.min(cents(order.totalAmount), (order.refunds ?? []).reduce((sum, r) => sum + cents(r.amount), 0));
+
 /**
- * Lo que queda de una orden reembolsada en parte. Boletos, cargo por servicio y comisión bajan en la misma
- * proporción: así nunca queda negativo y, si se devuelve todo, no queda nada para nadie.
+ * ¿Se reembolsó todo menos el cargo? Se exige que lo devuelto sea justo eso: un contracargo del banco también deja la
+ * orden en REFUNDED y ahí no se queda nada.
+ */
+export function keepsFee(order: RefundableOrder): boolean {
+  const fees = cents(order.fees);
+  return (
+    order.status === 'REFUNDED' &&
+    fees > 0 &&
+    Math.abs(cents(order.totalAmount) - fees - returnedCents(order)) <= 1
+  );
+}
+
+export const hasMoney = (order: RefundableOrder): boolean => order.status !== 'REFUNDED' || keepsFee(order);
+
+/**
+ * Lo que queda de una orden con reembolsos. Lo devuelto sale primero de los boletos (y la comisión baja con ellos); el
+ * cargo por servicio solo se toca cuando se devuelve más que los boletos. Nunca queda negativo.
  */
 export function afterRefund(order: RefundableOrder): KeptMoney {
   const paid = cents(order.totalAmount);
-  const returned = Math.min(paid, (order.refunds ?? []).reduce((sum, r) => sum + cents(r.amount), 0));
-  const share = paid > 0 ? (paid - returned) / paid : 1;
+  const returned = returnedCents(order);
+  const base = Math.max(0, paid - cents(order.fees));
+  const keptBase = Math.max(0, base - returned);
+  const share = base > 0 ? keptBase / base : paid > 0 ? (paid - returned) / paid : 1;
   const part = (value: Amount) => Math.round(cents(value) * share);
-  const fees = part(order.fees);
-  const tax = part(order.taxAmount);
   const total = paid - returned;
+  const fees = total - keptBase;
+  const tax = part(order.taxAmount);
   return {
-    subtotal: (total - fees - tax) / 100,
+    subtotal: (keptBase - tax) / 100,
     fees: fees / 100,
     taxAmount: tax / 100,
     commissionAmount: part(order.commissionAmount) / 100,
     totalAmount: total / 100,
     refunded: returned / 100,
     share,
+    closed: order.status === 'REFUNDED',
   };
 }
 
 const PARTIAL_SELECT = {
+  status: true,
   organizationId: true,
   eventId: true,
   channel: true,
@@ -103,16 +142,19 @@ export type PartialOrder = Pick<
 > &
   KeptMoney;
 
-/** Órdenes reembolsadas en parte, ya con lo que queda pagado. Son pocas: se leen una por una. */
+/**
+ * Órdenes con reembolsos donde queda dinero: las reembolsadas en parte y las que solo conservan el cargo (`closed`).
+ * Son pocas: se leen una por una.
+ */
 export async function partialRefunds(
   prisma: { order: Pick<Prisma.OrderDelegate, 'findMany'> },
   where: Prisma.OrderWhereInput,
 ): Promise<PartialOrder[]> {
   const orders = await prisma.order.findMany({
-    where: { ...where, status: 'PARTIALLY_REFUNDED' },
+    where: { ...where, OR: [{ status: 'PARTIALLY_REFUNDED' }, REFUNDED_KEEPING_FEE] },
     select: PARTIAL_SELECT,
   });
-  return orders.map(({ organizationId, eventId, channel, currency, ...order }) => ({
+  return orders.filter(hasMoney).map(({ organizationId, eventId, channel, currency, ...order }) => ({
     organizationId,
     eventId,
     channel,
@@ -135,6 +177,9 @@ export function sumMoney(sums: OrderMoneySums, partials: KeptMoney[]): MoneySums
   };
 }
 
+/** Cuántas siguen siendo compras. */
+export const countOrders = (partials: KeptMoney[]): number => partials.filter((order) => !order.closed).length;
+
 /** Lo mismo para un `groupBy`: cada orden reembolsada en parte entra en su grupo, o abre uno. */
 export function groupMoney<K extends 'organizationId' | 'eventId' | 'channel' | 'currency'>(
   rows: (Pick<PartialOrder, K> & { _sum: OrderMoneySums; _count: number })[],
@@ -147,11 +192,11 @@ export function groupMoney<K extends 'organizationId' | 'eventId' | 'channel' | 
   const merged = rows.map((row) => {
     const orders = extra.get(keyOf(row)) ?? [];
     extra.delete(keyOf(row));
-    return { ...row, _sum: sumMoney(row._sum, orders), _count: row._count + orders.length };
+    return { ...row, _sum: sumMoney(row._sum, orders), _count: row._count + countOrders(orders) };
   });
   for (const orders of extra.values()) {
     const group = Object.fromEntries(keys.map((key) => [key, orders[0]![key]])) as Pick<PartialOrder, K>;
-    merged.push({ ...group, _sum: sumMoney({}, orders), _count: orders.length } as (typeof merged)[number]);
+    merged.push({ ...group, _sum: sumMoney({}, orders), _count: countOrders(orders) } as (typeof merged)[number]);
   }
   return merged;
 }

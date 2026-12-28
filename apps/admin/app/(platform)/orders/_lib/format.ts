@@ -192,8 +192,9 @@ export function canForceResendEmail(
   return r === 'ADMIN' || r === 'SUPER_ADMIN';
 }
 
-export function canRequestRefund(order: { status: string }): boolean {
-  return order.status === 'COMPLETED' || order.status === 'PARTIALLY_REFUNDED';
+export function canRequestRefund(order: Pick<OrderDetailView, 'refundOptions'>): boolean {
+  const options = order.refundOptions;
+  return Boolean(options && !options.pending && options.amount > 0);
 }
 
 export function flattenTickets(order: OrderDetailView) {

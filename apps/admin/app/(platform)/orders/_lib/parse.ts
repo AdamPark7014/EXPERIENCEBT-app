@@ -5,6 +5,7 @@ import type {
   OrderItemDetail,
   OrderPayment,
   OrderRefund,
+  RefundOptions,
   OrderTicket,
 } from './types';
 
@@ -72,11 +73,34 @@ function parseRefund(value: unknown): OrderRefund | null {
     amount: asAmount(value.amount),
     status: asString(value.status, 'UNKNOWN'),
     reason: typeof value.reason === 'string' ? value.reason : undefined,
-    notes: asNullableString(value.notes),
+    notes: refundNotes(value.notes),
     requestedBy: typeof value.requestedBy === 'string' ? value.requestedBy : undefined,
     processedBy: asNullableString(value.processedBy),
     requestedAt: asString(value.requestedAt),
     processedAt: asNullableString(value.processedAt),
+  };
+}
+
+/** Las notas viejas guardaban avisos internos en inglés; se enseña solo lo que escribió una persona o el banco. */
+function refundNotes(value: unknown): string | null {
+  const text = asNullableString(value);
+  if (!text) return null;
+  const parts = text
+    .split(' | ')
+    .filter((part) => !/^(CUSTOMER_REQUEST|idempotency:|Refund |Pending manual )/.test(part))
+    .map((part) => part.replace(/^Banorte ref: /, 'Referencia '));
+  return parts.join(' · ') || null;
+}
+
+function parseRefundOptions(value: unknown): RefundOptions | null {
+  if (!isRecord(value)) return null;
+  const forced = asString(value.forcedReason);
+  return {
+    amount: Number(value.amount) || 0,
+    keptFee: Number(value.keptFee) || 0,
+    amountWithFee: Number(value.amountWithFee) || 0,
+    forcedReason: forced === 'EVENT_CANCELLED' || forced === 'TICKET_NOT_RECEIVED' ? forced : null,
+    pending: value.pending === true,
   };
 }
 
@@ -156,6 +180,7 @@ export function parseOrderDetail(data: unknown): OrderDetailView | null {
     refundedAt: asNullableString(data.refundedAt),
     updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : undefined,
     payment: parsePayment(data.payment),
+    refundOptions: parseRefundOptions(data.refundOptions),
     refunds: refundsRaw.map(parseRefund).filter((r): r is OrderRefund => r !== null),
     items: itemsRaw.map(parseItem).filter((i): i is OrderItemDetail => i !== null),
     fraudFlags: fraudRaw

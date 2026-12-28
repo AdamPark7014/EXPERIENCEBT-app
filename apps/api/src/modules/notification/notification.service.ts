@@ -29,7 +29,7 @@ export type NotificationJob =
       forceOverride?: boolean;
     }
   | { type: 'fraud.alert'; orderId: string; score: number; severity: string }
-  | { type: 'refund.notification'; orderId: string; email: string; amount: number }
+  | { type: 'refund.notification'; orderId: string; email: string; refundId: string }
   | { type: 'resale.alert'; listingId: string; buyerEmail: string; eventTitle: string }
   | { type: 'payout.ready'; organizationId: string; amount: number; email: string }
   | { type: 'event.reminder'; eventId: string; userId: string; email: string; eventTitle: string }
@@ -122,10 +122,10 @@ export class NotificationService {
 
   // ==================== REFUND NOTIFICATIONS ====================
 
-  async enqueueRefundNotification(orderId: string, email: string, amount: number) {
+  async enqueueRefundNotification(orderId: string, email: string, refundId: string) {
     await this.queue.add(
       'dispatch',
-      { type: 'refund.notification', orderId, email, amount } as NotificationJob,
+      { type: 'refund.notification', orderId, email, refundId } as NotificationJob,
       { attempts: 3, removeOnComplete: true },
     );
     this.logger.log(`Queued refund notification for ${orderId}`);

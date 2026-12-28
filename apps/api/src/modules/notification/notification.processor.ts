@@ -284,10 +284,29 @@ export class NotificationProcessor {
   }
 
   private async sendRefund(payload: Extract<NotificationJob, { type: 'refund.notification' }>) {
+    const refund = await this.prisma.refund.findUnique({
+      where: { id: payload.refundId },
+      select: {
+        amount: true,
+        order: { select: { publicId: true, buyerName: true, status: true, totalAmount: true, fees: true, event: { select: { title: true } } } },
+      },
+    });
+    if (!refund) return;
+    const { order } = refund;
+    const money = (value: unknown) =>
+      Number(value).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+    const closed = order.status === OrderStatus.REFUNDED;
+    const keptFee = closed && Number(order.fees) > 0 && Number(refund.amount) < Number(order.totalAmount);
     await this.mail.send({
       to: payload.email,
-      subject: 'Reembolso procesado',
-      html: `<p>Tu reembolso de $${payload.amount} ha sido registrado.</p>`,
+      subject: `Reembolso de ${money(refund.amount)} · ${order.event.title}`,
+      html: `
+        <h1>Hola, ${esc(order.buyerName)}</h1>
+        <p>Te devolvimos <strong>${esc(money(refund.amount))}</strong> de tu compra ${esc(order.publicId)} para <strong>${esc(order.event.title)}</strong>.</p>
+        ${keptFee ? `<p>El cargo por servicio no se reembolsa.</p>` : ''}
+        ${closed ? '<p>Los boletos de esta compra ya no sirven para entrar.</p>' : ''}
+        <p>Si pagaste con tarjeta, el banco puede tardar unos días en mostrarlo.</p>
+      `,
     });
   }
 

@@ -61,12 +61,16 @@ import { registrationFromPosOps } from './order-registration';
 import {
   CLIENT_MONEY_SUM,
   DONE_REFUNDS,
+  ORDER_WITH_MONEY,
   PAID_ORDER,
   afterRefund,
   clientMoney,
   groupMoney,
+  hasMoney,
+  keepsFee,
   partialRefunds,
 } from '../../common/client-money';
+import { refundOptions } from '../../common/refund-policy';
 import { startOfMexicoDay } from '../../common/mexico-time';
 
 /** Public event root for new platform clients (storefront / taquilla / manager). */
@@ -220,7 +224,7 @@ const ORDER_DETAIL_SELECT = {
   refundedAt: true,
   createdAt: true,
   updatedAt: true,
-  event: { select: { id: true, title: true, slug: true } },
+  event: { select: { id: true, title: true, slug: true, status: true } },
   payment: {
     select: {
       id: true,
@@ -353,11 +357,11 @@ type OrderDetail = Prisma.OrderGetPayload<{ select: typeof ORDER_DETAIL_SELECT }
 const paidTickets = (o: { subtotal: unknown; totalAmount: unknown }) =>
   Number(o.totalAmount) > 0 ? Number(o.subtotal) : 0;
 
-/** La orden con lo que queda pagado; si no hubo reembolso parcial, queda igual. */
+/** La orden con lo que queda pagado; sin reembolsos, queda igual. */
 const keptOrder = <T extends Parameters<typeof afterRefund>[0]>(order: T) =>
-  order.status === 'PARTIALLY_REFUNDED'
+  order.status === 'PARTIALLY_REFUNDED' || keepsFee(order)
     ? { ...order, ...afterRefund(order) }
-    : { ...order, refunded: 0, share: 1 };
+    : { ...order, refunded: 0, share: 1, closed: false };
 
 @Injectable()
 export class AdminService {
@@ -546,7 +550,7 @@ export class AdminService {
 
     const [paidOrders, scanDays, ticketsSold, inside, refunds] = await Promise.all([
       this.prisma.order.findMany({
-        where: { eventId, status: PAID_ORDER },
+        where: { eventId, ...ORDER_WITH_MONEY },
         select: {
           status: true,
           channel: true,
@@ -592,16 +596,19 @@ export class AdminService {
       }),
     ]);
 
-    const orders = paidOrders.map(keptOrder);
+    const orders = paidOrders.filter(hasMoney).map(keptOrder);
     const partials = orders.filter((o) => o.status === 'PARTIALLY_REFUNDED');
+    const keptFees = orders.reduce((n, o) => n + (o.closed ? o.totalAmount as number : 0), 0);
 
     const registration = isRegistrationEvent(event.metadata) ? await this.registrationReport(eventId) : null;
 
     type Money = { orders: number; tickets: number; gross: number; serviceFees: number; commission: number; total: number };
     const empty = (): Money => ({ orders: 0, tickets: 0, gross: 0, serviceFees: 0, commission: 0, total: 0 });
     const add = (m: Money, o: (typeof orders)[number]) => {
-      m.orders += 1;
-      m.tickets += o.items.reduce((n, i) => n + i.quantity, 0);
+      if (!o.closed) {
+        m.orders += 1;
+        m.tickets += o.items.reduce((n, i) => n + i.quantity, 0);
+      }
       m.gross += paidTickets(o);
       m.serviceFees += Number(o.fees);
       m.commission += Number(o.commissionAmount);
@@ -621,6 +628,7 @@ export class AdminService {
       const d = byDay.get(day) ?? empty();
       add(d, o);
       byDay.set(day, d);
+      if (o.closed) continue;
       for (const item of o.items) {
         const row = soldByOffer.get(item.offerId) ?? { tickets: 0, gross: 0 };
         row.tickets += item.quantity;
@@ -677,7 +685,7 @@ export class AdminService {
       refunds: {
         orders: refunds._count + partials.length,
         ...(seesMoney
-          ? { amount: round(partials.reduce((n, o) => n + o.refunded, Number(refunds._sum.totalAmount ?? 0))) }
+          ? { amount: round(partials.reduce((n, o) => n + o.refunded, Number(refunds._sum.totalAmount ?? 0) - keptFees)) }
           : {}),
       },
       byChannel: [...byChannel.entries()]
@@ -896,10 +904,10 @@ export class AdminService {
     const byEvent: ('organizationId' | 'eventId')[] = ['organizationId', 'eventId'];
     const periodByEvent = groupMoney(periodPaid, periodPartials, byEvent);
     const allTimeByEvent = groupMoney(allTimePaid, allTimePartials, byEvent);
-    // Reembolsado: las compras devueltas completas más la parte devuelta de las demás.
+    // Reembolsado: las compras devueltas, sin el cargo que se quedó, más la parte devuelta de las demás.
     const refundsByEvent = groupMoney(
       refundsFull,
-      periodPartials.map((o) => ({ ...o, totalAmount: o.refunded })),
+      periodPartials.map((o) => ({ ...o, totalAmount: o.closed ? -o.totalAmount : o.refunded })),
       byEvent,
     );
 
@@ -1034,7 +1042,8 @@ export class AdminService {
         gross: paidTickets(m),
         serviceFees: num(m.fees),
         commission: num(m.commissionAmount),
-        total: num(m.totalAmount),
+        // En una reembolsada `total` es lo que se devolvió; el cargo que se quedó va en `serviceFees`.
+        total: m.closed ? m.refunded : num(m.totalAmount),
         refunded: m.refunded,
         createdAt: m.createdAt,
         event: m.event,
@@ -1403,6 +1412,7 @@ export class AdminService {
       // Quién vendió, con su nombre: el identificador no le dice nada a nadie.
       cashierName: cashier ? `${cashier.firstName} ${cashier.lastName}`.trim() || null : null,
       registration: registrationFromPosOps(ops?.posOps),
+      refundOptions: refundOptions({ ...order, posOps: ops?.posOps }),
     };
   }
 
@@ -1416,6 +1426,7 @@ export class AdminService {
     const refund = await this.payments.createRefund({
       orderId: order.id,
       reason: data.reason || 'CUSTOMER_REQUEST',
+      reasonCode: data.reasonCode,
       amount: data.amount,
       notes: data.notes,
       requestedBy,
@@ -1429,8 +1440,8 @@ export class AdminService {
       userId: this.tenant.current().userId,
       metadata: {
         publicId: order.publicId,
-        amount: data.amount ?? null,
-        reason: data.reason ?? 'CUSTOMER_REQUEST',
+        amount: Number(refund.refund.amount),
+        reason: data.reasonCode ?? data.reason ?? 'CUSTOMER_REQUEST',
         requestedBy,
       },
     });
@@ -1781,7 +1792,7 @@ export class AdminService {
     const paidOrders = await this.prisma.order.findMany({
       where: {
         organizationId,
-        status: PAID_ORDER,
+        ...ORDER_WITH_MONEY,
         createdAt: { gte: start, lte: end },
       },
       select: {
@@ -1799,7 +1810,7 @@ export class AdminService {
         items: { select: { quantity: true } },
       },
     });
-    const orders = paidOrders.map(keptOrder);
+    const orders = paidOrders.filter(hasMoney).map(keptOrder);
 
     type Bucket = {
       orders: number;
@@ -1810,8 +1821,10 @@ export class AdminService {
     };
     const empty = (): Bucket => ({ orders: 0, tickets: 0, gross: 0, serviceFees: 0, total: 0 });
     const add = (b: Bucket, o: (typeof orders)[number]) => {
-      b.orders += 1;
-      b.tickets += o.items.reduce((n, i) => n + i.quantity, 0);
+      if (!o.closed) {
+        b.orders += 1;
+        b.tickets += o.items.reduce((n, i) => n + i.quantity, 0);
+      }
       b.gross += paidTickets(o);
       b.serviceFees += Number(o.fees);
       b.total += Number(o.totalAmount);

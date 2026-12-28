@@ -46,6 +46,7 @@ import {
   orderAuditEntries,
   orderFraudFlags,
 } from '../_lib/timeline';
+import type { RefundReasonCode } from '../_lib/types';
 import styles from '../orders.module.scss';
 
 type ConfirmIntent = 'cancel' | 'refund' | 'resend' | 'force-resend' | 'complete-refund' | 'email' | null;
@@ -56,6 +57,17 @@ type RefundResult = {
 };
 
 /** Estados del boleto en español (la API los manda en inglés). */
+const REFUND_REASONS: { value: RefundReasonCode; label: string; hint: string }[] = [
+  { value: 'CUSTOMER_REQUEST', label: 'El cliente lo pidió', hint: 'Se devuelve todo menos el cargo por servicio.' },
+  { value: 'TICKET_NOT_RECEIVED', label: 'Se cobró y no recibió boletos', hint: 'Se devuelve todo, también el cargo.' },
+];
+
+const REFUND_REASON_ES: Record<string, string> = {
+  CUSTOMER_REQUEST: 'Lo pidió el cliente',
+  EVENT_CANCELLED: 'Evento cancelado',
+  TICKET_NOT_RECEIVED: 'Cobro sin boletos',
+};
+
 const REFUND_STATUS_ES: Record<string, string> = {
   PENDING: 'Pendiente',
   PROCESSING: 'En proceso',
@@ -111,10 +123,10 @@ export default function OrderDetailPage() {
   const [resendToNew, setResendToNew] = useState(true);
 
   const refundMutation = useMutation({
-    mutationFn: (id: string) =>
-      http<RefundResult>(`/admin/orders/${id}/refund`, {
+    mutationFn: (input: { id: string; reasonCode: RefundReasonCode; notes?: string }) =>
+      http<RefundResult>(`/admin/orders/${input.id}/refund`, {
         method: 'POST',
-        body: { reason: 'CUSTOMER_REQUEST' },
+        body: { reasonCode: input.reasonCode, notes: input.notes },
       }),
     onSettled: () => {
       void client.invalidateQueries({ queryKey: queryKeys.orders.detail(orderId) });
@@ -143,6 +155,8 @@ export default function OrderDetailPage() {
   const [intent, setIntent] = useState<ConfirmIntent>(null);
   const [refundTargetId, setRefundTargetId] = useState<string | null>(null);
   const [banorteRef, setBanorteRef] = useState('');
+  const [refundReason, setRefundReason] = useState<RefundReasonCode>('CUSTOMER_REQUEST');
+  const [refundNote, setRefundNote] = useState('');
 
   const timeline = useMemo(
     () =>
@@ -155,6 +169,17 @@ export default function OrderDetailPage() {
   const tickets = order ? flattenTickets(order) : [];
   const cash = order?.payment?.gateway?.toUpperCase() === 'CASH' || Number(order?.totalAmount) === 0;
   const pendingRefunds = order?.refunds.filter((r) => r.status === 'PENDING') ?? [];
+
+  // Lo que se devuelve con el motivo elegido; si el evento se canceló o no hubo boleto, el motivo ya está decidido.
+  const options = order?.refundOptions ?? null;
+  const refund = options
+    ? {
+        reason: options.forcedReason ?? refundReason,
+        amount: !options.forcedReason && refundReason === 'TICKET_NOT_RECEIVED' ? options.amountWithFee : options.amount,
+        withFee: Boolean(options.forcedReason) || refundReason === 'TICKET_NOT_RECEIVED',
+        fee: options.forcedReason ? Number(order?.fees ?? 0) : options.keptFee,
+      }
+    : null;
 
   const flags = useMemo(() => {
     if (!order) return [];
@@ -189,7 +214,11 @@ export default function OrderDetailPage() {
         await forceResendMutation.mutateAsync(order.id);
         toast.success(`Reenvío forzado en camino a ${order.buyerEmail}`);
       } else if (intent === 'refund') {
-        const res = await refundMutation.mutateAsync(order.id);
+        const res = await refundMutation.mutateAsync({
+          id: order.id,
+          reasonCode: refund?.reason ?? 'CUSTOMER_REQUEST',
+          notes: refundNote.trim() || undefined,
+        });
         if (res.refund?.status === 'PENDING') {
           toast.success(
             'Reembolso pedido. Devuelve el dinero desde el banco y luego márcalo como hecho aquí.',
@@ -270,9 +299,13 @@ export default function OrderDetailPage() {
                 variant="secondary"
                 size="sm"
                 disabled={busy}
-                onClick={() => setIntent('refund')}
+                onClick={() => {
+                  setRefundReason('CUSTOMER_REQUEST');
+                  setRefundNote('');
+                  setIntent('refund');
+                }}
               >
-                Solicitar reembolso
+                Reembolsar
               </Button>
             )}
             {!readOnly && canCancel(order) && (
@@ -313,6 +346,13 @@ export default function OrderDetailPage() {
         </p>
       )}
 
+      {options?.forcedReason === 'TICKET_NOT_RECEIVED' && !options.pending && (
+        <p className={styles.alertBanner} role="status">
+          Se cobraron {money(options.amount, order.currency)} y ya no había boletos que entregar.
+          {readOnly ? ' ExperienceBT debe devolver el dinero completo.' : ' Hay que devolver el dinero completo.'}
+        </p>
+      )}
+
       {pendingRefunds.length > 0 && (
         <p className={styles.alertBanner} role="status">
           {readOnly
@@ -327,7 +367,7 @@ export default function OrderDetailPage() {
             {tickets.length === 0 ? (
               <EmptyState
                 title="Sin boletos"
-                description="Se crean cuando la compra queda pagada."
+                description={order.status === 'REFUNDED' ? 'Se anularon con el reembolso.' : 'Se crean cuando la compra queda pagada.'}
                 illustration="seats"
                 size="sm"
               />
@@ -399,6 +439,7 @@ export default function OrderDetailPage() {
                       </p>
                       <small>
                         {formatDateTime(refund.requestedAt)}
+                        {refund.reason && REFUND_REASON_ES[refund.reason] ? ` · ${REFUND_REASON_ES[refund.reason]}` : ''}
                         {refund.notes ? ` · ${refund.notes}` : ''}
                       </small>
                     </div>
@@ -649,7 +690,7 @@ export default function OrderDetailPage() {
           intent === 'cancel'
             ? 'Los boletos apartados vuelven a la venta. No se puede deshacer.'
             : intent === 'refund'
-              ? `Se devolverán ${money(order.totalAmount, order.currency)} a ${buyerName(order.buyerName)} y sus boletos dejarán de servir.`
+              ? `Para ${buyerName(order.buyerName)}. Sus boletos dejarán de servir.`
               : intent === 'complete-refund'
                 ? 'Confirma que el dinero ya se devolvió desde el banco. Los boletos vuelven a la venta.'
                 : intent === 'force-resend'
@@ -662,7 +703,7 @@ export default function OrderDetailPage() {
           intent === 'cancel'
             ? 'Cancelar compra'
             : intent === 'refund'
-              ? 'Solicitar reembolso'
+              ? `Devolver ${money(refund?.amount ?? 0, order.currency)}`
               : intent === 'complete-refund'
                 ? 'Marcar como hecho'
                 : intent === 'force-resend'
@@ -705,6 +746,59 @@ export default function OrderDetailPage() {
                 <span>Enviar los boletos al correo nuevo</span>
               </label>
             ) : null}
+          </>
+        )}
+        {intent === 'refund' && options && refund && (
+          <>
+            {options.forcedReason ? (
+              <p className={styles.refundWhy}>
+                {options.forcedReason === 'EVENT_CANCELLED'
+                  ? 'El evento se canceló: se devuelve todo, también el cargo por servicio.'
+                  : 'Se cobró y no hubo boletos que entregar: se devuelve todo, también el cargo por servicio.'}
+              </p>
+            ) : (
+              <fieldset className={styles.refundReasons}>
+                <legend>Motivo</legend>
+                {REFUND_REASONS.map((option) => (
+                  <label key={option.value} className={styles.refundReason}>
+                    <input
+                      type="radio"
+                      name="refund-reason"
+                      checked={refundReason === option.value}
+                      onChange={() => setRefundReason(option.value)}
+                    />
+                    <span>
+                      <b>{option.label}</b>
+                      <small>{option.hint}</small>
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
+            <dl className={styles.refundSum}>
+              <div>
+                <dt>Se devuelve</dt>
+                <dd>{money(refund.amount, order.currency)}</dd>
+              </div>
+              {refund.fee > 0 ? (
+                <div>
+                  <dt>Cargo por servicio</dt>
+                  <dd>
+                    {refund.withFee ? 'Incluido' : `No se devuelve: ${money(refund.fee, order.currency)}`}
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+            <label className={styles.field}>
+              <span>Nota (opcional)</span>
+              <input
+                type="text"
+                maxLength={300}
+                value={refundNote}
+                onChange={(e) => setRefundNote(e.target.value)}
+                autoComplete="off"
+              />
+            </label>
           </>
         )}
         {intent === 'complete-refund' && (

@@ -886,3 +886,88 @@
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
+
+// Reembolsar: motivo, cuánto se devuelve y qué pasa con el cargo.
+.refundReasons {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 4px;
+    padding: 0;
+    color: var(--bl-text-secondary);
+    font-size: 0.8125rem;
+  }
+}
+
+.refundReason {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--bl-border-subtle);
+  font-size: 0.875rem;
+  cursor: pointer;
+
+  input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 1px 0 0;
+    accent-color: var(--ebt-data);
+  }
+
+  span {
+    display: grid;
+    gap: 2px;
+  }
+
+  b {
+    color: var(--bl-text-primary);
+    font-weight: 500;
+  }
+
+  small {
+    color: var(--bl-text-secondary);
+    font-size: 0.8125rem;
+  }
+}
+
+.refundWhy {
+  margin: 0;
+  color: var(--bl-text-primary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.refundSum {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 8px;
+  font-size: 0.875rem;
+
+  > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  dt {
+    color: var(--bl-text-secondary);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--bl-text-primary);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  > div:first-child dd {
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+}

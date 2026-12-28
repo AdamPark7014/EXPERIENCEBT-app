@@ -390,6 +390,9 @@ export function LedgerView({ organizationId, eventId }: { organizationId?: strin
                             level === 'event' ? null : buyerName(m.buyerName),
                             when(m.createdAt),
                             m.status === 'PARTIALLY_REFUNDED' ? `Se devolvieron ${money(m.refunded)}` : null,
+                            m.status === 'REFUNDED' && m.refunded > 0 && m.serviceFees > 0
+                              ? `Se quedó el cargo de ${money(m.serviceFees)}`
+                              : null,
                           ]
                             .filter(Boolean)
                             // Si no cabe, baja de renglón entre datos y no a media fecha.

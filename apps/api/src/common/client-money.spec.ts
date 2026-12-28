@@ -1,4 +1,4 @@
-import { afterRefund, clientMoney, groupMoney, partialRefunds, sumMoney } from './client-money';
+import { afterRefund, clientMoney, groupMoney, keepsFee, partialRefunds, sumMoney } from './client-money';
 
 describe('clientMoney', () => {
   it('no le paga al cliente parte de nuestro cargo por servicio', () => {
@@ -28,12 +28,12 @@ describe('clientMoney', () => {
 describe('reembolso parcial', () => {
   const order = { totalAmount: 1100, fees: 100, taxAmount: 0, commissionAmount: 100, refunds: [{ amount: 440 }] };
 
-  it('queda la parte pagada, con cargo y comisión en la misma proporción', () => {
+  it('lo devuelto sale de los boletos y de la comisión, no del cargo por servicio', () => {
     const kept = afterRefund(order);
     expect(kept).toEqual({
-      subtotal: 600, fees: 60, taxAmount: 0, commissionAmount: 60, totalAmount: 660, refunded: 440, share: 0.6,
+      subtotal: 560, fees: 100, taxAmount: 0, commissionAmount: 56, totalAmount: 660, refunded: 440, share: 0.56, closed: false,
     });
-    expect(clientMoney(kept)).toEqual({ gross: 600, commission: 60, net: 540 });
+    expect(clientMoney(kept)).toEqual({ gross: 560, commission: 56, net: 504 });
   });
 
   it('suma varios reembolsos, cuadra al centavo y nunca queda negativo', () => {
@@ -43,19 +43,34 @@ describe('reembolso parcial', () => {
     expect(clientMoney(afterRefund({ ...order, refunds: [{ amount: 5000 }] }))).toEqual({ gross: 0, commission: 0, net: 0 });
   });
 
+  it('reembolsada sin el cargo: el cargo queda como ingreso nuestro y no cuenta como compra', async () => {
+    const closed = { ...order, status: 'REFUNDED', refunds: [{ amount: 1000 }] };
+    expect(keepsFee(closed)).toBe(true);
+    const row = { organizationId: 'o', eventId: 'a', channel: 'WEB', currency: 'MXN', ...closed };
+    const chargeback = { ...row, refunds: [{ amount: 440 }] };
+    const withFee = { ...row, refunds: [{ amount: 1100 }] };
+    const findMany = jest.fn().mockResolvedValue([row, chargeback, withFee]);
+    const partials = await partialRefunds({ order: { findMany } } as never, {});
+    expect(partials).toHaveLength(1);
+    expect(groupMoney([], partials, ['eventId'])).toEqual([
+      { eventId: 'a', _count: 0, _sum: { totalAmount: 100, fees: 100, taxAmount: 0, commissionAmount: 0 } },
+    ]);
+    expect(clientMoney(partials[0]!)).toEqual({ gross: 0, commission: 0, net: 0 });
+  });
+
   it('entra en el grupo de su evento o abre uno nuevo', async () => {
     const row = { organizationId: 'o', eventId: 'a', channel: 'WEB', currency: 'MXN', ...order };
     const findMany = jest.fn().mockResolvedValue([row, { ...row, eventId: 'b' }]);
     const partials = await partialRefunds({ order: { findMany } } as never, { organizationId: 'o' });
-    expect(findMany.mock.calls[0][0].where).toEqual({ organizationId: 'o', status: 'PARTIALLY_REFUNDED' });
+    expect(findMany.mock.calls[0][0].where).toMatchObject({ organizationId: 'o', OR: [{ status: 'PARTIALLY_REFUNDED' }, { status: 'REFUNDED' }] });
     const groups = groupMoney(
       [{ eventId: 'a', _count: 2, _sum: { totalAmount: 220, fees: 20, taxAmount: 0, commissionAmount: 20 } }],
       partials,
       ['eventId'],
     );
     expect(groups).toEqual([
-      { eventId: 'a', _count: 3, _sum: { totalAmount: 880, fees: 80, taxAmount: 0, commissionAmount: 80 } },
-      { eventId: 'b', _count: 1, _sum: { totalAmount: 660, fees: 60, taxAmount: 0, commissionAmount: 60 } },
+      { eventId: 'a', _count: 3, _sum: { totalAmount: 880, fees: 120, taxAmount: 0, commissionAmount: 76 } },
+      { eventId: 'b', _count: 1, _sum: { totalAmount: 660, fees: 100, taxAmount: 0, commissionAmount: 56 } },
     ]);
     expect(sumMoney({ totalAmount: null }, partials).totalAmount).toBe(1320);
   });

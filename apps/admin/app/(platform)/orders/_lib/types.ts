@@ -81,6 +81,18 @@ export type OrderFraudFlag = {
   resolution?: string | null;
 };
 
+export type RefundReasonCode = 'CUSTOMER_REQUEST' | 'EVENT_CANCELLED' | 'TICKET_NOT_RECEIVED';
+
+/** Cuánto se devuelve según el motivo. Lo calcula la API (common/refund-policy.ts); aquí solo se enseña. */
+export type RefundOptions = {
+  amount: number;
+  keptFee: number;
+  amountWithFee: number;
+  /** El motivo ya está decidido: evento cancelado o cobro sin boleto. */
+  forcedReason: RefundReasonCode | null;
+  pending: boolean;
+};
+
 /** Shape returned by GET /admin/orders/:id (Prisma include). */
 export type OrderDetailView = OrderRow & {
   event: { id?: string; title: string; slug?: string };
@@ -101,6 +113,7 @@ export type OrderDetailView = OrderRow & {
   updatedAt?: string;
   payment: OrderPayment | null;
   refunds: OrderRefund[];
+  refundOptions: RefundOptions | null;
   items: OrderItemDetail[];
   fraudFlags?: OrderFraudFlag[];
   /** Datos del registro (eventos de registro como FICTI): empresa, cargo, escuela… */

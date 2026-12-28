@@ -17,6 +17,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Los textos de tienda y corporativo no mencionan el cargo. Pasado a los hilos de API/panel y de tienda, para la ronda posterior a a6677bf5. Textos y cálculo deben publicarse juntos.
 - **Decisión de Adam (28-12, 04:48 UTC, tarjeta):** si el evento se cancela o se cobró sin entregar boleto, se devuelve el 100 %, con el cargo. Según notas de prensa, Profeco pide devolver también los cargos si el evento se cancela.
 - La anulación de una venta en taquilla devuelve el total; se propuso dejarla así.
+## 28-12-2026 04:47–05:05 UTC (claude, nube) · Reembolsos: todo menos el cargo por servicio (SIN desplegar)
+
+- **Regla de Adam (28-12):** «Rembolosos siempre es todo menos el cargo por servicio vale». Tarjeta (04:48): si el evento se cancela o se cobró sin entregar boleto, se devuelve el 100 %, también el cargo.
+- La regla vive en `apps/api/src/common/refund-policy.ts`; el panel solo enseña lo que calcula la API (`refundOptions` en el detalle de la compra). El evento cancelado y el cobro sin boleto fuerzan la devolución completa. No se puede pedir un segundo reembolso con uno pendiente.
+- Panel, Ventas > compra > Reembolsar: motivo, cuánto se devuelve, qué pasa con el cargo y nota. Un cobro sin boletos ya se puede devolver desde ahí y lo avisa arriba.
+- Cuentas: lo devuelto sale primero de los boletos y el cargo se queda como ingreso (`client-money.ts`, `afterRefund`); igual en reportes, Contabilidad y métricas.
+- El comprador recibe un correo con lo devuelto y el aviso de que sus boletos ya no sirven (no a ventas de mostrador sin correo).
+- La anulación en taquilla no cambia: corrige una venta del turno y devuelve todo.
+- Además, Liquidaciones enseña todos los días del periodo (194618f9). Pruebas: API 679 en verde y un reembolso completo en el panel local ($104 cobrados, $100 devueltos, $4 de cargo). Sin probar: la devolución real con el banco.
 
 ## 28-12-2026 00:47–03:40 UTC (claude, nube) · Apps: entrada según quién entra, módulos nuevos y otra repasada (público 1.6.0, equipo 1.5.0)
 
@@ -4438,6 +4447,8 @@ Actualizado: 2026-12-28 01:10 UTC.
 
 - **(28-12) Apertura de la Feria, 15-01-2027 10:00:** Adam debe confirmar con la Feria precio y cargo; **si no llega antes, mover la fecha de venta** (hoy abriría a $1). Fallas de cobro corregidas en 4f1b768a y ensayadas de nuevo; falta subirlas. Pruebas de Adam en el evento de $1: compra real, taquilla con sesión y escaneo. Falta el contacto para compradores.
 - **(28-12) Reembolsos = todo menos el cargo por servicio (Adam):** falta corregir cálculo, contabilidad, panel, correo y textos; después ensayarlo. Evento cancelado o cobro sin boleto: se devuelve el 100 %.
+- **(28-12) Reembolsos sin el cargo y Liquidaciones:** en main; falta desplegar API y panel, junto con los textos de la tienda (7d6e5c3), con el sí de Adam.
+- **(28-12) Apertura de la Feria, 15-01-2027 10:00:** Adam debe confirmar con la Feria precio y cargo; **si no llega antes, mover la fecha de venta** (hoy abriría a $1). Fallas de cobro corregidas en 4f1b768a y ensayadas de nuevo; falta subirlas. Pruebas de Adam en el evento de $1: compra real, taquilla con sesión y escaneo. Falta contacto y política de reembolsos.
 - **(28-12) Impresoras térmicas (617f20b5):** en main; falta desplegar la API (migración `Printer`) con el sí de Adam, y después la versión nueva de las apps. Adam debe elegir impresora; probar en papel y leer el QR en la puerta. Al pasar Android a targetSdk 37 hay que pedir el permiso de red local.
 - **(28-12) Módulos por perfil, conciliación de CentumPay y taquilla:** en main; falta desplegar API, panel y taquilla con el sí de Adam.
 - **(27-12) Panel y taquilla (fd829cb1):** en producción; falta verlos con sesión. Probar terminal bancaria e impresora reales.

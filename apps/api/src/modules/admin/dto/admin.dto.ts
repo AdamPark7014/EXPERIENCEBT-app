@@ -159,6 +159,12 @@ export class RefundOrderDto {
   @MaxLength(120)
   reason?: string;
 
+  /** Con «evento cancelado» o «sin boleto» se devuelve también el cargo por servicio. */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsIn(['CUSTOMER_REQUEST', 'EVENT_CANCELLED', 'TICKET_NOT_RECEIVED'])
+  reasonCode?: 'CUSTOMER_REQUEST' | 'EVENT_CANCELLED' | 'TICKET_NOT_RECEIVED';
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
