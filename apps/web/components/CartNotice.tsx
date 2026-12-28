@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { PagoPendienteAviso } from './PagoPendienteAviso';
 import { normalizeCartItem, secondsUntil, useCartStore } from '@/lib/cart-store';
 import { countdown } from '@/lib/format';
 import styles from './CartNotice.module.scss';
@@ -24,7 +25,8 @@ export function CartNotice() {
   }, [dropExpired]);
 
   const items = rawItems.map(normalizeCartItem);
-  if (!ready || !items.length) return null;
+  if (!ready) return null;
+  if (!items.length) return <PagoPendienteAviso />;
   const seats = items.reduce((n, i) => n + (i.seatCount || 0), 0);
   const left = Math.max(0, Math.min(...items.map((i) => secondsUntil(i.expiresAt))));
 

@@ -53,6 +53,7 @@ function PagoContent() {
   const [gatewayDemo, setGatewayDemo] = useState(demo);
   const [orderMeta, setOrderMeta] = useState<OrderMeta | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [lento, setLento] = useState(false);
   const confirmInFlight = useRef(false);
   const [confirmNonce, setConfirmNonce] = useState(0);
 
@@ -167,6 +168,7 @@ function PagoContent() {
     setConfirming(true);
     setPollState('polling');
     setError('');
+    const reloj = window.setTimeout(() => setLento(true), 60_000);
     poll = setInterval(async () => {
       try {
         const res = await fetch(`${API_BASE}/orders/${publicId}/status`, { cache: 'no-store' });
@@ -175,6 +177,9 @@ function PagoContent() {
         if (data.status === 'COMPLETED') {
           setPollState('confirmed');
           setConfirming(false);
+        }
+        // Vencida o rechazada: la página de la orden dice qué pasó, aquí se quedaba esperando para siempre.
+        if (data.status && data.status !== 'PENDING') {
           router.replace(orderPathWithToken(publicId, `/orders/${publicId}`));
         }
       } catch {
@@ -184,6 +189,7 @@ function PagoContent() {
 
     return () => {
       cancelled = true;
+      window.clearTimeout(reloj);
       if (poll) clearInterval(poll);
     };
   }, [result, publicId, demo, gatewayDemo, router, confirmDemoPayment, confirmNonce]);
@@ -241,7 +247,7 @@ function PagoContent() {
   const sub = [`Orden ${folio}`, orderMeta?.event?.title, amountLabel].filter(Boolean).join(' · ');
   const help = (
     <p className={styles.mutedBlock}>
-      ¿Algo no cuadra? <Link href="/ayuda">Escríbenos desde Ayuda</Link> con tu número de orden.
+      ¿Algo no cuadra? Revisa <Link href="/ayuda">Ayuda</Link> y ten a la mano tu número de orden.
     </p>
   );
 
@@ -370,7 +376,9 @@ function PagoContent() {
         <p className={styles.nextStep} role="status" aria-live="polite">
           {done
             ? 'Te llevamos a tus boletos…'
-            : 'Tarda unos segundos. No cierres esta página; en cuanto quede, te mostramos tus boletos.'}
+            : lento
+              ? 'Está tardando más de lo normal. No pagues otra vez: en cuanto el banco confirme, te mandamos tus boletos por correo. Puedes cerrar esta página.'
+              : 'Tarda unos segundos. No cierres esta página; en cuanto quede, te mostramos tus boletos.'}
         </p>
       </PagoShell>
     );

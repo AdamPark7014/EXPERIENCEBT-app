@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { orderPathWithToken } from '@/lib/order-access';
+import { olvidarPago, pagoRecordado } from '@/lib/pago-pendiente';
 import styles from './PaymentReturnWatcher.module.scss';
 
 type Props = {
@@ -32,6 +33,11 @@ export function PaymentReturnWatcher({ publicId, initialStatus, resumeUrl }: Pro
   const started = useRef<number | null>(null);
 
   const watching = initialStatus === 'PENDING' && (returned === 'ok' || returned === 'pendiente');
+
+  // Ya vio cómo terminó su compra: la tienda no se lo vuelve a avisar.
+  useEffect(() => {
+    if (initialStatus !== 'PENDING' && pagoRecordado()?.publicId === publicId) olvidarPago();
+  }, [initialStatus, publicId]);
 
   useEffect(() => {
     if (!watching) return;

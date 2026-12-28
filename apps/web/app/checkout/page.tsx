@@ -14,6 +14,8 @@ import {
 import { Button, Input } from '@boletera/ui';
 import { SiteHeader } from '@/components/SiteHeader';
 import { HoldCountdown } from '@/components/HoldCountdown';
+import { PagoPendienteAviso } from '@/components/PagoPendienteAviso';
+import { SugerenciaCorreo } from '@/components/SugerenciaCorreo';
 import { PriceBreakdown } from '@/components/storefront/PriceBreakdown';
 import { FotoEvento } from '@/components/storefront/FotoEvento';
 import { PurchaseSteps } from '@/components/storefront/PurchaseSteps';
@@ -30,6 +32,7 @@ import {
   type CheckoutFormErrors,
 } from '@/lib/checkout-guards';
 import { fechaDelEvento, moneyExact } from '@/lib/format';
+import { recordarPago } from '@/lib/pago-pendiente';
 import { rememberOrderToken, withOrderToken } from '@/lib/order-access';
 import {
   isMercadoPagoOnlineReady,
@@ -203,6 +206,8 @@ function CheckoutForm() {
     };
   }, [sinPasarela, pricingState, reintentar, gatewayInfo]);
 
+  // Solo el código ya aplicado cambia el precio: antes cada letra escrita volvía a pedir el desglose.
+  const codigo = promoValid ? promo.trim() : undefined;
   const linesKey = useMemo(
     () => orderLines.map((line) => `${line.offerId}:${line.holdIds.join(',')}`).join('|'),
     [orderLines],
@@ -228,7 +233,7 @@ function CheckoutForm() {
       body: JSON.stringify({
         eventId,
         items,
-        promotionCode: promoValid ? promo.trim() : undefined,
+        promotionCode: codigo,
       }),
     })
       .then(async (response) => {
@@ -245,7 +250,7 @@ function CheckoutForm() {
         setPricingState('error');
       });
     return () => controller.abort();
-  }, [eventId, linesKey, orderLines, promo, promoValid, pricingRound]);
+  }, [eventId, linesKey, orderLines, codigo, pricingRound]);
 
   async function validatePromo() {
     const normalizedPromo = promo.trim();
@@ -276,6 +281,7 @@ function CheckoutForm() {
       }
       setPromo(normalizedPromo);
       setPromoValid(true);
+      setError('');
       setPromoMsg('Código aplicado correctamente.');
     } catch {
       setPromoValid(false);
@@ -320,6 +326,14 @@ function CheckoutForm() {
     }
     if (hasCheckoutErrors(errors)) {
       setError(errors.holds ?? 'Revisa los datos marcados e inténtalo de nuevo.');
+      // En el teléfono el campo quedó arriba, fuera de la vista: se lleva ahí.
+      document.getElementById(errors.name ? 'checkout-name' : 'checkout-email')?.focus();
+      return;
+    }
+    if (promo.trim() && !promoValid) {
+      setPromoMsg('Toca «Aplicar» para usar tu código, o bórralo para pagar sin descuento.');
+      setError('Tienes un código de descuento sin aplicar.');
+      document.getElementById('checkout-promo')?.focus();
       return;
     }
     if (!eventId || !orderLines.length) {
@@ -354,7 +368,7 @@ function CheckoutForm() {
           buyerEmail: email.trim().toLowerCase(),
           ...(attendeeCheck.value.length ? { attendees: attendeeCheck.value } : {}),
           paymentMethod: CHECKOUT_PAYMENT_METHOD,
-          promotionCode: promoValid ? promo.trim() : undefined,
+          promotionCode: codigo,
           // El total que ve el comprador: si cambió, el API avisa en vez de cobrar otra cosa.
           expectedTotal: pricingState === 'ready' && pricing ? Number(pricing.total) : undefined,
         }),
@@ -362,6 +376,7 @@ function CheckoutForm() {
 
       // Se guarda antes de salir a la pasarela: al volver, la orden se lee con esta llave.
       rememberOrderToken(order.publicId, order.capabilityToken);
+      recordarPago(order.publicId, eventId);
       // Las reservas ya son de la orden: el carrito no debe seguir ofreciéndolas (ni liberarlas).
       useCartStore.getState().forgetEvent(eventId);
 
@@ -439,18 +454,20 @@ function CheckoutForm() {
       <div className={styles.shell} data-fondo-liso="">
         <SiteHeader theme="dark" />
         <main className={styles.page}>
-          <section className={styles.empty} role="status">
-            <FotoEvento />
-            <h1>{holdExpired ? 'Tu reserva venció' : 'Primero elige tus boletos'}</h1>
-            <p>
-              {holdExpired
-                ? 'Se acabó el tiempo y los boletos volvieron a la venta. No se te cobró nada.'
-                : 'No tienes boletos apartados para pagar.'}
-            </p>
-            <Link href={recoverHref} className={styles.emptyCta}>
-              Elegir boletos
-            </Link>
-          </section>
+          <PagoPendienteAviso>
+            <section className={styles.empty} role="status">
+              <FotoEvento />
+              <h1>{holdExpired ? 'Tu reserva venció' : 'Primero elige tus boletos'}</h1>
+              <p>
+                {holdExpired
+                  ? 'Se acabó el tiempo y los boletos volvieron a la venta. No se te cobró nada.'
+                  : 'No tienes boletos apartados para pagar.'}
+              </p>
+              <Link href={recoverHref} className={styles.emptyCta}>
+                Elegir boletos
+              </Link>
+            </section>
+          </PagoPendienteAviso>
         </main>
       </div>
     );
@@ -495,6 +512,7 @@ function CheckoutForm() {
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
+                  setError('');
                   if (fieldErrors.name) {
                     setFieldErrors((prev) => ({ ...prev, name: undefined }));
                   }
@@ -506,26 +524,30 @@ function CheckoutForm() {
                 error={fieldErrors.name}
                 disabled={loading}
               />
-              <Input
-                id="checkout-email"
-                label="Correo"
-                type="email"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  if (fieldErrors.email) {
-                    setFieldErrors((prev) => ({ ...prev, email: undefined }));
-                  }
-                }}
-                autoComplete="email"
-                name="email"
-                inputMode="email"
-                required
-                requiredMark
-                error={fieldErrors.email}
-                hint="Aquí te llegan los boletos. No necesitas cuenta."
-                disabled={loading}
-              />
+              <div>
+                <Input
+                  id="checkout-email"
+                  label="Correo"
+                  type="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setError('');
+                    if (fieldErrors.email) {
+                      setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                    }
+                  }}
+                  autoComplete="email"
+                  name="email"
+                  inputMode="email"
+                  required
+                  requiredMark
+                  error={fieldErrors.email}
+                  hint="Aquí te llegan los boletos. No necesitas cuenta."
+                  disabled={loading}
+                />
+                <SugerenciaCorreo correo={email} onCorregir={setEmail} />
+              </div>
             </div>
 
             {buyerFields && (
@@ -548,6 +570,13 @@ function CheckoutForm() {
                     setPromo(e.target.value);
                     setPromoValid(false);
                     setPromoMsg(null);
+                    setError('');
+                  }}
+                  // Enter aplica el código; antes mandaba a pagar sin el descuento.
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter') return;
+                    e.preventDefault();
+                    void validatePromo();
                   }}
                   placeholder="Escribe tu código"
                   aria-label="Código de descuento"

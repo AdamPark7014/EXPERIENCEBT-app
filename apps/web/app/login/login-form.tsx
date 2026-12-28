@@ -3,9 +3,11 @@
 import { FormEvent, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { SugerenciaCorreo } from '@/components/SugerenciaCorreo';
 import { SiteHeader } from '@/components/SiteHeader';
 import { foto } from '@/components/auto/photo';
 import { api, API_BASE, errorMessage } from '@/lib/api';
+import { enNavegadorDeOtraApp } from '@/lib/navegador';
 import { AuthUser, safeNextPath, saveSession } from '@/lib/auth';
 import styles from './login.module.scss';
 
@@ -42,7 +44,7 @@ function LoginForm({ event, providers }: { event: LoginEvent; providers: OauthPr
   const router = useRouter();
   const params = useSearchParams();
   const nextPath = useMemo(() => safeNextPath(params.get('next')), [params]);
-  const guestHref = nextPath?.startsWith('/checkout') ? nextPath : '/cart';
+  const guestHref = nextPath?.startsWith('/checkout') ? nextPath : '/boletos';
   const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -53,6 +55,9 @@ function LoginForm({ event, providers }: { event: LoginEvent; providers: OauthPr
   const [badField, setBadField] = useState<FieldId | null>(null);
   const [loading, setLoading] = useState(false);
   const submitLock = useRef(false);
+  // Google rechaza entrar desde el navegador de Instagram o Facebook, y de ahí llega mucha gente.
+  const [dentroDeApp, setDentroDeApp] = useState(false);
+  useEffect(() => setDentroDeApp(enNavegadorDeOtraApp(navigator.userAgent)), []);
 
   // Regreso de Google o Microsoft: un boleto de un solo uso, o el motivo por el que no se pudo.
   const usedTicket = useRef<string | null>(null);
@@ -264,6 +269,7 @@ function LoginForm({ event, providers }: { event: LoginEvent; providers: OauthPr
                     {...invalid('email')}
                   />
                 </div>
+                {register ? <SugerenciaCorreo correo={email} onCorregir={setEmail} /> : null}
               </div>
 
               <div className={styles.field}>
@@ -329,7 +335,12 @@ function LoginForm({ event, providers }: { event: LoginEvent; providers: OauthPr
               </button>
             </form>
 
-            {providers.length > 0 && (
+            {providers.length > 0 && dentroDeApp && (
+              <p className={styles.otraApp}>
+                Para entrar con Google, abre esta página en Safari o Chrome. Aquí puedes usar tu correo.
+              </p>
+            )}
+            {providers.length > 0 && !dentroDeApp && (
               <div className={styles.socials}>
                 {providers.map((provider) => (
                   <button

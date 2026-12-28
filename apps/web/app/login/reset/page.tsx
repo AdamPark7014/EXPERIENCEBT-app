@@ -84,108 +84,118 @@ function ResetForm() {
           <div className={styles.card}>
             <header className={styles.cardHead}>
               <h1>Nueva contraseña</h1>
-              <p>Elige una contraseña segura de al menos 8 caracteres.</p>
+              <p>
+                {missingParams
+                  ? 'Este enlace está incompleto o ya no sirve. Pide uno nuevo y ábrelo desde el correo más reciente.'
+                  : 'Elige una contraseña segura de al menos 8 caracteres.'}
+              </p>
             </header>
 
-            <form className={styles.form} onSubmit={onSubmit} noValidate aria-busy={loading}>
-              <div className={styles.field}>
-                <label htmlFor="reset-email">Correo electrónico</label>
-                <div className={styles.inputWrap}>
-                  <input
-                    id="reset-email"
-                    type="email"
-                    value={email}
-                    readOnly
-                    autoComplete="username"
-                    aria-readonly="true"
-                  />
+            {missingParams ? (
+              <Link className={styles.submit} href="/login/forgot">
+                Pedir un enlace nuevo
+              </Link>
+            ) : (
+              <form className={styles.form} onSubmit={onSubmit} noValidate aria-busy={loading}>
+                <div className={styles.field}>
+                  <label htmlFor="reset-email">Correo electrónico</label>
+                  <div className={styles.inputWrap}>
+                    <input
+                      id="reset-email"
+                      type="email"
+                      value={email}
+                      readOnly
+                      autoComplete="username"
+                      aria-readonly="true"
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <div className={styles.field}>
-                <div className={styles.labelRow}>
-                  <label htmlFor="reset-password">Nueva contraseña</label>
-                  <button
-                    type="button"
-                    className={styles.eyeBtn}
-                    onClick={() => setShowPass((v) => !v)}
-                    aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                    aria-pressed={showPass}
-                    disabled={loading}
-                  >
-                    {showPass ? 'Ocultar' : 'Mostrar'}
-                  </button>
+                <div className={styles.field}>
+                  <div className={styles.labelRow}>
+                    <label htmlFor="reset-password">Nueva contraseña</label>
+                    <button
+                      type="button"
+                      className={styles.eyeBtn}
+                      onClick={() => setShowPass((v) => !v)}
+                      aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      aria-pressed={showPass}
+                      disabled={loading}
+                    >
+                      {showPass ? 'Ocultar' : 'Mostrar'}
+                    </button>
+                  </div>
+                  <div className={styles.inputWrap}>
+                    <input
+                      id="reset-password"
+                      type={showPass ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••••"
+                      minLength={8}
+                      maxLength={128}
+                      disabled={loading || missingParams}
+                      aria-invalid={Boolean(error)}
+                      aria-describedby={error ? 'reset-error' : 'reset-help'}
+                      required
+                    />
+                  </div>
+                  <span id="reset-help" className={styles.fieldHint}>
+                    Usa al menos 8 caracteres.
+                  </span>
                 </div>
-                <div className={styles.inputWrap}>
-                  <input
-                    id="reset-password"
-                    type={showPass ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    minLength={8}
-                    maxLength={128}
-                    disabled={loading || missingParams}
-                    aria-invalid={Boolean(error)}
-                    aria-describedby={error ? 'reset-error' : 'reset-help'}
-                    required
-                  />
+
+                <div className={styles.field}>
+                  <label htmlFor="reset-confirm">Confirmar contraseña</label>
+                  <div className={styles.inputWrap}>
+                    <input
+                      id="reset-confirm"
+                      type={showPass ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={confirm}
+                      onChange={(e) => setConfirm(e.target.value)}
+                      placeholder="••••••••"
+                      minLength={8}
+                      maxLength={128}
+                      disabled={loading || missingParams}
+                      aria-invalid={Boolean(error)}
+                      required
+                    />
+                  </div>
                 </div>
-                <span id="reset-help" className={styles.fieldHint}>
-                  Usa al menos 8 caracteres.
-                </span>
-              </div>
 
-              <div className={styles.field}>
-                <label htmlFor="reset-confirm">Confirmar contraseña</label>
-                <div className={styles.inputWrap}>
-                  <input
-                    id="reset-confirm"
-                    type={showPass ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    value={confirm}
-                    onChange={(e) => setConfirm(e.target.value)}
-                    placeholder="••••••••"
-                    minLength={8}
-                    maxLength={128}
-                    disabled={loading || missingParams}
-                    aria-invalid={Boolean(error)}
-                    required
-                  />
+                <div
+                  id="reset-error"
+                  className={error ? styles.error : styles.srOnly}
+                  role="alert"
+                  aria-live="assertive"
+                >
+                  {error}
                 </div>
-              </div>
 
-              <div
-                id="reset-error"
-                className={error ? styles.error : styles.srOnly}
-                role="alert"
-                aria-live="assertive"
-              >
-                {error}
-              </div>
-
-              {success && (
-                <div className={styles.success} role="status" aria-live="polite">
-                  {success}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                className={styles.submit}
-                disabled={loading || missingParams}
-              >
-                {loading ? (
-                  <>
-                    <span className={styles.spinner} aria-hidden="true" />
-                    Guardando…
-                  </>
-                ) : (
-                  'Guardar contraseña'
+                {success && (
+                  <div className={styles.success} role="status" aria-live="polite">
+                    {success}
+                  </div>
                 )}
-              </button>
-            </form>
+
+                <button
+                  type="submit"
+                  className={styles.submit}
+                  disabled={loading || missingParams}
+                >
+                  {loading ? (
+                    <>
+                      <span className={styles.spinner} aria-hidden="true" />
+                      Guardando…
+                    </>
+                  ) : (
+                    'Guardar contraseña'
+                  )}
+                </button>
+              </form>
+            )}
 
             <Link className={styles.backLink} href={loginHref}>
               Volver al inicio de sesión

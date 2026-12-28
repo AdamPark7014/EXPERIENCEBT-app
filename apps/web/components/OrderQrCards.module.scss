@@ -591,3 +591,8 @@
     width: 184px;
   }
 }
+
+// La letra de los títulos de la Feria solo tiene un peso: en negritas el navegador la engorda.
+:global(html[data-brand='feria']) .passes h2 {
+  font-weight: 400;
+}

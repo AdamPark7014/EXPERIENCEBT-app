@@ -404,6 +404,11 @@ export default async function OrderPage({
                       {paymentMethodLabel(order.paymentMethod)}
                     </span>
                   )}
+                  {Number(order.fees) > 0 && (
+                    <span className={styles.cargo}>
+                      Incluye {moneyExact(Number(order.fees), order.currency)} de cargo por servicio
+                    </span>
+                  )}
                 </div>
               </section>
             )}
@@ -474,7 +479,7 @@ export default async function OrderPage({
                 </h2>
                 <p className={styles.mutedBlock}>
                   {paidNoSeat
-                    ? `Recibimos ${moneyExact(order.totalAmount, order.currency)}, pero tu apartado ya había vencido y esos boletos se vendieron. No pierdes tu dinero: lo reembolsamos al mismo medio de pago. Si tienes dudas, escríbenos desde Ayuda con tu orden ${order.publicId.slice(0, 8).toUpperCase()}.`
+                    ? `Recibimos ${moneyExact(order.totalAmount, order.currency)}, pero tu apartado ya había vencido y esos boletos se vendieron. No pierdes tu dinero: lo reembolsamos al mismo medio de pago. Guarda tu número de orden: ${order.publicId.slice(0, 8).toUpperCase()}.`
                     : order.status === "REFUNDED"
                       ? `Te devolvimos el dinero al mismo medio de pago. El banco puede tardar unos días en mostrarlo.${Number(order.fees) > 0 ? " El cargo por servicio se devuelve solo si el evento se canceló o no recibiste tu boleto." : ""}`
                       : "Esta orden ya no se puede pagar. Elige tus boletos de nuevo."}

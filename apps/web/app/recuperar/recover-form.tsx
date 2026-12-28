@@ -2,6 +2,7 @@
 
 import { FormEvent, useRef, useState } from 'react';
 import Link from 'next/link';
+import { SugerenciaCorreo } from '@/components/SugerenciaCorreo';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ApiError, api } from '@/lib/api';
 import styles from '../login/login.module.scss';
@@ -84,6 +85,7 @@ export function RecoverForm() {
                       required
                     />
                   </div>
+                  <SugerenciaCorreo correo={email} onCorregir={setEmail} />
                 </div>
 
                 <div

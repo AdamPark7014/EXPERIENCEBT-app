@@ -319,6 +319,7 @@
   background: var(--accent);
   border: none;
   border-radius: var(--radio-boton);
+  text-decoration: none;
   cursor: pointer;
   box-shadow: 0 4px 14px color-mix(in srgb, var(--accent, #ff6a13) 28%, transparent);
   transition: filter 0.15s, transform 0.1s, box-shadow 0.15s;
@@ -367,6 +368,13 @@
   .spinnerDark {
     animation: none;
   }
+}
+
+.otraApp {
+  margin: var(--space-4) 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--ink-700);
 }
 
 .socials {

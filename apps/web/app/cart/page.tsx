@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { SiteHeader } from '@/components/SiteHeader';
 import { FotoEvento } from '@/components/storefront/FotoEvento';
+import { PagoPendienteAviso } from '@/components/PagoPendienteAviso';
 import { PurchaseSteps } from '@/components/storefront/PurchaseSteps';
 import {
   normalizeCartItem,
@@ -224,14 +225,16 @@ export default function CartPage() {
         )}
 
         {!items.length ? (
-          <section className={styles.empty} aria-label="Carrito vacío">
-            <FotoEvento />
-            <h1>Todavía no eliges boletos</h1>
-            <p>Elige tus boletos y te los apartamos {holdMinutesFromSeconds()} minutos mientras pagas.</p>
-            <Link href="/boletos" className={styles.primary}>
-              Elegir boletos
-            </Link>
-          </section>
+          <PagoPendienteAviso>
+            <section className={styles.empty} aria-label="Carrito vacío">
+              <FotoEvento />
+              <h1>Todavía no eliges boletos</h1>
+              <p>Elige tus boletos y te los apartamos {holdMinutesFromSeconds()} minutos mientras pagas.</p>
+              <Link href="/boletos" className={styles.primary}>
+                Elegir boletos
+              </Link>
+            </section>
+          </PagoPendienteAviso>
         ) : (
           <div className={styles.grid}>
             <section className={styles.list} aria-label="Reservas en carrito">

@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
+import { SugerenciaCorreo } from '@/components/SugerenciaCorreo';
 import { api, errorMessage } from '@/lib/api';
 import styles from './WaitlistSignup.module.scss';
 
@@ -67,6 +68,7 @@ export function WaitlistSignup({
           {loading ? 'Enviando…' : 'Avísame'}
         </button>
       </form>
+      <SugerenciaCorreo correo={email} onCorregir={setEmail} />
       {error && (
         <p className={styles.error} role="alert">
           {error}
