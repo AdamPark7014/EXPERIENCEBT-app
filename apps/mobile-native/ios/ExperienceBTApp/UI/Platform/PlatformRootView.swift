@@ -20,8 +20,8 @@ enum PlatformRoute: Hashable {
 }
 
 /// Consola de plataforma: lo que ve quien opera ExperienceBT entera y no un
-/// cliente. Espejo de `PlatformNavHost.kt`: los módulos que caben van en la barra
-/// de abajo y «Más» lleva solo los demás, sobre una pila propia, para que entrar
+/// cliente. Espejo de `PlatformNavHost.kt`: lo de diario va en la barra
+/// de abajo y «Módulos» lleva a todo, sobre una pila propia, para que entrar
 /// a un detalle no saque de la consola.
 struct PlatformRootView: View {
 
@@ -33,6 +33,8 @@ struct PlatformRootView: View {
     @ObservedObject private var scope = PlatformScope.shared
 
     @Environment(\.ancho) private var ancho
+    /// Inicio y Módulos enseñan las mismas cifras: se piden una vez.
+    @StateObject private var cifras = PlatformHomeViewModel()
     @State private var tab = "home"
     @State private var path: [PlatformRoute] = []
     @State private var showTeam = false
@@ -48,15 +50,12 @@ struct PlatformRootView: View {
         self.onLogout = onLogout
     }
 
-    /// Lo que cabe va en la barra; «Más» solo existe si algo no cupo, y lleva solo eso.
-    private var reparto: (barra: [ModuleDef], mas: [ModuleDef]) {
-        EbtBarraInferior.repartir(ModuleCatalog.platformGroups.flatMap(\.modules), lugares: EbtBarraInferior.lugares(anchoBarra))
-    }
-
+    /// Lo de diario en la barra; todo, con buscador y favoritos, en «Módulos».
     private var tabs: [EbtTab] {
-        let (barra, mas) = reparto
-        return barra.map { EbtTab(route: $0.key, label: $0.label, icon: $0.icon) }
-            + (mas.isEmpty ? [] : [EbtTab(route: "more", label: "Más", icon: "ellipsis")])
+        ["home", "events", "orders", "clients"].prefix(EbtBarraInferior.lugares(anchoBarra) - 1)
+            .compactMap { ModuleCatalog.platformModule($0) }
+            .map { EbtTab(route: $0.key, label: $0.label, icon: $0.icon) }
+            + [EbtTab(route: "modulos", label: "Módulos", icon: "square.grid.2x2")]
     }
 
     private func enBarra(_ key: String) -> Bool { tabs.contains { $0.route == key } }
@@ -64,7 +63,7 @@ struct PlatformRootView: View {
     private static let menu = ModuleCatalog.platformGroups.map(EbtMenuGrupo.init)
 
     private var title: String {
-        if tab == "more" { return "Más" }
+        if tab == "modulos" { return "Módulos" }
         return ModuleCatalog.platformModule(tab)?.label ?? "Tu cuenta"
     }
 
@@ -113,9 +112,9 @@ struct PlatformRootView: View {
             }
         }
         .onChange(of: ancho.grande) { _, grande in
-            // Al encoger la ventana vuelve la barra de abajo; al crecer, «Más» sobra.
+            // Al encoger la ventana vuelve la barra de abajo; al crecer, «Módulos» sobra.
             if !grande && !enBarra(tab) { tab = "home" }
-            if grande && tab == "more" { tab = "home" }
+            if grande && tab == "modulos" { tab = "home" }
         }
         // El equipo trae su propia pila: va encima, no dentro de esta.
         .fullScreenCover(isPresented: $showTeam) {
@@ -133,7 +132,7 @@ struct PlatformRootView: View {
         NavigationStack(path: $path) {
             EbtModuleScaffold(
                 title: title,
-                onBack: enBarra(tab) ? nil : { tab = enBarra("more") ? "more" : "home" }
+                onBack: enBarra(tab) ? nil : { tab = "modulos" }
             ) {
                 tabContent
             }
@@ -141,7 +140,7 @@ struct PlatformRootView: View {
                 nuevo(tab)
             }
             // En Inicio, el cliente y la cuenta van sobre la foto del evento que sigue.
-            .sinEncabezado(tab == "home" && !ancho.grande)
+            .sinEncabezado((tab == "home" || tab == "modulos") && !ancho.grande)
             .pestanas {
                 if !ancho.grande {
                     EbtBottomBar(tabs: tabs, selected: tab) { tab = $0 }
@@ -191,12 +190,19 @@ struct PlatformRootView: View {
             PlatformReportsScreen(onOpenEvent: onOpenEvent)
         case "audit":
             PlatformAuditScreen()
-        case "more":
-            PlatformMoreScreen(modulos: reparto.mas, onOpen: openModule)
+        case "modulos":
+            PlatformModulosScreen(
+                viewModel: cifras,
+                onOpen: openModule,
+                onOpenEvent: onOpenEvent,
+                onOpenClient: { path.append(.client($0)) },
+                onNewEvent: { path.append(.eventNew(scope.selected)) }
+            )
         case "account":
             cuenta
         default:
             PlatformHomeScreen(
+                viewModel: cifras,
                 onOpenEvent: onOpenEvent,
                 onOpenClients: { openModule("clients") },
                 onOpenModule: openModule,
@@ -296,30 +302,6 @@ struct PlatformRootView: View {
             body
         }
         .actions { nuevo(modulo) }
-    }
-}
-
-/// Los módulos que no cupieron en la barra de abajo, en el mismo orden. La
-/// cuenta va en el círculo de arriba.
-struct PlatformMoreScreen: View {
-
-    let modulos: [ModuleDef]
-    let onOpen: (String) -> Void
-
-    @Environment(\.dynamicTypeSize) private var letra
-
-    var body: some View {
-        ScrollView {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: letra.isAccessibilitySize ? 2 : 3), spacing: 28) {
-                ForEach(modulos) { modulo in
-                    EbtLanzador(nombre: modulo.label, icono: modulo.icon) { onOpen(modulo.key) }
-                }
-            }
-            .padding(.horizontal, EbtDimens.gutter)
-            .padding(.top, EbtDimens.gapSmall)
-            .padding(.bottom, 32)
-            .columna()
-        }
     }
 }
 

@@ -23,6 +23,8 @@ final class PlatformScope: ObservableObject {
 
     @Published private(set) var orgs: [ScopeOrg] = []
     @Published private(set) var selected: String?
+    /// Lo que se escribió en el buscador de módulos y se busca en Ventas. Se toma una vez.
+    var ventaBuscada: String?
 
     private var boundUserId: String?
 

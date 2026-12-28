@@ -99,7 +99,18 @@ final class Capturas: XCTestCase {
                 tocar("Volver")
             }
         }
-        if !esTableta { tocar("Más"); foto("plataforma-mas") }
+        if !esTableta {
+            tocar("Módulos"); foto("plataforma-modulos")
+            if tocar("Editar") { foto("plataforma-favoritos"); tocar("Cerrar") }
+            let buscador = app.textFields.firstMatch
+            if buscador.waitForExistence(timeout: 5) {
+                buscador.tap()
+                buscador.typeText("noche")
+                foto("plataforma-buscar", espera: 1)
+                tocar("Limpiar búsqueda")
+            }
+            app.swipeUp(); foto("plataforma-modulos-abajo", espera: 1); app.swipeDown()
+        }
         irA("Ventas") {
             foto("plataforma-ordenes")
             if tocar("Lucía") { foto("plataforma-orden"); tocar("Volver") }
@@ -171,22 +182,22 @@ final class Capturas: XCTestCase {
         tocar("Volver")
     }
 
-    /// Abre un módulo: de la barra o del menú lateral si está a la vista; si no, desde «Más», y al terminar vuelve ahí.
+    /// Abre un módulo: de la barra o del menú lateral si está a la vista; si no, desde «Módulos», y al terminar vuelve ahí.
     private func irA(_ modulo: String, _ hacer: () -> Void) {
         let directo = app.buttons[modulo].firstMatch
         if esTableta || (directo.waitForExistence(timeout: 2) && directo.isHittable) {
             if tocar(modulo) { hacer() }
             if esTableta { return }
         } else {
-            tocar("Más")
+            tocar("Módulos")
             if tocar(modulo) { hacer(); tocar("Volver") }
         }
-        // Lo abierto desde la rejilla de «Más» tapa la barra, y un toque a media
+        // Lo abierto desde la rejilla de «Módulos» tapa la barra, y un toque a media
         // transición se pierde: se vuelve hasta ver la barra otra vez.
         // Una pantalla que cubre todo deja la barra «existiendo» debajo: cuenta que se pueda tocar.
         for _ in 0..<3 {
             Thread.sleep(forTimeInterval: 1)
-            if app.buttons["Más"].firstMatch.isHittable { break }
+            if app.buttons["Módulos"].firstMatch.isHittable { break }
             tocar("Volver")
         }
     }
@@ -212,7 +223,8 @@ final class Capturas: XCTestCase {
             if nombre == "mensajes", tocar("Taquilla 1") { foto("evento-conversacion"); tocar("Volver") }
             if nombre == "espera", tocar("Avisar que hay lugares") { foto("evento-espera-aviso"); tocar("Cerrar") }
             if nombre == "ordenes", tocar("Lucía") { foto("evento-orden"); tocar("Volver") }
-            if !esTableta { tocar("Volver") }
+            // Ventas y Mensajes son pestañas del evento; lo demás se abre encima.
+            if !esTableta { tocar(["ordenes", "mensajes"].contains(nombre) ? "Evento" : "Volver") }
         }
         tocar(esTableta ? "Salir del evento" : "Volver")
     }
@@ -230,21 +242,20 @@ final class Capturas: XCTestCase {
         foto("accesos-escanear")
         teclear("BOL-410", foto: "accesos-adelante")
         teclear("BOL-USADO", foto: "accesos-rechazo", veredicto: "Ya está dentro")
-        // En iPhone se abren desde el escáner; en iPad, desde el menú.
-        let pantallas = esTableta
-            ? [("Actividad", "actividad"), ("Aforo", "aforo"), ("Ajustes", "ajustes")]
-            : [("Lecturas del turno", "actividad"), ("puerta-aforo", "aforo")]
-        for (boton, nombre) in pantallas where tocar(boton) {
-            foto("accesos-\(nombre)")
-            if !esTableta { tocar("Volver") }
-        }
         if !esTableta, tocar("Puerta: ") {
             tocar("Salida"); foto("accesos-puerta-salida", espera: 1)
             tocar("Listo"); foto("accesos-escanear-salida")
-            if tocar("Puerta: ") {
-                tocar("Entrada")
-                if tocar("Ajustes de la puerta") { foto("accesos-ajustes"); tocar("Volver") }
-            }
+            if tocar("Puerta: ") { tocar("Entrada"); tocar("Listo") }
+        }
+        // En iPhone el escáner tapa la barra: se sale de él por las lecturas.
+        if !esTableta { tocar("Lecturas del turno") }
+        for (boton, nombre) in [("Actividad", "actividad"), ("Aforo", "aforo"), ("Ajustes", "ajustes")] where tocar(boton) {
+            foto("accesos-\(nombre)")
+        }
+        if !esTableta, tocar("Inicio") {
+            foto("accesos-inicio")
+            tocar("Volver")
+            return
         }
         if esTableta { tocar("Escanear") }
         tocar("Volver")
@@ -320,9 +331,10 @@ final class Capturas: XCTestCase {
         if tocar("Otro") { foto("taquilla-otro"); app.swipeDown(velocity: .fast) }
         if tocar("Tarjeta") { foto("taquilla-tarjeta"); tocar("Efectivo") }
         if tocar("Cobrar $") { foto("taquilla-hecha"); tocar("Nueva venta") }
-        for (pestana, nombre) in [("Boletos", "boletos"), ("Caja", "caja"), ("Ajustes", "ajustes"), ("Venta", "venta-2")] where tocar(pestana) {
+        for (pestana, nombre) in [("Boletos", "boletos"), ("Caja", "caja"), ("Ajustes", "ajustes"), ("Vender", "venta-2")] where tocar(pestana) {
             foto("taquilla-\(nombre)")
         }
+        if !esTableta, tocar("Inicio") { foto("taquilla-inicio") }
     }
 
     // MARK: Piezas

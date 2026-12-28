@@ -126,7 +126,7 @@ final class PosTicketsViewModel: ObservableObject {
 struct PosTicketsScreen: View {
 
     @ObservedObject var shift: PosShiftViewModel
-    @StateObject private var viewModel = PosTicketsViewModel()
+    @ObservedObject var viewModel: PosTicketsViewModel
 
     private var state: PosTicketsUiState { viewModel.state }
     private var shiftState: PosShiftUiState { shift.state }

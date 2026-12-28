@@ -14,12 +14,19 @@ struct HitoEvento: Identifiable {
     let abreVenta: Bool
 
     var id: String { evento.id }
-    var dias: Int { EbtFormat.diasHasta(fecha) }
+    var dias: Int { max(0, EbtFormat.diasHasta(fecha)) }
+    /// Ya empezó y no ha terminado.
+    var enCurso: Bool { !abreVenta && fecha < Date() }
 
     init?(_ evento: EventCard, ahora: Date = Date()) {
-        guard let empieza = EbtFormat.parseDate(evento.startsAt), empieza >= ahora else { return nil }
+        guard let empieza = EbtFormat.parseDate(evento.startsAt) else { return nil }
+        // Lo que está pasando va primero; lo que ya terminó no cuenta.
+        if empieza < ahora {
+            guard let termina = EbtFormat.parseDate(evento.endsAt), termina > ahora else { return nil }
+        }
         self.evento = evento
-        if evento.sale?.state.uppercased() == "ANNOUNCED", let venta = EbtFormat.parseDate(evento.salesStartAt), venta > ahora {
+        // Una apertura capturada para después del evento es un error de captura.
+        if evento.sale?.state.uppercased() == "ANNOUNCED", let venta = EbtFormat.parseDate(evento.salesStartAt), venta > ahora, venta < empieza {
             fecha = venta
             abreVenta = true
         } else {
@@ -34,7 +41,10 @@ struct HitoEvento: Identifiable {
         return abreVenta ? "\(dia) para abrir\nla venta" : "\(dia) para\nel evento"
     }
 
-    var hoy: String { abreVenta ? "Hoy abre\nla venta" : "Hoy es\nel evento" }
+    var faltan: String { dias == 0 ? (enCurso ? "Ahora" : "Hoy") : dias == 1 ? "1 día" : "\(dias) días" }
+    var para: String { abreVenta ? "para abrir su venta" : enCurso ? "está pasando" : "para el evento" }
+
+    var hoy: String { enCurso ? "Está\npasando" : abreVenta ? "Hoy abre\nla venta" : "Hoy es\nel evento" }
 
     static func proximos(_ eventos: [EventCard], organizationId: String?) -> [HitoEvento] {
         eventos
@@ -42,6 +52,15 @@ struct HitoEvento: Identifiable {
             .filter { !["DRAFT", "CANCELLED", "CANCELED", "COMPLETED"].contains($0.status.uppercased()) }
             .compactMap { HitoEvento($0) }
             .sorted { $0.fecha < $1.fecha }
+    }
+}
+
+extension EventCard {
+    /// Lo que viene, de lo más cercano a lo más lejano; lo que ya pasó, al final.
+    static func porCercania(_ eventos: [EventCard], ahora: Date = Date()) -> [EventCard] {
+        func inicio(_ e: EventCard) -> Date { EbtFormat.parseDate(e.startsAt) ?? .distantFuture }
+        func viene(_ e: EventCard) -> Bool { (EbtFormat.parseDate(e.endsAt) ?? inicio(e)) >= ahora }
+        return eventos.filter { viene($0) }.sorted { inicio($0) < inicio($1) } + eventos.filter { !viene($0) }.sorted { inicio($0) > inicio($1) }
     }
 }
 

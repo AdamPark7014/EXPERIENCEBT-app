@@ -119,6 +119,15 @@ struct ListaOrdenes<Pie: View>: View {
     // MARK: Lista
 
     var body: some View {
+        lista.onAppear {
+            // Lo que se buscó desde «Módulos» llega ya escrito.
+            guard conEvento, let buscada = PlatformScope.shared.ventaBuscada else { return }
+            PlatformScope.shared.ventaBuscada = nil
+            query = buscada
+        }
+    }
+
+    private var lista: some View {
         let visibles = filas.filter { matches($0) }
         var resumen = ResumenCompras()
         filas.forEach { resumen.sumar($0.status) }

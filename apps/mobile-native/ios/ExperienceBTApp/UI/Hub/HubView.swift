@@ -100,7 +100,7 @@ struct HubView: View {
                     EbtSecondaryButton("Cerrar sesión", action: onLogout)
                         .padding(.horizontal, EbtDimens.gutter)
                 } else {
-                    ForEach(bootstrap.events) { event in
+                    ForEach(EventCard.porCercania(bootstrap.events)) { event in
                         eventCard(event, showOrganization: bootstrap.isPlatformOperator)
                     }
                 }
@@ -136,7 +136,7 @@ struct HubView: View {
         let linea = [
             EbtFormat.eventDate(event.startsAt),
             event.venue?.name,
-            showOrganization ? nil : event.station.map { "Estación \($0)" }
+            showOrganization ? event.organization.name : event.station.map { "Estación \($0)" }
         ].joinedNonEmpty()
         return VStack(spacing: 10) {
             Button { onOpenEvent(event.id) } label: {

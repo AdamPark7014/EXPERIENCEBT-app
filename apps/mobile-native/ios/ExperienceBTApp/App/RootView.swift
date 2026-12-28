@@ -52,8 +52,8 @@ struct RootView: View {
             HubView(
                 onOpenPlatform: { app.route = .platform },
                 onOpenEvent: { app.route = .event(eventId: $0, module: nil) },
-                onOpenAccess: { app.route = .access(eventId: $0) },
-                onOpenPos: { app.route = .pos(eventId: $0) },
+                onOpenAccess: { app.abrirAcceso($0) },
+                onOpenPos: { app.abrirTaquilla($0) },
                 onLogout: { Task { await app.logout() } }
             )
 
@@ -87,8 +87,8 @@ struct RootView: View {
 
     private func eventContext(_ eventId: String) -> ModuleRouteContext {
         var context = ModuleRouteContext(eventId: eventId)
-        context.onOpenAccess = { app.route = .access(eventId: eventId) }
-        context.onOpenPos = { app.route = .pos(eventId: eventId) }
+        context.onOpenAccess = { app.abrirAcceso(eventId) }
+        context.onOpenPos = { app.abrirTaquilla(eventId) }
         context.onExit = { app.goHub() }
         context.onLogout = { Task { await app.logout() } }
         return context
@@ -96,6 +96,7 @@ struct RootView: View {
 
     private func fieldContext(_ eventId: String) -> ModuleRouteContext {
         var context = ModuleRouteContext(eventId: eventId)
+        context.directo = app.directo
         context.onExit = { app.goHub() }
         context.onLogout = { Task { await app.logout() } }
         return context

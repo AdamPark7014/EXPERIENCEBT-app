@@ -151,6 +151,8 @@ fun AccessNavHost(eventId: String, directo: Boolean, onExit: () -> Unit, onLogou
     EbtModuleScaffold(
         pleno = pleno,
         sinEncabezado = sobreFoto,
+        // Una pestana no lleva flecha: para eso esta la barra.
+        showBack = grande || event == null || !canScan,
         title = if (currentRoute == AccessRoutes.Mensajes || currentRoute == AccessRoutes.Hilo) "Mensajes" else tabs.firstOrNull { it.route == currentRoute }?.label ?: "Escáner",
         onBack = ::atras,
         actions = {

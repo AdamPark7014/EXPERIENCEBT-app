@@ -82,6 +82,7 @@ final class PlatformHomeViewModel: ObservableObject {
 
 struct PlatformHomeScreen: View {
 
+    @ObservedObject var viewModel: PlatformHomeViewModel
     let onOpenEvent: (String) -> Void
     let onOpenClients: () -> Void
     /// Un módulo por su clave.
@@ -89,7 +90,6 @@ struct PlatformHomeScreen: View {
     let onNewEvent: () -> Void
     let onExit: () -> Void
 
-    @StateObject private var viewModel = PlatformHomeViewModel()
     @ObservedObject private var auth = AuthRepository.shared
     @ObservedObject private var scope = PlatformScope.shared
     @ObservedObject private var network = NetworkMonitor.shared
@@ -97,8 +97,22 @@ struct PlatformHomeScreen: View {
     @Environment(\.cuenta) private var cuenta
     @Environment(\.colorScheme) private var tema
 
+    private var altoFicha = AltoFicha()
+
     /// La portada ya subió: los controles necesitan fondo.
     @State private var sinFoto = false
+
+    init(
+        viewModel: PlatformHomeViewModel, onOpenEvent: @escaping (String) -> Void, onOpenClients: @escaping () -> Void,
+        onOpenModule: @escaping (String) -> Void, onNewEvent: @escaping () -> Void, onExit: @escaping () -> Void
+    ) {
+        self.viewModel = viewModel
+        self.onOpenEvent = onOpenEvent
+        self.onOpenClients = onOpenClients
+        self.onOpenModule = onOpenModule
+        self.onNewEvent = onNewEvent
+        self.onExit = onExit
+    }
 
     private var state: PlatformHomeUiState { viewModel.state }
     private var events: [EventCard] { auth.bootstrap?.events ?? [] }
@@ -364,20 +378,23 @@ struct PlatformHomeScreen: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Los demás eventos por fecha, cada uno con su cartel y el color de su cliente.
     @ViewBuilder
     private var loQueSigue: some View {
-        let otros = hitos.dropFirst().prefix(4)
+        let otros = Array(hitos.dropFirst().prefix(8))
         if !otros.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 10) {
                 Text("Lo que sigue").font(EbtTipo.modulo).foregroundStyle(EbtColors.paper).padding(.horizontal, EbtDimens.gutter)
-                ForEach(Array(otros)) { hito in
-                    RenglonHito(
-                        foto: hito.evento.image, titulo: hito.evento.title,
-                        linea: [EbtFormat.eventDate(hito.evento.startsAt), hito.evento.venue?.name].joinedNonEmpty(),
-                        cifra: hito.dias == 0 ? "Hoy" : hito.dias == 1 ? "1 día" : "\(hito.dias) días",
-                        pie: hito.abreVenta ? "para la venta" : "para el evento"
-                    ) { onOpenEvent(hito.evento.id) }
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 10) {
+                        ForEach(otros) { hito in
+                            CartelEvento(hito: hito) { onOpenEvent(hito.evento.id) }
+                                .frame(width: otros.count == 1 ? 300 : 196, height: altoFicha.valor * 2)
+                        }
+                    }
+                    .padding(.horizontal, EbtDimens.gutter)
                 }
+                .frame(height: altoFicha.valor * 2)
             }
         }
     }

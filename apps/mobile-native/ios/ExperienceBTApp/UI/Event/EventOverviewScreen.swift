@@ -238,14 +238,15 @@ struct VentaDelEvento: View {
                 datos: conDatos && ordenes > 0 ? [EbtDato("por orden", EbtFormat.moneyCorto((venta / Double(ordenes)).rounded(), currency: moneda))] : []
             )
         } else {
-            TarjetaVenta(titulo: "Venta del evento", cifra: "Aún sin ventas", detalle: queFalta, oscura: oscura)
+            TarjetaVenta(titulo: "Venta del evento", cifra: "Aún sin ventas", detalle: "\(Self.sinVentas(event)).", oscura: oscura)
         }
     }
 
-    private var queFalta: String {
-        if let hito = HitoEvento(event), hito.abreVenta { return "La venta abre el \(EbtFormat.fechaLarga(hito.fecha).lowercased())." }
-        if event.status.uppercased() == "DRAFT" { return "Publica el evento para empezar a vender." }
-        return "Aquí verás cada compra en cuanto llegue."
+    /// Por qué todavía no hay ventas, en palabras.
+    static func sinVentas(_ event: EventCard) -> String {
+        if let hito = HitoEvento(event), hito.abreVenta { return "La venta abre el \(EbtFormat.fechaLarga(hito.fecha).lowercased())" }
+        if event.status.uppercased() == "DRAFT" { return "Publica el evento para empezar a vender" }
+        return "Aquí verás cada compra en cuanto llegue"
     }
 }
 

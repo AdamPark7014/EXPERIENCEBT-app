@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// La persona que entró: el círculo de arriba a la derecha. Su cuenta no vive en «Más».
+/// La persona que entró: el círculo de arriba a la derecha. Su cuenta no vive en «Módulos».
 struct EbtCuenta {
     let nombre: String
     let abrir: () -> Void
@@ -19,7 +19,15 @@ extension String {
 
 private struct LlaveCuenta: EnvironmentKey { static var defaultValue: EbtCuenta? { nil } }
 
+private struct LlaveBarra: EnvironmentKey { static var defaultValue: AnyView? { nil } }
+
 extension EnvironmentValues {
+    /// La barra de abajo de un evento: la pantalla es una de sus pestañas y no lleva flecha.
+    var barra: AnyView? {
+        get { self[LlaveBarra.self] }
+        set { self[LlaveBarra.self] = newValue }
+    }
+
     var cuenta: EbtCuenta? {
         get { self[LlaveCuenta.self] }
         set { self[LlaveCuenta.self] = newValue }
@@ -31,11 +39,6 @@ enum EbtBarraInferior {
     /// Cinco lugares; cuatro en un teléfono angosto.
     static func lugares(_ ancho: CGFloat) -> Int { ancho < 360 ? 4 : 5 }
 
-    /// Si todos caben van todos y no hay «Más»; si no, «Más» toma el último lugar y lleva solo los que no cupieron.
-    static func repartir<T>(_ items: [T], lugares: Int) -> (barra: [T], mas: [T]) {
-        if items.count <= lugares { return (items, []) }
-        return (Array(items.prefix(lugares - 1)), Array(items.dropFirst(lugares - 1)))
-    }
 }
 
 /// Marco de toda pantalla: un renglón con la salida, el título y sus acciones.
@@ -66,6 +69,7 @@ struct EbtModuleScaffold<Content: View>: View {
     @Environment(\.ancho) private var ancho
     @Environment(\.enMenu) private var enMenu
     @Environment(\.cuenta) private var cuenta
+    @Environment(\.barra) private var barra
 
     init(
         title: String,
@@ -123,8 +127,13 @@ struct EbtModuleScaffold<Content: View>: View {
                 if let topExtraView { topExtraView }
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                if let bottomBarView { bottomBarView }
-                if !ancho.grande, let pestanasView { pestanasView }
+                    // La barra flota: lo de abajo pasa por detrás.
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        VStack(spacing: 0) {
+                            if let bottomBarView { bottomBarView }
+                            if !ancho.grande, let abajo = pestanasView ?? barra { abajo }
+                        }
+                    }
             }
         }
         .background(EbtColors.ink)
@@ -132,7 +141,7 @@ struct EbtModuleScaffold<Content: View>: View {
     }
 
     /// En un destino del menú lateral ya se ve dónde estás y cómo salir.
-    private var conAtras: Bool { showBack && onBack != nil && !(ancho.grande && enMenu) }
+    private var conAtras: Bool { showBack && onBack != nil && barra == nil && !(ancho.grande && enMenu) }
 
     private func circulo(_ cuenta: EbtCuenta) -> some View {
         Button(action: cuenta.abrir) {
@@ -192,13 +201,16 @@ struct EbtTab: Identifiable, Hashable, Sendable {
     let label: String
     /// Clave de módulo (`mod-*`) o símbolo del sistema; se pinta de línea.
     let icon: String
+    /// Lo que espera respuesta ahí.
+    let globo: Int
 
     var id: String { route }
 
-    init(route: String, label: String, icon: String) {
+    init(route: String, label: String, icon: String, globo: Int = 0) {
         self.route = route
         self.label = label
         self.icon = icon
+        self.globo = globo
     }
 }
 
@@ -232,7 +244,7 @@ struct EbtBottomBar: View {
         }
     }
 
-    /// Acoplada a la orilla, con la pastilla de cromo en la activa.
+    /// Una cápsula que flota sobre el contenido; la activa, en cromo.
     private var barra: some View {
         HStack(spacing: 0) {
             ForEach(tabs) { tab in
@@ -241,29 +253,38 @@ struct EbtBottomBar: View {
                     guard !isSelected else { return }
                     onSelect(tab.route)
                 } label: {
-                    VStack(spacing: 3) {
+                    VStack(spacing: 2) {
                         EbtModuleIcon(tab.icon, size: 23)
-                            .foregroundStyle(isSelected ? EbtColors.sobreCromo : EbtColors.muted)
-                            .frame(width: 56, height: 31)
-                            .background { if isSelected { Capsule().fill(EbtColors.cromo) } }
+                            .overlay(alignment: .topTrailing) {
+                                if tab.globo > 0 { Circle().fill(Color(ebtHex: 0xD92D3A)).frame(width: 10, height: 10).offset(x: 5, y: -2) }
+                            }
                         Text(tab.label)
-                            .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
-                            .foregroundStyle(isSelected ? EbtColors.paper : EbtColors.muted)
+                            .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 54)
-                    .contentShape(Rectangle())
+                    .foregroundStyle(isSelected ? EbtColors.sobreCromo : EbtColors.muted)
+                    .padding(.horizontal, 2)
+                    .frame(maxWidth: .infinity, minHeight: 56)
+                    .background { if isSelected { Capsule().fill(EbtColors.cromo) } }
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(tab.label)
+                .accessibilityLabel(tab.globo > 0 ? "\(tab.label), \(tab.globo) sin leer" : tab.label)
                 .accessibilityAddTraits(isSelected ? [.isSelected] : [])
             }
         }
-        .padding(.horizontal, 6)
-        .padding(.top, 5)
-        .background(EbtColors.ink.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { EbtDivider() }
+        .padding(5)
+        .background(Color(claro: 0xFFFFFF, oscuro: 0x17191D), in: Capsule())
+        .overlay { Capsule().strokeBorder(EbtColors.border, lineWidth: 1) }
+        .shadow(color: Color(ebtHex: 0x0B1A33, opacity: 0.18), radius: 14, y: 6)
+        .padding(.horizontal, 14)
+        .padding(.top, 12)
+        .padding(.bottom, 4)
+        .background {
+            LinearGradient(stops: [.init(color: EbtColors.ink.opacity(0), location: 0), .init(color: EbtColors.ink, location: 0.5)], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea(edges: .bottom)
+        }
         .sensoryFeedback(.selection, trigger: selected)
     }
 }

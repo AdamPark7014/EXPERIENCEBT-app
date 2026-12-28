@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// El evento en iPhone, en una sola pantalla: su foto con los días que faltan,
-/// cuánto lleva vendido, vender o escanear, qué tan lleno va y sus módulos.
+/// cuánto lleva vendido, qué tan lleno va, sus favoritos y sus módulos.
 ///
 /// La foto, los botones y los módulos salen de lo que ya está en el teléfono; las
 /// cifras llegan de la red y no detienen nada.
@@ -9,27 +9,38 @@ struct EventHomeScreen: View {
 
     let event: EventCard
     let groups: [ModuleGroup]
+    let usuario: String?
+    let sinLeer: Int
     let onOpenModule: (String) -> Void
     let onExit: () -> Void
 
     @StateObject private var viewModel = EventOverviewViewModel()
     @Environment(\.colorScheme) private var tema
-    @Environment(\.dynamicTypeSize) private var letra
+    @Environment(\.barra) private var barra
+    @State private var editando = false
+    @State private var guardados: [String]?
 
     /// La foto ya subió: los botones necesitan un fondo para no tapar lo de abajo.
     @State private var sinFoto = false
 
     private var state: OverviewUiState { viewModel.state }
     private var modulos: [ModuleDef] { groups.flatMap(\.modules) }
-    /// Los que ya están en la pantalla con otro botón.
-    private func enRejilla(_ modulo: ModuleDef) -> Bool { !["overview", "pos", "scan", "settings"].contains(modulo.key) && modulo.dentroDe == nil }
+    /// El resumen es esta pantalla, y a roles y dominio se llega desde Equipo y Configuración.
+    private var ofrecidos: [ModuleDef] { modulos.filter { $0.key != "overview" && $0.dentroDe == nil } }
+
+    private var favoritos: [String] {
+        func validos(_ claves: [String]) -> [String] { claves.filter { clave in ofrecidos.contains { $0.key == clave } } }
+        let deEntrada = Array(validos(["pos", "scan", "orders", "reports", "zones", "schedule"]).prefix(2))
+        let suyos = guardados.map { validos($0) } ?? []
+        return suyos.isEmpty ? deEntrada : suyos
+    }
 
     private func hay(_ key: String) -> Bool { modulos.contains { $0.key == key } }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                PortadaEvento(evento: event, hito: HitoEvento(event), arriba: 130, alto: 380)
+                PortadaEvento(evento: event, hito: HitoEvento(event), arriba: 130, alto: 360)
                     .accessibilityAddTraits(.isHeader)
                     .background {
                         GeometryReader { geo in
@@ -37,12 +48,16 @@ struct EventHomeScreen: View {
                         }
                     }
                 VStack(alignment: .leading, spacing: 18) {
-                    Group {
-                        cifras
-                        acciones
-                        aforo
+                    VStack(spacing: 10) {
+                        Group {
+                            cifras
+                            aforo
+                        }
+                        .padding(.horizontal, EbtDimens.gutter)
+                        MosaicoFavoritos(claves: favoritos, alta: nil) { clave in
+                            if let modulo = ofrecidos.first(where: { $0.key == clave }) { ficha(modulo) }
+                        }
                     }
-                    .padding(.horizontal, EbtDimens.gutter)
                     lanzadores
                     extras
                 }
@@ -56,11 +71,22 @@ struct EventHomeScreen: View {
         }
         .ignoresSafeArea(edges: .top)
         .refreshable { await recargar() }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if let barra { barra } }
         .overlay(alignment: .top) { botones }
         .background(EbtColors.ink.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         // En claro, la hora iría en negro sobre la foto.
         .statusBarHidden(tema == .light && !sinFoto)
+        .task(id: usuario) { guardados = Favoritos.leer(usuario, "evento") }
+        .sheet(isPresented: $editando) {
+            HojaFavoritos(modulos: ofrecidos, elegidos: favoritos) { claves in
+                Favoritos.guardar(claves, usuario, "evento")
+                guardados = claves
+                editando = false
+            } onCerrar: {
+                editando = false
+            }
+        }
         .task(id: event.id) { await viewModel.bind(eventId: event.id, organizationId: event.organization.id) }
     }
 
@@ -111,8 +137,8 @@ struct EventHomeScreen: View {
     @ViewBuilder
     private var cifras: some View {
         if let hub = state.hub {
-            // «Vender» ya lleva el degradado: la tarjeta va en negro.
-            VentaDelEvento(event: event, hub: hub, serie: state.serie, oscura: hay("pos"))
+            // Sin ventas, lo que falta lo dice la ficha del aforo.
+            if hayVentas || lugares == nil { VentaDelEvento(event: event, hub: hub, serie: state.serie) }
         } else if state.load.loading {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .fill(EbtColors.surfaceHigh)
@@ -129,21 +155,34 @@ struct EventHomeScreen: View {
         }
     }
 
-    @ViewBuilder
-    private var acciones: some View {
-        if hay("pos") || hay("scan") {
-            HStack(spacing: 10) {
-                if hay("pos") { EbtPrimaryButton("Vender") { onOpenModule("pos") } }
-                if hay("scan") { EbtSecondaryButton("Escanear") { onOpenModule("scan") } }
-            }
-        }
+    private var lugares: Int? { state.hub?.inventory.flatMap { JsonMaps.int($0, "total") }.flatMap { $0 > 0 ? $0 : nil } }
+
+    private var hayVentas: Bool {
+        guard let hub = state.hub else { return false }
+        return (JsonMaps.int(hub.inventory ?? [:], "sold") ?? 0) > 0 || (hub.channels ?? []).contains { channelRevenue($0) > 0 || channelOrders($0) > 0 }
     }
 
     @ViewBuilder
     private var aforo: some View {
-        if let inventario = state.hub?.inventory {
-            EbtTarjetaAforo(titulo: "Aforo", linea: nil, inventario: inventario)
+        if let lugares, let inventario = state.hub?.inventory {
+            let vendidos = JsonMaps.int(inventario, "sold") ?? 0
+            let ocupacion = (JsonMaps.num(inventario, "occupancyPercent") ?? 0) / 100
+            let quedan = JsonMaps.int(inventario, "available").map { "Quedan \(EbtFormat.int($0)) de \(EbtFormat.int(lugares))" }
+            let apartados = JsonMaps.int(inventario, "held").flatMap { $0 > 0 ? "\(EbtFormat.int($0)) apartados" : nil }
+            Ficha(
+                vendidos > 0 ? "\(EbtFormat.int(vendidos)) vendidos" : "\(EbtFormat.int(lugares)) lugares",
+                vendidos > 0 ? [quedan, apartados].compactMap { $0 }.joined(separator: ", ") : VentaDelEvento.sinVentas(event),
+                fondo: .negro, grande: true, veces: 0.86, onAbrir: nil
+            ) {
+                AnilloFicha(ratio: ocupacion, texto: EbtFormat.percent(ocupacion))
+            }
         }
+    }
+
+    private func ficha(_ modulo: ModuleDef) -> some View {
+        // Un solo color de marca a la vista: si ya hay tarjeta de venta, vender va en claro.
+        let fondo: FondoFicha = modulo.key == "scan" ? .escaner : modulo.key == "pos" && !hayVentas ? .marca : .claro
+        return Ficha(modulo.label, modulo.key == "mensajes" && sinLeer > 0 ? "\(sinLeer) sin leer" : modulo.blurb, fondo: fondo, icono: modulo.icon, onAbrir: { onOpenModule(modulo.key) })
     }
 
     // MARK: Lo demás
@@ -156,16 +195,12 @@ struct EventHomeScreen: View {
                 body: "Tu cuenta puede ver este evento, pero no tiene permisos para nada más. Pídele acceso a quien lo administra."
             )
         }
-        let demas = modulos.filter { enRejilla($0) }
+        // La rueda de arriba ya abre la configuración.
+        let demas = ofrecidos.filter { !favoritos.contains($0.key) && $0.key != "settings" }
         if !demas.isEmpty {
-            VStack(alignment: .leading, spacing: EbtDimens.gap) {
-                Text("Administrar").font(EbtTipo.modulo).foregroundStyle(EbtColors.paper).padding(.horizontal, EbtDimens.gutter)
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: letra.isAccessibilitySize ? 2 : 4), spacing: 14) {
-                    ForEach(demas) { modulo in
-                        EbtLanzador(nombre: modulo.label, icono: modulo.icon) { onOpenModule(modulo.key) }
-                    }
-                }
-                .padding(.horizontal, EbtDimens.gapSmall)
+            VStack(alignment: .leading, spacing: 6) {
+                TituloConAccion(texto: "Administrar", accion: "Editar") { editando = true }
+                RejillaModulos(modulos: demas, globos: ["mensajes": sinLeer], onAbrir: onOpenModule)
             }
         }
     }

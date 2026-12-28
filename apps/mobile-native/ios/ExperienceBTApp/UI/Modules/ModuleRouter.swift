@@ -7,6 +7,8 @@ import SwiftUI
 /// desde un enlace profundo y desde el menu de un evento.
 struct ModuleRouteContext {
     var eventId: String?
+    /// Se pidió la cámara o la venta, no el inicio del perfil.
+    var directo = false
     var onOpenEvent: (String) -> Void = { _ in }
     var onOpenAccess: () -> Void = {}
     var onOpenPos: () -> Void = {}
@@ -51,12 +53,14 @@ enum ModuleRouter {
         case .access:
             AccessRootView(
                 eventId: context.eventId ?? "",
+                directo: context.directo,
                 onExit: context.onExit,
                 onLogout: context.onLogout
             )
         case .pos:
             PosRootView(
                 eventId: context.eventId ?? "",
+                directo: context.directo,
                 onExit: context.onExit,
                 onLogout: context.onLogout
             )
@@ -76,6 +80,7 @@ enum ModuleRouter {
         case (.events, "scan"), (.access, _):
             AccessRootView(
                 eventId: context.eventId ?? "",
+                directo: context.directo,
                 onExit: context.onExit,
                 onLogout: context.onLogout
             )
@@ -83,6 +88,7 @@ enum ModuleRouter {
         case (.events, "pos"), (.pos, _):
             PosRootView(
                 eventId: context.eventId ?? "",
+                directo: context.directo,
                 onExit: context.onExit,
                 onLogout: context.onLogout
             )

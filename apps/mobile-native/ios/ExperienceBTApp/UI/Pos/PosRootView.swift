@@ -1,7 +1,9 @@
 import SwiftUI
 
-/// Las cuatro pestañas de la taquilla.
+/// Las pestañas de la taquilla.
 enum PosTabs {
+    static let inicio = "inicio"
+    static let mensajes = "mensajes"
     static let sell = "venta"
     static let tickets = "boletos"
     static let cash = "caja"
@@ -10,10 +12,10 @@ enum PosTabs {
 
 /// Taquilla.
 ///
-/// El taquillero no navega, opera. Las cuatro pestañas son estados de una misma
+/// El taquillero no navega, opera. Las pestañas son estados de una misma
 /// pantalla y comparten el `PosShiftViewModel`, porque el turno abierto
 /// —cajero, fondo, ventas, cola sin sincronizar— tiene que ser el mismo objeto
-/// en las cuatro. Con pilas anidadas cada pestaña montaría su propio estado y el
+/// en todas. Con pilas anidadas cada pestaña montaría su propio estado y el
 /// corte de caja saldría de uno distinto al de la venta.
 ///
 /// Antes de vender hay dos puertas obligatorias y en este orden: dar de alta la
@@ -22,27 +24,47 @@ enum PosTabs {
 struct PosRootView: View {
 
     let eventId: String
+    /// Quien tocó «Taquilla» va a vender; quien entra por su perfil, a su Inicio.
+    let directo: Bool
     let onExit: () -> Void
     let onLogout: () -> Void
 
     @ObservedObject private var auth = AuthRepository.shared
     @StateObject private var shift = PosShiftViewModel()
 
-    @State private var tab = PosTabs.sell
+    @Environment(\.ancho) private var ancho
+    @State private var elegida: String
+    @State private var hilo: String?
+    @State private var sinLeer = 0
     @State private var confirmLogout = false
     /// La venta en curso vive aquí y no en su pestaña: cambiar de pestaña a media
     /// venta no la pierde, y un cobro que va en camino siempre enseña su resultado.
     /// Sin observar: solo se repinta la pestaña de venta.
     @State private var venta = PosSellViewModel()
+    @State private var boletos = PosTicketsViewModel()
 
-    init(eventId: String, onExit: @escaping () -> Void, onLogout: @escaping () -> Void) {
+    init(eventId: String, directo: Bool = false, onExit: @escaping () -> Void, onLogout: @escaping () -> Void) {
         self.eventId = eventId
+        self.directo = directo
+        _elegida = State(initialValue: directo ? PosTabs.sell : PosTabs.inicio)
         self.onExit = onExit
         self.onLogout = onLogout
     }
 
-    private static let tabs = [
-        EbtTab(route: PosTabs.sell, label: "Venta", icon: "banknote"),
+    /// En iPad el menú lateral ya da todo a la mano: se entra a vender.
+    private var base: String { ancho.grande ? PosTabs.sell : PosTabs.inicio }
+    private var tab: String { ancho.grande && elegida == PosTabs.inicio ? PosTabs.sell : elegida }
+    /// Desde aquí se sale de la taquilla; de lo demás se vuelve al inicio.
+    private var enBase: Bool { tab == base || (directo && tab == PosTabs.sell) }
+    private var evento: EventCard? { auth.bootstrap?.events.first { $0.id == eventId } }
+    /// El turno ya está abierto y no hay nada que avisar antes.
+    private var operando: Bool { state.ready && !state.loading && !state.forbidden && state.loadError == nil }
+    private var enInicio: Bool { operando && tab == PosTabs.inicio }
+
+    private var tabs: [EbtTab] { ancho.grande ? Self.pestanas : [EbtTab(route: PosTabs.inicio, label: "Inicio", icon: "mod-inicio")] + Self.pestanas }
+
+    private static let pestanas = [
+        EbtTab(route: PosTabs.sell, label: "Vender", icon: "banknote"),
         EbtTab(route: PosTabs.tickets, label: "Boletos", icon: "mod-boletos"),
         EbtTab(route: PosTabs.cash, label: "Caja", icon: "list.bullet.rectangle"),
         EbtTab(route: PosTabs.more, label: "Ajustes", icon: "mod-ajustes")
@@ -53,21 +75,21 @@ struct PosRootView: View {
     private var title: String {
         if !state.hasTerminal { return "Alta de terminal" }
         if !state.hasShift { return "Abrir turno" }
-        return Self.tabs.first { $0.route == tab }?.label ?? Surface.pos.title
+        return tabs.first { $0.route == tab }?.label ?? "Mensajes"
     }
 
     var body: some View {
         EbtModuleScaffold(
             title: title,
             context: state.eventTitle.isEmpty ? Surface.pos.title : state.eventTitle,
+            // Una pestaña no lleva flecha: para eso está la barra.
+            showBack: ancho.grande || !operando || (directo && tab == PosTabs.sell),
             onBack: {
                 // Con un cobro en camino no se sale: se perdería el folio.
                 if venta.state.submitting { return }
-                // Estando en una pestaña distinta de Venta, «atrás» vuelve a
-                // Venta antes de salir: el gesto de retroceso no debe tirar al
-                // cajero fuera del turno.
-                if state.ready && tab != PosTabs.sell {
-                    tab = PosTabs.sell
+                // «Atrás» vuelve al inicio antes de salir: no debe tirar al cajero fuera del turno.
+                if state.ready && !enBase {
+                    elegida = base
                 } else {
                     onExit()
                 }
@@ -93,17 +115,24 @@ struct PosRootView: View {
             }
         }
         .topExtra {
-            if state.ready {
+            if state.ready && !enInicio {
                 PosAviso(state: state) { Task { await shift.retrySync() } }
             }
         }
+        .sinEncabezado(enInicio)
         .pestanas {
             if state.ready {
-                EbtBottomBar(tabs: Self.tabs, selected: tab) { ir(a: $0) }
+                EbtBottomBar(tabs: tabs, selected: tab) { ir(a: $0) }
             }
         }
         .task(id: bindKey) {
             await shift.bind(eventId: eventId, bootstrap: auth.bootstrap)
+        }
+        .cadaRato(state.ready, segundos: 60) {
+            if state.ready, let n = await MensajesApi.sinLeer(eventId: eventId) { sinLeer = n }
+        }
+        .fullScreenCover(item: Binding(get: { hilo.map(HiloElegido.init) }, set: { hilo = $0?.id })) { elegido in
+            EventHiloScreen(eventId: eventId, hiloId: elegido.id) { hilo = nil }
         }
         .onChange(of: state.shift?.id) { _, _ in venta.newSale() }
         .alert("No se pudo completar", isPresented: actionErrorBinding) {
@@ -124,7 +153,7 @@ struct PosRootView: View {
     /// Con un cobro en camino se espera su resultado: nadie cierra el turno ni
     /// atiende otra cosa sin saber si se cobró.
     private func ir(a destino: String) {
-        if !venta.state.submitting { tab = destino }
+        if !venta.state.submitting { elegida = destino }
     }
 
     /// Reenlaza cuando cambia el evento o cuando llega un bootstrap nuevo: los
@@ -170,15 +199,30 @@ struct PosRootView: View {
                 )
             }
         } else {
-            EbtScreen { tabContent }
+            if enInicio { inicio } else { EbtScreen { tabContent } }
         }
+    }
+
+    private var inicio: some View {
+        PosInicioScreen(
+            shift: shift, evento: evento, sinLeer: sinLeer,
+            ir: { ir(a: $0) },
+            onBuscar: { texto in
+                boletos.setQuery(texto)
+                Task { await boletos.search(eventId: eventId) }
+                ir(a: PosTabs.tickets)
+            },
+            onSalir: onExit
+        )
     }
 
     @ViewBuilder
     private var tabContent: some View {
         switch tab {
         case PosTabs.tickets:
-            PosTicketsScreen(shift: shift)
+            PosTicketsScreen(shift: shift, viewModel: boletos)
+        case PosTabs.mensajes:
+            EventMensajesScreen(eventId: eventId) { hilo = $0 }
         case PosTabs.cash:
             PosCashScreen(shift: shift)
         case PosTabs.more:
@@ -187,4 +231,9 @@ struct PosRootView: View {
             PosSellScreen(shift: shift, viewModel: venta)
         }
     }
+}
+
+/// La conversación abierta encima de la taquilla o de la puerta.
+struct HiloElegido: Identifiable {
+    let id: String
 }

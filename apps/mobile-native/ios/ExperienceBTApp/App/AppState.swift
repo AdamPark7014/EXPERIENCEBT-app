@@ -23,6 +23,18 @@ enum AppRoute: Equatable {
 final class AppState: ObservableObject {
 
     @Published var route: AppRoute
+    /// Se tocó «Acceso» o «Taquilla»: se abre la cámara o la venta. Quien entra por su perfil llega a su Inicio.
+    private(set) var directo = false
+
+    func abrirAcceso(_ eventId: String) {
+        directo = true
+        route = .access(eventId: eventId)
+    }
+
+    func abrirTaquilla(_ eventId: String) {
+        directo = true
+        route = .pos(eventId: eventId)
+    }
 
     init() {
         route = AuthRepository.shared.isSignedIn ? .hub : .login
@@ -38,6 +50,7 @@ final class AppState: ObservableObject {
             route = .hub
             return
         }
+        directo = false
         switch SurfaceResolver.landing(bootstrap) {
         case .platform:
             route = .platform
@@ -67,9 +80,9 @@ final class AppState: ObservableObject {
         case .event(let eventId, let module):
             route = .event(eventId: eventId, module: module)
         case .access(let eventId):
-            route = .access(eventId: eventId)
+            abrirAcceso(eventId)
         case .pos(let eventId):
-            route = .pos(eventId: eventId)
+            abrirTaquilla(eventId)
         }
         return true
     }

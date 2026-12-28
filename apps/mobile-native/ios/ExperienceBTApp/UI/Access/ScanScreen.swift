@@ -20,6 +20,8 @@ struct ScanScreen: View {
     let onBack: () -> Void
     /// Lleva a otra ruta de `AccessRoutes`.
     let onOpen: (String) -> Void
+    /// Se entró a teclear un código, no a leerlo.
+    var teclear = false
 
     private enum Hoja: String, Identifiable {
         case puerta, teclear
@@ -86,9 +88,10 @@ struct ScanScreen: View {
         }
         .task(id: state.loading) {
             // Hay varias puertas y nadie ha dicho cuál es esta: se pregunta una vez.
-            guard !state.loading, state.pideZona, !yaPregunto else { return }
+            guard !state.loading, !yaPregunto else { return }
+            guard state.pideZona || (teclear && state.canScan) else { return }
             yaPregunto = true
-            hoja = .puerta
+            hoja = state.pideZona ? .puerta : .teclear
         }
         // El aviso físico sale en el mismo instante en que aparece el color.
         .onChange(of: state.flash?.id) { _, _ in

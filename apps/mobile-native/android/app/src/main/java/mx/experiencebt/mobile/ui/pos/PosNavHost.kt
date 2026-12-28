@@ -114,6 +114,8 @@ fun PosNavHost(eventId: String, directo: Boolean, onExit: () -> Unit, onLogout: 
     EbtModuleScaffold(
         title = title,
         sinEncabezado = sobreFoto,
+        // Una pestana no lleva flecha: para eso esta la barra.
+        showBack = grande || !state.ready || (directo && tab == PosTabs.Sell),
         context = state.eventTitle.ifBlank { "Taquilla" },
         // "Atras" vuelve al inicio antes de salir: el gesto de retroceso no debe tirar al cajero fuera del turno.
         onBack = { if (cobrando) Unit else if (state.ready && !enBase) elegida = base else onExit() },

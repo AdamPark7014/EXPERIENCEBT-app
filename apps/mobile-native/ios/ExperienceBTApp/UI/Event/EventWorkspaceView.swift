@@ -33,6 +33,9 @@ struct EventWorkspaceView: View {
     @State private var path: [EventRoute] = []
     /// En iPad, el módulo abierto desde el menú lateral.
     @State private var modulo: String?
+    /// En iPhone, la pestaña de abajo.
+    @State private var pestana = "overview"
+    @State private var sinLeer = 0
     @State private var showTeam = false
     @State private var showRoles = false
     @State private var load = LoadState(loading: false)
@@ -97,10 +100,26 @@ struct EventWorkspaceView: View {
         .fullScreenCover(isPresented: $showRoles) {
             RolesView { _ in }
         }
+        .cadaRato(visibleKeys.contains("mensajes"), segundos: 60) {
+            if visibleKeys.contains("mensajes"), let n = await MensajesApi.sinLeer(eventId: eventId) { sinLeer = n }
+        }
         .task(id: eventId) {
             if auth.bootstrap == nil { await reloadBootstrap() }
             applyInitialModule()
         }
+    }
+
+    /// Lo de diario del evento, a un toque; vender y escanear abren su propia pantalla.
+    private var pestanas: [EbtTab] {
+        let lista = ["overview", "orders", "pos", "scan", "mensajes"].filter { visibleKeys.contains($0) }.compactMap { ModuleCatalog.eventModule($0) }
+        guard lista.count >= 3 else { return [] }
+        return lista.map { EbtTab(route: $0.key, label: $0.key == "overview" ? "Evento" : $0.label, icon: $0.icon, globo: $0.key == "mensajes" ? sinLeer : 0) }
+    }
+
+    private var barra: AnyView? {
+        let tabs = pestanas
+        guard !ancho.grande, !tabs.isEmpty else { return nil }
+        return AnyView(EbtBottomBar(tabs: tabs, selected: pestana, onSelect: openModule))
     }
 
     /// En iPad los módulos están en el menú lateral: se entra directo al primero.
@@ -137,7 +156,14 @@ struct EventWorkspaceView: View {
     @ViewBuilder
     private var root: some View {
         if let event {
-            EventHomeScreen(event: event, groups: groups, onOpenModule: openModule, onExit: onExit)
+            Group {
+                if pestana == "overview" {
+                    EventHomeScreen(event: event, groups: groups, usuario: auth.bootstrap?.user.id, sinLeer: sinLeer, onOpenModule: openModule, onExit: onExit)
+                } else {
+                    moduleView(key: pestana, event: event)
+                }
+            }
+            .environment(\.barra, barra)
         } else {
             ConsolePage(
                 title: "Evento",
@@ -272,7 +298,9 @@ struct EventWorkspaceView: View {
     // MARK: Navegación
 
     private func goBack() {
-        if path.isEmpty {
+        if path.isEmpty, pestana != "overview", !ancho.grande {
+            pestana = "overview"
+        } else if path.isEmpty {
             onExit()
         } else {
             path.removeLast()
@@ -290,6 +318,10 @@ struct EventWorkspaceView: View {
         } else if key == "overview" {
             // En iPhone el resumen es la raíz.
             path = []
+            pestana = key
+        } else if pestanas.contains(where: { $0.route == key }) {
+            path = []
+            pestana = key
         } else if key == "team", visibleKeys.contains(key) {
             showTeam = true
         } else if key == "roles" {
