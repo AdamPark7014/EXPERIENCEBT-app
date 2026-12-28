@@ -10,6 +10,12 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 11:16–11:25 UTC (claude, nube + PC de Adam) · 142a4ed8 en producción (API, panel, taquilla y tienda)
+
+- **Adam (11:16:49):** «Sí, sube API, panel, taquilla y tienda, versión 142a4ed8, y quita las copias de regreso anteriores.»
+- En vivo: API 11:20:44, panel 11:21:08, taquilla 11:21:26, tienda 11:21:46. Sin migraciones ni errores nuevos; el programador no tuvo boletos que emitir. 13 GB libres.
+- Copia de regreso por parte: e5aa5dbd. Base respaldada en `C:\dev\datos\respaldos-experiencebt\20261228-142a4ed8`.
+
 ## 28-12-2026 10:15–10:28 UTC (claude, nube) · Tienda: cuenta del comprador y página del evento (02ca3fc7, SIN desplegar)
 
 - **Pedido de Adam (10:12:43):** «Esas cosas déjalas para después, continúa mejorando todo el sistema, ¿vale?».
@@ -4607,7 +4613,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 Actualizado: 2026-12-28 10:28 UTC.
 
 - **(28-12) Tienda 02ca3fc7 en main, SIN desplegar:** cuenta sin señal, cancelar envíos, lista de espera y página del evento sin duplicar. Va en la misma versión que el panel, con un solo permiso de Adam.
-- **(28-12) Tipos de boleto, publicar, equipo y corte (entrada 09:50):** en main, falta subir API, panel, taquilla y tienda con el sí de Adam.
+- **(28-12) Tipos de boleto, publicar, equipo y corte (entrada 09:50):** en producción desde 142a4ed8 (11:21 UTC); falta verlo con sesión.
 - **(28-12) e5aa5dbd en producción (API, panel, taquilla y tienda), fila de la Feria encendida:** falta verlo con sesión.
 - **(28-12) Apertura del 15 de enero:** tienda que abre sola y fila virtual (1,000 por minuto) en producción desde e5aa5dbd, 28-12. Falta que Adam vea en su teléfono la app 1.7.1 (TestFlight y Play interna) con «Prueba de pago de $1»: fila encendida y venta que abra en 5 minutos; al terminar, apagar la fila.
 - **(28-12) 40a3e02c en producción (API, panel, taquilla y tienda):** falta verlo con sesión: devoluciones de evento cancelado, avisos de dinero en Inicio, PDF de taquilla; y probar una devolución real en el portal de CentumPay.
