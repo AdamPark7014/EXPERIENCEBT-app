@@ -10,6 +10,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 04:47–08:05 UTC (claude, nube) · Apps: reembolsos reales, dinero por devolver y venta que abre sola (público 1.7.1, equipo 1.6.0)
+
+- **Pedido de Adam:** «Continúa con todo porfa a full cada cosita».
+- Equipo (c7bba06c, 999d2551, 16b9ac2f): ficha del cliente con foto y color, Cortesías persona por persona, Canales y orden en un solo recibo. Reembolso con la regla de Adam: monto real de `refundOptions`, cargo que se queda y motivo; sin `refundOptions` no promete monto. Inicio avisa primero del dinero por devolver (`GET admin/platform/money-waiting`).
+- Público (c7bba06c, 7b417598): los boletos de varios días ya no se van a «Pasados» el segundo día. La venta abre sola con la app abierta al llegar `sale.nextChangeAt` (`VigiaVenta.kt` / `.swift`), con la hora del servidor, y también al volver de segundo plano; con `queueEnabled`, «Pagar» forma.
+- Revisado: pruebas unitarias y capturas de Android (normal, oscuro, chico, letra). En tableta el emulador se cayó en la última corrida del equipo; en 999d2551 sí se revisó.
+- **Play pruebas internas:** público 1.7.1 y equipo 1.6.0 subidos (corridas 52247127451 y 52247130214). **TestFlight:** en fila en GitHub desde las 07:22 UTC (52247132874 y 52247135385); el Swift de 7b417598 y 16b9ac2f aún no se compila.
+- Pendiente: ver «Apps» en Pendientes vivos.
+
 ## 28-12-2026 07:20–07:30 UTC (claude, nube + PC de Adam) · e5aa5dbd en producción y fila de la Feria encendida
 
 - **Adam (07:20:33):** «Sí, sube API, panel, taquilla y tienda, versión e5aa5dbd, quita las copias de regreso anteriores y enciende la fila virtual de la Feria a 1,000 personas por minuto.»
@@ -4581,7 +4590,7 @@ Actualizado: 2026-12-28 07:10 UTC.
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03).
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
 - **(27-12) Tienda:** en producción e5aa5dbd (revisada en vivo 28-12 07:29 UTC: cuenta regresiva y apertura del 15 de enero, 8 enlaces sin errores). Por subir, sin prisa: en /boletos, «deja esta página abierta» solo el día de la apertura. Por hacer: foto de Noche desde el panel y contacto visible (correo o teléfono) cuando Adam lo confirme. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
-- **(28-12) Apps por perfil (público 1.6.0, equipo 1.5.0):** desplegar la API pendiente (marca por cliente y tabla `Printer`; pide el sí de Adam); ver la impresora con papel real; aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
+- **(28-12) Apps (público 1.7.1, equipo 1.6.0):** confirmar TestFlight y revisar capturas de iPhone y iPad; ensayar la apertura sola con un evento de prueba que abra en minutos, con fila; ver la impresora con papel real; probar en teléfonos reales la puerta y una compra completa; las apps muestran todo en hora del centro de México (falta usar la zona de cada evento); aligerar la apertura del evento (medir en teléfono real).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
 - **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play
