@@ -195,11 +195,14 @@ export class SessionService {
     let compCount = 0;
     const byMethod: Record<string, number> = {};
 
-    // Lo vendió este cajero y lo devolvió otro desde su caja: aquí el efectivo sigue adentro.
+    // Lo vendió este cajero y lo devolvió otro desde su caja, o él mismo en un turno posterior: aquí el efectivo sigue
+    // adentro.
     let keptFromOthers = 0;
     for (const order of voided) {
-      const { voidedBy } = asPosOps(order.posOps) as { voidedBy?: unknown };
-      if (typeof voidedBy !== 'string' || voidedBy === session.cashierId) continue;
+      const { voidedBy, voidedAt } = asPosOps(order.posOps) as { voidedBy?: unknown; voidedAt?: unknown };
+      if (typeof voidedBy !== 'string') continue;
+      const later = session.endedAt && typeof voidedAt === 'string' && new Date(voidedAt) > session.endedAt;
+      if (voidedBy === session.cashierId && !later) continue;
       cashSales += Number(order.totalAmount);
       keptFromOthers += Number(order.totalAmount);
       byMethod.CASH = (byMethod.CASH ?? 0) + Number(order.totalAmount);

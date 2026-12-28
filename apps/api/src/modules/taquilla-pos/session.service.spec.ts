@@ -2,13 +2,13 @@ import { SessionService } from './session.service';
 
 const START = new Date('2027-04-22T10:00:00Z');
 
-function svc(opts: { orders?: number; lateRefund?: number; user?: unknown; voided?: unknown[] } = {}) {
+function svc(opts: { orders?: number; lateRefund?: number; user?: unknown; voided?: unknown[]; endedAt?: Date } = {}) {
   const session = {
     id: 's1',
     terminalId: 't1',
     cashierId: 'ana',
     startedAt: START,
-    endedAt: null,
+    endedAt: opts.endedAt ?? null,
     metadata: { openingCash: 500, cashDrops: [{ amount: 100 }] },
     terminal: { organizationId: 'o1' },
   };
@@ -82,6 +82,15 @@ describe('Corte de caja', () => {
     expect(r.expectedCash).toBe(500 + 130 - 100);
     // Y al revés: lo que este cajero devolvió de una venta de otro sale de su caja.
     expect(prisma.refund.aggregate.mock.calls[0][0].where.order.OR).toContainEqual({ cashierId: { not: 'ana' } });
+  });
+
+  it('el turno ya cerrado no cambia si el mismo cajero devuelve después, en otro turno', async () => {
+    const { s } = svc({
+      orders: 1,
+      endedAt: new Date('2027-04-22T18:00:00Z'),
+      voided: [{ totalAmount: 50, posOps: { voidedBy: 'ana', voidedAt: '2027-04-23T10:00:00Z' } }],
+    });
+    expect((await s.getSessionSummary('s1')).cashSales).toBe(100);
   });
 
   it('suma todas las ventas del turno aunque pasen de 500', async () => {
