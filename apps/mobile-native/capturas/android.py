@@ -207,7 +207,10 @@ if not TABLETA:
     deslizar(); foto('plataforma-modulos-abajo', 1)
 como = ir_a('Ventas'); foto('plataforma-ordenes')
 if tocar_que_empiece('EBT-'):
-    foto('plataforma-orden'); atras()
+    foto('plataforma-orden')
+    if tocar('Solicitar reembolso', bajar=5):
+        foto('plataforma-reembolso'); tocar('Cerrar')
+    atras()
 salir(como)
 # Contabilidad: todos los clientes, uno, y uno de sus eventos
 como = ir_a('Contabilidad')

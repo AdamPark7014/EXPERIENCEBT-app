@@ -203,11 +203,11 @@ final class EventOrderDetailViewModel: ObservableObject {
 
     /// - Returns: `true` si el reembolso quedó solicitado.
     @MainActor
-    func refund(orderId: String, reason: String, notes: String?, organizationId: String) async -> Bool {
+    func refund(orderId: String, pedido: JsonObject, organizationId: String) async -> Bool {
         state.working = true
         state.actionError = nil
         do {
-            try await repository.refund(orderId: orderId, reason: reason, notes: notes, organizationId: organizationId)
+            try await repository.refund(orderId: orderId, pedido: pedido, organizationId: organizationId)
             state.working = false
             await load(orderId: orderId, organizationId: organizationId, initial: false)
             return true
@@ -234,6 +234,7 @@ struct EventOrderDetailScreen: View {
     private var state: OrderDetailUiState { viewModel.state }
     private var order: JsonObject { state.order ?? [:] }
     private var canRefund: Bool { event.can("payment:refund") }
+    private var reembolso: OpcionesReembolso { OpcionesReembolso(order) }
 
     private var currency: String {
         let raw = JsonMaps.str(order, "currency")
@@ -251,16 +252,19 @@ struct EventOrderDetailScreen: View {
         }
         .task(id: orderId) { await viewModel.bind(orderId: orderId, organizationId: event.organization.id) }
         .sheet(isPresented: $showRefund) {
-            RefundSheet(
-                working: state.working,
+            HojaReembolso(
+                opciones: reembolso,
+                publicId: JsonMaps.optionalStr(order, "publicId", "id") ?? orderId,
+                moneda: currency,
+                cargando: state.working,
                 error: state.actionError,
-                onDismiss: {
+                onCerrar: {
                     showRefund = false
                     viewModel.clearActionError()
                 },
-                onConfirm: { reason, notes in
+                onConfirmar: { pedido in
                     Task {
-                        if await viewModel.refund(orderId: orderId, reason: reason, notes: notes, organizationId: event.organization.id) {
+                        if await viewModel.refund(orderId: orderId, pedido: pedido, organizationId: event.organization.id) {
                             showRefund = false
                         }
                     }
@@ -453,7 +457,7 @@ struct EventOrderDetailScreen: View {
                 EbtCard {
                     EbtSectionHeader(
                         EbtFormat.money(JsonMaps.num(refund, "amount"), currency: currency),
-                        subtitle: JsonMaps.optionalStr(refund, "reason")
+                        subtitle: motivoReembolso(JsonMaps.optionalStr(refund, "reason"))
                     ) {
                         let status = JsonMaps.str(refund, "status")
                         EbtChip(EbtFormat.statusLabel(status), tone: EbtFormat.statusTone(status))
@@ -499,78 +503,15 @@ struct EventOrderDetailScreen: View {
 
     @ViewBuilder
     private var actionsSection: some View {
-        if canRefund {
+        if canRefund, let aviso = reembolso.aviso {
+            ConsoleNote(aviso)
+                .padding(.horizontal, EbtDimens.gutter)
+        } else if canRefund, reembolso.disponible {
             EbtDangerButton("Solicitar reembolso", isEnabled: !state.working) { showRefund = true }
                 .padding(.horizontal, EbtDimens.gutter)
-        } else {
+        } else if !canRefund {
             ConsoleNote("Tu cuenta no puede hacer reembolsos en este evento. Pídeselo a quien lo administra.")
                 .padding(.horizontal, EbtDimens.gutter)
-        }
-    }
-}
-
-private struct RefundSheet: View {
-
-    let working: Bool
-    let error: String?
-    let onDismiss: () -> Void
-    let onConfirm: (String, String?) -> Void
-
-    @State private var reason = ""
-    @State private var notes = ""
-    @State private var confirming = false
-
-    private var reasonOk: Bool {
-        let clean = reason.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !clean.isEmpty && clean.count <= 120
-    }
-
-    var body: some View {
-        if confirming {
-            EbtHoja(
-                titulo: "Confirmar reembolso",
-                accion: "Sí, reembolsar",
-                cargando: working,
-                onAccion: {
-                    let clean = notes.trimmingCharacters(in: .whitespacesAndNewlines)
-                    onConfirm(reason.trimmingCharacters(in: .whitespacesAndNewlines), clean.isEmpty ? nil : clean)
-                },
-                onCerrar: { if !working { confirming = false } }
-            ) {
-                Text("Se solicita el reembolso completo de la orden a la pasarela. La operación queda en la auditoría y no se puede deshacer desde la app.")
-                    .font(.subheadline)
-                    .foregroundStyle(EbtColors.paper)
-                if let error {
-                    Text(error)
-                        .font(.footnote)
-                        .foregroundStyle(EbtColors.danger)
-                }
-            }
-        } else {
-            EbtHoja(
-                titulo: "Solicitar reembolso",
-                accion: "Continuar",
-                activa: reasonOk,
-                cargando: working,
-                onAccion: { confirming = true },
-                onCerrar: onDismiss
-            ) {
-                EbtTextField(
-                    "Motivo",
-                    text: Binding(get: { reason }, set: { reason = String($0.prefix(120)) }),
-                    hint: "Obligatorio, máximo 120 caracteres"
-                )
-                EbtTextField(
-                    "Notas (opcional)",
-                    text: Binding(get: { notes }, set: { notes = String($0.prefix(500)) }),
-                    submitLabel: .done
-                )
-                if let error {
-                    Text(error)
-                        .font(.footnote)
-                        .foregroundStyle(EbtColors.danger)
-                }
-            }
         }
     }
 }

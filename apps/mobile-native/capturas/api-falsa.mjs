@@ -19,7 +19,7 @@ const PERMISOS = [
   ['order:write', 'Vender en taquilla', 'Ventas', 'Cobrar y emitir boletos'],
   ['price:write', 'Cambiar precios', 'Ventas', 'Precio de cada boleto'],
   ['data:export', 'Descargar ventas', 'Reportes', 'Archivo para Excel'],
-  ['order:refund', 'Reembolsar', 'Ventas', 'Devolver el dinero de una orden'],
+  ['payment:refund', 'Reembolsar', 'Ventas', 'Devolver el dinero de una orden'],
   ['ticket:scan', 'Escanear boletos', 'Accesos', 'Validar en la puerta'],
   ['access:manage', 'Configurar accesos', 'Accesos', 'Crear zonas y puertas'],
   ['analytics:read', 'Ver reportes', 'Reportes', 'Ingresos y ritmo de venta'],
@@ -141,7 +141,8 @@ const ORDENES = NOMBRES.map((n, i) => {
     refundedAt: ESTADOS[i] === 'REFUNDED' ? hace(20) : null, event: { id: e.id, slug: e.slug, title: e.title },
     payment: { status: ESTADOS[i] === 'FAILED' ? 'FAILED' : 'COMPLETED', gateway: 'Prueba', method: 'CARD', brand: 'Visa', lastFourDigits: '0000', amount: subtotal + fees + tax, processedAt: hace(haceDe(i) - 1), errorMessage: ESTADOS[i] === 'FAILED' ? 'El banco rechazó el cargo' : null },
     items: [{ id: `it-${i}`, quantity: cantidad, unitPrice: precio, subtotal, tickets: Array.from({ length: cantidad }, (_, k) => ({ code: `BOL-${i + 1}${k + 1}`, status: 'ACTIVE', section: 'VIP', row: 'C', seatNumber: String(7 + k) })) }],
-    refunds: ESTADOS[i] === 'REFUNDED' ? [{ id: `re-${i}`, amount: subtotal, status: 'COMPLETED', reason: 'No puede asistir', requestedBy: 'Mariana Torres', requestedAt: hace(40), processedAt: hace(20) }] : [],
+    refunds: ESTADOS[i] === 'REFUNDED' ? [{ id: `re-${i}`, amount: subtotal, status: 'COMPLETED', reason: 'CUSTOMER_REQUEST', requestedBy: 'Mariana Torres', requestedAt: hace(40), processedAt: hace(20) }] : [],
+    refundOptions: ESTADOS[i] === 'COMPLETED' ? { amount: +(subtotal + tax).toFixed(2), keptFee: fees, amountWithFee: subtotal + fees + tax, forcedReason: null, pending: false } : null,
     fraudFlags: [],
   };
 });
@@ -242,7 +243,7 @@ const catalogo = () => ({
 });
 const ROLES = [
   { id: 'ro-1', name: 'Jefatura de puerta', description: 'Escanea y ve el aforo', permissions: ['ticket:scan', 'access:manage', 'analytics:read'], usersCount: 2 },
-  { id: 'ro-2', name: 'Caja con reembolsos', description: 'Vende y devuelve', permissions: ['order:read', 'order:write', 'order:refund'], usersCount: 1 },
+  { id: 'ro-2', name: 'Caja con reembolsos', description: 'Vende y devuelve', permissions: ['order:read', 'order:write', 'payment:refund'], usersCount: 1 },
 ];
 
 const AUDITORIA = [['order.refund', 'Order', 'or-5'], ['event.update', 'Event', 'ev-feria'], ['user.login', 'User', 'us-2'], ['event.publish', 'Event', 'ev-feria'], ['role.create', 'Role', 'ro-1'], ['event.update', 'Event', 'ev-noche']]

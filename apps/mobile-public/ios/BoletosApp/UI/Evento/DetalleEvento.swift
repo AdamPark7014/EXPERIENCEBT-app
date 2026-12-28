@@ -500,17 +500,18 @@ private struct PoliticasEvento: View {
 
     var body: some View {
         let legal = evento.storefront?.legalText.flatMap { $0.isEmpty ? nil : $0 }
-        if evento.refundable == false || evento.transferAllowed == false || legal != nil {
+        if evento.refundable != nil || evento.transferAllowed == false || legal != nil {
             Grupo(titulo: "Políticas") {
-                if evento.refundable == false {
-                    FilaGrupo(icono: "arrow.uturn.backward.circle", titulo: "Reembolsos", valor: "No")
+                if let refundable = evento.refundable {
+                    FilaGrupo(icono: "arrow.uturn.backward.circle", titulo: "Reembolsos",
+                              detalle: refundable ? "Todo menos el cargo por servicio" : nil, valor: refundable ? nil : "No")
                 }
                 if evento.transferAllowed == false {
-                    if evento.refundable == false { DivisorFila() }
+                    if evento.refundable != nil { DivisorFila() }
                     FilaGrupo(icono: "person.2", titulo: "Transferible", valor: "No")
                 }
                 if legal != nil {
-                    if evento.refundable == false || evento.transferAllowed == false { DivisorFila() }
+                    if evento.refundable != nil || evento.transferAllowed == false { DivisorFila() }
                     Button { terminos = true } label: {
                         FilaGrupo(icono: "doc.text", titulo: "Términos del evento", accesorio: .flecha)
                     }

@@ -408,7 +408,10 @@ private fun Resumen(e: Evento) {
             Grupo(Modifier.padding(top = Medidas.xl), encabezado = "Políticas", seccion = true) {
                 var primera = true
                 x.reembolsable?.let {
-                    Fila("Reembolsos", icono = Icons.AutoMirrored.Outlined.Undo, dato = if (it) "Sí" else "No")
+                    Fila(
+                        "Reembolsos", icono = Icons.AutoMirrored.Outlined.Undo, dato = if (it) "Sí" else "No",
+                        subtitulo = if (it) "Todo menos el cargo por servicio" else null,
+                    )
                     primera = false
                 }
                 x.transferible?.let {

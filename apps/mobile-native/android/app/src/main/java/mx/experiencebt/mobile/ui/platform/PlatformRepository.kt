@@ -169,8 +169,8 @@ class PlatformRepository {
         throw fallas.firstOrNull { it.httpCode() != 403 && it.httpCode() != 404 } ?: fallas.firstOrNull() ?: IllegalStateException("No se encontró la orden.")
     }
 
-    suspend fun refund(orderId: String, reason: String, organizationId: String?) = withContext(Dispatchers.IO) {
-        api.refund(orderId, mapOf("reason" to reason), clienteDeLaOrden(orderId, organizationId)).close()
+    suspend fun refund(orderId: String, pedido: Map<String, String>, organizationId: String?) = withContext(Dispatchers.IO) {
+        api.refund(orderId, pedido, clienteDeLaOrden(orderId, organizationId)).close()
     }
 
     // ----------------------------------------------------------- liquidaciones

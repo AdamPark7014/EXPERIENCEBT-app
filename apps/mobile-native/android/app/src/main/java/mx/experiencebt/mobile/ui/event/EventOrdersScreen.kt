@@ -1,5 +1,9 @@
 package mx.experiencebt.mobile.ui.event
 
+import mx.experiencebt.mobile.ui.platform.motivoReembolso
+import mx.experiencebt.mobile.ui.platform.aviso
+import mx.experiencebt.mobile.ui.platform.OpcionesReembolso
+import mx.experiencebt.mobile.ui.platform.HojaReembolso
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -7,7 +11,6 @@ import mx.experiencebt.mobile.ui.platform.CabeceraOrden
 import mx.experiencebt.mobile.ui.platform.ListaOrdenes
 import mx.experiencebt.mobile.ui.platform.OrderRowView
 import mx.experiencebt.mobile.ui.platform.parseOrderRow
-import mx.experiencebt.mobile.ui.components.EbtHoja
 import androidx.compose.foundation.layout.Column
 import android.app.Application
 import androidx.compose.foundation.layout.PaddingValues
@@ -45,7 +48,6 @@ import mx.experiencebt.mobile.ui.components.EbtDivider
 import mx.experiencebt.mobile.ui.components.EbtEmpty
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
-import mx.experiencebt.mobile.ui.components.EbtTextField
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
@@ -234,12 +236,12 @@ class EventOrderDetailViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun refund(orderId: String, reason: String, notes: String?, onDone: () -> Unit) {
+    fun refund(orderId: String, pedido: Map<String, String>, onDone: () -> Unit) {
         val orgId = organizationId ?: return
         _state.update { it.copy(working = true, actionError = null) }
         viewModelScope.launch {
             try {
-                repo.refund(orderId, reason, notes, orgId)
+                repo.refund(orderId, pedido, orgId)
                 _state.update { it.copy(working = false, refunded = true) }
                 onDone()
                 load(orderId, orgId, initial = false)
@@ -258,6 +260,7 @@ fun EventOrderDetailScreen(event: EventCard, orderId: String, padding: PaddingVa
     val ui by vm.state.collectAsState()
     var showRefund by remember { mutableStateOf(false) }
     val canRefund = event.can("payment:refund")
+    val reembolso = remember(ui.order) { OpcionesReembolso.de(ui.order.orEmpty()) }
 
     LaunchedEffect(orderId, event.organization.id) { vm.bind(orderId, event.organization.id) }
 
@@ -383,7 +386,7 @@ fun EventOrderDetailScreen(event: EventCard, orderId: String, padding: PaddingVa
                         EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
                             EbtSectionHeader(
                                 formatMoney(JsonMaps.num(r, "amount"), currency),
-                                JsonMaps.str(r, "reason").ifBlank { null },
+                                motivoReembolso(JsonMaps.str(r, "reason")),
                                 trailing = {
                                     val rs = JsonMaps.str(r, "status")
                                     EbtChip(statusLabel(rs), statusTone(rs))
@@ -420,14 +423,17 @@ fun EventOrderDetailScreen(event: EventCard, orderId: String, padding: PaddingVa
                 }
 
                 item(key = "acciones") {
-                    if (canRefund) {
+                    val aviso = reembolso.aviso()
+                    if (canRefund && aviso != null) {
+                        ConsoleNote(aviso, Modifier.padding(horizontal = EbtDimens.Gutter))
+                    } else if (canRefund && reembolso.disponible) {
                         EbtDangerButton(
                             "Solicitar reembolso",
                             { showRefund = true },
                             Modifier.padding(horizontal = EbtDimens.Gutter).fillMaxWidth(),
                             enabled = !ui.working,
                         )
-                    } else {
+                    } else if (!canRefund) {
                         ConsoleNote(
                             "Tu cuenta no puede hacer reembolsos en este evento. Pídeselo a quien lo administra.",
                             Modifier.padding(horizontal = EbtDimens.Gutter),
@@ -446,76 +452,13 @@ fun EventOrderDetailScreen(event: EventCard, orderId: String, padding: PaddingVa
     }
 
     if (showRefund && canRefund) {
-        RefundDialog(
-            working = ui.working,
-            error = ui.actionError,
-            onDismiss = { showRefund = false; vm.clearActionError() },
-            onConfirm = { reason, notes ->
-                vm.refund(orderId, reason, notes) { showRefund = false }
-            },
+        HojaReembolso(
+            opciones = reembolso, publicId = JsonMaps.str(ui.order.orEmpty(), "publicId", "id").ifBlank { orderId },
+            moneda = JsonMaps.str(ui.order.orEmpty(), "currency").ifBlank { "MXN" },
+            cargando = ui.working, error = ui.actionError,
+            onCerrar = { showRefund = false; vm.clearActionError() },
+            onConfirmar = { pedido -> vm.refund(orderId, pedido) { showRefund = false } },
         )
-    }
-}
-
-@Composable
-private fun RefundDialog(
-    working: Boolean,
-    error: String?,
-    onDismiss: () -> Unit,
-    onConfirm: (String, String?) -> Unit,
-) {
-    var reason by remember { mutableStateOf("") }
-    var notes by remember { mutableStateOf("") }
-    var confirming by remember { mutableStateOf(false) }
-    val reasonOk = reason.trim().length in 1..120
-
-    if (confirming) {
-        EbtHoja(
-            titulo = "Confirmar reembolso",
-            accion = "Sí, reembolsar",
-            cargando = working,
-            onAccion = { onConfirm(reason.trim(), notes.trim().ifBlank { null }) },
-            onCerrar = { if (!working) confirming = false },
-            peligro = true,
-        ) {
-            Text(
-                "Se solicita el reembolso completo de la orden a la pasarela. La operación queda en la auditoría y no se puede deshacer desde la app.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = EbtColors.Paper,
-            )
-            if (error != null) {
-                Spacer(Modifier.height(EbtDimens.GapSmall))
-                Text(error, style = MaterialTheme.typography.bodySmall, color = EbtColors.Danger)
-            }
-        }
-        return
-    }
-
-    EbtHoja(
-        titulo = "Solicitar reembolso",
-        accion = "Continuar",
-        activa = reasonOk,
-        cargando = working,
-        onAccion = { confirming = true },
-        onCerrar = onDismiss,
-    ) {
-        EbtTextField(
-            value = reason,
-            onValueChange = { if (it.length <= 120) reason = it },
-            label = "Motivo",
-            hint = "Obligatorio, máximo 120 caracteres",
-        )
-        Spacer(Modifier.height(EbtDimens.GapSmall))
-        EbtTextField(
-            value = notes,
-            onValueChange = { if (it.length <= 500) notes = it },
-            label = "Notas (opcional)",
-            singleLine = false,
-        )
-        if (error != null) {
-            Spacer(Modifier.height(EbtDimens.GapSmall))
-            Text(error, style = MaterialTheme.typography.bodySmall, color = EbtColors.Danger)
-        }
     }
 }
 

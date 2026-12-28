@@ -187,9 +187,9 @@ struct PlatformRepository: Sendable {
         return dueno.cliente.id
     }
 
-    func refund(orderId: String, reason: String, organizationId: String?) async throws {
+    func refund(orderId: String, pedido: JsonObject, organizationId: String?) async throws {
         let organizationId = try await cliente(deLaOrden: orderId, elegido: organizationId)
-        _ = try await EventsApi.refund(orderId: orderId, body: ["reason": .string(reason)], organizationId: organizationId)
+        _ = try await EventsApi.refund(orderId: orderId, body: pedido, organizationId: organizationId)
     }
 
     // MARK: Liquidaciones

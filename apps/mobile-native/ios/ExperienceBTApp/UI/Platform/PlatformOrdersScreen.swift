@@ -299,15 +299,18 @@ struct PlatformOrderDetailScreen: View {
                 PlatformCardEmpty("Esta orden no tiene reembolsos.")
             }
             ForEach(order.refunds) { refundRow($0, currency: order.currency) }
-            if refundDone {
+            if refundDone, order.reembolso.aviso == nil {
                 Text("Reembolso solicitado. El estado cambia cuando la pasarela responde.")
                     .font(.footnote)
                     .foregroundStyle(EbtColors.success)
             }
-            if auth.bootstrap?.can("payment:refund") == true {
+            let puede = auth.bootstrap?.can("payment:refund") == true
+            if puede, let aviso = order.reembolso.aviso {
+                Text(aviso).font(.footnote).foregroundStyle(EbtColors.muted)
+            } else if puede, order.reembolso.disponible {
                 EbtDangerButton("Solicitar reembolso") { askRefund = true }
                     .padding(.top, EbtDimens.gapSmall)
-            } else {
+            } else if !puede {
                 Text("Tu cuenta no puede pedir reembolsos.")
                     .font(.footnote)
                     .foregroundStyle(EbtColors.faint)
@@ -321,7 +324,7 @@ struct PlatformOrderDetailScreen: View {
                 Text(EbtFormat.money(refund.amount, currency: currency))
                     .font(.subheadline)
                     .foregroundStyle(EbtColors.paper)
-                Text([refund.reason, refund.requestedBy].joinedNonEmpty() ?? "Sin motivo registrado")
+                Text([motivoReembolso(refund.reason), refund.requestedBy].joinedNonEmpty() ?? "Sin motivo registrado")
                     .font(.footnote)
                     .foregroundStyle(EbtColors.muted)
                 if let when = EbtFormat.eventDate(refund.processedAt ?? refund.requestedAt) {
@@ -351,7 +354,6 @@ private struct PlatformRefundSheet: View {
     let onDone: () -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var reason = ""
     @State private var sending = false
     @State private var failure: String?
 
@@ -361,36 +363,26 @@ private struct PlatformRefundSheet: View {
         self.onDone = onDone
     }
 
-    private var trimmed: String { reason.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var isValid: Bool { (3...120).contains(trimmed.count) }
-    private var amount: String { EbtFormat.money(order.total, currency: order.currency) }
-
     var body: some View {
-        EbtHoja(
-            titulo: "Reembolsar \(amount)",
-            subtitulo: "Folio \(EbtFormat.folio(order.publicId))",
-            accion: "Confirmar reembolso",
-            activa: isValid,
+        HojaReembolso(
+            opciones: order.reembolso,
+            publicId: order.publicId,
+            moneda: order.currency,
             cargando: sending,
-            onAccion: { Task { await send() } },
-            onCerrar: { dismiss() }
-        ) {
-            Text("Se devuelve la compra completa. Queda en la auditoría a tu nombre.")
-                .font(.subheadline)
-                .foregroundStyle(EbtColors.muted)
-            EbtTextField("Motivo", text: $reason, error: failure, hint: "Entre 3 y 120 caracteres.", isEnabled: !sending, submitLabel: .done)
-        }
-        .presentationDetents([.medium, .large])
+            error: failure,
+            onCerrar: { dismiss() },
+            onConfirmar: { pedido in Task { await send(pedido) } }
+        )
     }
 
     @MainActor
-    private func send() async {
+    private func send(_ pedido: JsonObject) async {
         guard !sending else { return }
         sending = true
         failure = nil
         defer { sending = false }
         do {
-            try await PlatformRepository().refund(orderId: order.id, reason: trimmed, organizationId: organizationId)
+            try await PlatformRepository().refund(orderId: order.id, pedido: pedido, organizationId: organizationId)
             onDone()
         } catch {
             failure = error.toUserMessage(fallback: "No se pudo pedir el reembolso.")

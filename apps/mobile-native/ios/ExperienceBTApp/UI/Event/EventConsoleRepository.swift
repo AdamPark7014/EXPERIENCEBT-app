@@ -121,10 +121,8 @@ struct EventConsoleRepository: Sendable {
         try await EventsApi.order(orderId: orderId, organizationId: organizationId)
     }
 
-    func refund(orderId: String, reason: String, notes: String?, organizationId: String) async throws {
-        var body: JsonObject = ["reason": .string(reason)]
-        if let notes, !notes.isEmpty { body["notes"] = .string(notes) }
-        _ = try await EventsApi.refund(orderId: orderId, body: body, organizationId: organizationId)
+    func refund(orderId: String, pedido: JsonObject, organizationId: String) async throws {
+        _ = try await EventsApi.refund(orderId: orderId, body: pedido, organizationId: organizationId)
     }
 
     // MARK: Canales

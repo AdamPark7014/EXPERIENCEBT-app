@@ -1,7 +1,6 @@
 package mx.experiencebt.mobile.ui.platform
 
 import mx.experiencebt.mobile.ui.event.TotalRecibo
-import mx.experiencebt.mobile.ui.components.EbtHoja
 import androidx.compose.foundation.layout.size
 import android.app.Application
 import androidx.compose.foundation.layout.Column
@@ -42,7 +41,6 @@ import mx.experiencebt.mobile.ui.components.EbtLoading
 import mx.experiencebt.mobile.ui.components.EbtModuleScaffold
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
-import mx.experiencebt.mobile.ui.components.EbtTextField
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
@@ -203,12 +201,12 @@ class PlatformOrderViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun refund(reason: String) {
+    fun refund(pedido: Map<String, String>) {
         val id = orderId ?: return
         if (_state.value.refunding) return
         _state.update { it.copy(refunding = true, refundError = null) }
         viewModelScope.launch {
-            val result = attempt { repo.refund(id, reason.trim(), organizationId) }
+            val result = attempt { repo.refund(id, pedido, organizationId) }
             if (result.isSuccess) {
                 _state.update { it.copy(refunding = false, refundDone = true) }
                 load(id, organizationId, force = true)
@@ -327,7 +325,7 @@ fun PlatformOrderDetailScreen(
                                         Column(Modifier.weight(1f)) {
                                             Text(formatMoney(refund.amount, order.currency), style = MaterialTheme.typography.bodyMedium, color = EbtColors.Paper)
                                             Text(
-                                                listOfNotNull(refund.reason, refund.requestedBy).joinToString(" · ").ifBlank { "Sin motivo registrado" },
+                                                listOfNotNull(motivoReembolso(refund.reason), refund.requestedBy).joinToString(" · ").ifBlank { "Sin motivo registrado" },
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = EbtColors.Muted,
                                             )
@@ -345,10 +343,13 @@ fun PlatformOrderDetailScreen(
                                     EbtDivider()
                                 }
                             }
-                            if (canRefund) {
+                            val aviso = order.reembolso.aviso()
+                            if (canRefund && aviso != null) {
+                                Text(aviso, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted, modifier = Modifier.padding(top = EbtDimens.GapSmall))
+                            } else if (canRefund && order.reembolso.disponible) {
                                 Spacer(Modifier.height(EbtDimens.Gap))
                                 EbtDangerButton("Solicitar reembolso", { askRefund = true }, Modifier.fillMaxWidth())
-                            } else {
+                            } else if (!canRefund) {
                                 Spacer(Modifier.height(EbtDimens.GapSmall))
                                 Text(
                                     "Tu cuenta no puede pedir reembolsos.",
@@ -356,7 +357,7 @@ fun PlatformOrderDetailScreen(
                                     color = EbtColors.Faint,
                                 )
                             }
-                            if (state.refundDone) {
+                            if (state.refundDone && aviso == null) {
                                 Spacer(Modifier.height(EbtDimens.GapSmall))
                                 Text(
                                     "Reembolso solicitado. El estado se actualiza cuando la pasarela responde.",
@@ -372,56 +373,18 @@ fun PlatformOrderDetailScreen(
     }
 
     if (askRefund && order != null) {
-        RefundDialog(
-            orderLabel = folio(order.publicId),
-            amount = formatMoney(order.total, order.currency),
-            refunding = state.refunding,
-            error = state.refundError,
-            onDismiss = {
+        HojaReembolso(
+            opciones = order.reembolso, publicId = order.publicId, moneda = order.currency,
+            cargando = state.refunding, error = state.refundError,
+            onCerrar = {
                 askRefund = false
                 vm.dismissRefundResult()
             },
-            onConfirm = { reason -> vm.refund(reason) },
+            onConfirmar = vm::refund,
         )
     }
 
     LaunchedEffect(state.refundDone) { if (state.refundDone) askRefund = false }
-}
-
-@Composable
-private fun RefundDialog(
-    orderLabel: String,
-    amount: String,
-    refunding: Boolean,
-    error: String?,
-    onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
-) {
-    var reason by remember { mutableStateOf("") }
-    val valid = reason.trim().length in 3..120
-    EbtHoja(
-        titulo = "Reembolsar $orderLabel", accion = "Confirmar reembolso", onAccion = { onConfirm(reason) }, onCerrar = onDismiss,
-        activa = valid, cargando = refunding, peligro = true,
-    ) {
-        Text(
-            "Se pedirá el reembolso completo de $amount a la pasarela. La operación queda en la auditoría a tu nombre.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = EbtColors.Muted,
-        )
-        Spacer(Modifier.height(EbtDimens.Gap))
-        EbtTextField(
-            value = reason,
-            onValueChange = { if (it.length <= 120) reason = it },
-            label = "Motivo",
-            modifier = Modifier.fillMaxWidth(),
-            hint = "Entre 3 y 120 caracteres. Lo verá quien revise la auditoría.",
-            enabled = !refunding,
-        )
-        if (error != null) {
-            Spacer(Modifier.height(EbtDimens.GapSmall))
-            Text(error, style = MaterialTheme.typography.bodySmall, color = EbtColors.Danger)
-        }
-    }
 }
 
 /** Un importe en cero no dice nada en un recibo. */

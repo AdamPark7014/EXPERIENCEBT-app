@@ -246,6 +246,7 @@ struct OrderDetailView: Identifiable, Equatable, Sendable {
     let completedAt: String?
     let refundedAt: String?
     let refunds: [RefundRow]
+    let reembolso: OpcionesReembolso
     let fraudFlags: Int
 
     init?(_ body: JsonObject) {
@@ -280,6 +281,7 @@ struct OrderDetailView: Identifiable, Equatable, Sendable {
         completedAt = JsonMaps.optionalStr(body, "completedAt")
         refundedAt = JsonMaps.optionalStr(body, "refundedAt")
         refunds = JsonMaps.list(body, "refunds").compactMap(RefundRow.init)
+        reembolso = OpcionesReembolso(body)
         fraudFlags = JsonMaps.list(body, "fraudFlags").count
     }
 }

@@ -106,7 +106,11 @@ final class Capturas: XCTestCase {
         }
         irA("Ventas") {
             foto("plataforma-ordenes")
-            if tocar("Lucía") { foto("plataforma-orden"); tocar("Volver") }
+            if tocar("Lucía") {
+                foto("plataforma-orden")
+                if tocar("Solicitar reembolso") { foto("plataforma-reembolso"); tocar("Cerrar") }
+                tocar("Volver")
+            }
         }
         irA("Contabilidad") {
             foto("plataforma-cuentas")

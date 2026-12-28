@@ -117,12 +117,8 @@ class EventConsoleRepository {
     suspend fun order(orderId: String, organizationId: String): Map<String, Any?> =
         withContext(Dispatchers.IO) { JsonMaps.toMap(events.order(orderId, organizationId)) }
 
-    suspend fun refund(orderId: String, reason: String, notes: String?, organizationId: String) {
-        withContext(Dispatchers.IO) {
-            val body = mutableMapOf<String, Any?>("reason" to reason)
-            if (!notes.isNullOrBlank()) body["notes"] = notes
-            events.refund(orderId, body, organizationId).close()
-        }
+    suspend fun refund(orderId: String, pedido: Map<String, String>, organizationId: String) {
+        withContext(Dispatchers.IO) { events.refund(orderId, pedido, organizationId).close() }
     }
 
     // ------------------------------------------------------------- canales
