@@ -72,6 +72,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -452,6 +453,7 @@ fun EbtTextField(
     /** Folio o codigo de boleto: mayusculas y sin que el teclado lo corrija. */
     esCodigo: Boolean = false,
 ) {
+    val teclado = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
     OutlinedTextField(
         value = value,
@@ -475,8 +477,9 @@ fun EbtTextField(
         keyboardActions = KeyboardActions(
             onNext = { onImeAction?.invoke() ?: focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) },
             onDone = { onImeAction?.invoke() ?: focus.clearFocus() },
-            onSearch = { focus.clearFocus(); onImeAction?.invoke() },
-            onGo = { focus.clearFocus(); onImeAction?.invoke() },
+            // Sin clearFocus: con teclado fisico el foco saltaba a otro boton y el mismo Enter lo pulsaba.
+            onSearch = { teclado?.hide(); onImeAction?.invoke() },
+            onGo = { teclado?.hide(); onImeAction?.invoke() },
             onSend = { onImeAction?.invoke() },
         ),
         leadingIcon = leading,

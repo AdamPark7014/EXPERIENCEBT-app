@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -194,6 +195,7 @@ fun PosTicketsScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
     val state by vm.state.collectAsState()
     val shiftState by shift.state.collectAsState()
     val terminalId = shiftState.terminal?.id.orEmpty()
+    val teclado = LocalSoftwareKeyboardController.current
 
     if (state.scanning) {
         PosBarcodeScanner(
@@ -226,7 +228,7 @@ fun PosTicketsScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
             EbtPrimaryButton(
                 text = "Buscar",
-                onClick = { vm.search(shiftState.eventId) },
+                onClick = { teclado?.hide(); vm.search(shiftState.eventId) },
                 modifier = Modifier.weight(1f),
                 loading = state.loading,
             )
