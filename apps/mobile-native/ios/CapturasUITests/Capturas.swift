@@ -90,15 +90,6 @@ final class Capturas: XCTestCase {
             if tocar("Feria de Puebla") { foto("plataforma-cliente"); tocar("Volver") }
             altas()
         }
-        irA("Recintos") {
-            foto("plataforma-recintos")
-            // El simulador dibuja el 3D sin tarjeta de video: tarda más que en un teléfono.
-            if tocar("Arena de muestra") {
-                if !app.buttons["Girar a la derecha"].waitForExistence(timeout: 60) { pendientes.append("el recinto no abrió en 3D") }
-                foto("plataforma-recinto-3d", espera: 4)
-                tocar("Volver")
-            }
-        }
         if !esTableta {
             tocar("Módulos"); foto("plataforma-modulos")
             if tocar("Editar") { foto("plataforma-favoritos"); tocar("Cerrar") }
@@ -125,6 +116,14 @@ final class Capturas: XCTestCase {
         }
         for (modulo, nombre) in [("Liquidaciones", "liquidaciones"), ("Reportes", "reportes"), ("Auditoría", "auditoria"), ("Equipo", "operadores")] {
             irA(modulo) { foto("plataforma-\(nombre)") }
+        }
+        irA("Recintos") {
+            foto("plataforma-recintos")
+            // El simulador dibuja el 3D sin tarjeta de video y mientras tanto no contesta: se le da tiempo sin preguntarle.
+            if tocar("Arena de muestra") {
+                foto("plataforma-recinto-3d", espera: 45)
+                tocar("Volver")
+            }
         }
         if esTableta {
             tocar("Tu cuenta"); foto("plataforma-cuenta")

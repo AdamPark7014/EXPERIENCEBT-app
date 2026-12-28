@@ -319,10 +319,13 @@ struct PlatformHomeScreen: View {
     }
 
     private var pendientes: [Pendiente] {
-        var lista = state.alerts.prefix(3).map { alerta in
-            Pendiente(
+        var lista: [Pendiente] = state.alerts.prefix(3).map { alerta in
+            // La alerta trae el nombre del evento, no su id: se abre solo si no hay duda de cuál es.
+            let suyos = events.filter { $0.title == alerta.entityLabel }
+            let abrir: (() -> Void)? = suyos.count == 1 ? { onOpenEvent(suyos[0].id) } : nil
+            return Pendiente(
                 id: alerta.id, icono: "exclamationmark.triangle", tono: severityTone(alerta.severity), titulo: alerta.title,
-                linea: [alerta.entityLabel, alerta.suggestedAction ?? alerta.explanation].joinedNonEmpty(), accion: nil
+                linea: [alerta.entityLabel, alerta.suggestedAction ?? alerta.explanation].joinedNonEmpty(), accion: abrir
             )
         }
         if let flags = state.overview?.fraudFlags, flags > 0 {
