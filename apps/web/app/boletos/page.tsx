@@ -297,7 +297,10 @@ export default async function BoletosPage({
           <div className={styles.notice} role="status">
             <h2>La venta abre el {longDateTime(cambio.cuando)}</h2>
             <p>
-              <strong><Faltan cambio={cambio} /></strong>. Deja esta página abierta: los botones para comprar aparecen solos.
+              <strong><Faltan cambio={cambio} /></strong>.{' '}
+              {Date.parse(cambio.cuando) - cambio.ahora < 86_400_000
+                ? 'Deja esta página abierta: los botones para comprar aparecen solos.'
+                : 'Mientras tanto, revisa los boletos y sus precios.'}
             </p>
           </div>
         )}
