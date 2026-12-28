@@ -10,6 +10,12 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 07:01–07:10 UTC (claude, nube) · La tienda abre sola, repetida con fila y 1,000 personas (ae8b856, sin desplegar)
+
+- API real en local, pagos simulados y fila a 1,000 por minuto. Portada, `/boletos` y ficha ya abiertas cambiaron solas entre 1.7 y 3.9 s después de la hora, también con el reloj del teléfono 5 minutos atrasado o adelantado. Al tocarles el turno se llegó al pago.
+- A la vez, 1,000 personas simuladas: todas pasaron por la fila y crearon su orden sin errores; orden 0.3 s de mediana, 1.2 s máximo. Las 950 que pagaron recibieron boletos.
+- Solo Chromium con pantalla de teléfono; falta un teléfono real. La app nueva se prueba cuando esté en TestFlight y Play interna.
+
 ## 28-12-2026 06:55–07:10 UTC (claude, nube) · Anular ventas, cerrar turno y fila virtual en el panel (SIN desplegar)
 
 - **Taquilla, anular:** dice cómo devolver el dinero, antes y después de anular: «Entrega $1,200.00 en efectivo» o «Devuelve $600.00 en la terminal a la tarjeta que termina en 4242 (autorización …)». Una compra en línea dice que se reembolsa desde el panel. Con el código del boleto ya sale la venta completa (antes no se podía anular desde ahí). Las búsquedas de taquilla devuelven medio de pago, canal y estado.
@@ -4558,7 +4564,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 Actualizado: 2026-12-28 07:10 UTC.
 
 - **(28-12) Versión siguiente (API, panel, taquilla y tienda):** crear y mover eventos, anular ventas, fila virtual en el panel y mapa de taquilla; compilada, falta el sí de Adam para subirla.
-- **(28-12) Apertura del 15 de enero:** que la tienda y la app pasen solas a «Comprar» al dar la hora, y repetir el ensayo en el navegador. Encender la fila virtual de la Feria en producción a 1,000 personas por minuto (Adam dijo que sí, 28-12 06:52 UTC); lo aplica el hilo de la API.
+- **(28-12) Apertura del 15 de enero:** subir ae8b856 (la tienda abre sola; ensayada en navegador) y probar la app nueva con un evento que abra a pocos minutos. Encender la fila virtual de la Feria en producción a 1,000 personas por minuto (Adam dijo que sí, 28-12 06:52 UTC); lo aplica el hilo de la API.
 - **(28-12) 40a3e02c en producción (API, panel, taquilla y tienda):** falta verlo con sesión: devoluciones de evento cancelado, avisos de dinero en Inicio, PDF de taquilla; y probar una devolución real en el portal de CentumPay.
 - **(28-12) Apertura de la Feria, 15-01-2027 10:00:** Adam debe confirmar con la Feria precio y cargo; **si no llega antes, mover la fecha de venta** (hoy abriría a $1). Fallas de cobro corregidas en 4f1b768a y ensayadas de nuevo; falta subirlas. Pruebas de Adam en el evento de $1: compra real, taquilla con sesión y escaneo. Falta el contacto para compradores.
 - **(28-12) Reembolsos = todo menos el cargo por servicio (Adam):** cálculo, panel, correo (962e2faf) y textos (7d6e5c3) en main y ensayados con pagos simulados; falta subirlos juntos y corregir el texto de la app del equipo. Evento cancelado o cobro sin boleto: se devuelve el 100 %.
