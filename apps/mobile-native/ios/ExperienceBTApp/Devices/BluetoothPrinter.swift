@@ -165,18 +165,18 @@ final class BluetoothPrinter: NSObject, ObservableObject, DeviceManager {
 
     @MainActor
     func printReceipt(_ doc: ReceiptDoc, paper: PaperWidth) async -> Result<Void, PrinterError> {
-        await send(ReceiptLayout.render(doc, paper: paper))
+        await print(ReceiptLayout.render(doc, paper: paper))
     }
 
     @MainActor
     func printTest(paper: PaperWidth, terminalName: String?, issuedAt: String?) async -> Result<Void, PrinterError> {
-        await send(ReceiptLayout.renderTest(paper: paper, terminalName: terminalName, issuedAt: issuedAt))
+        await print(ReceiptLayout.renderTest(paper: paper, terminalName: terminalName, issuedAt: issuedAt))
     }
 
     // MARK: Envío
 
     @MainActor
-    private func send(_ payload: Data) async -> Result<Void, PrinterError> {
+    func print(_ payload: Data) async -> Result<Void, PrinterError> {
         guard let peripheral = target,
               let characteristic = writeCharacteristic,
               peripheral.state == .connected else {

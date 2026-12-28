@@ -6,6 +6,24 @@ struct PosMoreUiState: Equatable, Sendable {
     var printing = false
     var message: String?
     var messageIsError = false
+    /// Wi-Fi o Bluetooth: qué impresoras se buscan y se enseñan.
+    var wifi = PosSessionStore.printer()?.isNetwork ?? true
+    var profiles = PrinterProfile.basicos
+    /// Las de red que ya dio de alta otro equipo de la organización.
+    var shared: [PrinterDevice] = []
+}
+
+/// Lo que se está escribiendo en la hoja de alta de una impresora de red.
+struct PrinterDraft: Identifiable, Equatable, Sendable {
+    let id = UUID()
+    var host = ""
+    var name = ""
+    var profileId = PrinterProfile.basicos[0].id
+    var saving = false
+    var error: String?
+
+    var cleanHost: String { host.trimmingCharacters(in: .whitespacesAndNewlines) }
+    var hostValid: Bool { NetworkAddress.isLocalIp(cleanHost) }
 }
 
 /// Impresora, terminal y cuenta.
@@ -15,19 +33,75 @@ struct PosMoreUiState: Equatable, Sendable {
 final class PosMoreViewModel: ObservableObject {
 
     @Published private(set) var state = PosMoreUiState()
+    /// `nil` = hoja cerrada. La edita la propia hoja.
+    @Published var draft: PrinterDraft?
 
-    private let printer = BluetoothPrinter.shared
+    private let printer = PrinterHub.shared
+    private let printing = PrintingRepository()
+    private var organizationId: String?
+
+    func setWifi(_ wifi: Bool) {
+        guard !state.searching else { return }
+        state.wifi = wifi
+        state.message = nil
+    }
+
+    /// Tipos de impresora y las que ya están dadas de alta; sin internet quedan los dos genéricos.
+    @MainActor
+    func loadShared(organizationId: String?) async {
+        self.organizationId = organizationId
+        let profiles = await printing.profiles()
+        state.profiles = profiles
+        state.shared = await printing.shared(organizationId: organizationId, profiles: profiles)
+    }
+
+    /// Abre el alta: vacía para escribir la dirección, o con la de una impresora encontrada.
+    func startDraft(_ device: PrinterDevice? = nil) {
+        state.message = nil
+        draft = PrinterDraft(host: device.flatMap { NetworkAddress($0.address)?.host } ?? "")
+    }
+
+    /// Se guarda solo si la impresora contesta; luego se comparte con los demás equipos.
+    @MainActor
+    func saveDraft() async {
+        guard let current = draft, !current.saving, current.hostValid,
+              let profile = state.profiles.first(where: { $0.id == current.profileId }) else { return }
+        let name = current.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let device = PrinterDevice(
+            address: NetworkAddress(host: current.cleanHost).description,
+            name: name.isEmpty ? "Impresora \(current.cleanHost)" : String(name.prefix(80)),
+            saved: true,
+            profile: profile
+        )
+        draft?.saving = true
+        draft?.error = nil
+        if case .failure(let error) = await printer.connect(device) {
+            draft?.saving = false
+            draft?.error = error.message
+            return
+        }
+        PosSessionStore.savePrinter(device)
+        let shared = await printing.share(organizationId: organizationId, device: device)
+        PosSessionStore.savePrinter(shared)
+        state.shared = state.shared.filter { $0.address != shared.address } + [shared]
+        state.message = shared.serverId == nil
+            ? "Impresora lista en este equipo."
+            : "Impresora lista. Los demás equipos de la taquilla ya la pueden usar."
+        state.messageIsError = false
+        draft = nil
+    }
 
     @MainActor
     func discover() async {
         guard !state.searching else { return }
         state.searching = true
         state.message = nil
-        let result = await printer.discover(saved: PosSessionStore.printer())
+        let channel: DeviceManager = state.wifi ? NetworkPrinter.shared : BluetoothPrinter.shared
+        let result = await channel.discover(saved: PosSessionStore.printer())
         state.searching = false
         switch result {
         case .success(let found):
-            state.message = "Se encontraron \(found.count) impresoras."
+            state.message = found.count == 1 ? "Se encontró 1 impresora." : "Se encontraron \(found.count) impresoras."
             state.messageIsError = false
         case .failure(let error):
             state.message = error.message
@@ -86,7 +160,8 @@ struct PosMoreScreen: View {
     let onLogout: () -> Void
 
     @StateObject private var viewModel = PosMoreViewModel()
-    @ObservedObject private var printer = BluetoothPrinter.shared
+    @ObservedObject private var bluetooth = BluetoothPrinter.shared
+    @ObservedObject private var network = NetworkPrinter.shared
 
     @State private var confirmTerminal = false
     @State private var confirmLogout = false
@@ -99,8 +174,13 @@ struct PosMoreScreen: View {
             VStack(alignment: .leading, spacing: EbtDimens.gap) {
                 printerSection
                 if let message = state.message { messageCard(message) }
-                if !printer.devices.isEmpty { deviceList }
-                paperCard
+                if state.wifi {
+                    deviceList(state.shared, action: "Usar") { device in Task { await viewModel.connect(device) } }
+                    deviceList(newNetworkDevices, action: "Configurar") { viewModel.startDraft($0) }
+                } else {
+                    deviceList(bluetooth.devices, action: "Conectar") { device in Task { await viewModel.connect(device) } }
+                    paperCard
+                }
                 terminalSection
                 accountSection
                 EbtSecondaryButton("Salir de taquilla", action: onExit)
@@ -110,20 +190,33 @@ struct PosMoreScreen: View {
             .padding(EbtDimens.gutter)
             .columna(860)
         }
+        .task(id: shiftState.organizationId) { await viewModel.loadShared(organizationId: shiftState.organizationId) }
+        .sheet(item: $viewModel.draft) { _ in
+            PrinterSheet(viewModel: viewModel)
+        }
+    }
+
+    private var newNetworkDevices: [PrinterDevice] {
+        let known = Set(state.shared.map(\.address))
+        return network.devices.filter { !known.contains($0.address) }
     }
 
     // MARK: Impresora
 
     private var printerSection: some View {
         VStack(alignment: .leading, spacing: EbtDimens.gap) {
-            EbtSectionHeader("Impresora", subtitle: "Térmica Bluetooth de 58 o 80 mm.")
+            EbtSectionHeader("Impresora", subtitle: "Imprime los boletos desde este equipo, sin computadora.")
+            EbtSegmentos(
+                opciones: [(valor: true, nombre: "Wi-Fi"), (valor: false, nombre: "Bluetooth")],
+                elegida: Binding(get: { state.wifi }, set: { viewModel.setWifi($0) })
+            )
             EbtCard {
                 EbtEyebrow("Estado")
                 Text(printerStateLabel)
                     .font(.headline)
                     .foregroundStyle(shiftState.printerConnected ? EbtColors.paper : EbtColors.muted)
                 if let device = shiftState.printer.device, shiftState.printerConnected {
-                    Text(device.address)
+                    Text(printerDetail(device))
                         .font(.footnote)
                         .foregroundStyle(EbtColors.faint)
                 }
@@ -143,10 +236,15 @@ struct PosMoreScreen: View {
                     }
                     .padding(.top, EbtDimens.gapSmall)
                 }
-                Text("iOS no permite emparejar desde la app: al conectar, el sistema pide el PIN si la impresora lo exige.")
+                Text(state.wifi
+                     ? "El teléfono y la impresora van en el mismo Wi-Fi."
+                     : "iOS no permite emparejar desde la app: al conectar, el sistema pide el PIN si la impresora lo exige.")
                     .font(.footnote)
                     .foregroundStyle(EbtColors.faint)
                     .padding(.top, EbtDimens.gapSmall)
+                if state.wifi {
+                    EbtTextButton("Escribir la dirección de la impresora") { viewModel.startDraft() }
+                }
             }
         }
     }
@@ -169,21 +267,32 @@ struct PosMoreScreen: View {
         }
     }
 
-    private var deviceList: some View {
-        EbtCard(padding: 0) {
-            ForEach(Array(printer.devices.enumerated()), id: \.element.id) { index, device in
-                if index > 0 { EbtDivider() }
-                EbtRow(
-                    title: device.name,
-                    subtitle: device.address,
-                    meta: device.saved ? "Guardada en este equipo" : "Encontrada cerca"
-                ) {
-                    EbtTextButton(state.busyAddress == device.address ? "Conectando…" : "Conectar") {
-                        Task { await viewModel.connect(device) }
+    @ViewBuilder
+    private func deviceList(
+        _ devices: [PrinterDevice],
+        action: String,
+        onPick: @escaping (PrinterDevice) -> Void
+    ) -> some View {
+        if !devices.isEmpty {
+            EbtCard(padding: 0) {
+                ForEach(Array(devices.enumerated()), id: \.element.id) { index, device in
+                    if index > 0 { EbtDivider() }
+                    EbtRow(
+                        title: device.name,
+                        subtitle: printerDetail(device),
+                        meta: state.wifi ? nil : (device.saved ? "Guardada en este equipo" : "Encontrada cerca")
+                    ) {
+                        EbtTextButton(state.busyAddress == device.address ? "Conectando…" : action) { onPick(device) }
                     }
                 }
             }
         }
+    }
+
+    private func printerDetail(_ device: PrinterDevice) -> String {
+        [NetworkAddress(device.address)?.host ?? device.address, device.profile?.name]
+            .compactMap { $0 }
+            .joined(separator: " · ")
     }
 
     private var paperCard: some View {
@@ -302,5 +411,78 @@ struct PosMoreScreen: View {
         viewModel.startPrinting()
         let error = await shift.printTest()
         viewModel.finishPrinting(error)
+    }
+}
+
+/// Alta de una impresora de red.
+private struct PrinterSheet: View {
+
+    @ObservedObject var viewModel: PosMoreViewModel
+
+    private var draft: PrinterDraft { viewModel.draft ?? PrinterDraft() }
+
+    private func field(_ path: WritableKeyPath<PrinterDraft, String>) -> Binding<String> {
+        Binding(
+            get: { draft[keyPath: path] },
+            set: {
+                viewModel.draft?[keyPath: path] = $0
+                viewModel.draft?.error = nil
+            }
+        )
+    }
+
+    var body: some View {
+        EbtHoja(
+            titulo: "Impresora por Wi-Fi",
+            accion: "Conectar y guardar",
+            activa: draft.hostValid,
+            cargando: draft.saving,
+            error: draft.error,
+            onAccion: { Task { await viewModel.saveDraft() } },
+            onCerrar: { viewModel.draft = nil },
+            contenido: {
+                EbtTextField(
+                    "Dirección IP",
+                    text: field(\.host),
+                    hint: "Viene en la hoja que imprime al encenderla con el botón de avance apretado. Ejemplo: 192.168.1.50",
+                    isEnabled: !draft.saving,
+                    keyboard: .numbersAndPunctuation
+                )
+                EbtTextField(
+                    "Nombre (opcional)",
+                    text: field(\.name),
+                    hint: "Por ejemplo: Taquilla norte",
+                    isEnabled: !draft.saving,
+                    submitLabel: .done
+                )
+                EbtEyebrow("Tipo de impresora")
+                VStack(spacing: 0) {
+                    ForEach(viewModel.state.profiles) { profile in
+                        profileRow(profile)
+                    }
+                }
+                .disabled(draft.saving)
+            }
+        )
+    }
+
+    private func profileRow(_ profile: PrinterProfile) -> some View {
+        let selected = profile.id == draft.profileId
+        return Button {
+            viewModel.draft?.profileId = profile.id
+        } label: {
+            HStack(spacing: EbtDimens.gapSmall) {
+                Image(systemName: selected ? "largecircle.fill.circle" : "circle")
+                    .foregroundStyle(selected ? EbtColors.silver : EbtColors.muted)
+                Text(profile.name)
+                    .foregroundStyle(EbtColors.paper)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(minHeight: EbtDimens.touch)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

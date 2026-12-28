@@ -45,13 +45,13 @@ enum EscPosAlign: Int, Sendable {
 final class EscPosBuilder {
 
     let paper: PaperWidth
+    let columns: Int
     private var out = Data()
 
-    init(_ paper: PaperWidth) {
+    init(_ paper: PaperWidth, columns: Int? = nil) {
         self.paper = paper
+        self.columns = columns ?? paper.columns
     }
-
-    var columns: Int { paper.columns }
 
     @discardableResult
     func raw(_ bytes: [Int]) -> EscPosBuilder {

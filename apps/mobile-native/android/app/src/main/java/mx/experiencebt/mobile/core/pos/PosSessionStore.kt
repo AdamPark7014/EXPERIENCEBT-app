@@ -1,6 +1,8 @@
 package mx.experiencebt.mobile.core.pos
 
 import android.content.Context
+import mx.experiencebt.mobile.core.model.PrinterProfile
+import mx.experiencebt.mobile.core.net.ApiClient
 import mx.experiencebt.mobile.core.print.PaperWidth
 import mx.experiencebt.mobile.core.print.PrinterDevice
 
@@ -83,16 +85,22 @@ class PosSessionStore private constructor(context: Context) {
             address = address,
             name = prefs.getString(K_PRINTER_NAME, "").orEmpty().ifBlank { "Impresora" },
             paired = true,
+            profile = prefs.getString(K_PRINTER_PROFILE, null)
+                ?.let { json -> runCatching { profileAdapter.fromJson(json) }.getOrNull() },
+            serverId = prefs.getString(K_PRINTER_SERVER_ID, null),
         )
     }
 
     fun savePrinter(device: PrinterDevice?) {
         if (device == null) {
-            prefs.edit().remove(K_PRINTER_ADDRESS).remove(K_PRINTER_NAME).apply()
+            prefs.edit().remove(K_PRINTER_ADDRESS).remove(K_PRINTER_NAME)
+                .remove(K_PRINTER_PROFILE).remove(K_PRINTER_SERVER_ID).apply()
         } else {
             prefs.edit()
                 .putString(K_PRINTER_ADDRESS, device.address)
                 .putString(K_PRINTER_NAME, device.name)
+                .putString(K_PRINTER_PROFILE, device.profile?.let(profileAdapter::toJson))
+                .putString(K_PRINTER_SERVER_ID, device.serverId)
                 .apply()
         }
     }
@@ -104,6 +112,8 @@ class PosSessionStore private constructor(context: Context) {
     }
 
     companion object {
+        private val profileAdapter = ApiClient.moshi.adapter(PrinterProfile::class.java)
+
         private const val K_TERMINAL_ID = "terminal_id"
         private const val K_TERMINAL_NAME = "terminal_name"
         private const val K_TERMINAL_LOCATION = "terminal_location"
@@ -113,6 +123,8 @@ class PosSessionStore private constructor(context: Context) {
         private const val K_SHIFT_CASHIER = "shift_cashier_id"
         private const val K_PRINTER_ADDRESS = "printer_address"
         private const val K_PRINTER_NAME = "printer_name"
+        private const val K_PRINTER_PROFILE = "printer_profile"
+        private const val K_PRINTER_SERVER_ID = "printer_server_id"
         private const val K_PAPER = "printer_paper_mm"
 
         @Volatile private var instance: PosSessionStore? = null

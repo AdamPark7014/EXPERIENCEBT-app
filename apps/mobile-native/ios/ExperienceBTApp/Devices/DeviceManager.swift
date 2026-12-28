@@ -11,8 +11,14 @@ struct PrinterDevice: Identifiable, Equatable, Hashable, Sendable {
     let address: String
     let name: String
     var saved: Bool
+    /// Solo en las de red: qué tipo de impresora es.
+    var profile: PrinterProfile?
+    /// Identificador en el servidor, si se comparte con los demás equipos.
+    var serverId: String?
 
     var id: String { address }
+    var isNetwork: Bool { NetworkAddress(address) != nil }
+    var isEscPos: Bool { profile?.isEscPos ?? true }
 }
 
 /// Estado del enlace con la impresora. La interfaz lo pinta tal cual.
@@ -47,6 +53,13 @@ enum PrinterError: Error, Equatable, Sendable {
     case serviceMissing
     case connectionFailed(String?)
     case writeFailed(String?)
+    case wifiOff
+    case noNetworkDevices
+    case unreachable
+    case coverOpen
+    case paperOut
+    case paperOutMidJob
+    case cutMidJob
 
     var message: String {
         switch self {
@@ -66,13 +79,27 @@ enum PrinterError: Error, Equatable, Sendable {
             return detail ?? "No se pudo conectar con la impresora."
         case .writeFailed(let detail):
             return detail ?? "Se perdió la conexión mientras se imprimía."
+        case .wifiOff:
+            return "Conéctate al mismo Wi-Fi que la impresora."
+        case .noNetworkDevices:
+            return "No se encontró ninguna impresora en este Wi-Fi. Si acabas de dar el permiso de red local, busca otra vez; si no, revisa que esté encendida o escribe su dirección."
+        case .unreachable:
+            return "La impresora no contesta. Revisa que esté encendida, en este mismo Wi-Fi, y que Ajustes › Privacidad › Red local esté activo para esta app."
+        case .coverOpen:
+            return "La impresora tiene la tapa abierta."
+        case .paperOut:
+            return "La impresora no tiene papel."
+        case .paperOutMidJob:
+            return "Se acabó el papel. Revisa qué boletos salieron antes de repetir."
+        case .cutMidJob:
+            return "Se cortó la conexión con la impresora. Revisa qué boletos salieron antes de repetir."
         }
     }
 }
 
 /// Capa de dispositivos, separada de la interfaz a propósito: la pantalla no
-/// sabe que hay Bluetooth detrás, solo pide descubrir, conectar e imprimir. El
-/// día que entre una impresora de red o USB, se implementa esto y nada más.
+/// sabe si detrás hay Bluetooth o red, solo pide descubrir, conectar e imprimir.
+/// El día que entre una impresora USB, se implementa esto y nada más.
 /// Espejo de `DeviceManager.kt`.
 ///
 /// Frente a Android falta `pair`: en iOS no existe un emparejado previo que la
@@ -98,6 +125,10 @@ protocol DeviceManager: AnyObject {
     func connect(_ device: PrinterDevice) async -> Result<Void, PrinterError>
 
     func disconnect()
+
+    /// Comandos ya armados en el lenguaje de la impresora.
+    @MainActor
+    func print(_ data: Data) async -> Result<Void, PrinterError>
 
     @MainActor
     func printReceipt(_ doc: ReceiptDoc, paper: PaperWidth) async -> Result<Void, PrinterError>

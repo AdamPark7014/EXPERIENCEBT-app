@@ -19,6 +19,7 @@ export { EventManagementModule } from './event-management/event-management.modul
 export { EventSchedulingModule } from './event-scheduling/event-scheduling.module';
 export { ChannelManagementModule } from './channel-management/channel-management.module';
 export { TaquillaPosModule } from './taquilla-pos/taquilla-pos.module';
+export { PrintingModule } from './printing/printing.module';
 export { LayoutManagementModule } from './layout-management/layout-management.module';
 export { SearchModule } from './search-service/search.module';
 export { ReportingModule } from './reporting-service/reporting.module';

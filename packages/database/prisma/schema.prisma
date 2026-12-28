@@ -2064,3 +2064,20 @@ model PushDevice {
   @@index([eventIds], type: Gin)
   @@index([publicIds], type: Gin)
 }
+
+/// Impresora térmica de red de una organización: la da de alta un teléfono de taquilla y la ven los demás.
+/// El servidor nunca se conecta a ella; solo guarda dónde está y qué lenguaje habla (`profileId`, ver
+/// apps/api/src/modules/printing). `settings`: ajustes que pisan al perfil (columnas, QR, corte, acentos).
+model Printer {
+  id               String   @id @default(cuid())
+  organizationId   String
+  name             String   @db.VarChar(80)
+  host             String   @db.VarChar(120)
+  port             Int      @default(9100)
+  profileId        String   @db.VarChar(40)
+  settings         Json?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([organizationId, host, port])
+}

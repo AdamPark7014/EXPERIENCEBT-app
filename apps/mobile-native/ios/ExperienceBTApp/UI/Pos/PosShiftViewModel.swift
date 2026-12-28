@@ -50,7 +50,8 @@ final class PosShiftViewModel: ObservableObject {
     @Published private(set) var state = PosShiftUiState()
 
     private let repository = PosRepository()
-    private let printer = BluetoothPrinter.shared
+    private let printer = PrinterHub.shared
+    private let printing = PrintingRepository()
     private var cancellables: Set<AnyCancellable> = []
     private var bound = false
     private var observing = false
@@ -307,46 +308,92 @@ final class PosShiftViewModel: ObservableObject {
 
     @MainActor
     func printSale(_ sale: PosSale) async -> String? {
-        await printDoc(repository.receiptDoc(sale: sale, context: printContext(), issuedAt: issuedNow()))
-    }
-
-    @MainActor
-    func printReceipt(_ receipt: Receipt) async -> String? {
-        await printDoc(repository.receiptDoc(receipt: receipt, context: printContext(), issuedAt: issuedNow()))
+        let local = { self.repository.receiptDoc(sale: sale, context: self.printContext(), issuedAt: self.issuedNow()) }
+        guard let orderId = sale.orderId, !sale.pending else { return await printDoc(local()) }
+        return await printTickets(orderId: orderId, withReceipt: true) { await self.printDoc(local()) }
     }
 
     /// Reimpresión desde will call o desde un código leído con la cámara.
     @MainActor
     func printOrder(orderId: String) async -> String? {
-        do {
-            let receipt = try await repository.receipt(orderId: orderId, terminalId: state.terminal?.id)
-            return await printDoc(repository.receiptDoc(receipt: receipt, context: printContext(), issuedAt: issuedNow()))
-        } catch {
-            return error.toUserMessage(fallback: "No se pudo obtener el recibo.")
+        await printTickets(orderId: orderId, withReceipt: false) {
+            do {
+                let receipt = try await self.repository.receipt(orderId: orderId, terminalId: self.state.terminal?.id)
+                return await self.printDoc(self.repository.receiptDoc(
+                    receipt: receipt,
+                    context: self.printContext(),
+                    issuedAt: self.issuedNow()
+                ))
+            } catch {
+                return error.toUserMessage(fallback: "No se pudo obtener el recibo.")
+            }
         }
     }
 
     @MainActor
     func printTest() async -> String? {
-        let paper = state.paper
-        let terminalName = state.terminal?.name
-        var result = await printer.printTest(paper: paper, terminalName: terminalName, issuedAt: issuedNow())
-        if needsReconnect(result) {
-            if let error = await reconnect() { return error }
-            result = await printer.printTest(paper: paper, terminalName: terminalName, issuedAt: issuedNow())
+        let local: @MainActor () async -> String? = {
+            await self.send {
+                await self.printer.printTest(
+                    paper: self.state.paper,
+                    terminalName: self.state.terminal?.name,
+                    issuedAt: self.issuedNow()
+                )
+            }
         }
-        return errorOf(result)
+        guard let device = PosSessionStore.printer(), device.isNetwork else { return await local() }
+        let job = await printing.test(organizationId: state.organizationId, device: device)
+        return await sendJob(job, to: device, otherwise: local)
+    }
+
+    /// En una impresora de red los boletos los arma el servidor, en el lenguaje de esa impresora y con un
+    /// corte por persona. Si no contesta, el teléfono imprime el recibo que sabe armar solo.
+    @MainActor
+    private func printTickets(
+        orderId: String,
+        withReceipt: Bool,
+        otherwise local: @MainActor () async -> String?
+    ) async -> String? {
+        guard let device = PosSessionStore.printer(), device.isNetwork else { return await local() }
+        let job = await printing.tickets(orderId: orderId, device: device, withReceipt: withReceipt)
+        let error = await sendJob(job, to: device, otherwise: local)
+        if error == nil, case .ready = job {
+            Task { [printing] in await printing.confirm(orderId: orderId, device: device) }
+        }
+        return error
+    }
+
+    @MainActor
+    private func sendJob(
+        _ job: PrintJob,
+        to device: PrinterDevice,
+        otherwise local: @MainActor () async -> String?
+    ) async -> String? {
+        switch job {
+        case .ready(let data):
+            return await send { await self.printer.print(data) }
+        case .rejected(let message):
+            return message
+        case .unavailable:
+            guard device.isEscPos else {
+                return "Esta impresora necesita internet para armar el boleto. Revisa la conexión e intenta de nuevo."
+            }
+            return await local()
+        }
     }
 
     @MainActor
     private func printDoc(_ doc: ReceiptDoc) async -> String? {
-        let paper = state.paper
-        var result = await printer.printReceipt(doc, paper: paper)
-        if needsReconnect(result) {
-            if let error = await reconnect() { return error }
-            result = await printer.printReceipt(doc, paper: paper)
-        }
-        return errorOf(result)
+        await send { await self.printer.printReceipt(doc, paper: self.state.paper) }
+    }
+
+    /// Imprime y, si la impresora no estaba conectada, la conecta y repite una vez.
+    @MainActor
+    private func send(_ print: @MainActor () async -> Result<Void, PrinterError>) async -> String? {
+        let result = await print()
+        guard needsReconnect(result) else { return errorOf(result) }
+        if let error = await reconnect() { return error }
+        return errorOf(await print())
     }
 
     /// Reintenta con la impresora guardada; devuelve el error si tampoco pudo.

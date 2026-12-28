@@ -52,6 +52,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Para imprimir en la impresora de taquilla de este Wi-Fi si tu cuenta es del equipo de un evento.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Para imprimir en la impresora de taquilla si tu cuenta es del equipo de un evento.</string>
 	<key>NSCameraUsageDescription</key>

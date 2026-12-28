@@ -53,8 +53,8 @@ data class ReceiptDoc(
  */
 object ReceiptLayout {
 
-    fun render(doc: ReceiptDoc, paper: PaperWidth): ByteArray {
-        val b = EscPosBuilder(paper).init()
+    fun render(doc: ReceiptDoc, paper: PaperWidth, columns: Int = paper.columns): ByteArray {
+        val b = EscPosBuilder(paper, columns).init()
 
         b.align(EscPosAlign.CENTER)
         b.bold(true).size(doubleWidth = paper == PaperWidth.MM80, doubleHeight = true)
@@ -78,9 +78,9 @@ object ReceiptLayout {
         b.rule()
         doc.receiptNumber?.takeIf { it.isNotBlank() }?.let { b.row("Folio", it) }
         doc.localizador?.takeIf { it.isNotBlank() }?.let { b.row("Localizador", it) }
-        doc.buyerName?.takeIf { it.isNotBlank() }?.let { b.row("Comprador", it.take(paper.columns / 2)) }
-        doc.terminalName?.takeIf { it.isNotBlank() }?.let { b.row("Terminal", it.take(paper.columns / 2)) }
-        doc.cashierName?.takeIf { it.isNotBlank() }?.let { b.row("Cajero", it.take(paper.columns / 2)) }
+        doc.buyerName?.takeIf { it.isNotBlank() }?.let { b.row("Comprador", it.take(columns / 2)) }
+        doc.terminalName?.takeIf { it.isNotBlank() }?.let { b.row("Terminal", it.take(columns / 2)) }
+        doc.cashierName?.takeIf { it.isNotBlank() }?.let { b.row("Cajero", it.take(columns / 2)) }
         doc.issuedAt?.takeIf { it.isNotBlank() }?.let { b.row("Impreso", it) }
         b.rule()
 
@@ -127,8 +127,8 @@ object ReceiptLayout {
     }
 
     /** Prueba de impresora: verifica papel, ancho, acentos y lectura de codigo. */
-    fun renderTest(paper: PaperWidth, terminalName: String?, issuedAt: String?): ByteArray {
-        val b = EscPosBuilder(paper).init()
+    fun renderTest(paper: PaperWidth, terminalName: String?, issuedAt: String?, columns: Int = paper.columns): ByteArray {
+        val b = EscPosBuilder(paper, columns).init()
         b.align(EscPosAlign.CENTER)
         b.bold(true).size(doubleHeight = true)
         b.line("PRUEBA DE IMPRESIÓN")
@@ -138,8 +138,8 @@ object ReceiptLayout {
         b.align(EscPosAlign.LEFT)
         b.rule()
         b.row("Ancho", paper.label)
-        b.row("Columnas", paper.columns.toString())
-        terminalName?.takeIf { it.isNotBlank() }?.let { b.row("Terminal", it.take(paper.columns / 2)) }
+        b.row("Columnas", columns.toString())
+        terminalName?.takeIf { it.isNotBlank() }?.let { b.row("Terminal", it.take(columns / 2)) }
         issuedAt?.takeIf { it.isNotBlank() }?.let { b.row("Fecha", it) }
         b.rule()
         b.line("Acentos: áéíóú ñÑ ¿? ¡!")

@@ -19,6 +19,8 @@ enum PosSessionStore {
     private static let shiftStarted = prefix + "shift_started_at"
     private static let shiftCashier = prefix + "shift_cashier_id"
     private static let printerAddress = prefix + "printer_address"
+    private static let printerProfile = prefix + "printer_profile"
+    private static let printerServerId = prefix + "printer_server_id"
     private static let printerName = prefix + "printer_name"
     private static let paperKey = prefix + "printer_paper_mm"
 
@@ -83,17 +85,28 @@ enum PosSessionStore {
     static func printer() -> PrinterDevice? {
         guard let address = nonBlank(defaults.string(forKey: printerAddress)) else { return nil }
         let name = nonBlank(defaults.string(forKey: printerName)) ?? "Impresora"
-        return PrinterDevice(address: address, name: name, saved: true)
+        let profile = defaults.data(forKey: printerProfile).flatMap { try? JSONDecoder().decode(PrinterProfile.self, from: $0) }
+        return PrinterDevice(
+            address: address,
+            name: name,
+            saved: true,
+            profile: profile,
+            serverId: defaults.string(forKey: printerServerId)
+        )
     }
 
     static func savePrinter(_ device: PrinterDevice?) {
         guard let device else {
             defaults.removeObject(forKey: printerAddress)
             defaults.removeObject(forKey: printerName)
+            defaults.removeObject(forKey: printerProfile)
+            defaults.removeObject(forKey: printerServerId)
             return
         }
         defaults.set(device.address, forKey: printerAddress)
         defaults.set(device.name, forKey: printerName)
+        defaults.set(device.profile.flatMap { try? JSONEncoder().encode($0) }, forKey: printerProfile)
+        defaults.set(device.serverId, forKey: printerServerId)
     }
 
     static func paper() -> PaperWidth {

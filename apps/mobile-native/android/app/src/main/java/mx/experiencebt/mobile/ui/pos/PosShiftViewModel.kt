@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import mx.experiencebt.mobile.core.model.BootstrapResponse
-import mx.experiencebt.mobile.core.model.Receipt
 import mx.experiencebt.mobile.core.net.isForbidden
 import mx.experiencebt.mobile.core.net.isOffline
 import mx.experiencebt.mobile.core.net.toUserMessage
@@ -24,11 +23,14 @@ import mx.experiencebt.mobile.core.pos.PosShiftInfo
 import mx.experiencebt.mobile.core.pos.PosShiftSummary
 import mx.experiencebt.mobile.core.pos.PosTerminalInfo
 import mx.experiencebt.mobile.core.pos.PosZReport
-import mx.experiencebt.mobile.core.print.BluetoothPrinter
 import mx.experiencebt.mobile.core.print.PaperWidth
+import mx.experiencebt.mobile.core.print.PrinterDevice
 import mx.experiencebt.mobile.core.print.PrinterError
 import mx.experiencebt.mobile.core.print.PrinterException
+import mx.experiencebt.mobile.core.print.PrinterHub
 import mx.experiencebt.mobile.core.print.PrinterState
+import mx.experiencebt.mobile.core.print.PrintJob
+import mx.experiencebt.mobile.core.print.PrintingRepository
 import mx.experiencebt.mobile.core.print.ReceiptDoc
 import mx.experiencebt.mobile.ui.util.formatEventDate
 import java.time.Instant
@@ -82,7 +84,8 @@ class PosShiftViewModel(app: Application) : AndroidViewModel(app) {
 
     private val repo = PosRepository(app)
     private val store = PosSessionStore.get(app)
-    private val printer = BluetoothPrinter.get(app)
+    private val printer = PrinterHub.get(app)
+    private val printing = PrintingRepository()
 
     private val _state = MutableStateFlow(PosShiftUiState())
     val state: StateFlow<PosShiftUiState> = _state.asStateFlow()
@@ -291,15 +294,9 @@ class PosShiftViewModel(app: Application) : AndroidViewModel(app) {
 
     fun printSale(sale: PosSale, onDone: (String?) -> Unit) {
         viewModelScope.launch {
-            val doc = repo.receiptDoc(sale, printContext(), issuedNow())
-            onDone(printDoc(doc))
-        }
-    }
-
-    fun printReceipt(receipt: Receipt, onDone: (String?) -> Unit) {
-        viewModelScope.launch {
-            val doc = repo.receiptDoc(receipt, printContext(), issuedNow())
-            onDone(printDoc(doc))
+            val local = { repo.receiptDoc(sale, printContext(), issuedNow()) }
+            val orderId = sale.orderId?.takeIf { !sale.pending }
+            onDone(if (orderId == null) printDoc(local()) else printTickets(orderId, withReceipt = true) { local() })
         }
     }
 
@@ -307,38 +304,56 @@ class PosShiftViewModel(app: Application) : AndroidViewModel(app) {
     fun printOrder(orderId: String, onDone: (String?) -> Unit) {
         val terminal = _state.value.terminal
         viewModelScope.launch {
-            val receipt = runCatching { repo.receipt(orderId, terminal?.id) }
-            val value = receipt.getOrNull()
-            if (value == null) {
-                onDone(receipt.exceptionOrNull()?.toUserMessage() ?: "No se pudo obtener el recibo.")
-                return@launch
-            }
-            onDone(printDoc(repo.receiptDoc(value, printContext(), issuedNow())))
+            onDone(
+                runCatching {
+                    printTickets(orderId, withReceipt = false) {
+                        repo.receiptDoc(repo.receipt(orderId, terminal?.id), printContext(), issuedNow())
+                    }
+                }.getOrElse { it.toUserMessage("No se pudo obtener el recibo.") },
+            )
         }
     }
 
     fun printTest(onDone: (String?) -> Unit) {
         viewModelScope.launch {
-            val paper = _state.value.paper
-            var result = printer.printTest(paper, _state.value.terminal?.name, issuedNow())
-            if (needsReconnect(result)) {
-                val reconnect = reconnect()
-                if (reconnect != null) return@launch onDone(reconnect)
-                result = printer.printTest(paper, _state.value.terminal?.name, issuedNow())
+            val local: suspend () -> Result<Unit> = {
+                printer.printTest(_state.value.paper, _state.value.terminal?.name, issuedNow())
             }
-            onDone(errorOf(result))
+            val device = store.printer()?.takeIf { it.isNetwork }
+            onDone(
+                if (device == null) send(local)
+                else sendJob(printing.test(_state.value.organizationId, device), device) { send(local) },
+            )
         }
     }
 
-    private suspend fun printDoc(doc: ReceiptDoc): String? {
-        val paper = _state.value.paper
-        var result = printer.printReceipt(doc, paper)
-        if (needsReconnect(result)) {
-            val error = reconnect()
-            if (error != null) return error
-            result = printer.printReceipt(doc, paper)
-        }
-        return errorOf(result)
+    /**
+     * En una impresora de red los boletos los arma el servidor, en el lenguaje de esa impresora y con un
+     * corte por persona. Si no contesta, el telefono imprime el recibo que sabe armar solo.
+     */
+    private suspend fun printTickets(orderId: String, withReceipt: Boolean, local: suspend () -> ReceiptDoc): String? {
+        val device = store.printer()?.takeIf { it.isNetwork } ?: return printDoc(local())
+        val job = printing.tickets(orderId, device, withReceipt)
+        val error = sendJob(job, device) { printDoc(local()) }
+        if (error == null && job is PrintJob.Ready) viewModelScope.launch { printing.confirm(orderId, device) }
+        return error
+    }
+
+    private suspend fun sendJob(job: PrintJob, device: PrinterDevice, local: suspend () -> String?): String? = when (job) {
+        is PrintJob.Ready -> send { printer.print(job.bytes) }
+        is PrintJob.Rejected -> job.message
+        PrintJob.Unavailable ->
+            if (device.isEscPos) local()
+            else "Esta impresora necesita internet para armar el boleto. Revisa la conexión e intenta de nuevo."
+    }
+
+    private suspend fun printDoc(doc: ReceiptDoc): String? = send { printer.printReceipt(doc, _state.value.paper) }
+
+    /** Imprime y, si la impresora no estaba conectada, la conecta y repite una vez. */
+    private suspend fun send(print: suspend () -> Result<Unit>): String? {
+        val result = print()
+        if (!needsReconnect(result)) return errorOf(result)
+        return reconnect() ?: errorOf(print())
     }
 
     /** Reintenta con la impresora guardada; devuelve el error si tampoco pudo. */

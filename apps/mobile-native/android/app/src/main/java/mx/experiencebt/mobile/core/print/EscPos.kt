@@ -35,11 +35,9 @@ enum class EscPosAlign(internal val code: Int) { LEFT(0), CENTER(1), RIGHT(2) }
  * windows-1252, que cubre acentos y la enie. Un caracter que la pagina no
  * tenga se pliega a ASCII antes de salir: preferimos "MUNOZ" a un simbolo roto.
  */
-class EscPosBuilder(val paper: PaperWidth) {
+class EscPosBuilder(val paper: PaperWidth, val columns: Int = paper.columns) {
 
     private val out = ByteArrayOutputStream(1024)
-
-    val columns: Int get() = paper.columns
 
     fun raw(vararg bytes: Int): EscPosBuilder {
         for (b in bytes) out.write(b and 0xFF)

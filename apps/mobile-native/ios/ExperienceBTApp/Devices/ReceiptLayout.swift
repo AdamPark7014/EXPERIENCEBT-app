@@ -49,8 +49,8 @@ struct ReceiptDoc: Equatable, Sendable {
 /// al final los códigos, que son lo que corta y entrega.
 enum ReceiptLayout {
 
-    static func render(_ doc: ReceiptDoc, paper: PaperWidth) -> Data {
-        let b = EscPosBuilder(paper)
+    static func render(_ doc: ReceiptDoc, paper: PaperWidth, columns: Int? = nil) -> Data {
+        let b = EscPosBuilder(paper, columns: columns)
         b.start()
 
         b.align(.center)
@@ -77,9 +77,9 @@ enum ReceiptLayout {
         b.rule()
         if let value = clean(doc.receiptNumber) { b.row("Folio", value) }
         if let value = clean(doc.localizador) { b.row("Localizador", value) }
-        if let value = clean(doc.buyerName) { b.row("Comprador", String(value.prefix(paper.columns / 2))) }
-        if let value = clean(doc.terminalName) { b.row("Terminal", String(value.prefix(paper.columns / 2))) }
-        if let value = clean(doc.cashierName) { b.row("Cajero", String(value.prefix(paper.columns / 2))) }
+        if let value = clean(doc.buyerName) { b.row("Comprador", String(value.prefix(b.columns / 2))) }
+        if let value = clean(doc.terminalName) { b.row("Terminal", String(value.prefix(b.columns / 2))) }
+        if let value = clean(doc.cashierName) { b.row("Cajero", String(value.prefix(b.columns / 2))) }
         if let value = clean(doc.issuedAt) { b.row("Impreso", value) }
         b.rule()
 
@@ -126,8 +126,13 @@ enum ReceiptLayout {
     }
 
     /// Prueba de impresora: verifica papel, ancho, acentos y lectura de código.
-    static func renderTest(paper: PaperWidth, terminalName: String?, issuedAt: String?) -> Data {
-        let b = EscPosBuilder(paper)
+    static func renderTest(
+        paper: PaperWidth,
+        terminalName: String?,
+        issuedAt: String?,
+        columns: Int? = nil
+    ) -> Data {
+        let b = EscPosBuilder(paper, columns: columns)
         b.start()
         b.align(.center)
         b.bold(true).size(doubleHeight: true)
@@ -138,8 +143,8 @@ enum ReceiptLayout {
         b.align(.left)
         b.rule()
         b.row("Ancho", paper.label)
-        b.row("Columnas", String(paper.columns))
-        if let value = clean(terminalName) { b.row("Terminal", String(value.prefix(paper.columns / 2))) }
+        b.row("Columnas", String(b.columns))
+        if let value = clean(terminalName) { b.row("Terminal", String(value.prefix(b.columns / 2))) }
         if let value = clean(issuedAt) { b.row("Fecha", value) }
         b.rule()
         b.line("Acentos: áéíóú ñÑ ¿? ¡!")

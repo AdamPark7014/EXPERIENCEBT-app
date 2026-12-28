@@ -222,12 +222,12 @@ class BluetoothPrinter private constructor(private val appContext: Context) : De
     // ------------------------------------------------------------- imprimir
 
     override suspend fun printReceipt(doc: ReceiptDoc, paper: PaperWidth): Result<Unit> =
-        write(ReceiptLayout.render(doc, paper))
+        print(ReceiptLayout.render(doc, paper))
 
     override suspend fun printTest(paper: PaperWidth, terminalName: String?, issuedAt: String?): Result<Unit> =
-        write(ReceiptLayout.renderTest(paper, terminalName, issuedAt))
+        print(ReceiptLayout.renderTest(paper, terminalName, issuedAt))
 
-    private suspend fun write(bytes: ByteArray): Result<Unit> = withContext(Dispatchers.IO) {
+    override suspend fun print(bytes: ByteArray): Result<Unit> = withContext(Dispatchers.IO) {
         io.withLock<Result<Unit>> {
             val open = socket
             if (open == null || !open.isConnected) {
