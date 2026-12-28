@@ -3,7 +3,7 @@ import { InjectQueue, Process, Processor } from '@nestjs/bull';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Job, Queue } from 'bull';
-import { OrderStatus, SalesChannel, TransferStatus } from '@prisma/client';
+import { OrderStatus, RefundReason, SalesChannel, TransferStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { issueOrderCapabilityToken, orderCapabilityTtlSec } from '../auth/order-capability';
 import { MailService } from './mail.service';
@@ -288,6 +288,7 @@ export class NotificationProcessor {
       where: { id: payload.refundId },
       select: {
         amount: true,
+        reason: true,
         order: { select: { publicId: true, buyerName: true, status: true, totalAmount: true, fees: true, event: { select: { title: true } } } },
       },
     });
@@ -297,6 +298,8 @@ export class NotificationProcessor {
       Number(value).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
     const closed = order.status === OrderStatus.REFUNDED;
     const keptFee = closed && Number(order.fees) > 0 && Number(refund.amount) < Number(order.totalAmount);
+    // Quien nunca recibió boletos no tiene ninguno que deje de servir.
+    const undelivered = refund.reason === RefundReason.TICKET_NOT_RECEIVED;
     await this.mail.send({
       to: payload.email,
       subject: `Reembolso de ${money(refund.amount)} · ${order.event.title}`,
@@ -304,7 +307,7 @@ export class NotificationProcessor {
         <h1>Hola, ${esc(order.buyerName)}</h1>
         <p>Te devolvimos <strong>${esc(money(refund.amount))}</strong> de tu compra ${esc(order.publicId)} para <strong>${esc(order.event.title)}</strong>.</p>
         ${keptFee ? `<p>El cargo por servicio no se reembolsa.</p>` : ''}
-        ${closed ? '<p>Los boletos de esta compra ya no sirven para entrar.</p>' : ''}
+        ${undelivered ? '<p>No pudimos entregarte los boletos, por eso te devolvimos todo.</p>' : closed ? '<p>Los boletos de esta compra ya no sirven para entrar.</p>' : ''}
         <p>Si pagaste con tarjeta, el banco puede tardar unos días en mostrarlo.</p>
       `,
     });

@@ -33,6 +33,8 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - El comprador recibe un correo con lo devuelto y el aviso de que sus boletos ya no sirven (no a ventas de mostrador sin correo).
 - La anulación en taquilla no cambia: corrige una venta del turno y devuelve todo.
 - Repaso del panel (después de 962e2faf, va en la imagen siguiente): la compra de mostrador ya no enseña un correo inventado (dice «Sin correo» y deja agregarlo), los eventos en las mismas fechas y recinto salen en una línea y Zonas de acceso lleva a los eventos.
+- **Avisos de pago frenados (lo encontró el ensayo de la Feria):** `anti-abuse.interceptor.ts` limitaba a 20 por minuto por IP también los avisos de CentumPay; en una ráfaga, del 21 en adelante se rechazaban y esos boletos esperaban a la conciliación. Ahora avisos 1,200/min, cobros 60/min por IP y 20 por persona, reembolsos con sesión 120/min. **Debe estar en producción antes del 15-01.** Pruebas: API 681 en verde.
+- El ensayo con CentumPay simulado (cargo de $5) cumplió la regla en los cuatro casos. A quien nunca recibió boletos, el correo ya no le dice que «ya no sirven».
 - Además, Liquidaciones enseña todos los días del periodo (194618f9). Pruebas: API 679 en verde y un reembolso completo en el panel local ($104 cobrados, $100 devueltos, $4 de cargo). Sin probar: la devolución real con el banco.
 
 ## 28-12-2026 00:47–03:40 UTC (claude, nube) · Apps: entrada según quién entra, módulos nuevos y otra repasada (público 1.6.0, equipo 1.5.0)
@@ -4457,6 +4459,8 @@ Actualizado: 2026-12-28 01:10 UTC.
 - **(28-12) Antes del 15 de enero:** quitar los avisos de CentumPay del límite de 20 por minuto (`anti-abuse.interceptor.ts`), subirlo y repetir el ensayo.
 - **(28-12) Reembolsos = todo menos el cargo por servicio (Adam):** cálculo, panel, correo (962e2faf) y textos (7d6e5c3) en main y ensayados con pagos simulados; falta subirlos juntos y corregir el texto de la app del equipo. Evento cancelado o cobro sin boleto: se devuelve el 100 %.
 - **(28-12) Reembolsos sin el cargo y Liquidaciones:** en main; falta desplegar API y panel, junto con los textos de la tienda (7d6e5c3), con el sí de Adam.
+- **(28-12) Reembolsos = todo menos el cargo por servicio (Adam):** falta corregir cálculo, contabilidad, panel, correo y textos; después ensayarlo. Evento cancelado o cobro sin boleto: se devuelve el 100 %.
+- **(28-12) Avisos de pago sin freno, reembolsos sin el cargo y Liquidaciones:** en main (los avisos, antes del 15-01); falta desplegar API y panel, junto con los textos de la tienda (7d6e5c3), con el sí de Adam.
 - **(28-12) Apertura de la Feria, 15-01-2027 10:00:** Adam debe confirmar con la Feria precio y cargo; **si no llega antes, mover la fecha de venta** (hoy abriría a $1). Fallas de cobro corregidas en 4f1b768a y ensayadas de nuevo; falta subirlas. Pruebas de Adam en el evento de $1: compra real, taquilla con sesión y escaneo. Falta contacto y política de reembolsos.
 - **(28-12) Impresoras térmicas (617f20b5):** en main; falta desplegar la API (migración `Printer`) con el sí de Adam, y después la versión nueva de las apps. Adam debe elegir impresora; probar en papel y leer el QR en la puerta. Al pasar Android a targetSdk 37 hay que pedir el permiso de red local.
 - **(28-12) Módulos por perfil, conciliación de CentumPay y taquilla:** en main; falta desplegar API, panel y taquilla con el sí de Adam.

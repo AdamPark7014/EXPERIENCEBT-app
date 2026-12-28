@@ -27,7 +27,7 @@ export class AntiAbuseInterceptor implements NestInterceptor {
     const policy = this.policy(request);
     if (policy) {
       const ip = request.ip ?? request.socket.remoteAddress ?? 'unknown';
-      this.consume(`${policy.name}:ip:${ip}`, policy.limit, policy.ttl);
+      this.consume(`${policy.name}:ip:${ip}`, policy.ipLimit ?? policy.limit, policy.ttl);
       if (request.user?.sub) {
         this.consume(`${policy.name}:user:${request.user.sub}`, policy.limit, policy.ttl);
       }
@@ -35,7 +35,7 @@ export class AntiAbuseInterceptor implements NestInterceptor {
     return next.handle();
   }
 
-  private policy(request: Request): { name: string; limit: number; ttl: number } | undefined {
+  private policy(request: Request): { name: string; limit: number; ipLimit?: number; ttl: number } | undefined {
     const path = request.path.toLowerCase();
     if (path.includes('/auth/login')) return { name: 'login', limit: 5, ttl: 60_000 };
     if (path.includes('/auth/forgot-password')) {
@@ -44,8 +44,14 @@ export class AntiAbuseInterceptor implements NestInterceptor {
     // La configuración pública de pago (qué pasarela, llave pública) solo se lee al abrir el pago: no cuenta
     // como intento de cobro; si contara, recargar el pago unas veces dejaba al comprador sin pasarela (429).
     if (request.method === 'GET' && path.endsWith('/payments/config')) return undefined;
+    // Los avisos de la pasarela llegan todos desde sus pocas direcciones: con el límite de un comprador, al abrir una
+    // venta se rechazaba el aviso 21 y esos boletos esperaban a la conciliación. El aviso se comprueba con la pasarela.
+    if (/\/payments\/webhooks\//.test(path)) return { name: 'webhook', limit: 1_200, ttl: 60_000 };
+    // Devolver un evento cancelado son dos llamadas por compra y siempre las hace alguien con sesión.
+    if (path.includes('/refund') && request.user?.sub) return { name: 'refund', limit: 120, ttl: 60_000 };
     if (path.includes('/payment') || path.includes('/refund')) {
-      return { name: 'payment', limit: 20, ttl: 60_000 };
+      // Muchos teléfonos salen por la misma dirección (red celular, wifi del recinto): la IP aguanta más que la persona.
+      return { name: 'payment', limit: 20, ipLimit: 60, ttl: 60_000 };
     }
     return undefined;
   }
