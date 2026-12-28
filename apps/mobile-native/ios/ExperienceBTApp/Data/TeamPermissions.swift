@@ -110,6 +110,14 @@ extension PermissionCatalog {
         entry(of: key)?.label ?? key
     }
 
+    /// Los permisos de un rol en palabras: los dos primeros y cuántos más trae.
+    static func enPalabras(_ claves: [String], catalogo: PermissionCatalog?) -> String {
+        let nombres = claves.compactMap { catalogo?.entry(of: $0)?.label }.filter { !$0.isEmpty }
+        guard !nombres.isEmpty else { return claves.count == 1 ? "1 permiso" : "\(claves.count) permisos" }
+        let resto = claves.count - min(nombres.count, 2)
+        return nombres.prefix(2).joined(separator: ", ") + (resto > 0 ? " y \(resto) más" : "")
+    }
+
     func base(of role: String) -> Set<String>? {
         roles.first { $0.role == role }.map { Set($0.basePermissions) }
     }

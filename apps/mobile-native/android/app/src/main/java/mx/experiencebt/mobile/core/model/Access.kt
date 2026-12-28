@@ -52,7 +52,7 @@ data class LatencyReport(val clientLatencyMs: Long)
  * no manda codigos tipados (solo mensajes en espanol), asi que la clasificacion
  * se hace en `AccessRepository` a partir del texto y del status HTTP.
  */
-enum class ScanVerdict { ADMITTED, EXITED, ALREADY_INSIDE, NOT_INSIDE, ZONE_FULL, ZONE_REQUIRED, INVALID, NOT_FOUND, OFFLINE_QUEUED, ERROR }
+enum class ScanVerdict { ADMITTED, EXITED, ALREADY_INSIDE, NOT_INSIDE, ZONE_FULL, ZONE_REQUIRED, TOO_EARLY, INVALID, NOT_FOUND, OFFLINE_QUEUED, ERROR }
 
 data class ScanOutcome(
     val verdict: ScanVerdict,

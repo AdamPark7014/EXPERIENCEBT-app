@@ -155,6 +155,8 @@ func classifyScanError(_ error: Error) -> ScanOutcome {
     let verdict: ScanVerdict
     if text.contains("selecciona una zona") {
         verdict = .zoneRequired
+    } else if text.contains("puertas abren") {
+        verdict = .tooEarly
     } else if text.contains("ya esta dentro") || text.contains("ya fue admitido") {
         verdict = .alreadyInside
     } else if text.contains("no esta dentro") || text.contains("no figura como dentro") {

@@ -251,6 +251,7 @@ fun classifyScanError(error: Throwable): ScanOutcome {
     val text = normalizeEs(server.orEmpty())
     val verdict = when {
         text.contains("selecciona una zona") -> ScanVerdict.ZONE_REQUIRED
+        text.contains("puertas abren") -> ScanVerdict.TOO_EARLY
         text.contains("ya esta dentro") || text.contains("ya fue admitido") -> ScanVerdict.ALREADY_INSIDE
         text.contains("no esta dentro") || text.contains("no figura como dentro") -> ScanVerdict.NOT_INSIDE
         text.contains("llena") || text.contains("lleno") || text.contains("aforo") -> ScanVerdict.ZONE_FULL

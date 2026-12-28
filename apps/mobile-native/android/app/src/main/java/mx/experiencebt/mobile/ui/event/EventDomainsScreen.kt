@@ -3,11 +3,17 @@ package mx.experiencebt.mobile.ui.event
 import mx.experiencebt.mobile.ui.components.EbtIconos
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.Icons
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import mx.experiencebt.mobile.ui.components.EbtRow
 import mx.experiencebt.mobile.ui.components.EbtDivider
+import mx.experiencebt.mobile.ui.components.EbtPortada
+import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
+import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
+import android.content.Intent
 import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -44,18 +50,20 @@ fun EventDomainsScreen(
     val context = LocalContext.current
     val hosts = event.hosts
 
-    val rows = listOf(
-        HostRow("Página pública del evento", hosts.publicUrl, "Lo que ve quien compra", EbtIconos.Pagina),
-        HostRow("Tienda", hosts.storefront, "Catálogo y compra en línea", EbtIconos.Vender),
-        HostRow("Taquilla", hosts.boxoffice, "Punto de venta presencial", EbtIconos.Taquilla),
+    val venta = listOf(
+        HostRow("Tienda", hosts.storefront, "Donde compra el público", EbtIconos.Vender),
+        HostRow("Taquilla", hosts.boxoffice, "Venta en persona", EbtIconos.Taquilla),
+    ).filter { it.value.isNotBlank() }
+    val equipo = listOf(
         HostRow("Gestión", hosts.manager, "Panel del organizador", EbtIconos.Reportes),
         HostRow("Administración", hosts.admin, "Panel de administración", EbtIconos.Ajustes),
         HostRow("Control de acceso", hosts.access, "Escaneo en puerta", EbtIconos.Escanear),
     ).filter { it.value.isNotBlank() }
+    val lado = Modifier.padding(horizontal = EbtDimens.Gutter)
 
     fun copy(label: String, value: String) {
         clipboard.setText(AnnotatedString(value))
-        Toast.makeText(context, "$label copiado", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, "$label: dirección copiada", Toast.LENGTH_SHORT).show()
     }
 
     EbtTablero(
@@ -63,47 +71,57 @@ fun EventDomainsScreen(
         contentPadding = PaddingValues(bottom = 32.dp),
         espacio = EbtDimens.Gap,
     ) {
-        item(key = "header", ancho = true) {
-            EbtSectionHeader(
-                "Dominios de ${event.organization.name}",
-                "Las direcciones web de este cliente",
-                Modifier.padding(horizontal = EbtDimens.Gutter),
-            )
-        }
-
-        if (rows.isEmpty()) {
-            item(key = "vacio", ancho = true) {
-                ConsoleNote(
-                    "Este cliente todavía no tiene direcciones web.",
-                    Modifier.padding(horizontal = EbtDimens.Gutter),
-                )
-            }
-        }
-
-        item(key = "direcciones", ancho = true) {
-            EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter), padding = 0.dp) {
-                rows.forEachIndexed { i, row ->
-                    if (i > 0) EbtDivider(Modifier.padding(start = 40.dp))
-                    EbtRow(
-                        title = row.label,
-                        subtitle = row.value.removePrefix("https://"),
-                        meta = row.hint,
-                        icon = row.icon,
-                        trailing = {
-                            IconButton(onClick = { copy(row.label, row.value) }) {
-                                Icon(Icons.Outlined.ContentCopy, contentDescription = "Copiar ${row.label}", tint = EbtColors.Muted)
-                            }
-                        },
-                        onClick = onOpenPublicPage?.takeIf { row.value == hosts.publicUrl },
+        if (hosts.publicUrl.isNotBlank()) {
+            item(key = "portada") {
+                Column(lado, verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
+                    EbtPortada(
+                        url = event.image, titulo = event.title, linea = sinEsquema(hosts.publicUrl),
+                        estado = event.organization.name,
                     )
+                    Row(horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
+                        if (onOpenPublicPage != null) EbtPrimaryButton("Ver página", onOpenPublicPage, Modifier.weight(1f))
+                        EbtSecondaryButton(
+                            "Compartir",
+                            {
+                                val envio = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${event.title}\n${hosts.publicUrl}")
+                                context.startActivity(Intent.createChooser(envio, null))
+                            },
+                            Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         }
 
+        if (hosts.publicUrl.isBlank() && venta.isEmpty() && equipo.isEmpty()) {
+            item(key = "vacio", ancho = true) { ConsoleNote("Este cliente todavía no tiene direcciones web.", lado) }
+        }
+
+        if (venta.isNotEmpty()) item(key = "venta") { Direcciones("Para vender", venta, lado, ::copy) }
+        if (equipo.isNotEmpty()) item(key = "equipo") { Direcciones("Para tu equipo", equipo, lado, ::copy) }
+
         item(key = "nota") {
-            ConsoleNote(
-                "Para usar un dominio propio, pídeselo a ExperienceBT.",
-                Modifier.padding(horizontal = EbtDimens.Gutter),
+            ConsoleNote("Para usar un dominio propio, pídeselo a ExperienceBT.", lado)
+        }
+    }
+}
+
+private fun sinEsquema(url: String) = url.removePrefix("https://").removeSuffix("/")
+
+/** Toda la fila copia: es lo unico que se hace con una direccion que se abre en otro equipo. */
+@Composable
+private fun Direcciones(titulo: String, filas: List<HostRow>, modifier: Modifier, onCopiar: (String, String) -> Unit) {
+    EbtCard(modifier) {
+        EbtSectionHeader(titulo)
+        filas.forEachIndexed { i, fila ->
+            if (i > 0) EbtDivider(Modifier.padding(start = 40.dp))
+            EbtRow(
+                title = fila.label,
+                subtitle = sinEsquema(fila.value),
+                meta = fila.hint,
+                icon = fila.icon,
+                trailing = { Icon(Icons.Outlined.ContentCopy, contentDescription = "Copiar", tint = EbtColors.Muted) },
+                onClick = { onCopiar(fila.label, fila.value) },
             )
         }
     }

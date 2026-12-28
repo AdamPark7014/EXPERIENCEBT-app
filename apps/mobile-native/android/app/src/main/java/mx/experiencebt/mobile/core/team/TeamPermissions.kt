@@ -81,6 +81,14 @@ fun PermissionCatalog.entryOf(key: String): PermissionEntry? = permissions.first
 
 fun PermissionCatalog.labelOf(key: String): String = entryOf(key)?.label ?: key
 
+/** Los permisos de un rol en palabras: los dos primeros y cuantos mas trae. */
+fun PermissionCatalog?.enPalabras(claves: List<String>): String {
+    val nombres = claves.mapNotNull { this?.entryOf(it)?.label?.takeIf(String::isNotBlank) }
+    if (nombres.isEmpty()) return if (claves.size == 1) "1 permiso" else "${claves.size} permisos"
+    val resto = claves.size - minOf(nombres.size, 2)
+    return nombres.take(2).joinToString(", ") + if (resto > 0) " y $resto más" else ""
+}
+
 fun PermissionCatalog.baseOf(role: String): Set<String>? =
     roles.firstOrNull { it.role == role }?.basePermissions?.toSet()
 

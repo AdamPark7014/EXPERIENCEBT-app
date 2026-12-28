@@ -333,6 +333,10 @@ final class Capturas: XCTestCase {
         if tocar("Cobrar $") { foto("taquilla-hecha"); tocar("Nueva venta") }
         for (pestana, nombre) in [("Boletos", "boletos"), ("Caja", "caja"), ("Ajustes", "ajustes"), ("Vender", "venta-2")] where tocar(pestana) {
             foto("taquilla-\(nombre)")
+            if nombre == "ajustes", tocar("Escribir la dirección de la impresora") {
+                foto("taquilla-impresora")
+                tocar("Cerrar")
+            }
         }
         if !esTableta, tocar("Inicio") { foto("taquilla-inicio") }
     }

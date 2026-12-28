@@ -282,6 +282,8 @@ if any(n[0] == 'Caja' for n in pantalla()):
         foto('taquilla-cobro'); tocar('Nueva venta')
     for t, n in (('Boletos', 'boletos'), ('Caja', 'caja'), ('Ajustes', 'ajustes')):
         tocar(t); foto(f'taquilla-{n}')
+    if tocar('Escribir la dirección de la impresora', bajar=1):
+        foto('taquilla-impresora'); atras()
     if not TABLETA and tocar('Inicio'):
         foto('taquilla-inicio')
         if tocar('Mensajes', bajar=1):

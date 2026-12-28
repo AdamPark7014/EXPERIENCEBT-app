@@ -16,6 +16,7 @@ fun ScanVerdict.title(): String = when (this) {
     ScanVerdict.NOT_INSIDE -> "No está dentro"
     ScanVerdict.ZONE_FULL -> "Zona llena"
     ScanVerdict.ZONE_REQUIRED -> "Falta elegir la zona"
+    ScanVerdict.TOO_EARLY -> "Aún no abren las puertas"
     ScanVerdict.INVALID -> "QR inválido"
     ScanVerdict.NOT_FOUND -> "No existe"
     ScanVerdict.OFFLINE_QUEUED -> "Guardado sin validar"
@@ -30,6 +31,7 @@ fun ScanVerdict.chip(): String = when (this) {
     ScanVerdict.NOT_INSIDE -> "No está dentro"
     ScanVerdict.ZONE_FULL -> "Zona llena"
     ScanVerdict.ZONE_REQUIRED -> "Falta zona"
+    ScanVerdict.TOO_EARLY -> "Aún no abre"
     ScanVerdict.INVALID -> "Inválido"
     ScanVerdict.NOT_FOUND -> "No existe"
     ScanVerdict.OFFLINE_QUEUED -> "En cola"
@@ -43,7 +45,8 @@ fun ScanVerdict.chip(): String = when (this) {
  */
 fun ScanVerdict.tone(): EbtTone = when (this) {
     ScanVerdict.ADMITTED, ScanVerdict.EXITED -> EbtTone.Success
-    ScanVerdict.OFFLINE_QUEUED -> EbtTone.Warning
+    // El boleto es bueno: solo llegó antes de tiempo.
+    ScanVerdict.OFFLINE_QUEUED, ScanVerdict.TOO_EARLY -> EbtTone.Warning
     else -> EbtTone.Danger
 }
 
@@ -53,7 +56,7 @@ fun directionLabel(direction: String): String = if (direction == DIRECTION_EXIT)
 fun ScanVerdict.relleno(): Color = when (this) {
     ScanVerdict.ADMITTED -> EbtColors.Pasa
     ScanVerdict.EXITED -> EbtColors.Sale
-    ScanVerdict.OFFLINE_QUEUED -> EbtColors.Espera
+    ScanVerdict.OFFLINE_QUEUED, ScanVerdict.TOO_EARLY -> EbtColors.Espera
     else -> EbtColors.NoPasa
 }
 

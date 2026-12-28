@@ -7,6 +7,7 @@ struct RolesUiState: Equatable, Sendable {
     var forbidden = false
     var offline = false
     var roles: [CustomRole] = []
+    var catalogo: PermissionCatalog?
     var canWrite = false
     var organizations: [OrgRef] = []
     var organizationId: String?
@@ -50,9 +51,12 @@ final class RolesViewModel: ObservableObject {
         state.offline = false
         do {
             let roles = try await repository.roles(organizationId: state.organizationId)
+            // Sin el catálogo la lista sirve igual: solo cuenta los permisos en vez de nombrarlos.
+            let catalogo = try? await repository.catalog()
             state.loading = false
             state.refreshing = false
             state.roles = roles
+            state.catalogo = catalogo ?? state.catalogo
         } catch {
             state.loading = false
             state.refreshing = false
@@ -167,8 +171,8 @@ struct RolesView: View {
                     EbtRow(
                         title: role.name,
                         subtitle: role.description,
-                        meta: role.permissions.count == 1 ? "1 permiso" : "\(role.permissions.count) permisos",
-                        icon: "mod-escudo",
+                        meta: PermissionCatalog.enPalabras(role.permissions, catalogo: state.catalogo),
+                        avatar: role.name,
                         action: { open(role.id) }
                     ) {
                         EbtChip(usersLabel(role.usersCount), tone: role.usersCount == 0 ? .neutral : .info)

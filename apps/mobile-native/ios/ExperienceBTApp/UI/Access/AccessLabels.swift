@@ -25,6 +25,7 @@ extension ScanVerdict {
         case .notInside: return "No está dentro"
         case .zoneFull: return "Zona llena"
         case .zoneRequired: return "Falta elegir la zona"
+        case .tooEarly: return "Aún no abren las puertas"
         case .invalid: return "QR inválido"
         case .notFound: return "No existe"
         case .offlineQueued: return "Guardado sin red"
@@ -62,6 +63,7 @@ extension ScanVerdict {
         case .notInside: return "No está dentro"
         case .zoneFull: return "Zona llena"
         case .zoneRequired: return "Falta zona"
+        case .tooEarly: return "Aún no abre"
         case .invalid: return "Inválido"
         case .notFound: return "No existe"
         case .offlineQueued: return "En cola"
@@ -76,7 +78,8 @@ extension ScanVerdict {
         switch self {
         case .admitted: return .success
         case .exited: return .info
-        case .offlineQueued: return .warning
+        // El boleto es bueno: solo llegó antes de tiempo.
+        case .offlineQueued, .tooEarly: return .warning
         default: return .danger
         }
     }

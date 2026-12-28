@@ -1,6 +1,5 @@
 package mx.experiencebt.mobile.ui.team
 
-import mx.experiencebt.mobile.ui.components.EbtIconos
 import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import mx.experiencebt.mobile.core.model.OrgRef
+import mx.experiencebt.mobile.core.model.PermissionCatalog
 import mx.experiencebt.mobile.core.net.isForbidden
 import mx.experiencebt.mobile.core.net.isOffline
 import mx.experiencebt.mobile.core.net.toUserMessage
@@ -33,6 +33,7 @@ import mx.experiencebt.mobile.core.team.CustomRole
 import mx.experiencebt.mobile.core.team.TeamOrgSelection
 import mx.experiencebt.mobile.core.team.TeamRepository
 import mx.experiencebt.mobile.core.team.TeamScope
+import mx.experiencebt.mobile.core.team.enPalabras
 import mx.experiencebt.mobile.ui.components.EbtChip
 import mx.experiencebt.mobile.ui.components.EbtEyebrow
 import mx.experiencebt.mobile.ui.components.EbtModuleScaffold
@@ -51,6 +52,7 @@ data class RolesUiState(
     val forbidden: Boolean = false,
     val offline: Boolean = false,
     val roles: List<CustomRole> = emptyList(),
+    val catalogo: PermissionCatalog? = null,
     val canWrite: Boolean = false,
     val organizations: List<OrgRef> = emptyList(),
     val organizationId: String? = null,
@@ -112,7 +114,9 @@ class RolesViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val roles = repo.roles(_state.value.organizationId)
-                _state.update { it.copy(loading = false, refreshing = false, roles = roles) }
+                // Sin el catalogo la lista sirve igual: solo cuenta los permisos en vez de nombrarlos.
+                val catalogo = runCatching { repo.catalog() }.getOrNull()
+                _state.update { it.copy(loading = false, refreshing = false, roles = roles, catalogo = catalogo ?: it.catalogo) }
             } catch (e: Exception) {
                 _state.update {
                     it.copy(
@@ -185,8 +189,8 @@ fun RolesScreen(onBack: () -> Unit, onEdit: (String?) -> Unit) {
                             EbtRow(
                                 title = role.name,
                                 subtitle = role.description,
-                                meta = if (role.permissions.size == 1) "1 permiso" else "${role.permissions.size} permisos",
-                                icon = EbtIconos.Auditoria,
+                                meta = st.catalogo.enPalabras(role.permissions),
+                                avatar = role.name,
                                 onClick = { onEdit(role.id) },
                                 trailing = {
                                     EbtChip(

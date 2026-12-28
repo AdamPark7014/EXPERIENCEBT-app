@@ -118,7 +118,7 @@ struct LatencyReport: Encodable, Sendable {
 /// clasificacion se hace en la app a partir del texto y del status HTTP, igual
 /// que en `AccessRepository` de Android.
 enum ScanVerdict: String, Codable, Sendable {
-    case admitted, exited, alreadyInside, notInside, zoneFull, zoneRequired
+    case admitted, exited, alreadyInside, notInside, zoneFull, zoneRequired, tooEarly
     case invalid, notFound, offlineQueued, error
 }
 

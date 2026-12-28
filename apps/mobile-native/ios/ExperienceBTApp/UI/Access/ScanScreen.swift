@@ -350,7 +350,7 @@ private extension ScanVerdict {
         switch self {
         case .admitted: return Color(ebtHex: 0x0F7A43)
         case .exited: return Color(ebtHex: 0x1D4ED8)
-        case .offlineQueued: return Color(ebtHex: 0x8A5A00)
+        case .offlineQueued, .tooEarly: return Color(ebtHex: 0x8A5A00)
         default: return Color(ebtHex: 0xB42318)
         }
     }
@@ -360,7 +360,7 @@ private extension ScanVerdict {
         switch self {
         case .admitted: return Color(ebtHex: 0x34D399)
         case .exited: return Color(ebtHex: 0x7FB0FF)
-        case .offlineQueued: return Color(ebtHex: 0xFBBF24)
+        case .offlineQueued, .tooEarly: return Color(ebtHex: 0xFBBF24)
         default: return Color(ebtHex: 0xFF4D42)
         }
     }
@@ -369,6 +369,7 @@ private extension ScanVerdict {
         switch self {
         case .admitted: return "checkmark"
         case .exited: return "arrow.left"
+        case .tooEarly: return "clock"
         case .offlineQueued: return "clock.arrow.circlepath"
         default: return "xmark"
         }
