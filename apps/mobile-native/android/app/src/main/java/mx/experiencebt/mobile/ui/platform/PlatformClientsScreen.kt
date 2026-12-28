@@ -1,24 +1,30 @@
 package mx.experiencebt.mobile.ui.platform
 
+import mx.experiencebt.mobile.ui.util.formatMoneyCorto
+import mx.experiencebt.mobile.ui.util.formatInt
+import mx.experiencebt.mobile.ui.modulos.colorDe
+import mx.experiencebt.mobile.ui.hub.porCercania
+import mx.experiencebt.mobile.ui.components.EbtPortada
+import mx.experiencebt.mobile.ui.components.EbtIconos
+import mx.experiencebt.mobile.ui.components.EbtDivider
+import mx.experiencebt.mobile.ui.components.EbtCifraPrincipal
+import mx.experiencebt.mobile.core.model.ExecutiveMetrics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.runtime.produceState
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.Icons
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.text.style.TextOverflow
-import mx.experiencebt.mobile.ui.components.EbtAvatar
 import mx.experiencebt.mobile.ui.util.paisLabel
 import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -197,12 +203,20 @@ fun PlatformClientDetailScreen(
     LaunchedEffect(Unit) { vm.load() }
 
     val client = state.clients.firstOrNull { it.id == organizationId }
-    val events = boot?.events.orEmpty().filter { it.organization.id == organizationId }
+    val events = remember(boot) { porCercania(boot?.events.orEmpty().filter { it.organization.id == organizationId }) }
+    // Lo que sigue de este cliente: su foto y su color visten la ficha.
+    val hito = remember(events) { proximosHitos(events, organizationId).firstOrNull() }
+    val muestra = hito?.evento ?: events.firstOrNull()
+    // Sin cifras la ficha se sigue leyendo: un fallo aqui no estorba.
+    val mes by produceState<ExecutiveMetrics?>(null, organizationId, state.refreshing) {
+        if (!state.refreshing) attempt { PlatformRepository().executive(organizationId) }.getOrNull()?.let { value = it }
+    }
+    val clipboard = LocalClipboardManager.current
     val fallbackName = events.firstOrNull()?.organization?.name
     val failure = state.error
 
     EbtModuleScaffold(
-        title = if (client == null) fallbackName ?: "Cliente" else "",
+        title = if (client == null) fallbackName ?: "Cliente" else "Cliente",
         showBack = true,
         onBack = onBack,
     ) { padding ->
@@ -217,18 +231,25 @@ fun PlatformClientDetailScreen(
                 Modifier.padding(padding),
             )
             else -> EbtScreen(isRefreshing = state.refreshing, onRefresh = { vm.load(force = true) }) {
-                EbtTablero(Modifier.padding(padding), contentPadding = PaddingValues(top = EbtDimens.Gutter, bottom = 32.dp), espacio = EbtDimens.Gap) {
+                EbtTablero(Modifier.padding(padding), contentPadding = PaddingValues(top = EbtDimens.GapSmall, bottom = 32.dp), espacio = EbtDimens.Gap) {
                     item(ancho = true) {
-                        Column(Modifier.padding(horizontal = EbtDimens.Gutter), verticalArrangement = Arrangement.spacedBy(EbtDimens.Gutter)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                EbtAvatar(client.name, lado = 76.dp)
-                                Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    Text(client.name, style = MaterialTheme.typography.headlineMedium, color = EbtColors.Paper, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                                    if (client.verified == true) EbtChip("Verificado", EbtTone.Success)
-                                }
+                        Column(Modifier.padding(horizontal = EbtDimens.Gutter), verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
+                            EbtPortada(
+                                url = muestra?.image, titulo = client.name, linea = hito?.enUnaLinea,
+                                estado = if (client.verified == true) "Verificado" else null, tono = EbtTone.Success,
+                            )
+                            mes?.let { m ->
+                                EbtCifraPrincipal(
+                                    label = "Vendido este mes", value = formatMoneyCorto(m.revenue ?: 0.0), oscura = true, fondo = muestra?.let { colorDe(it) },
+                                    datos = listOf(
+                                        "Boletos" to formatInt(m.ticketsSold ?: 0),
+                                        "Órdenes" to formatInt(m.ordersCount ?: 0),
+                                        (if (events.size == 1) "Evento" else "Eventos") to formatInt(events.size),
+                                    ),
+                                )
                             }
                             if (activeScope == client.id) {
-                                EbtSecondaryButton("Ver órdenes de este cliente", onOpenOrders, Modifier.fillMaxWidth())
+                                EbtSecondaryButton("Ver sus órdenes", onOpenOrders, Modifier.fillMaxWidth())
                             } else {
                                 EbtPrimaryButton(
                                     "Trabajar con este cliente",
@@ -262,6 +283,25 @@ fun PlatformClientDetailScreen(
                             )
                         }
                     }
+                    val hosts = client.hostList
+                    if (hosts.isNotEmpty()) item {
+                        EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
+                            EbtSectionHeader("Direcciones", "Toca una para copiarla")
+                            hosts.forEachIndexed { i, (nombre, host) ->
+                                if (i > 0) EbtDivider(Modifier.padding(start = 40.dp))
+                                EbtRow(
+                                    title = nombre,
+                                    subtitle = host,
+                                    icon = ICONOS_HOST[nombre] ?: EbtIconos.Pagina,
+                                    trailing = { Icon(Icons.Outlined.ContentCopy, contentDescription = "Copiar", tint = EbtColors.Muted) },
+                                    onClick = {
+                                        clipboard.setText(AnnotatedString(host))
+                                        Toast.makeText(context, "$nombre: dirección copiada", Toast.LENGTH_SHORT).show()
+                                    },
+                                )
+                            }
+                        }
+                    }
                     item {
                         EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
                             EbtSectionHeader("Datos")
@@ -270,25 +310,13 @@ fun PlatformClientDetailScreen(
                             PlatformField("Alta", formatDay(client.createdAt))
                         }
                     }
-                    item {
-                        EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                            EbtSectionHeader("Dominios", "Las direcciones de este cliente")
-                            Spacer(Modifier.height(EbtDimens.GapSmall))
-                            val hosts = client.hostList
-                            if (hosts.isEmpty()) {
-                                PlatformCardEmpty("Este cliente todavía no tiene direcciones web.")
-                            } else {
-                                hosts.forEach { (label, host) ->
-                                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                                        Text(label, style = MaterialTheme.typography.bodySmall, color = EbtColors.Faint, modifier = Modifier.width(112.dp))
-                                        Text(host, style = MaterialTheme.typography.bodyMedium, color = EbtColors.Paper, modifier = Modifier.weight(1f))
-                                    }
-                                }
-                            }
-                        }
-                    }
                 }
             }
         }
     }
 }
+
+private val ICONOS_HOST = mapOf(
+    "Tienda" to EbtIconos.Vender, "Taquilla" to EbtIconos.Taquilla, "Panel" to EbtIconos.Reportes,
+    "Administración" to EbtIconos.Ajustes, "Acceso" to EbtIconos.Escanear,
+)

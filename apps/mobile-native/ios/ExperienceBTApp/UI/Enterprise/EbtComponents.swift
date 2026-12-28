@@ -798,6 +798,8 @@ struct EbtTextField: View {
     private let isEnabled: Bool
     private let keyboard: UIKeyboardType
     private let contentType: UITextContentType?
+    /// Folio o código de boleto: mayúsculas y sin que el teclado lo corrija.
+    private let esCodigo: Bool
     private let submitLabel: SubmitLabel
     private let onSubmit: (() -> Void)?
     /// El foco lo tiene que declarar la pantalla (`@FocusState private var x: Bool`)
@@ -814,6 +816,7 @@ struct EbtTextField: View {
         isEnabled: Bool = true,
         keyboard: UIKeyboardType = .default,
         contentType: UITextContentType? = nil,
+        esCodigo: Bool = false,
         submitLabel: SubmitLabel = .next,
         focused: FocusState<Bool>.Binding? = nil,
         onSubmit: (() -> Void)? = nil
@@ -826,6 +829,7 @@ struct EbtTextField: View {
         self.isEnabled = isEnabled
         self.keyboard = keyboard
         self.contentType = contentType
+        self.esCodigo = esCodigo
         self.submitLabel = submitLabel
         self.focused = focused
         self.onSubmit = onSubmit
@@ -873,8 +877,8 @@ struct EbtTextField: View {
             .foregroundStyle(EbtColors.paper)
             .keyboardType(keyboard)
             .textContentType(contentType)
-            .textInputAutocapitalization(keyboard == .emailAddress ? .never : .sentences)
-            .autocorrectionDisabled(keyboard == .emailAddress)
+            .textInputAutocapitalization(esCodigo ? .characters : keyboard == .emailAddress ? .never : .sentences)
+            .autocorrectionDisabled(esCodigo || keyboard == .emailAddress)
             .submitLabel(submitLabel)
             .onSubmit { onSubmit?() }
             .disabled(!isEnabled)

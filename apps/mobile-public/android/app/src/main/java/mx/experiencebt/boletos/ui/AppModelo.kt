@@ -2245,7 +2245,7 @@ object Demo {
             subtotal = sub, cargos = cargos, descuento = 0.0, iva = iva, total = sub + cargos + iva, moneda = "MXN",
             metodo = "CARD", canal = "WEB",
             lineas = listOf(LineaOrden("Entrada General", "General", cantidad, 50.0, 6.0, sub)),
-            eventoTitulo = "Feria de Puebla 2027", eventoInicia = Instant.parse("2027-04-22T16:00:00Z"),
+            eventoTitulo = "Feria de Puebla 2027", eventoInicia = Instant.parse("2027-04-22T16:00:00Z"), eventoTermina = Instant.parse("2027-05-10T08:00:00Z"),
             sede = "Centro Expositor de Puebla", ciudad = "Puebla", direccion = "Los Fuertes, Puebla, Pue.",
             pagoSinLugar = false, token = null,
         )

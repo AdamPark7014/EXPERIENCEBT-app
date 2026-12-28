@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Alta de la terminal. Se pide una vez por dispositivo: después la app entra
 /// directa a vender. El nombre viene propuesto con el modelo real del aparato
@@ -182,19 +183,12 @@ struct PosOpenShiftScreen: View {
     }
 }
 
-/// Nombre propuesto para la terminal.
-///
-/// Sale del identificador de modelo del aparato (`iPad13,4`) y no de
-/// `UIDevice.name`: desde iOS 16 ese nombre devuelve un genérico —«iPhone»— a
-/// menos que la app pida una autorización especial, así que no distinguiría dos
-/// tablets del mismo mostrador. El cajero lo cambia si quiere; lo que importa es
-/// que dos terminales no se llamen igual en el corte.
+/// Nombre propuesto para la terminal: «iPad» o «iPhone» y cuatro signos que no
+/// cambian en ese aparato, para que dos terminales del mismo mostrador no se
+/// llamen igual en el corte. Quien vende lo cambia si quiere.
+@MainActor
 func defaultTerminalName() -> String {
-    var info = utsname()
-    uname(&info)
-    let model = withUnsafeBytes(of: &info.machine) { buffer -> String in
-        String(decoding: buffer.prefix { $0 != 0 }, as: UTF8.self)
-    }
-    let clean = model.trimmingCharacters(in: .whitespacesAndNewlines)
-    return clean.isEmpty ? "Taquilla" : "Taquilla · \(clean)"
+    let aparato = UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
+    guard let id = UIDevice.current.identifierForVendor?.uuidString.suffix(4) else { return "Taquilla en \(aparato)" }
+    return "Taquilla en \(aparato) \(id)"
 }

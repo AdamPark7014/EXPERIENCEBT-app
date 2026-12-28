@@ -126,10 +126,10 @@ fun PosAmountKeypad(
 
 /** Cantidad de boletos en un renglon: menos, numero, mas. */
 @Composable
-fun PosCantidad(quantity: Int, max: Int, enabled: Boolean, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun PosCantidad(quantity: Int, max: Int, enabled: Boolean, onChange: (Int) -> Unit, modifier: Modifier = Modifier, nombre: String = "Cantidad") {
     val haptic = LocalHapticFeedback.current
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("Cantidad", style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper, modifier = Modifier.weight(1f))
+        Text(nombre, style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper, modifier = Modifier.weight(1f))
         BotonCantidad(Icons.Outlined.Remove, "Quitar un boleto", enabled && quantity > 1, false) { onChange(quantity - 1) }
         Text(
             quantity.toString(),

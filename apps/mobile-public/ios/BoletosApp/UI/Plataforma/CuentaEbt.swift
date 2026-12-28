@@ -113,7 +113,7 @@ private struct CuentaSinSesion: View {
     modelo.recuperarAbierto = true
 }
 
-/// Quién es, su puesto y sus cifras, en plano.
+/// Quién es, su puesto y sus cifras: la credencial de la cuenta.
 private struct Credencial: View {
     @Environment(\.paleta) private var p
     let sesion: Sesion
@@ -123,21 +123,26 @@ private struct Credencial: View {
         let quien = sesion.nombre.isEmpty ? sesion.correo : sesion.nombre
         VStack(alignment: .leading, spacing: Medida.l) {
             HStack(spacing: 14) {
-                AvatarIniciales(nombre: quien, lado: 60)
+                Text(AvatarIniciales.letras(quien)).font(Tipo.renglon()).foregroundStyle(p.sobreCromo)
+                    .frame(width: 60, height: 60)
+                    .background(Cromo.pastilla, in: Circle())
+                    .dynamicTypeSize(...DynamicTypeSize.large)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(quien).font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(p.texto).lineLimit(2).minimumScaleFactor(0.8)
+                    Text(quien).font(Tipo.seccion()).tracking(Tipo.apretado(22)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
                     Text(sesion.puesto.trabaja || sesion.nombre.isEmpty ? sesion.puesto.nombre : sesion.correo)
-                        .font(Tipo.secundario()).foregroundStyle(p.apagado).lineLimit(2)
+                        .font(Tipo.secundario()).foregroundStyle(.white.opacity(0.78)).lineLimit(2)
                 }
                 Spacer(minLength: 0)
             }
             .accessibilityElement(children: .combine)
             if !cifras.isEmpty {
+                Rectangle().fill(.white.opacity(0.18)).frame(height: 1).accessibilityHidden(true)
                 HStack(alignment: .top, spacing: Medida.l) {
                     ForEach(Array(cifras.enumerated()), id: \.offset) { _, c in
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(c.0).font(c.0.allSatisfy(\.isNumber) ? Tipo.dato(20, relativeTo: .title3) : Tipo.renglon()).foregroundStyle(p.texto).lineLimit(2).minimumScaleFactor(0.8)
-                            Text(c.1).font(Tipo.nota()).foregroundStyle(p.apagado)
+                            Text(c.0).font(c.0.allSatisfy(\.isNumber) ? Tipo.dato(20, relativeTo: .title3) : Tipo.renglon()).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
+                            Text(c.1).font(Tipo.nota()).foregroundStyle(.white.opacity(0.78))
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityElement(children: .combine)
@@ -145,6 +150,11 @@ private struct Credencial: View {
                 }
             }
         }
+        .padding(18)
+        .background {
+            LinearGradient(colors: [Color(hex: 0x15181D), Color(hex: 0x0A0B0D), Color(hex: 0x12305F)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Medida.radioPase, style: .continuous))
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }

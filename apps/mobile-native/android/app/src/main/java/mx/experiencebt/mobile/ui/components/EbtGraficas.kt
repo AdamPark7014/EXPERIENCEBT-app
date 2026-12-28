@@ -75,8 +75,8 @@ import mx.experiencebt.mobile.ui.theme.fg
  */
 
 /** La superficie con color de la pantalla: el degradado de la marca o, si ya hay un boton con el, en negro. */
-fun Modifier.tarjetaEbt(oscura: Boolean = false): Modifier = clip(RoundedCornerShape(22.dp)).then(
-    if (oscura) Modifier.background(if (EbtColors.oscuro) Color(0xFF1C1F24) else Color(0xFF0A0B0D)) else Modifier.background(EbtColors.Cta),
+fun Modifier.tarjetaEbt(oscura: Boolean = false, fondo: Color? = null): Modifier = clip(RoundedCornerShape(22.dp)).then(
+    if (fondo != null) Modifier.background(fondo) else if (oscura) Modifier.background(if (EbtColors.oscuro) Color(0xFF1C1F24) else Color(0xFF0A0B0D)) else Modifier.background(EbtColors.Cta),
 )
 
 /** La cifra por la que se abre la pantalla. Una por pantalla. `datos`: lo que la explica, a lo mas tres. */
@@ -88,9 +88,11 @@ fun EbtCifraPrincipal(
     detalle: String? = null,
     oscura: Boolean = false,
     datos: List<Pair<String, String>> = emptyList(),
+    /** El color de un cliente, solo en lo que es suyo. */
+    fondo: Color? = null,
 ) {
     val tenue = Color.White.copy(alpha = 0.88f)
-    Column(modifier.fillMaxWidth().tarjetaEbt(oscura).padding(18.dp)) {
+    Column(modifier.fillMaxWidth().tarjetaEbt(oscura, fondo).padding(18.dp)) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = tenue)
         CifraAjustada(value)
         if (!detalle.isNullOrBlank()) Text(detalle, style = MaterialTheme.typography.bodyMedium, color = Color.White)

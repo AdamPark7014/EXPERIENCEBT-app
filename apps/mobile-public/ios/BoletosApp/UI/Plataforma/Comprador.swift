@@ -71,7 +71,10 @@ struct PaseProximo: View {
 
     private var datos: [(String, String)] {
         var r: [(String, String)] = []
-        if let i = orden.iniciaEvento {
+        if let i = orden.iniciaEvento, let f = orden.terminaEvento, f > i, Falta.variosDias(i, f) {
+            // La hora en que abre el primer día no dice nada de un evento de varios.
+            r.append(("Fechas", String(Formato.rangoFechas(i, f).dropLast(5))))
+        } else if let i = orden.iniciaEvento {
             let dia = Formato.diaCorto(i)
             r.append(("Día", dia.prefix(1).uppercased() + dia.dropFirst()))
             r.append(("Hora", Formato.horaSede(i)))

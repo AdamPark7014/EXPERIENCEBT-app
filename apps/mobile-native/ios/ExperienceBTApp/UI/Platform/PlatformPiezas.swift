@@ -494,15 +494,29 @@ struct EbtSegmentos<Valor: Hashable>: View {
     @Binding var elegida: Valor
 
     var body: some View {
+        // Todas del mismo tamaño: el ancho se reparte según el nombre antes que achicar una sola.
+        ViewThatFits(in: .horizontal) {
+            renglon(.footnote)
+            renglon(.caption)
+            renglon(.caption2, encoge: true)
+        }
+        .padding(3)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .background(EbtColors.surfaceHigh, in: RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
+    }
+
+    private func renglon(_ letra: Font, encoge: Bool = false) -> some View {
         HStack(spacing: 0) {
             ForEach(opciones.indices, id: \.self) { i in
                 let opcion = opciones[i]
                 let puesta = opcion.valor == elegida
                 Button { elegida = opcion.valor } label: {
                     Text(opcion.nombre)
-                        .font(.footnote.weight(.semibold))
+                        .font(letra.weight(.semibold))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .minimumScaleFactor(encoge ? 0.7 : 1)
+                        .fixedSize(horizontal: !encoge, vertical: false)
+                        .padding(.horizontal, encoge ? 1 : 5)
                         .foregroundStyle(puesta ? EbtColors.ink : EbtColors.paper)
                         .frame(maxWidth: .infinity, minHeight: 40)
                         .background(puesta ? EbtColors.paper : Color.clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -512,8 +526,5 @@ struct EbtSegmentos<Valor: Hashable>: View {
                 .accessibilityAddTraits(puesta ? .isSelected : [])
             }
         }
-        .padding(3)
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        .background(EbtColors.surfaceHigh, in: RoundedRectangle(cornerRadius: EbtDimens.radiusSmall, style: .continuous))
     }
 }

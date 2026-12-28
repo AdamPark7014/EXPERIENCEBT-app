@@ -55,15 +55,20 @@ data class OrdenGuardada(
     /** Inicio del evento: el guardado o el del recibo. */
     val iniciaEn: Instant? get() = inicia?.let { Instant.ofEpochMilli(it) } ?: detalle?.eventoInicia
 
+    private val terminaEn: Instant? get() = termina?.let { Instant.ofEpochMilli(it) } ?: detalle?.eventoTermina
+
     /** «22 abr – 9 may 2027» o vacío si no se sabe. */
-    val fechas: String get() = Fechas.rango(iniciaEn, termina?.let { Instant.ofEpochMilli(it) })
+    val fechas: String get() = Fechas.rango(iniciaEn, terminaEn)
+
+    /** El evento dura más de un día: se dice su rango, no la hora en que abre. */
+    val variosDias: Boolean get() = fechas.contains(" – ")
 
     /**
      * El evento ya pasó (un día después de su fin, o de su inicio si no se sabe el fin): la orden va a «Pasados».
      * Sin fechas nunca es pasada.
      */
     fun pasada(ahoraMs: Long): Boolean {
-        val fin = termina ?: iniciaEn?.toEpochMilli() ?: return false
+        val fin = (terminaEn ?: iniciaEn)?.toEpochMilli() ?: return false
         return ahoraMs > fin + 24 * 60 * 60_000L
     }
 
@@ -83,7 +88,8 @@ data class OrdenGuardada(
             token = d.token?.takeIf { it.isNotBlank() } ?: token,
             estado = estadoNuevo,
             titulo = d.eventoTitulo?.takeIf { it.isNotBlank() } ?: titulo,
-            inicia = inicia ?: d.eventoInicia?.toEpochMilli(),
+            inicia = d.eventoInicia?.toEpochMilli() ?: inicia,
+            termina = d.eventoTermina?.toEpochMilli() ?: termina,
             creadaEn = d.creadaEn?.toEpochMilli() ?: creadaEn,
             pagoSinLugar = d.pagoSinLugar,
             detalle = d.copy(token = null),

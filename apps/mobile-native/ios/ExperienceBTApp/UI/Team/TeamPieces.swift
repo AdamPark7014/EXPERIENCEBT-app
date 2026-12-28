@@ -181,7 +181,7 @@ struct TeamSwitchRow: View {
             Spacer(minLength: EbtDimens.gapSmall)
             Toggle("", isOn: Binding(get: { isOn }, set: { onChange($0) }))
                 .labelsHidden()
-                .tint(EbtColors.silver)
+                .tint(EbtColors.success)
                 .disabled(!isEnabled)
         }
         .frame(maxWidth: .infinity, minHeight: EbtDimens.touch)

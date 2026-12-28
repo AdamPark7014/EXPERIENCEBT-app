@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.components
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
@@ -448,6 +449,8 @@ fun EbtTextField(
     onImeAction: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    /** Folio o codigo de boleto: mayusculas y sin que el teclado lo corrija. */
+    esCodigo: Boolean = false,
 ) {
     val focus = LocalFocusManager.current
     OutlinedTextField(
@@ -464,7 +467,11 @@ fun EbtTextField(
             else -> null
         },
         visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
+        keyboardOptions = KeyboardOptions(
+            capitalization = if (esCodigo) KeyboardCapitalization.Characters else if (keyboardType == KeyboardType.Text) KeyboardCapitalization.Sentences else KeyboardCapitalization.None,
+            autoCorrectEnabled = !esCodigo && keyboardType == KeyboardType.Text,
+            keyboardType = keyboardType, imeAction = imeAction,
+        ),
         keyboardActions = KeyboardActions(
             onNext = { onImeAction?.invoke() ?: focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) },
             onDone = { onImeAction?.invoke() ?: focus.clearFocus() },

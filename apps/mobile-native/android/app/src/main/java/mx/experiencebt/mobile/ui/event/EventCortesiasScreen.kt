@@ -1,5 +1,19 @@
 package mx.experiencebt.mobile.ui.event
 
+import mx.experiencebt.mobile.ui.pos.PosCantidad
+import mx.experiencebt.mobile.ui.components.EbtSegmentos
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -54,6 +68,23 @@ private data class ZonaCortesia(val id: String, val nombre: String, val quedan: 
 
 private data class Invitado(val nombre: String, val correo: String, val boletos: Int, val fallo: String? = null)
 
+/** El servidor acepta de 1 a 10 boletos por persona. */
+private const val MAXIMO = 10
+
+/** A quien se le regala, capturado persona por persona. */
+private data class Persona(val nombre: String = "", val correo: String = "", val boletos: Int = 1) {
+    val vacia get() = nombre.isBlank() && correo.isBlank()
+    val lista get() = "@" in correo
+
+    /** Un renglon como los lee el servidor: las comas separan, asi que no caben en el nombre. */
+    val renglon get() = "${nombre.replace(',', ' ').trim()}, ${correo.trim()}, $boletos"
+}
+
+private val PersonasGuardadas = listSaver<List<Persona>, String>(
+    save = { todas -> todas.flatMap { listOf(it.nombre, it.correo, it.boletos.toString()) } },
+    restore = { datos -> datos.chunked(3).map { Persona(it[0], it[1], it[2].toInt()) } },
+)
+
 /** Lo que el servidor leyo de la lista, antes o despues de enviar. */
 private data class RespuestaCortesias(val invitados: List<Invitado>, val boletos: Int, val errores: List<String>)
 
@@ -68,7 +99,7 @@ private fun leerRespuesta(r: Map<String, Any?>): RespuestaCortesias {
     )
 }
 
-/** Boletos sin costo: se pega la lista, el servidor dice que entendio y hasta entonces se envian. */
+/** Boletos sin costo: persona por persona o con la lista pegada. El servidor dice que entendio y hasta entonces se envian. */
 @Composable
 fun EventCortesiasScreen(event: EventCard, padding: PaddingValues) {
     val api = remember { ApiClient.service<EventoExtraApi>() }
@@ -77,6 +108,8 @@ fun EventCortesiasScreen(event: EventCard, padding: PaddingValues) {
     var zonas by remember(event.id) { mutableStateOf<List<ZonaCortesia>?>(null) }
     var carga by remember(event.id) { mutableStateOf(LoadState()) }
     var zona by rememberSaveable { mutableStateOf<String?>(null) }
+    var pegada by rememberSaveable { mutableStateOf(false) }
+    var personas by rememberSaveable(stateSaver = PersonasGuardadas) { mutableStateOf(listOf(Persona())) }
     var lista by rememberSaveable { mutableStateOf("") }
     var motivo by rememberSaveable { mutableStateOf("") }
     var revisada by remember { mutableStateOf<RespuestaCortesias?>(null) }
@@ -104,9 +137,10 @@ fun EventCortesiasScreen(event: EventCard, padding: PaddingValues) {
         val id = zona ?: return
         ocupado = true
         fallo = null
+        val texto = if (pegada) lista.trim() else personas.filterNot { it.vacia }.joinToString("\n") { it.renglon }
         scope.launch {
             try {
-                val body = JSONObject().put("offerId", id).put("list", lista.trim()).put("dryRun", soloRevisar)
+                val body = JSONObject().put("offerId", id).put("list", texto).put("dryRun", soloRevisar)
                 if (motivo.isNotBlank()) body.put("reason", motivo.trim())
                 val r = withContext(Dispatchers.IO) {
                     leerRespuesta(JsonMaps.toMap(api.cortesias(event.id, body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))))
@@ -116,6 +150,7 @@ fun EventCortesiasScreen(event: EventCard, padding: PaddingValues) {
                     revisada = null
                     enviada = r
                     lista = ""
+                    personas = listOf(Persona())
                     pedir()
                 }
             } catch (e: CancellationException) {
@@ -150,17 +185,38 @@ fun EventCortesiasScreen(event: EventCard, padding: PaddingValues) {
                         EbtSecondaryButton("Enviar más cortesías", { enviada = null }, lado.fillMaxWidth().padding(top = EbtDimens.Gutter))
                     }
                     todas.none { it.quedan > 0 } -> EbtEmpty("Sin lugares para regalar", "Este evento no tiene boletos disponibles en ninguna zona.", art = R.drawable.mod_regalo)
-                    else -> Column(lado.padding(top = EbtDimens.GapSmall), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text("Cada persona recibe sus boletos por correo, sin costo.", style = MaterialTheme.typography.bodyLarge, color = EbtColors.Muted)
-                        EbtPildora(todas.filter { it.quedan > 0 }.map { it.id to it.nombre }, zona, que = "Zona", ancho = 320.dp, onElegir = { zona = it })
-                        elegida?.let { Text("Quedan ${formatInt(it.quedan)} en ${it.nombre}", style = MaterialTheme.typography.bodyMedium, color = EbtColors.Muted) }
-                        EbtTextField(
-                            lista, { lista = it.take(40_000) }, "Una persona por renglón", singleLine = false,
-                            hint = "Ana López, ana@correo.com, 2", imeAction = androidx.compose.ui.text.input.ImeAction.Default,
-                        )
+                    else -> Column(lado.padding(top = EbtDimens.GapSmall), verticalArrangement = Arrangement.spacedBy(EbtDimens.Gap)) {
+                        val puestas = personas.filterNot { it.vacia }
+                        val conLugar = todas.filter { it.quedan > 0 }
+                        if (conLugar.size > 1) EbtPildora(conLugar.map { it.id to it.nombre }, zona, que = "Zona", ancho = 320.dp, onElegir = { zona = it })
+                        elegida?.let { z ->
+                            EbtCifraPrincipal(
+                                label = "Quedan en ${z.nombre}", value = formatInt(z.quedan), detalle = "Llegan por correo y no cuestan nada", oscura = true,
+                                datos = if (pegada || puestas.isEmpty()) emptyList() else listOf(
+                                    (if (puestas.size == 1) "Persona" else "Personas") to formatInt(puestas.size),
+                                    "Boletos" to formatInt(puestas.sumOf { it.boletos }),
+                                ),
+                            )
+                        }
+                        EbtSegmentos(listOf("una" to "Una por una", "lista" to "Pegar lista"), if (pegada) "lista" else "una", { pegada = it == "lista" })
+                        if (pegada) {
+                            EbtTextField(
+                                lista, { lista = it.take(40_000) }, "Una persona por renglón", singleLine = false,
+                                hint = "Nombre, correo y cuántos boletos. Puedes pegarla de Excel.", imeAction = androidx.compose.ui.text.input.ImeAction.Default,
+                            )
+                        } else {
+                            personas.forEachIndexed { i, persona ->
+                                FichaPersona(
+                                    i + 1, persona, { nueva -> personas = personas.mapIndexed { j, p -> if (j == i) nueva else p } },
+                                    onQuitar = if (personas.size > 1) ({ personas = personas.filterIndexed { j, _ -> j != i } }) else null,
+                                )
+                            }
+                            EbtSecondaryButton("Agregar otra persona", { personas = personas + Persona() }, Modifier.fillMaxWidth())
+                        }
                         EbtTextField(motivo, { motivo = it.take(80) }, "Motivo (opcional)", hint = "Prensa, patrocinador, invitados del artista")
                         if (revisada == null) fallo?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = EbtColors.Danger) }
-                        EbtPrimaryButton("Revisar la lista", { mandar(true) }, Modifier.fillMaxWidth(), enabled = lista.trim().length >= 3 && zona != null, loading = ocupado && revisada == null)
+                        val completa = if (pegada) lista.trim().length >= 3 else puestas.isNotEmpty() && puestas.all { it.lista }
+                        EbtPrimaryButton("Revisar antes de enviar", { mandar(true) }, Modifier.fillMaxWidth(), enabled = completa && zona != null, loading = ocupado && revisada == null)
                     }
                 }
             }
@@ -182,5 +238,22 @@ fun EventCortesiasScreen(event: EventCard, padding: PaddingValues) {
                 if (r.invitados.size > 60) Text("y ${r.invitados.size - 60} personas más", style = MaterialTheme.typography.bodyMedium, color = EbtColors.Muted, modifier = Modifier.padding(top = 6.dp))
             }
         }
+    }
+}
+
+@Composable
+private fun FichaPersona(numero: Int, persona: Persona, onCambio: (Persona) -> Unit, onQuitar: (() -> Unit)?) {
+    val forma = RoundedCornerShape(EbtDimens.Radius)
+    Column(
+        Modifier.fillMaxWidth().background(EbtColors.Surface, forma).border(1.dp, EbtColors.Border, forma).padding(EbtDimens.Gutter),
+        verticalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall),
+    ) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Persona $numero", style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper, modifier = Modifier.weight(1f))
+            if (onQuitar != null) IconButton(onQuitar) { Icon(Icons.Outlined.Close, contentDescription = "Quitar a la persona $numero", tint = EbtColors.Muted) }
+        }
+        EbtTextField(persona.nombre, { onCambio(persona.copy(nombre = it.take(120))) }, "Nombre")
+        EbtTextField(persona.correo, { onCambio(persona.copy(correo = it.take(160))) }, "Correo", keyboardType = KeyboardType.Email)
+        PosCantidad(persona.boletos, MAXIMO, true, { onCambio(persona.copy(boletos = it)) }, Modifier.padding(top = 4.dp), nombre = "Boletos")
     }
 }

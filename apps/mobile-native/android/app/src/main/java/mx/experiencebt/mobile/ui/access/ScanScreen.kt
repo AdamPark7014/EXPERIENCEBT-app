@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.access
 
+import mx.experiencebt.mobile.ui.components.EbtHoja
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -42,7 +43,6 @@ import androidx.compose.material.icons.outlined.FlashlightOff
 import androidx.compose.material.icons.outlined.FlashlightOn
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -532,34 +532,17 @@ private fun CameraPermissionBlock(onAllow: () -> Unit, onSettings: () -> Unit) {
 @Composable
 private fun ManualCaptureDialog(onDismiss: () -> Unit, onSubmit: (String) -> Unit) {
     var code by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Teclear código", color = EbtColors.Paper) },
-        text = {
-            Column {
-                Text(
-                    "Para boletos impresos o QR que no lee la cámara. Escribe el código tal cual aparece.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = EbtColors.Muted,
-                )
-                Spacer(Modifier.height(EbtDimens.Gap))
-                EbtTextField(
-                    value = code,
-                    onValueChange = { code = it },
-                    label = "Código del boleto",
-                    imeAction = ImeAction.Done,
-                    onImeAction = { if (code.isNotBlank()) onSubmit(code) },
-                )
-            }
-        },
-        confirmButton = {
-            EbtPrimaryButton("Validar", onClick = { if (code.isNotBlank()) onSubmit(code) }, enabled = code.isNotBlank())
-        },
-        dismissButton = { EbtTextButton("Cancelar", onClick = onDismiss) },
-        containerColor = EbtColors.Surface,
-        titleContentColor = EbtColors.Paper,
-        textContentColor = EbtColors.Muted,
-    )
+    EbtHoja(titulo = "Teclear código", accion = "Validar", onAccion = { onSubmit(code.trim()) }, onCerrar = onDismiss, activa = code.isNotBlank()) {
+        EbtTextField(
+            value = code,
+            onValueChange = { code = it },
+            label = "Código del boleto",
+            hint = "Escríbelo como viene en el boleto.",
+            imeAction = ImeAction.Done,
+            onImeAction = { if (code.isNotBlank()) onSubmit(code.trim()) },
+            esCodigo = true,
+        )
+    }
 }
 
 // --------------------------------------------------------------- utilidades

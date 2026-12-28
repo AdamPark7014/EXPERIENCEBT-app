@@ -1,5 +1,7 @@
 package mx.experiencebt.mobile.ui.event
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import mx.experiencebt.mobile.ui.platform.CabeceraOrden
 import mx.experiencebt.mobile.ui.platform.ListaOrdenes
@@ -298,6 +300,38 @@ fun EventOrderDetailScreen(event: EventCard, orderId: String, padding: PaddingVa
                     }
                 }
 
+                item(key = "boletos") {
+                    // Se lee como un recibo: lo que suma arriba y el total al final. Un cargo en cero no se menciona.
+                    val lineas = JsonMaps.list(order, "items")
+                    val cuantos = lineas.sumOf { JsonMaps.int(it, "quantity") ?: 0 }
+                    fun importe(clave: String) = JsonMaps.num(order, clave)?.takeIf { it != 0.0 }?.let { formatMoney(it, currency) }
+                    EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
+                        EbtSectionHeader(if (cuantos == 1) "1 boleto" else "${formatInt(cuantos)} boletos")
+                        lineas.forEach { linea ->
+                            val boletos = JsonMaps.list(linea, "tickets")
+                            RenglonBoletos(
+                                nombre = JsonMaps.str(linea, "offerName").ifBlank { boletos.firstOrNull()?.let { JsonMaps.str(it, "section") }.orEmpty() }.ifBlank { "Entrada" },
+                                detalle = "${formatInt(JsonMaps.int(linea, "quantity"))} × ${formatMoney(JsonMaps.num(linea, "unitPrice"), currency)}",
+                                suma = formatMoney(JsonMaps.num(linea, "subtotal"), currency),
+                            )
+                            boletos.forEach { t ->
+                                val lugar = listOf(JsonMaps.str(t, "section"), JsonMaps.str(t, "row"), JsonMaps.str(t, "seatNumber")).filter { it.isNotBlank() }.joinToString(" · ")
+                                DataRow(
+                                    JsonMaps.str(t, "code").ifBlank { "Boleto" },
+                                    listOf(statusLabel(JsonMaps.str(t, "status")), lugar).filter { it.isNotBlank() }.joinToString(" · "),
+                                )
+                            }
+                        }
+                        EbtDivider(Modifier.padding(vertical = 6.dp))
+                        if (lineas.isEmpty()) DataRow("Subtotal", formatMoney(JsonMaps.num(order, "subtotal"), currency))
+                        importe("fees")?.let { DataRow("Cargos por servicio", it) }
+                        importe("discountAmount")?.let { DataRow("Descuento", "−$it") }
+                        importe("taxAmount")?.let { DataRow("Impuestos", it) }
+                        TotalRecibo(formatMoney(JsonMaps.num(order, "totalAmount"), currency))
+                        importe("commissionAmount")?.let { DataRow("Comisión de ExperienceBT", it) }
+                    }
+                }
+
                 item(key = "venta") {
                     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
                         EbtSectionHeader("Venta")
@@ -306,19 +340,6 @@ fun EventOrderDetailScreen(event: EventCard, orderId: String, padding: PaddingVa
                         formatEventDate(JsonMaps.str(order, "completedAt"))?.let { DataRow("Completada", it) }
                         formatEventDate(JsonMaps.str(order, "refundedAt"))?.let { DataRow("Reembolsada", it) }
                         JsonMaps.str(order, "cashierName").takeIf { it.isNotBlank() }?.let { DataRow("Cajero", it) }
-                    }
-                }
-
-                item(key = "importes") {
-                    EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                        EbtSectionHeader("Importes", currency)
-                        DataRow("Subtotal", formatMoney(JsonMaps.num(order, "subtotal"), currency))
-                        DataRow("Cargos por servicio", formatMoney(JsonMaps.num(order, "fees"), currency))
-                        DataRow("Descuento", formatMoney(JsonMaps.num(order, "discountAmount"), currency))
-                        DataRow("Impuestos", formatMoney(JsonMaps.num(order, "taxAmount"), currency))
-                        DataRow("Comisión", formatMoney(JsonMaps.num(order, "commissionAmount"), currency))
-                        EbtDivider(Modifier.padding(vertical = 6.dp))
-                        DataRow("Total", formatMoney(JsonMaps.num(order, "totalAmount"), currency))
                     }
                 }
 
@@ -345,39 +366,6 @@ fun EventOrderDetailScreen(event: EventCard, orderId: String, padding: PaddingVa
                             if (processed != null) DataRow("Procesado", processed)
                             val err = JsonMaps.str(payment, "errorMessage")
                             if (err.isNotBlank()) DataRow("Error del cobro", err)
-                        }
-                    }
-                }
-
-                val orderLines = JsonMaps.list(order, "items")
-                if (orderLines.isNotEmpty()) {
-                    item(key = "boletos-header", ancho = true) {
-                        EbtSectionHeader(
-                            "Boletos",
-                            "${orderLines.sumOf { JsonMaps.int(it, "quantity") ?: 0 }} en la orden",
-                            Modifier.padding(horizontal = EbtDimens.Gutter),
-                        )
-                    }
-                    items(orderLines) { line ->
-                        EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                            DataRow("Cantidad", formatInt(JsonMaps.int(line, "quantity")))
-                            DataRow("Precio unitario", formatMoney(JsonMaps.num(line, "unitPrice"), currency))
-                            DataRow("Subtotal", formatMoney(JsonMaps.num(line, "subtotal"), currency))
-                            val tickets = JsonMaps.list(line, "tickets")
-                            tickets.forEach { t ->
-                                EbtDivider(Modifier.padding(vertical = 6.dp))
-                                val seat = listOf(
-                                    JsonMaps.str(t, "section"),
-                                    JsonMaps.str(t, "row"),
-                                    JsonMaps.str(t, "seatNumber"),
-                                ).filter { it.isNotBlank() }.joinToString(" · ")
-                                DataRow(
-                                    JsonMaps.str(t, "code").ifBlank { "Boleto" },
-                                    listOf(statusLabel(JsonMaps.str(t, "status")), seat)
-                                        .filter { it.isNotBlank() }
-                                        .joinToString(" · "),
-                                )
-                            }
                         }
                     }
                 }
@@ -528,5 +516,26 @@ private fun RefundDialog(
             Spacer(Modifier.height(EbtDimens.GapSmall))
             Text(error, style = MaterialTheme.typography.bodySmall, color = EbtColors.Danger)
         }
+    }
+}
+
+/** «2 × $120.00» y lo que suman. */
+@Composable
+private fun RenglonBoletos(nombre: String, detalle: String, suma: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).semantics(mergeDescendants = true) {}) {
+        Column(Modifier.weight(1f).alignByBaseline()) {
+            Text(nombre, style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper)
+            Text(detalle, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+        }
+        Text(suma, style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper, modifier = Modifier.padding(start = EbtDimens.GapSmall).alignByBaseline())
+    }
+}
+
+/** El total de una orden, al pie del recibo y mas grande que lo que suma. */
+@Composable
+internal fun TotalRecibo(total: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).semantics(mergeDescendants = true) {}) {
+        Text("Total", style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper, modifier = Modifier.weight(1f).alignByBaseline())
+        Text(total, style = MaterialTheme.typography.headlineSmall, color = EbtColors.Paper, modifier = Modifier.alignByBaseline())
     }
 }

@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.platform
 
+import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -70,11 +71,14 @@ import androidx.compose.runtime.LaunchedEffect
  * Espejo de `ListaOrdenes.swift`.
  */
 
-/** Como termino: palomita, reloj o cruz en su color. */
+/** Se cobro y se devolvio: cuenta con las pagadas, pero su sello no puede ser una palomita verde. */
+private fun devuelta(status: String?) = status.equals("REFUNDED", ignoreCase = true)
+
+/** Como termino: palomita, reloj, cruz o la flecha de lo devuelto, en su color. */
 @Composable
-internal fun SelloCierre(cierre: CierreCompra, modifier: Modifier = Modifier, lado: Dp = 20.dp, descripcion: String? = null) {
-    Box(modifier.size(lado).background(cierre.color, CircleShape), contentAlignment = Alignment.Center) {
-        Icon(cierre.icono, contentDescription = descripcion, tint = if (cierre == CierreCompra.SinTerminar) Color.Black else Color.White, modifier = Modifier.size(lado * 0.7f))
+internal fun SelloCierre(cierre: CierreCompra, modifier: Modifier = Modifier, lado: Dp = 20.dp, descripcion: String? = null, devuelta: Boolean = false) {
+    Box(modifier.size(lado).background(if (devuelta) Color(0xFF6B7280) else cierre.color, CircleShape), contentAlignment = Alignment.Center) {
+        Icon(if (devuelta) Icons.AutoMirrored.Outlined.Undo else cierre.icono, contentDescription = descripcion, tint = if (cierre == CierreCompra.SinTerminar) Color.Black else Color.White, modifier = Modifier.size(lado * 0.7f))
     }
 }
 
@@ -88,7 +92,7 @@ internal fun CabeceraOrden(foto: String?, evento: String, publicId: String, stat
         Box(Modifier.matchParentSize().background(VeloOrden))
         Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, end = 18.dp, bottom = 18.dp, top = 88.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SelloCierre(CierreCompra.de(status), lado = 26.dp)
+                SelloCierre(CierreCompra.de(status), lado = 26.dp, devuelta = devuelta(status))
                 Text(CierreCompra.frase(status, createdAt, 1), style = MaterialTheme.typography.titleSmall, color = Color.White, modifier = Modifier.padding(start = 8.dp))
             }
             CifraAjustada(total)
@@ -255,7 +259,7 @@ private fun RenglonOrden(grupo: List<OrderRowView>, foto: String?, conEvento: Bo
     ) {
         Box(Modifier.size(58.dp)) {
             EbtFotoEvento(foto, Modifier.size(52.dp).clip(RoundedCornerShape(13.dp)).alpha(if (pagada) 1f else 0.7f), orden.eventTitle.orEmpty(), filtro = if (pagada) null else EnGris)
-            SelloCierre(cierre, Modifier.align(Alignment.BottomEnd).background(EbtColors.Ink, CircleShape).padding(2.dp), descripcion = if (varias) null else "Folio ${folio(orden.publicId)}")
+            SelloCierre(cierre, Modifier.align(Alignment.BottomEnd).background(EbtColors.Ink, CircleShape).padding(2.dp), descripcion = if (varias) null else "Folio ${folio(orden.publicId)}", devuelta = devuelta(orden.status))
         }
         Column(Modifier.weight(1f).padding(horizontal = EbtDimens.Gap)) {
             Text(comprador(orden), style = MaterialTheme.typography.titleSmall, color = EbtColors.Paper, maxLines = 1, overflow = TextOverflow.Ellipsis)

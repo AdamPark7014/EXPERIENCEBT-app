@@ -511,13 +511,13 @@ private fun Cobrada(sale: PosSale, vm: PosSellViewModel, shift: PosShiftViewMode
         },
         pie = {
             EbtSecondaryButton(
-                if (printing) "Imprimiendo…" else if (printed) "Imprimir otra copia" else "Imprimir recibo",
+                if (printing) "Imprimiendo…" else if (printed) "Imprimir otra copia" else when (sale.tickets.size) { 0 -> "Imprimir recibo"; 1 -> "Imprimir boleto"; else -> "Imprimir boletos" },
                 onClick = {
                     printing = true
                     shift.printSale(sale) { error ->
                         printing = false
                         printed = error == null
-                        printMessage = error ?: "El recibo salió por la impresora."
+                        printMessage = error ?: if (sale.tickets.isEmpty()) "El recibo salió por la impresora." else "Listo: salió por la impresora."
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),

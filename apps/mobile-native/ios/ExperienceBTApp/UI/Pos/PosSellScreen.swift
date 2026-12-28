@@ -518,7 +518,7 @@ private struct PosOfferCard: View {
     }
 }
 
-private struct PosRedondo: View {
+struct PosRedondo: View {
     private let icono: String
     private let etiqueta: String
     private let lleno: Bool
@@ -712,13 +712,18 @@ private struct PosDoneStep: View {
         } pie: {
             EbtPrimaryButton("Nueva venta", action: onNueva)
             EbtSecondaryButton(
-                printing ? "Imprimiendo…" : printed ? "Imprimir otra copia" : "Imprimir recibo",
+                printing ? "Imprimiendo…" : printed ? "Imprimir otra copia" : queSale,
                 isEnabled: !printing
             ) {
                 Task { await sendToPrinter() }
             }
         }
         .task(id: sale.issuedAt) { await shift.refreshSummary() }
+    }
+
+    /// Con la venta ya emitida salen los boletos; sin red, solo el recibo pendiente.
+    private var queSale: String {
+        sale.tickets.isEmpty ? "Imprimir recibo" : sale.tickets.count == 1 ? "Imprimir boleto" : "Imprimir boletos"
     }
 
     private var boletos: some View {
@@ -748,6 +753,6 @@ private struct PosDoneStep: View {
         let error = await shift.printSale(sale)
         printing = false
         printed = error == nil
-        printMessage = error ?? "El recibo salió por la impresora."
+        printMessage = error ?? (sale.tickets.isEmpty ? "El recibo salió por la impresora." : "Listo: salió por la impresora.")
     }
 }

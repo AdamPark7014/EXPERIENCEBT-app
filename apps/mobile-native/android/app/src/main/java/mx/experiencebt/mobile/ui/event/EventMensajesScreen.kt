@@ -1,5 +1,7 @@
 package mx.experiencebt.mobile.ui.event
 
+import mx.experiencebt.mobile.ui.components.EbtIconos
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -207,6 +209,15 @@ fun EventMensajesScreen(eventId: String, padding: PaddingValues, onOpenHilo: (St
     }
 }
 
+/** Una caja y una puerta se distinguen sin leer. */
+private fun iconoEstacion(nombre: String): ImageVector = nombre.lowercase().let {
+    when {
+        "taquilla" in it || "caja" in it -> EbtIconos.Taquilla
+        "puerta" in it || "acceso" in it -> EbtIconos.Escanear
+        else -> Icons.Outlined.Place
+    }
+}
+
 @Composable
 private fun RenglonHilo(h: HiloEvento, onClick: () -> Unit) {
     val nuevo = h.sinLeer > 0
@@ -214,7 +225,7 @@ private fun RenglonHilo(h: HiloEvento, onClick: () -> Unit) {
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = EbtDimens.Gutter, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val icono = when (h.tipo) { "BROADCAST" -> Icons.Outlined.Campaign; "STATION" -> Icons.Outlined.Place; else -> Icons.Outlined.Forum }
+        val icono = when (h.tipo) { "BROADCAST" -> Icons.Outlined.Campaign; "STATION" -> iconoEstacion("${h.titulo} ${h.audiencia}"); else -> Icons.Outlined.Forum }
         Box(
             Modifier.size(50.dp).clip(RoundedCornerShape(16.dp)).then(if (nuevo) Modifier.background(EbtColors.Cta) else Modifier.background(EbtColors.SurfaceHigh)),
             contentAlignment = Alignment.Center,

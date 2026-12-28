@@ -244,7 +244,7 @@ struct PlatformRootView: View {
     private func destination(_ route: PlatformRoute) -> some View {
         switch route {
         case .client(let id):
-            page(scope.name(of: id) ?? "Cliente") {
+            page("Cliente") {
                 PlatformClientDetailScreen(
                     organizationId: id,
                     onOpenEvent: onOpenEvent,

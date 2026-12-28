@@ -15,6 +15,23 @@ private struct Invitado: Equatable {
     var quien: String { nombre.isEmpty ? correo : nombre }
 }
 
+/// A quién se le regala, capturado persona por persona.
+private struct Persona: Identifiable, Equatable {
+    let id = UUID()
+    var nombre = ""
+    var correo = ""
+    var boletos = 1
+
+    var vacia: Bool { nombre.trimmingCharacters(in: .whitespaces).isEmpty && correo.trimmingCharacters(in: .whitespaces).isEmpty }
+    var lista: Bool { correo.contains("@") }
+    /// Un renglón como los lee el servidor: las comas separan, así que no caben en el nombre.
+    var renglon: String {
+        [nombre.replacingOccurrences(of: ",", with: " "), correo, String(boletos)]
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .joined(separator: ", ")
+    }
+}
+
 /// Lo que el servidor leyó de la lista, antes o después de enviar.
 private struct RespuestaCortesias: Identifiable, Equatable {
     let id = UUID()
@@ -32,7 +49,7 @@ private struct RespuestaCortesias: Identifiable, Equatable {
     }
 }
 
-/// Boletos sin costo: se pega la lista, el servidor dice qué entendió y hasta
+/// Boletos sin costo: persona por persona o con la lista pegada. El servidor dice qué entendió y hasta
 /// entonces se envían. Espejo de `EventCortesiasScreen.kt`.
 struct EventCortesiasScreen: View {
     let event: EventCard
@@ -40,12 +57,27 @@ struct EventCortesiasScreen: View {
     @State private var zonas: [ZonaCortesia]?
     @State private var carga = LoadState()
     @State private var zona: String?
+    @State private var pegada = false
+    @State private var personas = [Persona()]
     @State private var lista = ""
     @State private var motivo = ""
     @State private var revisada: RespuestaCortesias?
     @State private var enviada: RespuestaCortesias?
     @State private var ocupado = false
     @State private var fallo: String?
+
+    /// El servidor acepta de 1 a 10 por persona.
+    private static let maximo = 10
+
+    private var texto: String {
+        pegada ? lista : personas.filter { !$0.vacia }.map(\.renglon).joined(separator: "\n")
+    }
+
+    private var listaCompleta: Bool {
+        if pegada { return lista.trimmingCharacters(in: .whitespacesAndNewlines).count >= 3 }
+        let puestas = personas.filter { !$0.vacia }
+        return !puestas.isEmpty && puestas.allSatisfy(\.lista)
+    }
 
     private var conLugar: [ZonaCortesia] { (zonas ?? []).filter { $0.quedan > 0 } }
 
@@ -70,25 +102,78 @@ struct EventCortesiasScreen: View {
     }
 
     private var forma: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Cada persona recibe sus boletos por correo, sin costo.").font(.body).foregroundStyle(EbtColors.muted)
-            EbtPildora(opciones: conLugar.map { (id: $0.id, nombre: $0.nombre) }, elegida: zona, nombre: "Zona") { zona = $0 }
-            if let elegida = conLugar.first(where: { $0.id == zona }) {
-                Text("Quedan \(EbtFormat.int(elegida.quedan)) en \(elegida.nombre)").font(.subheadline).foregroundStyle(EbtColors.muted)
+        VStack(alignment: .leading, spacing: EbtDimens.gap) {
+            if conLugar.count > 1 {
+                EbtPildora(opciones: conLugar.map { (id: $0.id, nombre: $0.nombre) }, elegida: zona, nombre: "Zona") { zona = $0 }
             }
-            VStack(alignment: .leading, spacing: 6) {
-                TextoAlta(etiqueta: "Una persona por renglón", texto: $lista)
-                Text("Ana López, ana@correo.com, 2").font(.footnote).foregroundStyle(EbtColors.muted)
+            if let elegida = conLugar.first(where: { $0.id == zona }) { resumen(elegida) }
+            EbtSegmentos(opciones: [(valor: false, nombre: "Una por una"), (valor: true, nombre: "Pegar lista")], elegida: $pegada)
+            if pegada {
+                VStack(alignment: .leading, spacing: 6) {
+                    TextoAlta(etiqueta: "Una persona por renglón", texto: $lista)
+                    Text(verbatim: "Nombre, correo y cuántos boletos. Puedes pegarla de Excel.").font(.footnote).foregroundStyle(EbtColors.muted)
+                }
+            } else {
+                ForEach($personas) { $persona in ficha($persona) }
+                EbtSecondaryButton("Agregar otra persona") { personas.append(Persona()) }
             }
             EbtTextField("Motivo (opcional)", text: $motivo, hint: "Prensa, patrocinador, invitados del artista", submitLabel: .done)
             if revisada == nil, let fallo { Text(fallo).font(.subheadline).foregroundStyle(EbtColors.danger) }
-            EbtPrimaryButton(
-                "Revisar la lista", isEnabled: zona != nil && lista.trimmingCharacters(in: .whitespacesAndNewlines).count >= 3,
-                isLoading: ocupado && revisada == nil
-            ) { Task { await mandar(soloRevisar: true) } }
+            EbtPrimaryButton("Revisar antes de enviar", isEnabled: zona != nil && listaCompleta, isLoading: ocupado && revisada == nil) {
+                Task { await mandar(soloRevisar: true) }
+            }
         }
         .padding(.horizontal, EbtDimens.gutter)
         .padding(.top, EbtDimens.gapSmall)
+    }
+
+    private func resumen(_ elegida: ZonaCortesia) -> some View {
+        let puestas = personas.filter { !$0.vacia }
+        return EbtCifraPrincipal(
+            label: "Quedan en \(elegida.nombre)",
+            value: EbtFormat.int(elegida.quedan),
+            detalle: "Llegan por correo y no cuestan nada",
+            oscura: true,
+            datos: pegada || puestas.isEmpty ? [] : [
+                EbtDato(puestas.count == 1 ? "Persona" : "Personas", EbtFormat.int(puestas.count)),
+                EbtDato("Boletos", EbtFormat.int(puestas.reduce(0) { $0 + $1.boletos }))
+            ]
+        )
+    }
+
+    private func ficha(_ persona: Binding<Persona>) -> some View {
+        let actual = persona.wrappedValue
+        let numero = (personas.firstIndex { $0.id == actual.id } ?? 0) + 1
+        return VStack(alignment: .leading, spacing: EbtDimens.gapSmall) {
+            HStack {
+                Text("Persona \(numero)").font(.headline).foregroundStyle(EbtColors.paper)
+                Spacer(minLength: 0)
+                if personas.count > 1 {
+                    Button { personas.removeAll { $0.id == actual.id } } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(EbtColors.muted)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Quitar a la persona \(numero)")
+                }
+            }
+            .frame(minHeight: 44)
+            EbtTextField("Nombre", text: persona.nombre, contentType: .name)
+            EbtTextField("Correo", text: persona.correo, keyboard: .emailAddress, contentType: .emailAddress)
+            HStack(spacing: 4) {
+                Text("Boletos").font(.body.weight(.medium)).foregroundStyle(EbtColors.paper)
+                Spacer(minLength: 0)
+                PosRedondo("minus", etiqueta: "Quitar un boleto", lleno: false, activo: actual.boletos > 1) { persona.wrappedValue.boletos -= 1 }
+                Text(String(actual.boletos)).font(EbtTipo.cifra).monospacedDigit().foregroundStyle(EbtColors.paper).frame(minWidth: 44)
+                PosRedondo("plus", etiqueta: "Agregar un boleto", lleno: true, activo: actual.boletos < Self.maximo) { persona.wrappedValue.boletos += 1 }
+            }
+            .padding(.top, 4)
+        }
+        .padding(EbtDimens.gutter)
+        .superficie()
     }
 
     private func resultado(_ r: RespuestaCortesias) -> some View {
@@ -148,7 +233,7 @@ struct EventCortesiasScreen: View {
         defer { ocupado = false }
         var cuerpo: JsonObject = [
             "offerId": .string(zona),
-            "list": .string(String(lista.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40_000))),
+            "list": .string(String(texto.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40_000))),
             "dryRun": .bool(soloRevisar)
         ]
         let razon = motivo.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -161,6 +246,7 @@ struct EventCortesiasScreen: View {
                 revisada = nil
                 enviada = r
                 lista = ""
+                personas = [Persona()]
                 await pedir()
             }
         } catch {

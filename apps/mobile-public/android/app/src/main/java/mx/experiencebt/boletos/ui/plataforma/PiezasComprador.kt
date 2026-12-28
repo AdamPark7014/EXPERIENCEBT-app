@@ -125,7 +125,10 @@ internal fun PaseProximo(o: OrdenGuardada, evento: EventoResumen?, modifier: Mod
     val inicia = o.iniciaEn
     val falta = inicia?.takeIf { it.isAfter(Instant.now()) }?.let { cuantoFalta(it) }
     val datos = buildList {
-        if (inicia != null) {
+        if (inicia != null && o.variosDias) {
+            // La hora en que abre el primer día no dice nada de un evento de varios.
+            add("Fechas" to o.fechas.substringBeforeLast(" "))
+        } else if (inicia != null) {
             add("Día" to Fechas.diaCorto(inicia).replaceFirstChar(Char::uppercase))
             add("Hora" to Fechas.hora(inicia))
         }

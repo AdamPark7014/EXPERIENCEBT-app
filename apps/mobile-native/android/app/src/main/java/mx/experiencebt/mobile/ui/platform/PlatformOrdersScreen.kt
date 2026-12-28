@@ -1,5 +1,6 @@
 package mx.experiencebt.mobile.ui.platform
 
+import mx.experiencebt.mobile.ui.event.TotalRecibo
 import mx.experiencebt.mobile.ui.components.EbtHoja
 import androidx.compose.foundation.layout.size
 import android.app.Application
@@ -283,8 +284,8 @@ fun PlatformOrderDetailScreen(
                             PlatformField("Cargos", order.fees.sinCero(order.currency))
                             PlatformField("Impuestos", order.tax.sinCero(order.currency))
                             PlatformField("Descuento", order.discount.sinCero(order.currency)?.let { "−$it" })
-                            PlatformField("Total", formatMoney(order.total, order.currency))
-                            PlatformField("Canal", channelLabel(order.channel))
+                            EbtDivider(Modifier.padding(vertical = 6.dp))
+                            TotalRecibo(formatMoney(order.total, order.currency))
                             PlatformField("Comisión de ExperienceBT", order.commission.sinCero(order.currency))
                         }
                     }
@@ -293,6 +294,7 @@ fun PlatformOrderDetailScreen(
                             EbtSectionHeader("Pago", order.paymentGateway)
                             Spacer(Modifier.height(EbtDimens.GapSmall))
                             PlatformField("Estado", statusLabel(order.paymentStatus))
+                            PlatformField("Canal", channelLabel(order.channel))
                             PlatformField("Método", mx.experiencebt.mobile.ui.util.paymentMethodLabel(order.paymentMethod))
                             PlatformField(
                                 "Tarjeta",

@@ -161,7 +161,7 @@ struct EventMensajesScreen: View {
 
     private func renglon(_ h: HiloEvento) -> some View {
         let nuevo = h.sinLeer > 0
-        let icono = h.tipo == "BROADCAST" ? "megaphone" : h.tipo == "STATION" ? "mappin.and.ellipse" : "bubble.left.and.bubble.right"
+        let icono = h.tipo == "BROADCAST" ? "megaphone" : h.tipo == "STATION" ? h.iconoEstacion : "bubble.left.and.bubble.right"
         return Button { onOpenHilo(h.id) } label: {
             HStack(spacing: 14) {
                 Image(systemName: icono)
@@ -360,5 +360,15 @@ struct EventHiloScreen: View {
             // El texto se queda escrito para volver a mandarlo.
             fallo = error.toUserMessage(fallback: "No se envió. Inténtalo otra vez.")
         }
+    }
+}
+
+private extension HiloEvento {
+    /// Una caja y una puerta se distinguen sin leer.
+    var iconoEstacion: String {
+        let nombre = (titulo + " " + audiencia).lowercased()
+        if nombre.contains("taquilla") || nombre.contains("caja") { return "storefront" }
+        if nombre.contains("puerta") || nombre.contains("acceso") { return "qrcode.viewfinder" }
+        return "mappin.and.ellipse"
     }
 }

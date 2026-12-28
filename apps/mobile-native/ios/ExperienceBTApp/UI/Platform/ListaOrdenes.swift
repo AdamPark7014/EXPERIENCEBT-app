@@ -9,13 +9,15 @@ import SwiftUI
 struct SelloCierre: View {
     let cierre: CierreCompra
     var lado: CGFloat = 20
+    /// Se cobró y se devolvió: cuenta con las pagadas, pero su sello no puede ser una palomita verde.
+    var devuelta = false
 
     var body: some View {
-        Image(systemName: cierre.icono)
+        Image(systemName: devuelta ? "arrow.uturn.backward" : cierre.icono)
             .font(.system(size: lado / 2, weight: .heavy))
             .foregroundStyle(cierre == .sinTerminar ? Color.black : Color.white)
             .frame(width: lado, height: lado)
-            .background(cierre.color, in: Circle())
+            .background(devuelta ? Color(ebtHex: 0x6B7280) : cierre.color, in: Circle())
     }
 }
 
@@ -31,7 +33,7 @@ struct CabeceraOrden: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
-                SelloCierre(cierre: CierreCompra(status), lado: 26)
+                SelloCierre(cierre: CierreCompra(status), lado: 26, devuelta: status?.uppercased() == "REFUNDED")
                 Text(CierreCompra.frase(status: status, createdAt: createdAt, veces: 1)).font(.subheadline.weight(.semibold))
             }
             Text(total).font(EbtTipo.heroe).lineLimit(1).minimumScaleFactor(0.5)
@@ -231,7 +233,7 @@ struct ListaOrdenes<Pie: View>: View {
                     .saturation(cierre == .pagada ? 1 : 0)
                     .opacity(cierre == .pagada ? 1 : 0.7)
                     .overlay(alignment: .bottomTrailing) {
-                        SelloCierre(cierre: cierre)
+                        SelloCierre(cierre: cierre, devuelta: fila.status?.uppercased() == "REFUNDED")
                             .accessibilityLabel(varias ? "" : "Folio \(EbtFormat.folio(fila.publicId))")
                             .overlay { Circle().strokeBorder(EbtColors.ink, lineWidth: 2).padding(-2) }
                             .offset(x: 6, y: 5)

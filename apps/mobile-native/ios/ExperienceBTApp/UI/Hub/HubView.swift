@@ -150,7 +150,10 @@ struct HubView: View {
             }
             .buttonStyle(.plain)
 
-            if canScan || canSell {
+            if event.status.uppercased() == "DRAFT" {
+                // Un borrador ni vende ni recibe gente: lo que falta es terminarlo.
+                EbtSecondaryButton("Terminar de configurar", icon: "mod-ajustes") { onOpenEvent(event.id) }
+            } else if canScan || canSell {
                 HStack(spacing: EbtDimens.gapSmall) {
                     if canSell { EbtSecondaryButton("Taquilla", icon: "mod-taquilla") { onOpenPos(event.id) } }
                     if canScan { EbtSecondaryButton("Acceso", icon: "mod-accesos") { onOpenAccess(event.id) } }

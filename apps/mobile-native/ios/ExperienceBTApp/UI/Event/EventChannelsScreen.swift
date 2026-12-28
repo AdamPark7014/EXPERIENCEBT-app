@@ -91,14 +91,23 @@ struct EventChannelsScreen: View {
 
         return ScrollView {
             EbtTablero(espacio: EbtDimens.gap) {
-                EbtTarjetaAforo(titulo: "Boletos del evento", linea: "\(EbtFormat.int(capacity)) para repartir entre los canales", inventario: inventory)
+                EbtCifraPrincipal(
+                    label: "Vendido en todos los canales",
+                    value: EbtFormat.moneyCorto(totalRevenue, currency: currency),
+                    oscura: true,
+                    datos: [
+                        JsonMaps.int(inventory, "sold").map { EbtDato("Vendidos", EbtFormat.int($0)) },
+                        JsonMaps.int(inventory, "available").map { EbtDato("Disponibles", EbtFormat.int($0)) },
+                        JsonMaps.num(inventory, "occupancyPercent").map { EbtDato("Ocupación", EbtFormat.percent($0 / 100)) }
+                    ]
+                )
                     .padding(.horizontal, EbtDimens.gutter)
                     .celda()
 
                 EbtCard {
                     EbtSectionHeader(
                         "Venta por canal",
-                        subtitle: channels.isEmpty ? "Todavía no hay ventas" : "\(EbtFormat.moneyCorto(totalRevenue, currency: currency)) en total"
+                        subtitle: channels.isEmpty ? "Todavía no hay ventas" : nil
                     )
                     ForEach(Array(channels.sorted { channelRevenue($0) > channelRevenue($1) }.enumerated()), id: \.offset) { _, row in
                         EbtBarra(

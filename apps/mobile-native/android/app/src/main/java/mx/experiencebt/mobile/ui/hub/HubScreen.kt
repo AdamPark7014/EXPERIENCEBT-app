@@ -166,7 +166,10 @@ private fun EventHubRow(ev: EventCard, showOrg: Boolean, onOpen: () -> Unit, onA
             estado = eventStatusLabel(ev),
             tono = eventTone(ev),
         )
-        if (onAccess != null || onPos != null) {
+        if (ev.status.equals("DRAFT", ignoreCase = true)) {
+            // Un borrador ni vende ni recibe gente: lo que falta es terminarlo.
+            EbtSecondaryButton("Terminar de configurar", onOpen, Modifier.fillMaxWidth().padding(top = 10.dp), icon = EbtIconos.Ajustes)
+        } else if (onAccess != null || onPos != null) {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (onPos != null) EbtSecondaryButton("Vender", onPos, Modifier.weight(1f), icon = EbtIconos.Taquilla)
                 if (onAccess != null) EbtSecondaryButton("Escanear", onAccess, Modifier.weight(1f), icon = EbtIconos.Escanear)

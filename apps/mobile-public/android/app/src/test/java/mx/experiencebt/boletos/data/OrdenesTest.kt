@@ -111,6 +111,16 @@ class OrdenesTest {
         assertEquals("llave-vieja", sinLlave.token)
     }
 
+    @Test fun unEventoDeVariosDiasSigueVigenteHastaSuUltimoDia() {
+        val d = DetalleOrden.deApi(
+            JSONObject("""{"publicId":"EBT-7Q2K9M","status":"COMPLETED","event":{"title":"Feria","startsAt":"2027-04-22T16:00:00Z","endsAt":"2027-05-10T08:00:00Z"}}"""),
+        )
+        val o = orden(estado = "COMPLETED").conDetalle(d, 1L)
+        assertTrue(o.variosDias)
+        assertFalse(o.pasada(Instant.parse("2027-04-30T18:00:00Z").toEpochMilli()))
+        assertTrue(o.pasada(Instant.parse("2027-05-12T18:00:00Z").toEpochMilli()))
+    }
+
     @Test fun elDetalleActualizaElEstadoYQuitaElCobro() {
         val pendiente = orden(estado = "PENDING", urlPago = "https://pago.example/x")
         val fallida = pendiente.conDetalle(DetalleOrden.deApi(JSONObject("""{"publicId":"EBT-7Q2K9M","status":"FAILED","posOps":{"paidUnfulfilled":true}}""")), 1L)

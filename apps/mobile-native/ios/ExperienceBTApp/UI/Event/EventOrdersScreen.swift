@@ -284,7 +284,6 @@ struct EventOrderDetailScreen: View {
                 .celda()
                 buyerCard
                 itemsSection
-                amountsCard
                 paymentCard
                 refundsSection
                 fraudSection
@@ -382,22 +381,52 @@ struct EventOrderDetailScreen: View {
         let lines = JsonMaps.list(order, "items")
         if !lines.isEmpty {
             let total = lines.reduce(0) { $0 + (JsonMaps.int($1, "quantity") ?? 0) }
-            EbtSectionHeader("Boletos", subtitle: "\(total) en la orden")
-                .padding(.horizontal, EbtDimens.gutter)
-            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                EbtCard {
-                    DataRow("Cantidad", EbtFormat.int(JsonMaps.int(line, "quantity")))
-                    DataRow("Precio unitario", EbtFormat.money(JsonMaps.num(line, "unitPrice"), currency: currency))
-                    DataRow("Subtotal", EbtFormat.money(JsonMaps.num(line, "subtotal"), currency: currency))
+            EbtCard {
+                EbtSectionHeader(total == 1 ? "1 boleto" : "\(EbtFormat.int(total)) boletos")
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    renglonBoletos(line)
                     ForEach(Array(JsonMaps.list(line, "tickets").enumerated()), id: \.offset) { _, ticket in
-                        EbtDivider().padding(.vertical, 6)
                         DataRow(ticketTitle(ticket), ticketSubtitle(ticket))
                     }
                 }
-                .padding(.horizontal, EbtDimens.gutter)
-                .celda()
+                EbtDivider().padding(.vertical, 6)
+                // Se lee como un recibo: lo que suma arriba y el total al final. Un cargo en cero no se menciona.
+                importe("Cargos por servicio", "fees")
+                importe("Descuento", "discountAmount", signo: "−")
+                importe("Impuestos", "taxAmount")
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Total").font(.headline)
+                    Spacer(minLength: EbtDimens.gapSmall)
+                    Text(EbtFormat.money(JsonMaps.num(order, "totalAmount"), currency: currency)).font(EbtTipo.cifra)
+                }
+                .foregroundStyle(EbtColors.paper)
+                .padding(.top, 2)
+                .accessibilityElement(children: .combine)
+                importe("Comisión de ExperienceBT", "commissionAmount")
             }
+            .padding(.horizontal, EbtDimens.gutter)
+            .celda()
+        } else {
+            amountsCard
         }
+    }
+
+    /// «2 × $120.00» y lo que suman.
+    private func renglonBoletos(_ line: JsonObject) -> some View {
+        let precio = EbtFormat.money(JsonMaps.num(line, "unitPrice"), currency: currency)
+        let nombre = JsonMaps.optionalStr(line, "offerName") ?? JsonMaps.optionalStr(JsonMaps.object(line, "offer"), "name")
+            ?? JsonMaps.list(line, "tickets").first.flatMap { JsonMaps.optionalStr($0, "section") }
+        return HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(nombre ?? "Entrada").font(.body.weight(.semibold))
+                Text("\(EbtFormat.int(JsonMaps.int(line, "quantity"))) × \(precio)").font(.footnote).foregroundStyle(EbtColors.muted)
+            }
+            Spacer(minLength: EbtDimens.gapSmall)
+            Text(EbtFormat.money(JsonMaps.num(line, "subtotal"), currency: currency)).font(.body.weight(.semibold))
+        }
+        .foregroundStyle(EbtColors.paper)
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
     }
 
     private func ticketTitle(_ ticket: JsonObject) -> String {

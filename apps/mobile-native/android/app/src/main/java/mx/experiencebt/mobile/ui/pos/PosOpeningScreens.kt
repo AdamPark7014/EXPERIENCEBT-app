@@ -1,5 +1,9 @@
 package mx.experiencebt.mobile.ui.pos
 
+import androidx.compose.ui.platform.LocalContext
+import android.provider.Settings
+import android.os.Build
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,7 +46,8 @@ fun PosTerminalSetupScreen(
     onSubmit: (String, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var name by remember { mutableStateOf(defaultTerminalName()) }
+    val context = LocalContext.current
+    var name by remember { mutableStateOf(defaultTerminalName(context)) }
     var location by remember { mutableStateOf("") }
     var touched by remember { mutableStateOf(false) }
 
@@ -220,10 +225,9 @@ fun PosOpenShiftScreen(
     }
 }
 
-private fun defaultTerminalName(): String {
-    val model = listOf(android.os.Build.MANUFACTURER, android.os.Build.MODEL)
-        .filter { !it.isNullOrBlank() }
-        .joinToString(" ")
-        .trim()
-    return if (model.isBlank()) "Taquilla" else "Taquilla · $model"
+/** El nombre que el telefono trae en sus ajustes («Galaxy Tab A8»); el modelo de fabrica solo si no tiene. */
+private fun defaultTerminalName(context: Context): String {
+    val propio = runCatching { Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME) }.getOrNull()
+    val aparato = propio?.trim()?.ifBlank { null } ?: Build.MODEL?.trim().orEmpty()
+    return if (aparato.isBlank()) "Taquilla" else "Taquilla en $aparato"
 }

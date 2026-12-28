@@ -568,7 +568,9 @@ enum Formato {
         cal.timeZone = zonaSede
         // Un evento que termina de madrugada (antes de las 6) sigue siendo «del mismo día».
         if let fin, !cal.isDate(inicio, inSameDayAs: fin.addingTimeInterval(-6 * 3600)), fin > inicio {
-            return "\(limpio(fDiaMes.string(from: inicio))) – \(limpio(fDiaMes.string(from: fin))) \(fAnio.string(from: fin))"
+            // La Feria cierra el 10 may a las 2:00 y su último día es el 9.
+            let ultimo = fin.addingTimeInterval(-6 * 3600)
+            return "\(limpio(fDiaMes.string(from: inicio))) – \(limpio(fDiaMes.string(from: ultimo))) \(fAnio.string(from: ultimo))"
         }
         return "\(limpio(fDiaAnio.string(from: inicio))) · \(horaSede(inicio))"
     }

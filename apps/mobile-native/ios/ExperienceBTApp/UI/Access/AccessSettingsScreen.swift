@@ -95,7 +95,7 @@ struct AccessSettingsScreen: View {
             Spacer(minLength: EbtDimens.gapSmall)
             Toggle("", isOn: isOn)
                 .labelsHidden()
-                .tint(EbtColors.silver)
+                .tint(EbtColors.success)
         }
         .padding(.horizontal, EbtDimens.gutter)
         .padding(.vertical, 12)

@@ -1,12 +1,8 @@
 package mx.experiencebt.mobile.ui.event
 
-import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import mx.experiencebt.mobile.ui.components.EbtCifraPrincipal
 import mx.experiencebt.mobile.ui.util.formatMoneyCorto
 import mx.experiencebt.mobile.ui.components.EbtBarra
-import mx.experiencebt.mobile.ui.components.EbtLeyenda
-import mx.experiencebt.mobile.ui.components.EbtAnillo
 import android.app.Application
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,7 +33,6 @@ import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
-import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
 import mx.experiencebt.mobile.ui.util.formatInt
@@ -127,23 +122,20 @@ fun EventChannelsScreen(event: EventCard, padding: PaddingValues) {
                 espacio = EbtDimens.Gap,
             ) {
                 item(key = "inventario") {
-                    val occ = JsonMaps.num(inventory, "occupancyPercent")
-                    EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                        EbtSectionHeader("Boletos del evento", "${formatInt(capacity)} para repartir entre los canales")
-                        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            EbtAnillo((occ ?: 0.0) / 100.0, occ?.let { formatPercent(it / 100.0) } ?: "—")
-                            Column(Modifier.weight(1f).padding(start = 20.dp)) {
-                                EbtLeyenda("Vendidos", formatInt(JsonMaps.int(inventory, "sold")), EbtColors.Grafica)
-                                EbtLeyenda("Apartados", formatInt(JsonMaps.int(inventory, "held")), EbtColors.Warning)
-                                EbtLeyenda("Disponibles", formatInt(JsonMaps.int(inventory, "available")), EbtColors.BorderStrong)
-                            }
-                        }
-                    }
+                    EbtCifraPrincipal(
+                        label = "Vendido en todos los canales", value = formatMoneyCorto(totalRevenue, currency),
+                        modifier = Modifier.padding(horizontal = EbtDimens.Gutter), oscura = true,
+                        datos = listOfNotNull(
+                            JsonMaps.int(inventory, "sold")?.let { "Vendidos" to formatInt(it) },
+                            JsonMaps.int(inventory, "available")?.let { "Disponibles" to formatInt(it) },
+                            JsonMaps.num(inventory, "occupancyPercent")?.let { "Ocupación" to formatPercent(it / 100.0) },
+                        ),
+                    )
                 }
 
                 item(key = "canales") {
                     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                        EbtSectionHeader("Venta por canal", if (channels.isEmpty()) "Todavía no hay ventas" else formatMoneyCorto(totalRevenue, currency) + " en total")
+                        EbtSectionHeader("Venta por canal", if (channels.isEmpty()) "Todavía no hay ventas" else null)
                         channels.sortedByDescending { channelRevenue(it) }.forEach { row ->
                             val revenue = channelRevenue(row)
                             EbtBarra(

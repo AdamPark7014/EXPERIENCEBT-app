@@ -26,6 +26,8 @@ struct EbtCifraPrincipal: View {
     var oscura = false
     /// Un `nil` es un dato que no llego: se omite.
     var datos: [EbtDato?] = []
+    /// El color de un cliente, solo en lo que es suyo.
+    var fondo: Color?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -34,7 +36,7 @@ struct EbtCifraPrincipal: View {
             if let detalle, !detalle.isEmpty { Text(detalle).font(.subheadline).opacity(0.88) }
             DatosDeTarjeta(datos: datos.compactMap { $0 })
         }
-        .tarjetaEbt(oscura: oscura)
+        .tarjetaEbt(oscura: oscura, fondo: fondo)
         .accessibilityElement(children: .combine)
     }
 }
@@ -61,13 +63,13 @@ struct DatosDeTarjeta: View {
 
 extension View {
     /// La superficie con color de una pantalla: el degradado de la marca, o negra.
-    func tarjetaEbt(oscura: Bool = false) -> some View {
+    func tarjetaEbt(oscura: Bool = false, fondo: Color? = nil) -> some View {
         self
             .foregroundStyle(.white)
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                oscura ? AnyShapeStyle(Color(claro: 0x0A0B0D, oscuro: 0x1C1F24)) : AnyShapeStyle(EbtColors.cta),
+                fondo.map { AnyShapeStyle($0) } ?? (oscura ? AnyShapeStyle(Color(claro: 0x0A0B0D, oscuro: 0x1C1F24)) : AnyShapeStyle(EbtColors.cta)),
                 in: RoundedRectangle(cornerRadius: 22, style: .continuous)
             )
     }

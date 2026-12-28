@@ -1,5 +1,7 @@
 package mx.experiencebt.boletos.ui.plataforma
 
+import androidx.compose.foundation.layout.height
+import mx.experiencebt.boletos.ui.theme.Cromo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import mx.experiencebt.boletos.ui.home.iniciales
 import androidx.compose.foundation.shape.CircleShape
@@ -209,29 +211,35 @@ private fun SinSesion(entrar: () -> Unit, recuperar: () -> Unit) {
     }
 }
 
-/** Quién es, su puesto y sus cifras, en plano. */
+private val FondoCredencial = Brush.linearGradient(listOf(Color(0xFF15181D), Color(0xFF0A0B0D), Color(0xFF12305F)))
+
+/** Quién es, su puesto y sus cifras: la credencial de la cuenta. */
 @Composable
 private fun Credencial(s: Sesion, tipo: String, cifras: List<Pair<String, String>>) {
-    val p = LocalPaleta.current
     val quien = s.nombre.ifBlank { s.correo }
-    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(60.dp).clip(CircleShape).background(p.superficie2), contentAlignment = Alignment.Center) {
-            TopeLetra(1f) { Text(iniciales(quien), style = MaterialTheme.typography.headlineSmall, color = p.texto, modifier = Modifier.clearAndSetSemantics { }) }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Medidas.radioPase)).background(FondoCredencial).padding(18.dp)) {
+        Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(60.dp).clip(CircleShape).background(Cromo.suave), contentAlignment = Alignment.Center) {
+                TopeLetra(1f) { Text(iniciales(quien), style = MaterialTheme.typography.headlineSmall, color = TintaCromo, modifier = Modifier.clearAndSetSemantics { }) }
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(quien, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(if (s.puesto.trabaja || s.nombre.isBlank()) tipo else s.correo, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.78f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
         }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(quien, style = MaterialTheme.typography.headlineSmall, color = p.texto, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(if (s.puesto.trabaja || s.nombre.isBlank()) tipo else s.correo, style = MaterialTheme.typography.bodyMedium, color = p.apagado, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-    }
-    if (cifras.isNotEmpty()) TopeLetra(1.3f) {
-        Row(Modifier.fillMaxWidth().padding(top = Medidas.l), horizontalArrangement = Arrangement.spacedBy(Medidas.l)) {
-            cifras.forEach { (n, que) ->
-                // El nombre del cliente es más largo que una cifra: lleva más ancho y letra de texto.
-                val cifra = n.all(Char::isDigit)
-                Column(Modifier.weight(if (cifra) 1f else 1.5f).semantics(mergeDescendants = true) { }) {
-                    Text(n, style = if (cifra) Dato.medio else MaterialTheme.typography.titleMedium, color = p.texto, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(que, style = MaterialTheme.typography.bodySmall, color = p.apagado)
+        if (cifras.isNotEmpty()) TopeLetra(1.3f) {
+            Column {
+                Box(Modifier.padding(top = Medidas.l).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.18f)))
+                Row(Modifier.fillMaxWidth().padding(top = Medidas.l), horizontalArrangement = Arrangement.spacedBy(Medidas.l)) {
+                    cifras.forEach { (n, que) ->
+                        // El nombre del cliente es más largo que una cifra: lleva más ancho y letra de texto.
+                        val cifra = n.all(Char::isDigit)
+                        Column(Modifier.weight(if (cifra) 1f else 1.5f).semantics(mergeDescendants = true) { }) {
+                            Text(n, style = if (cifra) Dato.medio else MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(que, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.78f))
+                        }
+                    }
                 }
             }
         }

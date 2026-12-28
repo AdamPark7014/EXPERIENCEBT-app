@@ -324,7 +324,10 @@ private fun LoQueLlevas(evento: Evento, portada: String?, lineas: List<Pair<Ofer
         Spacer(Modifier.width(Medidas.m))
         Column(Modifier.weight(1f)) {
             Text(evento.titulo, style = MaterialTheme.typography.titleMedium, color = p.texto, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            evento.inicia?.let { Text(Fechas.corta(it), style = MaterialTheme.typography.bodyMedium, color = p.apagado) }
+            evento.inicia?.let { inicia ->
+                val rango = Fechas.rango(inicia, evento.termina)
+                Text(if (" – " in rango) rango else Fechas.corta(inicia), style = MaterialTheme.typography.bodyMedium, color = p.apagado)
+            }
             Text(que, style = MaterialTheme.typography.bodyMedium, color = p.apagado)
         }
     }

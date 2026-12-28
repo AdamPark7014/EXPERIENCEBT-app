@@ -87,6 +87,9 @@ internal data class HitoEvento(val evento: EventCard, val fecha: Instant, val ab
     val rotulo: String get() = (if (dias == 1) "día" else "días") + if (abreVenta) " para abrir\nla venta" else " para\nel evento"
     val hoy: String get() = if (enCurso) "Está\npasando" else if (abreVenta) "Hoy abre\nla venta" else "Hoy es\nel evento"
     val faltan: String get() = when (dias) { 0 -> if (enCurso) "Ahora" else "Hoy"; 1 -> "1 día"; else -> "$dias días" }
+    /** «Feria de Puebla 2027: 20 días para abrir su venta». */
+    val enUnaLinea: String get() = evento.title + ": " +
+        if (dias == 0) hoy.replace("\n", " ").lowercase() else faltan + if (abreVenta) " para abrir su venta" else " para el evento"
 }
 
 internal fun hitoDe(evento: EventCard, ahora: Instant = Instant.now()): HitoEvento? {

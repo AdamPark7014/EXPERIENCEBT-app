@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct PlatformClientsUiState: Sendable {
     var loading = true
@@ -171,16 +172,27 @@ struct PlatformClientDetailScreen: View {
     @StateObject private var viewModel = PlatformClientsViewModel()
     @ObservedObject private var auth = AuthRepository.shared
     @ObservedObject private var scope = PlatformScope.shared
+    @State private var mes: ExecutiveMetrics?
+    @State private var copiada: String?
 
     private var state: PlatformClientsUiState { viewModel.state }
     private var client: PlatformClient? { state.clients.first { $0.id == organizationId } }
     private var events: [EventCard] {
-        (auth.bootstrap?.events ?? []).filter { $0.organization.id == organizationId }
+        EventCard.porCercania((auth.bootstrap?.events ?? []).filter { $0.organization.id == organizationId })
     }
+    /// Lo que sigue de este cliente: su foto y su color visten la ficha.
+    private var hito: HitoEvento? { HitoEvento.proximos(events, organizationId: organizationId).first }
 
     var body: some View {
         content
             .task { await viewModel.load() }
+            .task(id: organizationId) { await pedirMes() }
+    }
+
+    /// Sin cifras la ficha se sigue leyendo: un fallo aquí no estorba.
+    @MainActor
+    private func pedirMes() async {
+        if let leido = try? await PlatformRepository().executive(organizationId: organizationId) { mes = leido }
     }
 
     @ViewBuilder
@@ -210,6 +222,19 @@ struct PlatformClientDetailScreen: View {
             EbtTablero(espacio: EbtDimens.gap) {
                 encabezado(client).padding(.horizontal, EbtDimens.gutter).celda()
                 eventos.celda()
+                if !client.hostList.isEmpty {
+                    EbtCard {
+                        EbtSectionHeader("Direcciones", subtitle: "Toca una para copiarla")
+                        VStack(spacing: 0) {
+                            ForEach(client.hostList, id: \.label) { row in
+                                if row.label != client.hostList.first?.label { EbtDivider().padding(.leading, 52) }
+                                direccion(row.label, row.host)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, EbtDimens.gutter)
+                    .celda()
+                }
 
                 EbtCard {
                     EbtSectionHeader("Datos")
@@ -219,49 +244,62 @@ struct PlatformClientDetailScreen: View {
                 }
                 .padding(.horizontal, EbtDimens.gutter)
                 .celda()
-
-                EbtCard {
-                    EbtSectionHeader("Dominios", subtitle: "Las direcciones de este cliente")
-                    if client.hostList.isEmpty {
-                        PlatformCardEmpty("Este cliente todavía no tiene direcciones web.")
-                            .padding(.top, EbtDimens.gapSmall)
-                    } else {
-                        ForEach(client.hostList, id: \.label) { row in
-                            HStack(alignment: .top, spacing: EbtDimens.gapSmall) {
-                                Text(row.label)
-                                    .font(.footnote)
-                                    .foregroundStyle(EbtColors.faint)
-                                    .frame(width: 112, alignment: .leading)
-                                Text(row.host)
-                                    .font(.subheadline)
-                                    .foregroundStyle(EbtColors.paper)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .padding(.vertical, 4)
-                        }
-                    }
-                }
-                .padding(.horizontal, EbtDimens.gutter)
-                .celda()
             }
-            .padding(.top, EbtDimens.gutter)
+            .padding(.top, EbtDimens.gapSmall)
             .padding(.bottom, 32)
         }
-        .refreshable { await viewModel.load(force: true) }
+        .refreshable {
+            await viewModel.load(force: true)
+            await pedirMes()
+        }
+    }
+
+    private static let iconos = [
+        "Tienda": "mod-comprar", "Taquilla": "mod-taquilla", "Panel": "mod-reportes", "Administración": "mod-ajustes", "Acceso": "mod-accesos"
+    ]
+
+    private func direccion(_ nombre: String, _ host: String) -> some View {
+        EbtRow(
+            title: nombre,
+            subtitle: host,
+            icon: Self.iconos[nombre] ?? "mod-buscar",
+            action: {
+                UIPasteboard.general.string = host
+                copiada = nombre
+            },
+            showsChevron: false
+        ) {
+            Image(systemName: copiada == nombre ? "checkmark" : "doc.on.doc")
+                .foregroundStyle(copiada == nombre ? EbtColors.success : EbtColors.muted)
+                .accessibilityLabel(copiada == nombre ? "Copiado" : "Copiar")
+        }
     }
 
     private func encabezado(_ client: PlatformClient) -> some View {
-        VStack(alignment: .leading, spacing: EbtDimens.gutter) {
-            HStack(spacing: 14) {
-                EbtAvatar(nombre: client.name, lado: 76)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(client.name).font(EbtTipo.pantalla).foregroundStyle(EbtColors.paper).lineLimit(3).minimumScaleFactor(0.8)
-                    if client.verified == true { EbtChip("Verificado", tone: .success) }
-                }
-                Spacer(minLength: 0)
+        let muestra = hito?.evento ?? events.first
+        return VStack(alignment: .leading, spacing: EbtDimens.gap) {
+            EbtPortada(
+                url: muestra?.image,
+                titulo: client.name,
+                linea: hito.map(sigue),
+                estado: client.verified == true ? "Verificado" : nil,
+                tono: .success
+            )
+            if let mes {
+                EbtCifraPrincipal(
+                    label: "Vendido este mes",
+                    value: EbtFormat.moneyCorto(mes.revenue ?? 0),
+                    oscura: true,
+                    datos: [
+                        EbtDato("Boletos", EbtFormat.int(mes.ticketsSold ?? 0)),
+                        EbtDato("Órdenes", EbtFormat.int(mes.ordersCount ?? 0)),
+                        EbtDato(events.count == 1 ? "Evento" : "Eventos", EbtFormat.int(events.count))
+                    ],
+                    fondo: muestra.map { ColorDeCliente.de($0) }
+                )
             }
             if scope.selected == client.id {
-                EbtSecondaryButton("Ver órdenes de este cliente", action: onOpenOrders)
+                EbtSecondaryButton("Ver sus órdenes", action: onOpenOrders)
             } else {
                 EbtPrimaryButton("Trabajar con este cliente") {
                     scope.select(client.id)
@@ -270,6 +308,11 @@ struct PlatformClientDetailScreen: View {
             }
         }
         .padding(.bottom, EbtDimens.gapSmall)
+    }
+
+    private func sigue(_ hito: HitoEvento) -> String {
+        let cuando = hito.dias == 0 ? hito.hoy.replacingOccurrences(of: "\n", with: " ").lowercased() : "\(hito.faltan) \(hito.para)"
+        return "\(hito.evento.title): \(cuando)"
     }
 
     private var eventos: some View {

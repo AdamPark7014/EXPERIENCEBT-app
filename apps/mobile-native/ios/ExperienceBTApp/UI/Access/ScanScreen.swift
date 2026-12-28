@@ -668,23 +668,11 @@ private struct ManualCaptureSheet: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        EbtScreen {
-            VStack(alignment: .leading, spacing: EbtDimens.gap) {
-                EbtSectionHeader("Teclear código", subtitle: "Escríbelo como viene en el boleto.")
-                EbtTextField(
-                    "Código del boleto",
-                    text: $code,
-                    submitLabel: .go,
-                    focused: $focused,
-                    onSubmit: submit
-                )
-                EbtPrimaryButton("Validar", isEnabled: !trimmed.isEmpty, action: submit)
-                EbtTextButton("Cancelar", action: onCancel)
-                    .frame(maxWidth: .infinity)
-                Spacer(minLength: 0)
-            }
-            .padding(20)
-            .padding(.top, 8)
+        EbtHoja(
+            titulo: "Teclear código", subtitulo: "Escríbelo como viene en el boleto.", accion: "Validar",
+            activa: !trimmed.isEmpty, onAccion: submit, onCerrar: onCancel
+        ) {
+            EbtTextField("Código del boleto", text: $code, esCodigo: true, submitLabel: .go, focused: $focused, onSubmit: submit)
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
