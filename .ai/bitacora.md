@@ -10,6 +10,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 04:46–05:00 UTC (claude, nube) · Política de reembolsos (decisión de Adam; el código aún NO la cumple)
+
+- **Decisión de Adam (28-12, 04:46 UTC):** «Reembolsos siempre es todo menos el cargo por servicio». Se toma como regla para todos los eventos: dice cuánto se devuelve, no que todo evento acepte devoluciones (`refundable` sigue mandando; la Feria está en false y con cargo $0).
+- Leído en main c45f414, sin ejecutar: `createRefund` devuelve el total con el cargo incluido; devolver el total menos el cargo contaría hoy como parcial (boletos válidos y sin volver a la venta); Contabilidad suma el total de las órdenes reembolsadas; nadie llama a `enqueueRefundNotification`, así que no sale correo de reembolso.
+- Los textos de tienda y corporativo no mencionan el cargo. Pasado a los hilos de API/panel y de tienda, para la ronda posterior a a6677bf5. Textos y cálculo deben publicarse juntos.
+- **Sin decidir (preguntado a Adam):** evento cancelado y cobro sin boleto. Según notas de prensa, Profeco pide devolver también los cargos si el evento se cancela.
+- La anulación de una venta en taquilla devuelve el total; se propuso dejarla así.
+
 ## 28-12-2026 00:47–03:40 UTC (claude, nube) · Apps: entrada según quién entra, módulos nuevos y otra repasada (público 1.6.0, equipo 1.5.0)
 
 - Adam aprobó la propuesta (`.ai/maquetas/maqueta-12-modulos.jpg`) y pidió que, con muchos eventos, esas zonas enseñen siempre **los más próximos**, con la marca de cada uno. Regla igual a la del panel (`apps/admin/lib/event-art.ts`).
@@ -4419,7 +4427,8 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-28 01:10 UTC.
 
-- **(28-12) Apertura de la Feria, 15-01-2027 10:00:** Adam debe confirmar con la Feria precio y cargo; **si no llega antes, mover la fecha de venta** (hoy abriría a $1). Fallas de cobro corregidas en 4f1b768a y ensayadas de nuevo; falta subirlas. Pruebas de Adam en el evento de $1: compra real, taquilla con sesión y escaneo. Falta contacto y política de reembolsos.
+- **(28-12) Apertura de la Feria, 15-01-2027 10:00:** Adam debe confirmar con la Feria precio y cargo; **si no llega antes, mover la fecha de venta** (hoy abriría a $1). Fallas de cobro corregidas en 4f1b768a y ensayadas de nuevo; falta subirlas. Pruebas de Adam en el evento de $1: compra real, taquilla con sesión y escaneo. Falta el contacto para compradores.
+- **(28-12) Reembolsos = todo menos el cargo por servicio (Adam):** falta corregir cálculo, contabilidad, panel, correo y textos; después ensayarlo. Falta que Adam decida evento cancelado y cobro sin boleto.
 - **(28-12) Impresoras térmicas (617f20b5):** en main; falta desplegar la API (migración `Printer`) con el sí de Adam, y después la versión nueva de las apps. Adam debe elegir impresora; probar en papel y leer el QR en la puerta. Al pasar Android a targetSdk 37 hay que pedir el permiso de red local.
 - **(28-12) Módulos por perfil, conciliación de CentumPay y taquilla:** en main; falta desplegar API, panel y taquilla con el sí de Adam.
 - **(27-12) Panel y taquilla (fd829cb1):** en producción; falta verlos con sesión. Probar terminal bancaria e impresora reales.
