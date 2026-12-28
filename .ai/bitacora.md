@@ -4571,9 +4571,9 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 Actualizado: 2026-12-28 07:10 UTC.
 
 - **(28-12) e5aa5dbd en producción (API, panel, taquilla y tienda), fila de la Feria encendida:** falta verlo con sesión.
-- **(28-12) Apertura del 15 de enero:** subir ae8b856 (la tienda abre sola; ensayada en navegador) y probar la app nueva con un evento que abra a pocos minutos. Fila virtual encendida el 28-12.
+- **(28-12) Apertura del 15 de enero:** tienda que abre sola y fila virtual (1,000 por minuto) en producción desde e5aa5dbd, 28-12. Falta probar la app nueva con un evento que abra a pocos minutos.
 - **(28-12) 40a3e02c en producción (API, panel, taquilla y tienda):** falta verlo con sesión: devoluciones de evento cancelado, avisos de dinero en Inicio, PDF de taquilla; y probar una devolución real en el portal de CentumPay.
-- **(28-12) Apertura de la Feria, 15-01-2027 10:00:** Adam debe confirmar con la Feria precio y cargo; **si no llega antes, mover la fecha de venta** (hoy abriría a $1). Fallas de cobro corregidas en 4f1b768a y ensayadas de nuevo; falta subirlas. Pruebas de Adam en el evento de $1: compra real, taquilla con sesión y escaneo. Falta el contacto para compradores.
+- **(28-12) Apertura de la Feria, 15-01-2027 10:00:** Adam debe confirmar con la Feria precio y cargo; **si no llega antes, mover la fecha de venta** (hoy abriría a $1). Fallas de cobro corregidas y en producción. Pruebas de Adam en el evento de $1: compra real, taquilla con sesión y escaneo. Falta el contacto para compradores.
 - **(28-12) Reembolsos = todo menos el cargo por servicio (Adam):** cálculo, panel, correo (962e2faf) y textos (7d6e5c3) en main y ensayados con pagos simulados; falta subirlos juntos y corregir el texto de la app del equipo. Evento cancelado o cobro sin boleto: se devuelve el 100 %.
 - **(28-12) Impresoras térmicas (617f20b5):** API en producción (a6677bf5, tabla `Printer` creada; la ruta responde 401 sin sesión) y app del equipo 1.5.0 en prueba interna. Adam debe elegir impresora; probar en papel y leer el QR en la puerta. Al pasar Android a targetSdk 37 hay que pedir el permiso de red local.
 - **(27-12) Panel y taquilla (fd829cb1):** en producción; falta verlos con sesión. Probar terminal bancaria e impresora reales.
