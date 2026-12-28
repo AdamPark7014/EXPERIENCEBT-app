@@ -30,6 +30,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import mx.experiencebt.mobile.ui.modulos.altoFicha
+import mx.experiencebt.mobile.ui.modulos.CartelEvento
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
 import mx.experiencebt.mobile.catalog.ModuleCatalog
 import mx.experiencebt.mobile.ui.components.EbtBarraDeEstadoClara
 import mx.experiencebt.mobile.ui.components.EbtIconos
@@ -62,7 +66,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -79,7 +82,6 @@ import mx.experiencebt.mobile.ui.components.EbtTextButton
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
-import mx.experiencebt.mobile.ui.util.formatEventDate
 import mx.experiencebt.mobile.ui.util.formatInt
 import mx.experiencebt.mobile.ui.components.EbtTablero
 import mx.experiencebt.mobile.ui.components.LocalAncho
@@ -151,6 +153,7 @@ class PlatformHomeViewModel(app: Application) : AndroidViewModel(app) {
 
 @Composable
 fun PlatformHomeScreen(
+    vm: PlatformHomeViewModel,
     onOpenEvent: (String) -> Unit,
     onOpenClients: () -> Unit,
     /** Un modulo por su clave. */
@@ -161,7 +164,6 @@ fun PlatformHomeScreen(
     val context = LocalContext.current
     val auth = remember(context) { AuthRepository.get(context) }
     val boot by auth.bootstrap.collectAsState()
-    val vm: PlatformHomeViewModel = viewModel()
     val state by vm.state.collectAsState()
     val orgId by PlatformScope.selected.collectAsState()
     val online by NetworkMonitor.isOnline.collectAsState()
@@ -357,21 +359,17 @@ private fun PorAtender(lista: List<Pendiente>) {
     }
 }
 
+/** Los demas eventos por fecha, cada uno con su cartel y el color de su cliente. */
 @Composable
 private fun LoQueSigue(hitos: List<HitoEvento>, onOpenEvent: (String) -> Unit) {
-    val otros = hitos.drop(1).take(4)
+    val otros = hitos.drop(1).take(8)
     if (otros.isEmpty()) return
     Column {
-        TituloSeccion("Lo que sigue", Modifier.padding(bottom = 4.dp))
-        otros.forEach { h ->
-            RenglonHito(
-                foto = h.evento.image,
-                titulo = h.evento.title,
-                linea = listOfNotNull(formatEventDate(h.evento.startsAt), h.evento.venue?.name).joinToString(" · "),
-                cifra = h.faltan,
-                pie = if (h.abreVenta) "para la venta" else "para el evento",
-                onClick = { onOpenEvent(h.evento.id) },
-            )
+        TituloSeccion("Lo que sigue", Modifier.padding(bottom = 10.dp))
+        LazyRow(contentPadding = PaddingValues(horizontal = EbtDimens.Gutter), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(otros, key = { it.evento.id }) { h ->
+                CartelEvento(h, { onOpenEvent(h.evento.id) }, Modifier.width(if (otros.size == 1) 300.dp else 196.dp).height(altoFicha() * 2))
+            }
         }
     }
 }

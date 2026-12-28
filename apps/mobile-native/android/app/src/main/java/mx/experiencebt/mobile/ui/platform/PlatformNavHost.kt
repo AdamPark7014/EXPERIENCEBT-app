@@ -2,8 +2,6 @@ package mx.experiencebt.mobile.ui.platform
 
 import mx.experiencebt.mobile.ui.components.EbtIconos
 import android.net.Uri
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -12,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -24,7 +23,6 @@ import mx.experiencebt.mobile.ui.components.EbtCuenta
 import mx.experiencebt.mobile.ui.components.LocalBarra
 import mx.experiencebt.mobile.ui.components.LocalCuenta
 import mx.experiencebt.mobile.ui.components.lugaresDeBarra
-import mx.experiencebt.mobile.ui.components.repartirBarra
 import mx.experiencebt.mobile.ui.components.EbtNavStyle
 import mx.experiencebt.mobile.ui.components.EbtTab
 import mx.experiencebt.mobile.ui.components.ebtComposable
@@ -57,7 +55,7 @@ object PlatformRoutes {
     const val ClientDetail = "client/{orgId}"
     const val Orders = "orders"
     const val OrderDetail = "order/{orderId}"
-    const val More = "more"
+    const val Modulos = "modulos"
     const val Account = "account"
     const val Venues = "venues"
     const val VenueDetail = "venue/{venueId}?nombre={nombre}"
@@ -102,13 +100,13 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
 
     val grande = LocalAncho.current.grande
     val ancho = LocalConfiguration.current.screenWidthDp
-    val (enBarra, enMas) = remember(ancho) {
-        repartirBarra(ModuleCatalog.platformGroups.flatMap { it.modules }, lugaresDeBarra(ancho))
+    val tabs = remember(ancho) {
+        // Lo de diario en la barra; todo, con buscador y favoritos, en «Módulos».
+        listOf(PlatformRoutes.Home, PlatformRoutes.Events, PlatformRoutes.Orders, PlatformRoutes.Clients).take(lugaresDeBarra(ancho) - 1)
+            .mapNotNull(ModuleCatalog::platformModule).map { EbtTab(it.key, it.label, it.icon) } + EbtTab(PlatformRoutes.Modulos, "Módulos", EbtIconos.Modulos)
     }
-    val tabs = remember(enBarra) {
-        enBarra.map { EbtTab(it.key, it.label, it.icon) } +
-            if (enMas.isEmpty()) emptyList() else listOf(EbtTab(PlatformRoutes.More, "Más", Icons.Outlined.MoreHoriz))
-    }
+    // Inicio y Módulos ensenan las mismas cifras: se piden una vez.
+    val cifras: PlatformHomeViewModel = viewModel()
 
     fun goTab(route: String) {
         nav.navigate(route) {
@@ -185,6 +183,7 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
 
             modulo(PlatformRoutes.Home) {
                 PlatformHomeScreen(
+                    vm = cifras,
                     onOpenEvent = onOpenEvent,
                     onOpenClients = { abrirModulo(PlatformRoutes.Clients) },
                     onOpenModule = ::abrirModulo,
@@ -261,8 +260,14 @@ fun PlatformNavHost(onOpenEvent: (String) -> Unit, onExit: () -> Unit, onLogout:
                 PlatformOrderDetailScreen(orderId = orderId, onBack = ::back)
             }
 
-            modulo(PlatformRoutes.More) {
-                PlatformMoreScreen(modulos = enMas, onOpen = ::abrirModulo, onBack = ::back)
+            modulo(PlatformRoutes.Modulos) {
+                PlatformModulosScreen(
+                    vm = cifras,
+                    onOpen = ::abrirModulo,
+                    onOpenEvent = onOpenEvent,
+                    onOpenClient = { orgId -> abrir(PlatformRoutes.client(orgId)) },
+                    onNewEvent = { abrir(PlatformRoutes.eventNew(PlatformScope.selected.value)) },
+                )
             }
 
             ebtComposable(PlatformRoutes.Account, if (grande) EbtNavStyle.Tab else EbtNavStyle.Push) {

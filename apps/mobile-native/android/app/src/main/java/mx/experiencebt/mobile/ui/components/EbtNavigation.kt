@@ -9,10 +9,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -21,6 +23,11 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -71,10 +78,6 @@ fun lugaresDeBarra(ancho: Int): Int {
     val orilla = if (ancho <= 400) 16 else 8
     return ((ancho - orilla * 2 + 8) / (58 + 8)).coerceIn(2, 5)
 }
-
-/** Si todos caben van todos y no hay «Más»; si no, «Más» toma el ultimo lugar y lleva solo los que no cupieron, en el mismo orden. */
-fun <T> repartirBarra(items: List<T>, lugares: Int): Pair<List<T>, List<T>> =
-    if (items.size <= lugares) items to emptyList() else items.take(lugares - 1) to items.drop(lugares - 1)
 
 enum class EbtNavStyle { Tab, Push, Modal }
 
@@ -190,7 +193,8 @@ private fun CirculoCuenta(cuenta: EbtCuenta) {
     }
 }
 
-data class EbtTab(val route: String, val label: String, val icon: ImageVector)
+/** `globo`: lo que espera respuesta ahi. */
+data class EbtTab(val route: String, val label: String, val icon: ImageVector, val globo: Int = 0)
 
 @Composable
 fun EbtBottomBar(tabs: List<EbtTab>, isSelected: (String) -> Boolean, onSelect: (String) -> Unit) {
@@ -205,34 +209,38 @@ fun EbtBottomBar(tabs: List<EbtTab>, isSelected: (String) -> Boolean, onSelect: 
         )
         return
     }
-    // Acoplada a la orilla, con la activa en pastilla de cromo: la misma barra que la app del publico.
-    Row(
-        Modifier.fillMaxWidth().background(EbtColors.Ink).lineaArriba().navigationBarsPadding().padding(horizontal = 4.dp).selectableGroup(),
-    ) {
-        tabs.forEach { tab ->
-            val selected = isSelected(tab.route)
-            Column(
-                Modifier.weight(1f)
-                    .selectable(selected = selected, role = Role.Tab) {
-                        if (!selected) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSelect(tab.route)
+    // Una capsula que flota sobre el contenido; la activa, en cromo.
+    val fondo = if (EbtColors.oscuro) Color(0xFF17191D) else Color.White
+    Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(0f to EbtColors.Ink.copy(alpha = 0f), 0.42f to EbtColors.Ink))) {
+        Row(
+            Modifier.navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 10.dp).fillMaxWidth()
+                .shadow(14.dp, CircleShape, ambientColor = Color(0x330B1A33), spotColor = Color(0x660B1A33))
+                .background(fondo, CircleShape).border(1.dp, EbtColors.Border, CircleShape).padding(5.dp).selectableGroup(),
+        ) {
+            tabs.forEach { tab ->
+                val selected = isSelected(tab.route)
+                Column(
+                    Modifier.weight(1f).clip(CircleShape).then(if (selected) Modifier.background(EbtColors.Cromo) else Modifier)
+                        .selectable(selected = selected, role = Role.Tab) {
+                            if (!selected) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelect(tab.route)
+                            }
                         }
-                    }
-                    .heightIn(min = 60.dp).padding(top = 6.dp, bottom = 5.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Box(
-                    Modifier.size(width = 54.dp, height = 30.dp).clip(CircleShape).then(if (selected) Modifier.background(EbtColors.Cromo) else Modifier),
-                    contentAlignment = Alignment.Center,
+                        .heightIn(min = 56.dp).padding(vertical = 6.dp, horizontal = 2.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
                 ) {
-                    Icon(tab.icon, contentDescription = null, tint = if (selected) EbtColors.SobreCromo else EbtColors.Muted, modifier = Modifier.size(23.dp))
+                    val tinta = if (selected) EbtColors.SobreCromo else EbtColors.Muted
+                    Box {
+                        Icon(tab.icon, contentDescription = null, tint = tinta, modifier = Modifier.size(23.dp))
+                        if (tab.globo > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-2).dp).size(10.dp).background(Color(0xFFD92D3A), CircleShape).semantics { contentDescription = "${tab.globo} sin leer" })
+                    }
+                    Text(
+                        tab.label, color = tinta, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, fontSize = 12.sp, lineHeight = 15.sp),
+                    )
                 }
-                Text(
-                    tab.label, style = MaterialTheme.typography.labelSmall, color = if (selected) EbtColors.Paper else EbtColors.Muted,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
-                )
             }
         }
     }

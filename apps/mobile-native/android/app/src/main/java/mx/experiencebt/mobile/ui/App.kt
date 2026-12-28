@@ -54,14 +54,20 @@ object Routes {
     const val Hub = "hub"
     const val Platform = "platform"
     const val Event = "event/{eventId}?module={module}"
-    const val Access = "access/{eventId}"
-    const val Pos = "pos/{eventId}"
+    const val Access = "access/{eventId}?directo={directo}"
+    const val Pos = "pos/{eventId}?directo={directo}"
 
     fun event(eventId: String, module: String? = null) =
         if (module.isNullOrBlank()) "event/$eventId" else "event/$eventId?module=$module"
-    fun access(eventId: String) = "access/$eventId"
-    fun pos(eventId: String) = "pos/$eventId"
+    /** `directo`: quien toco «Escanear» o «Vender» va a eso; quien entra por su perfil, a su Inicio. */
+    fun access(eventId: String, directo: Boolean = false) = "access/$eventId?directo=$directo"
+    fun pos(eventId: String, directo: Boolean = false) = "pos/$eventId?directo=$directo"
 }
+
+private val ArgumentosDirecto = listOf(
+    navArgument("eventId") { type = NavType.StringType },
+    navArgument("directo") { type = NavType.BoolType; defaultValue = false },
+)
 
 @Composable
 fun App() {
@@ -95,8 +101,8 @@ fun App() {
             DeepLink.Platform -> Routes.Platform
             DeepLink.EventsHub -> Routes.Hub
             is DeepLink.Event -> Routes.event(link.eventId, link.module)
-            is DeepLink.Access -> Routes.access(link.eventId)
-            is DeepLink.Pos -> Routes.pos(link.eventId)
+            is DeepLink.Access -> Routes.access(link.eventId, directo = true)
+            is DeepLink.Pos -> Routes.pos(link.eventId, directo = true)
         }
         nav.navigate(route) { launchSingleTop = true }
         return true
@@ -135,8 +141,8 @@ fun App() {
                 HubScreen(
                     onOpenPlatform = { nav.navigate(Routes.Platform) { launchSingleTop = true } },
                     onOpenEvent = { id -> nav.navigate(Routes.event(id)) { launchSingleTop = true } },
-                    onOpenAccess = { id -> nav.navigate(Routes.access(id)) { launchSingleTop = true } },
-                    onOpenPos = { id -> nav.navigate(Routes.pos(id)) { launchSingleTop = true } },
+                    onOpenAccess = { id -> nav.navigate(Routes.access(id, directo = true)) { launchSingleTop = true } },
+                    onOpenPos = { id -> nav.navigate(Routes.pos(id, directo = true)) { launchSingleTop = true } },
                     onLogout = ::salir,
                 )
             }
@@ -159,18 +165,18 @@ fun App() {
                 EventConsoleNavHost(
                     eventId = eventId,
                     initialModule = module,
-                    onOpenAccess = { nav.navigate(Routes.access(eventId)) { launchSingleTop = true } },
-                    onOpenPos = { nav.navigate(Routes.pos(eventId)) { launchSingleTop = true } },
+                    onOpenAccess = { nav.navigate(Routes.access(eventId, directo = true)) { launchSingleTop = true } },
+                    onOpenPos = { nav.navigate(Routes.pos(eventId, directo = true)) { launchSingleTop = true } },
                     onExit = { nav.popBackStack(Routes.Hub, inclusive = false).let { if (!it) goHub() } },
                 )
             }
-            ebtComposable(Routes.Access, EbtNavStyle.Push, arguments = listOf(navArgument("eventId") { type = NavType.StringType })) { entry ->
+            ebtComposable(Routes.Access, EbtNavStyle.Push, arguments = ArgumentosDirecto) { entry ->
                 val eventId = entry.arguments?.getString("eventId").orEmpty()
-                AccessNavHost(eventId = eventId, onExit = { if (!nav.popBackStack()) goHub() }, onLogout = ::salir)
+                AccessNavHost(eventId = eventId, directo = entry.arguments?.getBoolean("directo") == true, onExit = { if (!nav.popBackStack()) goHub() }, onLogout = ::salir)
             }
-            ebtComposable(Routes.Pos, EbtNavStyle.Push, arguments = listOf(navArgument("eventId") { type = NavType.StringType })) { entry ->
+            ebtComposable(Routes.Pos, EbtNavStyle.Push, arguments = ArgumentosDirecto) { entry ->
                 val eventId = entry.arguments?.getString("eventId").orEmpty()
-                PosNavHost(eventId = eventId, onExit = { if (!nav.popBackStack()) goHub() }, onLogout = ::salir)
+                PosNavHost(eventId = eventId, directo = entry.arguments?.getBoolean("directo") == true, onExit = { if (!nav.popBackStack()) goHub() }, onLogout = ::salir)
             }
         }
     }

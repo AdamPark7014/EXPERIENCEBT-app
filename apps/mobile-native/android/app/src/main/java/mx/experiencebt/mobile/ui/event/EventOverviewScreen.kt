@@ -1,22 +1,29 @@
 package mx.experiencebt.mobile.ui.event
 
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalContext
+import mx.experiencebt.mobile.core.session.Favoritos
+import mx.experiencebt.mobile.ui.components.LocalBarra
+import mx.experiencebt.mobile.ui.modulos.AnilloFicha
+import mx.experiencebt.mobile.ui.modulos.EsquinaFicha
+import mx.experiencebt.mobile.ui.modulos.Ficha
+import mx.experiencebt.mobile.ui.modulos.Fondo
+import mx.experiencebt.mobile.ui.modulos.Hoja
+import mx.experiencebt.mobile.ui.modulos.HojaFavoritos
+import mx.experiencebt.mobile.ui.modulos.MosaicoFavoritos
+import mx.experiencebt.mobile.ui.modulos.RejillaModulos
+import mx.experiencebt.mobile.ui.modulos.TituloConAccion
+import mx.experiencebt.mobile.ui.modulos.altoFicha
 import mx.experiencebt.mobile.ui.components.EbtBarraDeEstadoClara
 import mx.experiencebt.mobile.ui.components.EbtPunto
 import mx.experiencebt.mobile.ui.components.lineaAbajo
-import mx.experiencebt.mobile.catalog.ModuleDef
 import mx.experiencebt.mobile.ui.util.formatDayShort
 import mx.experiencebt.mobile.ui.util.formatFechaLarga
-import mx.experiencebt.mobile.ui.platform.EbtLanzador
 import mx.experiencebt.mobile.ui.platform.PortadaEvento
 import mx.experiencebt.mobile.ui.platform.TarjetaVenta
-import mx.experiencebt.mobile.ui.platform.TituloSeccion
 import mx.experiencebt.mobile.ui.platform.hitoDe
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.Alignment
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.util.formatMoneyCorto
@@ -43,9 +50,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import mx.experiencebt.mobile.catalog.ModuleGroup
 import mx.experiencebt.mobile.core.session.Memoria
-import mx.experiencebt.mobile.ui.components.EbtAvance
 import mx.experiencebt.mobile.ui.components.EbtBotonRedondo
-import mx.experiencebt.mobile.ui.components.EbtPrimaryButton
 import mx.experiencebt.mobile.ui.components.EbtTextButton
 import mx.experiencebt.mobile.ui.components.lineaArriba
 import androidx.compose.foundation.layout.Arrangement
@@ -80,7 +85,6 @@ import mx.experiencebt.mobile.core.net.JsonMaps
 import mx.experiencebt.mobile.ui.components.EbtCard
 import mx.experiencebt.mobile.ui.components.EbtEmpty
 import mx.experiencebt.mobile.ui.components.EbtScreen
-import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
 import mx.experiencebt.mobile.ui.components.EbtSectionHeader
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
@@ -182,30 +186,41 @@ private fun puntosPorDia(puntos: List<Map<String, Any?>>): List<EbtPunto> = punt
     EbtPunto(formatDayShort(dia) ?: dia, valor, formatMoneyCorto(valor))
 }
 
-/** Telefono: foto con los dias que faltan, venta, dos acciones, aforo y sus modulos. */
+/**
+ * El evento en telefono, en una sola pantalla: su foto con los dias que faltan, cuanto lleva, sus favoritos y sus
+ * modulos. La foto y los modulos salen de lo que ya esta en el telefono; las cifras llegan de la red y no detienen nada.
+ */
 @Composable
 fun EventHomeScreen(
     event: EventCard,
     groups: List<ModuleGroup>,
-    canSell: Boolean,
-    canScan: Boolean,
+    usuario: String,
+    sinLeer: Int,
     onRefreshEvent: () -> Unit,
     onOpenModule: (String) -> Unit,
-    onOpenAccess: () -> Unit,
-    onOpenPos: () -> Unit,
     onBack: () -> Unit,
 ) {
+    val context = LocalContext.current
     val vm: EventOverviewViewModel = viewModel()
     val ui by vm.state.collectAsState()
     val orgId = event.organization.id
-    val modulos = remember(groups) { groups.flatMap { it.modules } }
-    val veResumen = modulos.any { it.key == "overview" }
+    val visibles = remember(groups) { groups.flatMap { it.modules } }
+    // El resumen es esta pantalla, y a roles y dominio se llega desde Equipo y Configuracion.
+    val modulos = remember(visibles) { visibles.filter { it.key != "overview" && it.dentroDe == null } }
+    val veResumen = visibles.any { it.key == "overview" }
     val conAjustes = modulos.any { it.key == "settings" }
+    val barra = LocalBarra.current
 
     LaunchedEffect(event.id, veResumen) { if (veResumen) vm.bind(event.id, orgId) }
 
     val r = remember(ui.hub, event) { ui.hub?.let { Resumen(it, event) } }
     val hito = remember(event) { hitoDe(event) }
+    val hayVentas = r != null && (r.ingreso > 0 || (r.vendidos ?: 0) > 0 || r.ordenes > 0)
+
+    val guardados by remember(usuario) { Favoritos.get(context).de(usuario, "evento") }.collectAsState()
+    val deEntrada = listOf("pos", "scan", "orders", "reports", "zones", "schedule").filter { k -> modulos.any { it.key == k } }.take(2)
+    val favoritos = (guardados ?: deEntrada).filter { k -> modulos.any { it.key == k } }.ifEmpty { deEntrada }
+    var editando by rememberSaveable { mutableStateOf(false) }
 
     EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { onRefreshEvent(); if (veResumen) vm.refresh(event.id, orgId) }) {
         val lista = rememberLazyListState()
@@ -216,36 +231,45 @@ fun EventHomeScreen(
         val limite = with(LocalDensity.current) { 56.dp.toPx() }
         val sinFoto by remember { derivedStateOf { lista.firstVisibleItemIndex > 0 || lista.firstVisibleItemScrollOffset > limite } }
         if (!sinFoto) EbtBarraDeEstadoClara()
-        LazyColumn(Modifier.fillMaxSize(), state = lista) {
+        LazyColumn(Modifier.fillMaxSize(), state = lista, contentPadding = PaddingValues(bottom = if (barra != null) 96.dp else 0.dp)) {
             item(key = "foto") {
                 Box {
-                    PortadaEvento(event, hito)
-                    // La hoja blanca se monta sobre la foto.
-                    Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(24.dp).background(EbtColors.Ink, RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)))
+                    PortadaEvento(event, hito, alto = 360.dp)
+                    Hoja(Modifier.align(Alignment.BottomStart))
                 }
                 ConsoleSyncBar()
             }
-            // «Vender» ya lleva el degradado: la tarjeta va en negro.
-            if (veResumen) item(key = "venta") { Venta(ui, r, event, oscura = canSell || canScan) { vm.refresh(event.id, orgId) } }
-            if (canScan || canSell) item(key = "acciones") {
-                Row(Modifier.padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.Gap), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-                    if (canSell) EbtPrimaryButton("Vender", onOpenPos, Modifier.weight(1f))
-                    if (canScan) {
-                        if (canSell) EbtSecondaryButton("Escanear", onOpenAccess, Modifier.weight(1f))
-                        else EbtPrimaryButton("Escanear", onOpenAccess, Modifier.weight(1f))
+            if (veResumen) item(key = "venta") { Venta(ui, r, event, hayVentas) { vm.refresh(event.id, orgId) } }
+            if (r?.lugares != null) item(key = "aforo") {
+                val vendidos = r.vendidos ?: 0
+                Ficha(
+                    if (vendidos > 0) "${formatInt(vendidos)} vendidos" else "${formatInt(r.lugares)} lugares",
+                    if (vendidos > 0) listOfNotNull("Quedan ${formatInt(r.disponibles)} de ${formatInt(r.lugares)}", r.apartados?.takeIf { it > 0 }?.let { "${formatInt(it)} apartados" }).joinToString(", ") else sinVentas(event),
+                    onClick = null, fondo = Fondo.Negro, grande = true,
+                    modifier = Modifier.padding(horizontal = EbtDimens.Gutter).padding(top = 10.dp).fillMaxWidth().height(altoFicha() * 0.86f),
+                ) { AnilloFicha(r.ocupacion ?: 0.0, r.ocupacion?.let { formatPercent(it) } ?: "—", Modifier.align(Alignment.CenterEnd).padding(end = 16.dp)) }
+            }
+            if (modulos.isEmpty()) item(key = "vacio") {
+                EbtEmpty("Sin módulos disponibles", "Tu cuenta puede ver este evento, pero no abrir sus módulos. Pídele acceso a quien lo administra.")
+            } else item(key = "favoritos") {
+                Column(Modifier.padding(top = 10.dp)) {
+                    MosaicoFavoritos(favoritos, alta = null) { clave, m ->
+                        val modulo = modulos.first { it.key == clave }
+                        // Un solo color de marca a la vista: si ya hay tarjeta de venta, vender va en claro.
+                        val fondo = when { clave == "scan" -> Fondo.Escaner; clave == "pos" && !hayVentas -> Fondo.Marca; else -> Fondo.Claro }
+                        Ficha(modulo.label, if (clave == "mensajes" && sinLeer > 0) "$sinLeer sin leer" else modulo.linea, { onOpenModule(clave) }, m, fondo, modulo.art)
                     }
                 }
             }
-            if (r?.lugares != null) item(key = "aforo") { Aforo(r) }
-            if (groups.isEmpty()) {
-                item(key = "vacio") {
-                    EbtEmpty("Sin módulos disponibles", "Tu cuenta puede ver este evento, pero no abrir sus módulos. Pídele acceso a quien lo administra.")
+            // La rueda de arriba ya abre la configuracion.
+            val demas = modulos.filter { it.key !in favoritos && it.key != "settings" }
+            if (listo && demas.isNotEmpty()) item(key = "modulos") {
+                Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TituloConAccion("Administrar", "Editar", { editando = true })
+                    RejillaModulos(demas, mapOf("mensajes" to sinLeer), onOpenModule)
                 }
             }
-            // Vender, escanear y ajustes ya estan a la vista; el resumen es esta pantalla.
-            val demas = modulos.filter { it.key !in YA_A_LA_VISTA && it.dentroDe == null }
-            if (listo && demas.isNotEmpty()) item(key = "modulos") { Lanzadores("Administrar", demas, onOpenModule) }
-            if (r != null && r.canales.isNotEmpty()) item(key = "canales") { Canales(r, Modifier.padding(horizontal = EbtDimens.Gutter).padding(top = EbtDimens.Gutter)) }
+            if (r != null && r.canales.isNotEmpty()) item(key = "canales") { Canales(r, Modifier.padding(horizontal = EbtDimens.Gutter).padding(top = 24.dp)) }
             item(key = "fin") {
                 Column(Modifier.padding(horizontal = EbtDimens.Gutter).navigationBarsPadding().padding(bottom = 24.dp)) {
                     Puerta(ui.live)
@@ -265,30 +289,28 @@ fun EventHomeScreen(
             )
             if (conAjustes) EbtBotonRedondo(Icons.Outlined.Settings, "Configuración", { onOpenModule("settings") }, plano = sinFoto)
         }
+        if (barra != null) Box(Modifier.align(Alignment.BottomCenter)) { barra() }
+    }
+
+    if (editando) HojaFavoritos(modulos, favoritos, onCerrar = { editando = false }, onGuardar = { Favoritos.get(context).guardar(usuario, "evento", it); editando = false })
+}
+
+/** Por que todavia no hay ventas, en palabras. */
+private fun sinVentas(event: EventCard): String {
+    val hito = hitoDe(event)
+    return when {
+        hito?.abreVenta == true -> "La venta abre el ${formatFechaLarga(hito.fecha).replaceFirstChar { it.lowercase() }}"
+        event.status.equals("DRAFT", ignoreCase = true) -> "Publica el evento para empezar a vender"
+        else -> "Aquí verás cada compra en cuanto llegue"
     }
 }
 
-private val YA_A_LA_VISTA = setOf("overview", "pos", "scan", "settings")
-
+/** La venta, si ya hay. Sin ventas la explica la ficha del aforo. */
 @Composable
-private fun Lanzadores(titulo: String, modulos: List<ModuleDef>, onOpenModule: (String) -> Unit) {
-    val columnas = if (LocalDensity.current.fontScale > 1.5f) 2 else 4
-    Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        TituloSeccion(titulo)
-        modulos.chunked(columnas).forEach { fila ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = EbtDimens.GapSmall)) {
-                fila.forEach { m -> EbtLanzador(m.label, m.art, { onOpenModule(m.key) }, Modifier.weight(1f)) }
-                repeat(columnas - fila.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Venta(ui: OverviewUiState, r: Resumen?, event: EventCard, oscura: Boolean, onRetry: () -> Unit) {
+private fun Venta(ui: OverviewUiState, r: Resumen?, event: EventCard, hayVentas: Boolean, onRetry: () -> Unit) {
     Column(Modifier.padding(horizontal = EbtDimens.Gutter)) {
         if (r != null) {
-            VentaDelEvento(event, r, ui.ventas, oscura = oscura)
+            if (hayVentas || r.lugares == null) VentaDelEvento(event, r, ui.ventas)
         } else if (!ui.load.loading && !ui.load.forbidden) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -298,8 +320,8 @@ private fun Venta(ui: OverviewUiState, r: Resumen?, event: EventCard, oscura: Bo
                 EbtTextButton("Reintentar", onRetry)
             }
         } else if (ui.load.loading) {
-            // El hueco de la tarjeta se reserva: al llegar no empuja los botones.
-            Box(Modifier.fillMaxWidth().height(146.dp).background(EbtColors.SurfaceHigh, RoundedCornerShape(22.dp)))
+            // El hueco de la tarjeta se reserva: al llegar no empuja lo demas.
+            Box(Modifier.fillMaxWidth().height(126.dp).background(EbtColors.SurfaceHigh, EsquinaFicha))
         }
     }
 }
@@ -320,30 +342,7 @@ private fun VentaDelEvento(event: EventCard, r: Resumen, serie: List<EbtPunto>, 
             oscura = oscura,
         )
     } else {
-        val hito = hitoDe(event)
-        TarjetaVenta(
-            titulo = "Venta del evento", cifra = "Aún sin ventas", puntos = emptyList(), modifier = modifier, oscura = oscura,
-            detalle = when {
-                hito?.abreVenta == true -> "La venta abre el ${formatFechaLarga(hito.fecha).replaceFirstChar { it.lowercase() }}."
-                event.status.equals("DRAFT", ignoreCase = true) -> "Publica el evento para empezar a vender."
-                else -> "Aquí verás cada compra en cuanto llegue."
-            },
-        )
-    }
-}
-
-@Composable
-private fun Aforo(r: Resumen) {
-    Column(Modifier.padding(horizontal = EbtDimens.Gutter).padding(top = 14.dp, bottom = 16.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Aforo", style = MaterialTheme.typography.titleMedium, color = EbtColors.Paper, modifier = Modifier.weight(1f))
-            Text(r.ocupacion?.let { formatPercent(it) } ?: "—", style = MaterialTheme.typography.bodyLarge, color = EbtColors.Paper)
-        }
-        EbtAvance(r.ocupacion ?: 0.0, Modifier.padding(vertical = 8.dp), alto = 8.dp)
-        Text(
-            listOfNotNull("${formatInt(r.disponibles)} lugares disponibles de ${formatInt(r.lugares)}", r.apartados?.takeIf { it > 0 }?.let { "${formatInt(it)} apartados" }).joinToString(" · "),
-            style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted,
-        )
+        TarjetaVenta(titulo = "Venta del evento", cifra = "Aún sin ventas", puntos = emptyList(), modifier = modifier, oscura = oscura, detalle = "${sinVentas(event)}.")
     }
 }
 

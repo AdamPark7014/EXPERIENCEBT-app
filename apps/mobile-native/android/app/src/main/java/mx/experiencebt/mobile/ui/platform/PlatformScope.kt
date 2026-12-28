@@ -22,6 +22,11 @@ object PlatformScope {
     private val _orgs = MutableStateFlow<List<ScopeOrg>>(emptyList())
     val orgs: StateFlow<List<ScopeOrg>> = _orgs.asStateFlow()
 
+    /** Lo que se escribio en el buscador de modulos y se busca en Ventas. */
+    private var ventaBuscada: String? = null
+    fun buscarVenta(texto: String) { ventaBuscada = texto }
+    fun tomarBusqueda(): String? = ventaBuscada.also { ventaBuscada = null }
+
     private val _selected = MutableStateFlow<String?>(null)
     val selected: StateFlow<String?> = _selected.asStateFlow()
 

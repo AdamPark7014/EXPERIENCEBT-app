@@ -2,7 +2,13 @@ package mx.experiencebt.mobile.ui.pos
 
 import androidx.activity.compose.BackHandler
 import mx.experiencebt.mobile.ui.components.EbtIconos
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
+import mx.experiencebt.mobile.ui.components.LocalAncho
+import mx.experiencebt.mobile.ui.event.EventHiloScreen
+import mx.experiencebt.mobile.ui.event.EventMensajesScreen
+import mx.experiencebt.mobile.ui.event.mensajesSinLeer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material3.AlertDialog
@@ -30,8 +36,10 @@ import mx.experiencebt.mobile.ui.components.EbtTab
 import mx.experiencebt.mobile.ui.components.EbtTextButton
 import mx.experiencebt.mobile.ui.theme.EbtColors
 
-/** Las cuatro pestanas de la taquilla. */
+/** Las pestanas de la taquilla. */
 private object PosTabs {
+    const val Inicio = "inicio"
+    const val Mensajes = "mensajes"
     const val Sell = "venta"
     const val Tickets = "boletos"
     const val Cash = "caja"
@@ -41,10 +49,10 @@ private object PosTabs {
 /**
  * Taquilla.
  *
- * No usa NavHost: el taquillero no navega, opera. Las cuatro pestanas son
+ * No usa NavHost: el taquillero no navega, opera. Las pestanas son
  * estados de una misma pantalla y comparten el `PosShiftViewModel`, porque el
  * turno abierto —cajero, fondo, ventas, cola sin sincronizar— tiene que ser el
- * mismo objeto en las cuatro. Con rutas anidadas cada pestana montaria su propio
+ * mismo objeto en todas. Con rutas anidadas cada pestana montaria su propio
  * ViewModel y el corte de caja saldria de un estado distinto al de la venta.
  *
  * Antes de vender hay dos puertas obligatorias y en este orden: dar de alta la
@@ -52,7 +60,7 @@ private object PosTabs {
  * un `checkout` sin `sessionId`, asi que saltarselas solo produciria errores.
  */
 @Composable
-fun PosNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
+fun PosNavHost(eventId: String, directo: Boolean, onExit: () -> Unit, onLogout: () -> Unit) {
     val context = LocalContext.current
     val auth = remember(context) { AuthRepository.get(context) }
     val boot by auth.bootstrap.collectAsState()
@@ -62,14 +70,22 @@ fun PosNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
 
     LaunchedEffect(eventId, boot) { shift.bind(eventId, boot) }
 
-    var tab by rememberSaveable { mutableStateOf(PosTabs.Sell) }
+    val grande = LocalAncho.current.grande
+    // En tableta el menu lateral ya da todo a la mano: se entra a vender.
+    val base = if (grande) PosTabs.Sell else PosTabs.Inicio
+    var elegida by rememberSaveable { mutableStateOf(if (directo) PosTabs.Sell else PosTabs.Inicio) }
+    val tab = if (grande && elegida == PosTabs.Inicio) PosTabs.Sell else elegida
+    var hilo by rememberSaveable { mutableStateOf<String?>(null) }
+    val evento = boot?.events?.firstOrNull { it.id == eventId }
+    val boletos: PosTicketsViewModel = viewModel()
     // Mientras el cobro va en camino no se sale ni se cambia de pestana.
     var cobrando by remember { mutableStateOf(false) }
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
 
-    val tabs = remember {
-        listOf(
-            EbtTab(PosTabs.Sell, "Venta", EbtIconos.Taquilla),
+    val tabs = remember(grande) {
+        listOfNotNull(
+            if (grande) null else EbtTab(PosTabs.Inicio, "Inicio", EbtIconos.Inicio),
+            EbtTab(PosTabs.Sell, "Vender", EbtIconos.Taquilla),
             EbtTab(PosTabs.Tickets, "Boletos", EbtIconos.Boletos),
             EbtTab(PosTabs.Cash, "Caja", EbtIconos.Caja),
             EbtTab(PosTabs.More, "Ajustes", EbtIconos.Ajustes),
@@ -79,17 +95,28 @@ fun PosNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
     val title = when {
         !state.hasTerminal -> "Alta de terminal"
         !state.hasShift -> "Abrir turno"
-        else -> tabs.first { it.route == tab }.label
+        else -> tabs.firstOrNull { it.route == tab }?.label ?: "Mensajes"
     }
 
-    BackHandler(enabled = cobrando || (state.ready && tab != PosTabs.Sell)) { if (!cobrando) tab = PosTabs.Sell }
+    // Quien entro directo a vender sale desde ahi; de lo demas se vuelve al inicio.
+    val enBase = tab == base || (directo && tab == PosTabs.Sell)
+    val sobreFoto = state.ready && !grande && tab == PosTabs.Inicio && !state.loading && !state.forbidden && state.loadError == null
+    val sinLeer = if (state.ready) mensajesSinLeer(eventId) else 0
+    BackHandler(enabled = cobrando || (state.ready && !enBase)) { if (!cobrando) elegida = base }
+
+    val abierto = hilo
+    if (abierto != null && state.ready) {
+        BackHandler { hilo = null }
+        EventHiloScreen(eventId, abierto) { hilo = null }
+        return
+    }
 
     EbtModuleScaffold(
         title = title,
+        sinEncabezado = sobreFoto,
         context = state.eventTitle.ifBlank { "Taquilla" },
-        // Estando en una pestana distinta de Venta, "atras" vuelve a Venta antes
-        // de salir: el gesto de retroceso no debe tirar al cajero fuera del turno.
-        onBack = { if (cobrando) Unit else if (state.ready && tab != PosTabs.Sell) tab = PosTabs.Sell else onExit() },
+        // "Atras" vuelve al inicio antes de salir: el gesto de retroceso no debe tirar al cajero fuera del turno.
+        onBack = { if (cobrando) Unit else if (state.ready && !enBase) elegida = base else onExit() },
         actions = {
             // Con turno abierto la salida esta en «Ajustes»; repetirla aqui solo da toques por error.
             if (state.ready) PosVendido(state) else IconButton(onClick = { confirmLogout = true }) {
@@ -101,7 +128,7 @@ fun PosNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
         },
         pestanas = {
             if (state.ready) {
-                EbtBottomBar(tabs = tabs, isSelected = { it == tab }, onSelect = { if (!cobrando) tab = it })
+                EbtBottomBar(tabs = tabs, isSelected = { it == tab }, onSelect = { if (!cobrando) elegida = it })
             }
         },
     ) { padding ->
@@ -133,8 +160,21 @@ fun PosNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
                 )
             }
 
+            sobreFoto -> PosInicioScreen(
+                shift = shift, evento = evento, sinLeer = sinLeer,
+                onVender = { elegida = PosTabs.Sell },
+                onCaja = { elegida = PosTabs.Cash },
+                onBoletos = { elegida = PosTabs.Tickets },
+                onBuscar = { boletos.setQuery(it); boletos.search(eventId); elegida = PosTabs.Tickets },
+                onAjustes = { elegida = PosTabs.More },
+                onMensajes = { elegida = PosTabs.Mensajes },
+                onSalir = onExit,
+                padding = padding,
+            )
+
             else -> EbtScreen(inner) {
                 when (tab) {
+                    PosTabs.Mensajes -> EventMensajesScreen(eventId, PaddingValues(0.dp)) { hilo = it }
                     PosTabs.Sell -> PosSellScreen(shift, onCobrando = { cobrando = it })
                     PosTabs.Tickets -> PosTicketsScreen(shift)
                     PosTabs.Cash -> PosCashScreen(shift)

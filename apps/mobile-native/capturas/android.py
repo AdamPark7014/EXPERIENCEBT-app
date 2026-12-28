@@ -142,7 +142,7 @@ sh('input text equipo@ejemplo.test')
 tocar('Contraseña')
 sh('input text prueba-ci')
 sh('input keyevent 66')
-if not esperar('Clientes', 'Más', 'Tu cuenta', segundos=40):
+if not esperar('Clientes', 'Módulos', 'Tu cuenta', segundos=40):
     foto('acceso-atorado')
     sys.exit('no entró a la consola')
 
@@ -152,15 +152,15 @@ deslizar(); foto('plataforma-inicio-abajo', 1)
 
 
 def ir_a(modulo):
-    """Abre un módulo: de la barra o del menú lateral si está a la vista; si no, desde «Más». Dice si hay que volver."""
+    """Abre un módulo: de la barra o del menú lateral si está a la vista; si no, desde «Módulos». Dice si hay que volver."""
     if TABLETA or any(n[0] == modulo and n[2] > ALTO * .85 for n in pantalla()):
         return tocar(modulo) and 'directo'
-    tocar('Más')
-    return tocar(modulo, bajar=2) and 'desde más'
+    tocar('Módulos')
+    return tocar(modulo, bajar=2) and 'desde módulos'
 
 
 def salir(como):
-    if como == 'desde más':
+    if como == 'desde módulos':
         atras()
 
 
@@ -199,7 +199,12 @@ if como:
         foto('plataforma-recinto-3d', 45); atras()
     salir(como)
 if not TABLETA:
-    tocar('Más'); foto('plataforma-mas')
+    tocar('Módulos'); foto('plataforma-modulos')
+    if tocar('Editar'):
+        foto('plataforma-favoritos'); tocar('Cerrar')
+    if tocar('Módulo, evento, cliente o folio'):
+        sh('input text noche'); atras(); foto('plataforma-buscar'); tocar('Limpiar búsqueda')
+    deslizar(); foto('plataforma-modulos-abajo', 1)
 como = ir_a('Ventas'); foto('plataforma-ordenes')
 if tocar_que_empiece('EBT-'):
     foto('plataforma-orden'); atras()
@@ -258,8 +263,10 @@ for codigo, nombre in (('BOL-410', 'adelante'), ('BOL-USADO', 'rechazo')):
         time.sleep(3)
 for t, n in (('Actividad', 'actividad'), ('Aforo', 'aforo'), ('Ajustes', 'ajustes')):
     tocar(t); foto(f'accesos-{n}')
+if not TABLETA and tocar('Inicio'):
+    foto('accesos-inicio')
 
-# Taquilla: abrir turno y las cuatro pestañas
+# Taquilla: abrir turno y las pestañas
 liga('evento/ev-feria/taquilla'); foto('taquilla-abrir')
 print('Taquilla muestra:', [n[0] for n in pantalla()][:40])
 if tocar('Ubicación', segundos=6):
@@ -270,11 +277,15 @@ if tocar('Ubicación', segundos=6):
     if tocar_que_empiece('Abrir turno con'):
         esperar('Caja', segundos=12)
 if any(n[0] == 'Caja' for n in pantalla()):
-    tocar('Venta'); foto('taquilla-venta')
+    tocar('Vender'); foto('taquilla-venta')
     if tocar_que_empiece('Cobrar $'):
         foto('taquilla-cobro'); tocar('Nueva venta')
     for t, n in (('Boletos', 'boletos'), ('Caja', 'caja'), ('Ajustes', 'ajustes')):
         tocar(t); foto(f'taquilla-{n}')
+    if not TABLETA and tocar('Inicio'):
+        foto('taquilla-inicio')
+        if tocar('Mensajes', bajar=1):
+            foto('taquilla-mensajes'); atras()
 else:
     fallos.append('la taquilla no abrió turno')
 

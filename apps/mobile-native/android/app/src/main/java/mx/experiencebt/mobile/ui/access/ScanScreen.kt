@@ -129,6 +129,8 @@ fun ScanScreen(
     onBack: () -> Unit,
     onOpenActivity: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Se entro a teclear un codigo, no a leerlo. */
+    teclear: Boolean = false,
 ) {
     val state by vm.state.collectAsState()
     val enVivo by aforo.state.collectAsState()
@@ -138,7 +140,7 @@ fun ScanScreen(
     val doble = LocalAncho.current.doble
 
     var cameraError by remember { mutableStateOf<String?>(null) }
-    var tecleando by remember { mutableStateOf(false) }
+    var tecleando by remember { mutableStateOf(teclear) }
     var hoja by remember { mutableStateOf(false) }
     var granted by remember { mutableStateOf(context.hasCameraPermission()) }
     var asked by rememberSaveable { mutableStateOf(false) }
@@ -420,7 +422,7 @@ private fun Veredicto(flash: ScanFlash, modifier: Modifier, onClick: () -> Unit)
 }
 
 /** Cuantos hay dentro: de la zona elegida si la hay, del recinto si no. Sin ese permiso, lo que lleva este telefono. */
-private fun aforoDePuerta(state: AccessUiState, vivo: AforoSnapshot?): Pair<String, String> {
+internal fun aforoDePuerta(state: AccessUiState, vivo: AforoSnapshot?): Pair<String, String> {
     val zona = vivo?.zones?.firstOrNull { it.id != null && it.id == state.zoneId }
     val dentro = zona?.inside ?: vivo?.insideNow
         ?: return "${formatInt(state.counters.admitted)} admitidos" to "${formatInt(state.counters.denied)} denegados en este turno"

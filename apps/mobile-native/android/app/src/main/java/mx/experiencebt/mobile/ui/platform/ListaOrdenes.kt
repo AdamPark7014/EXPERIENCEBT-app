@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.Dp
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 
 /*
  * Las ordenes, igual en la consola y dentro de un evento: cuanto se cobro, como terminaron y, por dia, quien compro.
@@ -139,6 +140,8 @@ internal fun ListaOrdenes(
     var query by rememberSaveable { mutableStateOf("") }
     var filtro by rememberSaveable { mutableStateOf<CierreCompra?>(null) }
     var abiertos by remember { mutableStateOf(emptySet<String>()) }
+    // Lo que se busco desde «Módulos» llega ya escrito.
+    LaunchedEffect(Unit) { if (conEvento) PlatformScope.tomarBusqueda()?.let { query = it } }
     val needle = query.trim().lowercase()
     val dias = remember(filas, needle, filtro) {
         porDia(

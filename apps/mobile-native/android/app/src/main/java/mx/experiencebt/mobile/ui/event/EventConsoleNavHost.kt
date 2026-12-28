@@ -1,5 +1,9 @@
 package mx.experiencebt.mobile.ui.event
 
+import mx.experiencebt.mobile.ui.components.LocalBarra
+import mx.experiencebt.mobile.ui.components.EbtTab
+import mx.experiencebt.mobile.ui.components.EbtBottomBar
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -172,6 +176,22 @@ fun EventConsoleNavHost(
     // "orders/detail/…" sigue siendo Ordenes en el menu.
     val lugar = ruta?.substringBefore('/')
 
+    val sinLeer = if ("mensajes" in visibleKeys) mensajesSinLeer(event.id) else 0
+    // Lo de diario del evento, a un toque; vender y escanear abren su propia pantalla.
+    val pestanas = listOf("overview", "orders", "pos", "scan", "mensajes").filter { it in visibleKeys }
+        .mapNotNull(ModuleCatalog::eventModule)
+        .map { EbtTab(if (it.key == "overview") Nav.Modules else it.key, if (it.key == "overview") "Evento" else it.label, it.icon, if (it.key == "mensajes") sinLeer else 0) }
+    val barra: (@Composable () -> Unit)? = if (grande || pestanas.size < 3) null else ({
+        EbtBottomBar(pestanas, isSelected = { it == ruta }, onSelect = { key ->
+            when (key) {
+                Nav.Modules -> nav.popBackStack(Nav.Modules, inclusive = false)
+                "pos", "scan" -> openModule(key)
+                else -> nav.navigate(key) { popUpTo(Nav.Modules); launchSingleTop = true }
+            }
+        })
+    })
+    val estilo = if (barra != null) EbtNavStyle.Tab else EbtNavStyle.Push
+
     ConMenu(
         enMenu = ruta == lugar,
         menu = {
@@ -189,17 +209,9 @@ fun EventConsoleNavHost(
         NavHost(navController = nav, startDestination = inicio, modifier = Modifier.fillMaxSize()) {
 
             ebtComposable(Nav.Modules) {
-                EventHomeScreen(
-                    event = event,
-                    groups = groups,
-                    canSell = b.isPlatformOperator || event.can("order:write"),
-                    canScan = b.isPlatformOperator || event.can("ticket:scan"),
-                    onRefreshEvent = ::reload,
-                    onOpenModule = ::openModule,
-                    onOpenAccess = onOpenAccess,
-                    onOpenPos = onOpenPos,
-                    onBack = onExit,
-                )
+                CompositionLocalProvider(LocalBarra provides barra) {
+                    EventHomeScreen(event = event, groups = groups, usuario = b.user.id, sinLeer = sinLeer, onRefreshEvent = ::reload, onOpenModule = ::openModule, onBack = onExit)
+                }
             }
 
             // Solo tableta: en telefono el resumen ES la pantalla del evento.
@@ -213,14 +225,14 @@ fun EventConsoleNavHost(
                 }
             }
 
-            ebtComposable("orders", EbtNavStyle.Push) {
-                ModulePage("orders", event, ::goBack) { padding ->
+            ebtComposable("orders", estilo) {
+                CompositionLocalProvider(LocalBarra provides barra) { ModulePage("orders", event, ::goBack) { padding ->
                     EventOrdersScreen(
                         event = event,
                         padding = padding,
                         onOpenOrder = { id -> nav.navigate(Nav.orderDetail(id)) { launchSingleTop = true } },
                     )
-                }
+                } }
             }
 
             ebtComposable(
@@ -273,10 +285,10 @@ fun EventConsoleNavHost(
                 }
             }
 
-            ebtComposable("mensajes", EbtNavStyle.Push) {
-                ModulePage("mensajes", event, ::goBack) { padding ->
+            ebtComposable("mensajes", estilo) {
+                CompositionLocalProvider(LocalBarra provides barra) { ModulePage("mensajes", event, ::goBack) { padding ->
                     EventMensajesScreen(event.id, padding) { id -> nav.navigate(Nav.hilo(id)) { launchSingleTop = true } }
-                }
+                } }
             }
 
             ebtComposable(Nav.Hilo, EbtNavStyle.Push, arguments = listOf(navArgument("hiloId") { type = NavType.StringType })) { entry ->

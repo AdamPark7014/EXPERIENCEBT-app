@@ -79,18 +79,23 @@ import java.time.Instant
 
 /** Lo proximo que le pasa a un evento: abre su venta o se celebra. */
 internal data class HitoEvento(val evento: EventCard, val fecha: Instant, val abreVenta: Boolean) {
-    val dias: Int get() = diasHasta(fecha)
+    val dias: Int get() = diasHasta(fecha).coerceAtLeast(0)
+    /** Ya empezo y no ha terminado. */
+    val enCurso: Boolean get() = !abreVenta && fecha.isBefore(Instant.now())
 
     /** Junto al numero grande. Hoy no hay numero. */
     val rotulo: String get() = (if (dias == 1) "día" else "días") + if (abreVenta) " para abrir\nla venta" else " para\nel evento"
-    val hoy: String get() = if (abreVenta) "Hoy abre\nla venta" else "Hoy es\nel evento"
-    val faltan: String get() = when (dias) { 0 -> "Hoy"; 1 -> "1 día"; else -> "$dias días" }
+    val hoy: String get() = if (enCurso) "Está\npasando" else if (abreVenta) "Hoy abre\nla venta" else "Hoy es\nel evento"
+    val faltan: String get() = when (dias) { 0 -> if (enCurso) "Ahora" else "Hoy"; 1 -> "1 día"; else -> "$dias días" }
 }
 
 internal fun hitoDe(evento: EventCard, ahora: Instant = Instant.now()): HitoEvento? {
-    val empieza = parseInstant(evento.startsAt)?.takeIf { !it.isBefore(ahora) } ?: return null
+    val empieza = parseInstant(evento.startsAt) ?: return null
+    // Lo que esta pasando va primero; lo que ya termino no cuenta.
+    if (empieza.isBefore(ahora)) return HitoEvento(evento, empieza, abreVenta = false).takeIf { parseInstant(evento.endsAt)?.isAfter(ahora) == true }
     val venta = parseInstant(evento.salesStartAt)
-    return if (evento.sale?.state.equals("ANNOUNCED", ignoreCase = true) && venta != null && venta.isAfter(ahora)) {
+    // Una apertura capturada para despues del evento es un error de captura.
+    return if (evento.sale?.state.equals("ANNOUNCED", ignoreCase = true) && venta != null && venta.isAfter(ahora) && venta.isBefore(empieza)) {
         HitoEvento(evento, venta, abreVenta = true)
     } else {
         HitoEvento(evento, empieza, abreVenta = false)

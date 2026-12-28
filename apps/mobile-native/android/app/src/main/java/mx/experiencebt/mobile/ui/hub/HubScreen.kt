@@ -50,9 +50,10 @@ import mx.experiencebt.mobile.ui.components.EbtSecondaryButton
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.util.formatEventDate
+import mx.experiencebt.mobile.ui.util.parseInstant
+import java.time.Instant
 import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.eventTone
-import mx.experiencebt.mobile.ui.util.statusTone
 import mx.experiencebt.mobile.ui.components.EbtTablero
 
 /**
@@ -97,7 +98,7 @@ fun HubScreen(
             else -> EbtScreen(isRefreshing = loading, onRefresh = ::reload) {
                 val surfaces = SurfaceResolver.surfaces(b)
                 val soloPublico = SurfaceResolver.isPublic(b)
-                val events = if (soloPublico) emptyList() else b.events
+                val events = remember(b, soloPublico) { if (soloPublico) emptyList() else porCercania(b.events) }
                 EbtTablero(contentPadding = PaddingValues(bottom = 32.dp), modifier = Modifier.padding(padding), desdeTableta = true) {
                     if (b.isPlatformOperator) {
                         item(ancho = true) {
@@ -145,6 +146,12 @@ fun HubScreen(
     }
 }
 
+/** Lo que viene, de lo mas cercano a lo mas lejano; lo que ya paso, al final. */
+internal fun porCercania(eventos: List<EventCard>, ahora: Instant = Instant.now()): List<EventCard> {
+    val (vienen, pasaron) = eventos.partition { e -> (parseInstant(e.endsAt) ?: parseInstant(e.startsAt))?.let { !it.isBefore(ahora) } ?: true }
+    return vienen.sortedBy { parseInstant(it.startsAt) ?: Instant.MAX } + pasaron.sortedByDescending { parseInstant(it.startsAt) }
+}
+
 @Composable
 private fun EventHubRow(ev: EventCard, showOrg: Boolean, onOpen: () -> Unit, onAccess: (() -> Unit)?, onPos: (() -> Unit)?) {
     Column(Modifier.padding(horizontal = EbtDimens.Gutter).padding(bottom = 20.dp).clickable(role = Role.Button, onClick = onOpen)) {
@@ -154,7 +161,7 @@ private fun EventHubRow(ev: EventCard, showOrg: Boolean, onOpen: () -> Unit, onA
             linea = listOfNotNull(
                 formatEventDate(ev.startsAt),
                 ev.venue?.name,
-                if (showOrg) null else ev.station?.let { "Estación $it" },
+                if (showOrg) ev.organization.name else ev.station?.let { "Estación $it" },
             ).joinToString(" · "),
             estado = eventStatusLabel(ev),
             tono = eventTone(ev),

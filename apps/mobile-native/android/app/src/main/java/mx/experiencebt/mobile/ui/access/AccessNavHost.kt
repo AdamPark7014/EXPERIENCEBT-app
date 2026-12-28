@@ -1,6 +1,11 @@
 package mx.experiencebt.mobile.ui.access
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.unit.dp
 import mx.experiencebt.mobile.ui.components.EbtIconos
+import mx.experiencebt.mobile.ui.event.EventHiloScreen
+import mx.experiencebt.mobile.ui.event.EventMensajesScreen
+import mx.experiencebt.mobile.ui.event.mensajesSinLeer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Logout
@@ -37,6 +42,7 @@ import mx.experiencebt.mobile.ui.components.EbtError
 import mx.experiencebt.mobile.ui.components.EbtForbidden
 import mx.experiencebt.mobile.ui.components.EbtLoading
 import mx.experiencebt.mobile.ui.components.EbtModuleScaffold
+import mx.experiencebt.mobile.ui.components.EbtNavStyle
 import mx.experiencebt.mobile.ui.components.EbtScreen
 import mx.experiencebt.mobile.ui.components.EbtSyncBar
 import mx.experiencebt.mobile.ui.components.EbtTab
@@ -48,22 +54,28 @@ import mx.experiencebt.mobile.ui.theme.EbtColors
 private const val AFORO_REFRESH_MS = 30_000L
 private const val REENVIO_MS = 20_000L
 
-/** Rutas de las cuatro pestanas de la puerta. */
+/** Rutas de la puerta. */
 object AccessRoutes {
+    const val Inicio = "access/inicio"
+    const val Teclear = "access/teclear"
     const val Scan = "access/scan"
     const val Activity = "access/activity"
     const val Aforo = "access/aforo"
+    const val Mensajes = "access/mensajes"
+    const val Hilo = "access/hilo/{hiloId}"
     const val Settings = "access/settings"
+
+    fun hilo(id: String) = "access/hilo/${android.net.Uri.encode(id)}"
 }
 
 /**
  * Control de acceso: la app de puerta.
  *
- * Abre en la camara a pantalla completa; Actividad, Aforo y Ajustes comparten su estado (una sola instancia de
+ * Abre en su Inicio, o en la camara a pantalla completa si se toco «Escanear»; Actividad, Aforo y Ajustes comparten su estado (una sola instancia de
  * `AccessViewModel` en el host). De la red solo se avisa cuando algo quedo por enviar.
  */
 @Composable
-fun AccessNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
+fun AccessNavHost(eventId: String, directo: Boolean, onExit: () -> Unit, onLogout: () -> Unit) {
     val context = LocalContext.current
     val auth = remember(context) { AuthRepository.get(context) }
     val scope = rememberCoroutineScope()
@@ -85,20 +97,25 @@ fun AccessNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
 
     val nav = rememberNavController()
     val backStackEntry by nav.currentBackStackEntryAsState()
-    val currentRoute = backStackEntry?.destination?.route ?: AccessRoutes.Scan
-
-    val tabs = remember {
-        listOf(
-            EbtTab(AccessRoutes.Scan, "Escanear", EbtIconos.Escanear),
-            EbtTab(AccessRoutes.Activity, "Actividad", EbtIconos.Historial),
-            EbtTab(AccessRoutes.Aforo, "Aforo", EbtIconos.Lugar),
-            EbtTab(AccessRoutes.Settings, "Ajustes", EbtIconos.Ajustes),
-        )
-    }
+    val currentRoute = backStackEntry?.destination?.route ?: ""
 
     val isPlatformOperator = boot?.isPlatformOperator == true
     val canScan = isPlatformOperator || event?.can("ticket:scan") == true
     val canReadReports = isPlatformOperator || event?.can("analytics:read") == true
+    val grande = LocalAncho.current.grande
+    // En tableta el menu lateral ya da todo a la mano: se entra a la camara.
+    val base = if (grande) AccessRoutes.Scan else AccessRoutes.Inicio
+    val inicio = remember { if (directo) AccessRoutes.Scan else base }
+
+    val tabs = remember(grande, canReadReports) {
+        listOfNotNull(
+            if (grande) null else EbtTab(AccessRoutes.Inicio, "Inicio", EbtIconos.Inicio),
+            EbtTab(AccessRoutes.Scan, "Escanear", EbtIconos.Escanear),
+            if (canReadReports) EbtTab(AccessRoutes.Aforo, "Aforo", EbtIconos.Lugar) else null,
+            EbtTab(AccessRoutes.Activity, "Actividad", EbtIconos.Historial),
+            EbtTab(AccessRoutes.Settings, "Ajustes", EbtIconos.Ajustes),
+        )
+    }
 
     // Un solo lector del aforo para la camara y su pestana.
     val aforo: AforoViewModel = viewModel()
@@ -119,14 +136,23 @@ fun AccessNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
         }
     }
 
-    val grande = LocalAncho.current.grande
-    val enCamara = currentRoute == AccessRoutes.Scan
-    val pleno = enCamara && !grande && event != null && canScan
+    val enCamara = currentRoute == AccessRoutes.Scan || currentRoute == AccessRoutes.Teclear
+    // La camara y una conversacion ocupan toda la pantalla y traen sus propios botones.
+    val pleno = (enCamara || currentRoute == AccessRoutes.Hilo) && !grande && event != null && canScan
+    val sobreFoto = currentRoute == AccessRoutes.Inicio && !grande && event != null && canScan
+    val sinLeer = if (event != null && canScan) mensajesSinLeer(event.id) else 0
+
+    // «Atras»: de cualquier pestana al Inicio; de ahi (o de la camara abierta a proposito), afuera.
+    fun atras() {
+        if (currentRoute == inicio || currentRoute == base || currentRoute.isEmpty()) onExit() else goToTab(nav, base)
+    }
+
 
     EbtModuleScaffold(
         pleno = pleno,
-        title = tabs.firstOrNull { it.route == currentRoute }?.label ?: "Escáner",
-        onBack = { if (currentRoute != AccessRoutes.Scan) goToTab(nav, AccessRoutes.Scan) else onExit() },
+        sinEncabezado = sobreFoto,
+        title = if (currentRoute == AccessRoutes.Mensajes || currentRoute == AccessRoutes.Hilo) "Mensajes" else tabs.firstOrNull { it.route == currentRoute }?.label ?: "Escáner",
+        onBack = ::atras,
         actions = {
             if (grande || currentRoute == AccessRoutes.Settings || event == null || !canScan) {
                 EbtVerPublicoIcono()
@@ -194,17 +220,37 @@ fun AccessNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
             }
             else -> NavHost(
                 navController = nav,
-                startDestination = AccessRoutes.Scan,
+                startDestination = inicio,
                 // La camara va de orilla a orilla y se aparta sola de las barras del sistema.
-                modifier = if (pleno) Modifier else Modifier.padding(padding),
+                modifier = if (pleno || sobreFoto) Modifier else Modifier.padding(padding),
             ) {
-                ebtComposable(AccessRoutes.Scan) {
-                    ScanScreen(
-                        vm = vm,
-                        aforo = aforo,
-                        onBack = onExit,
-                        onOpenActivity = { goToTab(nav, AccessRoutes.Activity) },
+                ebtComposable(AccessRoutes.Inicio) {
+                    AccessInicioScreen(
+                        vm = vm, aforo = aforo, evento = event, pendientes = pending, sinLeer = sinLeer,
+                        onEscanear = { goToTab(nav, AccessRoutes.Scan) },
+                        onTeclear = { goToTab(nav, AccessRoutes.Teclear) },
+                        onAforo = if (canReadReports) ({ goToTab(nav, AccessRoutes.Aforo) }) else null,
+                        onActividad = { goToTab(nav, AccessRoutes.Activity) },
+                        onZona = { goToTab(nav, AccessRoutes.Settings) },
+                        onMensajes = { goToTab(nav, AccessRoutes.Mensajes) },
+                        onSalir = onExit,
+                        padding = padding,
                     )
+                }
+                listOf(AccessRoutes.Scan, AccessRoutes.Teclear).forEach { ruta ->
+                    ebtComposable(ruta) {
+                        ScanScreen(
+                            vm = vm, aforo = aforo, onBack = ::atras,
+                            onOpenActivity = { goToTab(nav, AccessRoutes.Activity) },
+                            teclear = ruta == AccessRoutes.Teclear,
+                        )
+                    }
+                }
+                ebtComposable(AccessRoutes.Mensajes) {
+                    EventMensajesScreen(event.id, PaddingValues(0.dp)) { id -> nav.navigate(AccessRoutes.hilo(id)) { launchSingleTop = true } }
+                }
+                ebtComposable(AccessRoutes.Hilo, EbtNavStyle.Push) { entry ->
+                    EventHiloScreen(event.id, entry.arguments?.getString("hiloId").orEmpty()) { nav.popBackStack() }
                 }
                 ebtComposable(AccessRoutes.Activity) {
                     AccessActivityScreen(vm = vm)
@@ -249,7 +295,7 @@ fun AccessNavHost(eventId: String, onExit: () -> Unit, onLogout: () -> Unit) {
 
 private fun goToTab(nav: NavHostController, route: String) {
     nav.navigate(route) {
-        popUpTo(AccessRoutes.Scan) { saveState = true }
+        popUpTo(nav.graph.startDestinationId) { saveState = true }
         launchSingleTop = true
         restoreState = true
     }
