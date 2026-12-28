@@ -10,6 +10,17 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 00:47–01:00 UTC (claude, nube) · Ensayo de la apertura de la Feria, sin tocar producción
+
+- Adam: «prepara la apertura de la feria». En la tarjeta del precio eligió «Falta confirmarlo con la Feria»: no se cambia nada.
+- **Riesgo principal:** la Feria sigue a $1 con 20,000 boletos y CentumPay en vivo, y la venta abre sola el 15-01-2027 a las 10:00. Si nadie cambia el precio o la fecha, se venden entradas reales a $1.
+- Ensayo en la nube con main 68fe451, base sembrada y CentumPay y Brevo simulados. Bien: venta cerrada (403 con la fecha), cambio de precio desde la cuenta de plataforma (el organizador no puede), aviso «el precio cambió», compra, correo con enlace, QR dinámico, taquilla (efectivo, tarjeta, cortesía con PIN, entrega de compra en línea, corte sin diferencia), puerta (captura vieja, repetido y reingreso rechazados; lectura sin señal aceptada), 500 compras a la vez sin error y 150 personas por los últimos 100 boletos sin sobreventa.
+- En vivo, solo lectura: 7 páginas de la Feria en teléfono y computadora y la entrada de taquilla abren sin errores.
+- **Fallas pasadas al hilo de la API, sin corregir:** (1) `reconcileCentumPay` solo mira los 50 cobros pendientes más viejos de 6 h y los carritos abandonados nunca salen de PENDING: con 55 abandonados, una compra pagada sin aviso no se confirma; (2) una orden FAILED que luego recibe «approved» se queda sin boletos ni alerta; (3) `/access/scan` acepta entradas meses antes del evento; (4) los topes por IP de la fila virtual son bajos para celulares que comparten IP; `/health` y `launch-readiness.cjs` siguen pensando en Mercado Pago.
+- **Pasado al hilo de la tienda:** Ayuda ofrece transferir boletos y la Feria no lo permite; no hay contacto visible.
+- Se agregó `taquilla.experiencebt.com.mx` a la red del entorno de la nube (Adam lo aprobó en la tarjeta).
+- No probado: cobro real nuevo, impresora, cámara, sesión en vivo ni el flujo visual de pago.
+
 ## 28-12-2026 00:44–00:55 UTC (claude, nube) · Tienda: otra repasada y foto de Noche
 
 - Adam: «Si» (cambiar la foto de Noche con «MARSIN16») y «Sí, continúa con otra repasada».
@@ -4355,7 +4366,9 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-27 05:36 UTC.
+Actualizado: 2026-12-28 01:00 UTC.
+
+- **(28-12) Apertura de la Feria, 15-01-2027 10:00:** Adam debe confirmar con la Feria precio y cargo; **si no llega antes, mover la fecha de venta** (hoy abriría a $1). Corregir y subir las fallas (1) y (2) de la entrada del 28-12 y repetir el ensayo. Pruebas de Adam en el evento de $1: compra real, taquilla con sesión y escaneo. Falta contacto y política de reembolsos.
 
 - **(27-12) Panel y taquilla (fd829cb1):** en producción; falta verlos con sesión. Probar terminal bancaria e impresora reales.
 - **(27-12) API, panel y taquilla a3414815:** en producción; falta verlos con sesión iniciada.
