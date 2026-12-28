@@ -71,6 +71,8 @@ struct DetalleEvento: View {
             }
         }
         .task { await cargar() }
+        // La venta abrió con la pantalla puesta.
+        .onChange(of: modelo.carga.seVende) { _, si in if si, enCompra, let e = modelo.carga.evento { preparar(e) } }
         .onChange(of: modelo.totalExacto(modelo.flujo.elegida)?.total.valor) { antes, _ in if let antes { totalAnterior = antes } }
     }
 

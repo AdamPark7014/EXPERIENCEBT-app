@@ -27,6 +27,8 @@ struct Comprar: View {
         }
         .background(p.fondo.ignoresSafeArea())
         .modifier(MotorCompra(flujo: flujo))
+        // La venta abrió con la pantalla puesta.
+        .onChange(of: modelo.carga.seVende) { _, si in if si { preparar() } }
         .onChange(of: modelo.totalExacto(flujo.elegida)?.total.valor) { antes, _ in if let antes { totalAnterior = antes } }
         .task(id: modelo.carga.evento?.id) {
             if !apilado { await modelo.volverAlPrincipal() }

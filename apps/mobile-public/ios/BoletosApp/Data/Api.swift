@@ -420,6 +420,8 @@ struct Api {
         let c = URLSessionConfiguration.default
         c.timeoutIntervalForRequest = 20
         c.waitsForConnectivity = false
+        // Nunca una copia guardada por el sistema: el estado de la venta y la hora son los de este momento.
+        c.requestCachePolicy = .reloadIgnoringLocalCacheData
         return URLSession(configuration: c)
     }()
 
@@ -803,6 +805,7 @@ struct Api {
         } catch {
             throw ApiError(status: 0, mensaje: "Sin conexión. Revisa tu señal e inténtalo de nuevo.")
         }
+        if let http = respuesta as? HTTPURLResponse { RelojServidor.anotar(http) }
         let codigo = (respuesta as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(codigo) else {
             let cuerpoError = (try? JSONSerialization.jsonObject(with: datos)) as? [String: Any]

@@ -277,6 +277,7 @@ extension Modelo {
             }
             cartelera = .lista(lista, sinRed: false, actualizada: .now)
             hayMasEventos = lista.count >= Self.pagina
+            vigilarCartelera()
             if plataforma {
                 categorias = Self.facetas(lista)
                 semana = (try? await api.eventos(limite: 12, cuando: "WEEK", general: true)) ?? []

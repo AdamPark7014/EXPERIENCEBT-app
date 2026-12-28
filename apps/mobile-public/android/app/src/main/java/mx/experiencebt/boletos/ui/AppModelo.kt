@@ -1,5 +1,8 @@
 package mx.experiencebt.boletos.ui
 
+import mx.experiencebt.boletos.data.VigiaVenta
+import mx.experiencebt.boletos.data.RelojServidor
+import android.os.SystemClock
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -282,6 +285,10 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
     val aviso: StateFlow<String?> = _aviso
 
     private var trabajo: Job? = null
+    /** Espera la apertura (o el cierre) de la venta del evento abierto, y la de la cartelera. */
+    private var vigia: Job? = null
+    private var vigiaCartelera: Job? = null
+    private var eventoVistoEn = 0L
 
     /** Órdenes cuyos pases se están descargando ahora (el botón «Reintentar» del boleto muestra que trabaja). */
     private val _descargando = MutableStateFlow<Set<String>>(emptySet())
@@ -573,6 +580,68 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         if (BuildConfig.DEMO && Demo.sinRed) return
         if (_cuenta.value != null && System.currentTimeMillis() - ultimaSincronia > 10 * 60_000L) sincronizarCuenta()
         if (RepositorioCliente.vencida(_config.value, System.currentTimeMillis(), primerPlano = true)) refrescarCliente()
+        // En segundo plano la espera se detiene: se retoma, y si la copia ya tiene un minuto se pregunta de una vez.
+        vigilarVenta(ya = SystemClock.elapsedRealtime() - eventoVistoEn > 60_000L)
+        vigilarCartelera()
+    }
+
+    /**
+     * Al llegar la hora de la venta vuelve a pedir el evento, sin que nadie recargue: «La venta abre el…» pasa a poder
+     * comprar, y si la fila esta encendida «Pagar» forma. La hora es la del servidor. [ya] pregunta sin esperar.
+     */
+    private fun vigilarVenta(ya: Boolean = false) {
+        if (BuildConfig.DEMO && Demo.armado) return
+        vigia?.cancel()
+        val inicial = (_carga.value as? Carga.Listo)?.evento ?: return
+        val host = eventoHost
+        vigia = viewModelScope.launch {
+            var cambio = VigiaVenta.proximo(inicial, RelojServidor.ahora())
+            var dioLaHora = VigiaVenta.atrasada(inicial, RelojServidor.ahora())
+            var espera = if (ya && !inicial.venta.puedeComprar || dioLaHora) 0L else falta(cambio) ?: return@launch
+            var intento = 0
+            while (true) {
+                // Cada telefono pregunta en un momento distinto: a la hora de abrir hay miles esperando.
+                delay(espera + Random.nextLong(200, 2_000))
+                if (cambio?.isAfter(RelojServidor.ahora()) == false) dioLaHora = true
+                val nuevo = runCatching { apiDe(host).evento(inicial.slug) }.getOrNull()
+                val antes = _carga.value as? Carga.Listo ?: return@launch
+                if (antes.evento.id != inicial.id || eventoHost != host) return@launch
+                if (nuevo != null) {
+                    val listo = Carga.Listo(nuevo, antes.pago ?: runCatching { apiDe(host).configPago() }.getOrNull())
+                    eventoVistoEn = SystemClock.elapsedRealtime()
+                    _carga.value = listo
+                    val llave = llaveFavorito(host, nuevo.slug)
+                    detalles[llave]?.let { detalles[llave] = Detalle(listo, it.campos, it.mapa) }
+                    if (nuevo.venta.puedeComprar && !antes.evento.venta.puedeComprar) {
+                        cotizarOfertas(nuevo)
+                        if (activoEsPrincipal && !marketplace) sincronizarAviso(listo)
+                    }
+                    cambio = VigiaVenta.proximo(nuevo, RelojServidor.ahora())
+                    // Ya abrió, o el promotor movió la apertura: no hay por qué insistir.
+                    if (listo.ventaAbierta || (cambio != null && !nuevo.venta.puedeComprar)) dioLaHora = false
+                }
+                espera = when {
+                    // Dio la hora y sigue cerrada, o no hubo respuesta: se insiste un rato.
+                    dioLaHora || nuevo == null -> VigiaVenta.reintento(intento++) ?: return@launch
+                    else -> { intento = 0; falta(cambio) ?: return@launch }
+                }
+            }
+        }
+    }
+
+    private fun falta(cambio: Instant?): Long? = cambio?.let { (it.toEpochMilli() - RelojServidor.ahora().toEpochMilli()).coerceAtLeast(0) }
+
+    /** Las tarjetas de la cartelera dicen «Abre el…»: al pasar la hora de cualquiera, se vuelve a pedir la lista. */
+    private fun vigilarCartelera() {
+        if (BuildConfig.DEMO && Demo.armado) return
+        vigiaCartelera?.cancel()
+        val lista = _cartelera.value.eventos
+        if (lista.size < 2 && !marketplace) return
+        val cambio = lista.mapNotNull { e -> e.venta.siguienteCambio?.takeIf { !e.venta.puedeComprar } }.minOrNull() ?: return
+        vigiaCartelera = viewModelScope.launch {
+            delay((falta(cambio) ?: 0) + Random.nextLong(500, 5_000))
+            cargarCartelera()
+        }
     }
 
     /**
@@ -652,6 +721,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                 eventos = eventos, facetas = facetas, semana = semana, cargando = false, sinRed = false,
                 cursor = Cartelera.cursorSiguiente(eventos, LIMITE_CARTELERA), actualizadaEn = System.currentTimeMillis(),
             )
+            vigilarCartelera()
         }
     }
 
@@ -687,6 +757,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
 
     fun recargar() {
         trabajo?.cancel()
+        vigia?.cancel()
         val host = eventoHost
         val slug = eventoSlug
         if (slug.isEmpty()) {
@@ -719,6 +790,8 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
             }
             val listo = _carga.value as? Carga.Listo
             if (listo != null) {
+                eventoVistoEn = SystemClock.elapsedRealtime()
+                vigilarVenta()
                 cotizarOfertas(listo.evento)
                 // Mapa de zonas (§2.1): sin mapa (404) o sin red, la compra cae a la lista de ofertas.
                 if (listo.evento.extra.modoMapa) {

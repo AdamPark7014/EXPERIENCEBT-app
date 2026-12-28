@@ -620,6 +620,7 @@ class Api(val host: String) {
             throw ApiError(0, "Revisa tu señal e inténtalo de nuevo. Tus boletos guardados siguen abriendo.")
         }
         res.use {
+            it.headers.getDate("Date")?.let { d -> RelojServidor.anotar(d.time) }
             val text = it.body?.string().orEmpty()
             if (!it.isSuccessful) throw ApiError(it.code, mensaje(it.code, text), codigoDe(text))
             return text

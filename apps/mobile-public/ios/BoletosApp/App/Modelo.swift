@@ -161,6 +161,11 @@ final class Modelo {
     /// Lo elegido y el paso de la compra en curso.
     let flujo = FlujoCompra()
 
+    /// Esperan la apertura (o el cierre) de la venta del evento abierto y de la cartelera (`VigiaVenta`).
+    @ObservationIgnored var vigia: Task<Void, Never>?
+    @ObservationIgnored var vigiaCartelera: Task<Void, Never>?
+    @ObservationIgnored var eventoVistoEn: ContinuousClock.Instant?
+
     // MARK: Fila virtual
 
     var fila: EstadoEnFila = .fuera
@@ -375,6 +380,9 @@ final class Modelo {
 
     /// De vuelta a primer plano: pases frescos y, si la copia del cliente tiene más de 30 min, su marca y ficha.
     func alVolverAPrimerPlano() async {
+        // La espera pudo quedarse a medias: se retoma, y si la copia ya tiene un minuto se pregunta de una vez.
+        vigilarVenta(ya: eventoVistoEn.map { $0.duration(to: .now) > .seconds(60) } ?? true)
+        vigilarCartelera()
         if plataforma {
             if carteleraVencida { await cargarCartelera() }
             if !esPlataforma(cliente) { await bajarCliente(cliente.host, primerPlano: true) }
@@ -403,6 +411,8 @@ final class Modelo {
             let pago = try? await api.configPago(eventId: evento.id)
             hostCompra = cliente.host
             carga = .listo(evento, pago)
+            eventoVistoEn = .now
+            vigilarVenta()
             await revisarAvisos(evento)
         } catch let e as ApiError {
             if carga.evento == nil { carga = .error(e.sinRed ? "Revisa tu señal e inténtalo de nuevo. Tus boletos guardados siguen abriendo." : e.mensaje, sinRed: e.sinRed) }
@@ -433,7 +443,15 @@ final class Modelo {
         }
         #endif
         let pago = try? await apiDe(host).configPago(eventId: evento.id)
-        if carga.evento?.id == evento.id { carga = .listo(evento, pago ?? pagoActual) }
+        guard carga.evento?.id == evento.id, hostCompra == host else { return }
+        carga = .listo(evento, pago ?? pagoActual)
+        eventoVistoEn = .now
+        vigilarVenta()
+    }
+
+    func pagoOPedirlo(_ evento: Evento, host: String) async -> ConfigPago? {
+        if let pagoActual { return pagoActual }
+        return try? await apiDe(host).configPago(eventId: evento.id)
     }
 
     private var pagoActual: ConfigPago? { if case let .listo(_, p) = carga { return p }; return nil }
@@ -782,7 +800,7 @@ final class Modelo {
     }
 
     /// En cada carga: si la venta ya abrió se cancelan los avisos; si la API movió la apertura, se reprograman.
-    private func revisarAvisos(_ evento: Evento) async {
+    func revisarAvisos(_ evento: Evento) async {
         guard avisoActivo, escribirCartera else { return }
         if evento.puedeComprar {
             desactivarAviso()
