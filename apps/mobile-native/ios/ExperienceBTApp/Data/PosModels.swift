@@ -62,10 +62,17 @@ struct CheckoutRequest: Encodable, Sendable {
     let checkoutData: CheckoutData
 }
 
+struct CheckoutItem: Encodable, Sendable {
+    let offerId: String
+    let quantity: Int
+}
+
 struct CheckoutData: Encodable, Sendable {
     let eventId: String
     let offerId: String
     let quantity: Int
+    /// Solo con dos tipos o más; con uno bastan `offerId` y `quantity`.
+    var items: [CheckoutItem]?
     let paymentMethod: String
     /// Total que vio el cajero: si el precio cambió, el servidor no vende y lo dice.
     var expectedTotal: Double?

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -62,6 +63,7 @@ import mx.experiencebt.mobile.core.net.isOffline
 import mx.experiencebt.mobile.core.net.toUserMessage
 import mx.experiencebt.mobile.core.pos.PosClaveDeVenta
 import mx.experiencebt.mobile.core.pos.PosCobro
+import mx.experiencebt.mobile.core.pos.PosLinea
 import mx.experiencebt.mobile.core.pos.PosOffer
 import mx.experiencebt.mobile.core.pos.PosPayment
 import mx.experiencebt.mobile.core.pos.PosRecibido
@@ -70,6 +72,7 @@ import mx.experiencebt.mobile.core.pos.PosSale
 import mx.experiencebt.mobile.core.pos.PosSaleRequest
 import mx.experiencebt.mobile.core.pos.aCentavos
 import mx.experiencebt.mobile.core.pos.billetesPara
+import mx.experiencebt.mobile.core.pos.tope
 import mx.experiencebt.mobile.core.session.Memoria
 import mx.experiencebt.mobile.ui.components.CifraAjustada
 import mx.experiencebt.mobile.ui.components.DatoDeTalon
@@ -99,8 +102,8 @@ data class PosSellUiState(
     val forbidden: Boolean = false,
     val offline: Boolean = false,
     val offers: List<PosOffer> = emptyList(),
-    val selectedId: String? = null,
-    val quantity: Int = 1,
+    /** Cuantos lleva de cada tipo; lo que no esta aqui va en cero. */
+    val cantidades: Map<String, Int> = emptyMap(),
     val method: String = PosPayment.CASH,
     val recibido: PosRecibido = PosRecibido.Exacto,
     val buyerName: String = "",
@@ -115,16 +118,12 @@ data class PosSellUiState(
     /** La venta recien cerrada; con ella en pantalla solo se imprime o se empieza otra. */
     val sale: PosSale? = null,
 ) {
-    val offer: PosOffer? get() = offers.firstOrNull { it.id == selectedId }
-    val total: Long get() = aCentavos(offer?.forMethod(method)?.unitTotal ?: 0.0) * quantity
+    val lineas: List<PosLinea>
+        get() = offers.mapNotNull { o -> cantidades[o.id]?.takeIf { it > 0 }?.let { PosLinea(o.forMethod(method), it) } }
+    val boletos: Int get() = lineas.sumOf { it.quantity }
+    val total: Long get() = lineas.sumOf { aCentavos(it.offer.unitTotal) * it.quantity }
     val cobro: PosCobro get() = PosCobro(total, method, recibido, cardLast4, cardAuthCode, managerPin)
-    val maxQuantity: Int
-        get() {
-            val o = offer ?: return 1
-            val byStock = o.remaining ?: o.maxPerOrder
-            return minOf(o.maxPerOrder, byStock).coerceIn(1, 50)
-        }
-    val canPay: Boolean get() = offer != null && !submitting && sale == null && cobro.completo
+    val canPay: Boolean get() = boletos > 0 && !submitting && sale == null && cobro.completo
 }
 
 /**
@@ -148,7 +147,7 @@ class PosSellViewModel(app: Application) : AndroidViewModel(app) {
         loadedEventId = eventId
         // Los boletos que ya se vieron salen al instante; los precios se confirman por atras.
         val vistos = Memoria.leer<List<PosOffer>>("taquilla:$eventId").orEmpty()
-        _state.update { it.copy(loading = vistos.isEmpty(), offers = vistos, selectedId = primera(vistos, it.selectedId), error = null, forbidden = false, offline = false) }
+        _state.update { it.copy(loading = vistos.isEmpty(), offers = vistos, cantidades = ajustar(vistos, it.cantidades), error = null, forbidden = false, offline = false) }
         viewModelScope.launch {
             runCatching { repo.offers(eventId) }
                 .onSuccess { recibir(eventId, it) }
@@ -165,18 +164,21 @@ class PosSellViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun primera(offers: List<PosOffer>, elegida: String?): String? =
-        elegida?.takeIf { id -> offers.any { it.id == id } } ?: offers.firstOrNull { (it.remaining ?: 1) > 0 }?.id
+    /** Lo que ya no se vende o ya no alcanza se recorta. Con un solo tipo de boleto, uno ya viene puesto. */
+    private fun ajustar(offers: List<PosOffer>, lleva: Map<String, Int>): Map<String, Int> {
+        val quedan = offers.mapNotNull { o -> lleva[o.id]?.coerceAtMost(o.tope)?.takeIf { it > 0 }?.let { o.id to it } }.toMap()
+        val unico = offers.singleOrNull()?.takeIf { it.tope > 0 }
+        return if (quedan.isEmpty() && unico != null) mapOf(unico.id to 1) else quedan
+    }
 
     private fun recibir(eventId: String, todas: List<PosOffer>) {
         val offers = todas.filter { it.available }
         Memoria.guardar("taquilla:$eventId", offers)
         _state.update { s ->
-            // Lo elegido no se cambia solo por otro boleto: si dejo de venderse, se vuelve a elegir.
-            val elegida = if (s.selectedId == null) primera(offers, null) else s.selectedId
-            val nuevo = s.copy(loading = false, offers = offers, selectedId = elegida, error = null, offline = false)
-            val conCupo = nuevo.copy(quantity = nuevo.quantity.coerceIn(1, nuevo.maxQuantity))
-            if (conCupo.total == s.total) conCupo else conCupo.copy(recibido = PosRecibido.Exacto)
+            // Si en lo que llego ya se esta cobrando otra vez, el total no cambia a medio cobro.
+            if (s.submitting) return@update s
+            val nuevo = s.copy(loading = false, offers = offers, cantidades = ajustar(offers, s.cantidades), error = null, offline = false)
+            if (nuevo.total == s.total) nuevo else nuevo.copy(recibido = PosRecibido.Exacto)
         }
     }
 
@@ -185,13 +187,12 @@ class PosSellViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { if (it.submitting) it else cambio(it) }
     }
 
-    fun selectOffer(id: String) = editar { s ->
-        if (s.offers.none { it.id == id }) return@editar s
-        val next = s.copy(selectedId = id, recibido = PosRecibido.Exacto, payError = null)
-        next.copy(quantity = next.quantity.coerceIn(1, next.maxQuantity))
+    fun sumar(id: String, cuantos: Int) = editar { s ->
+        val offer = s.offers.firstOrNull { it.id == id } ?: return@editar s
+        val lleva = ((s.cantidades[id] ?: 0) + cuantos).coerceIn(0, offer.tope)
+        s.copy(cantidades = if (lleva == 0) s.cantidades - id else s.cantidades + (id to lleva), recibido = PosRecibido.Exacto, payError = null)
     }
 
-    fun setQuantity(value: Int) = editar { it.copy(quantity = value.coerceIn(1, it.maxQuantity), recibido = PosRecibido.Exacto, payError = null) }
     fun setMethod(method: String) = editar { it.copy(method = method, recibido = PosRecibido.Exacto, payError = null) }
     fun setRecibido(value: PosRecibido) = editar { it.copy(recibido = value) }
     fun setBuyerName(value: String) = editar { it.copy(buyerName = value) }
@@ -204,11 +205,10 @@ class PosSellViewModel(app: Application) : AndroidViewModel(app) {
 
     fun confirm(eventId: String, terminalId: String, sessionId: String) {
         val current = _state.value
-        val offer = current.offer ?: return
         // `canPay` es falso en cuanto hay un cobro en camino: el segundo toque no llega a la red.
         if (!current.canPay) return
         _state.value = current.copy(submitting = true, payError = null)
-        val clave = claves.para(listOf(sessionId, offer.id, current.quantity, current.method, current.cardLast4, current.cardAuthCode))
+        val clave = claves.para(listOf(sessionId, current.cantidades, current.method, current.cardLast4, current.cardAuthCode))
         val efectivo = current.method == PosPayment.CASH
         viewModelScope.launch {
             runCatching {
@@ -217,8 +217,7 @@ class PosSellViewModel(app: Application) : AndroidViewModel(app) {
                         eventId = eventId,
                         terminalId = terminalId,
                         sessionId = sessionId,
-                        offer = offer.forMethod(current.method),
-                        quantity = current.quantity,
+                        lineas = current.lineas,
                         paymentMethod = current.method,
                         clientSaleId = clave,
                         tendered = if (efectivo) current.cobro.recibidoCentavos?.let { it / 100.0 } else null,
@@ -251,11 +250,11 @@ class PosSellViewModel(app: Application) : AndroidViewModel(app) {
         runCatching { repo.offers(eventId) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { recibir(eventId, it) }
     }
 
-    /** Lista para el siguiente cliente: mismo boleto y forma de pago, uno, exacto. */
+    /** Lista para el siguiente cliente: sin boletos, misma forma de pago, exacto. */
     fun newSale() {
         val current = _state.value
         if (current.submitting) return
-        _state.value = PosSellUiState(loading = false, offers = current.offers, selectedId = current.selectedId, method = current.method)
+        _state.value = PosSellUiState(loading = false, offers = current.offers, cantidades = ajustar(current.offers, emptyMap()), method = current.method)
         loadedEventId?.let { eventId -> viewModelScope.launch { refreshOffers(eventId) } }
     }
 }
@@ -304,14 +303,14 @@ private fun Venta(state: PosSellUiState, vm: PosSellViewModel, shiftState: PosSh
     val libre = !state.submitting
     EbtPaneles(
         izquierda = {
-            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
+            Column(verticalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
                 state.offers.chunked(if (doble) 2 else 1).forEach { renglon ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
                         renglon.forEach { offer ->
                             key(offer.id) {
-                                Boleto(offer, state.method, offer.id == state.selectedId, libre, Modifier.weight(1f)) {
+                                Boleto(offer, state.method, state.cantidades[offer.id] ?: 0, libre, Modifier.weight(1f)) { cuantos ->
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    vm.selectOffer(offer.id)
+                                    vm.sumar(offer.id, cuantos)
                                 }
                             }
                         }
@@ -319,7 +318,6 @@ private fun Venta(state: PosSellUiState, vm: PosSellViewModel, shiftState: PosSh
                     }
                 }
             }
-            PosCantidad(state.quantity, state.maxQuantity, libre && state.offer != null, vm::setQuantity, Modifier.padding(vertical = 4.dp))
         },
         derecha = {
             EbtSegmentos(PosPayment.all.map { it to PosPayment.label(it) }, state.method, vm::setMethod, enabled = libre)
@@ -354,8 +352,9 @@ private fun Venta(state: PosSellUiState, vm: PosSellViewModel, shiftState: PosSh
             }
             EbtPrimaryButton(
                 text = when {
-                    state.offer == null -> "Elige un boleto"
-                    state.method == PosPayment.COMP -> "Emitir cortesía"
+                    state.boletos == 0 -> "Elige los boletos"
+                    state.method == PosPayment.COMP -> if (state.boletos == 1) "Emitir cortesía" else "Emitir ${state.boletos} cortesías"
+                    state.boletos > 1 -> "Cobrar ${pesos(state.total)} · ${state.boletos} boletos"
                     else -> "Cobrar ${pesos(state.total)}"
                 },
                 onClick = {
@@ -375,7 +374,8 @@ private fun Venta(state: PosSellUiState, vm: PosSellViewModel, shiftState: PosSh
 }
 
 @Composable
-private fun Boleto(offer: PosOffer, method: String, selected: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun Boleto(offer: PosOffer, method: String, lleva: Int, enabled: Boolean, modifier: Modifier, onSumar: (Int) -> Unit) {
+    val selected = lleva > 0
     val shape = RoundedCornerShape(EbtDimens.Radius)
     val quedan = offer.remaining
     val agotado = (quedan ?: 1) <= 0
@@ -384,12 +384,13 @@ private fun Boleto(offer: PosOffer, method: String, selected: Boolean, enabled: 
     Row(
         modifier.clip(shape)
             .border(if (selected) 2.5.dp else 1.dp, if (selected) EbtColors.Paper else EbtColors.BorderStrong, shape)
-            .selectable(selected = selected, enabled = enabled && !agotado, role = Role.RadioButton, onClick = onClick)
-            .heightIn(min = 68.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+            .clickable(enabled = enabled && lleva < offer.tope, role = Role.Button, onClickLabel = "Agregar un boleto") { onSumar(1) }
+            .heightIn(min = 84.dp).padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(offer.name, style = MaterialTheme.typography.titleMedium, color = tinta)
+            Text(formatMoneyCorto(offer.forMethod(method).unitTotal, offer.currency), style = MaterialTheme.typography.titleLarge, color = tinta)
             val detalle = listOfNotNull(
                 offer.zone?.takeIf { it.isNotBlank() && !it.equals(offer.name, true) },
                 when {
@@ -403,7 +404,7 @@ private fun Boleto(offer: PosOffer, method: String, selected: Boolean, enabled: 
             if (detalle.isNotBlank()) Text(detalle, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
             if (pocos) Text("Últimos $quedan", style = MaterialTheme.typography.labelMedium, color = EbtColors.Warning)
         }
-        Text(formatMoneyCorto(offer.forMethod(method).unitTotal, offer.currency), style = MaterialTheme.typography.titleLarge, color = tinta, modifier = Modifier.padding(start = 12.dp))
+        if (!agotado) PosMasMenos(offer.label, lleva, offer.tope, enabled, onSumar, Modifier.padding(start = 8.dp))
     }
 }
 
@@ -485,7 +486,8 @@ private fun Cobrada(sale: PosSale, vm: PosSellViewModel, shift: PosShiftViewMode
             EbtTalon(
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 pie = {
-                    Text("${sale.quantity} × ${sale.offerName}", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 4.dp))
+                    sale.lineas.forEach { Text("${it.quantity} × ${it.offer.label}", style = MaterialTheme.typography.titleMedium) }
+                    Spacer(Modifier.height(4.dp))
                     val localizador = if (sale.pending) sale.pendingReference else sale.localizador ?: sale.receiptNumber
                     if (!localizador.isNullOrBlank()) DatoDeTalon(if (sale.pending) "Referencia" else "Folio", folio(localizador))
                     sale.tickets.forEach { ticket -> DatoDeTalon(ticket.seatInfo?.takeIf { it.isNotBlank() } ?: "Código", ticket.code) }

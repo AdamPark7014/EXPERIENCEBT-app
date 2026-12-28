@@ -281,6 +281,8 @@ if tocar('Ubicación', segundos=6):
         esperar('Caja', segundos=12)
 if any(n[0] == 'Caja' for n in pantalla()):
     tocar('Vender'); foto('taquilla-venta')
+    # Dos tipos en la misma compra.
+    tocar('Agregar Entrada general · General', 'Agregar Entrada general'); tocar('Agregar VIP · Frente al escenario', 'Agregar VIP'); foto('taquilla-mezcla')
     if tocar_que_empiece('Cobrar $'):
         foto('taquilla-cobro'); tocar('Nueva venta')
     for t, n in (('Boletos', 'boletos'), ('Caja', 'caja'), ('Ajustes', 'ajustes')):

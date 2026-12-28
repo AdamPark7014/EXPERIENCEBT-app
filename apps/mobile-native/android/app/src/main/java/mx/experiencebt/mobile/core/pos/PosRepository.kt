@@ -10,6 +10,7 @@ import mx.experiencebt.mobile.core.api.EventsApi
 import mx.experiencebt.mobile.core.api.TaquillaApi
 import mx.experiencebt.mobile.core.model.CashDropRequest
 import mx.experiencebt.mobile.core.model.CheckoutData
+import mx.experiencebt.mobile.core.model.CheckoutItem
 import mx.experiencebt.mobile.core.model.CheckoutRequest
 import mx.experiencebt.mobile.core.model.ManagerPinVerifyRequest
 import mx.experiencebt.mobile.core.model.Receipt
@@ -36,8 +37,8 @@ data class PosSaleRequest(
     val eventId: String,
     val terminalId: String,
     val sessionId: String,
-    val offer: PosOffer,
-    val quantity: Int,
+    /** Al menos una; todas con el precio de la forma de pago. */
+    val lineas: List<PosLinea>,
     val paymentMethod: String,
     /** La pone la pantalla: repetir un cobro dudoso lleva la misma (ver `PosClaveDeVenta`). */
     val clientSaleId: String,
@@ -50,9 +51,9 @@ data class PosSaleRequest(
     val compReason: String? = null,
     val managerPin: String? = null,
 ) {
-    val subtotal: Double get() = offer.price * quantity
-    val feesTotal: Double get() = offer.fees * quantity
-    val total: Double get() = offer.unitTotal * quantity
+    val subtotal: Double get() = lineas.sumOf { it.offer.price * it.quantity }
+    val feesTotal: Double get() = lineas.sumOf { it.offer.fees * it.quantity }
+    val total: Double get() = lineas.sumOf { it.total }
     val change: Double? get() = tendered?.let { (it - total).coerceAtLeast(0.0) }
 }
 
@@ -258,8 +259,9 @@ class PosRepository(@Suppress("unused") context: Context) {
                 sessionId = request.sessionId,
                 checkoutData = CheckoutData(
                     eventId = request.eventId,
-                    offerId = request.offer.id,
-                    quantity = request.quantity,
+                    offerId = request.lineas.first().offer.id,
+                    quantity = request.lineas.first().quantity,
+                    items = request.lineas.takeIf { it.size > 1 }?.map { CheckoutItem(it.offer.id, it.quantity) },
                     paymentMethod = request.paymentMethod,
                     expectedTotal = request.total.takeIf { request.paymentMethod != PosPayment.COMP }
                         ?.let { Math.round(it * 100) / 100.0 },
@@ -283,9 +285,7 @@ class PosRepository(@Suppress("unused") context: Context) {
             orderId = orderId,
             localizador = receipt?.localizador ?: response.publicId,
             receiptNumber = receipt?.receiptNumber ?: response.receiptNumber,
-            offerName = request.offer.label,
-            quantity = request.quantity,
-            unitAmount = request.offer.unitTotal,
+            lineas = request.lineas,
             subtotal = receipt?.subtotal ?: request.subtotal,
             fees = receipt?.fees ?: request.feesTotal,
             total = total,
@@ -322,9 +322,7 @@ class PosRepository(@Suppress("unused") context: Context) {
             orderId = null,
             localizador = null,
             receiptNumber = null,
-            offerName = request.offer.label,
-            quantity = request.quantity,
-            unitAmount = request.offer.unitTotal,
+            lineas = request.lineas,
             subtotal = request.subtotal,
             fees = request.feesTotal,
             total = request.total,
@@ -342,11 +340,12 @@ class PosRepository(@Suppress("unused") context: Context) {
     private fun buildCheckoutData(request: PosSaleRequest, clientSaleId: String): Map<String, Any?> {
         val data = mutableMapOf<String, Any?>(
             "eventId" to request.eventId,
-            "offerId" to request.offer.id,
-            "quantity" to request.quantity,
+            "offerId" to request.lineas.first().offer.id,
+            "quantity" to request.lineas.first().quantity,
             "paymentMethod" to request.paymentMethod,
             "clientSaleId" to clientSaleId,
         )
+        if (request.lineas.size > 1) data["items"] = request.lineas.map { mapOf("offerId" to it.offer.id, "quantity" to it.quantity) }
         request.buyerName?.takeIf { it.isNotBlank() }?.let { data["buyerName"] = it }
         request.buyerEmail?.takeIf { it.isNotBlank() }?.let { data["buyerEmail"] = it }
         request.buyerPhone?.takeIf { it.isNotBlank() }?.let { data["buyerPhone"] = it }
@@ -506,14 +505,14 @@ class PosRepository(@Suppress("unused") context: Context) {
         terminalName = context.terminalName,
         cashierName = context.cashierName,
         issuedAt = issuedAt,
-        lines = listOf(
+        lines = sale.lineas.map { linea ->
             ReceiptLineDoc(
-                quantity = sale.quantity,
-                label = sale.offerName,
-                unitAmount = sale.unitAmount,
-                amount = sale.total,
-            ),
-        ),
+                quantity = linea.quantity,
+                label = linea.offer.label,
+                unitAmount = linea.offer.unitTotal,
+                amount = if (sale.lineas.size == 1) sale.total else linea.total,
+            )
+        },
         subtotal = sale.subtotal,
         fees = sale.fees,
         total = sale.total,

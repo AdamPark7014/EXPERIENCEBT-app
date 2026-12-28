@@ -6,8 +6,8 @@ struct PosSellUiState: Equatable, Sendable {
     var forbidden = false
     var offline = false
     var offers: [PosOffer] = []
-    var selectedId: String?
-    var quantity = 1
+    /// Cuántos lleva de cada tipo; lo que no está aquí va en cero.
+    var cantidades: [String: Int] = [:]
     var method = PosPayment.cash
     /// Efectivo que entregó el cliente; `nil` es el importe exacto.
     var recibido: Double?
@@ -23,21 +23,32 @@ struct PosSellUiState: Equatable, Sendable {
     /// Venta terminada: mientras esté, se enseña su folio en vez del cobro.
     var sale: PosSale?
 
-    var offer: PosOffer? { offers.first { $0.id == selectedId } }
-    var total: Double { (offer?.forMethod(method).unitTotal ?? 0) * Double(quantity) }
+    var lineas: [PosLinea] {
+        offers.compactMap { offer in
+            guard let lleva = cantidades[offer.id], lleva > 0 else { return nil }
+            return PosLinea(offer: offer.forMethod(method), quantity: lleva)
+        }
+    }
+    var boletos: Int { lineas.reduce(0) { $0 + $1.quantity } }
+    var total: Double { lineas.reduce(0) { $0 + $1.total } }
     var entregado: Double { recibido ?? total }
     /// Lo que falta para cubrir el total. Medio centavo es ruido de decimales.
     var falta: Double { total - entregado > 0.005 ? total - entregado : 0 }
     var cambio: Double { max(entregado - total, 0) }
 
-    var maxQuantity: Int {
-        guard let offer else { return 1 }
-        let byStock = offer.remaining ?? offer.maxPerOrder
-        return min(max(min(offer.maxPerOrder, byStock), 1), 50)
+    /// Lo que ya no se vende o ya no alcanza se recorta. Con un solo tipo de boleto, uno ya viene puesto.
+    mutating func ajustar() {
+        var quedan: [String: Int] = [:]
+        for offer in offers {
+            let lleva = min(cantidades[offer.id] ?? 0, offer.tope)
+            if lleva > 0 { quedan[offer.id] = lleva }
+        }
+        if quedan.isEmpty, offers.count == 1, offers[0].tope > 0 { quedan[offers[0].id] = 1 }
+        cantidades = quedan
     }
 
     var canPay: Bool {
-        guard let offer, (offer.remaining ?? 1) > 0, quantity <= maxQuantity, !submitting, sale == nil else { return false }
+        guard boletos > 0, !submitting, sale == nil else { return false }
         switch method {
         case PosPayment.cash: return falta == 0
         case PosPayment.card: return cardLast4.count == 4 && !cardAuthCode.isEmpty
@@ -78,8 +89,7 @@ final class PosSellViewModel: ObservableObject {
             let sellable = offers.filter { $0.available }
             state.loading = false
             state.offers = sellable
-            let kept = state.selectedId.flatMap { id in sellable.contains { $0.id == id } ? id : nil }
-            state.selectedId = kept ?? sellable.first { ($0.remaining ?? 1) > 0 }?.id
+            state.ajustar()
         } catch {
             state.loading = false
             state.forbidden = error.isForbidden
@@ -90,16 +100,11 @@ final class PosSellViewModel: ObservableObject {
 
     // Con un cobro en camino nada de esto se mueve: lo que se ve es lo que se cobra.
 
-    func selectOffer(_ id: String) {
-        guard !state.submitting, state.offers.contains(where: { $0.id == id }) else { return }
-        state.selectedId = id
-        state.quantity = min(max(state.quantity, 1), state.maxQuantity)
-        state.payError = nil
-    }
-
-    func setQuantity(_ value: Int) {
-        guard !state.submitting else { return }
-        state.quantity = min(max(value, 1), state.maxQuantity)
+    func sumar(_ id: String, _ cuantos: Int) {
+        guard !state.submitting, let offer = state.offers.first(where: { $0.id == id }) else { return }
+        let lleva = min(max((state.cantidades[id] ?? 0) + cuantos, 0), offer.tope)
+        state.cantidades[id] = lleva > 0 ? lleva : nil
+        state.recibido = nil
         state.payError = nil
     }
 
@@ -130,11 +135,12 @@ final class PosSellViewModel: ObservableObject {
 
     @MainActor
     func confirm(eventId: String, terminalId: String, sessionId: String) async {
-        guard let offer = state.offer, state.canPay else { return }
+        guard state.canPay else { return }
         state.submitting = true
         state.payError = nil
 
-        let venta = [eventId, sessionId, offer.id, String(state.quantity), state.method].joined(separator: "|")
+        let lineas = state.lineas
+        let venta = ([eventId, sessionId, state.method] + lineas.map { "\($0.id)x\($0.quantity)" }).joined(separator: "|")
         let id = intento.flatMap { $0.venta == venta ? $0.id : nil } ?? UUID().uuidString
         intento = (venta, id)
 
@@ -144,8 +150,7 @@ final class PosSellViewModel: ObservableObject {
                     eventId: eventId,
                     terminalId: terminalId,
                     sessionId: sessionId,
-                    offer: offer.forMethod(state.method),
-                    quantity: state.quantity,
+                    lineas: lineas,
                     paymentMethod: state.method,
                     clientSaleId: id,
                     tendered: state.method == PosPayment.cash ? state.entregado : nil,
@@ -191,7 +196,7 @@ final class PosSellViewModel: ObservableObject {
         // Si en lo que llegó ya se está cobrando otra vez, el total no cambia a medio cobro.
         guard !state.submitting else { return }
         state.offers = fresh
-        state.quantity = min(state.quantity, state.maxQuantity)
+        state.ajustar()
     }
 
     /// Deja la pantalla lista para el siguiente cliente; los precios se releen sin tapar la pantalla.
@@ -203,7 +208,7 @@ final class PosSellViewModel: ObservableObject {
         next.offline = state.offline
         next.error = state.error
         next.offers = state.offers
-        next.selectedId = state.selectedId
+        next.ajustar()
         next.method = state.method == PosPayment.comp ? PosPayment.cash : state.method
         state = next
         if let eventId = loadedEventId { Task { await refreshOffers(eventId: eventId) } }
@@ -224,9 +229,8 @@ struct PosSellScreen: View {
                 await viewModel.load(eventId: shift.state.eventId)
             }
             .onDisappear { viewModel.olvidarPin() }
-            .sensoryFeedback(.selection, trigger: state.selectedId)
             .sensoryFeedback(.selection, trigger: state.method)
-            .sensoryFeedback(.impact(weight: .light), trigger: state.quantity)
+            .sensoryFeedback(.impact(weight: .light), trigger: state.cantidades)
             .sensoryFeedback(trigger: state.sale?.issuedAt) { _, nueva in nueva == nil ? nil : .success }
             .sensoryFeedback(trigger: state.payError) { _, nuevo in nuevo == nil ? nil : .error }
     }
@@ -277,12 +281,11 @@ private struct PosCobro: View {
         EbtPaneles {
             VStack(spacing: 10) {
                 ForEach(state.offers) { offer in
-                    PosOfferCard(offer: offer, method: state.method, isSelected: offer.id == state.selectedId) {
-                        viewModel.selectOffer(offer.id)
+                    PosOfferCard(offer: offer, method: state.method, lleva: state.cantidades[offer.id] ?? 0) {
+                        viewModel.sumar(offer.id, $0)
                     }
                 }
             }
-            cantidad
         } derecha: {
             PosFormaDePago(elegida: state.method) { viewModel.setMethod($0) }
             detalleDelPago
@@ -315,29 +318,11 @@ private struct PosCobro: View {
     }
 
     private var cobrar: String {
-        state.method == PosPayment.comp ? "Emitir cortesía" : "Cobrar \(EbtFormat.moneyCorto(state.total))"
-    }
-
-    private var cantidad: some View {
-        HStack(spacing: 14) {
-            Text("Cantidad")
-                .font(.headline)
-                .foregroundStyle(EbtColors.paper)
-            Spacer(minLength: 0)
-            PosRedondo("minus", etiqueta: "Quitar un boleto", lleno: false, activo: state.quantity > 1) {
-                viewModel.setQuantity(state.quantity - 1)
-            }
-            Text(String(state.quantity))
-                .font(EbtTipo.pantalla)
-                .foregroundStyle(EbtColors.paper)
-                .monospacedDigit()
-                .frame(minWidth: 40)
-                .accessibilityLabel("\(state.quantity) boletos")
-            PosRedondo("plus", etiqueta: "Agregar un boleto", lleno: true, activo: state.quantity < state.maxQuantity) {
-                viewModel.setQuantity(state.quantity + 1)
-            }
-        }
-        .padding(.vertical, 4)
+        let boletos = state.boletos
+        if boletos == 0 { return "Elige los boletos" }
+        if state.method == PosPayment.comp { return boletos == 1 ? "Emitir cortesía" : "Emitir \(boletos) cortesías" }
+        let total = "Cobrar \(EbtFormat.moneyCorto(state.total))"
+        return boletos == 1 ? total : "\(total) · \(boletos) boletos"
     }
 
     @ViewBuilder
@@ -454,17 +439,20 @@ private struct PosOfferCard: View {
 
     let offer: PosOffer
     let method: String
-    let isSelected: Bool
-    let onTap: () -> Void
+    let lleva: Int
+    let onSumar: (Int) -> Void
 
     private var agotado: Bool { (offer.remaining ?? 1) <= 0 }
 
     var body: some View {
-        Button(action: onTap) {
-            HStack(spacing: EbtDimens.gap) {
+        HStack(spacing: EbtDimens.gapSmall) {
+            Button { onSumar(1) } label: {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(offer.label)
                         .font(.body.weight(.bold))
+                        .foregroundStyle(agotado ? EbtColors.muted : EbtColors.paper)
+                    Text(EbtFormat.moneyCorto(offer.forMethod(method).unitTotal, currency: offer.currency))
+                        .font(EbtTipo.cifra)
                         .foregroundStyle(agotado ? EbtColors.muted : EbtColors.paper)
                     if let quedan {
                         Text(quedan.texto)
@@ -478,27 +466,39 @@ private struct PosOfferCard: View {
                     }
                 }
                 .multilineTextAlignment(.leading)
-                Spacer(minLength: EbtDimens.gapSmall)
-                Text(EbtFormat.moneyCorto(offer.forMethod(method).unitTotal, currency: offer.currency))
-                    .font(EbtTipo.cifra)
-                    .foregroundStyle(agotado ? EbtColors.muted : EbtColors.paper)
-                    .lineLimit(1)
-                    .fixedSize()
+                .padding(.vertical, 14)
+                .padding(.leading, EbtDimens.gutter)
+                .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .padding(EbtDimens.gutter)
-            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-            .superficie()
-            .overlay {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous)
-                        .strokeBorder(EbtColors.paper, lineWidth: 2.5)
-                }
-            }
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .disabled(lleva >= offer.tope)
+            if !agotado { masMenos.padding(.trailing, 12) }
         }
-        .buttonStyle(.plain)
-        .disabled(agotado)
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        .superficie()
+        .overlay {
+            if lleva > 0 {
+                RoundedRectangle(cornerRadius: EbtDimens.radius, style: .continuous)
+                    .strokeBorder(EbtColors.paper, lineWidth: 2.5)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    /// En cero solo está el más.
+    private var masMenos: some View {
+        HStack(spacing: 4) {
+            if lleva > 0 {
+                PosRedondo("minus", etiqueta: "Quitar \(offer.label)", lleno: false, activo: true) { onSumar(-1) }
+                Text(String(lleva))
+                    .font(EbtTipo.cifra)
+                    .foregroundStyle(EbtColors.paper)
+                    .monospacedDigit()
+                    .frame(minWidth: 34)
+                    .accessibilityLabel(lleva == 1 ? "1 boleto" : "\(lleva) boletos")
+            }
+            PosRedondo("plus", etiqueta: "Agregar \(offer.label)", lleno: true, activo: lleva < offer.tope) { onSumar(1) }
+        }
     }
 
     private var quedan: (texto: String, color: Color)? {
@@ -680,7 +680,9 @@ private struct PosDoneStep: View {
                 .padding(.top, 18)
                 .accessibilityElement(children: .combine)
             } pie: {
-                Text("\(sale.quantity) × \(sale.offerName)").font(.title3.weight(.semibold))
+                ForEach(sale.lineas) { linea in
+                    Text("\(linea.quantity) × \(linea.offer.label)").font(.headline)
+                }
                 if let folio = sale.localizador ?? sale.pendingReference {
                     DatoDeTalon(nombre: sale.pending ? "Referencia" : "Folio", valor: EbtFormat.folio(folio))
                 }

@@ -50,6 +50,8 @@ data class CheckoutData(
     val eventId: String,
     val offerId: String,
     val quantity: Int,
+    /** Solo con dos tipos o mas; con uno bastan `offerId` y `quantity`. */
+    val items: List<CheckoutItem>? = null,
     val paymentMethod: String,
     /** Total que vio el cajero: si el precio cambio, el servidor no vende y lo dice. */
     val expectedTotal: Double? = null,
@@ -63,6 +65,9 @@ data class CheckoutData(
     val compReason: String? = null,
     val managerPin: String? = null,
 )
+
+@JsonClass(generateAdapter = false)
+data class CheckoutItem(val offerId: String, val quantity: Int)
 
 @JsonClass(generateAdapter = false)
 data class CheckoutResponse(

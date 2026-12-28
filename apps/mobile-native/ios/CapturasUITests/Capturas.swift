@@ -311,6 +311,7 @@ final class Capturas: XCTestCase {
             foto("mis-eventos")
             if tocar("Taquilla") {
                 foto("taquilla-venta")
+                tocar("Agregar Entrada general")
                 if tocar("Cobrar $") { foto("taquilla-hecha") }
                 tocar("Volver")
             }
@@ -339,8 +340,8 @@ final class Capturas: XCTestCase {
             return
         }
         foto("taquilla-venta")
-        // Un billete sugerido (dos boletos son $770), y el cobro completo.
-        if tocar("Agregar un boleto") { tocar("$1,000") }
+        // Dos tipos en la misma compra (son $1,375), un billete sugerido y el cobro completo.
+        if tocar("Agregar Entrada general") { tocar("Agregar VIP"); tocar("$1,500") }
         foto("taquilla-cobro")
         if tocar("Otro") { foto("taquilla-otro"); app.swipeDown(velocity: .fast) }
         if tocar("Tarjeta") { foto("taquilla-tarjeta"); tocar("Efectivo") }

@@ -33,6 +33,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
@@ -143,12 +144,28 @@ fun PosCantidad(quantity: Int, max: Int, enabled: Boolean, onChange: (Int) -> Un
     }
 }
 
+/** Lo mismo dentro de la tarjeta de un boleto: en cero solo esta el mas. */
 @Composable
-private fun BotonCantidad(icon: ImageVector, descripcion: String, enabled: Boolean, lleno: Boolean, onClick: () -> Unit) {
+fun PosMasMenos(que: String, lleva: Int, tope: Int, enabled: Boolean, onSumar: (Int) -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        if (lleva > 0) {
+            BotonCantidad(Icons.Outlined.Remove, "Quitar $que", enabled, false, 46.dp) { onSumar(-1) }
+            Text(
+                lleva.toString(),
+                modifier = Modifier.widthIn(min = 40.dp).semantics { liveRegion = LiveRegionMode.Polite; contentDescription = if (lleva == 1) "1 boleto" else "$lleva boletos" },
+                style = MaterialTheme.typography.titleLarge, color = EbtColors.Paper, textAlign = TextAlign.Center,
+            )
+        }
+        BotonCantidad(Icons.Outlined.Add, "Agregar $que", enabled && lleva < tope, true, 46.dp) { onSumar(1) }
+    }
+}
+
+@Composable
+private fun BotonCantidad(icon: ImageVector, descripcion: String, enabled: Boolean, lleno: Boolean, lado: Dp = 52.dp, onClick: () -> Unit) {
     val fondo = if (lleno && enabled) EbtColors.Silver else EbtColors.SurfaceHigh
     val tinta = if (!enabled) EbtColors.Faint else if (lleno) EbtColors.Ink else EbtColors.Paper
     Box(
-        Modifier.size(52.dp).clip(CircleShape).background(fondo).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        Modifier.size(lado).clip(CircleShape).background(fondo).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, contentDescription = descripcion, tint = tinta, modifier = Modifier.size(24.dp)) }
 }

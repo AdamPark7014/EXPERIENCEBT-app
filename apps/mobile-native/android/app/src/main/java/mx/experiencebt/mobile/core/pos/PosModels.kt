@@ -32,6 +32,14 @@ data class PosOffer(
     val label: String get() = if (!zone.isNullOrBlank() && !zone.equals(name, true)) "$name · $zone" else name
 }
 
+/** Cuantos de un tipo de boleto van en la compra. */
+data class PosLinea(val offer: PosOffer, val quantity: Int) {
+    val total: Double get() = offer.unitTotal * quantity
+}
+
+/** Lo mas que esta caja puede vender de ese tipo en una compra. */
+val PosOffer.tope: Int get() = minOf(maxPerOrder, remaining ?: maxPerOrder).coerceIn(0, 50)
+
 /** Terminal dada de alta en este dispositivo. */
 data class PosTerminalInfo(
     val id: String,
@@ -137,9 +145,7 @@ data class PosSale(
     val orderId: String?,
     val localizador: String?,
     val receiptNumber: String?,
-    val offerName: String,
-    val quantity: Int,
-    val unitAmount: Double,
+    val lineas: List<PosLinea>,
     val subtotal: Double?,
     val fees: Double?,
     val total: Double,

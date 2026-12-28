@@ -5,8 +5,8 @@ struct PosSaleRequest: Sendable {
     let eventId: String
     let terminalId: String
     let sessionId: String
-    let offer: PosOffer
-    let quantity: Int
+    /// Al menos una; todas con el precio de la forma de pago.
+    let lineas: [PosLinea]
     let paymentMethod: String
     /// Llave con la que el servidor descarta duplicados. La pone quien cobra y es
     /// la misma si se reintenta la misma venta.
@@ -20,9 +20,9 @@ struct PosSaleRequest: Sendable {
     var compReason: String?
     var managerPin: String?
 
-    var subtotal: Double { offer.price * Double(quantity) }
-    var feesTotal: Double { offer.fees * Double(quantity) }
-    var total: Double { offer.unitTotal * Double(quantity) }
+    var subtotal: Double { lineas.reduce(0) { $0 + $1.offer.price * Double($1.quantity) } }
+    var feesTotal: Double { lineas.reduce(0) { $0 + $1.offer.fees * Double($1.quantity) } }
+    var total: Double { lineas.reduce(0) { $0 + $1.total } }
     var change: Double? { tendered.map { max($0 - total, 0) } }
 }
 
@@ -249,14 +249,16 @@ struct PosRepository: Sendable {
     }
 
     private func checkoutOnline(_ request: PosSaleRequest, clientSaleId: String) async throws -> PosSale {
+        let primera = request.lineas[0]
         let response = try await TaquillaApi.checkout(
             CheckoutRequest(
                 terminalId: request.terminalId,
                 sessionId: request.sessionId,
                 checkoutData: CheckoutData(
                     eventId: request.eventId,
-                    offerId: request.offer.id,
-                    quantity: request.quantity,
+                    offerId: primera.offer.id,
+                    quantity: primera.quantity,
+                    items: request.lineas.count > 1 ? request.lineas.map { CheckoutItem(offerId: $0.offer.id, quantity: $0.quantity) } : nil,
                     paymentMethod: request.paymentMethod,
                     expectedTotal: request.paymentMethod == PosPayment.comp ? nil : (request.total * 100).rounded() / 100,
                     clientSaleId: clientSaleId,
@@ -282,9 +284,7 @@ struct PosRepository: Sendable {
             orderId: orderId,
             localizador: receipt?.localizador ?? response.publicId,
             receiptNumber: receipt?.receiptNumber ?? response.receiptNumber,
-            offerName: request.offer.label,
-            quantity: request.quantity,
-            unitAmount: request.offer.unitTotal,
+            lineas: request.lineas,
             subtotal: receipt?.subtotal ?? request.subtotal,
             fees: receipt?.fees ?? request.feesTotal,
             total: total,
@@ -323,9 +323,7 @@ struct PosRepository: Sendable {
             orderId: nil,
             localizador: nil,
             receiptNumber: nil,
-            offerName: request.offer.label,
-            quantity: request.quantity,
-            unitAmount: request.offer.unitTotal,
+            lineas: request.lineas,
             subtotal: request.subtotal,
             fees: request.feesTotal,
             total: request.total,
@@ -341,13 +339,17 @@ struct PosRepository: Sendable {
     }
 
     private func buildCheckoutData(_ request: PosSaleRequest, clientSaleId: String) -> JsonObject {
+        let primera = request.lineas[0]
         var data: JsonObject = [
             "eventId": .string(request.eventId),
-            "offerId": .string(request.offer.id),
-            "quantity": .number(Double(request.quantity)),
+            "offerId": .string(primera.offer.id),
+            "quantity": .number(Double(primera.quantity)),
             "paymentMethod": .string(request.paymentMethod),
             "clientSaleId": .string(clientSaleId)
         ]
+        if request.lineas.count > 1 {
+            data["items"] = .array(request.lineas.map { .object(["offerId": .string($0.offer.id), "quantity": .number(Double($0.quantity))]) })
+        }
         if let value = nonBlank(request.buyerName) { data["buyerName"] = .string(value) }
         if let value = nonBlank(request.buyerEmail) { data["buyerEmail"] = .string(value) }
         if let value = nonBlank(request.buyerPhone) { data["buyerPhone"] = .string(value) }
@@ -546,14 +548,14 @@ struct PosRepository: Sendable {
             terminalName: context.terminalName,
             cashierName: context.cashierName,
             issuedAt: issuedAt,
-            lines: [
+            lines: sale.lineas.map { linea in
                 ReceiptLineDoc(
-                    quantity: sale.quantity,
-                    label: sale.offerName,
-                    unitAmount: sale.unitAmount,
-                    amount: sale.total
+                    quantity: linea.quantity,
+                    label: linea.offer.label,
+                    unitAmount: linea.offer.unitTotal,
+                    amount: sale.lineas.count == 1 ? sale.total : linea.total
                 )
-            ],
+            },
             subtotal: sale.subtotal,
             fees: sale.fees,
             total: sale.total,

@@ -41,6 +41,20 @@ struct PosOffer: Identifiable, Equatable, Hashable, Sendable {
     }
 }
 
+extension PosOffer {
+    /// Lo más que esta caja puede vender de ese tipo en una compra.
+    var tope: Int { min(max(min(maxPerOrder, remaining ?? maxPerOrder), 0), 50) }
+}
+
+/// Cuántos de un tipo de boleto van en la compra.
+struct PosLinea: Identifiable, Equatable, Sendable {
+    let offer: PosOffer
+    let quantity: Int
+
+    var id: String { offer.id }
+    var total: Double { offer.unitTotal * Double(quantity) }
+}
+
 /// Terminal dada de alta en este dispositivo.
 struct PosTerminalInfo: Equatable, Sendable {
     let id: String
@@ -158,9 +172,7 @@ struct PosSale: Equatable, Sendable {
     let orderId: String?
     let localizador: String?
     let receiptNumber: String?
-    let offerName: String
-    let quantity: Int
-    let unitAmount: Double
+    let lineas: [PosLinea]
     let subtotal: Double?
     let fees: Double?
     let total: Double
