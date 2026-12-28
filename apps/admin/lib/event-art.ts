@@ -32,6 +32,19 @@ export function eventPhase(event: EventRow, now = Date.now()): EventPhase {
   return 'current';
 }
 
+/** Días de calendario en México: «mañana» es mañana aunque falten 10 horas. Negativo si ya pasó. */
+export function calendarDaysTo(at: number, now = Date.now()): number {
+  const day = (ms: number) =>
+    Date.parse(new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' }));
+  return Math.round((day(at) - day(now)) / 86_400_000);
+}
+
+/** «Hoy», «Mañana» o «12 días». */
+export function countdownText(days: number): string {
+  if (days <= 0) return 'Hoy';
+  return days === 1 ? 'Mañana' : `${days} días`;
+}
+
 export type NextMilestone = { event: EventRow; at: number; kind: 'sale' | 'event' | 'live' };
 
 /**

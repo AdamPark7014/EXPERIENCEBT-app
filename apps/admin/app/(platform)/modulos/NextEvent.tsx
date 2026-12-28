@@ -3,21 +3,14 @@
 import Link from 'next/link';
 import { useMemo, type CSSProperties } from 'react';
 import { readableTextOn } from '@boletera/ui';
-import { count, eventArt, formatEventDate, nextMilestone, type NextMilestone } from '@/lib/event-art';
+import { calendarDaysTo, count, eventArt, formatEventDate, nextMilestone, type NextMilestone } from '@/lib/event-art';
 import type { EventRow } from '@/lib/platform-api';
 import { useOrganizationBrand } from '@/lib/surface-brand';
 import styles from './next-event.module.scss';
 
-/** Días de calendario en México: «mañana» es mañana aunque falten 10 horas. */
-function calendarDays(at: number): number {
-  const day = (ms: number) =>
-    Date.parse(new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' }));
-  return Math.round((day(at) - day(Date.now())) / 86_400_000);
-}
-
 function countdown({ at, kind }: NextMilestone): { big: string; small: string } {
   if (kind === 'live') return { big: 'Hoy', small: 'está pasando ahora' };
-  const days = calendarDays(at);
+  const days = calendarDaysTo(at);
   const what = kind === 'sale' ? 'abre la venta' : 'es el evento';
   if (days <= 0) return { big: 'Hoy', small: what };
   if (days === 1) return { big: 'Mañana', small: what };

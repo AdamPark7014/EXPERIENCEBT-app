@@ -7,7 +7,7 @@ import { QueryError } from '@/components/QueryStates';
 import { ShellIcon } from '@/components/shell/icons';
 import { EventTable, Thumb, type EventMoney } from '@/components/gallery/EventTable';
 import page from '@/components/gallery/page.module.scss';
-import { channelLabel, count, eventArt, eventPhase, money } from '@/lib/event-art';
+import { calendarDaysTo, channelLabel, count, eventArt, eventPhase, money } from '@/lib/event-art';
 import type { EventRow } from '@/lib/platform-api';
 import { usePlatformOverview } from '@/lib/queries/analytics';
 import { usePlatformLedger, type LedgerClient } from '@/lib/queries/event-report';
@@ -42,7 +42,7 @@ function pendingTasks(events: readonly EventRow[], clients: readonly LedgerClien
   for (const e of events) {
     const phase = eventPhase(e, now);
     if (phase !== 'current' && phase !== 'draft') continue;
-    const days = Math.ceil((new Date(e.startsAt).getTime() - now) / DAY_MS);
+    const days = calendarDaysTo(new Date(e.startsAt).getTime(), now);
     const pct = e.sold != null && e.totalCapacity > 0 ? (e.sold / e.totalCapacity) * 100 : null;
     const opens = e.sale?.reason === 'NOT_YET_ON_SALE' && e.sale.nextChangeAt ? new Date(e.sale.nextChangeAt).getTime() : null;
     if (phase === 'current' && days >= 0 && days <= 14 && opens && opens > new Date(e.startsAt).getTime()) {

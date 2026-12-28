@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { EventThumb } from '@boletera/ui';
 import type { EventRow } from '@/lib/platform-api';
-import { count, eventArt, eventStatusText, formatEventDate, isOnSale, money } from '@/lib/event-art';
+import { calendarDaysTo, count, eventArt, eventStatusText, formatEventDate, isOnSale, money } from '@/lib/event-art';
 import styles from './event-table.module.scss';
 
 export type EventMoney = { total: number; orders: number };
@@ -33,8 +33,9 @@ export function Thumb({
 }
 
 export function daysTo(iso: string, now = Date.now()): string {
-  const days = Math.ceil((new Date(iso).getTime() - now) / 86_400_000);
-  if (days < 0) return 'Ya empezó';
+  const at = new Date(iso).getTime();
+  const days = calendarDaysTo(at, now);
+  if (at < now) return 'Ya empezó';
   if (days === 0) return 'Hoy';
   return days === 1 ? 'Falta 1 día' : `Faltan ${count(days)} días`;
 }

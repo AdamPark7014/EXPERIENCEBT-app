@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { EmptyState, PageHeader, Skeleton } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
 import { ShellIcon } from '@/components/shell/icons';
-import { count, eventPhase, formatEventDate } from '@/lib/event-art';
+import { calendarDaysTo, count, countdownText, eventPhase, formatEventDate } from '@/lib/event-art';
 import { downloadAccessScanReport } from '@/lib/queries/access-scan-reports';
 import { useEventReport } from '@/lib/queries/event-report';
 import { useEvents, withoutArchived } from '@/lib/queries/events';
@@ -93,7 +93,7 @@ export default function AccessReportsPage() {
   const startMs = event ? new Date(event.startsAt).getTime() : NaN;
   const notStarted = Number.isFinite(startMs) && nowMs < startMs - 6 * 60 * 60 * 1000;
   const live = event ? !notStarted && eventPhase(event) === 'current' : false;
-  const daysLeft = notStarted ? Math.max(1, Math.ceil((startMs - nowMs) / 86_400_000)) : 0;
+  const daysLeft = notStarted ? calendarDaysTo(startMs, nowMs) : 0;
   const expected = r?.registration?.registered ?? r?.capacity.sold ?? 0;
   const entered = r?.registration?.entered ?? r?.capacity.entered ?? 0;
   const inside = r?.capacity.inside ?? metrics.data?.currentlyInside ?? 0;
@@ -220,9 +220,9 @@ export default function AccessReportsPage() {
                     </dd>
                   </div>
                   <div>
-                    <dt>Faltan</dt>
+                    <dt>{daysLeft > 1 ? 'Faltan' : 'Empieza'}</dt>
                     <dd>
-                      {daysLeft} {daysLeft === 1 ? 'día' : 'días'}
+                      {countdownText(daysLeft)}
                     </dd>
                   </div>
                 </dl>

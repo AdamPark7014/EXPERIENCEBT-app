@@ -5,7 +5,7 @@ import { KpiCard, Skeleton } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
 import { ShellIcon } from '@/components/shell/icons';
 import { ICON_COLORS } from '@/components/shell/icon-tones';
-import { channelLabel, count, isFreeEvent, money, moneyShort, statusLabel } from '@/lib/event-art';
+import { calendarDaysTo, channelLabel, count, countdownText, isFreeEvent, money, moneyShort, statusLabel } from '@/lib/event-art';
 import { useEventReport, type EventReport } from '@/lib/queries/event-report';
 import { salesPace } from '@/lib/sales-pace';
 import { useSession } from '@/lib/use-session';
@@ -106,10 +106,10 @@ function saleCardCopy(
   if (sale.canPurchase) return { value: 'Abierta', hint: 'Se puede comprar ya' };
   if (sale.reason === 'NOT_YET_ON_SALE' && sale.nextChangeAt) {
     const at = new Date(sale.nextChangeAt);
-    const days = Math.max(1, Math.ceil((at.getTime() - now) / 86_400_000));
+    const days = calendarDaysTo(at.getTime(), now);
     return {
       value: `Abre ${at.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', timeZone: 'America/Mexico_City' }).replace('.', '')}`,
-      hint: `En ${days} ${days === 1 ? 'día' : 'días'}, ${at.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Mexico_City' })} h`,
+      hint: `${days > 1 ? `En ${days} días` : countdownText(days)}, ${at.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Mexico_City' })} h`,
     };
   }
   if (sale.reason === 'NOT_YET_ON_SALE') return { value: 'Por abrir', hint: 'Falta fecha de venta' };
@@ -168,7 +168,7 @@ export function EventOverview({ eventId }: { eventId: string }) {
   const endMs = new Date(r.event.endsAt ?? r.event.startsAt).getTime();
   const started = !Number.isFinite(startMs) || now >= startMs - 6 * 60 * 60 * 1000;
   const ended = Number.isFinite(endMs) && now > endMs + 6 * 60 * 60 * 1000;
-  const daysLeft = Math.max(1, Math.ceil((startMs - now) / 86_400_000));
+  const daysLeft = calendarDaysTo(startMs, now);
   const noSales = r.byChannel.length === 0 && r.byDay.length === 0;
   // Preventa sin movimiento: en vez de cuatro ceros, lo que el promotor necesita saber antes de abrir.
   const presale = !started && noSales && cap.sold === 0;
@@ -183,8 +183,8 @@ export function EventOverview({ eventId }: { eventId: string }) {
         <div className={styles.kpis} data-kpi-list data-kpi-strip>
           <KpiCard
             href={publicHref}
-            label="Faltan"
-            value={`${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}`}
+            label={daysLeft > 1 ? 'Faltan' : 'Empieza'}
+            value={countdownText(daysLeft)}
             hint={new Date(r.event.startsAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}
             icon={<ShellIcon name="calendar" size={16} />}
             iconColor={ICON_COLORS.teal}
@@ -255,8 +255,8 @@ export function EventOverview({ eventId }: { eventId: string }) {
         {!started ? (
           <KpiCard
             href={publicHref}
-            label="Faltan"
-            value={`${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}`}
+            label={daysLeft > 1 ? 'Faltan' : 'Empieza'}
+            value={countdownText(daysLeft)}
             hint={new Date(r.event.startsAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}
             icon={<ShellIcon name="calendar" size={16} />}
             iconColor={ICON_COLORS.teal}
