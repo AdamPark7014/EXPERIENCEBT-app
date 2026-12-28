@@ -36,6 +36,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Se agregó `taquilla.experiencebt.com.mx` a la red del entorno de la nube (Adam lo aprobó en la tarjeta).
 - No probado: cobro real nuevo, impresora, cámara, sesión en vivo ni el flujo visual de pago.
 
+## 28-12-2026 01:12–01:40 UTC (claude, nube y PC de Adam) · Tienda 8440abd5 EN PRODUCCIÓN
+
+- Adam (01:12 y 01:16 UTC): «Sube a producción la tienda nueva, versión 8440abd5, y quita del servidor la copia de regreso anterior.»
+- En vivo desde 01:28 UTC, id `6b00edede268`, sana, 0 reinicios. Única copia de regreso: 5133f37f (`antes-8440abd5`, `79a84c7dec01`). Se quitó 991eb681 con copia verificada en la PC. 13.25 GB libres.
+- Revisada la Feria en vivo desde fuera: ocho enlaces en 390 y 1366, sin errores.
+- La PC de Adam se reinicia sola: falla del controlador de video de NVIDIA (0x116) a las 01:25 y 01:36 UTC. Mientras siga, cargas y cambios en el servidor van con nohup y registro. Solo se leyó; no se cambió nada en la PC.
+- Foto de Noche: preparada, espera que Adam entre al panel en Chrome.
+
 ## 28-12-2026 00:44–00:55 UTC (claude, nube) · Tienda: otra repasada y foto de Noche
 
 - Adam: «Si» (cambiar la foto de Noche con «MARSIN16») y «Sí, continúa con otra repasada».
@@ -4408,7 +4416,7 @@ Actualizado: 2026-12-28 01:10 UTC.
 - **(27-12) API, panel y taquilla a3414815:** en producción; falta verlos con sesión iniciada.
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03).
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
-- **(27-12) Tienda:** en producción 5133f37f; por subir: 8440abd5, compilada en la corrida 52198704110 (transferir según el evento, fecha de venta en portada, enlaces y términos; incluye a159a7d6, fotos nítidas en celulares de 2x). Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
+- **(27-12) Tienda:** en producción 8440abd5. Por hacer: foto de Noche desde el panel y contacto visible (correo o teléfono) cuando Adam lo confirme. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
 - **(27-12) Apps rediseñadas (público 1.5.5, equipo 1.4.2):** aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
