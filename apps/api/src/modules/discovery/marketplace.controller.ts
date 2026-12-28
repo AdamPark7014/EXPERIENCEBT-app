@@ -11,7 +11,7 @@ export class MarketplaceController {
   constructor(private readonly marketplace: MarketplaceService) {}
 
   @Get('events')
-  @Throttle({ default: { limit: 120, ttl: 60_000 } })
+  @Throttle({ default: { limit: 600, ttl: 60_000 } })
   @ApiOperation({ summary: 'Eventos vigentes de los clientes que aparecen en la app ExperienceBT, con la marca y el host de cada uno' })
   events(@Query() query: DiscoveryEventsQueryDto) {
     return this.marketplace.listEvents(query);

@@ -68,7 +68,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
+  min-height: var(--tap, 36px);
   margin-left: 0.25rem;
   padding: 0 0.75rem;
   font: inherit;

@@ -16,7 +16,7 @@ export class PushController {
 
   @Post()
   @HttpCode(200)
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Throttle({ default: { limit: 200, ttl: 60_000 } })
   @ApiOperation({ summary: 'Registra o actualiza el teléfono para avisos push (eventos guardados y compras con llave)' })
   async register(@Body() body: RegisterDeviceDto, @Headers() headers: PublicHostHeaders) {
     const tenant = await this.tenants.resolveByHost(requestPublicHost(headers));
@@ -25,7 +25,7 @@ export class PushController {
 
   @Post('app')
   @HttpCode(200)
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Throttle({ default: { limit: 200, ttl: 60_000 } })
   @ApiOperation({ summary: 'Lo mismo desde la app ExperienceBT: eventos y compras de varios clientes' })
   registerApp(@Body() body: RegisterAppDeviceDto) {
     return this.push.registerApp(body);
@@ -33,7 +33,7 @@ export class PushController {
 
   @Delete(':token')
   @HttpCode(200)
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Throttle({ default: { limit: 200, ttl: 60_000 } })
   @ApiOperation({ summary: 'Quita el teléfono de los avisos push' })
   unregister(@Param('token') token: string) {
     return this.push.unregister(String(token).slice(0, 512));

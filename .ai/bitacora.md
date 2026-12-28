@@ -21,6 +21,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 - **Error corregido:** un filtro general dejaba solo 5 entradas por minuto por dirección IP, así que varios cajeros en el wifi del recinto (o compradores de una red celular) quedaban bloqueados. Ahora son 60 por IP; adivinar la contraseña de una cuenta sigue frenado por correo (5 fallos). Crear cuenta: 20 por minuto. Recuperar contraseña: 3 por correo y 15 por IP cada 15 min.
 - **Error corregido:** taquilla enseñaba «Rate limit exceeded» y otros mensajes en inglés; panel y taquilla ahora los detectan con `packages/shared/src/idioma-error.ts`.
+- Lo mismo en otras rutas que el público o las cajas llaman desde una sola IP: PIN de gerente 60 por minuto (cada cajero sigue con 5 fallos), recuperar boletos 60 cada 15 min (por correo sigue 1 cada 15 min y 3 al día), marca 600, fotos 3,000, cartelera 600, avisos del teléfono 200, reclamar y recibir boletos 120.
 - Panel revisado en 390 y 1440 px (33 páginas como plataforma, 20 como promotor): sin textos cortados, letra chica ni desbordes; se agrandaron dos enlaces para el dedo.
 
 ## 28-12-2026 05:41–05:50 UTC (claude, nube) · Ensayo de evento cancelado (9e949904, sin desplegar)
@@ -4506,7 +4507,7 @@ Actualizado: 2026-12-28 01:10 UTC.
 - **(28-12) Devolver un evento cancelado (1a5cfd2d):** ensayado en línea y en taquilla con pagos simulados; falta subirlo con el sí de Adam y ver las pantallas.
 - **(28-12) Devoluciones de un evento cancelado, avisos de dinero pendiente en Inicio y compras de cualquier cliente:** en main; falta compilar y desplegar API y panel con el sí de Adam.
 - **(28-12) Apertura de la Feria, 15-01-2027 10:00:** Adam debe confirmar con la Feria precio y cargo; **si no llega antes, mover la fecha de venta** (hoy abriría a $1). Fallas de cobro corregidas en 4f1b768a y ensayadas de nuevo; falta subirlas. Pruebas de Adam en el evento de $1: compra real, taquilla con sesión y escaneo. Falta el contacto para compradores.
-- **(28-12) Siguiente versión 430db034:** compilando (corrida 52234003318); incluye devoluciones de evento cancelado, avisos de dinero en Inicio y el corte corregido. Falta el sí de Adam para API y panel.
+- **(28-12) Siguiente versión (main posterior a 1699532b):** compilando; incluye entrada de varios cajeros, boletos sin señal, devoluciones de evento cancelado, avisos de dinero en Inicio y el corte corregido. Falta el sí de Adam para API, panel, taquilla y tienda.
 - **(28-12) API, panel y tienda f412604f (reembolsos sin el cargo, avisos de pago sin freno, Liquidaciones):** en producción; falta verlos con sesión.
 - **(28-12) Reembolsos = todo menos el cargo por servicio (Adam):** cálculo, panel, correo (962e2faf) y textos (7d6e5c3) en main y ensayados con pagos simulados; falta subirlos juntos y corregir el texto de la app del equipo. Evento cancelado o cobro sin boleto: se devuelve el 100 %.
 - **(28-12) Impresoras térmicas (617f20b5):** API en producción (a6677bf5, tabla `Printer` creada; la ruta responde 401 sin sesión) y app del equipo 1.5.0 en prueba interna. Adam debe elegir impresora; probar en papel y leer el QR en la puerta. Al pasar Android a targetSdk 37 hay que pedir el permiso de red local.

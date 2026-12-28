@@ -85,13 +85,13 @@ export class OrdersController {
    * «Recuperar mis boletos»: manda al comprador un solo correo con el enlace (y una
    * llave nueva) de cada compra completada (máx. 10, en la organización del host).
    * Siempre 202 `{ ok: true }`: no revela si el correo tiene compras.
-   * Límites: 10 cada 15 min por IP (429); por correo, un envío cada 15 min y 3 al día
+   * Límites: 60 cada 15 min por IP (429); por correo, un envío cada 15 min y 3 al día
    * (silenciosos). Las compras van todas en un solo correo.
    */
   @Post('recover')
   @HttpCode(HttpStatus.ACCEPTED)
   // Laxo por IP (NAT de operador: muchos teléfonos comparten una); manda el tope por correo.
-  @Throttle({ default: { limit: 10, ttl: 15 * 60_000 } })
+  @Throttle({ default: { limit: 60, ttl: 15 * 60_000 } })
   @ApiOperation({ summary: 'Reenvía los enlaces de las compras de un correo (sin revelar si existen)' })
   @ApiResponse({ status: 202, description: '{ ok: true } siempre, haya o no compras' })
   @ApiResponse({ status: 429, description: 'Demasiadas peticiones desde esta IP' })
@@ -103,7 +103,7 @@ export class OrdersController {
 
   @Post('recover/app')
   @HttpCode(HttpStatus.ACCEPTED)
-  @Throttle({ default: { limit: 10, ttl: 15 * 60_000 } })
+  @Throttle({ default: { limit: 60, ttl: 15 * 60_000 } })
   @ApiOperation({ summary: 'Lo mismo desde la app ExperienceBT: las compras del correo con todos los clientes' })
   recoverFromApp(@Body() body: RecoverOrdersDto) {
     this.recovery.request(null, body.email);
@@ -115,7 +115,7 @@ export class OrdersController {
   // Boletos personales: cualquier cuenta compra para sí misma, también el personal de puerta o el organizador.
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Throttle({ default: { limit: 120, ttl: 60_000 } })
   @ApiOperation({ summary: 'Liga a la cuenta las compras que el teléfono ya tiene (publicId + llave del enlace)' })
   claim(@Request() req: { user: { sub: string } }, @Body() body: ClaimOrdersDto) {
     return this.orders.claimForUser(req.user.sub, body.orders);

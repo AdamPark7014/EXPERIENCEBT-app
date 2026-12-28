@@ -633,6 +633,11 @@
   > :last-child {
     grid-column: 1 / -1;
     min-height: 32px;
+
+    @media (pointer: coarse) {
+      min-height: var(--tap, 44px);
+    }
+
     font-weight: 500;
     color: var(--muted);
 

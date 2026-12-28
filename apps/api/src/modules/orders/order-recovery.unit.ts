@@ -226,13 +226,13 @@ describe('POST /orders/recover', () => {
     expect(a).toEqual(b);
   });
 
-  it('declara 202 y un límite de 10 cada 15 min por IP (NAT de operador)', () => {
+  it('declara 202 y un límite de 60 cada 15 min por IP (NAT de operador)', () => {
     const handler = OrdersController.prototype.recover;
     expect(Reflect.getMetadata('__httpCode__', handler)).toBe(202);
     const keys = Reflect.getMetadataKeys(handler) as string[];
     const limitKey = keys.find((k) => /THROTTLER:LIMIT/.test(String(k)));
     const ttlKey = keys.find((k) => /THROTTLER:TTL/.test(String(k)));
-    expect(limitKey && Reflect.getMetadata(limitKey, handler)).toBe(10);
+    expect(limitKey && Reflect.getMetadata(limitKey, handler)).toBe(60);
     expect(ttlKey && Reflect.getMetadata(ttlKey, handler)).toBe(15 * 60_000);
   });
 

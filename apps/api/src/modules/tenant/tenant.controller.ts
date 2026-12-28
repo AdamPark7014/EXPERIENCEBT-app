@@ -28,7 +28,7 @@ export class TenantController {
   ) {}
 
   @Get('current')
-  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Throttle({ default: { limit: 600, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Resolve the storefront tenant (public branding only) from the Host header',
   })
@@ -58,7 +58,7 @@ export class TenantController {
   }
 
   @Get('brand')
-  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Throttle({ default: { limit: 600, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Marca pública de un evento por ?slug= o ?org= (login y panel en admin.experiencebt.com.mx)',
   })
@@ -67,7 +67,7 @@ export class TenantController {
   }
 
   @Get('assets/:orgId/:file')
-  @Throttle({ default: { limit: 240, ttl: 60_000 } })
+  @Throttle({ default: { limit: 3_000, ttl: 60_000 } })
   @ApiOperation({ summary: 'Arte público del evento (logo / portada del login y la tienda)' })
   async asset(
     @Param('orgId') orgId: string,

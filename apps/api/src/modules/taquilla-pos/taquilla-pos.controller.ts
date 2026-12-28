@@ -263,7 +263,8 @@ export class TaquillaPosController {
   }
 
   @Post('manager-pin/verify')
-  @Throttle({ default: { limit: 8, ttl: 60_000 } })
+  // Por IP y no por persona: varias cajas comparten wifi. Adivinar el PIN lo frena assertManagerPin (5 fallos por cajero).
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Roles(...POS_STAFF, 'VENUE_MANAGER', 'PROMOTER')
   @ApiOperation({ summary: 'Verify manager PIN' })
   verifyPin(@Body() data: VerifyPinDto) {

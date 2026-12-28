@@ -32,7 +32,7 @@ export class TicketTransferController {
   }
 
   @Post('accept')
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Throttle({ default: { limit: 120, ttl: 60_000 } })
   @ApiOperation({ summary: 'Claim a transfer with its code' })
   accept(@CurrentUser() user: AuthenticatedUser, @Body() body: AcceptTransferDto) {
     return this.transferService.accept(body.transferCode, {
