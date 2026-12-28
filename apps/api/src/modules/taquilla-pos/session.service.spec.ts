@@ -78,6 +78,7 @@ describe('Corte de caja', () => {
     });
     const r = await s.getSessionSummary('s1');
     expect(r.cashSales).toBe(130);
+    expect(r.totalRevenue).toBe(130);
     expect(r.expectedCash).toBe(500 + 130 - 100);
     // Y al revés: lo que este cajero devolvió de una venta de otro sale de su caja.
     expect(prisma.refund.aggregate.mock.calls[0][0].where.order.OR).toContainEqual({ cashierId: { not: 'ana' } });

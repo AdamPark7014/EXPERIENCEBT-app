@@ -196,10 +196,12 @@ export class SessionService {
     const byMethod: Record<string, number> = {};
 
     // Lo vendió este cajero y lo devolvió otro desde su caja: aquí el efectivo sigue adentro.
+    let keptFromOthers = 0;
     for (const order of voided) {
       const { voidedBy } = asPosOps(order.posOps) as { voidedBy?: unknown };
       if (typeof voidedBy !== 'string' || voidedBy === session.cashierId) continue;
       cashSales += Number(order.totalAmount);
+      keptFromOthers += Number(order.totalAmount);
       byMethod.CASH = (byMethod.CASH ?? 0) + Number(order.totalAmount);
     }
 
@@ -216,7 +218,7 @@ export class SessionService {
       if (method === 'CARD') cardSales += amount;
     }
 
-    const totalRevenue = orders.reduce((sum, order) => sum + Number(order.totalAmount), 0);
+    const totalRevenue = orders.reduce((sum, order) => sum + Number(order.totalAmount), keptFromOthers);
     const expectedCash = openingCash + cashSales - dropsTotal - cashRefunds;
 
     return {

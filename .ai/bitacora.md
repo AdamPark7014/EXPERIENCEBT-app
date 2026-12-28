@@ -31,6 +31,8 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Error corregido:** la cuenta de ExperienceBT veía en Ventas las compras de todos, pero al abrir (o reembolsar) la de otro cliente daba «sin acceso».
 - **Error corregido:** una compra cobrada sin boletos se podía cancelar, y con eso perdía su reembolso. Ahora solo se reembolsa.
 - Taquilla: con el evento cancelado, cualquier cajero devuelve (con PIN de gerente) y el corte de cada quien cuadra: el efectivo cuenta en la caja de donde salió.
+- El ensayo de la Feria encontró que taquilla rechazaba ventas de turnos anteriores aun con el evento cancelado; corregido, con prueba (API 697). En línea pasó: 248 compras devueltas sin duplicados.
+- Quien pidió su reembolso antes de que se cancelara el evento se queda sin el cargo por servicio (decisión de Claude; Adam puede cambiarla).
 - El Resumen de un evento cancelado ya no habla de ritmo de venta ni de días que faltan.
 - Pruebas: API 696 y panel 16 en verde; en local, 111 compras pedidas y 3 marcadas. Sin probar con el banco.
 - CentumPay no devuelve por API: cada devolución se hace en su portal.

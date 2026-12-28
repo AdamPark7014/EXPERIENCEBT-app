@@ -56,7 +56,8 @@ export class VoidRefundService {
         data.sessionId,
         order.organizationId,
       );
-      if (order.createdAt < session.startedAt) {
+      // Con el evento cancelado casi todo se vendió en turnos anteriores; el corte ya lo resta de esta caja.
+      if (!eventCancelled && order.createdAt < session.startedAt) {
         throw new BadRequestException('Can only void sales from the current shift');
       }
     }
