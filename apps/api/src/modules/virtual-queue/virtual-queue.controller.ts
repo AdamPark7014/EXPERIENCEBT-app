@@ -11,7 +11,7 @@ export class VirtualQueueController {
 
   // El límite es por dirección de internet y una compañía celular comparte la misma entre cientos de teléfonos.
   @Post(':eventId/join')
-  @Throttle({ default: { limit: 120, ttl: 60_000 } })
+  @Throttle({ default: { limit: 600, ttl: 60_000 } })
   @ApiOperation({ summary: 'Formarse en la fila virtual del evento (o `open` si no tiene fila)' })
   join(@Param() params: EventIdParamDto) {
     return this.queue.join(params.eventId);

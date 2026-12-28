@@ -29,9 +29,9 @@ describe('AntiAbuseInterceptor', () => {
     expect(() => ask('beto@prueba.test')).not.toThrow();
   });
 
-  it('los intentos de cobro siguen limitados: 60 por minuto por IP y 20 por persona', () => {
+  it('los intentos de cobro siguen limitados: 600 por minuto por IP y 20 por persona', () => {
     const porIp = new AntiAbuseInterceptor();
-    for (let i = 0; i < 60; i++) call(porIp, 'POST', '/api/v1/payments/intents');
+    for (let i = 0; i < 600; i++) call(porIp, 'POST', '/api/v1/payments/intents');
     expect(() => call(porIp, 'POST', '/api/v1/payments/intents')).toThrow(HttpException);
 
     const porPersona = new AntiAbuseInterceptor();

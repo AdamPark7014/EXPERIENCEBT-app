@@ -55,7 +55,8 @@ export class AntiAbuseInterceptor implements NestInterceptor {
     if (path.includes('/refund') && request.user?.sub) return { name: 'refund', limit: 120, ttl: 60_000 };
     if (path.includes('/payment') || path.includes('/refund')) {
       // Muchos teléfonos salen por la misma dirección (red celular, wifi del recinto): la IP aguanta más que la persona.
-      return { name: 'payment', limit: 20, ipLimit: 60, ttl: 60_000 };
+      // Al abrir una venta grande, con 60 por minuto los compradores de una misma compañía se quedaban sin poder pagar.
+      return { name: 'payment', limit: 20, ipLimit: 600, ttl: 60_000 };
     }
     return undefined;
   }

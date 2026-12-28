@@ -16,6 +16,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Taquilla, mapa:** al cambiar de evento con el mapa cargando, los asientos quedaban grises hasta 6 s; ahora medio segundo.
 - **Panel, fila virtual:** Ventas → «Fila virtual» la enciende, la apaga y cambia el ritmo (`GET/PUT /events/manage/:id/queue`); queda en la auditoría y aplica en 15 s. Al apagarla conserva el ritmo. El promotor solo la ve.
 - **Panel, cortesías por lista:** campos alineados y con aire.
+- **Apertura del 15 de enero, límites por dirección de internet** (los teléfonos de una compañía comparten una): formarse en la fila de 120 a 600 por minuto y pagar de 60 a 600 (por persona siguen 20). La consulta pública de estado de venta comparte una lectura cada 2 s y abre en el segundo exacto; apartar y cobrar siempre leen la base.
 - Probado en local: venta, anulación con PIN en efectivo y tarjeta, cierre con faltante de $70 (pide PIN). API 704 pruebas, panel 16, taquilla 9.
 - **Fila de la Feria en producción:** preparada, sin encender; respaldo y consulta en `C:\dev\datos\respaldos-experiencebt\20261228-fila-virtual`. Falta que Adam lo escriba en el hilo del panel.
 

@@ -62,6 +62,24 @@ export class SaleWindowService {
     return event;
   }
 
+  /** Fechas del evento leídas hace menos de 2 s; solo las usa la consulta pública. */
+  private readonly publicEvents = new Map<string, { at: number; event: ReturnType<SaleWindowService['load']> }>();
+
+  /**
+   * Al abrir una venta, todas las páginas abiertas preguntan en los mismos segundos: comparten una sola lectura.
+   * Se guardan las fechas, no la respuesta, para que la venta abra en el segundo exacto. Apartar y cobrar no pasan por aquí.
+   */
+  private loadPublic(eventId: string) {
+    const now = Date.now();
+    const hit = this.publicEvents.get(eventId);
+    if (hit && now - hit.at < 2_000) return hit.event;
+    if (this.publicEvents.size >= 500) this.publicEvents.clear();
+    const event = this.load(eventId);
+    this.publicEvents.set(eventId, { at: now, event });
+    event.catch(() => this.publicEvents.delete(eventId));
+    return event;
+  }
+
   /**
    * Public storefront lookup remains ID-based (no auth). When a tenant context
    * is present, the organization scope is enforced before returning status.
@@ -72,7 +90,9 @@ export class SaleWindowService {
       ctx && !ctx.privileged && ctx.organizationId
         ? ctx.organizationId
         : undefined;
-    const event = await this.load(eventId, organizationId);
+    const event = ctx?.organizationId
+      ? await this.load(eventId, organizationId)
+      : await this.loadPublic(eventId);
     if (ctx?.organizationId) {
       this.tenant?.assertOrganization(event.organizationId);
     }
