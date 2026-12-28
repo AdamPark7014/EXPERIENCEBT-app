@@ -101,7 +101,18 @@ export function formatBucketLabel(
 ): string {
   const date = toValidDate(value);
   if (!date) return value;
-  return granularity === 'hour' ? hourFormatter.format(date) : dayFormatter.format(date);
+  // «19 dic», igual que en el resto del panel (el formato corto de es-MX pone guion).
+  return granularity === 'hour' ? hourFormatter.format(date) : dayFormatter.format(date).replace('-', ' ');
+}
+
+/** Todos los días del periodo hasta hoy: un día sin ventas vale cero, no se salta. */
+export function dayLabels(range: Pick<PeriodRange, 'from' | 'to'>, now = new Date()): string[] {
+  const labels: string[] = [];
+  const end = Math.min(new Date(range.to).getTime(), now.getTime() + 1);
+  for (const d = new Date(range.from); d.getTime() < end; d.setDate(d.getDate() + 1)) {
+    labels.push(formatBucketLabel(d.toISOString(), 'day'));
+  }
+  return labels;
 }
 
 export function toValidDate(value: string | Date | null | undefined): Date | null {

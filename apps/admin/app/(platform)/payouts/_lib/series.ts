@@ -23,12 +23,12 @@ export function toChartSeries(
   };
 }
 
-/** Alinea varias series por etiqueta para que compartan el eje X del chart. */
-export function alignSeries(series: readonly (ChartSeries | null)[]): ChartSeries[] {
+/** Alinea varias series por etiqueta para que compartan el eje X; `axis` agrega los días sin movimiento, en cero. */
+export function alignSeries(series: readonly (ChartSeries | null)[], axis: readonly string[] = []): ChartSeries[] {
   const present = series.filter((entry): entry is ChartSeries => entry !== null);
-  if (present.length < 2) return present;
+  if (present.length === 0 || (present.length === 1 && axis.length === 0)) return present;
 
-  const labels: string[] = [];
+  const labels: string[] = [...axis];
   for (const entry of present) {
     for (const datum of entry.data) {
       if (!labels.includes(datum.label)) labels.push(datum.label);

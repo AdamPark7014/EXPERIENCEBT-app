@@ -11,6 +11,10 @@
   align-items: center;
   justify-content: flex-end;
   gap: 0.5rem;
+
+  @media (max-width: 640px) {
+    justify-content: flex-start;
+  }
 }
 
 .kpiGrid {

@@ -73,6 +73,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - API: con mucha venta la conciliación de CentumPay sigue revisando los cobros recientes hasta 25 s por vuelta (nunca más de 5 consultas a la vez; si CentumPay falla, espera a la siguiente). Prueba con 1,000 pendientes.
 - Panel: Clientes enseña próximo evento, qué falta y cobrado; el avance cuenta pasos (3/9) y ya no dice «listo» junto a «33%»; Auditoría con nombres para impresoras y reventa y sin las consultas de liquidación; Equipo en teléfono en renglones.
 - Taquilla: Corte sin turno explica qué hacer.
+- Panel, Liquidaciones (en main después de a6677bf5, viaja en la siguiente imagen): la gráfica enseña todos los días del periodo y no solo los que tuvieron venta; en teléfono las cifras van en renglones.
 - Pruebas: API 657, panel 15, taquilla 7; tipos limpios. Revisado con los seis perfiles en local.
 
 ## 27-12-2026 22:05–22:16 UTC (claude, nube y PC de Adam): API, panel y taquilla a3414815 EN PRODUCCIÓN

@@ -50,7 +50,7 @@ import {
   payoutMatchesQuery,
   payoutTotals,
 } from './_lib/payouts';
-import { PERIOD_OPTIONS, periodRange } from './_lib/period';
+import { dayLabels, PERIOD_OPTIONS, periodRange } from './_lib/period';
 import { isPlatformRole } from '@boletera/shared';
 import { alignSeries, toChartSeries } from './_lib/series';
 import type { ChannelRow, PayoutRow, SettlementPeriod } from './_lib/types';
@@ -189,8 +189,8 @@ function PayoutsCockpit() {
           name: 'Reembolsos',
           color: '#f97316',
         }),
-      ]),
-    [refundsSeriesQuery.data, revenueSeriesQuery.data],
+      ], range.granularity === 'day' ? dayLabels(range) : []),
+    [range, refundsSeriesQuery.data, revenueSeriesQuery.data],
   );
 
   const selected = useMemo(
@@ -420,7 +420,7 @@ function PayoutsCockpit() {
         }
       />
 
-      <section className={styles.kpiGrid} data-kpi-strip aria-label="Resumen de dinero">
+      <section className={styles.kpiGrid} data-kpi-list data-kpi-strip aria-label="Resumen de dinero">
         <KpiCard
           label="Neto por liquidar"
           value={formatMoney(toCents(summary?.netPayable ?? 0))}
@@ -438,17 +438,17 @@ function PayoutsCockpit() {
           label="Comisión de la plataforma"
           value={formatMoney(toCents(summary?.commission ?? 0))}
           hint={
-            openFeeRate === null ? 'Aún sin ventas' : `${formatRatio(openFeeRate)} de la venta`
+            openFeeRate === null ? 'Aún sin ventas' : openFeeRate === 0 ? 'Sin comisión en este periodo' : `${formatRatio(openFeeRate)} de la venta`
           }
           loading={loading}
         />
         <KpiCard
-          label="Saldo pendiente"
+          label="Pagos sin terminar"
           value={formatMoney(totals.openCents)}
           hint={
             totals.settledRatio === null
-              ? 'Sin liquidaciones'
-              : `${formatRatio(totals.settledRatio)} liquidado`
+              ? 'Aún no hay pagos registrados'
+              : `${formatRatio(totals.settledRatio)} ya pagado`
           }
           tone={totals.openCents > 0 ? 'warning' : 'success'}
           loading={loading}
@@ -635,11 +635,11 @@ function PayoutsFallback() {
         title="Liquidaciones"
         description="Cargando…"
       />
-      <section className={styles.kpiGrid} data-kpi-strip aria-busy="true">
+      <section className={styles.kpiGrid} data-kpi-list data-kpi-strip aria-busy="true">
         <KpiCard label="Neto por liquidar" value="—" loading />
         <KpiCard label="Venta de boletos" value="—" loading />
         <KpiCard label="Comisión de la plataforma" value="—" loading />
-        <KpiCard label="Saldo pendiente" value="—" loading />
+        <KpiCard label="Pagos sin terminar" value="—" loading />
         <KpiCard label="Más de 7 días sin pagar" value="—" loading />
       </section>
     </main>
