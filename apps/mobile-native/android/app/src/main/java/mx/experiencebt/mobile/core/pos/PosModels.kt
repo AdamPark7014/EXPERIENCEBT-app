@@ -106,7 +106,18 @@ data class PosWillCallOrder(
     val tickets: List<PosWillCallTicket>,
 ) {
     val delivered: Boolean get() = !pickedUpAt.isNullOrBlank()
+    val porEntregar: Boolean get() = faltaEntregar(channel, pickedUpAt)
 }
+
+/**
+ * Comprada en linea y sin recoger: la puerta rechaza su papel hasta que se registra la entrega
+ * (`staticCodeAllowed` en la API), asi que reimprimirla sola no sirve.
+ */
+fun faltaEntregar(channel: String?, pickedUpAt: String?): Boolean =
+    pickedUpAt.isNullOrBlank() && !channel.isNullOrBlank() && channel.uppercase() !in setOf("TAQUILLA", "ADMIN")
+
+/** [yaEntregada]: otra caja la entrego antes; [pickedUpAt] dice cuando. */
+data class PosEntrega(val pickedUpAt: String?, val yaEntregada: Boolean)
 
 /** Resultado de leer un codigo con la camara (`POST taquilla/scan`). */
 data class PosScanResult(
@@ -118,7 +129,13 @@ data class PosScanResult(
     val seatInfo: String?,
     val total: Double?,
     val paymentMethod: String?,
-)
+    val channel: String? = null,
+    val pickedUpAt: String? = null,
+    /** Boletos de la compra completa; 0 si no vienen. */
+    val boletos: Int = 0,
+) {
+    val porEntregar: Boolean get() = valid && faltaEntregar(channel, pickedUpAt)
+}
 
 /** Corte Z archivado. */
 data class PosZReport(

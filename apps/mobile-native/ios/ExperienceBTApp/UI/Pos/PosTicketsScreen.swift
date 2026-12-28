@@ -90,27 +90,34 @@ final class PosTicketsViewModel: ObservableObject {
         }
     }
 
+    /// Registra la entrega y luego imprime: antes de eso la puerta no acepta el papel.
     @MainActor
-    func fulfill(orderId: String, terminalId: String) async {
+    func entregar(orderId: String, terminalId: String, imprimir: @MainActor () async -> String?) async {
         guard state.busyOrderId == nil else { return }
         state.busyOrderId = orderId
         state.message = nil
         do {
-            try await repository.fulfillWillCall(orderId: orderId, terminalId: terminalId)
-            state.busyOrderId = nil
-            state.message = "Boletos marcados como entregados."
-            state.messageIsError = false
+            let entrega = try await repository.fulfillWillCall(orderId: orderId, terminalId: terminalId)
+            let cuando = entrega.pickedUpAt ?? ISO8601DateFormatter().string(from: Date())
             state.results = state.results.map { order in
-                guard order.orderId == orderId, order.pickedUpAt == nil else { return order }
+                guard order.orderId == orderId else { return order }
                 var updated = order
-                updated.pickedUpAt = ISO8601DateFormatter().string(from: Date())
+                updated.pickedUpAt = cuando
                 return updated
             }
+            if state.scanResult?.orderId == orderId { state.scanResult?.pickedUpAt = cuando }
+            if entrega.yaEntregada {
+                let fecha = fechaDeEntrega(cuando).map { " el \($0)" } ?? ""
+                report("Esta compra ya se había entregado\(fecha). No se imprimió.", isError: true)
+            } else if let error = await imprimir() {
+                report("Entrega registrada, pero no se imprimió. \(error) Usa Reimprimir.", isError: true)
+            } else {
+                report("Entrega registrada e impresa.", isError: false)
+            }
         } catch {
-            state.busyOrderId = nil
-            state.message = error.toUserMessage()
-            state.messageIsError = true
+            report(error.toUserMessage(), isError: true)
         }
+        state.busyOrderId = nil
     }
 
     func report(_ message: String, isError: Bool) {
@@ -195,7 +202,7 @@ struct PosTicketsScreen: View {
                 result: scan,
                 busy: state.busyOrderId != nil,
                 onPrint: { orderId in Task { await reprint(orderId) } },
-                onDeliver: { orderId in Task { await viewModel.fulfill(orderId: orderId, terminalId: terminalId) } }
+                onDeliver: { orderId in Task { await entregar(orderId) } }
             )
         } else if !state.results.isEmpty {
             ForEach(state.results) { order in
@@ -203,7 +210,7 @@ struct PosTicketsScreen: View {
                     order: order,
                     busy: state.busyOrderId == order.orderId,
                     onPrint: { Task { await reprint(order.orderId) } },
-                    onDeliver: { Task { await viewModel.fulfill(orderId: order.orderId, terminalId: terminalId) } }
+                    onDeliver: { Task { await entregar(order.orderId) } }
                 )
             }
         } else if state.searched {
@@ -217,6 +224,11 @@ struct PosTicketsScreen: View {
                 body: "Para entregar o reimprimir boletos ya vendidos."
             )
         }
+    }
+
+    @MainActor
+    private func entregar(_ orderId: String) async {
+        await viewModel.entregar(orderId: orderId, terminalId: terminalId) { await shift.printOrder(orderId: orderId) }
     }
 
     @MainActor
@@ -261,20 +273,20 @@ private struct PosWillCallCard: View {
                     Text(EbtFormat.money(order.total))
                         .font(.headline)
                         .foregroundStyle(EbtColors.paper)
-                    Text("\(order.tickets.count) boletos")
+                    Text(order.tickets.count == 1 ? "1 boleto" : "\(order.tickets.count) boletos")
                         .font(.footnote)
                         .foregroundStyle(EbtColors.faint)
                 }
             }
 
             HStack(spacing: EbtDimens.gapSmall) {
-                if order.delivered {
-                    EbtChip(deliveredLabel, tone: .success)
-                } else {
-                    EbtChip("Sin entregar", tone: .warning)
+                if order.porEntregar {
+                    EbtChip("Por entregar", tone: .warning)
+                } else if let fecha = fechaDeEntrega(order.pickedUpAt) {
+                    EbtChip("Entregado el \(fecha)", tone: .success)
                 }
                 if let channel = order.channel {
-                    EbtChip(channel, tone: .neutral)
+                    EbtChip(channelLabel(channel), tone: .neutral)
                 }
             }
             .padding(.top, EbtDimens.gapSmall)
@@ -295,22 +307,9 @@ private struct PosWillCallCard: View {
                 .padding(.top, EbtDimens.gapSmall)
             }
 
-            HStack(spacing: EbtDimens.gapSmall) {
-                EbtPrimaryButton(
-                    order.delivered ? "Entregado" : "Entregar",
-                    isEnabled: !order.delivered && !busy,
-                    isLoading: busy,
-                    action: onDeliver
-                )
-                EbtSecondaryButton("Reimprimir", isEnabled: !busy, action: onPrint)
-            }
-            .padding(.top, EbtDimens.gap)
+            EntregarOReimprimir(porEntregar: order.porEntregar, boletos: order.tickets.count, busy: busy, onPrint: onPrint, onDeliver: onDeliver)
+                .padding(.top, EbtDimens.gap)
         }
-    }
-
-    private var deliveredLabel: String {
-        guard let time = EbtFormat.time(order.pickedUpAt) else { return "Entregado" }
-        return "Entregado \(time)"
     }
 
     private func ticketLine(_ ticket: PosWillCallTicket) -> String {
@@ -318,6 +317,57 @@ private struct PosWillCallCard: View {
         if let seat = ticket.seatInfo, !seat.isEmpty { parts.append(seat) }
         if let status = ticket.status, !status.isEmpty { parts.append(EbtFormat.statusLabel(status)) }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// «28 dic, 09:41»
+private func fechaDeEntrega(_ iso: String?) -> String? {
+    guard let fecha = EbtFormat.parseDate(iso) else { return nil }
+    return "\(EbtFormat.diaCorto(fecha)), \(EbtFormat.time(iso) ?? "")"
+}
+
+/// Un solo camino a la vez: lo que falta entregar se entrega y se imprime; lo demás solo se reimprime.
+private struct EntregarOReimprimir: View {
+
+    let porEntregar: Bool
+    let boletos: Int
+    let busy: Bool
+    let onPrint: () -> Void
+    let onDeliver: () -> Void
+
+    @State private var revisado = false
+
+    var body: some View {
+        if porEntregar {
+            VStack(alignment: .leading, spacing: EbtDimens.gapSmall) {
+                Button { revisado.toggle() } label: {
+                    HStack(spacing: EbtDimens.gap) {
+                        Image(systemName: revisado ? "checkmark.square.fill" : "square").font(.title3)
+                        Text("Ya revisé su identificación y el nombre coincide")
+                            .font(.subheadline)
+                            .multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundStyle(EbtColors.paper)
+                    .frame(minHeight: 48)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(busy)
+                .accessibilityAddTraits(revisado ? .isSelected : [])
+                EbtPrimaryButton(titulo, isEnabled: revisado && !busy, isLoading: busy, action: onDeliver)
+            }
+        } else {
+            EbtSecondaryButton(busy ? "Imprimiendo…" : "Reimprimir", isEnabled: !busy, action: onPrint)
+        }
+    }
+
+    private var titulo: String {
+        switch boletos {
+        case 0: return "Entregar e imprimir"
+        case 1: return "Entregar e imprimir 1 boleto"
+        default: return "Entregar e imprimir \(boletos) boletos"
+        }
     }
 }
 
@@ -341,8 +391,8 @@ private struct PosScanResultCard: View {
             }
             HStack(spacing: EbtDimens.gapSmall) {
                 EbtChip(
-                    result.valid ? "Válido" : EbtFormat.statusLabel(result.status),
-                    tone: result.valid ? .success : .warning
+                    result.porEntregar ? "Por entregar" : result.valid ? "Válido" : EbtFormat.statusLabel(result.status),
+                    tone: result.valid && !result.porEntregar ? .success : .warning
                 )
                 if let publicId = result.publicId {
                     EbtChip("Folio \(EbtFormat.folio(publicId))", tone: .neutral)
@@ -363,10 +413,10 @@ private struct PosScanResultCard: View {
     @ViewBuilder
     private var actions: some View {
         if let orderId = result.orderId, !orderId.isEmpty {
-            HStack(spacing: EbtDimens.gapSmall) {
-                EbtPrimaryButton("Reimprimir", isLoading: busy) { onPrint(orderId) }
-                EbtSecondaryButton("Entregar", isEnabled: !busy) { onDeliver(orderId) }
-            }
+            EntregarOReimprimir(
+                porEntregar: result.porEntregar, boletos: result.boletos, busy: busy,
+                onPrint: { onPrint(orderId) }, onDeliver: { onDeliver(orderId) }
+            )
         } else {
             Text("Este código no está ligado a una orden, así que no hay recibo que reimprimir.")
                 .font(.footnote)

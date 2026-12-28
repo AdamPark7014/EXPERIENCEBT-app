@@ -131,6 +131,21 @@ struct PosWillCallOrder: Identifiable, Equatable, Sendable {
     var delivered: Bool {
         !(pickedUpAt?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
     }
+
+    var porEntregar: Bool { faltaEntregar(channel: channel, pickedUpAt: pickedUpAt) }
+}
+
+/// Comprada en línea y sin recoger: la puerta rechaza su papel hasta que se registra la entrega
+/// (`staticCodeAllowed` en la API), así que reimprimirla sola no sirve.
+func faltaEntregar(channel: String?, pickedUpAt: String?) -> Bool {
+    guard (pickedUpAt ?? "").isEmpty, let channel, !channel.isEmpty else { return false }
+    return !["TAQUILLA", "ADMIN"].contains(channel.uppercased())
+}
+
+/// `yaEntregada`: otra caja la entregó antes; `pickedUpAt` dice cuándo.
+struct PosEntrega: Sendable {
+    let pickedUpAt: String?
+    let yaEntregada: Bool
 }
 
 /// Resultado de leer un código con la cámara (`POST taquilla/scan`).
@@ -143,6 +158,12 @@ struct PosScanResult: Equatable, Sendable {
     let seatInfo: String?
     let total: Double?
     let paymentMethod: String?
+    var channel: String?
+    var pickedUpAt: String?
+    /// Boletos de la compra completa; 0 si no vienen.
+    var boletos = 0
+
+    var porEntregar: Bool { valid && faltaEntregar(channel: channel, pickedUpAt: pickedUpAt) }
 }
 
 /// Corte Z archivado.

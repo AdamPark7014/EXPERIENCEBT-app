@@ -8,17 +8,24 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
@@ -49,6 +56,8 @@ import mx.experiencebt.mobile.ui.components.EbtTextField
 import mx.experiencebt.mobile.ui.theme.EbtColors
 import mx.experiencebt.mobile.ui.theme.EbtDimens
 import mx.experiencebt.mobile.ui.theme.EbtTone
+import mx.experiencebt.mobile.ui.event.channelLabel
+import mx.experiencebt.mobile.ui.util.formatDayShort
 import mx.experiencebt.mobile.ui.util.formatMoney
 import mx.experiencebt.mobile.ui.util.formatTime
 import mx.experiencebt.mobile.ui.util.statusLabel
@@ -140,31 +149,32 @@ class PosTicketsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun fulfill(orderId: String, terminalId: String) {
+    /** Registra la entrega y luego imprime: antes de eso la puerta no acepta el papel. */
+    fun entregar(orderId: String, terminalId: String, imprimir: (onDone: (String?) -> Unit) -> Unit) {
         if (_state.value.busyOrderId != null) return
         _state.value = _state.value.copy(busyOrderId = orderId, message = null)
         viewModelScope.launch {
             runCatching { repo.fulfillWillCall(orderId, terminalId) }
-                .onSuccess {
-                    _state.value = _state.value.copy(
-                        busyOrderId = null,
-                        message = "Boletos marcados como entregados.",
-                        messageIsError = false,
-                        results = _state.value.results.map {
-                            if (it.orderId == orderId && it.pickedUpAt == null) {
-                                it.copy(pickedUpAt = java.time.Instant.now().toString())
-                            } else {
-                                it
-                            }
-                        },
+                .onSuccess { entrega ->
+                    val cuando = entrega.pickedUpAt ?: java.time.Instant.now().toString()
+                    val s = _state.value
+                    _state.value = s.copy(
+                        results = s.results.map { if (it.orderId == orderId) it.copy(pickedUpAt = cuando) else it },
+                        scanResult = s.scanResult?.let { if (it.orderId == orderId) it.copy(pickedUpAt = cuando) else it },
                     )
+                    if (entrega.yaEntregada) {
+                        setBusy(null)
+                        report("Esta compra ya se había entregado${fechaDeEntrega(cuando)?.let { " el $it" }.orEmpty()}. No se imprimió.", isError = true)
+                    } else {
+                        imprimir { error ->
+                            setBusy(null)
+                            report(if (error == null) "Entrega registrada e impresa." else "Entrega registrada, pero no se imprimió. $error Usa Reimprimir.", error != null)
+                        }
+                    }
                 }
                 .onFailure {
-                    _state.value = _state.value.copy(
-                        busyOrderId = null,
-                        message = it.toUserMessage(),
-                        messageIsError = true,
-                    )
+                    setBusy(null)
+                    report(it.toUserMessage(), isError = true)
                 }
         }
     }
@@ -245,14 +255,14 @@ fun PosTicketsScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
                 result = state.scanResult!!,
                 busy = state.busyOrderId != null,
                 onPrint = { orderId -> printOrder(shift, vm, orderId) },
-                onDeliver = { orderId -> vm.fulfill(orderId, terminalId) },
+                onDeliver = { orderId -> vm.entregar(orderId, terminalId) { shift.printOrder(orderId, it) } },
             )
             state.results.isNotEmpty() -> state.results.forEach { order ->
                 WillCallCard(
                     order = order,
                     busy = state.busyOrderId == order.orderId,
                     onPrint = { printOrder(shift, vm, order.orderId) },
-                    onDeliver = { vm.fulfill(order.orderId, terminalId) },
+                    onDeliver = { vm.entregar(order.orderId, terminalId) { shift.printOrder(order.orderId, it) } },
                 )
             }
             state.searched -> EbtEmpty(
@@ -309,12 +319,9 @@ private fun WillCallCard(
         }
         Spacer(Modifier.height(EbtDimens.GapSmall))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-            if (order.delivered) {
-                EbtChip("Entregado ${formatTime(order.pickedUpAt).orEmpty()}".trim(), EbtTone.Success)
-            } else {
-                EbtChip("Sin entregar", EbtTone.Warning)
-            }
-            order.channel?.let { EbtChip(it, EbtTone.Neutral) }
+            if (order.porEntregar) EbtChip("Por entregar", EbtTone.Warning)
+            else fechaDeEntrega(order.pickedUpAt)?.let { EbtChip("Entregado el $it", EbtTone.Success) }
+            order.channel?.let { EbtChip(channelLabel(it), EbtTone.Neutral) }
         }
         if (order.tickets.isNotEmpty()) {
             Spacer(Modifier.height(EbtDimens.GapSmall))
@@ -334,17 +341,37 @@ private fun WillCallCard(
             }
         }
         Spacer(Modifier.height(EbtDimens.Gap))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-            EbtPrimaryButton(
-                text = if (order.delivered) "Entregado" else "Entregar",
-                onClick = onDeliver,
-                modifier = Modifier.weight(1f),
-                enabled = !order.delivered && !busy,
-                loading = busy,
-            )
-            EbtSecondaryButton("Reimprimir", onClick = onPrint, modifier = Modifier.weight(1f), enabled = !busy)
-        }
+        EntregarOReimprimir(order.porEntregar, order.tickets.size, busy, onPrint, onDeliver)
     }
+}
+
+/** «28 dic, 09:41» */
+private fun fechaDeEntrega(iso: String?): String? = formatDayShort(iso)?.let { "$it, ${formatTime(iso)}" }
+
+/** Un solo camino a la vez: lo que falta entregar se entrega y se imprime; lo demas solo se reimprime. */
+@Composable
+private fun EntregarOReimprimir(porEntregar: Boolean, boletos: Int, busy: Boolean, onPrint: () -> Unit, onDeliver: () -> Unit) {
+    if (!porEntregar) {
+        EbtSecondaryButton(if (busy) "Imprimiendo…" else "Reimprimir", onClick = onPrint, modifier = Modifier.fillMaxWidth(), enabled = !busy)
+        return
+    }
+    var revisado by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(revisado, enabled = !busy, role = Role.Checkbox) { revisado = it },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
+    ) {
+        Checkbox(revisado, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = EbtColors.Paper, checkmarkColor = EbtColors.Ink, uncheckedColor = EbtColors.Muted))
+        Text("Ya revisé su identificación y el nombre coincide", style = MaterialTheme.typography.bodyMedium, color = EbtColors.Paper)
+    }
+    Spacer(Modifier.height(EbtDimens.GapSmall))
+    EbtPrimaryButton(
+        text = when (boletos) { 0 -> "Entregar e imprimir"; 1 -> "Entregar e imprimir 1 boleto"; else -> "Entregar e imprimir $boletos boletos" },
+        onClick = onDeliver,
+        modifier = Modifier.fillMaxWidth(),
+        enabled = revisado && !busy,
+        loading = busy,
+    )
 }
 
 @Composable
@@ -368,8 +395,8 @@ private fun ScanResultCard(
         Spacer(Modifier.height(EbtDimens.GapSmall))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
             EbtChip(
-                if (result.valid) "Válido" else statusLabel(result.status),
-                if (result.valid) EbtTone.Success else EbtTone.Warning,
+                if (result.porEntregar) "Por entregar" else if (result.valid) "Válido" else statusLabel(result.status),
+                if (result.valid && !result.porEntregar) EbtTone.Success else EbtTone.Warning,
             )
             result.publicId?.let { EbtChip("Folio ${folio(it)}", EbtTone.Neutral) }
         }
@@ -390,20 +417,7 @@ private fun ScanResultCard(
                 color = EbtColors.Faint,
             )
         } else {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
-                EbtPrimaryButton(
-                    text = "Reimprimir",
-                    onClick = { onPrint(orderId) },
-                    modifier = Modifier.weight(1f),
-                    loading = busy,
-                )
-                EbtSecondaryButton(
-                    "Entregar",
-                    onClick = { onDeliver(orderId) },
-                    modifier = Modifier.weight(1f),
-                    enabled = !busy,
-                )
-            }
+            EntregarOReimprimir(result.porEntregar, result.boletos, busy, { onPrint(orderId) }, { onDeliver(orderId) })
         }
     }
 }

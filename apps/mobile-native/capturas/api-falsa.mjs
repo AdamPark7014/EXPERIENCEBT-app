@@ -352,7 +352,8 @@ const RUTAS = [
   ['POST', /^taquilla\/checkout$/, () => ({ orderId: 'or-1', publicId: ORDENES[0].publicId, receiptNumber: 'R-0001', total: ORDENES[0].totalAmount, change: 0, ticketCodes: ['BOL-11'] })],
   ['GET', /^taquilla\/receipt\//, () => ({ receiptNumber: 'R-0001', localizador: ORDENES[0].publicId, eventTitle: 'Feria de Puebla 2027', eventDate: fecha(122), venueName: 'Centro Expositor de Puebla', total: ORDENES[0].totalAmount, issuedAt: hace(1), ticketCodes: [{ barcode: 'BOL-11', seatInfo: 'General', price: 120 }] })],
   ['POST', /^taquilla\/willcall\/lookup$/, () => ORDENES.slice(0, 2).map((o, i) => ({ orderId: o.id, publicId: o.publicId, buyerName: o.buyerName, buyerEmail: o.buyerEmail, total: o.totalAmount, eventTitle: o.event.title, eventStartsAt: fecha(122), channel: 'WEB', pickedUpAt: i ? hace(30) : null, tickets: o.items[0].tickets.map((t) => ({ code: t.code, status: t.status, seatInfo: `Fila ${t.row} · ${t.seatNumber}` })) }))],
-  ['POST', /^taquilla\/scan$/, () => ({ valid: true, status: 'ACTIVE', orderId: 'or-1', publicId: ORDENES[0].publicId, eventTitle: 'Feria de Puebla 2027', seatInfo: 'General' })],
+  ['POST', /^taquilla\/willcall\/fulfill$/, () => ({ orderId: 'or-1', publicId: ORDENES[0].publicId, pickedUpAt: new Date().toISOString() })],
+  ['POST', /^taquilla\/scan$/, () => ({ valid: true, status: 'SOLD', channel: 'WEB', pickedUpAt: null, orderId: 'or-1', publicId: ORDENES[0].publicId, eventTitle: 'Feria de Puebla 2027', seatInfo: 'General', tickets: ORDENES[0].items[0].tickets })],
   ['POST', /^access\/scan$/, () => ({ success: true, direction: 'ENTRY', scanId: 'es-1', ticket: { code: 'BOL-410', section: 'General', eventTitle: 'Feria de Puebla 2027' }, serverMs: 88 })],
 ];
 

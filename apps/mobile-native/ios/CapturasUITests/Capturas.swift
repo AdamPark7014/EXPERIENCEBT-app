@@ -348,6 +348,11 @@ final class Capturas: XCTestCase {
         if tocar("Cobrar $") { foto("taquilla-hecha"); tocar("Nueva venta") }
         for (pestana, nombre) in [("Boletos", "boletos"), ("Caja", "caja"), ("Ajustes", "ajustes"), ("Vender", "venta-2")] where tocar(pestana) {
             foto("taquilla-\(nombre)")
+            if nombre == "boletos", app.textFields.firstMatch.waitForExistence(timeout: 3) {
+                escribir("Hern\n", en: app.textFields.firstMatch)
+                foto("taquilla-entregar")
+                if tocar("Ya revisé su identificación"), tocar("Entregar e imprimir") { foto("taquilla-entregado") }
+            }
             if nombre == "ajustes", tocar("Escribir la dirección de la impresora") {
                 foto("taquilla-impresora")
                 tocar("Cerrar")

@@ -10,6 +10,11 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 18:30–19:00 UTC (claude, nube) · Apps: entregar boletos comprados en línea
+
+- **Falla corregida (Android y iPhone, avisada por el hilo del panel):** una compra en línea sin recoger se podía «Reimprimir», y la puerta rechazaba ese papel hasta registrar la entrega. Ahora hay un solo botón: «Entregar e imprimir», con la casilla de identificación igual que la web; registra y luego imprime. Si otra caja ya la entregó, lo dice y no imprime. Lo demás solo tiene «Reimprimir». Las versiones publicadas hasta 1.9.1 y 1.8.1 todavía tienen la falla.
+- **API b8c74ea2 revisada contra las apps:** la admisión general de la Feria se ve bien (20,000 disponibles); las apps no cuentan `tickets` de `/inventory/:id/availability`.
+
 ## 28-12-2026 18:14–18:45 UTC (claude, nube) · Panel, taquilla y API: un día lleno en taquilla y puerta (SIN desplegar)
 
 - **Pedido de Adam (28-12 10:12, vigente):** «continúa mejorando todo el sistema».

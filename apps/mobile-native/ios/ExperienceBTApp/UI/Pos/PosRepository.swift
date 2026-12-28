@@ -501,10 +501,11 @@ struct PosRepository: Sendable {
         }
     }
 
-    func fulfillWillCall(orderId: String, terminalId: String) async throws {
-        _ = try await TaquillaApi.willCallFulfill(
+    func fulfillWillCall(orderId: String, terminalId: String) async throws -> PosEntrega {
+        let body = try await TaquillaApi.willCallFulfill(
             WillCallFulfillRequest(orderId: orderId, terminalId: terminalId)
         )
+        return PosEntrega(pickedUpAt: JsonMaps.optionalStr(body, "pickedUpAt"), yaEntregada: JsonMaps.bool(body, "idempotent") ?? false)
     }
 
     /// Lectura del código impreso en el recibo.
@@ -526,7 +527,10 @@ struct PosRepository: Sendable {
             eventTitle: JsonMaps.optionalStr(body, "eventTitle"),
             seatInfo: JsonMaps.optionalStr(body, "seatInfo"),
             total: JsonMaps.num(body, "total"),
-            paymentMethod: JsonMaps.optionalStr(body, "paymentMethod")
+            paymentMethod: JsonMaps.optionalStr(body, "paymentMethod"),
+            channel: JsonMaps.optionalStr(body, "channel"),
+            pickedUpAt: JsonMaps.optionalStr(body, "pickedUpAt"),
+            boletos: JsonMaps.list(body, "tickets").count
         )
     }
 

@@ -470,8 +470,9 @@ class PosRepository(@Suppress("unused") context: Context) {
         }
     }
 
-    suspend fun fulfillWillCall(orderId: String, terminalId: String) = withContext(Dispatchers.IO) {
-        api.willCallFulfill(WillCallFulfillRequest(orderId = orderId, terminalId = terminalId)).close()
+    suspend fun fulfillWillCall(orderId: String, terminalId: String): PosEntrega = withContext(Dispatchers.IO) {
+        val body = JsonMaps.toMap(api.willCallFulfill(WillCallFulfillRequest(orderId = orderId, terminalId = terminalId)))
+        PosEntrega(JsonMaps.str(body, "pickedUpAt").takeIf { it.isNotBlank() }, JsonMaps.bool(body, "idempotent") ?: false)
     }
 
     suspend fun scan(terminalId: String, barcode: String): PosScanResult = withContext(Dispatchers.IO) {
@@ -485,6 +486,9 @@ class PosRepository(@Suppress("unused") context: Context) {
             seatInfo = JsonMaps.str(body, "seatInfo").takeIf { it.isNotBlank() },
             total = JsonMaps.num(body, "total"),
             paymentMethod = JsonMaps.str(body, "paymentMethod").takeIf { it.isNotBlank() },
+            channel = JsonMaps.str(body, "channel").takeIf { it.isNotBlank() },
+            pickedUpAt = JsonMaps.str(body, "pickedUpAt").takeIf { it.isNotBlank() },
+            boletos = (body["tickets"] as? List<*>)?.size ?: 0,
         )
     }
 
