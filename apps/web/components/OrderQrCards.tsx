@@ -12,11 +12,11 @@ import {
   writeCachedPasses,
   type OrderPasses,
 } from '@/lib/dynamic-qr';
+import { guardarPaseSinSenal } from '@/lib/pase-sin-senal';
 import styles from './OrderQrCards.module.scss';
 
 type LoadState = 'loading' | 'ready' | 'empty' | 'error';
 type Pass = OrderPasses['passes'][number];
-type Stored = OrderPasses & { offsetMs?: number };
 
 function seatLabel(p: Pick<Pass, 'section' | 'row' | 'seatNumber'>): string | null {
   const parts = [
@@ -36,6 +36,12 @@ export type PassEvent = {
   city?: string | null;
 };
 
+/** Lo que se guarda en el teléfono; con el evento, para que el pase salga completo aunque la orden no cargue. */
+type Stored = OrderPasses & { offsetMs?: number; event?: PassEvent };
+
+/** Sin red o con el servidor caído se vuelve a pedir solo: en la puerta nadie recarga a mano. */
+const REINTENTO_MS = 10_000;
+
 /**
  * Pases de acceso con QR dinámico (Adam, 19-12-2026). El QR cambia cada `rotationSeconds` y se dibuja aquí con
  * WebCrypto a partir de la llave de cada boleto: una captura de pantalla deja de valer en segundos. La respuesta se
@@ -44,7 +50,7 @@ export type PassEvent = {
  */
 export function OrderQrCards({
   publicId,
-  event,
+  event: eventoDeLaOrden,
   received,
 }: {
   publicId: string;
@@ -59,6 +65,10 @@ export function OrderQrCards({
   const [qrFailed, setQrFailed] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const lastWindow = useRef<number | null>(null);
+  const [intento, setIntento] = useState(0);
+  const eventoRef = useRef(eventoDeLaOrden);
+  eventoRef.current = eventoDeLaOrden;
+  const event = eventoDeLaOrden ?? data?.event;
 
   // Carga: primero la copia del teléfono (abre sin señal), luego la API.
   useEffect(() => {
@@ -84,12 +94,20 @@ export function OrderQrCards({
         return (await res.json()) as OrderPasses;
       })
       .then((payload) => {
-        const stored: Stored = { ...payload, offsetMs: payload.serverTime - Date.now() };
+        const stored: Stored = {
+          ...payload,
+          offsetMs: payload.serverTime - Date.now(),
+          event: eventoRef.current ?? cached?.event,
+        };
         writeCachedPasses(publicId, stored);
         lastWindow.current = null;
         setData(stored);
         setOffline(false);
         setState(payload.passes.length ? 'ready' : 'empty');
+        // Solo con la orden completa en pantalla: la página de «no pudimos abrir tu compra» no se guarda.
+        if (payload.passes.length && eventoRef.current) {
+          void guardarPaseSinSenal(publicId, payload.passes.map((p) => `${p.ticketId}:${p.status}`).join(','));
+        }
       })
       .catch(() => {
         if (controller.signal.aborted) return;
@@ -97,7 +115,19 @@ export function OrderQrCards({
         else setState('error');
       });
     return () => controller.abort();
-  }, [publicId, received]);
+  }, [publicId, received, intento]);
+
+  const sinRespuesta = offline || state === 'error';
+  useEffect(() => {
+    if (!sinRespuesta) return;
+    const otraVez = () => setIntento((n) => n + 1);
+    const id = window.setInterval(otraVez, REINTENTO_MS);
+    window.addEventListener('online', otraVez);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener('online', otraVez);
+    };
+  }, [sinRespuesta]);
 
   // Reloj: cada segundo; el QR se redibuja solo cuando cambia la ventana.
   useEffect(() => {
@@ -162,7 +192,7 @@ export function OrderQrCards({
           <p className={styles.error} role="alert">
             {state === 'empty'
               ? 'No hay pases en esta orden. Si los transferiste, ya los tiene la otra persona. Si acabas de pagar, espera unos segundos y recarga.'
-              : 'No pudimos cargar tus pases. Revisa tu conexión y vuelve a abrir esta página.'}
+              : 'No pudimos cargar tus pases. Revisa tu conexión: lo intentamos de nuevo cada pocos segundos.'}
           </p>
         </div>
       </section>
@@ -196,7 +226,7 @@ export function OrderQrCards({
         </p>
         {offline ? (
           <p className={styles.offline} role="status">
-            Sin conexión: mostrando tus pases guardados en este teléfono.
+            No pudimos actualizar tus pases. Estos son los guardados en tu teléfono y sirven para entrar.
           </p>
         ) : null}
       </div>

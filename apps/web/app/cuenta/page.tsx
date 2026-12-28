@@ -7,7 +7,7 @@ import { accountRoleLabel, isWorkRole } from '@boletera/shared';
 import { Button, EmptyState, Input } from '@boletera/ui';
 import { OrderQrCards } from '@/components/OrderQrCards';
 import { SiteHeader } from '@/components/SiteHeader';
-import { API_BASE, errorMessage } from '@/lib/api';
+import { API_BASE, api, errorMessage } from '@/lib/api';
 import { authHeaders, clearSession, getStoredUser, getToken, type AuthUser } from '@/lib/auth';
 import { groupReceived, type ReceivedGroup, type ReceivedPasses } from '@/lib/dynamic-qr';
 import {
@@ -211,16 +211,11 @@ export default function CuentaPage() {
     if (acceptBusy) return;
     setAcceptBusy(true);
     try {
-      const res = await fetch(`${API_BASE}/tickets/transfer/accept`, {
+      await api('/tickets/transfer/accept', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        headers: authHeaders(),
         body: JSON.stringify({ transferCode: code.trim() }),
       });
-      const data = (await res.json().catch(() => ({}))) as { message?: string };
-      if (!res.ok) {
-        showToast('err', data.message || 'No se pudo aceptar la transferencia');
-        return;
-      }
       setTransferCode('');
       showToast('ok', 'Transferencia aceptada. El boleto ya está en tu cuenta.');
       await reload();
@@ -237,20 +232,15 @@ export default function CuentaPage() {
     if (sendBusy) return;
     setSendBusy(true);
     try {
-      const res = await fetch(`${API_BASE}/tickets/transfer`, {
+      await api('/tickets/transfer', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        headers: authHeaders(),
         body: JSON.stringify({
           ticketId: transferForm.ticketId,
           toEmail: transferForm.toEmail.trim(),
           message: transferForm.message.trim() || undefined,
         }),
       });
-      const data = (await res.json().catch(() => ({}))) as { message?: string };
-      if (!res.ok) {
-        showToast('err', data.message || 'No se pudo iniciar la transferencia');
-        return;
-      }
       setTransferForm({ ticketId: '', toEmail: '', message: '' });
       showToast('ok', 'Transferencia enviada. El destinatario recibirá un código.');
       await reload();

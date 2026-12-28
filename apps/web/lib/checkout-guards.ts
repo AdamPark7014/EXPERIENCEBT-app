@@ -88,6 +88,10 @@ export function paymentErrorMessage(error: unknown): string {
       ? error.message.trim()
       : 'No pudimos procesar el pago. Inténtalo de nuevo.';
 
+  // La orden se crea antes de ir a la pasarela: si falla aquí, no hubo cobro.
+  const status = (error as { status?: unknown } | null)?.status;
+  if (typeof status === 'number' && status >= 500) return `${raw} Todavía no se te cobró nada.`;
+
   const lower = raw.toLowerCase();
   if (lower.includes('hold') || lower.includes('expired') || lower.includes('expir')) {
     return 'Tu reserva expiró. Vuelve a elegir tus boletos.';
@@ -105,10 +109,10 @@ export function paymentErrorMessage(error: unknown): string {
     lower.includes('conexión') ||
     lower.includes('conexion')
   ) {
-    return 'Sin conexión. Revisa tu red e inténtalo de nuevo — no se cobró dos veces.';
+    return 'Sin conexión. Revisa tu red e inténtalo de nuevo. Todavía no se te cobró nada.';
   }
   if (lower.includes('fraud') || lower.includes('blocked')) {
-    return 'No pudimos completar esta compra. Prueba otro método o contacta soporte.';
+    return 'No pudimos completar esta compra. Inténtalo más tarde o compra en taquilla.';
   }
   if (
     lower.includes('mp_access_token') ||

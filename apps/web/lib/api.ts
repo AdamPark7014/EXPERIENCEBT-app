@@ -60,6 +60,22 @@ export class ApiError extends Error {
   }
 }
 
+const FALLA_NUESTRA = 'Algo falló de nuestro lado. Inténtalo de nuevo en un momento.';
+const SIN_CONEXION = 'No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.';
+
+/**
+ * Lo que lee el comprador cuando la API responde con error. Los 5xx llegan como «Internal server error», el límite
+ * de peticiones como «ThrottlerException…» y un corte del proxy como una página HTML: nada de eso se muestra.
+ */
+function mensajeDeError(status: number, body: unknown): string {
+  if (status >= 500) return FALLA_NUESTRA;
+  const texto = readErrorMessage(body, '');
+  if (status === 429 && (!texto || /too many|throttler|rate limit/i.test(texto))) {
+    return 'Son muchos intentos seguidos. Espera un minuto y vuelve a intentar.';
+  }
+  return !texto || texto.startsWith('<') || texto === 'Request failed' ? FALLA_NUESTRA : texto;
+}
+
 function readErrorMessage(body: unknown, fallback: string): string {
   if (typeof body === 'string' && body.trim()) return body.trim();
   if (body && typeof body === 'object') {
@@ -127,13 +143,13 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
   } catch (cause) {
     throw new ApiError(
       0,
-      'No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.',
+      SIN_CONEXION,
       cause,
     );
   }
   const body = await parseBody(res);
   if (!res.ok) {
-    throw new ApiError(res.status, readErrorMessage(body, `Error ${res.status}`), body);
+    throw new ApiError(res.status, mensajeDeError(res.status, body), body);
   }
   return body as T;
 }
@@ -198,6 +214,9 @@ export function isPriceChanged(error: unknown): boolean {
 /** Mensaje presentable para el comprador a partir de cualquier excepción. */
 export function errorMessage(error: unknown, fallback = 'Algo salió mal. Inténtalo de nuevo.'): string {
   if (error instanceof ApiError) return error.message;
+  // fetch sin red («Failed to fetch», «Load failed») y respuestas que no son JSON: el navegador los da en inglés.
+  if (error instanceof TypeError) return SIN_CONEXION;
+  if (error instanceof SyntaxError) return FALLA_NUESTRA;
   if (error instanceof Error && error.message.trim()) return error.message.trim();
   return fallback;
 }

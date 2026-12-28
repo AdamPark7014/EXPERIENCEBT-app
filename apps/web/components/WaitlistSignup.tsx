@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
-import { API_BASE, errorMessage } from '@/lib/api';
+import { api, errorMessage } from '@/lib/api';
 import styles from '../app/events/[slug]/event.module.scss';
 
 export function WaitlistSignup({
@@ -23,19 +23,10 @@ export function WaitlistSignup({
     setLoading(true);
     setError('');
     try {
-      const res = await fetch(`${API_BASE}/waitlist/join`, {
+      await api('/waitlist/join', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ eventId, email, offerId, quantity: 1 }),
       });
-      if (!res.ok) {
-        const body: unknown = await res.json().catch(() => null);
-        throw new Error(
-          body && typeof body === 'object' && 'message' in body
-            ? String((body as { message: unknown }).message)
-            : 'No pudimos registrarte',
-        );
-      }
       setDone(true);
     } catch (err) {
       setError(

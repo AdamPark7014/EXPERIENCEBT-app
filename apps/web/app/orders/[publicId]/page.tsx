@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { eventDays } from "@boletera/shared";
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
+import { OrdenSinServidor } from "@/components/OrdenSinServidor";
 import {
   fechaDelEvento,
   rangoDeDias,
@@ -131,18 +132,32 @@ export default async function OrderPage({
   const orderToken = isOrderToken(rawToken) ? rawToken : null;
   let order: OrderDetail | null = null;
   let gatewayDemo = false;
+  let fallaNuestra = false;
   try {
     order = await api<OrderDetail>(
       withOrderToken(`/orders/${publicId}`, orderToken),
     );
-  } catch {
+  } catch (cause) {
     order = null;
+    // 4xx: la orden no existe o falta la llave. Lo demás es falla nuestra: a quien ya pagó no se le dice «no existe».
+    fallaNuestra = !(cause instanceof ApiError) || cause.isRetryable;
   }
   try {
     const cfg = await api<{ demo?: boolean }>("/payments/config");
     gatewayDemo = Boolean(cfg?.demo);
   } catch {
     gatewayDemo = false;
+  }
+
+  if (!order && fallaNuestra) {
+    return (
+      <div className={styles.shell} data-fondo-liso="">
+        <SiteHeader theme="dark" />
+        <main className={styles.page}>
+          <OrdenSinServidor publicId={publicId} />
+        </main>
+      </div>
+    );
   }
 
   if (!order) {

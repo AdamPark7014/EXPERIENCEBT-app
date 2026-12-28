@@ -16,7 +16,7 @@ import {
   resolveOfferForSection,
 } from '@boletera/venue-engine';
 import type { Venue3DViewerProps } from '@boletera/venue-3d';
-import { API_BASE, errorMessage } from '@/lib/api';
+import { API_BASE, api, errorMessage } from '@/lib/api';
 import { useCartStore, type CartOfferLine } from '@/lib/cart-store';
 import { moneyAuto, plural } from '@/lib/format';
 import { queueHeaders } from '@/lib/queue';
@@ -417,15 +417,11 @@ export function EventPurchaseClient({
     setLoading(true);
     setError(null);
     try {
-      const holdRes = await fetch(`${API_BASE}/inventory/holds`, {
+      const holdData = await api<HoldResponse>('/inventory/holds', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...queueHeaders(eventId) },
+        headers: queueHeaders(eventId),
         body: JSON.stringify({ eventId, seatIds: selected, sessionId: newIdempotencyKey() }),
       });
-      const holdData = (await holdRes.json()) as HoldResponse & { message?: string };
-      if (!holdRes.ok) {
-        throw new Error(holdData.message || 'No se pudieron reservar los asientos');
-      }
       const holds = holdData.holds ?? [];
       const holdBySeat = new Map<string, string>();
       for (const h of holds) {
@@ -455,8 +451,8 @@ export function EventPurchaseClient({
     try {
       const endpoint =
         buyMode === 'ga'
-          ? `${API_BASE}/inventory/holds`
-          : `${API_BASE}/inventory/holds/best-available`;
+          ? '/inventory/holds'
+          : '/inventory/holds/best-available';
       const body =
         buyMode === 'ga'
           ? {
@@ -472,15 +468,11 @@ export function EventPurchaseClient({
               contiguous: true,
               sessionId: newIdempotencyKey(),
             };
-      const holdRes = await fetch(endpoint, {
+      const holdData = await api<HoldResponse>(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...queueHeaders(eventId) },
+        headers: queueHeaders(eventId),
         body: JSON.stringify(body),
       });
-      const holdData = (await holdRes.json()) as HoldResponse & { message?: string };
-      if (!holdRes.ok) {
-        throw new Error(holdData.message || 'No se pudieron reservar boletos');
-      }
       const holds = holdData.holds ?? [];
       const seatLabels: string[] =
         holdData.seats?.map(

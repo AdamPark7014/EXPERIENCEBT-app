@@ -4,7 +4,7 @@ import { holdMinutesFromSeconds } from '@/lib/hold';
 import { newIdempotencyKey } from '@/lib/checkout-guards';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { api, API_BASE } from '@/lib/api';
+import { api, API_BASE, errorMessage } from '@/lib/api';
 import { queueHeaders } from '@/lib/queue';
 import { EVENT, formatPrice } from '@/lib/event-config';
 import { releaseHoldIds, useCartStore, type CartOfferLine } from '@/lib/cart-store';
@@ -57,7 +57,6 @@ type Props = {
   zoneView?: { zones: string[]; accent?: string | null; sign?: string | null; poster?: string | null } | null;
 };
 
-type HoldApiResponse = HoldResponse & { message?: string };
 
 function earliestExpiresAt(candidates: (string | undefined)[]): string | null {
   let soonest: string | null = null;
@@ -182,9 +181,9 @@ export function TicketPicker({
         // Con `/holds` a secas las zonas numeradas respondían «Ya no quedan tantos boletos» teniendo cupo.
         // Aquella ruta queda para más de 12, su máximo por apartado.
         const ruta = quantity <= 12 ? 'holds/best-available' : 'holds';
-        const res = await fetch(`${API_BASE}/inventory/${ruta}`, {
+        const data = await api<HoldResponse>(`/inventory/${ruta}`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...queueHeaders(eventId) },
+          headers: queueHeaders(eventId),
           body: JSON.stringify({
             eventId,
             offerId: tier.offerId,
@@ -192,11 +191,6 @@ export function TicketPicker({
             sessionId,
           }),
         });
-        const data = (await res.json()) as HoldApiResponse;
-        if (!res.ok) {
-          createdHoldIds.push(...(data.holds ?? []).map((h) => h.id));
-          throw new Error(data.message || `No se pudo reservar ${tier.name}`);
-        }
         const holds = data.holds ?? [];
         if (holds.length < quantity) {
           createdHoldIds.push(...holds.map((h) => h.id));
@@ -248,7 +242,7 @@ export function TicketPicker({
       router.push(`/checkout?${params}`);
     } catch (e) {
       if (createdHoldIds.length) void releaseHoldIds(createdHoldIds);
-      setError(e instanceof Error ? e.message : 'No se pudieron reservar los boletos');
+      setError(errorMessage(e, 'No se pudieron reservar los boletos'));
       setLoading(false);
     }
   }

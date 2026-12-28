@@ -111,6 +111,7 @@ function CheckoutForm() {
   const [attendeeErrors, setAttendeeErrors] = useState<Record<string, string>>({});
   const submittingRef = useRef(false);
   const idempotencyRef = useRef<{ seed: string; key: string } | null>(null);
+  const [gatewayRound, setGatewayRound] = useState(0);
   const handleHoldExpire = useCallback(() => setHoldExpired(true), []);
 
   // Datos por boleto que pide el evento. Si la consulta falla se sigue sin ellos:
@@ -169,7 +170,7 @@ function CheckoutForm() {
             settlement: '',
             demo: false,
             buyerNote:
-              'No pudimos comprobar el pago en línea. Inténtalo de nuevo o compra en taquilla.',
+              'No pudimos comprobar el pago en línea. Revisa tu conexión: lo intentamos de nuevo cada pocos segundos.',
           },
         );
       })
@@ -180,11 +181,27 @@ function CheckoutForm() {
           settlement: '',
           demo: false,
           buyerNote:
-            'No pudimos comprobar el pago en línea. Inténtalo de nuevo o compra en taquilla.',
+            'No pudimos comprobar el pago en línea. Revisa tu conexión: lo intentamos de nuevo cada pocos segundos.',
         });
       });
     return () => controller.abort();
-  }, []);
+  }, [gatewayRound]);
+
+  // Un corte de red no debe dejar el pago muerto mientras corre el apartado: se vuelve a pedir solo lo que falló.
+  const sinPasarela = gatewayInfo?.gateway === 'UNKNOWN';
+  const reintentar = useCallback(() => {
+    if (sinPasarela) setGatewayRound((n) => n + 1);
+    if (pricingState === 'error') setPricingRound((n) => n + 1);
+  }, [sinPasarela, pricingState]);
+  useEffect(() => {
+    if (!sinPasarela && pricingState !== 'error') return;
+    const id = window.setTimeout(reintentar, 5000);
+    window.addEventListener('online', reintentar);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener('online', reintentar);
+    };
+  }, [sinPasarela, pricingState, reintentar, gatewayInfo]);
 
   const linesKey = useMemo(
     () => orderLines.map((line) => `${line.offerId}:${line.holdIds.join(',')}`).join('|'),
@@ -411,7 +428,7 @@ function CheckoutForm() {
     router.push(recoverHref);
   }
   const payLabel = !mpReady
-    ? gatewayInfo === null
+    ? gatewayInfo === null || sinPasarela
       ? 'Comprobando pago…'
       : 'Pago en línea no disponible'
     : `${demo ? 'Hacer pago de prueba' : 'Pagar'}${pricing ? ` ${moneyExact(pricing.total, currency)}` : ''}`;
@@ -454,7 +471,7 @@ function CheckoutForm() {
           <p className={styles.error} role="alert">
             {gatewayInfo?.buyerNote ??
               'El pago en línea aún no está disponible. Vuelve más tarde.'}{' '}
-            <Link href={recoverHref}>Volver a boletos</Link>
+            {!sinPasarela && <Link href={recoverHref}>Volver a boletos</Link>}
           </p>
         )}
         {fieldErrors.holds && (
@@ -564,7 +581,7 @@ function CheckoutForm() {
             {error && (
               <div className={styles.errorBox} role="alert" aria-live="assertive">
                 <p>{error}</p>
-                {/disponible|expir|apartad|reserv/i.test(error) && (
+                {/disponible|expir|apartad|reserv|quedan|elige/i.test(error) && (
                   <div className={styles.errorActions}>
                     <Link href={recoverHref}>Elegir otros boletos</Link>
                   </div>
@@ -638,7 +655,7 @@ function CheckoutForm() {
             <div className={styles.summary} aria-live="polite">
               {pricingState === 'error' && (
                 <p className={styles.summaryStatus}>
-                  No pudimos calcular el total. Revisa tu conexión y recarga la página.
+                  No pudimos calcular el total. Revisa tu conexión: se vuelve a intentar solo.
                 </p>
               )}
               <PriceBreakdown
