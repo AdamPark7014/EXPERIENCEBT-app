@@ -404,10 +404,10 @@ export class EventSchedulingService {
     orgId = this.scopedOrganizationId(orgId);
     if (!dto.name?.trim()) throw new BadRequestException('El nombre es obligatorio');
     if (!dto.template?.capacity || dto.template.capacity < 1) {
-      throw new BadRequestException('template.capacity debe ser al menos 1');
+      throw new BadRequestException('El cupo debe ser de al menos 1 boleto');
     }
     if (dto.template.basePrice == null || dto.template.basePrice < 0) {
-      throw new BadRequestException('template.basePrice debe ser >= 0');
+      throw new BadRequestException('El precio no puede ser negativo');
     }
     this.validatePhaseTemplates(dto.phases);
 
@@ -510,7 +510,7 @@ export class EventSchedulingService {
     orgId = this.scopedOrganizationId(orgId);
     if (!dto.title?.trim()) throw new BadRequestException('El título es obligatorio');
     if (!dto.template?.capacity || dto.template.capacity < 1) {
-      throw new BadRequestException('template.capacity debe ser al menos 1');
+      throw new BadRequestException('El cupo debe ser de al menos 1 boleto');
     }
     this.validatePhaseTemplates(dto.phases);
 
@@ -544,7 +544,7 @@ export class EventSchedulingService {
         category: dto.category ?? EventCategory.MUSIC,
         status: dto.publish ? EventStatus.SCHEDULED : EventStatus.DRAFT,
         currency: dto.template.currency ?? 'MXN',
-        template: dto.template,
+        template: { ...dto.template, description: dto.template.description ?? dto.description?.trim() },
         phases: dto.phases,
         occurrence,
       }),
@@ -575,9 +575,16 @@ export class EventSchedulingService {
         );
       }
       if (phase.discountPercent != null && (phase.discountPercent < 0 || phase.discountPercent > 90)) {
-        throw new BadRequestException(`Phase "${phase.name}": discountPercent must be between 0 and 90`);
+        throw new BadRequestException(`El descuento de «${phase.name}» debe estar entre 0 y 90 %`);
       }
     }
+  }
+
+  private lengthInMinutes(event: { startsAt: Date; endsAt: Date | null; durationMinutes: number | null }): number {
+    if (event.endsAt && event.endsAt > event.startsAt) {
+      return Math.round((event.endsAt.getTime() - event.startsAt.getTime()) / MINUTE_MS);
+    }
+    return event.durationMinutes ?? DEFAULT_EVENT_DURATION_MINUTES;
   }
 
   /** Creates one event + its base offer + its sale phases inside a transaction. */
@@ -970,12 +977,13 @@ export class EventSchedulingService {
     if (!dto.reason?.trim()) throw new BadRequestException('Se requiere un motivo para reprogramar');
 
     const startsAt = new Date(dto.startsAt);
-    if (Number.isNaN(startsAt.getTime())) throw new BadRequestException('startsAt inválido');
+    if (Number.isNaN(startsAt.getTime())) throw new BadRequestException('La nueva fecha no es válida');
     if (startsAt.getTime() === event.startsAt.getTime()) {
       throw new BadRequestException('La nueva fecha es igual a la actual');
     }
 
-    const duration = dto.durationMinutes ?? event.durationMinutes ?? DEFAULT_EVENT_DURATION_MINUTES;
+    // Manda lo que dura de verdad: una feria sin `durationMinutes` se recortaba a unas horas al moverla.
+    const duration = dto.durationMinutes ?? this.lengthInMinutes(event);
     const { events: booked, blackouts } = await this.bookedSlots({
       organizationId: orgId,
       venueId: event.venueId,
@@ -999,6 +1007,9 @@ export class EventSchedulingService {
       : event.doorsAt
         ? new Date(startsAt.getTime() - (event.startsAt.getTime() - event.doorsAt.getTime()))
         : null;
+    if (event.salesStartAt && event.salesStartAt >= endsAt) {
+      throw new BadRequestException('La venta abriría cuando el evento ya terminó. Cambia primero cuándo abre la venta.');
+    }
     // Sales can never outlive the show: clamp the closing time to the new date.
     const salesEndAt =
       event.salesEndAt && event.salesEndAt > endsAt ? endsAt : event.salesEndAt;
@@ -1147,16 +1158,9 @@ export class EventSchedulingService {
     if (finalPublish && finalStart && finalPublish > finalStart) {
       throw new BadRequestException('El evento se tiene que publicar antes de abrir la venta');
     }
-    const duration =
-      dto.durationMinutes !== undefined
-        ? dto.durationMinutes
-        : event.durationMinutes ?? DEFAULT_EVENT_DURATION_MINUTES;
-    const eventEnd =
-      event.endsAt ??
-      new Date(
-        event.startsAt.getTime() +
-          (duration ?? DEFAULT_EVENT_DURATION_MINUTES) * MINUTE_MS,
-      );
+    const eventEnd = new Date(
+      event.startsAt.getTime() + (dto.durationMinutes ?? this.lengthInMinutes(event)) * MINUTE_MS,
+    );
     // Solo si la mueven ahora: un evento que ya estaba así debe poder corregir sus otras fechas.
     if (salesStartAt && salesStartAt >= eventEnd) {
       throw new BadRequestException('La venta abriría cuando el evento ya terminó');

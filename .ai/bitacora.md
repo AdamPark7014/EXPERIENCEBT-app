@@ -10,6 +10,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 06:41–06:55 UTC (claude, nube) · Crear y mover eventos, usado de principio a fin (SIN desplegar)
+
+- Adam (06:40): «Continúa trabajando, ¿qué te falta?»
+- **Error corregido:** en Crear evento, el clic en «Continuar» del segundo paso creaba el evento sin pasar por la revisión.
+- **Error corregido:** la descripción escrita se perdía; ahora se guarda.
+- **Error corregido:** cambiar la fecha de una feria de varios días la recortaba a unas horas (y la puerta y la venta terminaban ese mismo día). Ahora conserva lo que dura. Tampoco deja una fecha que termine antes de abrir la venta.
+- Se escribe «Empieza» y «Termina» (hasta 90 días) en vez de minutos, también en Fechas y precios. El cupo sale del recinto y el precio ya no trae $250 puesto. Si el recinto está ocupado, dice con qué y deja crearlo de todos modos.
+- Un promotor que abre la dirección a mano ve que los eventos los da de alta ExperienceBT, no un formulario que falla al final.
+
 ## 28-12-2026 06:13–06:20 UTC (claude, nube) · Tienda 40a3e02c en vivo, revisada
 
 - Adam autorizó API, panel, taquilla y tienda 40a3e02c (06:05 UTC). Tienda en vivo 06:13 UTC; copia de regreso f412604f; 13.3 GB libres. La subió el hilo del panel.

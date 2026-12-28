@@ -21,10 +21,8 @@
   gap: $space-2-5;
   min-width: 0;
   flex: 1 1 9rem;
-  padding: $space-3;
-  border: 1px solid $c-border;
-  border-radius: $radius-md;
-  background: $c-elevated;
+  padding: 0 0 $space-3;
+  border-bottom: 2px solid $c-border;
   color: $c-text-tertiary;
 }
 
@@ -75,14 +73,12 @@
 }
 
 .current {
-  border-color: $c-border-strong;
-  background: $c-surface;
-  box-shadow: $shadow-xs;
+  border-color: var(--ebt-data, #{$c-text-primary});
   color: $c-text-primary;
 
   .index {
-    background: $c-accent;
-    color: $c-on-accent;
+    background: var(--ebt-data, #{$c-text-primary});
+    color: #fff;
   }
 
   .label {
@@ -96,7 +92,7 @@
 
 .sm {
   .item {
-    padding: $space-2 $space-2-5;
+    padding: 0 0 $space-2;
     flex: 1 1 7rem;
   }
 

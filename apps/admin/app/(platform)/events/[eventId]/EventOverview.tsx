@@ -109,7 +109,7 @@ function saleCardCopy(
     const days = calendarDaysTo(at.getTime(), now);
     return {
       value: `Abre ${at.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', timeZone: 'America/Mexico_City' }).replace('.', '')}`,
-      hint: `${days > 1 ? `En ${days} días` : countdownText(days)}, ${at.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Mexico_City' })} h`,
+      hint: `${days > 1 ? `En ${days} días` : countdownText(days)}, ${at.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Mexico_City' })}`,
     };
   }
   if (sale.reason === 'NOT_YET_ON_SALE') return { value: 'Por abrir', hint: 'Falta fecha de venta' };

@@ -12,7 +12,8 @@ import {
 import { createScheduledEvent } from '@/lib/scheduling-api';
 import { ArteConIa } from '@/components/ai-studio/ArteConIa';
 import { useArteIa, type Interpretacion } from '@/components/ai-studio/use-arte-ia';
-import { http } from '@/lib/http';
+import { http, HttpError } from '@/lib/http';
+import { useSession } from '@/lib/use-session';
 import { useVenues } from '@/lib/queries';
 import { useAiStudioStatus } from '@/lib/queries/ai-studio';
 import { useToast } from '@/components/Toast/ToastProvider';
@@ -38,9 +39,32 @@ function defaultStartLocal() {
   return toLocalInputValue(d);
 }
 
+/** Suma minutos a una fecha local de formulario, sin pasar por la zona de la computadora. */
+function addMinutes(local: string, minutes: number) {
+  const at = Date.parse(`${local}Z`);
+  return Number.isNaN(at) ? local : new Date(at + minutes * 60_000).toISOString().slice(0, 16);
+}
+
+function minutesBetween(start: string, end: string) {
+  return Math.round((Date.parse(`${end}Z`) - Date.parse(`${start}Z`)) / 60_000);
+}
+
+function lengthLabel(minutes: number) {
+  if (minutes >= 24 * 60) return `${Math.ceil(minutes / (24 * 60))} días`;
+  const h = Math.floor(minutes / 60);
+  return [h && `${h} h`, minutes % 60 && `${minutes % 60} min`].filter(Boolean).join(' ');
+}
+
+function whenLabel(local: string) {
+  return new Date(`${local}Z`).toLocaleString('es-MX', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC',
+  });
+}
+
 export default function NuevoEventoPage() {
   const router = useRouter();
   const toast = useToast();
+  const { can, status } = useSession();
   const venuesQuery = useVenues();
   const venues = venuesQuery.data ?? [];
 
@@ -49,15 +73,17 @@ export default function NuevoEventoPage() {
   const [description, setDescription] = useState('');
   const [venueId, setVenueId] = useState('');
   const [startLocal, setStartLocal] = useState(defaultStartLocal);
-  const [capacity, setCapacity] = useState('100');
-  const [basePrice, setBasePrice] = useState('250');
-  const [durationMinutes, setDurationMinutes] = useState('90');
+  const [capacity, setCapacity] = useState('');
+  const [basePrice, setBasePrice] = useState('');
+  const [endLocal, setEndLocal] = useState(() => addMinutes(defaultStartLocal(), 120));
   const [publish, setPublish] = useState(false);
   const [saving, setSaving] = useState(false);
+  /** El recinto ya está ocupado: se dice con qué y la persona decide (en una feria hay varios eventos a la vez). */
+  const [clash, setClash] = useState<string | null>(null);
 
   // El arte llena lo que siga vacío; el horario y el precio se comparan con lo que traía el formulario.
   const aiReady = Boolean(useAiStudioStatus().data?.ai.configured);
-  const inicial = useRef({ startLocal, basePrice, durationMinutes });
+  const inicial = useRef({ startLocal, endLocal, basePrice });
   const deshacer = useRef<(() => void) | null>(null);
   const [llenado, setLlenado] = useState<string[]>([]);
   const arte = useArteIa({ nombre: title, marca: false, alLeer: aplicarArte });
@@ -65,7 +91,7 @@ export default function NuevoEventoPage() {
   function aplicarArte(r: Interpretacion) {
     const e = r.lectura?.evento;
     if (!e) return;
-    const antes = { title, description, venueId, startLocal, basePrice, durationMinutes };
+    const antes = { title, description, venueId, startLocal, endLocal, basePrice, capacity };
     const dicho: string[] = [];
     if (e.title && !title.trim()) {
       setTitle(e.title);
@@ -78,19 +104,21 @@ export default function NuevoEventoPage() {
     const limpio = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     const sede = e.venueName ? venues.find((v) => limpio(v.name) === limpio(e.venueName)) : undefined;
     if (sede && !venueId) {
-      setVenueId(sede.id);
+      changeVenue(sede.id);
       dicho.push('recinto');
     }
     if (e.date && startLocal === inicial.current.startLocal) {
-      setStartLocal(`${e.date}T${e.showtimes[0] ?? '20:00'}`);
+      const inicio = `${e.date}T${e.showtimes[0] ?? '20:00'}`;
+      setStartLocal(inicio);
+      if (endLocal === inicial.current.endLocal) setEndLocal(addMinutes(inicio, e.durationMinutes ?? 120));
       dicho.push(e.showtimes.length ? 'día y hora' : 'día');
     }
     if (e.tickets.length && basePrice === inicial.current.basePrice) {
       setBasePrice(String(Math.min(...e.tickets.map((t) => t.price))));
-      dicho.push('precio base');
+      dicho.push('precio');
     }
-    if (e.durationMinutes && durationMinutes === inicial.current.durationMinutes) {
-      setDurationMinutes(String(e.durationMinutes));
+    if (e.durationMinutes && endLocal === inicial.current.endLocal) {
+      if (!e.date) setEndLocal(addMinutes(startLocal, e.durationMinutes));
       dicho.push('duración');
     }
     if (!dicho.length) return;
@@ -98,9 +126,10 @@ export default function NuevoEventoPage() {
       setTitle(antes.title);
       setDescription(antes.description);
       setVenueId(antes.venueId);
+      setCapacity(antes.capacity);
       setStartLocal(antes.startLocal);
       setBasePrice(antes.basePrice);
-      setDurationMinutes(antes.durationMinutes);
+      setEndLocal(antes.endLocal);
       setLlenado([]);
       deshacer.current = null;
     };
@@ -114,17 +143,31 @@ export default function NuevoEventoPage() {
 
   const capacityNum = Number(capacity);
   const priceNum = Number(basePrice);
-  const durationNum = Number(durationMinutes);
+  const durationNum = minutesBetween(startLocal, endLocal);
 
   const datosOk = title.trim().length >= 3 && Boolean(venueId);
   const horarioOk =
     Boolean(startLocal) &&
     Number.isFinite(capacityNum) &&
     capacityNum > 0 &&
+    basePrice !== '' &&
     Number.isFinite(priceNum) &&
     priceNum >= 0 &&
     Number.isFinite(durationNum) &&
     durationNum > 0;
+
+  function changeStart(value: string) {
+    // Al mover el inicio, el final conserva lo que dura.
+    if (value && durationNum > 0) setEndLocal(addMinutes(value, durationNum));
+    setStartLocal(value);
+  }
+
+  function changeVenue(id: string) {
+    const previous = selectedVenue?.totalCapacity;
+    const next = venues.find((v) => v.id === id)?.totalCapacity;
+    if (!capacity || capacity === String(previous)) setCapacity(next ? String(next) : '');
+    setVenueId(id);
+  }
 
   function goNext() {
     if (step === 'datos' && datosOk) setStep('horario');
@@ -132,9 +175,8 @@ export default function NuevoEventoPage() {
   }
 
   function goBack() {
-    if (step === 'horario') setStep('datos');
-    else if (step === 'revisar') setStep('horario');
-    else router.push('/events');
+    setClash(null);
+    setStep(step === 'revisar' ? 'horario' : 'datos');
   }
 
   async function onSubmit(e: FormEvent) {
@@ -155,6 +197,7 @@ export default function NuevoEventoPage() {
           zoneName: 'General',
         },
         publish,
+        force: clash !== null,
       });
       if (arte.portada) {
         try {
@@ -169,9 +212,27 @@ export default function NuevoEventoPage() {
       toast.success(publish ? 'Evento creado y publicado' : 'Borrador de evento creado');
       router.push(`/events/${created.event.id}/hub?tab=schedule`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'No se pudo crear el evento');
+      if (error instanceof HttpError && error.status === 409 && clash === null) setClash(error.message);
+      else toast.error(error instanceof Error ? error.message : 'No se pudo crear el evento');
       setSaving(false);
     }
+  }
+
+  if (status === 'authenticated' && !can('event:write')) {
+    return (
+      <div className={styles.page}>
+        <EmptyState
+          title="Los eventos los da de alta ExperienceBT"
+          description="Escríbenos y lo dejamos listo en tu panel."
+          illustration="inbox"
+          action={
+            <Button type="button" variant="primary" size="sm" onClick={() => router.push('/events')}>
+              Volver a eventos
+            </Button>
+          }
+        />
+      </div>
+    );
   }
 
   if (venuesQuery.isError) {
@@ -179,7 +240,7 @@ export default function NuevoEventoPage() {
       <div className={styles.page}>
         <PageHeader bordered={false}
           title="Crear evento"
-          description="Define datos, horario y cupo en tres pasos."
+          description="Tres pasos: los datos, el horario y la revisión."
         />
         <EmptyState
           title="No se pudieron cargar los recintos"
@@ -206,15 +267,15 @@ export default function NuevoEventoPage() {
       <div className={styles.page}>
         <PageHeader bordered={false}
           title="Crear evento"
-          description="Define datos, horario y cupo en tres pasos."
+          description="Tres pasos: los datos, el horario y la revisión."
         />
         <EmptyState
           title="Primero necesitas un recinto"
-          description="El evento se ancla a un espacio con capacidad. Crea o importa un venue y vuelve aquí."
+          description="Cada evento se hace en un recinto con cupo. Da de alta uno y vuelve aquí."
           illustration="seats"
           action={
             <Button type="button" variant="primary" size="sm" onClick={() => router.push('/events')}>
-              Ir al portafolio
+              Volver a eventos
             </Button>
           }
         />
@@ -254,8 +315,8 @@ export default function NuevoEventoPage() {
         ) : null}
         {step === 'datos' ? (
           <section className={styles.panel} aria-labelledby="step-datos">
-            <h2 id="step-datos">1 · Datos del evento</h2>
-            <p className={styles.lead}>Nombre visible en taquilla y en la web de compra.</p>
+            <h2 id="step-datos">Datos del evento</h2>
+            <p className={styles.lead}>Así lo verán en la tienda y en taquilla.</p>
             <div className={styles.fields}>
               <Input
                 label="Título"
@@ -271,7 +332,7 @@ export default function NuevoEventoPage() {
                 <select
                   className={styles.select}
                   value={venueId}
-                  onChange={(e) => setVenueId(e.target.value)}
+                  onChange={(e) => changeVenue(e.target.value)}
                   required
                   disabled={venuesQuery.isLoading}
                 >
@@ -302,21 +363,31 @@ export default function NuevoEventoPage() {
 
         {step === 'horario' ? (
           <section className={styles.panel} aria-labelledby="step-horario">
-            <h2 id="step-horario">2 · Horario y cupo</h2>
+            <h2 id="step-horario">Horario y cupo</h2>
             <p className={styles.lead}>
-              Función en {selectedVenue?.name ?? 'el recinto'}. Después puedes ajustar las fases de venta en Programación.
+              Función en {selectedVenue?.name ?? 'el recinto'}. Las preventas y otras zonas se agregan después, en Fechas y precios.
             </p>
             <div className={styles.fields}>
-              <Input
-                label="Inicio"
-                type="datetime-local"
-                requiredMark
-                value={startLocal}
-                onChange={(e) => setStartLocal(e.target.value)}
-              />
               <div className={styles.row}>
                 <Input
-                  label="Cupo"
+                  label="Empieza"
+                  type="datetime-local"
+                  requiredMark
+                  value={startLocal}
+                  onChange={(e) => changeStart(e.target.value)}
+                />
+                <Input
+                  label="Termina"
+                  type="datetime-local"
+                  requiredMark
+                  min={startLocal}
+                  value={endLocal}
+                  onChange={(e) => setEndLocal(e.target.value)}
+                  error={endLocal && durationNum <= 0 ? 'Tiene que terminar después de empezar.' : undefined}
+                  hint={durationNum > 0 ? `Dura ${lengthLabel(durationNum)}` : undefined}
+                />
+                <Input
+                  label="Boletos a la venta"
                   type="number"
                   inputMode="numeric"
                   min={1}
@@ -325,23 +396,14 @@ export default function NuevoEventoPage() {
                   onChange={(e) => setCapacity(e.target.value)}
                 />
                 <Input
-                  label="Precio base (MXN)"
+                  label="Precio del boleto"
                   type="number"
                   inputMode="decimal"
                   min={0}
-                  step="1"
+                  leading="$"
                   requiredMark
                   value={basePrice}
                   onChange={(e) => setBasePrice(e.target.value)}
-                />
-                <Input
-                  label="Duración (min)"
-                  type="number"
-                  inputMode="numeric"
-                  min={15}
-                  requiredMark
-                  value={durationMinutes}
-                  onChange={(e) => setDurationMinutes(e.target.value)}
                 />
               </div>
             </div>
@@ -350,8 +412,8 @@ export default function NuevoEventoPage() {
 
         {step === 'revisar' ? (
           <section className={styles.panel} aria-labelledby="step-revisar">
-            <h2 id="step-revisar">3 · Revisar y crear</h2>
-            <p className={styles.lead}>Confirma antes de guardar. Podrás editar horario después.</p>
+            <h2 id="step-revisar">Revisar y crear</h2>
+            <p className={styles.lead}>Todo se puede cambiar después.</p>
             <dl className={styles.summary}>
               <div>
                 <dt>Título</dt>
@@ -362,26 +424,20 @@ export default function NuevoEventoPage() {
                 <dd>{selectedVenue?.name ?? '—'}</dd>
               </div>
               <div>
-                <dt>Inicio</dt>
-                <dd>
-                  {startLocal
-                    ? new Date(startLocal).toLocaleString('es-MX', {
-                        dateStyle: 'full',
-                        timeStyle: 'short',
-                      })
-                    : '—'}
-                </dd>
+                <dt>Empieza</dt>
+                <dd>{whenLabel(startLocal)}</dd>
               </div>
               <div>
-                <dt>Cupo · precio</dt>
-                <dd>
-                  {capacityNum.toLocaleString('es-MX')} · $
-                  {priceNum.toLocaleString('es-MX', { minimumFractionDigits: 0 })} MXN
-                </dd>
+                <dt>Termina</dt>
+                <dd>{whenLabel(endLocal)}</dd>
               </div>
               <div>
-                <dt>Duración</dt>
-                <dd>{durationNum} min</dd>
+                <dt>Boletos</dt>
+                <dd>{capacityNum.toLocaleString('es-MX')}</dd>
+              </div>
+              <div>
+                <dt>Precio</dt>
+                <dd>{priceNum > 0 ? `$${priceNum.toLocaleString('es-MX')}` : 'Gratis'}</dd>
               </div>
             </dl>
             <label className={styles.check}>
@@ -392,15 +448,25 @@ export default function NuevoEventoPage() {
               />
               <span>Publicar al crear (si no, queda borrador)</span>
             </label>
+            {clash ? (
+              <p role="alert" className={styles.clash}>
+                {clash}. Si los dos se hacen a la vez, puedes crearlo de todos modos; si no, regresa y cambia la fecha.
+              </p>
+            ) : null}
           </section>
         ) : null}
 
         <div className={styles.footer}>
-          <Button type="button" variant="secondary" size="md" onClick={goBack}>
-            {step === 'datos' ? 'Volver' : 'Atrás'}
-          </Button>
+          {step === 'datos' ? null : (
+            <Button type="button" variant="secondary" size="md" onClick={goBack}>
+              Atrás
+            </Button>
+          )}
+          {/* Con `key`: sin ella React reusaba el botón, el mismo clic en «Continuar» enviaba el formulario y el evento
+              se creaba sin pasar por la revisión. */}
           {step !== 'revisar' ? (
             <Button
+              key="continuar"
               type="button"
               variant="primary"
               size="md"
@@ -410,8 +476,8 @@ export default function NuevoEventoPage() {
               Continuar
             </Button>
           ) : (
-            <Button type="submit" variant="primary" size="md" loading={saving} loadingLabel="Creando…">
-              {publish ? 'Crear y publicar' : 'Crear borrador'}
+            <Button key="crear" type="submit" variant="primary" size="md" loading={saving} loadingLabel="Creando…">
+              {clash ? 'Crear de todos modos' : publish ? 'Crear y publicar' : 'Crear borrador'}
             </Button>
           )}
         </div>

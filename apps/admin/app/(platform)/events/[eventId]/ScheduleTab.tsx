@@ -73,7 +73,7 @@ function formatDay(iso: string, timezone: string) {
 
 type WindowFields = {
   doorsAt: string;
-  durationMinutes: string;
+  endsAt: string;
   announceAt: string;
   publishAt: string;
   salesStartAt: string;
@@ -117,9 +117,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
         setData(detail);
         setWindows({
           doorsAt: toLocalInput(detail.event.doorsAt, detail.event.timezone),
-          durationMinutes: detail.event.durationMinutes
-            ? String(detail.event.durationMinutes)
-            : '',
+          endsAt: toLocalInput(detail.event.endsAt, detail.event.timezone),
           announceAt: toLocalInput(detail.event.announceAt, detail.event.timezone),
           publishAt: toLocalInput(detail.event.publishAt, detail.event.timezone),
           salesStartAt: toLocalInput(detail.event.salesStartAt, detail.event.timezone),
@@ -147,7 +145,13 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
   }, [data, timezone]);
 
   async function saveWindows() {
-    if (!windows || !canWrite) return;
+    if (!windows || !data || !canWrite) return;
+    const endsAt = fromLocalInput(windows.endsAt, timezone);
+    const minutes = endsAt ? Math.round((Date.parse(endsAt) - Date.parse(data.event.startsAt)) / 60_000) : null;
+    if (minutes !== null && minutes <= 0) {
+      toast.error('El evento tiene que terminar después de empezar');
+      return;
+    }
     setSavingWindows(true);
     try {
       const updated = await setSaleWindows(eventId, {
@@ -156,7 +160,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
         publishAt: fromLocalInput(windows.publishAt, timezone),
         salesStartAt: fromLocalInput(windows.salesStartAt, timezone),
         salesEndAt: fromLocalInput(windows.salesEndAt, timezone),
-        durationMinutes: windows.durationMinutes ? Number(windows.durationMinutes) : null,
+        ...(minutes ? { durationMinutes: minutes } : {}),
       });
       setData(updated);
       toast.success('Horarios guardados');
@@ -379,41 +383,13 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
         <CardHeader as="h2" title="Horarios" description="Lo que dejes vacío no se programa." />
         {canWrite ? (
           <>
-            <div className={styles.formGrid}>
+            <div className={`${styles.formGrid} ${styles.three}`}>
               <label>
                 Abren puertas
                 <input
                   type="datetime-local"
                   value={windows.doorsAt}
                   onChange={(e) => setWindows({ ...windows, doorsAt: e.target.value })}
-                />
-              </label>
-              <label>
-                Duración en minutos
-                <input
-                  type="number"
-                  min={30}
-                  step={15}
-                  value={windows.durationMinutes}
-                  onChange={(e) =>
-                    setWindows({ ...windows, durationMinutes: e.target.value })
-                  }
-                />
-              </label>
-              <label>
-                Anuncio público
-                <input
-                  type="datetime-local"
-                  value={windows.announceAt}
-                  onChange={(e) => setWindows({ ...windows, announceAt: e.target.value })}
-                />
-              </label>
-              <label>
-                Se publica solo
-                <input
-                  type="datetime-local"
-                  value={windows.publishAt}
-                  onChange={(e) => setWindows({ ...windows, publishAt: e.target.value })}
                 />
               </label>
               <label>
@@ -425,11 +401,35 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
                 />
               </label>
               <label>
+                Anuncio público
+                <input
+                  type="datetime-local"
+                  value={windows.announceAt}
+                  onChange={(e) => setWindows({ ...windows, announceAt: e.target.value })}
+                />
+              </label>
+              <label>
+                Termina el evento
+                <input
+                  type="datetime-local"
+                  value={windows.endsAt}
+                  onChange={(e) => setWindows({ ...windows, endsAt: e.target.value })}
+                />
+              </label>
+              <label>
                 Venta cierra
                 <input
                   type="datetime-local"
                   value={windows.salesEndAt}
                   onChange={(e) => setWindows({ ...windows, salesEndAt: e.target.value })}
+                />
+              </label>
+              <label>
+                Se publica solo
+                <input
+                  type="datetime-local"
+                  value={windows.publishAt}
+                  onChange={(e) => setWindows({ ...windows, publishAt: e.target.value })}
                 />
               </label>
             </div>
@@ -657,7 +657,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
         />
         {canWrite ? (
           <>
-            <div className={styles.formGrid}>
+            <div className={`${styles.formGrid} ${styles.three}`}>
               <label>
                 Nueva fecha y hora
                 <input
@@ -668,7 +668,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
                   }
                 />
               </label>
-              <label>
+              <label className={styles.wide}>
                 Motivo
                 <input
                   value={reschedule.reason}

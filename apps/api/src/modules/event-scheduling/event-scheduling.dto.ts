@@ -30,6 +30,9 @@ const RECURRENCE_FREQUENCIES = ['DAILY', 'WEEKLY', 'MONTHLY'] as const;
 const MONTHLY_MODES = ['DAY_OF_MONTH', 'NTH_WEEKDAY'] as const;
 const CURRENCIES = ['MXN', 'USD'] as const;
 
+/** Una feria o temporada dura semanas: hasta 90 días corridos. */
+const MAX_EVENT_MINUTES = 90 * 24 * 60;
+
 export class EventIdParamDto {
   @IsString()
   @MinLength(1)
@@ -173,7 +176,7 @@ export class SeriesTemplateDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(24 * 60)
+  @Max(MAX_EVENT_MINUTES)
   durationMinutes?: number;
 
   @IsOptional()
@@ -249,7 +252,7 @@ export class PartialSeriesTemplateDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(24 * 60)
+  @Max(MAX_EVENT_MINUTES)
   durationMinutes?: number;
 
   @IsOptional()
@@ -561,7 +564,7 @@ export class SetSaleWindowsDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(24 * 60)
+  @Max(MAX_EVENT_MINUTES)
   durationMinutes?: number | null;
 }
 
@@ -573,7 +576,7 @@ export class RescheduleEventDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(24 * 60)
+  @Max(MAX_EVENT_MINUTES)
   durationMinutes?: number;
 
   @IsOptional()
