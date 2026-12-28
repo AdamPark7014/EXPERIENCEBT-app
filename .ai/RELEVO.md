@@ -10,6 +10,10 @@
 
 - Módulos por perfil, próximo evento, conciliación de CentumPay por turnos. Primero la API. Detalle en la bitácora.
 
+## 28-12-2026 01:25 UTC (claude-code, nube): impresión térmica desde el teléfono en main, SIN desplegar
+
+- Con migración aditiva `20261228010000_printers`. Orden: API y después las apps. Detalle en la bitácora.
+
 ## 27-12-2026 21:21 UTC (claude-code): API y panel 9e7c5c49 EN PRODUCCIÓN
 
 - API, panel y taquilla a3414815 en vivo. Regreso: `antes-a3414815`. 13.26 GB libres. Detalle en la bitácora.

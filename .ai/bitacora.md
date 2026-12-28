@@ -10,6 +10,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 01:02–01:25 UTC (claude, nube) · Imprimir boletos desde el teléfono en térmicas de red (617f20b5, SIN desplegar)
+
+- Pedido de Adam: imprimir desde el teléfono por Wi-Fi si falla la computadora. Todavía no tiene modelo de impresora: pidió un backend que se adapte a cualquiera.
+- API `apps/api/src/modules/printing` (`/taquilla/printing`): arma el boleto en ESC/POS, Star, ZPL o TSPL; el teléfono lo entrega por TCP 9100. **Migración aditiva** `20261228010000_printers`. Cómo agregar un modelo: `docs/IMPRESORAS-TERMICAS.md`.
+- Android y iPhone: Más > Impresora permite Wi-Fi o Bluetooth, buscar en la red, escribir la IP y avisa tapa abierta o falta de papel. Sin API, comprobante propio (solo ESC/POS). La taquilla web ya da de alta impresoras (4f1b768a, otro hilo).
+- Pruebas: API 661 en verde, 7 de Android contra una impresora simulada y el servicio contra Postgres local. Compilan Android (equipo y público) y el iPhone del público, que lleva el mismo código, en cf34fcf9; la compilación propia del equipo en iPhone seguía en cola.
+- Sin probar: papel real, ninguna marca; tampoco se ha visto la pantalla de Impresora en un teléfono.
+
 ## 28-12-2026 01:09–01:16 UTC (claude, nube) · Segundo ensayo de la apertura con 4f1b768a: las cuatro fallas ya no se repiten
 
 - Mismo ensayo aparte, con CentumPay y Brevo simulados. Compra reciente pagada sin aviso, con 250 carritos pendientes: confirmada en 34 s; una de hace 2 h entre 150: 64 s; rechazada y luego aprobada: entrega boleto y correo. La lectura meses antes se rechaza y el boleto entra bien el día. 20 personas en la misma red entran a la fila sin 429.
@@ -4393,6 +4401,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 Actualizado: 2026-12-28 01:10 UTC.
 
 - **(28-12) Apertura de la Feria, 15-01-2027 10:00:** Adam debe confirmar con la Feria precio y cargo; **si no llega antes, mover la fecha de venta** (hoy abriría a $1). Fallas de cobro corregidas en 4f1b768a y ensayadas de nuevo; falta subirlas. Pruebas de Adam en el evento de $1: compra real, taquilla con sesión y escaneo. Falta contacto y política de reembolsos.
+- **(28-12) Impresoras térmicas (617f20b5):** en main; falta desplegar la API (migración `Printer`) con el sí de Adam, y después la versión nueva de las apps. Adam debe elegir impresora; probar en papel y leer el QR en la puerta. Al pasar Android a targetSdk 37 hay que pedir el permiso de red local.
 - **(28-12) Módulos por perfil, conciliación de CentumPay y taquilla:** en main; falta desplegar API, panel y taquilla con el sí de Adam.
 - **(27-12) Panel y taquilla (fd829cb1):** en producción; falta verlos con sesión. Probar terminal bancaria e impresora reales.
 - **(27-12) API, panel y taquilla a3414815:** en producción; falta verlos con sesión iniciada.
