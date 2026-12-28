@@ -14,7 +14,7 @@ import {
 } from '@/lib/cart-store';
 import { holdMinutesFromSeconds } from '@/lib/hold';
 import { eventTicketsHref } from '@/lib/purchase-routes';
-import { countdown, countdownSpoken, dateTime, money } from '@/lib/format';
+import { countdown, countdownSpoken, fechaDelEvento, money } from '@/lib/format';
 import styles from './cart.module.scss';
 
 function seatSummary(item: CartItem) {
@@ -107,7 +107,7 @@ function CartCard({
   const total = itemTotal(item);
   const seats = seatSummary(item);
   const zones = lineBreakdown(item);
-  const when = item.startsAt ? dateTime(item.startsAt) : null;
+  const when = item.startsAt ? fechaDelEvento(item.startsAt, item.endsAt, 'corta') : null;
   const remaining = useHoldSeconds(item.expiresAt);
   const expired = remaining <= 0;
   const currency = item.currency || 'MXN';

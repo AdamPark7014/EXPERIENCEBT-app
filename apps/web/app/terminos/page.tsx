@@ -34,8 +34,13 @@ export default async function TerminosPage() {
         </p>
         <h2>Reembolsos</h2>
         <p>
-          Las políticas de reembolso las define el organizador. Cuando aplica un reembolso, el tiempo en que
-          se refleja depende del proveedor de pagos y de tu banco.
+          Cada evento dice si acepta reembolsos. Cuando procede, te devolvemos todo menos el cargo por servicio.
+          Si el evento se cancela, o se te cobró y no recibiste tu boleto, te devolvemos el 100 %, con el cargo
+          incluido.
+        </p>
+        <p>
+          El dinero vuelve al mismo medio de pago; el tiempo en que se refleja depende del proveedor de pagos y de tu
+          banco. Estas condiciones no limitan los derechos que te da la ley como consumidor.
         </p>
         <h2>Cuentas</h2>
         <p>

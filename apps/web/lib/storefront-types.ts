@@ -370,6 +370,7 @@ export type OrderListItem = {
     /** El evento deja pasar el boleto a otra persona. */
     transferable?: boolean;
     startsAt: string;
+    endsAt?: string | null;
     category?: string | null;
     image?: string | null;
     bannerImage?: string | null;

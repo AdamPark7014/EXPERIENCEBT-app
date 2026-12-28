@@ -1,5 +1,6 @@
 'use client';
 
+import { holdMinutesFromSeconds } from '@/lib/hold';
 import { newIdempotencyKey } from '@/lib/checkout-guards';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -47,6 +48,9 @@ type Props = {
   startsAt?: string;
   /** Fecha del evento para el carrito cuando no hay turnos (no cambia el botón). */
   eventStartsAt?: string;
+  eventEndsAt?: string;
+  /** Cuánto se apartan los boletos de este evento, en segundos. */
+  holdSeconds?: number | null;
   venueName?: string;
   venueCity?: string;
   /** Mapa del evento: cada acceso con zona en el mapa ofrece «Ver desde aquí». */
@@ -76,6 +80,8 @@ export function TicketPicker({
   eventSlug,
   startsAt,
   eventStartsAt,
+  eventEndsAt,
+  holdSeconds,
   venueName,
   venueCity,
   zoneView,
@@ -224,6 +230,7 @@ export function TicketPicker({
         eventTitle: eventTitle ?? EVENT.name,
         slug: eventSlug ?? EVENT.slug,
         startsAt: startsAt ?? eventStartsAt ?? EVENT.startsAt,
+        endsAt: startsAt ? undefined : eventEndsAt,
         venueName: venueName ?? EVENT.venue.name,
         venueCity: venueCity ?? EVENT.venue.city,
         lines,
@@ -416,7 +423,7 @@ export function TicketPicker({
         </button>
 
         <p className={styles.reassure}>
-          Tus boletos se apartan el tiempo que indique la reserva mientras completas el pago.
+          Te los apartamos {holdMinutesFromSeconds(holdSeconds)} minutos mientras pagas.
         </p>
       </aside>
       ) : null}

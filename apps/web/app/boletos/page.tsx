@@ -60,6 +60,8 @@ type EventHit = {
   sale?: { canPurchase?: boolean; state?: string; nextChangeAt?: string | null };
   series?: { id: string } | null;
   queueEnabled?: boolean;
+  /** Cuánto se aparta un boleto, en segundos. */
+  holdExpiration?: number;
 };
 
 function salesClosedCopy(
@@ -235,7 +237,7 @@ export default async function BoletosPage({
                   : 'Elige fecha y horario'
                 : sinPublicar
                   ? 'Precios'
-                  : 'Elige tus accesos'}
+                  : 'Elige tus boletos'}
             </h1>
             <p className={styles.sub}>
               {showSlots ? (
@@ -344,7 +346,7 @@ export default async function BoletosPage({
             <p>
               {sinPublicar
                 ? 'Los boletos todavía no están disponibles. Vuelve pronto: aquí mismo podrás comprarlos.'
-                : 'Vuelve a intentarlo en un momento. Si el problema sigue, escríbenos y te ayudamos a completar tu compra.'}
+                : 'Vuelve a intentarlo en un momento.'}
             </p>
             <Link href="/" className={styles.emptyCta}>
               {sinPublicar ? 'Conoce el evento' : 'Volver al inicio'}
@@ -358,6 +360,8 @@ export default async function BoletosPage({
             eventTitle={event!.title ?? eventConfig.name}
             eventSlug={event!.slug}
             eventStartsAt={event!.startsAt ?? eventConfig.startsAt}
+            eventEndsAt={event!.endsAt ?? undefined}
+            holdSeconds={event!.holdExpiration}
             venueName={event!.venue?.name ?? eventConfig.venue.name}
             venueCity={event!.venue?.city ?? eventConfig.venue.city}
             canPurchase={canPurchase}

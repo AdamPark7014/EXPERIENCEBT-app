@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { API_BASE } from '@/lib/api';
 import { orderPathWithToken } from '@/lib/order-access';
-import { fullDate, timeOfDay } from '@/lib/format';
+import { fechaDelEvento } from '@/lib/format';
 import {
   dynamicQrPayload,
   readCachedPasses,
@@ -31,6 +31,7 @@ function seatLabel(p: Pick<Pass, 'section' | 'row' | 'seatNumber'>): string | nu
 export type PassEvent = {
   title: string;
   startsAt?: string | null;
+  endsAt?: string | null;
   venueName?: string | null;
   city?: string | null;
 };
@@ -170,7 +171,7 @@ export function OrderQrCards({
 
   const title = event?.title || data.eventTitle || 'Tu evento';
   const startsAt = event?.startsAt ?? data.startsAt ?? null;
-  const when = startsAt ? `${fullDate(startsAt)} · ${timeOfDay(startsAt)}` : null;
+  const when = startsAt ? fechaDelEvento(startsAt, event?.endsAt) : null;
   const where = [event?.venueName, event?.city].filter(Boolean).join(' · ');
   const total = data.passes.length;
   const msIntoWindow = serverNow % (rotation * 1000);

@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
+import { eventDays } from "@boletera/shared";
 import { api } from "@/lib/api";
 import {
-  longDateTime,
+  fechaDelEvento,
+  rangoDeDias,
   moneyExact,
   orderStatusLabel,
   paymentMethodLabel,
@@ -21,6 +23,13 @@ import { PurchaseSteps } from "@/components/storefront/PurchaseSteps";
 import { eventTicketsHref } from "@/lib/purchase-routes";
 import styles from "./order.module.scss";
 
+/** `2027-05-09` → `20270510`: en un evento de día completo, Google excluye el último día. */
+function diaSiguiente(iso: string): string {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10).replace(/-/g, "");
+}
+
 function googleCalendarUrl(
   order: OrderDetail,
   siteName: string,
@@ -36,10 +45,16 @@ function googleCalendarUrl(
       .toISOString()
       .replace(/[-:]/g, "")
       .replace(/\.\d{3}/, "");
+  // Un evento de varios días va como días completos: antes apartaba del primer día al último sin parar.
+  const dias = rangoDeDias(ev.startsAt, ev.endsAt)
+    ? eventDays(ev.startsAt, ev.endsAt ?? null)
+    : [];
   const params = new URLSearchParams({
     action: "TEMPLATE",
     text: ev.title,
-    dates: `${fmt(start)}/${fmt(end)}`,
+    dates: dias.length
+      ? `${dias[0].replace(/-/g, "")}/${diaSiguiente(dias[dias.length - 1])}`
+      : `${fmt(start)}/${fmt(end)}`,
     details: `Orden ${order.publicId} · Boletos ${siteName}`,
     location: [ev.venue?.name, ev.venue?.address, ev.venue?.city]
       .filter(Boolean)
@@ -267,6 +282,7 @@ export default async function OrderPage({
                     ? {
                         title: order.event.title,
                         startsAt: order.event.startsAt,
+                        endsAt: order.event.endsAt,
                         venueName: order.event.venue?.name ?? null,
                         city: order.event.venue?.city ?? null,
                       }
@@ -352,7 +368,7 @@ export default async function OrderPage({
                   ) : (
                     <>
                       <h2>{order.event.title}</h2>
-                      <p>{longDateTime(order.event.startsAt)}</p>
+                      <p>{fechaDelEvento(order.event.startsAt, order.event.endsAt)}</p>
                       {order.event.venue && (
                         <p>
                           {order.event.venue.name}
@@ -445,7 +461,7 @@ export default async function OrderPage({
                   {paidNoSeat
                     ? `Recibimos ${moneyExact(order.totalAmount, order.currency)}, pero tu apartado ya había vencido y esos boletos se vendieron. No pierdes tu dinero: lo reembolsamos al mismo medio de pago. Si tienes dudas, escríbenos desde Ayuda con tu orden ${order.publicId.slice(0, 8).toUpperCase()}.`
                     : order.status === "REFUNDED"
-                      ? "Te devolvimos el dinero al mismo medio de pago. El banco puede tardar unos días en mostrarlo."
+                      ? `Te devolvimos el dinero al mismo medio de pago. El banco puede tardar unos días en mostrarlo.${Number(order.fees) > 0 ? " El cargo por servicio se devuelve solo si el evento se canceló o no recibiste tu boleto." : ""}`
                       : "Esta orden ya no se puede pagar. Elige tus boletos de nuevo."}
                 </p>
                 <div className={styles.actions}>
@@ -469,7 +485,7 @@ export default async function OrderPage({
                     <Link href="/recuperar">recupéralos aquí</Link>.
                   </li>
                   <li>
-                    <strong>Acceso, pago o entrega:</strong> escríbenos desde{" "}
+                    <strong>Acceso, pago o entrega:</strong> revisa{" "}
                     <Link href="/ayuda">Ayuda</Link>.
                   </li>
                 </ul>

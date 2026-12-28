@@ -13,6 +13,7 @@
   // Mismo ancho que boletos y pago.
   @include m.shell(68rem);
   padding-block: var(--space-5) var(--space-8);
+  padding-inline: clamp(20px, 3vw, 2rem);
 }
 
 .hero {
@@ -160,6 +161,10 @@
   font-size: var(--text-base);
   color: var(--ink-700);
   line-height: 1.45;
+
+  &:first-child {
+    margin-top: 0;
+  }
 
   strong {
     color: var(--ink-950);

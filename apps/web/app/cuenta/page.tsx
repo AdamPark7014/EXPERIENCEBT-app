@@ -13,10 +13,13 @@ import { groupReceived, type ReceivedGroup, type ReceivedPasses } from '@/lib/dy
 import {
   calendarParts,
   dateTime,
+  eventoTerminado,
+  fechaDelEvento,
   isoDateAttr,
   money,
   orderStatusLabel,
   plural,
+  rangoDeDias,
   timeOfDay,
 } from '@/lib/format';
 import type {
@@ -166,9 +169,9 @@ export default function CuentaPage() {
   );
 
   const upcoming = useMemo(() => {
-    const cutoff = Date.now() - 6 * 60 * 60 * 1000;
+    // La Feria dura 18 días: desde el segundo, sus boletos se iban al Historial, donde no hay QR.
     return completedOrders
-      .filter((o) => new Date(o.event.startsAt).getTime() >= cutoff)
+      .filter((o) => !eventoTerminado(o.event.startsAt, o.event.endsAt))
       .sort(
         (a, b) =>
           new Date(a.event.startsAt).getTime() - new Date(b.event.startsAt).getTime(),
@@ -366,6 +369,7 @@ export default function CuentaPage() {
                 event={{
                   title: g.event.title,
                   startsAt: g.event.startsAt,
+                  endsAt: g.event.endsAt,
                   venueName: g.event.venue?.name,
                   city: g.event.venue?.city,
                 }}
@@ -402,8 +406,12 @@ export default function CuentaPage() {
                     <div className={styles.walletBody}>
                       <p className={styles.walletDate}>
                         <time dateTime={dateAttr || undefined}>
-                          {parts?.weekday ? `${parts.weekday} · ` : ''}
-                          {timeOfDay(order.event.startsAt) || dateTime(order.event.startsAt)}
+                          {rangoDeDias(order.event.startsAt, order.event.endsAt) || (
+                            <>
+                              {parts?.weekday ? `${parts.weekday} · ` : ''}
+                              {timeOfDay(order.event.startsAt) || dateTime(order.event.startsAt)}
+                            </>
+                          )}
                         </time>
                       </p>
                       <strong className={styles.walletTitle}>{order.event.title}</strong>
@@ -470,7 +478,7 @@ export default function CuentaPage() {
                     <strong>{order.event.title}</strong>
                     <span className={styles.status}>{orderStatusLabel(order.status)}</span>
                     <p className={styles.orderMeta}>
-                      {dateTime(order.event.startsAt) || dateTime(order.createdAt)}
+                      {fechaDelEvento(order.event.startsAt, order.event.endsAt, 'corta') || dateTime(order.createdAt)}
                       {order.event.venue?.city ? ` · ${order.event.venue.city}` : ''}
                     </p>
                   </div>

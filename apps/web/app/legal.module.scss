@@ -1,7 +1,7 @@
 .page {
   max-width: 40rem;
   margin: 0 auto;
-  padding: 3rem 1.5rem 4rem;
+  padding: 3rem clamp(20px, 5vw, 1.5rem) 4rem;
   color: var(--ink-950, #f5efe6);
   line-height: 1.6;
 }

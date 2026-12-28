@@ -56,8 +56,9 @@ export default function TerminosPage() {
           titulo: 'Cancelaciones y reembolsos',
           texto: (
             <p>
-              Cada evento muestra si admite cambios, transferencias o reembolsos. Si el evento se cancela, te avisamos al
-              correo de tu compra con los pasos a seguir. Estas condiciones no limitan los derechos que te da la ley
+              Cada evento muestra si admite cambios, transferencias o reembolsos. Cuando un reembolso procede, se
+              devuelve todo menos el cargo por servicio. Si el evento se cancela, o se te cobró y no recibiste tu boleto,
+              se devuelve el 100 %, con el cargo incluido; te avisamos al correo de tu compra con los pasos a seguir. Estas condiciones no limitan los derechos que te da la ley
               como consumidor.
             </p>
           ),

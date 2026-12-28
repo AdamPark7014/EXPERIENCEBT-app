@@ -6,6 +6,8 @@
  * página con una fecha genera un mismatch de hidratación.
  */
 
+import { eventDays } from '@boletera/shared';
+
 export const LOCALE = 'es-MX';
 export const TIME_ZONE = 'America/Mexico_City';
 export const DEFAULT_CURRENCY = 'MXN';
@@ -241,4 +243,31 @@ export function aperturaDeVenta(value: string | number | Date | null | undefined
   const otroAnio = dateFormatter(anio).format(d) !== dateFormatter(anio).format(ahora) && d.getTime() - ahora.getTime() > 180 * 86_400_000;
   const dia = dateFormatter({ day: 'numeric', month: 'long', ...(otroAnio ? anio : {}) }).format(d);
   return `${dia}, ${timeOfDay(d)}`;
+}
+
+/** `22 abr — 9 may, 2027` si el evento dura varios días; vacío si es de un solo día o noche. */
+export function rangoDeDias(startsAt: string | null | undefined, endsAt: string | null | undefined): string {
+  if (!startsAt || !endsAt) return '';
+  const dias = eventDays(startsAt, endsAt);
+  if (dias.length < 2) return '';
+  const parte = (iso: string) => {
+    const d = new Date(`${iso}T18:00:00Z`);
+    return [dateFormatter({ day: 'numeric' }).format(d), dateFormatter({ month: 'short' }).format(d).replace('.', '')];
+  };
+  const [d1, m1] = parte(dias[0]);
+  // `eventDays` corta en 31 días: el último se toma de la fecha de cierre.
+  const ultimo = dias.length < 31 ? dias[dias.length - 1] : new Date(new Date(endsAt).getTime() - 12 * 3_600_000).toISOString().slice(0, 10);
+  const [d2, m2] = parte(ultimo);
+  const anio = ultimo.slice(0, 4);
+  return m1 === m2 && dias[0].slice(0, 4) === anio ? `${d1}–${d2} ${m1}, ${anio}` : `${d1} ${m1} — ${d2} ${m2}, ${anio}`;
+}
+
+/** Fecha de un boleto o de una compra: con día y hora si es una función; el rango completo si vale para varios días. */
+export function fechaDelEvento(startsAt: string | null | undefined, endsAt: string | null | undefined, estilo: 'corta' | 'larga' = 'larga'): string {
+  return rangoDeDias(startsAt, endsAt) || (estilo === 'corta' ? dateTime(startsAt) : longDateTime(startsAt));
+}
+
+/** ¿Ya pasó? Un evento de varios días sigue vigente hasta su último día (6 horas de gracia). */
+export function eventoTerminado(startsAt: string, endsAt: string | null | undefined, ahora: number = Date.now()): boolean {
+  return new Date(endsAt && rangoDeDias(startsAt, endsAt) ? endsAt : startsAt).getTime() < ahora - 6 * 3_600_000;
 }

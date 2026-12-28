@@ -29,7 +29,7 @@ import {
   validateCheckoutForm,
   type CheckoutFormErrors,
 } from '@/lib/checkout-guards';
-import { dateTime, moneyExact } from '@/lib/format';
+import { fechaDelEvento, moneyExact } from '@/lib/format';
 import { rememberOrderToken, withOrderToken } from '@/lib/order-access';
 import {
   isMercadoPagoOnlineReady,
@@ -596,7 +596,7 @@ function CheckoutForm() {
                 <div className={styles.lineHead}>
                   <div>
                     <h2>{cartItem.eventTitle}</h2>
-                    {cartItem.startsAt && <p className={styles.lineMeta}>{dateTime(cartItem.startsAt)}</p>}
+                    {cartItem.startsAt && <p className={styles.lineMeta}>{fechaDelEvento(cartItem.startsAt, cartItem.endsAt, 'corta')}</p>}
                     {cartItem.venueName && (
                       <p className={styles.lineMeta}>
                         {[cartItem.venueName, cartItem.venueCity].filter(Boolean).join(', ')}

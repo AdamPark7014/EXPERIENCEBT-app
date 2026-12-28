@@ -7,12 +7,14 @@ import { normalizeCartItem, secondsUntil, useCartStore } from '@/lib/cart-store'
 import { countdown, countdownSpoken } from '@/lib/format';
 import styles from './CartBar.module.scss';
 
+/**
+ * Aviso flotante de los boletos apartados: cuántos, cuánto tiempo queda y un solo toque para pagar. Quitar un
+ * evento o ver el detalle se hace en el carrito.
+ */
 export function CartBar() {
   const rawItems = useCartStore((s) => s.items);
-  const removeAt = useCartStore((s) => s.removeAt);
   const dropExpired = useCartStore((s) => s.dropExpired);
-  const [tick, setTick] = useState(0);
-  const [open, setOpen] = useState(false);
+  const [, setTick] = useState(0);
 
   useEffect(() => {
     // Al abrir y cada segundo: una reserva vencida se quita sola (antes se quedaba «Carrito · 2 boletos»
@@ -29,68 +31,25 @@ export function CartBar() {
   const items = rawItems.map(normalizeCartItem);
   // En el carrito y el pago ya está el resumen con su reloj: la barra flotante tapaba el formulario.
   // En la elección de boletos va como aviso arriba (CartNotice): flotando tapaba el botón de comprar.
-  if (!items.length || ['/checkout', '/cart', '/boletos'].some((p) => pathname?.startsWith(p))) return null;
-  void tick;
+  // En una compra tapaba los boletos y sus botones.
+  if (!items.length || ['/checkout', '/cart', '/boletos', '/orders'].some((p) => pathname?.startsWith(p))) return null;
 
   const seats = items.reduce((s, i) => s + (i.seatCount || 0), 0);
   const soonest = Math.min(...items.map((i) => secondsUntil(i.expiresAt)));
-  const urgent = soonest > 0 && soonest < 60;
+  if (soonest <= 0) return null;
+  const boletos = `${seats} boleto${seats === 1 ? '' : 's'} apartado${seats === 1 ? '' : 's'}`;
 
   return (
-    <aside className={styles.bar} aria-label="Carrito flotante">
-      <button
-        type="button"
-        className={styles.toggle}
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        aria-label={
-          soonest > 0
-            ? `Carrito, ${seats} boletos, expira en ${countdownSpoken(soonest)}`
-            : `Carrito, ${seats} boletos, reserva expirada`
-        }
-      >
-        <span className={styles.badge}>{items.length}</span>
-        <span className={styles.toggleText}>
-          Carrito · {seats} boleto{seats === 1 ? '' : 's'}
+    <aside className={styles.bar} aria-label="Boletos apartados">
+      <p>
+        <strong>{boletos}</strong>
+        <span className={soonest < 60 ? styles.urgent : undefined} role="timer" aria-label={`Quedan ${countdownSpoken(soonest)}`}>
+          Quedan {countdown(soonest)}
         </span>
-        <span
-          className={`${styles.clock} ${urgent || soonest <= 0 ? styles.urgent : ''}`}
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          {soonest > 0 ? countdown(soonest) : 'Exp.'}
-        </span>
-      </button>
-
-      {open && (
-        <div className={styles.panel}>
-          <ul>
-            {items.map((item, i) => {
-              const sec = secondsUntil(item.expiresAt);
-              const lineUrgent = sec > 0 && sec < 60;
-              return (
-                <li key={`${item.eventId}-${i}`}>
-                  <div>
-                    <strong>{item.eventTitle}</strong>
-                    <span
-                      className={lineUrgent || sec <= 0 ? styles.urgent : undefined}
-                      aria-live="polite"
-                    >
-                      {sec > 0 ? countdown(sec) : 'Expirado'}
-                    </span>
-                  </div>
-                  <button type="button" onClick={() => removeAt(i)} aria-label="Quitar del carrito">
-                    ×
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          <Link href="/cart" className={styles.cta} onClick={() => setOpen(false)}>
-            Ver carrito y pagar
-          </Link>
-        </div>
-      )}
+      </p>
+      <Link href="/cart" className={styles.cta}>
+        Pagar
+      </Link>
     </aside>
   );
 }

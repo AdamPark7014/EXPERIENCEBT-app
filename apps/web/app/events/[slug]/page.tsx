@@ -23,6 +23,7 @@ import { holdMinutesFromSeconds } from '@/lib/hold';
 import {
   categoryLabel,
   fromPrice,
+  fechaDelEvento,
   longDateTime,
   timeOfDay,
   toAmount,
@@ -113,7 +114,7 @@ export async function generateMetadata({
     const description =
       event.storefront?.metaDescription ||
       event.description?.slice(0, 155) ||
-      `Compra boletos oficiales para ${event.title}${venue ? ` en ${venue}` : ''} · ${longDateTime(event.startsAt)}.`;
+      `Compra boletos oficiales para ${event.title}${venue ? ` en ${venue}` : ''} · ${fechaDelEvento(event.startsAt, event.endsAt)}.`;
     const image = absoluteUrl(event.bannerImage || event.image);
     const url = canonical(`/events/${slug}`);
     return {
@@ -239,7 +240,7 @@ export default async function EventPage({
             </p>
             <h1>{event.title}</h1>
             <p className={styles.meta}>
-              <time dateTime={event.startsAt}>{longDateTime(event.startsAt)}</time>
+              <time dateTime={event.startsAt}>{fechaDelEvento(event.startsAt, event.endsAt)}</time>
             </p>
             {event.venue && (
               <p className={styles.venue}>
@@ -345,6 +346,7 @@ export default async function EventPage({
                     eventTitle={event.title}
                     slug={event.slug}
                     startsAt={event.startsAt}
+                    endsAt={event.endsAt}
                     venueName={event.venue?.name ?? undefined}
                     venueCity={event.venue?.city ?? undefined}
                     mapData={event.seatMap?.snapshotData}
@@ -426,7 +428,7 @@ export default async function EventPage({
                     <span>
                       {event.refundable === false
                         ? 'No reembolsable'
-                        : 'Sujeto a política del promotor'}
+                        : 'Se devuelve todo menos el cargo por servicio'}
                     </span>
                   </li>
                   <li>
@@ -464,7 +466,7 @@ export default async function EventPage({
                 </div>
                 <p className={styles.railTitle}>{event.title}</p>
                 <p className={styles.railMeta}>
-                  {longDateTime(event.startsAt)}
+                  {fechaDelEvento(event.startsAt, event.endsAt)}
                   {event.venue?.name ? (
                     <>
                       <br />

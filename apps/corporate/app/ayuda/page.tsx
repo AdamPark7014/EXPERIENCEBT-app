@@ -80,8 +80,9 @@ export default function AyudaPage() {
           titulo: 'Cambios, cancelaciones y reembolsos',
           texto: (
             <p>
-              Las condiciones las fija el organizador y se muestran en cada evento antes de pagar. Si un evento se
-              cancela o cambia de fecha, te avisamos al correo de tu compra.
+              Cada evento dice antes de pagar si acepta reembolsos. Cuando procede, se devuelve todo menos el cargo por
+              servicio. Si el evento se cancela, o se te cobró y no recibiste tu boleto, se devuelve el 100 %. Si un
+              evento se cancela o cambia de fecha, te avisamos al correo de tu compra.
             </p>
           ),
         },

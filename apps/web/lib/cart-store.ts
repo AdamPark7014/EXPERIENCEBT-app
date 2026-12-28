@@ -19,6 +19,8 @@ export type CartItem = {
   eventTitle: string;
   slug?: string;
   startsAt?: string;
+  /** Para decir el rango si el evento dura varios días. */
+  endsAt?: string;
   venueName?: string;
   venueCity?: string;
   expiresAt: string;

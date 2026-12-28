@@ -67,6 +67,13 @@
   border: 1px solid color-mix(in srgb, var(--ink-950, #f5efe6) 14%, transparent);
   border-radius: 16px;
   padding: 20px;
+
+  // La ayuda y los errores de cada campo, a 14 px: en 12 no se leían en la calle.
+  :global([class*='hint']),
+  :global([class*='errorText']) {
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
 }
 
 .banorteNote {
@@ -228,8 +235,8 @@
 .promoOk {
   display: block;
   margin-top: 0.35rem;
-  font-size: 0.75rem;
-  color: #15803d;
+  font-size: 0.875rem;
+  color: var(--success-strong, #15803d);
   font-weight: 600;
   text-transform: none;
   letter-spacing: 0;
@@ -238,8 +245,8 @@
 .promoErr {
   display: block;
   margin-top: 0.35rem;
-  font-size: 0.75rem;
-  color: #b91c1c;
+  font-size: 0.875rem;
+  color: var(--bl-danger-text, #b91c1c);
   font-weight: 600;
   text-transform: none;
   letter-spacing: 0;
@@ -338,7 +345,7 @@
 
 .fine {
   margin: 0.85rem 0 0;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   color: var(--ink-500, #b3a89e);
   line-height: 1.45;
 

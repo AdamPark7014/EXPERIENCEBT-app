@@ -70,6 +70,7 @@ export function EventPurchaseClient({
   eventTitle,
   slug,
   startsAt,
+  endsAt,
   venueName,
   venueCity,
   mapData,
@@ -86,6 +87,7 @@ export function EventPurchaseClient({
   eventTitle?: string;
   slug?: string;
   startsAt?: string;
+  endsAt?: string | null;
   venueName?: string;
   venueCity?: string;
   mapData: unknown;
@@ -374,6 +376,7 @@ export function EventPurchaseClient({
       eventTitle: eventTitle ?? 'Evento',
       slug,
       startsAt,
+      endsAt: endsAt ?? undefined,
       venueName,
       venueCity,
       expiresAt,
