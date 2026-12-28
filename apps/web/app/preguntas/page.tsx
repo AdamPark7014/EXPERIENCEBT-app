@@ -36,6 +36,6 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
     if (resolveEventConfig(await tenantSlug()).brand === 'feria') redirect('/#preguntas');
     notFound();
   }
-  const [{ salesOpen, pronto, abre }, transfiere] = await Promise.all([storeSale(sf.facts.eventSlug), seTransfiere(sf.facts.eventSlug)]);
-  return <RutaPreguntas sf={{ ...sf, pronto, abre }} page={sf.page ?? basicPage(sf)} salesOpen={salesOpen} preview={preview} transfiere={transfiere} />;
+  const [{ salesOpen, pronto, abre, cambio }, transfiere] = await Promise.all([storeSale(sf.facts.eventSlug), seTransfiere(sf.facts.eventSlug)]);
+  return <RutaPreguntas sf={{ ...sf, pronto, abre, cambio }} page={sf.page ?? basicPage(sf)} salesOpen={salesOpen} preview={preview} transfiere={transfiere} />;
 }

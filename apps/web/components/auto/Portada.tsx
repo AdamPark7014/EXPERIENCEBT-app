@@ -1,3 +1,5 @@
+import type { VentaDeEvento } from '@/lib/sales';
+import { Faltan } from '@/components/AperturaVenta';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import {
@@ -48,7 +50,7 @@ export type EventoDePortada = {
   saleMode?: string;
   saleZones?: ZonaDelMapa[];
   offers?: SaleZoneOffer[] | null;
-  sale?: { state?: string; canPurchase?: boolean; nextChangeAt?: string | null } | null;
+  sale?: VentaDeEvento | null;
 };
 
 type Texto = { name: string; text: string };
@@ -276,7 +278,7 @@ export function Portada({
       desde={desde}
       varios={varios}
       href={hasMap ? '#mapa' : irA}
-      aviso={pronto ? 'Muy pronto a la venta' : !abierta && sf.abre ? `A la venta el ${sf.abre}` : ''}
+      aviso={pronto ? 'Muy pronto a la venta' : !abierta && sf.abre ? <><b>A la venta el {sf.abre}</b>{sf.cambio ? <Faltan cambio={sf.cambio} /> : null}</> : null}
       etiqueta={hasMap ? 'Elegir lugar' : comprar}
     />
   );
@@ -458,7 +460,7 @@ export function Titulo({ id, children }: { id: string; children: string }) {
   );
 }
 
-function Pase({ diaCorto, detalle, horas, inicio, variosDias, desde, varios, href, aviso, etiqueta }: { diaCorto: string; detalle: string; horas: string[]; inicio: string; variosDias: boolean; desde: number | null; varios: boolean; href: string; aviso: string; etiqueta: string }) {
+function Pase({ diaCorto, detalle, horas, inicio, variosDias, desde, varios, href, aviso, etiqueta }: { diaCorto: string; detalle: string; horas: string[]; inicio: string; variosDias: boolean; desde: number | null; varios: boolean; href: string; aviso: ReactNode; etiqueta: string }) {
   return (
     <div className={s.pase}>
       <p className={s.cuando}>

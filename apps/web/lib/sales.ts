@@ -42,23 +42,39 @@ export async function storeSalesOpen(eventSlug: string | null | undefined): Prom
   return (await storeSale(eventSlug)).salesOpen;
 }
 
-type VentaDeEvento = { state?: string; canPurchase?: boolean; nextChangeAt?: string | null };
+export type VentaDeEvento = { state?: string; canPurchase?: boolean; nextChangeAt?: string | null; countdownTo?: string | null };
+
+/** Hora en que abre una venta cerrada: la cuenta atrás del promotor o la fecha de venta. Agotado o pausado, ninguna. */
+function aperturaEn(sale: VentaDeEvento | null | undefined): string | null {
+  if (sale?.canPurchase !== false) return null;
+  return sale.countdownTo ?? (sale.state === 'ANNOUNCED' ? (sale.nextChangeAt ?? null) : null);
+}
 
 /** «15 de enero, 10 a. m.» si el evento está anunciado y su venta tiene fecha; si no, vacío. */
 export function abreVenta(sale: VentaDeEvento | null | undefined): string {
-  return sale?.canPurchase === false && sale.state === 'ANNOUNCED' ? aperturaDeVenta(sale.nextChangeAt) : '';
+  return aperturaDeVenta(aperturaEn(sale));
+}
+
+/** Cuándo abre una venta cerrada, con la hora del servidor: con esto la página abre sola (`AbreSola`). */
+export type CambioDeVenta = { evento: string; cuando: string; ahora: number };
+
+export function cambioDeVenta(evento: string | null | undefined, sale: VentaDeEvento | null | undefined): CambioDeVenta | null {
+  const cuando = aperturaEn(sale);
+  return evento && cuando ? { evento, cuando, ahora: Date.now() } : null;
 }
 
 /** Lo mismo y, además, si el evento todavía no se publica (`pronto`) o cuándo abre su venta (`abre`). */
-export async function storeSale(eventSlug: string | null | undefined): Promise<{ salesOpen: boolean; pronto: boolean; abre: string }> {
+export async function storeSale(eventSlug: string | null | undefined): Promise<{ salesOpen: boolean; pronto: boolean; abre: string; cambio: CambioDeVenta | null }> {
   let pronto = false;
   let abre = '';
+  let cambio: CambioDeVenta | null = null;
   const [cfg, puede] = await Promise.all([
     fetchPaymentConfig(),
     eventSlug
-      ? api<{ sale?: VentaDeEvento | null }>(`/discovery/events/${eventSlug}?lite=1`)
+      ? api<{ id?: string; sale?: VentaDeEvento | null }>(`/discovery/events/${eventSlug}?lite=1`)
           .then((e) => {
             abre = abreVenta(e.sale);
+            cambio = cambioDeVenta(e.id, e.sale);
             return e.sale?.canPurchase !== false;
           })
           .catch((e: unknown) => {
@@ -67,7 +83,7 @@ export async function storeSale(eventSlug: string | null | undefined): Promise<{
           })
       : Promise.resolve(true),
   ]);
-  return { salesOpen: puede && onlineSalesOpen(cfg), pronto, abre };
+  return { salesOpen: puede && onlineSalesOpen(cfg), pronto, abre, cambio };
 }
 
 /** ¿Quien compró puede pasar su boleto a otra persona? Lo decide cada evento; sin respuesta no se promete. */

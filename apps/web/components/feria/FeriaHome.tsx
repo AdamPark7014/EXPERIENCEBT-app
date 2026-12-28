@@ -1,3 +1,5 @@
+import { AbreSola, Faltan } from '@/components/AperturaVenta';
+import type { CambioDeVenta } from '@/lib/sales';
 import Link from 'next/link';
 import { SiteHeader } from '@/components/SiteHeader';
 import { formatPrice, type EventConfig } from '@/lib/event-config';
@@ -25,7 +27,7 @@ const MEDIA = '(min-width: 960px) 960px, (max-width: 479px) and (min-resolution:
  *
  * `salesOpen`: con la venta en línea cerrada los botones no prometen «Comprar» y `abre` dice cuándo se podrá.
  */
-export function FeriaHome({ event, salesOpen = false, abre = '' }: { event: EventConfig; salesOpen?: boolean; abre?: string }) {
+export function FeriaHome({ event, salesOpen = false, abre = '', cambio = null }: { event: EventConfig; salesOpen?: boolean; abre?: string; cambio?: CambioDeVenta | null }) {
   const general = event.tickets.find((t) => t.featured) ?? event.tickets[0];
   // Llega con la entrada ya puesta: un paso menos.
   const comprar = `/boletos?zona=${encodeURIComponent(general.zone ?? general.id)}`;
@@ -61,7 +63,13 @@ export function FeriaHome({ event, salesOpen = false, abre = '' }: { event: Even
               <strong>{event.scheduleLabel}</strong>
               <span>{event.venue.name}, Los Fuertes</span>
             </p>
-            {abre ? <p className={styles.abre}>A la venta el {abre}</p> : null}
+            <AbreSola cambio={cambio} />
+            {abre ? (
+              <p className={styles.abre}>
+                A la venta el {abre}
+                {cambio ? <Faltan cambio={cambio} /> : null}
+              </p>
+            ) : null}
             <p className={styles.heroIntro}>{event.intro}</p>
             <div className={styles.heroBuy}>
               <p>

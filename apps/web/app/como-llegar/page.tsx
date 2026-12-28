@@ -36,6 +36,6 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
     if (resolveEventConfig(await tenantSlug()).brand === 'feria') redirect('/#llegar');
     notFound();
   }
-  const { salesOpen, pronto, abre } = await storeSale(sf.facts.eventSlug);
-  return <RutaLlegar sf={{ ...sf, pronto, abre }} page={sf.page ?? basicPage(sf)} salesOpen={salesOpen} preview={preview} />;
+  const { salesOpen, pronto, abre, cambio } = await storeSale(sf.facts.eventSlug);
+  return <RutaLlegar sf={{ ...sf, pronto, abre, cambio }} page={sf.page ?? basicPage(sf)} salesOpen={salesOpen} preview={preview} />;
 }

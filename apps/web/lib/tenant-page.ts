@@ -1,3 +1,4 @@
+import type { CambioDeVenta } from './sales';
 import { escenaDe, eventDays, identidadDeTienda, leerEncuadre, limpiarFicha, llenaPortada, perksForOffer, sinDiasDeMas, type PapelesDeColor, type RecetaLogo, type StorefrontEventFacts, type StorefrontPage } from '@boletera/shared';
 import { buyerIpHeaders, SERVER_API_BASE } from './api';
 import { memoriaCorta } from './memoria-corta';
@@ -14,6 +15,8 @@ export type PublicStorefront = {
   pronto?: boolean;
   /** Cuándo abre la venta de un evento ya anunciado («15 de enero, 10 a. m.»). Vacío si ya abrió o no hay fecha. */
   abre?: string;
+  /** Hora en que cambia la venta: la página se pone al día sola. */
+  cambio?: CambioDeVenta | null;
   page: StorefrontPage | null;
   preview: boolean;
   facts: StorefrontEventFacts;

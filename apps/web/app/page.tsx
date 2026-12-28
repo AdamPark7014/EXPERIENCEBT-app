@@ -10,7 +10,7 @@ import { SinFicha } from '@/components/auto/SinFicha';
 import { ApiError, api, apiCachedSafe, REVALIDATE } from '@/lib/api';
 import { FeriaHome } from '@/components/feria/FeriaHome';
 import { separarEventos } from '@/lib/boletos-eventos';
-import { abreVenta, fetchPaymentConfig, onlineSalesOpen } from '@/lib/sales';
+import { abreVenta, cambioDeVenta, fetchPaymentConfig, onlineSalesOpen, type VentaDeEvento } from '@/lib/sales';
 import type { EventDetail, EventListItem } from '@/lib/storefront-types';
 import {
   formatPrice,
@@ -117,7 +117,7 @@ export default async function Home({
         : [];
       return (
         <Portada
-          sf={{ ...priced.sf, pronto: sinPublicar, abre: abreVenta(seatEvent?.sale) }}
+          sf={{ ...priced.sf, pronto: sinPublicar, abre: abreVenta(seatEvent?.sale), cambio: cambioDeVenta(seatEvent?.id, seatEvent?.sale) }}
           page={sf.page ?? basicPage(sf)}
           salesOpen={salesOpen}
           seatEvent={priced.seatEvent}
@@ -134,6 +134,7 @@ export default async function Home({
     // El precio de la portada sale del inventario real (como en /boletos); el del código queda de respaldo.
     const live = await apiCachedSafe<{
       id?: string;
+      sale?: VentaDeEvento | null;
       offers?: { id?: string; zone?: string; name?: string; basePrice?: string | number }[];
     }>(`/discovery/events/${event.slug}`, REVALIDATE.event);
     // Precio final (con cargo por servicio) también en la portada: el mismo número que en /boletos y en el pago.
@@ -144,15 +145,13 @@ export default async function Home({
     );
     const priced = offers.map((o) => (o.id && finals.has(o.id) ? { ...o, basePrice: finals.get(o.id)!.total } : o));
     // Con pasarela lista pero la venta en línea aún sin abrir (fecha o fase), la portada no promete «Comprar».
-    const saleState = live?.id
-      ? await apiCachedSafe<{ state?: string; canPurchase?: boolean; nextChangeAt?: string | null }>(`/events/schedule/public/events/${live.id}/sale-state`, 60)
-      : null;
+    const saleState = live?.sale ?? null;
     const open = salesOpen && saleState?.canPurchase !== false;
     return (
       <>
         {/* Para los buscadores: qué es, cuándo y dónde. El precio se anuncia solo con la venta abierta. */}
         {live?.id ? <JsonLd data={{ ...eventJsonLd({ ...live, offers: open ? priced : [] } as EventDetail), url: SITE_URL }} /> : null}
-        <FeriaHome event={withLivePrices(event, priced)} salesOpen={open} abre={salesOpen ? abreVenta(saleState) : ''} />
+        <FeriaHome event={withLivePrices(event, priced)} salesOpen={open} abre={salesOpen ? abreVenta(saleState) : ''} cambio={salesOpen ? cambioDeVenta(live?.id, saleState) : null} />
       </>
     );
   }

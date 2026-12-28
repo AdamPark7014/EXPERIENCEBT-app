@@ -1,3 +1,4 @@
+import { AbreSola } from '@/components/AperturaVenta';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { autoThemeTokens, inferScene, papelesDeColor, tokensDeColor, type AutoScene, type StorefrontPage } from '@boletera/shared';
@@ -158,6 +159,7 @@ export function AutoRoot({
           <MenuRutas nombre={wordmark} links={[{ href: `/${q}`, label: 'Inicio', current: active === 'inicio' }, ...links, { href: '/login', label: 'Entrar', current: false }]} />
         </nav>
       </BarraSobreArte>
+      {sf.preview ? null : <AbreSola cambio={sf.cambio} />}
       {children}
       <Filas />
       <BarraCompra

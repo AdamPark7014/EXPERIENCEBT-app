@@ -118,13 +118,20 @@ export function TicketPicker({
       tiers.find((t) => (t.zone ?? t.id).toLowerCase() === wanted && t.remaining > 0) ?? null
     );
   }, [initialZone, tiers]);
-  const [qty, setQty] = useState<Record<string, number>>(() => {
-    // Con un solo tipo de boleto no hay nada que escoger: ya viene uno puesto.
+  // Con un solo tipo de boleto no hay nada que escoger: ya viene uno puesto.
+  const cantidadInicial = (): Record<string, number> => {
     const puesto = preselected ?? (tiers.length === 1 && tiers[0].remaining > 0 ? tiers[0] : null);
     return puesto && canPurchase
       ? { [puesto.id]: Math.max(1, Math.min(initialQuantity, puesto.maxPerOrder, puesto.remaining)) }
       : {};
-  });
+  };
+  const [qty, setQty] = useState(cantidadInicial);
+  // La venta abrió con la página ya en pantalla: el boleto queda puesto igual que si se hubiera entrado después.
+  const [vendia, setVendia] = useState(canPurchase);
+  if (vendia !== canPurchase) {
+    setVendia(canPurchase);
+    if (canPurchase && !Object.values(qty).some(Boolean)) setQty(cantidadInicial());
+  }
 
   useEffect(() => {
     if (!preselected || tiers.length < 2) return;

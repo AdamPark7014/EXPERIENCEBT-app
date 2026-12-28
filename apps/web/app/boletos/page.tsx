@@ -1,3 +1,4 @@
+import { AbreSola, Faltan } from '@/components/AperturaVenta';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Link from 'next/link';
@@ -12,7 +13,7 @@ import { ApiError, api } from '@/lib/api';
 import { finalUnitPrices } from '@/lib/final-prices';
 import { separarEventos } from '@/lib/boletos-eventos';
 import { longDateTime } from '@/lib/format';
-import { fetchPaymentConfig, onlineSalesOpen, type PaymentConfig } from '@/lib/sales';
+import { cambioDeVenta, fetchPaymentConfig, onlineSalesOpen, type PaymentConfig, type VentaDeEvento } from '@/lib/sales';
 import { isHauntTimedEntry } from '@/lib/slots';
 import type { EventDetail, EventListItem } from '@/lib/storefront-types';
 import { SlotsPanel, type SeriesEventHit } from './slots-panel';
@@ -57,7 +58,7 @@ type EventHit = {
   /** Accesos que salen en el mapa. El mapa (hasta 3 MB) se baja solo al tocar «Ver desde aquí». */
   mapZones?: string[];
   offers?: OfferHit[];
-  sale?: { canPurchase?: boolean; state?: string; nextChangeAt?: string | null };
+  sale?: VentaDeEvento;
   series?: { id: string } | null;
   queueEnabled?: boolean;
   /** Cuánto se aparta un boleto, en segundos. */
@@ -194,6 +195,7 @@ export default async function BoletosPage({
   const closedCopy = salesClosedCopy(payConfig, eventConfig.brand);
   const offers = (event?.offers ?? []).filter((o) => o.isAvailable !== false);
   const canPurchase = salesOpen && event?.sale?.canPurchase !== false;
+  const cambio = cambioDeVenta(event?.id, event?.sale);
 
   // El orden y el copy vienen de la config; el precio y el cupo, del inventario
   // real. Así el sitio nunca anuncia un precio que la API no respalda.
@@ -289,11 +291,14 @@ export default async function BoletosPage({
 
       <main className={styles.shell}>
         <CartNotice />
+        {salesOpen ? <AbreSola cambio={cambio} /> : null}
         {/* Aún no abre su venta: se dice cuándo, no solo «muy pronto» en el botón. */}
-        {salesOpen && !showSlots && event?.sale?.canPurchase === false && event.sale.state === 'ANNOUNCED' && event.sale.nextChangeAt && (
+        {salesOpen && !showSlots && cambio && (
           <div className={styles.notice} role="status">
-            <h2>La venta abre el {longDateTime(event.sale.nextChangeAt)}</h2>
-            <p>Mientras tanto, revisa los boletos y sus precios.</p>
+            <h2>La venta abre el {longDateTime(cambio.cuando)}</h2>
+            <p>
+              <strong><Faltan cambio={cambio} /></strong>. Deja esta página abierta: los botones para comprar aparecen solos.
+            </p>
           </div>
         )}
         {pedidoSinVenta && event && (

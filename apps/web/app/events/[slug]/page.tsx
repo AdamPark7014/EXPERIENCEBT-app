@@ -1,3 +1,5 @@
+import { AbreSola, Faltan } from '@/components/AperturaVenta';
+import { cambioDeVenta } from '@/lib/sales';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { headers } from 'next/headers';
@@ -170,6 +172,7 @@ export default async function EventPage({
   const saleState = event.sale?.state;
   const saleMessage = event.sale?.message || (saleState ? SALE_STATE_MESSAGE[saleState] : null);
   const opensAt = event.sale?.countdownTo ?? event.sale?.nextChangeAt ?? null;
+  const cambio = cambioDeVenta(event.id, event.sale);
 
   const remainingKnown = event.offers
     .map((o) => o.remainingQuantity)
@@ -291,13 +294,15 @@ export default async function EventPage({
         <div className={styles.shell}>
           <div className={styles.layout}>
             <div className={styles.mainCol}>
+              <AbreSola cambio={cambio} />
               {saleMessage && !canPurchase && (
                 <div className={styles.saleBanner} role="status">
                   <strong>{saleMessage}</strong>
                   {opensAt && (
                     <span>
-                      {event.sale?.countdownTo ? 'La venta abre el ' : 'Próximo cambio: '}
+                      {cambio ? 'La venta abre el ' : 'Próximo cambio: '}
                       <time dateTime={opensAt}>{longDateTime(opensAt)}</time>
+                      {cambio ? <> · <Faltan cambio={cambio} /></> : null}
                     </span>
                   )}
                 </div>

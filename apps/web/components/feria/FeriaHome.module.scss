@@ -245,9 +245,12 @@ $acostado: '(max-width: 959px) and (max-height: 520px) and (orientation: landsca
 }
 
 .abre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.6em;
   justify-self: start;
   padding: 8px 16px;
-  border-radius: 999px;
+  border-radius: 22px;
   background: $navy;
   color: #fff;
   font-weight: 700;

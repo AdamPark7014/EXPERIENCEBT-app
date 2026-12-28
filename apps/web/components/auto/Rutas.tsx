@@ -1,3 +1,4 @@
+import { Faltan } from '@/components/AperturaVenta';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { atraccionDe, atraccionesSinRepetir, EMPTY_PAGE_INFO, eventDays, fitWords, leerEncuadre, PAGE_LIMITS, repartirHistoria, repartirPreguntas, repartirReglas, soloRepiteHoras, type PageImageRef, type PageInfo, type StorefrontPage } from '@boletera/shared';
@@ -104,7 +105,7 @@ function Marco({ sf, page, salesOpen, preview, active, shot, titulo, dato, nota,
             <p>
               <strong>{dato}</strong> {nota ? <span>{nota}</span> : null}
             </p>
-            {sf.pronto ? <p>Muy pronto a la venta</p> : sf.abre ? <p>A la venta el {sf.abre}</p> : null}
+            {sf.pronto ? <p>Muy pronto a la venta</p> : sf.abre ? <p>A la venta el {sf.abre}{sf.cambio ? <> <Faltan cambio={sf.cambio} /></> : null}</p> : null}
             <Link href="/boletos" className={p.boton} data-cta-cabecera="">{boton}</Link>
           </div>
         </section>

@@ -12,6 +12,7 @@ function carga(nombre) {
   return modulo.exports;
 }
 
+const { esperaTrasApertura, faltaPara } = carga('apertura.ts');
 const { api, errorMessage } = carga('api.ts');
 const { paymentErrorMessage } = carga('checkout-guards.ts');
 
@@ -47,5 +48,22 @@ describe('lo que lee el comprador cuando algo falla', () => {
 
   it('si la orden no se pudo crear, dice que no hubo cobro', async () => {
     expect(paymentErrorMessage(await falla(503, ''))).toMatch(/no se te cobró nada/);
+  });
+});
+
+describe('apertura de la venta con la página abierta', () => {
+  it('cuenta lo que falta', () => {
+    const h = 3_600_000;
+    expect(faltaPara(18.4 * 24 * h)).toBe('Faltan 18 días');
+    expect(faltaPara(26 * h)).toBe('Faltan 26 h 00 min');
+    expect(faltaPara(2 * h + 5 * 60_000)).toBe('Faltan 2 h 05 min');
+    expect(faltaPara(249_000)).toBe('Faltan 04:09');
+    expect(faltaPara(0)).toBe('Abriendo la venta…');
+  });
+
+  it('insiste sin saturar y al final se detiene', () => {
+    expect(esperaTrasApertura(0, 0)).toBe(3000);
+    expect(esperaTrasApertura(24, 1)).toBe(18_000);
+    expect(esperaTrasApertura(25, 0)).toBeNull();
   });
 });
