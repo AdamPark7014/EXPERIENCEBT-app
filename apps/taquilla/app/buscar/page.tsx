@@ -11,6 +11,7 @@ import { scanTicket, voidOrder, willcallLookup } from '@/lib/pos';
 import styles from './buscar.module.scss';
 import { apiErrorMessage } from '@/lib/api-error';
 import { buyerLabel, folioOf, groupSeats, realEmail, searchTerm } from '@/lib/folio';
+import { paymentLabel } from '@/lib/event-row';
 
 function money(n: number) {
   return `$${n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -23,15 +24,23 @@ type ScanResult = {
   eventTitle: string;
   seatInfo: string;
   valid: boolean;
+} & Payment & {
   orderId?: string;
   publicId?: string;
   buyerEmail?: string;
-  paymentMethod?: string;
   total?: number;
   tickets?: { code: string; status: string; seatInfo: string }[];
 };
 
-type WillcallRow = {
+type Payment = {
+  orderStatus?: string;
+  channel?: string;
+  paymentMethod?: string;
+  cardLast4?: string;
+  cardAuthCode?: string;
+};
+
+type WillcallRow = Payment & {
   orderId: string;
   publicId: string;
   buyerName: string;
@@ -57,6 +66,17 @@ const STATUS_LABEL: Record<string, string> = {
   REFUNDED: 'Reembolsado',
 };
 
+/** Qué hace la caja con el dinero al anular; antes solo decía «devolver $600» y el cajero adivinaba cómo. */
+function refundStep(r: ScanResult): string | null {
+  if (!r.total) return null;
+  if (r.paymentMethod === 'CASH') return `Entrega ${money(r.total)} en efectivo.`;
+  if (r.paymentMethod === 'CARD' || r.paymentMethod === 'CLIP') {
+    const card = r.cardLast4 ? ` a la tarjeta que termina en ${r.cardLast4}` : ' a la misma tarjeta';
+    return `Devuelve ${money(r.total)} en la terminal${card}${r.cardAuthCode ? ` (autorización ${r.cardAuthCode})` : ''}.`;
+  }
+  return null;
+}
+
 function looksLikeTicketCode(q: string): boolean {
   const v = q.trim();
   return v.startsWith('BLT-') || v.startsWith('{') || /^[A-Z0-9-]{8,}$/i.test(v);
@@ -73,6 +93,11 @@ function rowToResult(row: WillcallRow): ScanResult {
     publicId: row.publicId,
     buyerEmail: realEmail(row.buyerEmail),
     total: row.total,
+    orderStatus: row.orderStatus,
+    channel: row.channel,
+    paymentMethod: row.paymentMethod,
+    cardLast4: row.cardLast4,
+    cardAuthCode: row.cardAuthCode,
     tickets: row.tickets.map((t) => ({
       code: t.code,
       status: t.status,
@@ -195,9 +220,14 @@ export default function BuscarPage() {
   }
 
   // Solo una venta completada se anula; a la anulada no se le pide PIN ni se le reimprime nada.
-  const voidable = Boolean(
-    result?.orderId && (result.status === 'COMPLETED' || result.status === 'COMPLETADA'),
+  const sold = Boolean(
+    result?.orderId &&
+      result.status !== 'ANULADA' &&
+      (result.orderStatus === 'COMPLETED' || result.status === 'COMPLETED' || result.status === 'COMPLETADA'),
   );
+  const online = Boolean(result?.channel && result.channel !== 'TAQUILLA');
+  const voidable = sold && !online;
+  const step = result ? refundStep(result) : null;
 
   return (
     <PosShell title="Buscar boleto u orden" backHref="/">
@@ -304,6 +334,15 @@ export default function BuscarPage() {
                 <dd>{money(result.total)}</dd>
               </div>
             )}
+            {result.paymentMethod && (
+              <div>
+                <dt>Pago</dt>
+                <dd>
+                  {online ? 'En línea' : paymentLabel(result.paymentMethod)}
+                  {!online && result.cardLast4 ? ` · termina en ${result.cardLast4}` : ''}
+                </dd>
+              </div>
+            )}
           </dl>
 
           {result.orderId && result.status !== 'ANULADA' && (
@@ -319,6 +358,16 @@ export default function BuscarPage() {
               />
             </div>
           )}
+
+          {result.status === 'ANULADA' && step ? (
+            <p className={styles.refundStep} role="status">
+              {step}
+            </p>
+          ) : null}
+
+          {sold && online ? (
+            <p className={styles.refundStep}>Se compró en línea: el reembolso se hace desde el panel, no en esta caja.</p>
+          ) : null}
 
           {voidable && !askVoid && (
             <div className={styles.actions}>
@@ -341,8 +390,9 @@ export default function BuscarPage() {
                 {result.tickets?.length === 1
                   ? 'este boleto'
                   : `los ${result.tickets?.length ?? ''} boletos`}
-                {result.total != null ? ` y devolver ${money(result.total)}` : ''}?
+                {result.total ? ` y devolver ${money(result.total)}` : ''}?
               </strong>
+              {step ? <p>{step}</p> : null}
               <p>No se puede deshacer. Para cambiar boletos, anula aquí y cobra una venta nueva.</p>
               <label className={styles.pinField}>
                 <small>PIN de gerente</small>

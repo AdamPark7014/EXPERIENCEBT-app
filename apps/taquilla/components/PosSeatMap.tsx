@@ -640,8 +640,6 @@ export const PosSeatMap = memo(function PosSeatMap({
   const pinchRef = useRef<{ dist: number; mid: { x: number; y: number } } | null>(null);
   const startRef = useRef<{ x: number; y: number } | null>(null);
   const statusRef = useRef(statusBySeat);
-  const availabilityInFlight = useRef(false);
-  const availabilityDirty = useRef(false);
   statusRef.current = statusBySeat;
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
@@ -982,14 +980,18 @@ export const PosSeatMap = memo(function PosSeatMap({
 
   useEffect(() => {
     let cancelled = false;
+    // Propios de cada evento: compartidos, al cambiar de evento a media carga el mapa nuevo se quedaba gris y sin poder
+    // elegir hasta la siguiente vuelta (6 s).
+    let inFlight = false;
+    let dirty = false;
 
     async function loadAvailability() {
       if (typeof document !== 'undefined' && document.hidden) return;
-      if (availabilityInFlight.current) {
-        availabilityDirty.current = true;
+      if (inFlight) {
+        dirty = true;
         return;
       }
-      availabilityInFlight.current = true;
+      inFlight = true;
       try {
         const res = await fetch(`${API}/inventory/${eventId}/availability`);
         if (cancelled) return;
@@ -1022,9 +1024,9 @@ export const PosSeatMap = memo(function PosSeatMap({
           setConnError('Sin conexión: los asientos pueden no estar al día.');
         }
       } finally {
-        availabilityInFlight.current = false;
-        if (!cancelled && availabilityDirty.current) {
-          availabilityDirty.current = false;
+        inFlight = false;
+        if (!cancelled && dirty) {
+          dirty = false;
           void loadAvailability();
         }
       }

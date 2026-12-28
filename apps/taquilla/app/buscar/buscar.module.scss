@@ -255,6 +255,16 @@
   color: var(--muted);
 }
 
+.refundStep {
+  margin: 1rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--text);
+}
+
 .voidBox {
   margin-top: 1rem;
   padding: 1rem;
@@ -267,6 +277,10 @@
     font-size: 0.875rem;
     line-height: 1.45;
     color: var(--text);
+  }
+
+  .actions button:not(.danger) {
+    background: var(--surface);
   }
 }
 
@@ -357,7 +371,7 @@
   input {
     padding: 0.6rem;
     color: var(--text);
-    background: rgba(var(--ink-rgb), 0.04);
+    background: var(--surface);
     border: 1px solid var(--field-border);
     border-radius: 8px;
   }

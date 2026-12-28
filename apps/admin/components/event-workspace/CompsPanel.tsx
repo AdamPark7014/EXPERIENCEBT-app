@@ -89,7 +89,7 @@ export function CompsPanel({ eventId, offers }: { eventId: string; offers: Offer
 
   return (
     <Section title={title} description={description}>
-      <div className={styles.panel}>
+      <div className={comps.form}>
         <div className={styles.row}>
           <label className={comps.selectField}>
             <span>Zona</span>
@@ -97,7 +97,7 @@ export function CompsPanel({ eventId, offers }: { eventId: string; offers: Offer
               {offers.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.name}
-                  {o.remainingQuantity != null ? ` · quedan ${o.remainingQuantity}` : ''}
+                  {o.remainingQuantity != null ? ` · quedan ${o.remainingQuantity.toLocaleString('es-MX')}` : ''}
                 </option>
               ))}
             </select>
@@ -148,7 +148,7 @@ export function CompsPanel({ eventId, offers }: { eventId: string; offers: Offer
                     {e.text ? <span className={comps.muted}> «{e.text.slice(0, 60)}»</span> : null}
                   </li>
                 ))}
-                <li className={comps.muted}>Esos renglones no se envían; corríjalos o bórrelos.</li>
+                <li className={comps.muted}>Esos renglones no se envían; corrígelos o bórralos.</li>
               </ul>
             )}
           </div>

@@ -89,6 +89,12 @@
   @media (min-width: 860px) {
     padding-left: 2rem;
     border-left: 1px solid var(--border);
+
+    /* Con el turno cerrado ya no está el conteo a la izquierda: sin raya ni sangría. */
+    &:only-child {
+      padding-left: 0;
+      border-left: 0;
+    }
   }
 }
 

@@ -28,6 +28,7 @@ import {
   SearchEventsQueryDto,
   SetPricingRulesDto,
   UpdateOfferDto,
+  UpdateQueueSettingsDto,
 } from './event-management.dto';
 import { EventManagementService } from './event-management.service';
 
@@ -120,6 +121,22 @@ export class EventManagementController {
     @Body() data: Record<string, unknown>,
   ) {
     return this.eventService.updateSaleSettings(params.eventId, data);
+  }
+
+  @Get(':eventId/queue')
+  @Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN', 'VENUE_MANAGER')
+  @Permissions('event:read')
+  @ApiOperation({ summary: 'Fila virtual del evento: encendida o no y cuántas personas pasan por minuto' })
+  getQueueSettings(@Param() params: EventIdParamDto) {
+    return this.eventService.getQueueSettings(params.eventId);
+  }
+
+  @Put(':eventId/queue')
+  @Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN')
+  @Permissions('event:write')
+  @ApiOperation({ summary: 'Encender, apagar o cambiar el ritmo de la fila virtual' })
+  updateQueueSettings(@Param() params: EventIdParamDto, @Body() data: UpdateQueueSettingsDto) {
+    return this.eventService.updateQueueSettings(params.eventId, data);
   }
 
   @Put(':eventId/channels')

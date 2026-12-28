@@ -64,6 +64,7 @@ const ACTIONS: Record<string, readonly [label: string, topic: AuditTopic, sensit
   EVENT_SERIES_EXTENDED: ['Agregó fechas', 'event'],
   EVENT_RESIDENCY_CREATED: ['Creó una temporada', 'event'],
   EVENT_SALE_WINDOWS_UPDATED: ['Cambió cuándo abre o cierra la venta', 'event', true],
+  EVENT_QUEUE_UPDATED: ['Cambió la fila virtual', 'event'],
   EVENT_SALE_SETTINGS_UPDATED: ['Cambió las reglas de compra', 'event'],
   EVENT_CHANNELS_ALLOCATED: ['Cambió el reparto por canal', 'event'],
   EVENT_CAMPAIGN_CREATED: ['Creó una campaña', 'event'],

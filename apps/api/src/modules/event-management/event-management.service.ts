@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { EventStatus, Prisma } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
+import { parseQueueConfig } from '../virtual-queue/queue-config';
 import { getEventTemplate, normalizeSaleSettings, saleSettingsFromMetadata } from '@boletera/shared';
 import { AuditService } from '../../common/audit.service';
 import { planDuplicate } from './event-duplicate';
@@ -24,6 +25,7 @@ import type {
   SearchEventsQueryDto,
   SetPricingRulesDto,
   UpdateOfferDto,
+  UpdateQueueSettingsDto,
 } from './event-management.dto';
 import { startOfMexicoDay } from '../../common/mexico-time';
 
@@ -642,6 +644,32 @@ export class EventManagementService {
       metadata: { status: value.status, maxPerOrder: value.maxPerOrder, maxPerEmail: value.maxPerEmail },
     });
     return value;
+  }
+
+  async getQueueSettings(eventId: string) {
+    const event = await this.requireEvent(eventId);
+    return parseQueueConfig(event.metadata);
+  }
+
+  /** La fila se relee cada 15 segundos: encenderla o apagarla no exige reiniciar nada. */
+  async updateQueueSettings(eventId: string, data: UpdateQueueSettingsDto) {
+    const organizationId = await this.organizationOfEvent(eventId);
+    const event = await this.requireEvent(eventId, organizationId);
+    const current = parseQueueConfig(event.metadata);
+    const queue = parseQueueConfig({
+      // Al apagarla se conserva el ritmo elegido, para volver a encenderla igual.
+      queue: { ...current, enabled: data.enabled, admitPerMinute: data.admitPerMinute ?? current.admitPerMinute },
+    });
+    await this.mergeMetadata(organizationId, eventId, { queue });
+    await this.audit.log({
+      action: 'EVENT_QUEUE_UPDATED',
+      entityType: 'Event',
+      entityId: eventId,
+      organizationId,
+      userId: this.actorUserId(),
+      metadata: { ...queue },
+    });
+    return queue;
   }
 
   async allocateChannels(eventId: string, data: AllocateChannelsDto) {

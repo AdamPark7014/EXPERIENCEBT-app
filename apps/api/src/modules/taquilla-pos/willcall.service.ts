@@ -15,6 +15,23 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Minúsculas y sin acentos, para comparar nombres. */
 const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
+/** Cómo se pagó, para que al anular la caja sepa si entrega efectivo o devuelve en la terminal, y a qué tarjeta. */
+function paidWith(order: {
+  status: OrderStatus;
+  channel: SalesChannel;
+  paymentMethod: string | null;
+  posOps: Prisma.JsonValue;
+}) {
+  const ops = asPosOps(order.posOps) as { isComp?: unknown; cardLast4?: unknown; cardAuthCode?: unknown };
+  return {
+    orderStatus: order.status,
+    channel: order.channel,
+    paymentMethod: ops.isComp ? 'COMP' : order.paymentMethod ?? undefined,
+    cardLast4: typeof ops.cardLast4 === 'string' ? ops.cardLast4 : undefined,
+    cardAuthCode: typeof ops.cardAuthCode === 'string' ? ops.cardAuthCode : undefined,
+  };
+}
+
 @Injectable()
 export class WillcallService {
   constructor(
@@ -87,6 +104,8 @@ export class WillcallService {
           buyerEmail: true,
           emailDeliveryBlocked: true,
           totalAmount: true,
+          status: true,
+          paymentMethod: true,
           channel: true,
           posOps: true,
           event: { select: { title: true, startsAt: true } },
@@ -151,7 +170,7 @@ export class WillcallService {
             total: Number(order.totalAmount),
             eventTitle: order.event.title,
             eventStartsAt: order.event.startsAt,
-            channel: order.channel,
+            ...paidWith(order),
             pickedUpAt: ops.pickedUpAt || null,
             pickedUpBy: ops.pickedUpBy || null,
             secondary: order.buyerEmail || order.publicId,
@@ -436,6 +455,10 @@ export class WillcallService {
                 status: true,
                 cashierId: true,
                 organizationId: true,
+                channel: true,
+                posOps: true,
+                buyerEmail: true,
+                items: { select: { tickets: { select: { code: true, status: true, section: true, row: true, seatNumber: true } } } },
               },
             },
           },
@@ -457,10 +480,23 @@ export class WillcallService {
         valid: ticket.status === 'SOLD',
         orderId: ticket.orderItem?.order?.id,
         publicId: ticket.orderItem?.order?.publicId,
-        paymentMethod: ticket.orderItem?.order?.paymentMethod,
         total: ticket.orderItem?.order
           ? Number(ticket.orderItem.order.totalAmount)
           : undefined,
+        // Con el boleto en la mano también se anula: hace falta toda la venta, no solo este boleto.
+        ...(ticket.orderItem?.order
+          ? {
+              ...paidWith(ticket.orderItem.order),
+              buyerEmail: ticket.orderItem.order.buyerEmail,
+              tickets: ticket.orderItem.order.items.flatMap((item) =>
+                item.tickets.map((t) => ({
+                  code: t.code,
+                  status: t.status,
+                  seatInfo: seatLabel(t.section, t.row, t.seatNumber),
+                })),
+              ),
+            }
+          : {}),
       };
     }
 
@@ -474,6 +510,8 @@ export class WillcallService {
         publicId: true,
         status: true,
         eventId: true,
+        channel: true,
+        posOps: true,
         paymentMethod: true,
         totalAmount: true,
         organizationId: true,
@@ -508,7 +546,7 @@ export class WillcallService {
       valid: order.status === OrderStatus.COMPLETED,
       orderId: order.id,
       publicId: order.publicId,
-      paymentMethod: order.paymentMethod,
+      ...paidWith(order),
       total: Number(order.totalAmount),
       tickets: order.items.flatMap((item) =>
         item.tickets.map((ticket) => ({

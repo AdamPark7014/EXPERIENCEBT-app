@@ -6,6 +6,7 @@ import { Button, EmptyState, Section } from '@boletera/ui';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { GatewayPanel } from '@/components/payments/GatewayPanel';
 import { SaleModePanel } from '@/components/seat-map/SaleModePanel';
+import { QueuePanel } from '@/components/event-workspace/QueuePanel';
 import { SaleSettingsPanel } from '@/components/event-workspace/SaleSettingsPanel';
 import { DuplicateEventPanel } from '@/components/event-workspace/DuplicateEventPanel';
 import { CompsPanel } from '@/components/event-workspace/CompsPanel';
@@ -17,6 +18,7 @@ import { ConfirmActionModal } from '../../../orders/_lib/ConfirmActionModal';
 
 const SECTIONS = [
   { id: 'venta-compra', label: 'Reglas de compra' },
+  { id: 'fila', label: 'Fila virtual' },
   { id: 'modo-venta', label: 'Modo de venta' },
   { id: 'pasarela', label: 'Cobros' },
   { id: 'cortesias', label: 'Cortesías' },
@@ -81,6 +83,10 @@ export default function EventSettingsPage() {
 
       <section id="venta-compra" className={moduleStyles.settingsSection}>
         <SaleSettingsPanel eventId={eventId} />
+      </section>
+
+      <section id="fila" className={moduleStyles.settingsSection}>
+        <QueuePanel eventId={eventId} />
       </section>
 
       <section id="modo-venta" className={moduleStyles.settingsSection}>

@@ -40,6 +40,18 @@ export class OfferParamsDto extends EventIdParamDto {
   offerId!: string;
 }
 
+export class UpdateQueueSettingsDto {
+  @IsBoolean()
+  enabled!: boolean;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Escribe cuántas personas pasan por minuto, sin decimales.' })
+  @Min(10, { message: 'Deben pasar al menos 10 personas por minuto.' })
+  @Max(10_000, { message: 'Pueden pasar hasta 10,000 personas por minuto.' })
+  admitPerMinute?: number;
+}
+
 export class CreateEventDto {
   @IsString()
   @MinLength(1)
