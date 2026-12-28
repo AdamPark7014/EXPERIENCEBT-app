@@ -10,6 +10,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 13:00–13:05 UTC (claude, nube + PC de Adam) · 6c726656 en producción (API, panel y taquilla)
+
+- **Adam (13:00:26):** «Sí, sube API, panel y taquilla, versión 6c726656, y quita las copias de regreso anteriores.»
+- En vivo: API 13:02:54, panel 13:03:18, taquilla 13:03:36. Sin migraciones ni errores nuevos. La tienda sigue en 142a4ed8. 13 GB libres.
+- Copia de regreso: 142a4ed8 en esas tres (tienda: e5aa5dbd). Base respaldada en `C:\dev\datos\respaldos-experiencebt\20261228-6c726656`.
+- Falta ver con sesión, en vivo, la compra de varios tipos y el escáner; en local quedaron probados.
+
 ## 28-12-2026 10:12–12:00 UTC (claude, nube) · Apps: hora de cada ciudad, módulos al instante y boletos terminados (público 1.8.0, equipo 1.7.0)
 
 - **Adam (10:12):** «Esas cosas déjalas para después, continúa mejorando todo el sistema, ¿vale?». Sus pendientes propios no se le piden por ahora.
@@ -19,7 +26,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Revisado a ojo: teléfono Android, iPhone y iPad de las dos apps. La tableta Android del equipo tiraba el emulador con `swiftshader`; se cambió a `swangle_indirect`.
 - Subidas pedidas desde 471fe8c4 a TestFlight y a la prueba interna de Play.
 
-## 28-12-2026 11:25–11:55 UTC (claude, nube) · Taquilla con varios tipos, eventos con varios boletos y escáner (SIN desplegar)
+## 28-12-2026 11:25–11:55 UTC (claude, nube) · Taquilla con varios tipos, eventos con varios boletos y escáner (en vivo desde 13:03 UTC, 6c726656)
 
 - **Adam (11:16:53):** «Ya, continúa.»
 - **Taquilla:** varios tipos de boleto en una sola compra (`items` en `POST /taquilla/checkout`); si uno se agota, se suelta lo apartado de los otros. Los precios o tipos cambiados en el panel aparecen sin recargar. Avisos de impresora en español claro.
