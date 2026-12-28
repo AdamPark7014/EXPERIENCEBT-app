@@ -16,7 +16,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - En vivo: API 11:20:44, panel 11:21:08, taquilla 11:21:26, tienda 11:21:46. Sin migraciones ni errores nuevos; el programador no tuvo boletos que emitir. 13 GB libres.
 - Copia de regreso por parte: e5aa5dbd. Base respaldada en `C:\dev\datos\respaldos-experiencebt\20261228-142a4ed8`.
 
-## 28-12-2026 10:15–10:28 UTC (claude, nube) · Tienda: cuenta del comprador y página del evento (02ca3fc7, SIN desplegar)
+## 28-12-2026 10:15–10:28 UTC (claude, nube) · Tienda: cuenta del comprador y página del evento (02ca3fc7, en producción desde 142a4ed8)
 
 - **Pedido de Adam (10:12:43):** «Esas cosas déjalas para después, continúa mejorando todo el sistema, ¿vale?».
 - **Cuenta** (`app/cuenta`, `lib/cuenta.ts`): abre sin señal con lo último guardado (`pases-sw.js` guarda también `/cuenta`; la copia va sin códigos y se borra al cerrar sesión). Un fallo de red ya no borra lo que estaba en pantalla. Se puede **cancelar un envío** (la API ya lo permitía). El selector nombra «General · boleto 1 de 2» en vez del código y no ofrece usados ni enviados. Montos con centavos ($1.66 salía «$2»). «Volver a comprar» en compras vencidas. Una compra de otra tienda se abre en su dominio.
@@ -24,7 +24,8 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **`/boletos` agotado:** lista de espera con correo (antes solo existía en `/events/<slug>`).
 - **Buscadores:** Payasos y Noche ya llevan los datos del evento (JSON-LD), con su propio dominio.
 - **Probado en local con API simulada:** 17 pruebas, tsc, compras en los tres eventos a 390 y 1366, boleto y cuenta sin red, enviar y cancelar, agotado. Falta con una cuenta real en vivo.
-- Pendiente: desplegar junto con la versión del panel.
+- **En vivo desde las 11:21 UTC (142a4ed8), revisado a las 11:25 en la Feria:** portada, boletos, entrar y ayuda a 390 y 1366 sin errores; `/events/feria-puebla-2027` lleva a la portada; la cuenta abre sin red (datos simulados en el navegador). Teléfono con red lenta: la página del evento pasó de 3.5 a 1.7 s y la cuenta de 2.5 a 0.9 s.
+- Pendiente: Payasos y Noche en vivo (la red de la nube no deja abrir esos dominios) y la cuenta con una sesión real.
 ## 28-12-2026 09:50–10:45 UTC (claude, nube) · Tipos de boleto, publicar, equipo y corte (SIN desplegar)
 
 - **Adam (10:12 UTC):** «Esas cosas déjalas para después, continúa mejorando todo el sistema, ¿vale?» (no volver a pedirle por ahora precio, cargo, contacto, compra real ni pruebas en teléfono).
@@ -4612,7 +4613,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-28 10:28 UTC.
 
-- **(28-12) Tienda 02ca3fc7 en main, SIN desplegar:** cuenta sin señal, cancelar envíos, lista de espera y página del evento sin duplicar. Va en la misma versión que el panel, con un solo permiso de Adam.
+- **(28-12) Tienda 142a4ed8 en producción:** revisada en la Feria; falta ver Payasos y Noche en vivo y la cuenta con una sesión real.
 - **(28-12) Tipos de boleto, publicar, equipo y corte (entrada 09:50):** en producción desde 142a4ed8 (11:21 UTC); falta verlo con sesión.
 - **(28-12) e5aa5dbd en producción (API, panel, taquilla y tienda), fila de la Feria encendida:** falta verlo con sesión.
 - **(28-12) Apertura del 15 de enero:** tienda que abre sola y fila virtual (1,000 por minuto) en producción desde e5aa5dbd, 28-12. Falta que Adam vea en su teléfono la app 1.7.1 (TestFlight y Play interna) con «Prueba de pago de $1»: fila encendida y venta que abra en 5 minutos; al terminar, apagar la fila.
