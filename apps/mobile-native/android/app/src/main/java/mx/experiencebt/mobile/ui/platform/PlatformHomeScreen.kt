@@ -320,8 +320,8 @@ private fun porAtender(
     onOpenModule: (String) -> Unit,
 ): List<Pendiente> = buildList {
     state.alerts.take(3).forEach { a ->
-        // La alerta trae el nombre del evento, no su id: se abre solo si no hay duda de cual es.
-        val evento = eventos.filter { it.title == a.entityLabel }.singleOrNull()
+        // La alerta trae el nombre del evento (con su cliente o su zona), no su id: se abre solo si no hay duda de cual es.
+        val evento = a.entityLabel?.let { e -> eventos.filter { it.title.isNotBlank() && it.title in e }.singleOrNull() }
         add(Pendiente(Icons.Outlined.WarningAmber, severityTone(a.severity), a.title, listOfNotNull(a.entityLabel, a.suggestedAction ?: a.explanation).joinToString(" · "), evento?.let { e -> { onOpenEvent(e.id) } }))
     }
     val fraude = state.overview?.fraudFlags ?: 0

@@ -493,12 +493,12 @@ struct BarrasFicha: View {
                 Capsule()
                     .fill(.white.opacity(parte > 0 ? 1 : 0.32))
                     .frame(maxWidth: .infinity)
-                    .frame(height: 40 * (parte > 0 ? max(0.14, parte) : 0.07))
+                    .frame(height: 32 * (parte > 0 ? max(0.14, parte) : 0.07))
             }
         }
-        .frame(height: 40, alignment: .bottom)
+        .frame(height: 32, alignment: .bottom)
         .padding(.horizontal, 15)
-        .padding(.top, 16)
+        .padding(.top, 14)
         .frame(maxHeight: .infinity, alignment: .top)
     }
 }

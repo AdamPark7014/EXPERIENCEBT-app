@@ -223,6 +223,8 @@ struct EbtBottomBar: View {
     private let selected: String
     private let onSelect: (String) -> Void
     @Environment(\.ancho) private var ancho
+    /// Con el teclado abierto la barra se quita: taparía lo que se busca.
+    @State private var conTeclado = false
 
     init(tabs: [EbtTab], selected: String, onSelect: @escaping (String) -> Void) {
         self.tabs = tabs
@@ -240,7 +242,9 @@ struct EbtBottomBar: View {
                 onSelect: onSelect
             )
         } else {
-            barra
+            Group { if conTeclado { Color.clear.frame(height: 0) } else { barra } }
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in conTeclado = true }
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in conTeclado = false }
         }
     }
 

@@ -13,6 +13,8 @@ final class Capturas: XCTestCase {
     }
     private var esTableta: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
+    private var faltas = 0
+
     override func tearDown() {
         let texto = pendientes.isEmpty ? "ninguno" : pendientes.joined(separator: "\n")
         try? texto.write(to: carpeta.appendingPathComponent("pendientes.txt"), atomically: true, encoding: .utf8)
@@ -373,6 +375,13 @@ final class Capturas: XCTestCase {
             }
         }
         pendientes.append("\(prefijo)no encontré «\(nombre)»")
+        // Las dos primeras veces se guarda qué había a la vista, para no adivinar.
+        if faltas < 2 {
+            faltas += 1
+            foto("falta-\(faltas)", espera: 0.2)
+            pendientes.append("  estado \(app.state.rawValue), botones: \(app.buttons.allElementsBoundByIndex.prefix(30).map(\.label))")
+            pendientes.append("  avisos: \(app.alerts.count), hojas: \(app.sheets.count), textos: \(app.staticTexts.allElementsBoundByIndex.prefix(12).map(\.label))")
+        }
         return false
     }
 

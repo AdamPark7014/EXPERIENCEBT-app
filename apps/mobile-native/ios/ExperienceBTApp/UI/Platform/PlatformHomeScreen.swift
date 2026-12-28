@@ -320,8 +320,8 @@ struct PlatformHomeScreen: View {
 
     private var pendientes: [Pendiente] {
         var lista: [Pendiente] = state.alerts.prefix(3).map { alerta in
-            // La alerta trae el nombre del evento, no su id: se abre solo si no hay duda de cuál es.
-            let suyos = events.filter { $0.title == alerta.entityLabel }
+            // La alerta trae el nombre del evento (con su cliente o su zona), no su id: se abre solo si no hay duda de cuál es.
+            let suyos = events.filter { !$0.title.isEmpty && (alerta.entityLabel ?? "").contains($0.title) }
             let abrir: (() -> Void)? = suyos.count == 1 ? { onOpenEvent(suyos[0].id) } : nil
             return Pendiente(
                 id: alerta.id, icono: "exclamationmark.triangle", tono: severityTone(alerta.severity), titulo: alerta.title,
