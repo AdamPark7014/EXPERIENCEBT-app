@@ -18,6 +18,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Decisión de Adam (06:52 UTC, tarjeta):** encender la fila virtual de la Feria para el 15 de enero, hasta 1,000 personas por minuto; se puede apagar en cualquier momento.
 - **Corrección:** en el ensayo de avisos de pago (962e2faf) la conciliación estaba apagada en mi equipo, así que «20 compras sin boletos a los 44 s» exageraba. El rechazo 429 sí era real y está corregido.
 
+## 28-12-2026 06:52–07:00 UTC (claude, nube) · Tienda: la venta abre sola con la página abierta (sin desplegar)
+
+- El ensayo de la Feria vio que quien ya tenía la tienda abierta a las 10:00 seguía viendo «La venta abre el…» hasta recargar. `components/AperturaVenta.tsx`: a la hora exacta (reloj del servidor, no el del teléfono) pregunta a la API y, si ya abrió, actualiza la página sin recargar; entre 0 y 6 s al azar por persona, con reintentos y al volver a la pestaña. Portada, boletos, ficha y rutas de los tres eventos, con cuenta regresiva.
+- La portada de la Feria ya no usa la copia de 60 s del estado de venta: sale del mismo evento que el precio.
+- Ensayo con hora simulada: 9 de 9 pantallas abrieron solas (2 a 7 s), incluso con el teléfono 3 minutos atrasado; compras simuladas sin errores; 13 de 13 pruebas. No probado con carga ni con la fila virtual encendida.
+- **Debe estar en vivo antes del 15-01-2027, 10:00.**
+
 ## 28-12-2026 06:41–06:55 UTC (claude, nube) · Crear y mover eventos, usado de principio a fin (SIN desplegar)
 
 - Adam (06:40): «Continúa trabajando, ¿qué te falta?»
@@ -4548,7 +4555,7 @@ Actualizado: 2026-12-28 01:10 UTC.
 - **(27-12) API, panel y taquilla a3414815:** en producción; falta verlos con sesión iniciada.
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03).
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
-- **(27-12) Tienda:** en producción 40a3e02c. Por hacer: foto de Noche desde el panel y contacto visible (correo o teléfono) cuando Adam lo confirme. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
+- **(27-12) Tienda:** en producción 40a3e02c; **por subir antes del 15 de enero:** la venta que abre sola. Por hacer: foto de Noche desde el panel y contacto visible (correo o teléfono) cuando Adam lo confirme. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
 - **(28-12) Apps por perfil (público 1.6.0, equipo 1.5.0):** desplegar la API pendiente (marca por cliente y tabla `Printer`; pide el sí de Adam); ver la impresora con papel real; aligerar la apertura del evento (medir en teléfono real); probar en teléfonos reales la puerta y una compra completa; subir `THROTTLE_SCAN_LIMIT_PER_MIN` antes de un evento con varias puertas en el mismo wifi (pide el sí de Adam).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
