@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { HoldStatus, PaymentStatus, Prisma, SalesChannel, TicketStatus } from '@prisma/client';
-import { Observable, from, interval, map, mergeMap } from 'rxjs';
+import { Observable, exhaustMap, finalize, from, interval, map, share } from 'rxjs';
 import { AuditService } from '../../common/audit.service';
 import { RedisService } from '../../common/redis.service';
 import { TenantContextService } from '../../common/tenant-context.service';
@@ -38,6 +38,8 @@ type TxClient = Prisma.TransactionClient;
 
 @Injectable()
 export class InventoryService {
+  private readonly streams = new Map<string, Observable<MessageEvent>>();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
@@ -124,6 +126,10 @@ export class InventoryService {
     return seatMap.snapshotData;
   }
 
+  /**
+   * Los asientos uno por uno y, para la admisión general, solo cuántos hay por estado: mandar cada boleto sin asiento
+   * pesaba 3 MB con los 20,000 de la Feria y nadie los leía (28-12-2026).
+   */
   async getAvailability(eventId: string): Promise<AvailabilityResult> {
     const event = await this.requireEvent(eventId);
     await this.expireStaleHolds(event.id);
@@ -131,7 +137,7 @@ export class InventoryService {
 
     const [tickets, activeHolds, statusGroups] = await Promise.all([
       this.prisma.ticket.findMany({
-        where: { eventId: event.id },
+        where: { eventId: event.id, seatId: { not: null } },
         select: {
           id: true,
           seatId: true,
@@ -616,10 +622,17 @@ export class InventoryService {
     return true;
   }
 
+  /** Una sola consulta cada 3 s por evento, la vean uno o mil compradores. */
   streamAvailability(eventId: string): Observable<MessageEvent> {
-    return interval(3000).pipe(
-      mergeMap(() => from(this.getAvailability(eventId))),
+    const open = this.streams.get(eventId);
+    if (open) return open;
+    const stream = interval(3000).pipe(
+      exhaustMap(() => from(this.getAvailability(eventId))),
       map((data) => ({ data: JSON.stringify(data) } as MessageEvent)),
+      finalize(() => this.streams.delete(eventId)),
+      share(),
     );
+    this.streams.set(eventId, stream);
+    return stream;
   }
 }

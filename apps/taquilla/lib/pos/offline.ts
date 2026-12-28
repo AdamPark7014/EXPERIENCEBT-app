@@ -33,12 +33,9 @@ export async function syncInventoryCache(eventId: string): Promise<unknown | nul
     body: JSON.stringify({ terminalId, eventId }),
   });
   if (!res.ok) return null;
-  const data = (await res.json()) as { tickets?: Array<{ status: string }> };
+  const data = (await res.json()) as { statusCounts?: Record<string, number> };
   const quotas = getLocalQuotas();
-  const remaining = (data.tickets || []).filter(
-    (ticket) => String(ticket.status).toUpperCase() === 'AVAILABLE',
-  ).length;
-  quotas[eventId] = remaining;
+  quotas[eventId] = data.statusCounts?.AVAILABLE ?? 0;
   localStorage.setItem(LOCAL_QUOTA_KEY, JSON.stringify(quotas));
   return data;
 }

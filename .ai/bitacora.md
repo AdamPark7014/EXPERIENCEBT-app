@@ -20,6 +20,16 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Pago y orden:** si el banco tarda más de un minuto se dice que no pague otra vez; una orden vencida ya no se queda «confirmando»; el recibo dice cuánto es el cargo por servicio. Se quitó «Escríbenos desde Ayuda»: Ayuda aún no tiene contacto.
 - **Probado en local con API simulada:** 38 pruebas, tsc y la compra completa en los tres eventos a 390 y 1366; boletos y cuenta sin red.
 - Pendiente: desplegar con la siguiente versión del panel.
+## 28-12-2026 17:25–18:10 UTC (claude, nube) · Panel, taquilla y API: aguantar el tamaño de la Feria
+
+- **Pedido de Adam:** «Esas cosas déjalas para después, continúa mejorando todo el sistema, ¿vale?»
+- **Medido con 280 mil compras de prueba en local:** Reportes, resumen del evento, Inicio de plataforma y Devoluciones daban error 500 al pasar de 32,767 compras (límite de variables de Postgres por consulta).
+- **Ventas sumadas en la base** (`apps/api/src/common/sales-lines.ts`): solo se leen una por una las compras con reembolso. Mismas cifras al centavo que el código anterior; Reportes 1.3 s, resumen 0.8 s, evento 1.5 s.
+- **Devoluciones de un evento cancelado** (`event-refunds.service.ts`): lista de 9 s a 0.5 s y cada tanda de 25 de 6 s a 0.25 s. Con el evento en pie ya no se leen sus compras.
+- **Disponibilidad** (`inventory.service.ts`): la admisión general va contada por estado y no boleto por boleto (3 MB con los 20,000 de la Feria). El mapa en vivo hace una consulta cada 3 s por evento, no una por comprador. Taquilla sin red toma su cupo de `statusCounts`; una pestaña de taquilla abierta desde antes debe recargarse.
+- **«Hoy es tu evento»** (`push.service.ts`): parte de los teléfonos por páginas; antes fallaba y nadie recibía el aviso.
+- Taquilla: el icono de Efectivo y Tarjeta ya no se aplasta cuando cada método tiene su precio.
+- Pruebas: API 731 en verde, taquilla 9 de 9, venta mixta en navegador. Sin migración. **Sin subir:** va en una sola versión con ab1d264a de la tienda.
 
 ## 28-12-2026 12:40–14:45 UTC (claude, nube) · Apps: taquilla con varios boletos y avisos de puerta (público 1.9.0, equipo 1.8.0)
 

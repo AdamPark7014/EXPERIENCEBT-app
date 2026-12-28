@@ -69,7 +69,7 @@ export class TerminalService {
       where: { id: terminal.id },
       data: {
         lastSyncAt: new Date(),
-        cacheMetadata: JSON.parse(JSON.stringify(availability)) as Prisma.InputJsonValue,
+        cacheMetadata: { eventId: event.id, statusCounts: availability.statusCounts },
       },
     });
 

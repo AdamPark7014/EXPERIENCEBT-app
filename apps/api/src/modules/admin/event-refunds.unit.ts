@@ -19,6 +19,8 @@ function order(id: string, extra: Record<string, unknown> = {}) {
   };
 }
 
+const untouched = (o: ReturnType<typeof order>) => o.status === OrderStatus.COMPLETED && !o.refunds.length;
+
 function setup(orders: ReturnType<typeof order>[], status: EventStatus = EventStatus.CANCELLED) {
   const createRefund = jest.fn(async ({ orderId }: { orderId: string }) => {
     if (orderId === 'falla') throw new Error('Sin cuenta');
@@ -28,7 +30,28 @@ function setup(orders: ReturnType<typeof order>[], status: EventStatus = EventSt
   const service = new EventRefundsService(
     {
       event: { findUnique: jest.fn(async () => ({ id: 'e', status, organizationId: 'org' })) },
-      order: { findMany: jest.fn(async () => orders) },
+      order: {
+        // Como la base: las completas sin devolución salen sumadas en `aggregate`, no en la lista del resumen.
+        findMany: jest.fn(async ({ where }: { where: { OR?: unknown } }) =>
+          where.OR ? orders.filter((o) => !untouched(o)) : orders,
+        ),
+        aggregate: jest.fn(async ({ where }: { where: { AND: { OR?: unknown } } }) => {
+          const found = orders.filter(
+            (o) => untouched(o) && (!where.AND.OR || o.payment.gateway === PaymentGateway.CASH),
+          );
+          return {
+            _count: { _all: found.length },
+            _sum: { totalAmount: found.reduce((sum, o) => sum + o.totalAmount, 0) },
+          };
+        }),
+      },
+      refund: {
+        findMany: jest.fn(async ({ where }: { where: { id: { in: string[] } } }) =>
+          orders.flatMap((o) => o.refunds as { id: string; status: string }[]).filter(
+            (r) => r.status === RefundStatus.PENDING && where.id.in.includes(r.id),
+          ),
+        ),
+      },
     } as never,
     { createRefund, completeManualRefund } as never,
     { assertOrganization: jest.fn(), assertEvent: jest.fn() } as never,

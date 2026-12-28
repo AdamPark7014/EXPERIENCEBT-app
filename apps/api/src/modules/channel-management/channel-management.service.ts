@@ -38,11 +38,11 @@ type ApiPartnerRecord = {
 
 type TaquillaLocationRecord = TaquillaLocationDto & { id: string; createdAt: string };
 
-type OrderAggRow = {
-  channel: string | null;
+type OrderGroup = {
+  channel: string;
   status: string;
-  totalAmount: unknown;
-  createdAt: Date;
+  _count: { _all: number };
+  _sum: { totalAmount: Prisma.Decimal | null };
 };
 
 type EventMetadata = {
@@ -374,33 +374,18 @@ export class ChannelManagementService {
 
   async getChannelAnalytics(eventId: string) {
     const event = await this.requireOwnedEvent(eventId);
-    const now = new Date();
-    const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-
-    const [allTime, last24h, last7days] = await Promise.all([
-      this.prisma.order.findMany({
-        where: { eventId, organizationId: event.organizationId },
-        select: { channel: true, totalAmount: true, status: true, createdAt: true },
-      }),
-      this.prisma.order.findMany({
-        where: {
-          eventId,
-          organizationId: event.organizationId,
-          createdAt: { gte: oneDayAgo },
-        },
-        select: { channel: true, totalAmount: true, status: true, createdAt: true },
-      }),
-      this.prisma.order.findMany({
-        where: {
-          eventId,
-          organizationId: event.organizationId,
-          createdAt: { gte: sevenDaysAgo },
-        },
-        select: { channel: true, totalAmount: true, status: true, createdAt: true },
-      }),
-    ]);
-
+    const day = 24 * 60 * 60 * 1000;
+    const since = (days: number) => ({ gte: new Date(Date.now() - days * day) });
+    const [allTime, last24h, last7days] = await Promise.all(
+      [undefined, since(1), since(7)].map((createdAt) =>
+        this.prisma.order.groupBy({
+          by: ['channel', 'status'],
+          where: { eventId, organizationId: event.organizationId, createdAt },
+          _count: { _all: true },
+          _sum: { totalAmount: true },
+        }),
+      ),
+    );
     return {
       allTime: this.aggregateOrders(allTime),
       last24h: this.aggregateOrders(last24h),
@@ -408,39 +393,23 @@ export class ChannelManagementService {
     };
   }
 
-  private aggregateOrders(orders: OrderAggRow[]) {
+  private aggregateOrders(groups: OrderGroup[]) {
     const channels: Record<
       string,
       { orders: number; revenue: number; avgOrderValue: number; completionRate: number }
     > = {};
-    const completedByChannel: Record<string, number> = {};
-
-    for (const order of orders) {
-      const channel = order.channel || 'WEB';
-      if (!channels[channel]) {
-        channels[channel] = {
-          orders: 0,
-          revenue: 0,
-          avgOrderValue: 0,
-          completionRate: 0,
-        };
-        completedByChannel[channel] = 0;
-      }
-
-      channels[channel].orders++;
-      if (order.status === 'COMPLETED') {
-        channels[channel].revenue += Number(order.totalAmount);
-        completedByChannel[channel]++;
-      }
+    for (const channel of new Set(groups.map((group) => group.channel))) {
+      const own = groups.filter((group) => group.channel === channel);
+      const completed = own.find((group) => group.status === 'COMPLETED');
+      const orders = own.reduce((sum, group) => sum + group._count._all, 0);
+      const revenue = Number(completed?._sum.totalAmount ?? 0);
+      channels[channel] = {
+        orders,
+        revenue,
+        avgOrderValue: revenue / orders,
+        completionRate: ((completed?._count._all ?? 0) / orders) * 100,
+      };
     }
-
-    for (const channel of Object.keys(channels)) {
-      channels[channel].avgOrderValue =
-        channels[channel].revenue / (channels[channel].orders || 1);
-      channels[channel].completionRate =
-        (completedByChannel[channel] / channels[channel].orders) * 100;
-    }
-
     return channels;
   }
 

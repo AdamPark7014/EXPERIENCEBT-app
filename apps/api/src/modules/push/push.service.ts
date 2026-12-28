@@ -9,6 +9,7 @@ const ZONA = 'America/Mexico_City';
 /** «Hoy es tu evento» sale desde las 9:00 de México y nunca después de las 21:00. */
 const HORA_AVISO = 9;
 const HORA_LIMITE = 21;
+const DEVICE_PAGE = 500;
 /** Dueño de los teléfonos con la app ExperienceBT: siguen eventos de varios clientes, no de uno. */
 export const APP_ORG = 'experiencebt-app';
 
@@ -143,24 +144,32 @@ export class PushService {
       if (!e.startsAt || mexicoDay(e.startsAt).day !== day) continue;
       // Una sola vez por evento y día, aunque el programador corra cada minuto en varias réplicas.
       if (!(await this.redis.setHold(`push:hoy:${e.id}:${day}`, '1', 2 * 86400))) continue;
-      const paid = await this.prisma.order.findMany({
-        where: { eventId: e.id, status: 'COMPLETED' },
-        select: { publicId: true },
-      });
-      if (!paid.length) continue;
-      const ids = paid.map((o) => o.publicId);
-      const devices = await this.prisma.pushDevice.findMany({
-        where: { organizationId: { in: [e.organizationId, APP_ORG] }, publicIds: { hasSome: ids } },
-        select: { token: true, platform: true, publicIds: true },
-      });
-      const paidSet = new Set(ids);
-      for (const d of devices) {
-        const publicId = d.publicIds.find((p) => paidSet.has(p));
-        sent += await this.deliver([d], {
-          title: `Hoy es ${e.title}`,
-          body: 'Tu boleto está en la app. Abre tu QR en la entrada; cambia cada pocos segundos.',
-          data: { tipo: 'boleto', publicId: publicId ?? '' },
+      // Se parte de los teléfonos y no de las compras: con más de 32,767 compras la consulta fallaba y nadie recibía
+      // el aviso del día. La página sigue por `gt` y no por cursor: `deliver` borra los teléfonos dados de baja.
+      let after: string | undefined;
+      for (;;) {
+        const devices = await this.prisma.pushDevice.findMany({
+          where: { organizationId: { in: [e.organizationId, APP_ORG] }, publicIds: { isEmpty: false }, token: { gt: after } },
+          select: { token: true, platform: true, publicIds: true },
+          orderBy: { token: 'asc' },
+          take: DEVICE_PAGE,
         });
+        const paid = await this.prisma.order.findMany({
+          where: { eventId: e.id, status: 'COMPLETED', publicId: { in: [...new Set(devices.flatMap((d) => d.publicIds))] } },
+          select: { publicId: true },
+        });
+        const paidSet = new Set(paid.map((o) => o.publicId));
+        for (const d of devices) {
+          const publicId = d.publicIds.find((p) => paidSet.has(p));
+          if (!publicId) continue;
+          sent += await this.deliver([d], {
+            title: `Hoy es ${e.title}`,
+            body: 'Tu boleto está en la app. Abre tu QR en la entrada; cambia cada pocos segundos.',
+            data: { tipo: 'boleto', publicId },
+          });
+        }
+        if (devices.length < DEVICE_PAGE) break;
+        after = devices[devices.length - 1]!.token;
       }
     }
     return sent;

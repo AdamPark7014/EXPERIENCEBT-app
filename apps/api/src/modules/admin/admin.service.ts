@@ -62,15 +62,14 @@ import { registrationFromPosOps } from './order-registration';
 import {
   CLIENT_MONEY_SUM,
   DONE_REFUNDS,
-  ORDER_WITH_MONEY,
   PAID_ORDER,
   afterRefund,
   clientMoney,
   groupMoney,
-  hasMoney,
   keepsFee,
   partialRefunds,
 } from '../../common/client-money';
+import { readSales, type SalesFigures } from '../../common/sales-lines';
 import { isPaidUnfulfilled, refundOptions } from '../../common/refund-policy';
 import { startOfMexicoDay } from '../../common/mexico-time';
 
@@ -359,6 +358,23 @@ type OrderDetail = Prisma.OrderGetPayload<{ select: typeof ORDER_DETAIL_SELECT }
 const paidTickets = (o: { subtotal: unknown; totalAmount: unknown }) =>
   Number(o.totalAmount) > 0 ? Number(o.subtotal) : 0;
 
+const noSales = (): SalesFigures => ({ orders: 0, tickets: 0, gross: 0, serviceFees: 0, commission: 0, total: 0 });
+
+function addSales(sum: SalesFigures, line: SalesFigures): void {
+  sum.orders += line.orders;
+  sum.tickets += line.tickets;
+  sum.gross += line.gross;
+  sum.serviceFees += line.serviceFees;
+  sum.commission += line.commission;
+  sum.total += line.total;
+}
+
+function groupOf(groups: Map<string, SalesFigures>, key: string): SalesFigures {
+  const group = groups.get(key) ?? noSales();
+  groups.set(key, group);
+  return group;
+}
+
 /** La orden con lo que queda pagado; sin reembolsos, queda igual. */
 const keptOrder = <T extends Parameters<typeof afterRefund>[0]>(order: T) =>
   order.status === 'PARTIALLY_REFUNDED' || keepsFee(order)
@@ -550,22 +566,8 @@ export class AdminService {
     const seesMoney = internal || !viewer?.permissions || viewer.permissions.includes('order:read');
     const tz = event.timezone || 'America/Mexico_City';
 
-    const [paidOrders, scanDays, ticketsSold, inside, refunds] = await Promise.all([
-      this.prisma.order.findMany({
-        where: { eventId, ...ORDER_WITH_MONEY },
-        select: {
-          status: true,
-          channel: true,
-          subtotal: true,
-          fees: true,
-          taxAmount: true,
-          totalAmount: true,
-          commissionAmount: true,
-          refunds: DONE_REFUNDS,
-          createdAt: true,
-          items: { select: { quantity: true, offerId: true, subtotal: true } },
-        },
-      }),
+    const [sales, scanDays, ticketsSold, inside, refunds] = await Promise.all([
+      readSales(this.prisma, { eventId }, tz),
       // scannedAt se guarda en UTC sin zona: primero se marca como UTC y luego se pasa a la hora del evento.
       this.prisma.$queryRaw<
         Array<{ day: string; entries: bigint | number; exits: bigint | number; people?: bigint | number }>
@@ -598,49 +600,29 @@ export class AdminService {
       }),
     ]);
 
-    const orders = paidOrders.filter(hasMoney).map(keptOrder);
-    const partials = orders.filter((o) => o.status === 'PARTIALLY_REFUNDED');
-    const keptFees = orders.reduce((n, o) => n + (o.closed ? o.totalAmount as number : 0), 0);
+    const partials = sales.refunded.filter((o) => !o.closed);
+    const keptFees = sales.refunded.reduce((n, o) => n + (o.closed ? o.totalAmount : 0), 0);
 
     const registration = isRegistrationEvent(event.metadata) ? await this.registrationReport(eventId) : null;
 
-    type Money = { orders: number; tickets: number; gross: number; serviceFees: number; commission: number; total: number };
-    const empty = (): Money => ({ orders: 0, tickets: 0, gross: 0, serviceFees: 0, commission: 0, total: 0 });
-    const add = (m: Money, o: (typeof orders)[number]) => {
-      if (!o.closed) {
-        m.orders += 1;
-        m.tickets += o.items.reduce((n, i) => n + i.quantity, 0);
-      }
-      m.gross += paidTickets(o);
-      m.serviceFees += Number(o.fees);
-      m.commission += Number(o.commissionAmount);
-      m.total += Number(o.totalAmount);
-    };
-    const totals = empty();
-    const byChannel = new Map<string, Money>();
-    const byDay = new Map<string, Money>();
+    const totals = noSales();
+    const byChannel = new Map<string, SalesFigures>();
+    const byDay = new Map<string, SalesFigures>();
+    for (const line of sales.lines) {
+      addSales(totals, line);
+      addSales(groupOf(byChannel, line.channel), line);
+      addSales(groupOf(byDay, line.day), line);
+    }
     const soldByOffer = new Map<string, { tickets: number; gross: number }>();
-    const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
-    for (const o of orders) {
-      add(totals, o);
-      const ch = byChannel.get(o.channel) ?? empty();
-      add(ch, o);
-      byChannel.set(o.channel, ch);
-      const day = dayFmt.format(o.createdAt);
-      const d = byDay.get(day) ?? empty();
-      add(d, o);
-      byDay.set(day, d);
-      if (o.closed) continue;
-      for (const item of o.items) {
-        const row = soldByOffer.get(item.offerId) ?? { tickets: 0, gross: 0 };
-        row.tickets += item.quantity;
-        row.gross += Number(o.totalAmount) > 0 ? Number(item.subtotal) * o.share : 0;
-        soldByOffer.set(item.offerId, row);
-      }
+    for (const offer of sales.offers) {
+      const row = soldByOffer.get(offer.offerId) ?? { tickets: 0, gross: 0 };
+      row.tickets += offer.tickets;
+      row.gross += offer.gross;
+      soldByOffer.set(offer.offerId, row);
     }
 
     const round = (n: number) => Math.round(n * 100) / 100;
-    const money = (m: Money) => {
+    const money = (m: SalesFigures) => {
       const base = { orders: m.orders, tickets: m.tickets, gross: round(m.gross) };
       if (!internal) return { ...base, net: round(m.gross - m.commission) };
       return {
@@ -1777,9 +1759,7 @@ export class AdminService {
    *    la plataforma) y `total` (lo que pagó el comprador).
    *
    * Desglose por canal (WEB / TAQUILLA), método de pago, terminal de taquilla
-   * y día. Los agregados se calculan en memoria sobre las órdenes completadas
-   * del rango: el volumen de un evento único lo permite y evita un groupBy por
-   * cada eje.
+   * y día. Las sumas salen de `readSales`.
    */
   async salesReport(
     requestedOrgId: string | undefined,
@@ -1801,76 +1781,20 @@ export class AdminService {
     // ADMIN es el administrador del cliente: nunca ve nuestro margen.
     const internal = isPlatformRole(viewer?.role);
 
-    const paidOrders = await this.prisma.order.findMany({
-      where: {
-        organizationId,
-        ...ORDER_WITH_MONEY,
-        createdAt: { gte: start, lte: end },
-      },
-      select: {
-        id: true,
-        status: true,
-        channel: true,
-        paymentMethod: true,
-        subtotal: true,
-        fees: true,
-        taxAmount: true,
-        totalAmount: true,
-        refunds: DONE_REFUNDS,
-        createdAt: true,
-        posOps: true,
-        items: { select: { quantity: true } },
-      },
-    });
-    const orders = paidOrders.filter(hasMoney).map(keptOrder);
-
-    type Bucket = {
-      orders: number;
-      tickets: number;
-      gross: number;
-      serviceFees: number;
-      total: number;
-    };
-    const empty = (): Bucket => ({ orders: 0, tickets: 0, gross: 0, serviceFees: 0, total: 0 });
-    const add = (b: Bucket, o: (typeof orders)[number]) => {
-      if (!o.closed) {
-        b.orders += 1;
-        b.tickets += o.items.reduce((n, i) => n + i.quantity, 0);
-      }
-      b.gross += paidTickets(o);
-      b.serviceFees += Number(o.fees);
-      b.total += Number(o.totalAmount);
-    };
-
-    const totals = empty();
-    const byChannel = new Map<string, Bucket>();
-    const byPaymentMethod = new Map<string, Bucket>();
-    const byTerminal = new Map<string, Bucket & { terminalId: string }>();
-    const byDay = new Map<string, Bucket>();
     // El día es el de México: en UTC lo vendido después de las 6 p.m. aparecía al día siguiente.
-    const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' });
+    const sales = await readSales(this.prisma, { organizationId, from: start, to: end }, 'America/Mexico_City');
 
-    for (const o of orders) {
-      add(totals, o);
-      const ch = byChannel.get(o.channel) ?? empty();
-      add(ch, o);
-      byChannel.set(o.channel, ch);
-
-      const pm = byPaymentMethod.get(o.paymentMethod) ?? empty();
-      add(pm, o);
-      byPaymentMethod.set(o.paymentMethod, pm);
-
-      const day = dayFmt.format(o.createdAt);
-      const d = byDay.get(day) ?? empty();
-      add(d, o);
-      byDay.set(day, d);
-
-      const terminalId = (o.posOps as { terminalId?: string } | null)?.terminalId;
-      if (o.channel === 'TAQUILLA' && terminalId) {
-        const t = byTerminal.get(terminalId) ?? { ...empty(), terminalId };
-        add(t, o);
-        byTerminal.set(terminalId, t);
-      }
+    const totals = noSales();
+    const byChannel = new Map<string, SalesFigures>();
+    const byPaymentMethod = new Map<string, SalesFigures>();
+    const byTerminal = new Map<string, SalesFigures>();
+    const byDay = new Map<string, SalesFigures>();
+    for (const line of sales.lines) {
+      addSales(totals, line);
+      addSales(groupOf(byChannel, line.channel), line);
+      addSales(groupOf(byPaymentMethod, line.paymentMethod), line);
+      addSales(groupOf(byDay, line.day), line);
+      if (line.terminalId) addSales(groupOf(byTerminal, line.terminalId), line);
     }
 
     // Nombres de terminal para el desglose de taquillas.
@@ -1884,12 +1808,12 @@ export class AdminService {
     const terminalName = new Map(terminals.map((t) => [t.id, terminalDisplayName(t)]));
 
     // El promotor no ve el cargo por servicio ni el total cobrado.
-    const strip = <T extends Bucket>(b: T) => {
+    const strip = ({ commission: _c, ...b }: SalesFigures) => {
       if (internal) return b;
       const { serviceFees: _f, total: _t, ...rest } = b;
-      return rest as Omit<T, 'serviceFees' | 'total'>;
+      return rest;
     };
-    const mapOut = <K extends string>(m: Map<K, Bucket>, key: string) =>
+    const mapOut = <K extends string>(m: Map<K, SalesFigures>, key: string) =>
       [...m.entries()]
         .map(([k, b]) => ({ [key]: k, ...strip(b) }))
         .sort((a, b) => (b.gross as number) - (a.gross as number));
@@ -1900,10 +1824,10 @@ export class AdminService {
       totals: strip(totals),
       byChannel: mapOut(byChannel, 'channel'),
       byPaymentMethod: mapOut(byPaymentMethod, 'paymentMethod'),
-      byTerminal: [...byTerminal.values()]
-        .map((b) => ({
-          terminalId: b.terminalId,
-          terminalName: terminalName.get(b.terminalId) ?? 'Terminal',
+      byTerminal: [...byTerminal.entries()]
+        .map(([terminalId, b]) => ({
+          terminalId,
+          terminalName: terminalName.get(terminalId) ?? 'Terminal',
           ...strip(b),
         }))
         .sort((a, b) => b.gross - a.gross),

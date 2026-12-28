@@ -1262,7 +1262,7 @@ function VentaForm() {
                 className={method === m.id ? styles.methodActive : styles.method}
                 onClick={() => pickMethod(m.id)}
               >
-                {m.id === 'COMP' ? null : <PayGlyph method={m.id} />}
+                {m.id === 'COMP' || paysDifferent ? null : <PayGlyph method={m.id} />}
                 {m.label}
                 {paysDifferent && m.id !== 'COMP' ? (
                   <span className={styles.methodPrice}>{moneyShort(totalFor(m.id))}</span>

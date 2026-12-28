@@ -116,6 +116,24 @@ describe('PushService', () => {
     await expect(svc.notifyEventDay(new Date('2027-04-22T16:30:00Z'))).resolves.toBe(0);
   });
 
+  it('«Hoy es tu evento» recorre los teléfonos por páginas, sin leer todas las compras', async () => {
+    const { svc, prisma, redis, send } = setup();
+    redis.setHold.mockResolvedValue(true);
+    prisma.event.findMany.mockResolvedValue([
+      { id: 'e1', title: 'Feria', organizationId: 'org1', startsAt: new Date('2027-04-22T18:00:00Z') },
+    ]);
+    const device = (i: number) => ({ token: `t${String(i).padStart(4, '0')}`, platform: 'ios', publicIds: [`P${i}`] });
+    prisma.pushDevice.findMany
+      .mockResolvedValueOnce(Array.from({ length: 500 }, (_, i) => device(i)))
+      .mockResolvedValueOnce([device(500)]);
+    prisma.order.findMany.mockResolvedValueOnce([{ publicId: 'P7' }]).mockResolvedValueOnce([{ publicId: 'P500' }]);
+    send.mockResolvedValue('ok');
+
+    await expect(svc.notifyEventDay(new Date('2027-04-22T15:30:00Z'))).resolves.toBe(2);
+    expect(prisma.pushDevice.findMany.mock.calls[1][0].where.token).toEqual({ gt: 't0499' });
+    expect(prisma.order.findMany.mock.calls[1][0].where.publicId).toEqual({ in: ['P500'] });
+  });
+
   it('mexicoDay usa la hora del centro', () => {
     expect(mexicoDay(new Date('2027-04-23T05:30:00Z'))).toEqual({ day: '2027-04-22', hour: 23 });
   });

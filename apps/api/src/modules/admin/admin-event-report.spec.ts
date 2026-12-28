@@ -1,6 +1,8 @@
 import { ForbiddenException } from '@nestjs/common';
 jest.mock('../payment/payment.service', () => ({ PaymentService: class {} }));
 jest.mock('../notification/notification.service', () => ({ NotificationService: class {} }));
+jest.mock('../../common/sales-lines', () => ({ readSales: jest.fn() }));
+import { readSales } from '../../common/sales-lines';
 import { AdminService } from './admin.service';
 
 const EVENT = {
@@ -45,11 +47,44 @@ const ORDERS = [
   },
 ];
 
+const dayOf = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' });
+
+/** Las ventas como las entrega la base: un renglón por compra. La suma en SQL se prueba en `sales-lines.unit.ts`. */
+function sold(orders: typeof ORDERS) {
+  const paid = (order: (typeof ORDERS)[number], amount: number) => (order.totalAmount > 0 ? amount : 0);
+  jest.mocked(readSales).mockResolvedValue({
+    lines: orders.map((order) => ({
+      day: dayOf.format(order.createdAt),
+      channel: order.channel,
+      paymentMethod: 'CARD',
+      terminalId: null,
+      orders: 1,
+      tickets: order.items.reduce((sum, item) => sum + item.quantity, 0),
+      gross: paid(order, order.subtotal),
+      serviceFees: order.fees,
+      commission: order.commissionAmount,
+      total: order.totalAmount,
+    })),
+    offers: orders.flatMap((order) =>
+      order.items.map((item) => ({
+        offerId: item.offerId,
+        tickets: item.quantity,
+        gross: paid(order, item.subtotal),
+      })),
+    ),
+    refunded: [],
+  });
+}
+
+beforeEach(() => {
+  jest.mocked(readSales).mockReset();
+  sold(ORDERS);
+});
+
 function setup(privileged: boolean, orgOfUser = 'org-a') {
   const prisma = {
     event: { findUnique: jest.fn().mockResolvedValue(EVENT) },
     order: {
-      findMany: jest.fn().mockResolvedValue(ORDERS),
       aggregate: jest.fn().mockResolvedValue({ _sum: { totalAmount: 0 }, _count: 0 }),
     },
     ticket: { count: jest.fn().mockResolvedValueOnce(3).mockResolvedValueOnce(1) },
@@ -99,8 +134,8 @@ describe('AdminService.eventReport', () => {
   });
 
   it('una cortesía cuenta como boleto entregado, no como venta', async () => {
-    const { service, prisma } = setup(true);
-    prisma.order.findMany.mockResolvedValue([
+    const { service } = setup(true);
+    sold([
       ...ORDERS,
       { ...ORDERS[1], totalAmount: 0, commissionAmount: 0, items: [{ quantity: 1, offerId: 'o2', subtotal: 200 }] },
     ]);
@@ -110,18 +145,19 @@ describe('AdminService.eventReport', () => {
   });
 
   it('un promotor no ve el reporte de otro cliente', async () => {
-    const { service, prisma } = setup(false, 'org-b');
+    const { service } = setup(false, 'org-b');
     await expect(service.eventReport('ev1', { role: 'PROMOTER' })).rejects.toBeInstanceOf(ForbiddenException);
-    expect(prisma.order.findMany).not.toHaveBeenCalled();
+    expect(readSales).not.toHaveBeenCalled();
   });
 });
 
 describe('AdminService.eventReport · evento de registro', () => {
+  beforeEach(() => sold([]));
+
   it('cuenta personas que entraron, altas en sitio, gafetes impresos y de dónde viene la gente', async () => {
     const prisma = {
       event: { findUnique: jest.fn().mockResolvedValue({ ...EVENT, metadata: { kind: 'registro' } }) },
       order: {
-        findMany: jest.fn().mockResolvedValue([]),
         aggregate: jest.fn().mockResolvedValue({ _sum: { totalAmount: 0 }, _count: 0 }),
       },
       ticket: { count: jest.fn().mockResolvedValueOnce(10).mockResolvedValueOnce(0) },

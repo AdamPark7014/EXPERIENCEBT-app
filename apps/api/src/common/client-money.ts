@@ -51,10 +51,28 @@ const REFUNDED_KEEPING_FEE = {
   refunds: { some: { status: 'COMPLETED' } },
 } satisfies Prisma.OrderWhereInput;
 
-/** Todas las órdenes donde queda dinero. Hay que pasarlas por `hasMoney` y por `afterRefund`. */
-export const ORDER_WITH_MONEY = {
-  OR: [{ status: PAID_ORDER }, REFUNDED_KEEPING_FEE],
+/** Órdenes con reembolso donde queda dinero. Hay que pasarlas por `hasMoney` y por `afterRefund`. */
+export const REFUNDED_ORDER_WITH_MONEY = {
+  OR: [{ status: 'PARTIALLY_REFUNDED' }, REFUNDED_KEEPING_FEE],
 } satisfies Prisma.OrderWhereInput;
+
+const PAGE = 5_000;
+
+/**
+ * Lee todas las filas de a poco. Prisma no puede traer relaciones de más de 32,767 filas en una consulta, y cancelar un
+ * evento grande deja muchas más compras reembolsadas que esas.
+ */
+export async function allPages<T extends { id: string }>(
+  read: (page: { orderBy: { id: 'asc' }; take: number; cursor?: { id: string }; skip?: number }) => Promise<T[]>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (;;) {
+    const last = rows[rows.length - 1];
+    const page = await read({ orderBy: { id: 'asc' }, take: PAGE, ...(last ? { cursor: { id: last.id }, skip: 1 } : {}) });
+    rows.push(...page);
+    if (page.length < PAGE) return rows;
+  }
+}
 
 type RefundableOrder = {
   status?: string;
@@ -124,6 +142,7 @@ export function afterRefund(order: RefundableOrder): KeptMoney {
 }
 
 const PARTIAL_SELECT = {
+  id: true,
   status: true,
   organizationId: true,
   eventId: true,
@@ -144,16 +163,14 @@ export type PartialOrder = Pick<
 
 /**
  * Órdenes con reembolsos donde queda dinero: las reembolsadas en parte y las que solo conservan el cargo (`closed`).
- * Son pocas: se leen una por una.
  */
 export async function partialRefunds(
   prisma: { order: Pick<Prisma.OrderDelegate, 'findMany'> },
   where: Prisma.OrderWhereInput,
 ): Promise<PartialOrder[]> {
-  const orders = await prisma.order.findMany({
-    where: { ...where, OR: [{ status: 'PARTIALLY_REFUNDED' }, REFUNDED_KEEPING_FEE] },
-    select: PARTIAL_SELECT,
-  });
+  const orders = await allPages((page) =>
+    prisma.order.findMany({ where: { ...where, ...REFUNDED_ORDER_WITH_MONEY }, select: PARTIAL_SELECT, ...page }),
+  );
   return orders.filter(hasMoney).map(({ organizationId, eventId, channel, currency, ...order }) => ({
     organizationId,
     eventId,
