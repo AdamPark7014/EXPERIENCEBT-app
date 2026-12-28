@@ -41,7 +41,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Adam (01:12 y 01:16 UTC): «Sube a producción la tienda nueva, versión 8440abd5, y quita del servidor la copia de regreso anterior.»
 - En vivo desde 01:28 UTC, id `6b00edede268`, sana, 0 reinicios. Única copia de regreso: 5133f37f (`antes-8440abd5`, `79a84c7dec01`). Se quitó 991eb681 con copia verificada en la PC. 13.25 GB libres.
 - Revisada la Feria en vivo desde fuera: ocho enlaces en 390 y 1366, sin errores.
-- La PC de Adam se reinicia sola: falla del controlador de video de NVIDIA (0x116) a las 01:25 y 01:36 UTC. Mientras siga, cargas y cambios en el servidor van con nohup y registro. Solo se leyó; no se cambió nada en la PC.
+- La PC de Adam se reinicia sola: falla del controlador de video de NVIDIA (0x116) a las 01:25 y 01:36 UTC. Mientras siga, cargas y cambios en el servidor van con nohup y registro. Ocurre con la pantalla bloqueada y en reposo. Con el «Sí, cambia ese tiempo a nunca» de Adam (01:47 UTC), la pantalla ya no se apaga al bloquear con corriente, en los cuatro planes; valores anteriores en `C:\dev\temporal\pantalla-al-bloquear-antes-2026-12-27.txt`. Falta probarlo con un bloqueo de 10 minutos; si se repite, revisar controlador NVIDIA y Armoury Crate.
 - Foto de Noche: preparada, espera que Adam entre al panel en Chrome.
 
 ## 28-12-2026 00:44–00:55 UTC (claude, nube) · Tienda: otra repasada y foto de Noche
