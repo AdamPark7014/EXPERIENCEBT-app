@@ -10,6 +10,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 07:20–07:30 UTC (claude, nube + PC de Adam) · e5aa5dbd en producción y fila de la Feria encendida
+
+- **Adam (07:20:33):** «Sí, sube API, panel, taquilla y tienda, versión e5aa5dbd, quita las copias de regreso anteriores y enciende la fila virtual de la Feria a 1,000 personas por minuto.»
+- En vivo: API 07:25:20, panel 07:25:44, taquilla 07:26:03, tienda 07:26:23. Sin migraciones. Todo responde 200; 13.2 GB libres.
+- Copia de regreso por parte: 40a3e02c. Base respaldada en `C:\dev\datos\respaldos-experiencebt\20261228-e5aa5dbd`.
+- **Fila virtual de la Feria encendida** (1,000 por minuto, 10 minutos por turno); venta cerrada hasta el 15-01-2027 10:00. Se apaga en el panel (configuración del evento → Fila virtual). Estado anterior en `C:\dev\datos\respaldos-experiencebt\20261228-fila-virtual`.
+
 ## 28-12-2026 07:01–07:10 UTC (claude, nube) · La tienda abre sola, repetida con fila y 1,000 personas (ae8b856, sin desplegar)
 
 - API real en local, pagos simulados y fila a 1,000 por minuto. Portada, `/boletos` y ficha ya abiertas cambiaron solas entre 1.7 y 3.9 s después de la hora, también con el reloj del teléfono 5 minutos atrasado o adelantado. Al tocarles el turno se llegó al pago.
@@ -4563,8 +4570,8 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-28 07:10 UTC.
 
-- **(28-12) Versión siguiente (API, panel, taquilla y tienda):** crear y mover eventos, anular ventas, fila virtual en el panel y mapa de taquilla; compilada, falta el sí de Adam para subirla.
-- **(28-12) Apertura del 15 de enero:** subir ae8b856 (la tienda abre sola; ensayada en navegador) y probar la app nueva con un evento que abra a pocos minutos. Encender la fila virtual de la Feria en producción a 1,000 personas por minuto (Adam dijo que sí, 28-12 06:52 UTC); lo aplica el hilo de la API.
+- **(28-12) e5aa5dbd en producción (API, panel, taquilla y tienda), fila de la Feria encendida:** falta verlo con sesión.
+- **(28-12) Apertura del 15 de enero:** subir ae8b856 (la tienda abre sola; ensayada en navegador) y probar la app nueva con un evento que abra a pocos minutos. Fila virtual encendida el 28-12.
 - **(28-12) 40a3e02c en producción (API, panel, taquilla y tienda):** falta verlo con sesión: devoluciones de evento cancelado, avisos de dinero en Inicio, PDF de taquilla; y probar una devolución real en el portal de CentumPay.
 - **(28-12) Apertura de la Feria, 15-01-2027 10:00:** Adam debe confirmar con la Feria precio y cargo; **si no llega antes, mover la fecha de venta** (hoy abriría a $1). Fallas de cobro corregidas en 4f1b768a y ensayadas de nuevo; falta subirlas. Pruebas de Adam en el evento de $1: compra real, taquilla con sesión y escaneo. Falta el contacto para compradores.
 - **(28-12) Reembolsos = todo menos el cargo por servicio (Adam):** cálculo, panel, correo (962e2faf) y textos (7d6e5c3) en main y ensayados con pagos simulados; falta subirlos juntos y corregir el texto de la app del equipo. Evento cancelado o cobro sin boleto: se devuelve el 100 %.
