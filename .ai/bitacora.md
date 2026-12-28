@@ -17,7 +17,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Copia de regreso: 6c726656 en API, panel y taquilla; 142a4ed8 en la tienda. Base respaldada en `C:\dev\datos\respaldos-experiencebt\20261228-b8c74ea2`.
 - Revisado en vivo: páginas en 200 y la disponibilidad de la Feria pesa 65 bytes (antes, 3 MB).
 
-## 28-12-2026 17:25–17:32 UTC (claude, nube) · Tienda: que el pago no se atore y los boletos sí lleguen (ab1d264a, SIN desplegar)
+## 28-12-2026 17:25–17:32 UTC (claude, nube) · Tienda: que el pago no se atore y los boletos sí lleguen (ab1d264a, en producción desde b8c74ea2)
 
 - **Pedido de Adam (28-12 10:12, vigente):** «continúa mejorando todo el sistema».
 - **Correo mal escrito** (`lib/correo.ts`): «gmial.com» o «hotmail.con» propone el correcto en pago, crear cuenta, recuperar y lista de espera. Nunca lo cambia solo.
@@ -4677,7 +4677,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-28 10:28 UTC.
 
-- **(28-12) Tienda ab1d264a en main, SIN desplegar:** correo mal escrito, retomar un pago, código de descuento y entrar desde otras apps. Va con la siguiente versión del panel, con un solo permiso de Adam.
+- **(28-12) Tienda b8c74ea2 en producción:** revisada en la Feria; falta ver Payasos y Noche en vivo, la cuenta con sesión real y un pago real.
 - **(28-12) Tienda 142a4ed8 en producción:** revisada en la Feria; falta ver Payasos y Noche en vivo y la cuenta con una sesión real.
 - **(28-12) Tipos de boleto, publicar, equipo y corte (entrada 09:50):** en producción desde 142a4ed8 (11:21 UTC); falta verlo con sesión.
 - **(28-12) Reportes y devoluciones al tamaño de la Feria, pago a medias en la tienda (b8c74ea2):** en producción desde las 18:09 UTC; falta verlo con sesión en vivo.
