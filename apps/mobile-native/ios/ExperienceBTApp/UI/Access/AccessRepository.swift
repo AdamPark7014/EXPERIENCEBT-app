@@ -179,9 +179,16 @@ func classifyScanError(_ error: Error) -> ScanOutcome {
     return ScanOutcome(
         verdict: verdict,
         message: (clean?.isEmpty == false)
-            ? (clean ?? "")
+            ? sinPrefijo(clean ?? "")
             : error.toUserMessage(fallback: "No se pudo validar el boleto.")
     )
+}
+
+/// «Entrada denegada: …» sobra debajo de un título que ya dice que no pasa.
+private func sinPrefijo(_ mensaje: String) -> String {
+    guard let corte = mensaje.range(of: "denegada: ") else { return mensaje }
+    let resto = mensaje[corte.upperBound...]
+    return resto.isEmpty ? mensaje : resto.prefix(1).uppercased() + String(resto.dropFirst())
 }
 
 private func accessNormalize(_ value: String) -> String {

@@ -250,8 +250,14 @@ fun classifyScanError(error: Throwable): ScanOutcome {
     val server = (error as? HttpException)?.serverMessage()
     return ScanOutcome(
         verdict = veredictoDe(server.orEmpty()),
-        message = server?.takeIf { it.isNotBlank() } ?: error.toUserMessage("No se pudo validar el boleto."),
+        message = server?.takeIf { it.isNotBlank() }?.let(::sinPrefijo) ?: error.toUserMessage("No se pudo validar el boleto."),
     )
+}
+
+/** «Entrada denegada: …» sobra debajo de un título que ya dice que no pasa. */
+internal fun sinPrefijo(mensaje: String): String {
+    val resto = mensaje.substringAfter("denegada: ", "")
+    return if (resto.isBlank()) mensaje else resto.replaceFirstChar { it.uppercase() }
 }
 
 /** El veredicto que corresponde a la frase del servidor. */

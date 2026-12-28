@@ -10,6 +10,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 12:40–14:45 UTC (claude, nube) · Apps: taquilla con varios boletos y avisos de puerta (público 1.9.0, equipo 1.8.0)
+
+- **Taquilla de la app (f6dfda01):** varios tipos de boleto en una compra, con más y menos en cada tarjeta. Manda `items` solo con dos tipos o más; la API lo acepta desde 6c726656.
+- **Puerta (f4e315b9):** la app reconoce las frases nuevas de la API: «Falta elegir la zona», «Ya salió» y «Boleto rechazado» en vez de «No se pudo validar». Al salir ya no dice «Puede reingresar», porque en la Feria no se puede. Las frases quedan amarradas en `VeredictoTest.kt`: si cambian en `apps/api/src/modules/access`, cambian ahí.
+- **Después de esa subida, para la siguiente versión:** el motivo del rechazo va sin «Entrada denegada:» y la tarjeta de boleto del iPhone enseña zona y cargos igual que en Android.
+- Versiones anteriores (1.8.0 y 1.7.0) quedaron en TestFlight y en la prueba interna de Play. Pruebas de Android y compilación de iPhone en verde; pantallas revisadas en teléfono, letra grande, teléfono chico y tableta.
+
 ## 28-12-2026 13:00–13:05 UTC (claude, nube + PC de Adam) · 6c726656 en producción (API, panel y taquilla)
 
 - **Adam (13:00:26):** «Sí, sube API, panel y taquilla, versión 6c726656, y quita las copias de regreso anteriores.»
@@ -4653,7 +4660,7 @@ Actualizado: 2026-12-28 10:28 UTC.
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03).
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
 - **(27-12) Tienda:** en producción e5aa5dbd (revisada en vivo 28-12 07:29 UTC: cuenta regresiva y apertura del 15 de enero, 8 enlaces sin errores). Por subir, sin prisa: en /boletos, «deja esta página abierta» solo el día de la apertura. Por hacer: foto de Noche desde el panel y contacto visible (correo o teléfono) cuando Adam lo confirme. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
-- **(28-12) Apps (público 1.8.0, equipo 1.7.0, subiendo desde 471fe8c4):** vender varios tipos de boleto en una compra desde la app de taquilla (la web y la API ya lo hacen); medir la rapidez. Para cuando Adam quiera, no pedírselo ahora: ensayar la apertura sola con fila, impresora con papel real, y probar puerta y compra completa en teléfonos reales.
+- **(28-12) Apps (público 1.9.0, equipo 1.8.0, subiendo desde f4e315b9):** medir la rapidez. Para cuando Adam quiera, no pedírselo ahora: ensayar la apertura sola con fila, impresora con papel real, y probar puerta y compra completa en teléfonos reales.
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
 - **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play

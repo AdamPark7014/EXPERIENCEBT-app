@@ -48,6 +48,12 @@ class VeredictoTest {
     )
 
     @Test
+    fun elMotivoVaSinRepetirElRechazo() {
+        assertEquals("El boleto no es válido para acceso.", sinPrefijo("Entrada denegada: el boleto no es válido para acceso."))
+        assertEquals("Boleto no encontrado", sinPrefijo("Boleto no encontrado"))
+    }
+
+    @Test
     fun losDemas() {
         revisa(ScanVerdict.ZONE_FULL, "Zona llena (500/500) — espera salidas antes de entrar")
         revisa(ScanVerdict.INVALID, "QR inválido o expirado")

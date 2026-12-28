@@ -448,21 +448,21 @@ private struct PosOfferCard: View {
         HStack(spacing: EbtDimens.gapSmall) {
             Button { onSumar(1) } label: {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(offer.label)
+                    Text(offer.name)
                         .font(.body.weight(.bold))
                         .foregroundStyle(agotado ? EbtColors.muted : EbtColors.paper)
                     Text(EbtFormat.moneyCorto(offer.forMethod(method).unitTotal, currency: offer.currency))
                         .font(EbtTipo.cifra)
                         .foregroundStyle(agotado ? EbtColors.muted : EbtColors.paper)
-                    if let quedan {
-                        Text(quedan.texto)
-                            .font(.footnote.weight(quedan.color == EbtColors.muted ? .regular : .semibold))
-                            .foregroundStyle(quedan.color)
-                    }
-                    if let otroPrecio {
-                        Text(otroPrecio)
+                    if !detalle.isEmpty {
+                        Text(detalle)
                             .font(.footnote)
                             .foregroundStyle(EbtColors.muted)
+                    }
+                    if pocos, let quedan = offer.remaining {
+                        Text("Últimos \(quedan)")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(EbtColors.warning)
                     }
                 }
                 .multilineTextAlignment(.leading)
@@ -501,12 +501,20 @@ private struct PosOfferCard: View {
         }
     }
 
-    private var quedan: (texto: String, color: Color)? {
-        if agotado { return ("Agotado", EbtColors.danger) }
-        guard let remaining = offer.remaining else { return nil }
-        return remaining < 50
-            ? ("Últimos \(remaining)", EbtColors.warning)
-            : ("Quedan \(EbtFormat.int(remaining))", EbtColors.muted)
+    private var pocos: Bool { !agotado && (offer.remaining ?? 50) < 50 }
+
+    /// Zona, lo que queda, el otro precio y los cargos, en un solo renglón.
+    private var detalle: String {
+        var partes: [String] = []
+        if let zona = offer.zone, !zona.isEmpty, zona.caseInsensitiveCompare(offer.name) != .orderedSame { partes.append(zona) }
+        if agotado {
+            partes.append("Agotado")
+        } else if let quedan = offer.remaining, !pocos {
+            partes.append("Quedan \(EbtFormat.int(quedan))")
+        }
+        if let otroPrecio { partes.append(otroPrecio) }
+        if offer.fees > 0 { partes.append("incluye \(EbtFormat.moneyCorto(offer.fees, currency: offer.currency)) de cargos") }
+        return partes.joined(separator: " · ")
     }
 
     /// El precio de la otra forma de pago, si es distinto: es lo que preguntan.
