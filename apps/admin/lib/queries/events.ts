@@ -215,6 +215,7 @@ export function useUpdateOffer(eventId: string) {
       cashPrice?: number | null;
       name?: string;
       isAvailable?: boolean;
+      quantity?: number;
     }) =>
       http(`/events/manage/${eventId}/offers/${offerId}`, {
         method: 'PUT',
@@ -222,6 +223,24 @@ export function useUpdateOffer(eventId: string) {
       }),
     onSettled: () =>
       client.invalidateQueries({ queryKey: queryKeys.events.hub(eventId) }),
+  });
+}
+
+export function useCreateOffer(eventId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { name: string; basePrice: number; cashPrice: number | null; quantity: number }) =>
+      http(`/events/manage/${eventId}/offers`, { method: 'POST', body }),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.events.hub(eventId) }),
+  });
+}
+
+/** Saca un borrador a la luz; toca el estado en todas las pantallas del evento. */
+export function usePublishDraft(eventId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => http<{ ticketsIssued: number }>(`/events/manage/${eventId}/publish`, { method: 'POST' }),
+    onSuccess: () => client.invalidateQueries(),
   });
 }
 

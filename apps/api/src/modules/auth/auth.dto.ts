@@ -116,6 +116,18 @@ export class RefreshDto {
  * Baja de la cuenta desde la app (App Store 5.1.1(v)). Si la cuenta tiene
  * contraseña se pide de nuevo: un access token robado no basta para borrarla.
  */
+export class ChangePasswordDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(128)
+  current!: string;
+
+  @IsString()
+  @MinLength(8, { message: 'La contraseña nueva debe tener al menos 8 caracteres.' })
+  @MaxLength(128, { message: 'La contraseña nueva es demasiado larga.' })
+  password!: string;
+}
+
 export class DeleteAccountDto {
   @IsOptional()
   @IsString()

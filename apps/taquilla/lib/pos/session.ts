@@ -127,11 +127,13 @@ export async function endSession(
   sessionId: string,
   closingCashCounted: number,
   managerPin?: string,
+  note?: string,
 ): Promise<Record<string, unknown>> {
   saveCloseIntent({
     sessionId,
     closingCashCounted,
     managerPin,
+    note,
   });
   return retryCloseIntent();
 }
@@ -152,6 +154,7 @@ export async function handoffShift(opts: {
   closingCashCounted: number;
   openingCash?: number;
   managerPin?: string;
+  note?: string;
 }): Promise<{
   closed: Record<string, unknown>;
   next: { sessionId: string; openingCash?: number };
@@ -168,6 +171,7 @@ export async function handoffShift(opts: {
       closingCashCounted: opts.closingCashCounted,
       openingCash: opts.openingCash,
       managerPin: opts.managerPin,
+      note: opts.note,
     }),
   });
   if (!res.ok) throw new Error(await res.text());

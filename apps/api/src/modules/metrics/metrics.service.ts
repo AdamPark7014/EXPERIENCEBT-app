@@ -1,3 +1,4 @@
+import { PAID_ORDER } from '../../common/client-money';
 import {
   BadRequestException,
   ForbiddenException,
@@ -603,13 +604,12 @@ export class MetricsService {
           remainingQuantity: true,
           soldQuantity: true,
           holdQuantity: true,
-          startDate: true,
           event: { select: { id: true, title: true } },
         },
         take: 500,
       });
 
-      const [statusGroups, activeHolds, blocked] = await Promise.all([
+      const [statusGroups, activeHolds, blocked, lastWeek] = await Promise.all([
         this.prisma.ticket.groupBy({
           by: ['status'],
           where: { event: eventFilter },
@@ -630,15 +630,20 @@ export class MetricsService {
             offer: { isAvailable: false },
           },
         }),
+        this.prisma.orderItem.groupBy({
+          by: ['offerId'],
+          where: {
+            offerId: { in: offers.map((o) => o.id) },
+            order: { status: PAID_ORDER, createdAt: { gte: new Date(Date.now() - 7 * 86_400_000) } },
+          },
+          _sum: { quantity: true },
+        }),
       ]);
+      // El mismo ritmo que el Resumen: lo vendido en los últimos 7 días, no el promedio desde que abrió la venta.
+      const soldLastWeek = new Map(lastWeek.map((row) => [row.offerId, row._sum.quantity ?? 0]));
 
-      const now = Date.now();
       const byZone = offers.map((o) => {
-        const daysOnSale = Math.max(
-          1,
-          (now - o.startDate.getTime()) / (24 * 60 * 60 * 1000),
-        );
-        const velocity = o.soldQuantity / daysOnSale;
+        const velocity = (soldLastWeek.get(o.id) ?? 0) / 7;
         const daysToSellOut =
           velocity > 0.01 ? this.round(o.remainingQuantity / velocity, 1) : null;
         return {

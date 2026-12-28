@@ -25,7 +25,20 @@ export type EventRow = {
 };
 
 export type EventHub = {
-  event: EventRow & { offers: { id: string; name: string; zone: string; basePrice: string; cashPrice?: string | null }[] };
+  event: EventRow & {
+    offers: {
+      id: string;
+      name: string;
+      zone: string;
+      basePrice: string;
+      cashPrice?: string | null;
+      totalQuantity: number;
+      soldQuantity: number;
+      isAvailable: boolean;
+    }[];
+    /** Con mapa publicado el cupo son las butacas: no se cambia por cantidad. */
+    seatMap?: { id: string } | null;
+  };
   inventory: {
     total: number;
     sold: number;

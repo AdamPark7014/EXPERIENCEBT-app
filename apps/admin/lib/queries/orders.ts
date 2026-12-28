@@ -18,6 +18,7 @@ export type OrderRow = {
   createdAt: string;
   event: { title: string; slug?: string; id?: string };
   organization?: { id: string; name: string };
+  paymentMethod?: string | null;
   payment: { gateway: string; status: string } | null;
 };
 

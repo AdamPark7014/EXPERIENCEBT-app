@@ -157,12 +157,14 @@ export class TaquillaPosService {
     cashierId: string,
     closingCashCounted?: number,
     managerPin?: string,
+    note?: string,
   ) {
     return this.sessions.endCashierSession(
       sessionId,
       cashierId,
       closingCashCounted,
       managerPin,
+      note,
     );
   }
 

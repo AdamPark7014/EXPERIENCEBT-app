@@ -1,6 +1,6 @@
 'use client';
 
-import { buyerName, gatewayLabel, paymentLabel, paymentStatusLabel } from '@/lib/payment-labels';
+import { buyerName, paidWithLabel, paymentLabel, paymentStatusLabel } from '@/lib/payment-labels';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -564,9 +564,9 @@ export default function OrderDetailPage() {
               </div>
               <div>
                 <dt>Método</dt>
-                <dd>{paymentLabel(order.paymentMethod || order.payment?.method || '', '—') || '—'}</dd>
+                <dd>{Number(order.totalAmount) === 0 ? 'Sin cobro' : paymentLabel(order.paymentMethod || order.payment?.method || '', '—') || '—'}</dd>
               </div>
-              {order.payment ? (
+              {order.payment && Number(order.totalAmount) > 0 ? (
                 <div>
                   <dt>Estado</dt>
                   <dd>{paymentStatusLabel(order.payment.status)}</dd>
@@ -576,7 +576,7 @@ export default function OrderDetailPage() {
               {order.payment && !cash ? (
                 <div>
                   <dt>Cobrado con</dt>
-                  <dd>{gatewayLabel(order.payment.gateway)}</dd>
+                  <dd>{paidWithLabel(order)}</dd>
                 </div>
               ) : null}
               {order.payment?.externalId && !cash ? (

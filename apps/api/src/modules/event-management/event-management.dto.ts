@@ -212,6 +212,37 @@ export class UpdateOfferDto {
   @IsOptional()
   @IsBoolean()
   isAvailable?: boolean;
+
+  /** Cuántos boletos hay de este tipo, contando los vendidos. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(250_000)
+  quantity?: number;
+}
+
+export class CreateOfferDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(160)
+  name!: string;
+
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.01)
+  basePrice!: number;
+
+  @ValidateIf((o: CreateOfferDto) => o.cashPrice != null)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.01)
+  cashPrice?: number | null;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(250_000)
+  quantity!: number;
 }
 
 export class SurgeTierDto {

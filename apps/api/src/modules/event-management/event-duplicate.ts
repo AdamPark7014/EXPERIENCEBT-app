@@ -8,7 +8,7 @@
  */
 
 /** Claves de metadata que son historia del evento original, no configuración. */
-const METADATA_DROP = new Set(['campaigns', 'duplicatedFrom', 'launchedAt', 'createdFrom']);
+const METADATA_DROP = new Set(['campaigns', 'duplicatedFrom', 'launchedAt', 'createdFrom', 'pausedOffers']);
 
 export type DuplicateSource = {
   title: string;

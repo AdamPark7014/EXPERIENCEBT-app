@@ -118,3 +118,9 @@ export function useSetPlatformAccountActive(orgId: string | null) {
     onSuccess: () => void client.invalidateQueries({ queryKey: keys.accounts(orgId) }),
   });
 }
+
+export function useResetPlatformPassword(orgId: string | null) {
+  return useMutation({
+    mutationFn: (userId: string) => http<NewAccountResult>(`${accountsPath(orgId)}/${userId}/password`, { method: 'POST' }),
+  });
+}

@@ -339,3 +339,10 @@
     display: block;
   }
 }
+
+.zNote {
+  display: block;
+  color: var(--bl-text-secondary, #52525b);
+  font-size: 0.8125rem;
+  white-space: normal;
+}

@@ -21,6 +21,9 @@ const ACTIONS: Record<string, readonly [label: string, topic: AuditTopic, sensit
   AUTH_OAUTH_LINK_REJECTED: ['Entrada con Google rechazada', 'people', true],
   AUTH_LOGOUT: ['Cerró sesión', 'people'],
   AUTH_ALL_SESSIONS_REVOKED: ['Cerró sesión en todos sus equipos', 'people', true],
+  AUTH_PASSWORD_CHANGED: ['Cambió su contraseña', 'people', true],
+  AUTH_PASSWORD_CHANGE_FAILED: ['Falló al cambiar su contraseña', 'people', true],
+  PLATFORM_ACCOUNT_PASSWORD_RESET: ['Dio una contraseña nueva', 'people', true],
   AUTH_PASSWORD_RESET: ['Cambió su contraseña', 'people', true],
   AUTH_REFRESH_REUSE_DETECTED: ['Sesión copiada: se cerró por seguridad', 'people', true],
   AUTH_ACCOUNT_DELETED: ['Borró su cuenta', 'people', true],
@@ -53,6 +56,7 @@ const ACTIONS: Record<string, readonly [label: string, topic: AuditTopic, sensit
 
   // Eventos
   EVENT_CREATED: ['Creó un evento', 'event'],
+  EVENT_PUBLISHED: ['Publicó un evento', 'event'],
   EVENT_SCHEDULED: ['Programó un evento', 'event'],
   EVENT_DUPLICATED: ['Duplicó un evento', 'event'],
   EVENT_ARCHIVED: ['Archivó un evento', 'event', true],
@@ -113,6 +117,7 @@ const ACTIONS: Record<string, readonly [label: string, topic: AuditTopic, sensit
   TERMINAL_REGISTERED: ['Registró una terminal', 'money'],
   TAQUILLA_LOCATION_ADDED: ['Agregó una taquilla', 'money'],
   PRICE_UPDATE: ['Cambió un precio', 'money', true],
+  EVENT_OFFER_CREATED: ['Agregó un tipo de boleto', 'money', true],
   EVENT_OFFER_UPDATED: ['Cambió un precio o cupo', 'money', true],
   EVENT_BULK_PRICING_UPDATED: ['Cambió varios precios', 'money', true],
   EVENT_PRICING_RULES_UPDATED: ['Cambió las reglas de precio', 'money', true],

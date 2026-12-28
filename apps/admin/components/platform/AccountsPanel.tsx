@@ -8,6 +8,7 @@ import { QueryError } from '@/components/QueryStates';
 import { useToast } from '@/components/Toast/ToastProvider';
 import {
   useCreatePlatformAccount,
+  useResetPlatformPassword,
   usePlatformAccounts,
   useSetPlatformAccountActive,
   type NewAccountResult,
@@ -27,6 +28,7 @@ const CLIENT_ROLES = (
 ).map((r) => ({ ...r, label: accountRoleLabel(r.value) }));
 
 export const PANEL_ORIGIN = 'https://admin.experiencebt.com.mx';
+export const TAQUILLA_ORIGIN = 'https://taquilla.experiencebt.com.mx';
 
 export function lastSeen(iso: string | null): string {
   if (!iso) return 'Aún no entra';
@@ -46,8 +48,10 @@ export function AccountsPanel({ orgId, clientName }: Props) {
   const query = usePlatformAccounts(orgId);
   const create = useCreatePlatformAccount(orgId);
   const setActive = useSetPlatformAccountActive(orgId);
+  const resetPassword = useResetPlatformPassword(orgId);
   const [open, setOpen] = useState(false);
-  const [created, setCreated] = useState<NewAccountResult | null>(null);
+  const [created, setCreated] = useState<(NewAccountResult & { isNew: boolean }) | null>(null);
+  const [forgot, setForgot] = useState<{ id: string; name: string } | null>(null);
 
   const title = internal ? 'Equipo ExperienceBT' : 'Equipo del cliente';
   const description = internal
@@ -63,6 +67,16 @@ export function AccountsPanel({ orgId, clientName }: Props) {
       toast.success(active ? 'Cuenta reactivada.' : 'Cuenta desactivada. Puedes reactivarla cuando quieras.');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudo cambiar la cuenta.');
+    }
+  }
+
+  async function newPassword(userId: string) {
+    try {
+      const result = await resetPassword.mutateAsync(userId);
+      setForgot(null);
+      setCreated({ ...result, isNew: false });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo cambiar la contraseña.');
     }
   }
 
@@ -83,7 +97,11 @@ export function AccountsPanel({ orgId, clientName }: Props) {
       ) : query.data.length === 0 ? (
         <EmptyState
           title="Sin cuentas todavía"
-          description={internal ? 'Agrega a la primera persona del equipo.' : 'Crea al administrador del cliente para que entre a su panel.'}
+          description={
+            internal
+              ? 'Agrega a la primera persona del equipo.'
+              : 'Crea al administrador del cliente para que entre a su panel.'
+          }
           illustration="inbox"
         />
       ) : (
@@ -104,18 +122,31 @@ export function AccountsPanel({ orgId, clientName }: Props) {
                   {accountRoleLabel(account.role)}
                 </Badge>
                 {self ? null : (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    disabled={setActive.isPending}
-                    onClick={() =>
-                      account.active
-                        ? setLeaving({ id: account.id, name: `${account.firstName} ${account.lastName}`.trim() })
-                        : void toggle(account.id, true)
-                    }
-                  >
-                    {account.active ? 'Desactivar' : 'Reactivar'}
-                  </Button>
+                  <span className={styles.rowActions}>
+                    {!internal && account.active ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() =>
+                          setForgot({ id: account.id, name: `${account.firstName} ${account.lastName}`.trim() })
+                        }
+                      >
+                        Contraseña nueva
+                      </Button>
+                    ) : null}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      disabled={setActive.isPending}
+                      onClick={() =>
+                        account.active
+                          ? setLeaving({ id: account.id, name: `${account.firstName} ${account.lastName}`.trim() })
+                          : void toggle(account.id, true)
+                      }
+                    >
+                      {account.active ? 'Desactivar' : 'Reactivar'}
+                    </Button>
+                  </span>
                 )}
               </li>
             );
@@ -131,7 +162,7 @@ export function AccountsPanel({ orgId, clientName }: Props) {
         onSubmit={async (input) => {
           const result = await create.mutateAsync(input);
           setOpen(false);
-          setCreated(result);
+          setCreated({ ...result, isNew: true });
         }}
       />
       <ConfirmActionModal
@@ -143,6 +174,15 @@ export function AccountsPanel({ orgId, clientName }: Props) {
         busy={setActive.isPending}
         onClose={() => setLeaving(null)}
         onConfirm={() => leaving && void toggle(leaving.id, false)}
+      />
+      <ConfirmActionModal
+        open={forgot !== null}
+        title={`¿Dar contraseña nueva a ${forgot?.name ?? ''}?`}
+        description="La actual deja de servir y se cierran sus sesiones. Te damos un mensaje con la liga para que elija otra."
+        confirmLabel="Dar contraseña nueva"
+        busy={resetPassword.isPending}
+        onClose={() => setForgot(null)}
+        onConfirm={() => forgot && void newPassword(forgot.id)}
       />
       <CredentialsModal result={created} clientName={clientName} onClose={() => setCreated(null)} />
     </Section>
@@ -218,10 +258,29 @@ function NewAccountModal({
     >
       <form id="new-account" className={styles.stack} onSubmit={(e) => void submit(e)}>
         <div className={styles.pair}>
-          <Input label="Nombre" value={firstName} required autoComplete="off" onChange={(e) => setFirstName(e.target.value)} />
-          <Input label="Apellido" value={lastName} required autoComplete="off" onChange={(e) => setLastName(e.target.value)} />
+          <Input
+            label="Nombre"
+            value={firstName}
+            required
+            autoComplete="off"
+            onChange={(e) => setFirstName(e.target.value)}
+          />
+          <Input
+            label="Apellido"
+            value={lastName}
+            required
+            autoComplete="off"
+            onChange={(e) => setLastName(e.target.value)}
+          />
         </div>
-        <Input label="Correo" type="email" value={email} required autoComplete="off" onChange={(e) => setEmail(e.target.value)} />
+        <Input
+          label="Correo"
+          type="email"
+          value={email}
+          required
+          autoComplete="off"
+          onChange={(e) => setEmail(e.target.value)}
+        />
         {internal ? null : (
           <>
             <SegmentedControl
@@ -249,7 +308,7 @@ function CredentialsModal({
   clientName,
   onClose,
 }: {
-  result: NewAccountResult | null;
+  result: (NewAccountResult & { isNew: boolean }) | null;
   clientName?: string;
   onClose: () => void;
 }) {
@@ -258,9 +317,11 @@ function CredentialsModal({
   const link = `${PANEL_ORIGIN}${result.resetPath}`;
   const expires = new Date(result.expiresAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' });
   const message = [
-    `Hola ${result.account.firstName}, ya tienes acceso${clientName ? ` al panel de ${clientName}` : ''} en ExperienceBT.`,
+    !result.isNew
+      ? `Hola ${result.account.firstName}, te preparamos una contraseña nueva de ExperienceBT.`
+      : `Hola ${result.account.firstName}, ya tienes acceso${clientName ? ` al panel de ${clientName}` : ''} en ExperienceBT.`,
     `Elige tu contraseña aquí (vence el ${expires}): ${link}`,
-    `Después entra en ${PANEL_ORIGIN}/login con ${result.account.email}.`,
+    `Después entra en ${result.account.role === 'TAQUILLA' ? TAQUILLA_ORIGIN : PANEL_ORIGIN}/login con ${result.account.email}.`,
   ].join('\n\n');
 
   async function copy() {
@@ -276,7 +337,7 @@ function CredentialsModal({
     <Modal
       open
       onClose={onClose}
-      title="Cuenta creada"
+      title={result.isNew ? 'Cuenta creada' : 'Contraseña nueva'}
       description="Esto se muestra una sola vez. Mándale el mensaje por WhatsApp o correo."
       size="md"
       footer={
@@ -292,7 +353,12 @@ function CredentialsModal({
     >
       <div className={styles.stack}>
         <pre className={styles.message}>{message}</pre>
-        <Input label="Contraseña temporal (por si la liga falla)" value={result.tempPassword} readOnly spellCheck={false} />
+        <Input
+          label="Contraseña temporal (por si la liga falla)"
+          value={result.tempPassword}
+          readOnly
+          spellCheck={false}
+        />
       </div>
     </Modal>
   );

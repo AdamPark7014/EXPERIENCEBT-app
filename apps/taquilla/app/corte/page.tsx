@@ -102,6 +102,7 @@ export default function CortePage() {
   const [closedReport, setClosedReport] = useState<ClosedSessionReport | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [dropAmount, setDropAmount] = useState('');
+  const [dropNote, setDropNote] = useState('');
   const [managerPin, setManagerPin] = useState('');
   const [handoffCashier, setHandoffCashier] = useState('');
   const [pendingSales, setPendingSales] = useState(0);
@@ -195,6 +196,9 @@ export default function CortePage() {
         `Ventas tarjeta: ${printable.cardSales != null ? formatMxn(printable.cardSales) : '—'}`,
         `Cortesías: ${printable.compCount ?? 0}`,
         `Retiros: ${formatMxn(printable.dropsTotal ?? 0)}`,
+        ...(printable.cashDrops ?? []).map(
+          (drop) => `  ${formatDateTimeMx(drop.at)}  ${formatMxn(drop.amount)}${drop.note && drop.note !== 'Retiro de efectivo' ? `  ${drop.note}` : ''}`,
+        ),
         (printable.cashRefunds ?? 0) > 0
           ? `Devoluciones de turnos anteriores: ${formatMxn(printable.cashRefunds ?? 0)}`
           : '',
@@ -204,6 +208,7 @@ export default function CortePage() {
           : '',
         printable.variance != null ? `Diferencia: ${formatMxn(printable.variance)}` : '',
         '',
+        auditNote.trim() ? `Nota: ${auditNote.trim()}` : '',
         'Desglose por método',
         ...Object.entries(printable.byMethod ?? {}).map(
           ([method, amount]) => `${methodLabel(method)}: ${formatMxn(amount)}`,
@@ -226,7 +231,7 @@ export default function CortePage() {
         showToast('No se pudo preparar la impresión del corte');
       }
     },
-    [cashierName, showToast],
+    [auditNote, cashierName, showToast],
   );
 
   const exportCorte = useCallback(
@@ -324,7 +329,9 @@ export default function CortePage() {
     setLoading(true);
     try {
       // endSession persists close intent before the network call.
-      const data = toClosedReport(await endSession(sessionId, countedPesos, managerPin || undefined));
+      const data = toClosedReport(
+        await endSession(sessionId, countedPesos, managerPin || undefined, auditNote.trim() || undefined),
+      );
       applyClosedResult(data);
       showToast('Turno cerrado correctamente');
     } catch (e) {
@@ -346,6 +353,7 @@ export default function CortePage() {
     }
   }, [
     applyClosedResult,
+    auditNote,
     closed,
     counted,
     loading,
@@ -447,6 +455,7 @@ export default function CortePage() {
         closingCashCounted: countedPesos,
         openingCash: countedPesos,
         managerPin: managerPin || undefined,
+        note: auditNote.trim() || undefined,
       });
       setClosedReport(toClosedReport(data.closed));
       setClosed(true);
@@ -470,19 +479,27 @@ export default function CortePage() {
   }
 
   async function registerDrop() {
+    // Dos toques seguidos registraban el retiro dos veces.
+    if (inFlightRef.current) return;
     const amountCents = parseMoneyInput(dropAmount);
     if (amountCents === null || amountCents <= 0n) {
       showToast('Ingresa un monto de retiro válido');
       return;
     }
+    inFlightRef.current = true;
+    setLoading(true);
     try {
-      const summary = await addCashDrop(pesosFromCentavos(amountCents), 'Retiro de efectivo');
+      const summary = await addCashDrop(pesosFromCentavos(amountCents), dropNote.trim() || 'Retiro de efectivo');
       setReport(summary);
       setDropAmount('');
+      setDropNote('');
       setReportStatus('ready');
       showToast('Retiro registrado');
     } catch (e) {
       showToast(apiErrorMessage(e, 'No se pudo registrar el retiro'));
+    } finally {
+      inFlightRef.current = false;
+      setLoading(false);
     }
   }
 
@@ -826,6 +843,17 @@ export default function CortePage() {
                         autoComplete="off"
                       />
                     </label>
+                    <label className={styles.field}>
+                      <span>Quién se lo lleva (opcional)</span>
+                      <input
+                        type="text"
+                        maxLength={200}
+                        placeholder="Ana, a la caja fuerte"
+                        value={dropNote}
+                        onChange={(e) => setDropNote(e.target.value)}
+                        autoComplete="off"
+                      />
+                    </label>
                     <button
                       type="button"
                       className={styles.secondaryBtn}
@@ -839,7 +867,10 @@ export default function CortePage() {
                     <ul className={styles.dropList}>
                       {report.cashDrops?.map((drop, index) => (
                         <li key={`${drop.at ?? 'retiro'}-${index}`}>
-                          <span>{formatDateTimeMx(drop.at)}</span>
+                          <span>
+                            {formatDateTimeMx(drop.at)}
+                            {drop.note && drop.note !== 'Retiro de efectivo' ? ` · ${drop.note}` : ''}
+                          </span>
                           <strong>{formatMxn(drop.amount)}</strong>
                         </li>
                       ))}

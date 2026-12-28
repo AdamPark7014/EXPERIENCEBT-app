@@ -94,6 +94,12 @@ export class PlatformController {
     return this.platform.setClientAccountActive(params.orgId, params.userId, body.active, req.user?.sub);
   }
 
+  @Post('clients/:orgId/accounts/:userId/password')
+  @ApiOperation({ summary: 'Contraseña temporal y liga nuevas para una cuenta del cliente (cierra sus sesiones)' })
+  resetAccountPassword(@Param() params: PlatformOrgUserParamDto, @Req() req: AuthedRequest) {
+    return this.platform.resetClientAccountPassword(params.orgId, params.userId, req.user?.sub);
+  }
+
   @Get('team')
   @ApiOperation({ summary: 'Equipo interno de ExperienceBT' })
   listTeam() {

@@ -162,6 +162,44 @@ export class PlatformService {
     return this.setActive(userId, active, actorId, orgId);
   }
 
+  async resetClientAccountPassword(orgId: string, userId: string, actorId?: string) {
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, organizationId: orgId, role: { in: CLIENT_TEAM_ROLES } },
+      select: { id: true, active: true },
+    });
+    if (!user) throw new NotFoundException('Cuenta no encontrada en este cliente');
+    if (!user.active) throw new BadRequestException('Reactiva la cuenta antes de darle una contraseña nueva.');
+    const secrets = await newAccountSecrets();
+    const account = await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.user.update({
+        where: { id: userId },
+        data: {
+          password: secrets.passwordHash,
+          passwordResetToken: secrets.resetHash,
+          passwordResetAt: secrets.expiresAt,
+        },
+        select: ACCOUNT_SELECT,
+      });
+      await tx.session.deleteMany({ where: { userId } });
+      // La copia guardada de una estación ya no abriría la cuenta.
+      await tx.stationCredential.deleteMany({ where: { userId } });
+      return saved;
+    });
+    await this.audit.log({
+      action: 'PLATFORM_ACCOUNT_PASSWORD_RESET',
+      entityType: 'User',
+      entityId: userId,
+      organizationId: orgId,
+      userId: actorId,
+    });
+    return {
+      account,
+      tempPassword: secrets.tempPassword,
+      resetPath: resetPathFor(secrets.resetToken, account.email),
+      expiresAt: secrets.expiresAt.toISOString(),
+    };
+  }
+
   // ── Equipo interno de ExperienceBT ────────────────────────────────────
 
   listInternalTeam() {

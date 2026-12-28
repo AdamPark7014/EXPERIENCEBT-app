@@ -17,6 +17,7 @@ import {
 } from './cookie-security';
 import {
   AppleLoginDto,
+  ChangePasswordDto,
   DeleteAccountDto,
   ForgotPasswordDto,
   LoginDto,
@@ -265,6 +266,19 @@ export class AuthController {
     );
     clearAuthCookies(response);
     return result;
+  }
+
+  @Post('change-password')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Throttle({ default: { limit: 30, ttl: 15 * 60_000 } })
+  changePassword(
+    @Body() body: ChangePasswordDto,
+    @Request() request: ExpressRequest & { user: AuthenticatedUser },
+  ) {
+    if (request.user.authSource === 'cookie') assertCsrf(request);
+    return this.auth.changePassword(request.user, body.current, body.password, this.context(request));
   }
 
   @Post('sessions/revoke-all')

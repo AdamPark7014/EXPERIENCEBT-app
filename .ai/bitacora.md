@@ -19,6 +19,16 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Buscadores:** Payasos y Noche ya llevan los datos del evento (JSON-LD), con su propio dominio.
 - **Probado en local con API simulada:** 17 pruebas, tsc, compras en los tres eventos a 390 y 1366, boleto y cuenta sin red, enviar y cancelar, agotado. Falta con una cuenta real en vivo.
 - Pendiente: desplegar junto con la versión del panel.
+## 28-12-2026 09:50–10:45 UTC (claude, nube) · Tipos de boleto, publicar, equipo y corte (SIN desplegar)
+
+- **Adam (10:12 UTC):** «Esas cosas déjalas para después, continúa mejorando todo el sistema, ¿vale?» (no volver a pedirle por ahora precio, cargo, contacto, compra real ni pruebas en teléfono).
+- **Boletos (panel, Fechas y precios → Precios):** agregar un tipo (VIP, niños), cambiar cuántos hay (nunca menos de lo vendido o apartado) y pausar o reanudar uno (`POST/PUT /events/manage/:id/offers`). En el teléfono esa tabla estaba oculta y no se podían ver ni cambiar precios.
+- **Publicar un borrador:** botón «Publicar evento» (`POST /events/manage/:id/publish`). **Falla corregida:** un evento creado o publicado desde el panel salía a la venta sin boletos emitidos y contestaba «agotado». Se emiten al crear o publicar y el programador (`runTick`) emite los que falten. Las copias de eventos con mapa (`needsSeatMap`) esperan a publicar el mapa.
+- **Preventas:** nacen dos días antes de la venta general y terminan cuando abre; «Preventa con código» pide código.
+- **Equipo:** cambiar puesto, contraseña nueva, y cada quien cambia la suya (panel y taquilla); cierra las otras sesiones y queda en la auditoría.
+- **Ventas y reportes:** tarjeta en taquilla ya no dice «Efectivo»; «Por resolver» con nombre, evento y monto; descarga de compras en español y con reembolsos parciales; cortes con contado, diferencia y nota. «Efectivo esperado» enseñaba lo vendido, no el efectivo. Ritmo de venta igual en Resumen y Zonas (7 días).
+- **Taquilla:** el retiro dice quién se lo lleva, no pasa de lo que hay en caja y no se duplica; la nota del corte se guarda (antes se perdía).
+- Probado en local con navegador. API 715 pruebas, panel 16, taquilla 9. Sin migraciones.
 
 ## 28-12-2026 09:46–10:00 UTC (claude, nube) · Apps en TestFlight y revisión en iPhone y iPad
 
@@ -4597,6 +4607,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 Actualizado: 2026-12-28 10:28 UTC.
 
 - **(28-12) Tienda 02ca3fc7 en main, SIN desplegar:** cuenta sin señal, cancelar envíos, lista de espera y página del evento sin duplicar. Va en la misma versión que el panel, con un solo permiso de Adam.
+- **(28-12) Tipos de boleto, publicar, equipo y corte (entrada 09:50):** en main, falta subir API, panel, taquilla y tienda con el sí de Adam.
 - **(28-12) e5aa5dbd en producción (API, panel, taquilla y tienda), fila de la Feria encendida:** falta verlo con sesión.
 - **(28-12) Apertura del 15 de enero:** tienda que abre sola y fila virtual (1,000 por minuto) en producción desde e5aa5dbd, 28-12. Falta que Adam vea en su teléfono la app 1.7.1 (TestFlight y Play interna) con «Prueba de pago de $1»: fila encendida y venta que abra en 5 minutos; al terminar, apagar la fila.
 - **(28-12) 40a3e02c en producción (API, panel, taquilla y tienda):** falta verlo con sesión: devoluciones de evento cancelado, avisos de dinero en Inicio, PDF de taquilla; y probar una devolución real en el portal de CentumPay.

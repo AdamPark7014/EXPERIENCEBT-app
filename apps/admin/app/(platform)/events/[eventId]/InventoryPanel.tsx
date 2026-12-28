@@ -202,11 +202,13 @@ export function InventoryPanel({
                         {formatPercentPoints(zone.availabilityPercent)}
                       </Badge>
                     </td>
-                    <td>{zone.sellThroughVelocity.toLocaleString('es-MX', { maximumFractionDigits: 2 })} al día</td>
+                    <td>{zone.sellThroughVelocity.toLocaleString('es-MX', { maximumFractionDigits: 1 })} al día</td>
                     <td>
                       {zone.daysToSellOut == null
                         ? '—'
-                        : `${formatCount(Math.round(zone.daysToSellOut))} días`}
+                        : zone.daysToSellOut > 365
+                          ? 'Más de un año'
+                          : `${formatCount(Math.round(zone.daysToSellOut))} días`}
                     </td>
                   </tr>
                 ))}

@@ -88,6 +88,7 @@ export type CloseIntentState = {
   sessionId: string;
   closingCashCounted: number;
   managerPin?: string;
+  note?: string;
   startedAt: string;
   status: 'pending' | 'confirmed' | 'failed';
   result?: Record<string, unknown>;

@@ -638,3 +638,9 @@
     min-height: 44px;
   }
 }
+
+/* En el teléfono cada boleto es una tarjeta; `.tableWrap` se esconde ahí y dejaba los precios sin poder verse. */
+.offersWrap {
+  min-width: 0;
+  overflow-x: auto;
+}

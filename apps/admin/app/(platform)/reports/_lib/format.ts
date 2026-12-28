@@ -119,10 +119,11 @@ export function paceRiskTone(
   }
 }
 
+/** Efectivo que debía haber en la caja (fondo + ventas en efectivo − retiros), no lo vendido. */
 export function zReportTotal(report: unknown): number {
   if (!report || typeof report !== 'object') return 0;
   const record = report as Record<string, unknown>;
-  const raw = record.totalRevenue ?? record.total ?? record.gross;
+  const raw = record.expectedCash;
   const n = typeof raw === 'number' ? raw : Number(raw);
   return Number.isFinite(n) ? n : 0;
 }
@@ -157,4 +158,15 @@ export function tenantExportFilename(
   const kindSafe = kind.replace(/[^a-z0-9-_]+/gi, '-').toLowerCase();
   const range = rangeKey ? `-${rangeKey}` : '';
   return `${tenant}-${kindSafe}${range}.csv`;
+}
+
+/** Lo que contó el cajero al cerrar, la diferencia con lo esperado y lo que dejó dicho. */
+export function zReportCount(report: unknown): { counted: number | null; variance: number | null; note: string } {
+  const r = (report && typeof report === 'object' ? report : {}) as Record<string, unknown>;
+  const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : null);
+  return {
+    counted: num(r.closingCashCounted),
+    variance: num(r.variance),
+    note: typeof r.closingNote === 'string' ? r.closingNote : '',
+  };
 }

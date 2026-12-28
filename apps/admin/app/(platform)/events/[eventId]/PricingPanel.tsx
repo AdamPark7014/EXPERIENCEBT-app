@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import {
+  Button,
   Card,
   CardHeader,
   EmptyState,
 } from '@boletera/ui';
+import { AddOfferModal } from '@/components/event-workspace/AddOfferModal';
 import { OfferPricesEditor } from '@/components/event-workspace/OfferPricesEditor';
 import type { EventHub } from '@/lib/platform-api';
 import styles from './event-hub.module.scss';
@@ -26,6 +28,9 @@ export function PricingPanel({
   onSaveDynamic,
 }: Props) {
   const offers = hub.event.offers ?? [];
+  const seated = Boolean(hub.event.seatMap) || hub.metadata?.needsSeatMap === true;
+  const draft = String(hub.event.status).toUpperCase() === 'DRAFT';
+  const [adding, setAdding] = useState(false);
   const [dynamicPricing, setDynamicPricing] = useState(false);
 
   useEffect(() => {
@@ -39,19 +44,39 @@ export function PricingPanel({
       aria-label="Precios"
     >
       <Card variant="outline" padding="md">
-        <CardHeader as="h2" title="Precio por zona" />
+        <CardHeader
+          as="h2"
+          title="Tipos de boleto"
+          actions={
+            canWritePrice && !seated ? (
+              <Button type="button" variant="outline" size="sm" onClick={() => setAdding(true)}>
+                Agregar tipo de boleto
+              </Button>
+            ) : undefined
+          }
+        />
         {offers.length === 0 ? (
           <EmptyState
-            title="Todavía no hay zonas con precio"
-            description="Aparecen aquí en cuanto el evento tenga boletos."
+            title="Todavía no hay boletos"
+            description={
+              seated ? 'Salen del mapa de asientos al publicarlo.' : 'Agrega el primero: General, VIP, Niños… con su precio y cuántos hay.'
+            }
             illustration="inbox"
             size="sm"
           />
         ) : (
-          <div className={styles.tableWrap} role="region" aria-label="Precio por zona">
-            <OfferPricesEditor eventId={hub.event.id} offers={offers} onSaved={onSaved} />
+          <div className={styles.offersWrap} role="region" aria-label="Tipos de boleto">
+            <OfferPricesEditor eventId={hub.event.id} offers={offers} seated={seated} draft={draft} onSaved={onSaved} />
           </div>
         )}
+        {adding ? (
+          <AddOfferModal
+            eventId={hub.event.id}
+            draft={draft}
+            onClose={() => setAdding(false)}
+            onSaved={onSaved}
+          />
+        ) : null}
       </Card>
 
       {canWritePrice ? (

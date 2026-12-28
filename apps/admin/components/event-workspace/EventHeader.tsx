@@ -7,6 +7,7 @@ import { useToast } from '@/components/Toast/ToastProvider';
 import { useAdminSurface } from '@/lib/admin-surface';
 import { eventArt, formatEventDate, isFreeEvent, statusLabel } from '@/lib/event-art';
 import { useBranding } from '@/lib/queries';
+import { usePublishDraft } from '@/lib/queries/events';
 import { useEventReport } from '@/lib/queries/event-report';
 import { useSession } from '@/lib/use-session';
 import { useSaleStatusText } from '@/lib/use-sale-state';
@@ -47,6 +48,18 @@ export function EventHeader() {
   const statusText = saleText ?? (status ? statusLabel(status) : '');
   const live = statusText === 'A la venta';
 
+  const draft = status?.toUpperCase() === 'DRAFT';
+  const publish = usePublishDraft(eventId);
+
+  async function publishNow() {
+    try {
+      await publish.mutateAsync();
+      toast.success('Publicado. Ya aparece en tu página y la venta abre en la fecha que le pusiste.');
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'No se pudo publicar el evento');
+    }
+  }
+
   async function copyLink() {
     if (!url) return;
     try {
@@ -76,7 +89,12 @@ export function EventHeader() {
           {r && isFreeEvent(r) ? <span>{r.registration ? 'Registro gratuito' : 'Evento gratuito'}</span> : null}
         </p>
       </div>
-      {url ? (
+      {draft && can('event:write') ? (
+        <button type="button" className={styles.publish} disabled={publish.isPending} onClick={() => void publishNow()}>
+          {publish.isPending ? 'Publicando…' : 'Publicar evento'}
+        </button>
+      ) : null}
+      {url && !draft ? (
         <div className={styles.actions}>
           <button type="button" onClick={() => void copyLink()}>
             Copiar enlace

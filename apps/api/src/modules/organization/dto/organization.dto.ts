@@ -162,6 +162,13 @@ export class UpdateTeamMemberDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
+
+  @ApiPropertyOptional({ minLength: 8, description: 'Contraseña temporal nueva; cierra sus sesiones.' })
+  @IsOptional()
+  @IsString()
+  @MinLength(8)
+  @MaxLength(128)
+  password?: string;
 }
 
 export class TeamQueryDto {

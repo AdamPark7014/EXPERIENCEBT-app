@@ -7,6 +7,7 @@ export type CloseIntentInput = {
   sessionId: string;
   closingCashCounted: number;
   managerPin?: string;
+  note?: string;
 };
 
 function resolveCashierId(): string {
@@ -42,6 +43,7 @@ export function saveCloseIntent(input: CloseIntentInput): CloseIntentState {
     sessionId: input.sessionId,
     closingCashCounted: input.closingCashCounted,
     managerPin: input.managerPin,
+    note: input.note,
     startedAt: new Date().toISOString(),
     status: 'pending',
   };
@@ -69,6 +71,7 @@ export async function retryCloseIntent(): Promise<Record<string, unknown>> {
         cashierId: resolveCashierId(),
         closingCashCounted: intent.closingCashCounted,
         managerPin: intent.managerPin,
+        note: intent.note,
       }),
     });
     if (!res.ok) throw new Error(await res.text());

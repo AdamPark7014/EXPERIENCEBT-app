@@ -27,6 +27,7 @@ import {
   OfferParamsDto,
   SearchEventsQueryDto,
   SetPricingRulesDto,
+  CreateOfferDto,
   UpdateOfferDto,
   UpdateQueueSettingsDto,
 } from './event-management.dto';
@@ -70,6 +71,22 @@ export class EventManagementController {
     @Body() data: CreateResidencyDto,
   ) {
     return this.eventService.createResidency(orgId, data);
+  }
+
+  @Post(':eventId/publish')
+  @Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN')
+  @Permissions('event:write')
+  @ApiOperation({ summary: 'Publish a draft event and issue its tickets' })
+  publishEvent(@Param() params: EventIdParamDto) {
+    return this.eventService.publishEvent(params.eventId);
+  }
+
+  @Post(':eventId/offers')
+  @Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN')
+  @Permissions('event:write', 'price:write')
+  @ApiOperation({ summary: 'Add a ticket type' })
+  createOffer(@Param() params: EventIdParamDto, @Body() data: CreateOfferDto) {
+    return this.eventService.createOffer(params.eventId, data);
   }
 
   @Put(':eventId/offers/:offerId')

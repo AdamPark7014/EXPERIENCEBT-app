@@ -236,7 +236,7 @@
 
 .inlineField {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 0.5rem;
   align-items: end;
   margin-top: 1rem;

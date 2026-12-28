@@ -52,6 +52,18 @@ export function gatewayLabel(key: string | null | undefined): string {
   return GATEWAY_LABEL[key.toUpperCase()] ?? key;
 }
 
+/** Con qué se pagó: en caja la pasarela siempre dice efectivo, aunque se haya cobrado con la terminal; ahí manda el medio. */
+export function paidWithLabel(order: {
+  channel?: string;
+  paymentMethod?: string | null;
+  payment?: { gateway: string } | null;
+  totalAmount?: number | string;
+}): string {
+  if (order.totalAmount !== undefined && Number(order.totalAmount) === 0) return 'Cortesía';
+  if (order.channel === 'TAQUILLA' && order.paymentMethod) return paymentLabel(order.paymentMethod);
+  return gatewayLabel(order.payment?.gateway);
+}
+
 export function paymentStatusLabel(key: string | null | undefined): string {
   if (!key) return '';
   return PAYMENT_STATUS_LABEL[key.toUpperCase()] ?? key;

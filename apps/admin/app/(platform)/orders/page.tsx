@@ -1,6 +1,6 @@
 'use client';
 
-import { gatewayLabel, paymentStatusLabel } from '@/lib/payment-labels';
+import { paidWithLabel, paymentStatusLabel } from '@/lib/payment-labels';
 
 import { Suspense, useState, useTransition } from 'react';
 import {
@@ -38,6 +38,7 @@ import {
   collectExceptions,
   formatKpiValue,
   metricsRangeIso,
+  hasBuyerEmail,
 } from './_lib/format';
 import type { MetricsRangeKey } from './_lib/types';
 import { useOrdersUrlState } from './_lib/use-orders-url-state';
@@ -65,10 +66,10 @@ function downloadOrdersCsv(rows: readonly OrderRow[]) {
       when.format(new Date(o.createdAt)),
       o.event.title,
       o.buyerName,
-      o.buyerEmail,
+      hasBuyerEmail(o) ? o.buyerEmail : '',
       CHANNEL_LABELS[o.channel as keyof typeof CHANNEL_LABELS] ?? o.channel,
       STATUS_META[o.status as keyof typeof STATUS_META]?.label ?? o.status,
-      o.payment ? `${gatewayLabel(o.payment.gateway)} · ${paymentStatusLabel(o.payment.status)}` : '',
+      o.payment ? `${paidWithLabel(o)} · ${paymentStatusLabel(o.payment.status)}` : '',
       Number(o.totalAmount).toFixed(2),
     ]
       .map(csvCell)

@@ -42,11 +42,17 @@ export function OrdersExceptions({ exceptions }: OrdersExceptionsProps) {
           {exceptions.slice(0, 8).map((item) => (
             <li key={`${item.kind}-${item.orderId}`}>
               <Link href={`/orders/${item.orderId}`} className={styles.exceptionRow}>
+                <span className={styles.exceptionWho}>
+                  <strong>{item.buyer}</strong>
+                  <small>{item.eventTitle}</small>
+                </span>
                 <Badge tone={KIND_TONE[item.kind]} variant="soft" size="sm" dot>
                   {item.label}
                 </Badge>
-                <code className={styles.code}>{item.publicId.length > 14 ? item.publicId.slice(0, 8).toUpperCase() : item.publicId}</code>
-                <time dateTime={item.createdAt}>{formatShortDate(item.createdAt)}</time>
+                <span className={styles.exceptionTotal}>
+                  <strong>{item.total.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })}</strong>
+                  <time dateTime={item.createdAt}>{formatShortDate(item.createdAt)}</time>
+                </span>
               </Link>
             </li>
           ))}

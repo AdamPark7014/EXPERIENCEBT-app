@@ -12,7 +12,7 @@ import { http } from '@/lib/http';
 import { queryKeys } from '@/lib/query-keys';
 import { useInviteTeamMember, useTeam, type TeamMember } from '@/lib/queries/organization';
 import { useSession } from '@/lib/use-session';
-import { lastSeen } from './AccountsPanel';
+import { lastSeen, TAQUILLA_ORIGIN } from './AccountsPanel';
 import styles from './platform.module.scss';
 
 /** Lo que cada tipo de cuenta puede hacer, dicho como se lo explicarías a alguien. */
@@ -33,7 +33,7 @@ function temporaryPassword(): string {
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
 }
 
-type Created = { firstName: string; email: string; role: string; password: string };
+type Created = { firstName: string; email: string; role: string; password: string; isNew: boolean };
 
 /** El equipo de la organización con la que se entró. El de un cliente visto por ExperienceBT es `AccountsPanel`. */
 export function TeamPanel() {
@@ -44,6 +44,7 @@ export function TeamPanel() {
   const [open, setOpen] = useState(false);
   const [created, setCreated] = useState<Created | null>(null);
   const [leaving, setLeaving] = useState<TeamMember | null>(null);
+  const [editing, setEditing] = useState<TeamMember | null>(null);
 
   const setActive = useMutation({
     mutationFn: ({ userId, active }: { userId: string; active: boolean }) =>
@@ -106,9 +107,9 @@ export function TeamPanel() {
                     type="button"
                     variant="ghost"
                     disabled={setActive.isPending}
-                    onClick={() => (member.active ? setLeaving(member) : void toggle(member, true))}
+                    onClick={() => (member.active ? setEditing(member) : void toggle(member, true))}
                   >
-                    {member.active ? 'Desactivar' : 'Reactivar'}
+                    {member.active ? 'Editar' : 'Reactivar'}
                   </Button>
                 )}
               </li>
@@ -124,6 +125,21 @@ export function TeamPanel() {
           onCreated={(result) => {
             setOpen(false);
             setCreated(result);
+          }}
+        />
+      ) : null}
+      {editing ? (
+        <EditMemberModal
+          member={editing}
+          organizationId={organizationId}
+          onClose={() => setEditing(null)}
+          onLeave={() => {
+            setLeaving(editing);
+            setEditing(null);
+          }}
+          onPassword={(password) => {
+            setCreated({ firstName: editing.firstName, email: editing.email, role: editing.role, password, isNew: false });
+            setEditing(null);
           }}
         />
       ) : null}
@@ -170,7 +186,7 @@ function NewMemberModal({
         role,
         password,
       });
-      onCreated({ firstName: member.firstName, email: member.email, role: member.role, password });
+      onCreated({ firstName: member.firstName, email: member.email, role: member.role, password, isNew: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo crear la cuenta.');
     }
@@ -201,24 +217,7 @@ function NewMemberModal({
           <Input label="Apellido" value={lastName} required autoComplete="off" onChange={(e) => setLastName(e.target.value)} />
         </div>
         <Input label="Correo" type="email" value={email} required autoComplete="off" onChange={(e) => setEmail(e.target.value)} />
-        <fieldset className={styles.roles}>
-          <legend>Qué puede hacer</legend>
-          {ROLES.map((option) => (
-            <label key={option.value}>
-              <input
-                type="radio"
-                name="role"
-                value={option.value}
-                checked={role === option.value}
-                onChange={() => setRole(option.value)}
-              />
-              <span>
-                <b>{option.label}</b>
-                <small>{option.help}</small>
-              </span>
-            </label>
-          ))}
-        </fieldset>
+        <RolePicker value={role} onChange={setRole} />
         {error ? (
           <p className={styles.error} role="alert">
             {error}
@@ -229,15 +228,158 @@ function NewMemberModal({
   );
 }
 
+function RolePicker({ value, onChange }: { value: string; onChange: (role: string) => void }) {
+  return (
+    <fieldset className={styles.roles}>
+      <legend>Qué puede hacer</legend>
+      {ROLES.map((option) => (
+        <label key={option.value}>
+          <input
+            type="radio"
+            name="role"
+            value={option.value}
+            checked={value === option.value}
+            onChange={() => onChange(option.value)}
+          />
+          <span>
+            <b>{option.label}</b>
+            <small>{option.help}</small>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+/** Lo que se hace con alguien que ya está: cambiar qué puede hacer, darle contraseña nueva o quitarle el acceso. */
+function EditMemberModal({
+  member,
+  organizationId,
+  onClose,
+  onLeave,
+  onPassword,
+}: {
+  member: TeamMember;
+  organizationId: string;
+  onClose: () => void;
+  onLeave: () => void;
+  onPassword: (password: string) => void;
+}) {
+  const toast = useToast();
+  const { role: myRole } = useSession();
+  const client = useQueryClient();
+  const [role, setRole] = useState<string>(member.role);
+  const [error, setError] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const save = useMutation({
+    mutationFn: (body: { role?: string; password?: string }) =>
+      http<TeamMember>(`/organization/${organizationId}/team/${member.id}`, { method: 'PATCH', body }),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.organization.team(organizationId) }),
+  });
+  // Entre administradores cada quien recupera la suya: poner la contraseña es poder entrar como esa persona.
+  const canReset = member.role !== myRole;
+
+  async function run(body: { role?: string; password?: string }, done: () => void) {
+    setError(null);
+    try {
+      await save.mutateAsync(body);
+      done();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo guardar.');
+    }
+  }
+
+  return (
+    <Modal
+      open
+      onClose={save.isPending ? () => undefined : onClose}
+      title={`${member.firstName} ${member.lastName}`.trim()}
+      description={member.email}
+      size="md"
+      dismissible={!save.isPending}
+      footer={
+        <div className={styles.actions}>
+          <Button type="button" variant="ghost" disabled={save.isPending} onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            disabled={role === member.role || save.isPending}
+            onClick={() =>
+              void run({ role }, () => {
+                toast.success(`${member.firstName} ahora es ${accountRoleLabel(role)}.`);
+                onClose();
+              })
+            }
+          >
+            Guardar cambio
+          </Button>
+        </div>
+      }
+    >
+      <div className={styles.stack}>
+        <RolePicker value={role} onChange={setRole} />
+        <div className={styles.memberActions}>
+          <div>
+            <span>
+              <b>Contraseña</b>
+              <small>
+                {canReset
+                  ? asking
+                    ? 'La actual deja de servir y se cierran sus sesiones.'
+                    : 'Si la olvidó, dale una temporal para que entre.'
+                  : 'Tiene tus mismos permisos: la recupera con «¿Olvidaste tu contraseña?».'}
+              </small>
+            </span>
+            {canReset ? (
+              <Button
+                type="button"
+                variant={asking ? 'primary' : 'secondary'}
+                disabled={save.isPending}
+                onClick={() => {
+                  if (!asking) return setAsking(true);
+                  const password = temporaryPassword();
+                  void run({ password }, () => onPassword(password));
+                }}
+              >
+                {asking ? 'Sí, cambiarla' : 'Dar una nueva'}
+              </Button>
+            ) : null}
+          </div>
+          <div>
+            <span>
+              <b>Acceso</b>
+              <small>Sale de inmediato y ya no puede entrar. Se puede reactivar.</small>
+            </span>
+            <Button type="button" variant="secondary" disabled={save.isPending} onClick={onLeave}>
+              Desactivar
+            </Button>
+          </div>
+        </div>
+        {error ? (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        ) : null}
+      </div>
+    </Modal>
+  );
+}
+
 function CreatedModal({ created, onClose }: { created: Created | null; onClose: () => void }) {
   const toast = useToast();
   if (!created) return null;
   // Quien vende entra a la taquilla, no a este panel.
-  const where = created.role === 'TAQUILLA' ? 'la taquilla' : `${window.location.origin}/login`;
+  const where = created.role === 'TAQUILLA' ? `${TAQUILLA_ORIGIN}/login` : `${window.location.origin}/login`;
   const message = [
-    `Hola ${created.firstName}, ya tienes acceso en ExperienceBT.`,
+    created.isNew
+      ? `Hola ${created.firstName}, ya tienes acceso en ExperienceBT.`
+      : `Hola ${created.firstName}, esta es tu contraseña nueva de ExperienceBT.`,
     `Entra en ${where} con ${created.email} y la contraseña temporal ${created.password}`,
-    'Cámbiala después con «¿Olvidaste tu contraseña?».',
+    created.role === 'TAQUILLA'
+      ? 'Cámbiala después en Ajustes → Tu contraseña.'
+      : 'Cámbiala después en el menú de tu cuenta → Cambiar contraseña.',
   ].join('\n\n');
 
   async function copy() {
@@ -253,7 +395,7 @@ function CreatedModal({ created, onClose }: { created: Created | null; onClose: 
     <Modal
       open
       onClose={onClose}
-      title="Cuenta creada"
+      title={created.isNew ? 'Cuenta creada' : 'Contraseña nueva'}
       description="Esto se muestra una sola vez. Mándale el mensaje por WhatsApp o correo."
       size="md"
       footer={

@@ -1,6 +1,7 @@
 import { PAID_ORDER } from '../../common/client-money';
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
@@ -24,10 +25,21 @@ import type {
   DuplicateEventDto,
   SearchEventsQueryDto,
   SetPricingRulesDto,
+  CreateOfferDto,
   UpdateOfferDto,
   UpdateQueueSettingsDto,
 } from './event-management.dto';
+import {
+  changeOfferQuantity,
+  mintMissingTickets,
+  pausedOfferIds,
+  syncEventCapacity,
+  waitsForSeatMap,
+} from './offer-inventory';
 import { startOfMexicoDay } from '../../common/mexico-time';
+
+/** Emitir decenas de miles de boletos tarda más que los 5 s de una transacción normal. */
+const INVENTORY_TX = { timeout: 300_000, maxWait: 20_000 };
 
 type EventMetadata = Record<string, unknown>;
 
@@ -477,7 +489,8 @@ export class EventManagementService {
       data.basePrice === undefined &&
       data.cashPrice === undefined &&
       data.name === undefined &&
-      data.isAvailable === undefined
+      data.isAvailable === undefined &&
+      data.quantity === undefined
     ) {
       throw new BadRequestException('Se requiere al menos un campo para actualizar');
     }
@@ -493,6 +506,14 @@ export class EventManagementService {
       if (!offer) {
         throw new NotFoundException('Oferta no encontrada');
       }
+
+      if (data.quantity != null && data.quantity !== offer.totalQuantity) {
+        await changeOfferQuantity(tx, offer.id, data.quantity);
+        // En borrador se emiten al publicar; si el evento ya es público, los nuevos se venden de inmediato.
+        const event = await tx.event.findUniqueOrThrow({ where: { id: eventId }, select: { status: true } });
+        if (event.status !== EventStatus.DRAFT) await mintMissingTickets(tx, offer.id);
+      }
+      if (data.isAvailable != null) await this.markPaused(tx, eventId, offer.id, !data.isAvailable);
 
       const next = await tx.offer.update({
         where: { id: offer.id },
@@ -512,7 +533,7 @@ export class EventManagementService {
       }
 
       return next;
-    });
+    }, INVENTORY_TX);
 
     await this.audit.log({
       action: 'EVENT_OFFER_UPDATED',
@@ -526,11 +547,141 @@ export class EventManagementService {
     return updated;
   }
 
+  private async markPaused(tx: Prisma.TransactionClient, eventId: string, offerId: string, paused: boolean) {
+    await tx.$queryRaw`SELECT id FROM "Event" WHERE id = ${eventId} FOR UPDATE`;
+    const event = await tx.event.findUniqueOrThrow({ where: { id: eventId }, select: { metadata: true } });
+    const before = pausedOfferIds(event.metadata);
+    const after = paused ? [...new Set([...before, offerId])] : before.filter((id) => id !== offerId);
+    if (after.length === before.length) return;
+    await tx.event.update({
+      where: { id: eventId },
+      data: { metadata: { ...((event.metadata as object | null) ?? {}), pausedOffers: after } as Prisma.InputJsonValue },
+    });
+  }
+
+  /** «VIP», «Niños»… un tipo de boleto más, sin asientos. En un evento público sale a la venta en cuanto se guarda. */
+  async createOffer(eventId: string, data: CreateOfferDto) {
+    const organizationId = await this.organizationOfEvent(eventId);
+    await this.requireEvent(eventId, organizationId);
+    const name = data.name.trim();
+    if (!name) throw new BadRequestException('Escribe el nombre del boleto.');
+
+    const offer = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Event" WHERE id = ${eventId} FOR UPDATE`;
+      const event = await tx.event.findUniqueOrThrow({
+        where: { id: eventId },
+        select: {
+          status: true,
+          startsAt: true,
+          endsAt: true,
+          salesStartAt: true,
+          salesEndAt: true,
+          currency: true,
+          metadata: true,
+          seatMap: { select: { id: true } },
+          offers: { select: { name: true, zone: true } },
+        },
+      });
+      if (event.status === EventStatus.CANCELLED || event.status === EventStatus.COMPLETED) {
+        throw new BadRequestException('Este evento ya terminó: no se le pueden agregar boletos.');
+      }
+      if (event.seatMap || waitsForSeatMap(event.metadata)) {
+        throw new BadRequestException('Este evento usa un mapa de asientos: las zonas nuevas se agregan en el mapa.');
+      }
+      const same = (value: string) => value.trim().toLowerCase() === name.toLowerCase();
+      if (event.offers.some((o) => same(o.name) || same(o.zone))) {
+        throw new ConflictException(`Ya hay un boleto que se llama «${name}».`);
+      }
+      const open = event.status !== EventStatus.DRAFT;
+      const created = await tx.offer.create({
+        data: {
+          eventId,
+          name,
+          zone: name,
+          basePrice: new Decimal(data.basePrice),
+          cashPrice: data.cashPrice == null ? null : new Decimal(data.cashPrice),
+          currency: event.currency,
+          totalQuantity: data.quantity,
+          remainingQuantity: data.quantity,
+          startDate: event.salesStartAt ?? new Date(),
+          endDate: event.salesEndAt ?? event.endsAt ?? event.startsAt,
+          isAvailable: open,
+        },
+      });
+      if (open) await mintMissingTickets(tx, created.id);
+      await syncEventCapacity(tx, eventId);
+      const band = await tx.offer.aggregate({ where: { eventId }, _min: { basePrice: true }, _max: { basePrice: true } });
+      const prices = (await this.priceBandOf(tx, eventId)) ?? {
+        minPrice: band._min.basePrice ?? created.basePrice,
+        maxPrice: band._max.basePrice ?? created.basePrice,
+      };
+      await tx.event.update({ where: { id: eventId }, data: prices });
+      return created;
+    }, INVENTORY_TX);
+
+    await this.audit.log({
+      action: 'EVENT_OFFER_CREATED',
+      entityType: 'Offer',
+      entityId: offer.id,
+      organizationId,
+      userId: this.actorUserId(),
+      metadata: { eventId, name, basePrice: data.basePrice, cashPrice: data.cashPrice ?? null, quantity: data.quantity },
+    });
+    return offer;
+  }
+
+  /** Saca un borrador a la luz: emite sus boletos y queda visible; la venta abre en la fecha que tenga puesta. */
+  async publishEvent(eventId: string) {
+    const organizationId = await this.organizationOfEvent(eventId);
+    const event = await this.prisma.event.findFirst({
+      where: { id: eventId, organizationId },
+      select: { status: true, startsAt: true, metadata: true, offers: { select: { id: true, totalQuantity: true } } },
+    });
+    if (!event) throw new NotFoundException('Evento no encontrado');
+    if (event.status !== EventStatus.DRAFT) throw new BadRequestException('Este evento ya está publicado.');
+    if (event.startsAt <= new Date()) {
+      throw new BadRequestException('La fecha del evento ya pasó. Cámbiala antes de publicarlo.');
+    }
+    if (waitsForSeatMap(event.metadata)) {
+      throw new BadRequestException('Este evento usa un mapa de asientos: publica el mapa y sale a la venta con él.');
+    }
+    const paused = pausedOfferIds(event.metadata);
+    const stocked = event.offers.filter((o) => o.totalQuantity > 0);
+    if (!stocked.some((o) => !paused.includes(o.id))) {
+      throw new BadRequestException('Agrega al menos un tipo de boleto con precio y cantidad antes de publicarlo.');
+    }
+
+    const issued = await this.prisma.$transaction(async (tx) => {
+      let count = 0;
+      for (const offer of stocked) count += await mintMissingTickets(tx, offer.id);
+      await tx.offer.updateMany({
+        where: { eventId, id: { in: stocked.map((o) => o.id).filter((id) => !paused.includes(id)) } },
+        data: { isAvailable: true },
+      });
+      await syncEventCapacity(tx, eventId);
+      await tx.event.update({
+        where: { id: eventId },
+        data: { status: EventStatus.SCHEDULED, publishedAt: new Date(), ...((await this.priceBandOf(tx, eventId)) ?? {}) },
+      });
+      return count;
+    }, INVENTORY_TX);
+
+    await this.audit.log({
+      action: 'EVENT_PUBLISHED',
+      entityType: 'Event',
+      entityId: eventId,
+      organizationId,
+      userId: this.actorUserId(),
+      metadata: { ticketsIssued: issued },
+    });
+    return { id: eventId, status: EventStatus.SCHEDULED, ticketsIssued: issued };
+  }
+
   async duplicateEvent(eventId: string, data: DuplicateEventDto) {
     const organizationId = await this.organizationOfEvent(eventId);
     const source = await this.prisma.event.findFirst({
       where: { id: eventId, organizationId },
-      include: { offers: true, salePhases: true },
+      include: { offers: true, salePhases: true, seatMap: { select: { id: true } } },
     });
     if (!source) throw new NotFoundException('Evento no encontrado');
     this.tenant.assertOrganization(source.organizationId);
@@ -568,7 +719,11 @@ export class EventManagementService {
           enableDynamic: source.enableDynamic,
           surgeThreshold: source.surgeThreshold,
           surgePriceMultiplier: source.surgePriceMultiplier,
-          metadata: { ...plan.metadata, duplicatedFrom: source.id } as Prisma.InputJsonValue,
+          metadata: {
+            ...plan.metadata,
+            duplicatedFrom: source.id,
+            ...(source.seatMap ? { needsSeatMap: true } : {}),
+          } as Prisma.InputJsonValue,
           offers: {
             create: source.offers.map((o, i) => ({
               name: o.name,
@@ -619,7 +774,10 @@ export class EventManagementService {
       metadata: { from: source.id, shiftDays: Math.round(plan.shiftMs / 86_400_000) },
     });
 
-    return { event, notes: plan.notes };
+    const notes = source.seatMap
+      ? [...plan.notes, 'Este evento usa un mapa de asientos: publica el mapa en la copia para que tenga boletos.']
+      : plan.notes;
+    return { event, notes };
   }
 
   async getSaleSettings(eventId: string) {
@@ -1005,7 +1163,8 @@ export class EventManagementService {
       where: { id: eventId, organizationId },
       include: {
         venue: { select: { id: true, name: true, slug: true } },
-        offers: true,
+        // Sin orden fijo, al guardar un precio el renglón saltaba de lugar.
+        offers: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
         salePhases: PRICE_PHASE_SELECT,
         seatMap: true,
         _count: { select: { tickets: true, orders: { where: { status: PAID_ORDER } } } },

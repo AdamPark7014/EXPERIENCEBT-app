@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { getOrgId, getTaquillaToken, getTaquillaUser, apiFetch } from '@/lib/auth';
 import { PosShell } from '@/components/PosShell';
@@ -325,6 +325,11 @@ export default function AjustesPage() {
       </section>
 
       <section className={styles.section}>
+        <h2>Tu contraseña</h2>
+        <PasswordForm />
+      </section>
+
+      <section className={styles.section}>
         <h2>PIN de gerente</h2>
         <div className={styles.body}>
           <p>Requerido para anulaciones, cortesías y diferencias mayores a $50.</p>
@@ -360,5 +365,58 @@ export default function AjustesPage() {
         </div>
       </section>
     </PosShell>
+  );
+}
+
+/** El cajero cambia aquí la contraseña temporal que le dieron, sin esperar un correo. */
+function PasswordForm() {
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [again, setAgain] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (next.length < 8) return setNote('La contraseña nueva debe tener al menos 8 caracteres.');
+    if (next !== again) return setNote('Las dos contraseñas nuevas no son iguales.');
+    setBusy(true);
+    setNote('');
+    try {
+      const res = await apiFetch('/auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify({ current, password: next }),
+      });
+      if (!res.ok) return setNote(apiErrorMessage(await res.text(), 'No se pudo cambiar la contraseña.'));
+      setCurrent('');
+      setNext('');
+      setAgain('');
+      setNote('Contraseña cambiada. Tu turno sigue abierto.');
+    } catch (e) {
+      setNote(apiErrorMessage(e, 'No se pudo cambiar la contraseña.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className={styles.body} onSubmit={(e) => void save(e)}>
+      <label className="ebt-field">
+        <span>Contraseña actual</span>
+        <input type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
+      </label>
+      <label className="ebt-field">
+        <span>Contraseña nueva (al menos 8 caracteres)</span>
+        <input type="password" autoComplete="new-password" required value={next} onChange={(e) => setNext(e.target.value)} />
+      </label>
+      <label className="ebt-field">
+        <span>Repite la nueva</span>
+        <input type="password" autoComplete="new-password" required value={again} onChange={(e) => setAgain(e.target.value)} />
+      </label>
+      <button type="submit" disabled={busy}>
+        {busy ? 'Guardando…' : 'Cambiar contraseña'}
+      </button>
+      {note && <p role="status">{note}</p>}
+    </form>
   );
 }

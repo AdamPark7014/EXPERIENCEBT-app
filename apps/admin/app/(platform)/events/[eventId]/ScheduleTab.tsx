@@ -37,6 +37,28 @@ const PHASE_KINDS: { value: SalePhaseKind; label: string }[] = [
   { value: 'DOOR', label: 'Puerta' },
 ];
 
+/**
+ * Lo que casi siempre se quiere: si la venta general no ha abierto, una preventa de dos días que termina cuando abre;
+ * si ya abrió, una rebaja en los dos días antes del evento.
+ */
+function newPhaseDraft(salesStartAt: string | null | undefined, startsAt: string, timezone: string) {
+  const day = 86_400_000;
+  const now = Date.now();
+  const opens = salesStartAt ? new Date(salesStartAt).getTime() : 0;
+  const presale = opens > now;
+  const end = presale ? opens : new Date(startsAt).getTime();
+  const start = Math.max(end - 2 * day, now);
+  return {
+    name: presale ? 'Preventa' : 'Última hora',
+    kind: (presale ? 'PRESALE' : 'LAST_MINUTE') as SalePhaseKind,
+    code: '',
+    startLocal: toLocalInput(new Date(start).toISOString(), timezone),
+    endLocal: toLocalInput(new Date(end).toISOString(), timezone),
+    discountPercent: '',
+    maxPerOrder: presale ? '4' : '',
+  };
+}
+
 const PHASE_STATUS: Record<string, string> = {
   SCHEDULED: 'Programada',
   PENDING: 'Programada',
@@ -218,6 +240,14 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
     if (!phaseDraft || !canWrite) return;
     if (!phaseDraft.name.trim() || !phaseDraft.startLocal || !phaseDraft.endLocal) {
       toast.error('Nombre, inicio y fin son obligatorios');
+      return;
+    }
+    if (phaseDraft.kind === 'PRESALE' && !phaseDraft.code.trim()) {
+      toast.error('Escribe el código de la preventa, o elige otro tipo para que compre cualquiera.');
+      return;
+    }
+    if (phaseDraft.endLocal <= phaseDraft.startLocal) {
+      toast.error('La etapa tiene que cerrar después de abrir.');
       return;
     }
     setBusy(true);
@@ -460,18 +490,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
                 variant="ghost"
                 size="sm"
                 onClick={() =>
-                  setPhaseDraft({
-                    name: 'Preventa',
-                    kind: 'PRESALE',
-                    code: '',
-                    startLocal: toLocalInput(
-                      data.event.salesStartAt ?? data.event.startsAt,
-                      timezone,
-                    ),
-                    endLocal: toLocalInput(data.event.startsAt, timezone),
-                    discountPercent: '',
-                    maxPerOrder: '4',
-                  })
+                  setPhaseDraft(newPhaseDraft(data.event.salesStartAt, data.event.startsAt, timezone))
                 }
               >
                 Agregar etapa
@@ -576,7 +595,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
                 </select>
               </label>
               <label>
-                Código (vacío: abierta a todos)
+                {phaseDraft.kind === 'PRESALE' ? 'Código para comprar' : 'Código (vacío: abierta a todos)'}
                 <input
                   value={phaseDraft.code}
                   onChange={(e) => setPhaseDraft({ ...phaseDraft, code: e.target.value })}

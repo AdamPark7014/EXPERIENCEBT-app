@@ -1,16 +1,13 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { EventStatus, Prisma, TicketStatus, UserRole } from '@prisma/client';
-import { generateTicketCode } from '@boletera/crypto';
 import { AuditService } from '../../common/audit.service';
 import { readState as readDomainState } from '../ai-studio/domains/domain-automation.service';
+import { changeOfferQuantity, mintMissingTickets } from '../event-management/offer-inventory';
 import { PaymentGatewayService } from '../payment/payment-gateway.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorefrontPageService, readPageState } from '../tenant/storefront-page.service';
 import {
-  LaunchError,
   buildLaunchReport,
-  missingTickets,
-  planQuantityChange,
   upcomingEvents,
   type LaunchEventFact,
   type LaunchFacts,
@@ -20,7 +17,6 @@ import { describeServicePlan, readServicePlan } from './service-plan';
 
 const ROOT = () => (process.env.EVENT_ROOT_DOMAIN || 'experiencebt.com.mx').trim();
 const TEAM_ROLES: UserRole[] = [UserRole.PROMOTER, UserRole.ADMIN, UserRole.VENUE_MANAGER, UserRole.TAQUILLA, UserRole.SCANNER];
-const MINT_CHUNK = 2000;
 
 function asObject(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
@@ -75,49 +71,17 @@ export class LaunchService {
   async setOfferQuantity(orgId: string, offerId: string, quantity: number, actorId?: string): Promise<LaunchReport> {
     await this.prisma.$transaction(
       async (tx) => {
-        await tx.$queryRaw`SELECT id FROM "Offer" WHERE id = ${offerId} FOR UPDATE`;
-        const offer = await tx.offer.findFirst({
-          where: { id: offerId, event: { organizationId: orgId } },
-          select: { id: true, eventId: true, totalQuantity: true, soldQuantity: true, event: { select: { status: true } } },
-        });
-        if (!offer) throw new NotFoundException('Boleto no encontrado en este cliente');
-        const [minted, free, seated] = await Promise.all([
-          tx.ticket.count({ where: { offerId } }),
-          tx.ticket.count({ where: { offerId, status: TicketStatus.AVAILABLE, seatId: null } }),
-          tx.ticket.count({ where: { offerId, seatId: { not: null } } }),
-        ]);
-        if (seated > 0) throw new BadRequestException('Este boleto sale de un mapa con asientos: el cupo se cambia en el mapa.');
-        let next;
-        try {
-          next = planQuantityChange(offer, minted - free, quantity);
-        } catch (err) {
-          if (err instanceof LaunchError) throw new BadRequestException(err.message);
-          throw err;
-        }
-        // Si ya había boletos emitidos de más, se retiran los que nadie tiene.
-        const excess = minted - quantity;
-        if (excess > 0) {
-          const victims = await tx.ticket.findMany({
-            where: { offerId, status: TicketStatus.AVAILABLE, seatId: null },
-            select: { id: true },
-            orderBy: { createdAt: 'desc' },
-            take: excess,
-          });
-          await tx.ticket.deleteMany({ where: { id: { in: victims.map((v) => v.id) }, status: TicketStatus.AVAILABLE } });
-        }
-        await tx.offer.update({
-          where: { id: offerId },
-          data: { ...next, isAvailable: quantity > 0 },
-        });
-        const totals = await tx.offer.aggregate({ where: { eventId: offer.eventId }, _sum: { totalQuantity: true } });
-        await tx.event.update({ where: { id: offer.eventId }, data: { totalCapacity: totals._sum.totalQuantity ?? 0 } });
+        const owned = await tx.offer.findFirst({ where: { id: offerId, event: { organizationId: orgId } }, select: { id: true } });
+        if (!owned) throw new NotFoundException('Boleto no encontrado en este cliente');
+        const { before } = await changeOfferQuantity(tx, offerId, quantity);
+        await tx.offer.update({ where: { id: offerId }, data: { isAvailable: quantity > 0 } });
         await this.audit.log({
           action: 'PLATFORM_OFFER_QUANTITY_SET',
           entityType: 'Offer',
           entityId: offerId,
           organizationId: orgId,
           userId: actorId,
-          metadata: { before: offer.totalQuantity, after: quantity },
+          metadata: { before, after: quantity },
         });
       },
       { timeout: 60_000 },
@@ -136,7 +100,12 @@ export class LaunchService {
     for (const event of targets) {
       const wasPublic = event.status === 'SCHEDULED' || event.status === 'LIVE' || event.status === 'RESCHEDULED';
       for (const offer of event.offers) {
-        if (offer.quantity > 0) ticketsIssued += await this.mint(event.id, offer.id);
+        if (offer.quantity > 0) {
+          ticketsIssued += await this.prisma.$transaction((tx) => mintMissingTickets(tx, offer.id), {
+            timeout: 300_000,
+            maxWait: 20_000,
+          });
+        }
       }
       await this.prisma.$transaction(async (tx) => {
         await tx.offer.updateMany({ where: { eventId: event.id, totalQuantity: { gt: 0 } }, data: { isAvailable: true } });
@@ -188,37 +157,6 @@ export class LaunchService {
       metadata: { ...done, events: targets.map((e) => e.id), warnings: before.warnings },
     });
     return { report: await this.report(orgId), done };
-  }
-
-  /** Emite lo que falta de un tipo de boleto. El candado de fila evita duplicar si dos personas dan clic a la vez. */
-  private async mint(eventId: string, offerId: string): Promise<number> {
-    return this.prisma.$transaction(
-      async (tx) => {
-        await tx.$queryRaw`SELECT id FROM "Offer" WHERE id = ${offerId} FOR UPDATE`;
-        const offer = await tx.offer.findUnique({
-          where: { id: offerId },
-          select: { name: true, basePrice: true, totalQuantity: true },
-        });
-        if (!offer) return 0;
-        const minted = await tx.ticket.count({ where: { offerId } });
-        const missing = missingTickets({ quantity: offer.totalQuantity, minted }, false);
-        for (let i = 0; i < missing; i += MINT_CHUNK) {
-          const n = Math.min(MINT_CHUNK, missing - i);
-          await tx.ticket.createMany({
-            data: Array.from({ length: n }, () => ({
-              code: generateTicketCode(),
-              eventId,
-              offerId,
-              status: TicketStatus.AVAILABLE,
-              section: offer.name,
-              originalPrice: offer.basePrice,
-            })),
-          });
-        }
-        return missing;
-      },
-      { timeout: 300_000, maxWait: 20_000 },
-    );
   }
 
   private async facts(orgId: string): Promise<LaunchFacts> {

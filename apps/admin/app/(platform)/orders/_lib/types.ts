@@ -4,7 +4,7 @@ import type { BadgeTone } from '@boletera/ui/src/components/Badge';
 /** Minimal order shape used by list filters / exceptions. */
 export type OrderRowLike = Pick<
   OrderRow,
-  'id' | 'publicId' | 'status' | 'channel' | 'buyerName' | 'buyerEmail' | 'createdAt' | 'event'
+  'id' | 'publicId' | 'status' | 'channel' | 'buyerName' | 'buyerEmail' | 'createdAt' | 'event' | 'totalAmount'
 >;
 
 export type OrderStatus =
@@ -139,4 +139,7 @@ export type OrderException = {
   kind: OrderExceptionKind;
   label: string;
   createdAt: string;
+  buyer: string;
+  eventTitle: string;
+  total: number;
 };

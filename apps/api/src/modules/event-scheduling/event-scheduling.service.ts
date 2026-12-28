@@ -34,6 +34,7 @@ import {
 } from '@boletera/shared';
 import { AuditService } from '../../common/audit.service';
 import { TenantContextService } from '../../common/tenant-context.service';
+import { mintMissingTickets, pausedOfferIds, waitsForSeatMap } from '../event-management/offer-inventory';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** Defaults copied onto every occurrence of a series. */
@@ -484,6 +485,7 @@ export class EventSchedulingService {
         forced: Boolean(dto.force && blocking.length),
       },
     });
+    if (dto.publish) await this.issuePendingTickets({ seriesId: series.id });
     this.logger.log(`Series ${series.slug}: ${preview.occurrences.length} occurrences`);
 
     return this.getSeries(orgId, series.id);
@@ -549,6 +551,7 @@ export class EventSchedulingService {
         occurrence,
       }),
     );
+    if (dto.publish) await this.issuePendingTickets({ id: event.id });
 
     await this.audit.log({
       action: 'EVENT_SCHEDULED',
@@ -924,6 +927,8 @@ export class EventSchedulingService {
         throw new NotFoundException('Serie no encontrada');
       }
     });
+
+    if (dto.publish) await this.issuePendingTickets({ seriesId: series.id });
 
     await this.audit.log({
       action: 'EVENT_SERIES_EXTENDED',
@@ -1717,6 +1722,43 @@ export class EventSchedulingService {
   // -------------------------------------------------------------------------
 
   /**
+   * Un evento público con cupo pero sin boletos emitidos aparece a la venta y contesta «agotado». Aquí se emiten:
+   * al publicar desde el panel y, como red, en cada vuelta del programador (auto-publicados y los que ya estaban así).
+   */
+  private async issuePendingTickets(seriesOrEvent?: Prisma.EventWhereInput): Promise<number> {
+    const offers = await this.prisma.offer.findMany({
+      where: {
+        totalQuantity: { gt: 0 },
+        soldQuantity: 0,
+        tickets: { none: {} },
+        event: {
+          ...seriesOrEvent,
+          status: { in: [EventStatus.SCHEDULED, EventStatus.LIVE, EventStatus.RESCHEDULED] },
+          startsAt: { gt: new Date() },
+          seatMap: null,
+        },
+      },
+      select: { id: true, event: { select: { metadata: true } } },
+      orderBy: { startDate: 'asc' },
+      take: seriesOrEvent ? 500 : 20,
+    });
+    let issued = 0;
+    for (const offer of offers) {
+      if (waitsForSeatMap(offer.event.metadata)) continue;
+      try {
+        issued += await this.prisma.$transaction((tx) => mintMissingTickets(tx, offer.id), {
+          timeout: 300_000,
+          maxWait: 20_000,
+        });
+      } catch (err) {
+        // El evento ya quedó creado: la siguiente vuelta lo vuelve a intentar.
+        this.logger.error(`No se pudieron emitir los boletos de ${offer.id}`, err instanceof Error ? err.stack : undefined);
+      }
+    }
+    return issued;
+  }
+
+  /**
    * Advance every time-driven state machine: auto-publish, open/close general
    * sales, activate/expire sale phases, complete finished events and close
    * series whose last date already happened. Idempotent by design.
@@ -1733,7 +1775,7 @@ export class EventSchedulingService {
         salesStartAt: { not: null, lte: now },
         OR: [{ salesEndAt: null }, { salesEndAt: { gt: now } }],
       },
-      select: { id: true },
+      select: { id: true, metadata: true },
     });
     if (liveCandidates.length) {
       await this.prisma.event.updateMany({
@@ -1741,10 +1783,16 @@ export class EventSchedulingService {
         data: { status: EventStatus.LIVE },
       });
       await this.prisma.offer.updateMany({
-        where: { eventId: { in: liveCandidates.map((event) => event.id) } },
+        where: {
+          eventId: { in: liveCandidates.map((event) => event.id) },
+          // Lo que alguien pausó a mano sigue pausado al abrir la venta.
+          id: { notIn: liveCandidates.flatMap((event) => pausedOfferIds(event.metadata)) },
+        },
         data: { isAvailable: true },
       });
     }
+
+    const ticketsIssued = await this.issuePendingTickets();
 
     const closing = await this.prisma.event.findMany({
       where: {
@@ -1806,6 +1854,7 @@ export class EventSchedulingService {
       at: now.toISOString(),
       published: published.count,
       wentOnSale: liveCandidates.length,
+      ticketsIssued,
       salesClosed: closing.length,
       phasesActivated: phasesActivated.count,
       phasesEnded: phasesEnded.count,
@@ -1816,6 +1865,7 @@ export class EventSchedulingService {
     const changes =
       result.published +
       result.wentOnSale +
+      result.ticketsIssued +
       result.salesClosed +
       result.phasesActivated +
       result.phasesEnded +

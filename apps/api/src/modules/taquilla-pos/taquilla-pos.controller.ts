@@ -320,6 +320,7 @@ export class TaquillaPosController {
       data.cashierId,
       data.closingCashCounted,
       data.managerPin,
+      data.note,
     );
   }
 

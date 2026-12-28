@@ -111,7 +111,7 @@ export function EditBuyerEmailModal({
             onChange={(e) => setResend(e.target.checked)}
             disabled={busy}
           />
-          <span>Reenviar boletos al nuevo correo (si mail está configurado)</span>
+          <span>Mandar los boletos al correo nuevo</span>
         </label>
       </form>
     </Modal>

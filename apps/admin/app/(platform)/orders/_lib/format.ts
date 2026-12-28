@@ -125,6 +125,14 @@ export function metricsRangeIso(range: MetricsRangeKey): { from: string; to: str
   return { from: from.toISOString(), to: to.toISOString() };
 }
 
+function who(order: OrderRowLike): Pick<OrderException, 'buyer' | 'eventTitle' | 'total'> {
+  return {
+    buyer: hasBuyerEmail(order) ? order.buyerName || order.buyerEmail : 'Venta en mostrador',
+    eventTitle: order.event.title,
+    total: Number(order.totalAmount),
+  };
+}
+
 export function collectExceptions(orders: readonly OrderRowLike[]): OrderException[] {
   const now = Date.now();
   const out: OrderException[] = [];
@@ -137,6 +145,7 @@ export function collectExceptions(orders: readonly OrderRowLike[]): OrderExcepti
         kind: 'failed',
         label: 'Pago fallido',
         createdAt: order.createdAt,
+        ...who(order),
       });
     }
 
@@ -147,8 +156,9 @@ export function collectExceptions(orders: readonly OrderRowLike[]): OrderExcepti
           orderId: order.id,
           publicId: order.publicId,
           kind: 'stale_pending',
-          label: `Pendiente > ${STALE_PENDING_HOURS} h`,
+          label: `Sin pagar hace más de ${STALE_PENDING_HOURS} h`,
           createdAt: order.createdAt,
+          ...who(order),
         });
       }
     }
@@ -160,6 +170,7 @@ export function collectExceptions(orders: readonly OrderRowLike[]): OrderExcepti
         kind: 'partial_refund',
         label: 'Reembolso parcial',
         createdAt: order.createdAt,
+        ...who(order),
       });
     }
   }

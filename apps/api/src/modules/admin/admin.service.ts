@@ -187,6 +187,7 @@ const ORDER_LIST_SELECT = {
   publicId: true,
   status: true,
   channel: true,
+  paymentMethod: true,
   totalAmount: true,
   currency: true,
   buyerName: true,

@@ -47,6 +47,7 @@ export type IconName =
   | 'user'
   | 'building'
   | 'keyboard'
+  | 'lock'
   | 'external'
   | 'upload'
   | 'check'
@@ -114,6 +115,7 @@ const PATHS: Record<IconName, string> = {
   panelLeftClose: 'M4 4h16v16H4zM14 4v16M8 9l-2 3 2 3',
   user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   building: 'M4 21h16M6 21V5h8v16M14 9h4v12M9 9h2M9 13h2M9 17h2',
+  lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 14.5v2',
   keyboard: 'M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M7 15h10',
   external: 'M14 4h6v6M10 14 20 4M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
   check: 'M5 12l5 5L20 7',

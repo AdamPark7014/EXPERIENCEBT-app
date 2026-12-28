@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { buyerName, gatewayLabel, paymentStatusLabel } from '@/lib/payment-labels';
+import { buyerName, paidWithLabel, paymentStatusLabel } from '@/lib/payment-labels';
 import type { OrderRow } from '@/lib/queries/orders';
 import { POS_MAIL, canResendEmail, channelLabel, formatShortDate, money, statusMeta } from '../_lib/format';
 import styles from './orders-table.module.scss';
@@ -111,7 +111,7 @@ export function OrdersTable({
                 <td className={styles.channel}>
                   {channelLabel(order.channel)}
                   {order.payment && !free ? (
-                    <small title={paymentStatusLabel(order.payment.status)}>{gatewayLabel(order.payment.gateway)}</small>
+                    <small title={paymentStatusLabel(order.payment.status)}>{paidWithLabel(order)}</small>
                   ) : null}
                 </td>
                 <td className={styles.state}>

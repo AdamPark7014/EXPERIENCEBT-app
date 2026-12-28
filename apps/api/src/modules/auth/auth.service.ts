@@ -644,6 +644,63 @@ export class AuthService {
    * queda libre para crear otra cuenta. El personal de un cliente no se da de
    * baja solo: lo quita su organización desde el panel.
    */
+  /** Cambia la propia contraseña con la sesión abierta. Esta sesión sigue; las demás se cierran. */
+  async changePassword(
+    who: { sub: string; sid?: string },
+    current: string,
+    next: string,
+    context: SessionContext,
+  ) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: who.sub },
+      select: { id: true, password: true, active: true, organizationId: true },
+    });
+    if (!user || !user.active) throw new UnauthorizedException('Invalid credentials');
+    if (!user.password) {
+      throw new BadRequestException('Tu cuenta entra con Google, Microsoft o Apple: no tiene contraseña que cambiar.');
+    }
+    // Una sesión abierta en un equipo ajeno no debe servir para adivinar la contraseña a base de intentos.
+    const failed = await this.prisma.auditEvent.count({
+      where: {
+        userId: user.id,
+        action: 'AUTH_PASSWORD_CHANGE_FAILED',
+        createdAt: { gte: new Date(Date.now() - 15 * 60_000) },
+      },
+    });
+    if (failed >= 5) {
+      throw new BadRequestException('Demasiados intentos. Espera 15 minutos o usa «¿Olvidaste tu contraseña?».');
+    }
+    const audit = {
+      entityType: 'User',
+      entityId: user.id,
+      organizationId: user.organizationId ?? undefined,
+      userId: user.id,
+      ipAddress: context.ipAddress,
+      userAgent: context.userAgent,
+    };
+    // 400 y no 401: con 401 el panel entiende que la sesión venció y saca a la persona.
+    if (!(await bcrypt.compare(current, user.password))) {
+      await this.audit.log({ ...audit, action: 'AUTH_PASSWORD_CHANGE_FAILED' });
+      throw new BadRequestException('La contraseña actual no es correcta.');
+    }
+    if (current === next) throw new BadRequestException('La contraseña nueva debe ser distinta de la actual.');
+
+    const password = await bcrypt.hash(next, BCRYPT_ROUNDS);
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: user.id },
+        data: { password, passwordResetToken: null, passwordResetAt: null },
+      }),
+      this.prisma.session.deleteMany({
+        where: { userId: user.id, ...(who.sid ? { id: { not: who.sid } } : {}) },
+      }),
+      // La copia guardada de una estación ya no abriría la cuenta.
+      this.prisma.stationCredential.deleteMany({ where: { userId: user.id } }),
+    ]);
+    await this.audit.log({ ...audit, action: 'AUTH_PASSWORD_CHANGED' });
+    return { ok: true };
+  }
+
   async deleteAccount(userId: string, password: string | undefined, context: SessionContext) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },

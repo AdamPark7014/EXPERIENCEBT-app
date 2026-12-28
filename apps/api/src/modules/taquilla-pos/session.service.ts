@@ -256,6 +256,7 @@ export class SessionService {
     cashierId: string,
     closingCashCounted?: number,
     managerPin?: string,
+    note?: string,
   ) {
     const session = await this.access.requireSession(sessionId);
     const actorId = this.access.actorUserId();
@@ -291,6 +292,8 @@ export class SessionService {
       expectedCash: summary.expectedCash,
       closingCashCounted: counted,
       variance,
+      cashDrops: summary.cashDrops,
+      ...(note?.trim() ? { closingNote: note.trim() } : {}),
       zReport: true,
       status: 'CLOSED',
       terminalId: session.terminalId,
@@ -306,7 +309,7 @@ export class SessionService {
         },
       });
       if (closed.count === 0) {
-        throw new BadRequestException('Session already closed');
+        throw new BadRequestException('Este turno ya se cerró.');
       }
 
       const shift = await tx.cashierShift.findFirst({
@@ -337,7 +340,12 @@ export class SessionService {
       entityId: sessionId,
       organizationId: session.terminal.organizationId,
       userId: actorId,
-      metadata: { variance, closingCashCounted: counted, totalRevenue: summary.totalRevenue },
+      metadata: {
+        variance,
+        closingCashCounted: counted,
+        totalRevenue: summary.totalRevenue,
+        ...(note?.trim() ? { note: note.trim() } : {}),
+      },
     });
 
     return report;
@@ -345,26 +353,28 @@ export class SessionService {
 
   async addCashDrop(sessionId: string, amount: number, cashierId: string, note?: string) {
     if (!Number.isFinite(amount) || amount <= 0) {
-      throw new BadRequestException('Invalid drop amount');
+      throw new BadRequestException('Escribe cuánto retiras.');
     }
     const session = await this.access.requireActiveSession(sessionId);
     const actorId = this.access.actorUserId();
-    const meta = asSessionMetadata(session.metadata);
-    const cashDrops: CashDropEntry[] = Array.isArray(meta.cashDrops)
-      ? [...meta.cashDrops]
-      : [];
-    cashDrops.push({
-      amount,
-      note: note || '',
-      cashierId: cashierId || actorId,
-      at: new Date().toISOString(),
-    });
+    const { expectedCash } = await this.getSessionSummary(sessionId);
+    if (amount > expectedCash) {
+      throw new BadRequestException(`En la caja debe haber $${expectedCash.toFixed(2)}: no se puede retirar más.`);
+    }
 
-    await this.prisma.posCashierSession.update({
-      where: { id: session.id },
-      data: {
-        metadata: { ...meta, cashDrops } as Prisma.InputJsonValue,
-      },
+    // Se vuelve a leer con candado: dos retiros a la vez se pisaban y uno desaparecía del corte.
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "PosCashierSession" WHERE id = ${session.id} FOR UPDATE`;
+      const fresh = await tx.posCashierSession.findUniqueOrThrow({ where: { id: session.id }, select: { metadata: true } });
+      const meta = asSessionMetadata(fresh.metadata);
+      const cashDrops: CashDropEntry[] = [
+        ...(Array.isArray(meta.cashDrops) ? meta.cashDrops : []),
+        { amount, note: note?.trim() || '', cashierId: cashierId || actorId, at: new Date().toISOString() },
+      ];
+      await tx.posCashierSession.update({
+        where: { id: session.id },
+        data: { metadata: { ...meta, cashDrops } as Prisma.InputJsonValue },
+      });
     });
 
     await this.audit.log({
@@ -386,6 +396,7 @@ export class SessionService {
     openingCash?: number;
     closingCashCounted?: number;
     managerPin?: string;
+    note?: string;
   }) {
     const session = await this.access.requireSession(data.sessionId);
     await this.managerPin.assertManagerPin(session.terminal.organizationId, data.managerPin);
@@ -404,6 +415,7 @@ export class SessionService {
       data.fromCashierId || session.cashierId,
       data.closingCashCounted,
       data.managerPin,
+      data.note,
     );
 
     const next = await this.startCashierSession(

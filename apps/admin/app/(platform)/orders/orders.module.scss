@@ -714,38 +714,57 @@
 /* «Por resolver» (19-12-2026): cada caso en dos líneas (folio y hora; abajo el motivo) para que la
    insignia nunca se corte, y la lista se desvanece al final en vez de partir una fila a la mitad. */
 .exceptionList {
-  gap: 0.5rem;
-  max-height: 19.5rem;
-  padding-bottom: 1.5rem;
-  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 2.5rem), transparent);
-  mask-image: linear-gradient(180deg, #000 calc(100% - 2.5rem), transparent);
-  scrollbar-width: thin;
+  gap: 0;
+  max-height: none;
 }
 
 .exceptionRow {
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    'code time'
-    'badge badge';
-  row-gap: 0.375rem;
-  padding: 0.625rem 0.625rem;
+  grid-template-columns: minmax(0, 1fr) auto minmax(7rem, auto);
+  gap: 0.25rem 1rem;
+  min-height: 52px;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--bl-border, #e7e7ea);
+  border-radius: 0;
 
-  > :nth-child(1) {
-    grid-area: badge;
-    justify-self: start;
-    max-width: 100%;
-    white-space: normal;
+  > :nth-child(n) {
+    max-width: none;
   }
 
-  > :nth-child(2) {
-    grid-area: code;
-    justify-self: start;
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    > :nth-child(2) {
+      grid-row: 2;
+      justify-self: start;
+    }
+
+    > :nth-child(3) {
+      grid-row: 1;
+      grid-column: 2;
+    }
+  }
+}
+
+.exceptionWho,
+.exceptionTotal {
+  display: grid;
+  gap: 2px;
+  font-size: 0.875rem;
+
+  strong {
+    font-weight: 600;
   }
 
-  > :nth-child(3) {
-    grid-area: time;
-    white-space: nowrap;
+  small,
+  time {
+    color: var(--bl-text-secondary, #52525b);
+    font-size: 0.8125rem;
   }
+}
+
+.exceptionTotal {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .refCell .code {

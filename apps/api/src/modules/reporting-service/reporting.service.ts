@@ -14,7 +14,7 @@ import {
   roundMxn,
   toCentavos,
 } from './reporting.money';
-import { CLIENT_MONEY_SUM, clientMoney, countOrders, partialRefunds, sumMoney } from '../../common/client-money';
+import { CLIENT_MONEY_SUM, PAID_ORDER, clientMoney, countOrders, partialRefunds, sumMoney } from '../../common/client-money';
 import { mexicoTrunc, startOfMexicoDay, startOfMexicoMonth, startOfMexicoWeek } from '../../common/mexico-time';
 
 type SettlementPeriod = 'DAILY' | 'WEEKLY' | 'MONTHLY';
@@ -23,6 +23,13 @@ type DayBucketRow = {
   day: Date;
   revenue: Prisma.Decimal | number | null;
   orders: number | bigint;
+};
+
+const CHANNEL_NAMES: Record<SalesChannel, string> = {
+  WEB: 'En línea',
+  TAQUILLA: 'Taquilla',
+  API: 'Socios',
+  ADMIN: 'Panel',
 };
 
 @Injectable()
@@ -666,7 +673,7 @@ export class ReportingService {
     const orders = await this.prisma.order.findMany({
       where: {
         organizationId,
-        status: 'COMPLETED',
+        status: PAID_ORDER,
         ...(from || to
           ? {
               createdAt: {
@@ -682,7 +689,9 @@ export class ReportingService {
         totalAmount: true,
         currency: true,
         createdAt: true,
+        buyerName: true,
         buyerEmail: true,
+        items: { select: { quantity: true } },
         event: { select: { title: true } },
       },
       orderBy: { createdAt: 'desc' },
@@ -690,17 +699,25 @@ export class ReportingService {
       take,
     });
 
-    const header =
-      'publicId,event,channel,total,currency,createdAt,buyerEmail';
+    const when = new Intl.DateTimeFormat('es-MX', {
+      timeZone: 'America/Mexico_City',
+      dateStyle: 'short',
+      timeStyle: 'short',
+    });
+    // Con BOM para que Excel abra bien los acentos.
+    const header = '\ufeffFolio,Fecha (hora de México),Evento,Comprador,Correo,Canal,Boletos,Total,Moneda';
     const rows = orders.map((o) =>
       csvRow([
         o.publicId,
+        when.format(o.createdAt),
         o.event.title,
-        o.channel,
+        /^Comp · /.test(o.buyerName) ? 'Cortesía' : o.buyerName,
+        // La taquilla guarda un correo interno cuando el comprador no da el suyo.
+        o.buyerEmail.endsWith('@pos.boletera.local') ? '' : o.buyerEmail,
+        CHANNEL_NAMES[o.channel] ?? o.channel,
+        o.items.reduce((sum, item) => sum + item.quantity, 0),
         roundMxn(o.totalAmount).toFixed(2),
         o.currency,
-        o.createdAt.toISOString(),
-        o.buyerEmail,
       ]),
     );
 

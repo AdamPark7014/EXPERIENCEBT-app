@@ -31,6 +31,7 @@ export type SessionMetadata = {
   openingCash?: number;
   transactionCount?: number;
   cashDrops?: CashDropEntry[];
+  closingNote?: string;
   totalTransactions?: number;
   totalRevenue?: number;
   byMethod?: Record<string, number>;

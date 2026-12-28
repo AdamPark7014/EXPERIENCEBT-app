@@ -230,7 +230,7 @@ export class OrganizationService {
   ) {
     const organizationId = this.scope.resolve(requestedOrgId);
     const actor = await this.requireActor();
-    if (data.role === undefined && data.active === undefined) {
+    if (data.role === undefined && data.active === undefined && data.password === undefined) {
       throw new BadRequestException('No hay nada que cambiar.');
     }
     if (data.role !== undefined) {
@@ -261,13 +261,31 @@ export class OrganizationService {
       }
     }
 
-    const updated = await this.prisma.user.update({
-      where: { id: user.id },
-      data: {
-        ...(data.role !== undefined ? { role: data.role } : {}),
-        ...(data.active !== undefined ? { active: data.active } : {}),
-      },
-      select: TEAM_MEMBER_SELECT,
+    if (data.password !== undefined) {
+      if (userId === actor.id) {
+        throw new ForbiddenException('Tu contraseña se cambia desde tu menú de cuenta.');
+      }
+      // Poner contraseña es poder entrar como esa persona: nunca a alguien de tu mismo nivel.
+      if (actor.role !== UserRole.SUPER_ADMIN && rankOf(user.role) >= rankOf(actor.role)) {
+        throw new ForbiddenException('Esa persona tiene tus mismos permisos: pídele que use «¿Olvidaste tu contraseña?».');
+      }
+    }
+    const password = data.password === undefined ? undefined : await bcrypt.hash(data.password, BCRYPT_ROUNDS);
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.user.update({
+        where: { id: user.id },
+        data: {
+          ...(data.role !== undefined ? { role: data.role } : {}),
+          ...(data.active !== undefined ? { active: data.active } : {}),
+          ...(password !== undefined ? { password, passwordResetToken: null, passwordResetAt: null } : {}),
+        },
+        select: TEAM_MEMBER_SELECT,
+      });
+      // Sin acceso o con otra contraseña, lo que tuviera abierto se cierra en ese momento.
+      if (data.active === false || password !== undefined) await tx.session.deleteMany({ where: { userId: user.id } });
+      if (password !== undefined) await tx.stationCredential.deleteMany({ where: { userId: user.id } });
+      return saved;
     });
 
     await this.audit.log({
@@ -279,6 +297,7 @@ export class OrganizationService {
       metadata: {
         ...(data.role !== undefined ? { role: data.role } : {}),
         ...(data.active !== undefined ? { active: data.active } : {}),
+        ...(password !== undefined ? { passwordReset: true } : {}),
       },
     });
 

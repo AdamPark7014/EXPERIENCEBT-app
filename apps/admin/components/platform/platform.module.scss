@@ -77,6 +77,41 @@
   }
 }
 
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.memberActions {
+  display: grid;
+
+  > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.875rem 0;
+    border-top: 1px solid var(--bl-border-subtle, rgba(0, 0, 0, 0.08));
+  }
+
+  span {
+    display: grid;
+    gap: 0.125rem;
+    font-size: 0.875rem;
+  }
+
+  small {
+    color: var(--bl-text-secondary, #3f3f46);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+
+  button {
+    flex: none;
+  }
+}
+
 .roles {
   display: flex;
   flex-direction: column;

@@ -301,6 +301,12 @@ export class EndSessionDto {
   @IsString()
   @MaxLength(16)
   managerPin?: string;
+
+  /** Lo que el cajero deja dicho del corte: queda con el turno. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
 }
 
 export class VoidOrderDto {
@@ -499,6 +505,12 @@ export class HandoffDto {
   @IsString()
   @MaxLength(16)
   managerPin?: string;
+
+  /** Lo que el cajero deja dicho del corte: queda con el turno. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
 }
 
 export class ScanBarcodeDto {

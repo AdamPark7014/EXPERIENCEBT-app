@@ -27,6 +27,7 @@ import {
   isMetricsRangeKey,
   metricsRangeIso,
   money,
+  zReportCount,
   zReportTotal,
 } from './_lib/format';
 import type { MetricsRangeKey } from './_lib/types';
@@ -193,6 +194,33 @@ export default function ReportsPage() {
       width: 160,
       sortValue: (r) => zReportTotal(r.report),
       render: (r) => money(zReportTotal(r.report)),
+    },
+    {
+      key: 'counted',
+      header: 'Contado',
+      align: 'right',
+      width: 130,
+      render: (r) => {
+        const { counted } = zReportCount(r.report);
+        return counted == null ? '—' : money(counted);
+      },
+    },
+    {
+      key: 'variance',
+      header: 'Diferencia',
+      align: 'right',
+      width: 150,
+      render: (r) => {
+        const { variance, note } = zReportCount(r.report);
+        return (
+          <>
+            {variance == null || Math.abs(variance) < 0.005
+              ? 'Cuadra'
+              : `${variance < 0 ? 'Faltan' : 'Sobran'} ${money(Math.abs(variance))}`}
+            {note ? <small className={styles.zNote}>{note}</small> : null}
+          </>
+        );
+      },
     },
   ];
 
