@@ -4692,7 +4692,7 @@ Actualizado: 2026-12-28 07:10 UTC.
   (decisión y llave de Adam); borrar clientes de prueba solo con el visto bueno de Adam (quedan Feria y Ficti).
 - **(c) Pie de página:** contacto/WhatsApp oficial y política de reembolsos. Espera datos de Adam.
 - **(d) DNS de la feria:** HECHO 12-12 (taquilla/manager/acceso con HTTPS).
-- **(e) Datos oficiales 2027:** hoy 22 abr al 9 may, $50, venta abre 15 ene 2027. Confirmar fechas y precio, y cerrar
+- **(e) Datos oficiales 2027:** hoy 22 abr al 9 may, venta abre 15 ene 2027. Precio por confirmar con la Feria (Adam, 28-12): en vivo $1 de prueba; $50 era solo el anterior. Confirmar fechas y precio, y cerrar
   acuerdo con el organizador antes de cobrar.
 - **(f) Mercado Pago:** descartado por Adam el 13-12 22:04; la venta en línea de la Feria irá con CentumPay, ver (ab).
 - **(g) Org demo FICTI:** HECHO 12-12 21:34 (archivada en admin, fuera de taquilla y venta; reversible). 13-12: con
