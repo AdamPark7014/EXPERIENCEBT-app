@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import { api, errorMessage } from '@/lib/api';
-import styles from '../app/events/[slug]/event.module.scss';
+import styles from './WaitlistSignup.module.scss';
 
 export function WaitlistSignup({
   eventId,
@@ -39,40 +39,39 @@ export function WaitlistSignup({
 
   if (done) {
     return (
-      <div className={styles.waitlistDone} role="status">
-        <strong>¡Listo!</strong>
-        <p>Te avisaremos por correo cuando haya boletos para {eventTitle}.</p>
+      <div className={styles.hecha} role="status">
+        <h2>Ya estás en la lista</h2>
+        <p>
+          Te escribimos a {email} en cuanto se libere un boleto para {eventTitle}.
+        </p>
       </div>
     );
   }
 
   return (
-    <div className={styles.waitlist}>
-      <h3>Agotado — lista de espera</h3>
-      <p>
-        Déjanos tu email y serás de los primeros en enterarte cuando liberemos cupo.
-      </p>
-      <form onSubmit={onSubmit} className={styles.waitlistForm}>
-        <label className={styles.waitlistField}>
-          <span className={styles.srOnly}>Correo electrónico</span>
+    <section className={styles.lista} aria-label="Lista de espera">
+      <h2>Te avisamos si se libera uno</h2>
+      <p>Los boletos se agotaron. Déjanos tu correo: no tiene costo ni te compromete a comprar.</p>
+      <form onSubmit={onSubmit} className={styles.formulario}>
+        <label>
+          Correo electrónico
           <input
             type="email"
             required
             autoComplete="email"
-            placeholder="tu@email.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
         </label>
-        <button type="submit" className={styles.cta} disabled={loading}>
-          {loading ? 'Enviando…' : 'Unirme'}
+        <button type="submit" disabled={loading}>
+          {loading ? 'Enviando…' : 'Avísame'}
         </button>
       </form>
       {error && (
-        <p className={styles.waitlistError} role="alert">
+        <p className={styles.error} role="alert">
           {error}
         </p>
       )}
-    </div>
+    </section>
   );
 }

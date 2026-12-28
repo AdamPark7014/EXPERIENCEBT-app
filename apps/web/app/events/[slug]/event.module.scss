@@ -125,6 +125,11 @@
   align-items: center;
   gap: var(--space-3);
   margin-top: var(--space-3);
+
+  // Con la letra de la marca el precio cambia de renglón: si todos miden lo mismo, la portada no brinca.
+  > * {
+    min-height: 1.5rem;
+  }
 }
 
 .fromPrice {
@@ -740,76 +745,6 @@
   @include m.lg {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-}
-
-.waitlist {
-  padding: var(--space-4);
-  border: 1px solid var(--ink-200);
-  border-radius: 16px;
-  background: var(--paper-0);
-  color: var(--ink-950);
-
-  h3 {
-    margin: 0 0 var(--space-2);
-    font-size: var(--text-md);
-    font-weight: 700;
-  }
-
-  > p {
-    margin: 0 0 var(--space-4);
-    color: var(--ink-500);
-    font-size: var(--text-sm);
-    line-height: 1.45;
-  }
-}
-
-.waitlistDone {
-  padding: var(--space-4);
-  background: var(--success-soft);
-  color: var(--success-strong);
-
-  strong {
-    display: block;
-    margin-bottom: var(--space-2);
-  }
-
-  p {
-    margin: 0;
-    font-size: var(--text-sm);
-    line-height: 1.45;
-  }
-}
-
-.waitlistForm {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.waitlistField {
-  flex: 1;
-  min-width: 12rem;
-
-  input {
-    width: 100%;
-    padding: 0.75rem 0.9rem;
-    border: 1px solid var(--ink-200);
-    background: var(--paper-0);
-    font: inherit;
-    font-size: var(--text-base);
-    @include m.tap-target;
-
-    &:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 1px;
-    }
-  }
-}
-
-.waitlistError {
-  margin: var(--space-2) 0 0;
-  color: var(--danger);
-  font-size: var(--text-sm);
 }
 
 .srOnly {

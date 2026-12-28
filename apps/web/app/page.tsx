@@ -17,13 +17,19 @@ import {
   resolveEventConfig,
   type EventConfig,
 } from '@/lib/event-config';
-import { OG_IMAGE_SIZE, SITE_URL, absoluteUrl, eventJsonLd, siteUrlForHost } from '@/lib/seo';
+import { OG_IMAGE_SIZE, absoluteUrl, eventJsonLd, siteUrlForHost } from '@/lib/seo';
 import { basicPage, hasBuiltInHome, loadTenantStorefront, resolveEventConfigForTenant, type PublicStorefront } from '@/lib/tenant-page';
 import styles from './page.module.scss';
 
 async function tenantSlug(): Promise<string | null> {
   const headerList = await headers();
   return headerList.get('x-ebt-tenant') || process.env.NEXT_PUBLIC_EVENT_SLUG || null;
+}
+
+/** Dominio de la tienda que se visita, para lo que leen los buscadores. */
+async function dominio(): Promise<string> {
+  const h = await headers();
+  return siteUrlForHost(h.get('x-forwarded-host') || h.get('host'));
 }
 
 async function tenantEvent(): Promise<EventConfig> {
@@ -115,7 +121,11 @@ export default async function Home({
             await api<EventListItem[]>('/discovery/events?limit=100').catch(() => []),
           ).otros
         : [];
+      // En vista previa no: esa liga es privada.
+      const ficha = seatEvent?.id && !sf.preview ? ({ ...priced.seatEvent, offers: salesOpen ? (priced.seatEvent?.offers ?? []) : [] } as unknown as EventDetail) : null;
       return (
+        <>
+        {ficha?.startsAt ? <JsonLd data={eventJsonLd(ficha, await dominio())} /> : null}
         <Portada
           sf={{ ...priced.sf, pronto: sinPublicar, abre: abreVenta(seatEvent?.sale), cambio: cambioDeVenta(seatEvent?.id, seatEvent?.sale) }}
           page={sf.page ?? basicPage(sf)}
@@ -124,6 +134,7 @@ export default async function Home({
           preview={preview}
           otros={otros}
         />
+        </>
       );
     }
   }
@@ -150,7 +161,7 @@ export default async function Home({
     return (
       <>
         {/* Para los buscadores: qué es, cuándo y dónde. El precio se anuncia solo con la venta abierta. */}
-        {live?.id ? <JsonLd data={{ ...eventJsonLd({ ...live, offers: open ? priced : [] } as EventDetail), url: SITE_URL }} /> : null}
+        {live?.id ? <JsonLd data={eventJsonLd({ ...live, offers: open ? priced : [] } as EventDetail, await dominio())} /> : null}
         <FeriaHome event={withLivePrices(event, priced)} salesOpen={open} abre={salesOpen ? abreVenta(saleState) : ''} cambio={salesOpen ? cambioDeVenta(live?.id, saleState) : null} />
       </>
     );

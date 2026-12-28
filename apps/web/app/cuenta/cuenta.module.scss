@@ -18,19 +18,23 @@
   }
 }
 
+// Abajo y fijo: el botón que lo provoca suele estar lejos del inicio de la página.
 .toastRegion {
-  min-height: 0;
-  margin-bottom: var(--space-3);
+  position: fixed;
+  inset-inline: var(--space-4);
+  bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  max-width: 30rem;
+  margin-inline: auto;
+  pointer-events: none;
 }
 
 .toastOk,
 .toastErr {
-  position: sticky;
-  top: var(--space-3);
-  z-index: 20;
   margin: 0;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
   padding: var(--space-3) var(--space-4);
-  font-size: var(--text-sm, 0.875rem);
+  font-size: 1rem;
   line-height: 1.4;
 }
 
@@ -63,6 +67,12 @@
   margin: 0;
   color: var(--ink-700);
   font-size: 1rem;
+}
+
+.saludo {
+  display: block;
+  color: var(--ink-950);
+  font-weight: 600;
 }
 
 .userEmail {
@@ -159,13 +169,45 @@
   color: var(--ink-700);
 }
 
-.loading {
-  margin: 0;
-  color: var(--ink-500);
-  font-size: 0.9rem;
+.huecos {
+  display: grid;
+  gap: var(--space-3);
+
+  i {
+    height: 9.5rem;
+    border: 1px solid var(--ink-200);
+    border-radius: 16px;
+    background: var(--paper-0, #1c1417);
+    animation: respira 1.4s ease-in-out infinite alternate;
+
+    @include m.md {
+      height: 8rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    i {
+      animation: none;
+    }
+  }
 }
 
-.errorBanner {
+@keyframes respira {
+  to {
+    opacity: 0.55;
+  }
+}
+
+.soloLector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.errorBanner,
+.avisoCopia {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -180,8 +222,15 @@
   p {
     margin: 0;
     flex: 1 1 12rem;
-    font-size: 0.9rem;
+    font-size: 1rem;
   }
+}
+
+// Los boletos están a la vista: es un aviso, no un error.
+.avisoCopia {
+  background: var(--paper-0, #1c1417);
+  border-color: var(--ink-200);
+  color: var(--ink-950);
 }
 
 .walletList,
@@ -319,16 +368,14 @@
 
 .orderRow {
   display: grid;
-  gap: var(--space-2);
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 0 var(--space-3);
   padding: var(--space-4);
   border: 1px solid var(--ink-200);
   border-radius: 16px;
   background: var(--paper-0, #1c1417);
-
-  @include m.sm {
-    grid-template-columns: 1fr auto;
-    align-items: start;
-  }
+  padding-bottom: var(--space-2);
 }
 
 .orderMain {
@@ -343,7 +390,7 @@
 }
 
 .status {
-  display: inline-block;
+  display: block;
   font-size: 0.875rem;
   color: var(--ink-700);
   font-weight: 600;
@@ -360,10 +407,7 @@
   font-size: 1rem;
   font-weight: 700;
   color: var(--ink-900);
-
-  @include m.sm {
-    text-align: right;
-  }
+  text-align: right;
 }
 
 .orderLinks {

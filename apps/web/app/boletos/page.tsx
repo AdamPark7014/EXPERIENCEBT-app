@@ -7,6 +7,7 @@ import { CartNotice } from '@/components/CartNotice';
 import { SiteHeader } from '@/components/SiteHeader';
 import { foto } from '@/components/auto/photo';
 import { TicketPicker } from '@/components/TicketPicker';
+import { WaitlistSignup } from '@/components/WaitlistSignup';
 import { resolveEventConfigForTenant, scheduleLabel } from '@/lib/tenant-page';
 import { formatPrice, type TicketTier } from '@/lib/event-config';
 import { ApiError, api } from '@/lib/api';
@@ -214,6 +215,8 @@ export default async function BoletosPage({
   // se muestra el precio base y el desglose llega en el pago, como antes.
   const finalPrices = await finalUnitPrices(event?.id, tiers.map((t) => t.offer.id));
 
+  const agotado = salesOpen && !cambio && tiers.length > 0 && tiers.every((t) => t.offer.remainingQuantity <= 0);
+
   const fotoCabeza = eventConfig.brand === 'feria' || esPrincipal ? eventConfig.foto : undefined;
 
   return (
@@ -239,7 +242,9 @@ export default async function BoletosPage({
                   : 'Elige fecha y horario'
                 : sinPublicar
                   ? 'Precios'
-                  : 'Elige tus boletos'}
+                  : agotado
+                    ? 'Boletos agotados'
+                    : 'Elige tus boletos'}
             </h1>
             <p className={styles.sub}>
               {showSlots ? (
@@ -360,6 +365,8 @@ export default async function BoletosPage({
               {sinPublicar ? 'Conoce el evento' : 'Volver al inicio'}
             </Link>
           </div>
+        ) : agotado ? (
+          <WaitlistSignup eventId={event!.id} eventTitle={event!.title ?? eventConfig.name} />
         ) : (
           <QueueGate eventId={event!.id} enabled={canPurchase && Boolean(event!.queueEnabled)}>
           <TicketPicker

@@ -3,7 +3,7 @@ import { cambioDeVenta } from '@/lib/sales';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { headers } from 'next/headers';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { SiteHeader } from '@/components/SiteHeader';
 import { EventPosterArt } from '@/components/EventPosterArt';
 import { WaitlistSignup } from '@/components/WaitlistSignup';
@@ -36,7 +36,8 @@ import {
   eventJsonLd,
   mapsUrl,
 } from '@/lib/seo';
-import { resolveSiteNameForTenant } from '@/lib/tenant-page';
+import { resolveEventConfigForTenant, resolveSiteNameForTenant } from '@/lib/tenant-page';
+import { flatSeats, normalizeSeatMap } from '@boletera/venue-engine';
 import type {
   EventDetail,
   EventListItem,
@@ -153,7 +154,17 @@ export default async function EventPage({
 }) {
   const { slug } = await params;
   const { zone } = await searchParams;
-  const loaded = await loadEvent(slug);
+  const [loaded, tienda] = await Promise.all([
+    loadEvent(slug),
+    resolveEventConfigForTenant((await headers()).get('x-ebt-tenant')),
+  ]);
+  // La tienda con página propia ya cuenta el evento en su portada y vende en /boletos: aquí salía una segunda versión,
+  // sin su diseño. Solo se queda si hay butacas numeradas, que se eligen en el mapa de esta página.
+  if ((tienda.brand === 'auto' || tienda.brand === 'feria') && flatSeats(normalizeSeatMap(loaded.seatMap?.snapshotData)).length === 0) {
+    const esPrincipal = loaded.slug === tienda.slug;
+    const compra = new URLSearchParams({ ...(esPrincipal ? {} : { evento: loaded.slug }), ...(zone ? { zona: zone } : {}) });
+    redirect(esPrincipal && !zone ? '/' : `/boletos?${compra}`);
+  }
   const [related, { event, preciosFinales }, payments] = await Promise.all([
     loadRelated(loaded, slug),
     withFinalPrices(loaded),

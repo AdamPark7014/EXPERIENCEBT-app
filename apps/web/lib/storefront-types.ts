@@ -364,6 +364,9 @@ export type OrderListItem = {
   totalAmount: string;
   currency?: string;
   createdAt: string;
+  /** Dominio de la tienda donde se compró; la cuenta junta las de todas. */
+  host?: string | null;
+  capabilityToken?: string;
   event: {
     title: string;
     slug: string;
@@ -402,9 +405,12 @@ export type TicketTransfer = {
   toEmail: string;
   status: string;
   createdAt?: string;
+  expiresAt?: string;
   ticket: {
     id?: string;
-    code: string;
+    section?: string | null;
+    row?: string | null;
+    seatNumber?: string | null;
     event: { title: string; slug?: string; startsAt?: string };
   };
 };

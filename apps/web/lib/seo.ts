@@ -148,8 +148,9 @@ function placeNode(venue: EventDetail['venue']): JsonLdObject | undefined {
 /**
  * `Event` con `AggregateOffer`. La disponibilidad sale del estado real de
  * venta y los precios de las ofertas publicadas; nunca se inventan.
+ * Con `tienda` (su dominio), el evento vive en la portada y se compra en /boletos.
  */
-export function eventJsonLd(event: EventDetail): JsonLdObject {
+export function eventJsonLd(event: EventDetail, tienda?: string): JsonLdObject {
   const prices = event.offers
     .map((o) => Number(o.basePrice))
     .filter((n) => Number.isFinite(n) && n > 0);
@@ -158,8 +159,8 @@ export function eventJsonLd(event: EventDetail): JsonLdObject {
   const end = event.endsAt
     ? new Date(event.endsAt)
     : new Date(start.getTime() + 3 * 60 * 60 * 1000);
-  const url = canonical(`/events/${event.slug}`);
-  const image = absoluteUrl(event.bannerImage || event.image);
+  const url = tienda ?? canonical(`/events/${event.slug}`);
+  const image = absoluteUrl(event.bannerImage || event.image, tienda);
 
   return {
     '@context': 'https://schema.org',
@@ -176,7 +177,7 @@ export function eventJsonLd(event: EventDetail): JsonLdObject {
     offers: prices.length
       ? {
           '@type': 'AggregateOffer',
-          url,
+          url: tienda ? `${tienda}/boletos` : url,
           priceCurrency: event.currency || 'MXN',
           lowPrice: Math.min(...prices),
           highPrice: Math.max(...prices),

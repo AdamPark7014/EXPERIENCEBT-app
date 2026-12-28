@@ -49,6 +49,7 @@ export function saveSession(accessToken: string, user: AuthUser) {
 }
 
 export function clearSession() {
+  localStorage.removeItem('ebt-cuenta'); // copia de las compras para abrir sin señal (`lib/cuenta.ts`)
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
   localStorage.removeItem(LEGACY_TOKEN_KEY);

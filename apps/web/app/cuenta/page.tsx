@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { accountRoleLabel, isWorkRole } from '@boletera/shared';
@@ -9,6 +9,16 @@ import { OrderQrCards } from '@/components/OrderQrCards';
 import { SiteHeader } from '@/components/SiteHeader';
 import { API_BASE, api, errorMessage } from '@/lib/api';
 import { authHeaders, clearSession, getStoredUser, getToken, type AuthUser } from '@/lib/auth';
+import {
+  boletosPorEnviar,
+  enlaceDeOrden,
+  esDeOtraTienda,
+  estadoDelEnvio,
+  guardarCuenta,
+  leerCuenta,
+  lugarDelBoleto,
+} from '@/lib/cuenta';
+import { guardarCuentaSinSenal } from '@/lib/pase-sin-senal';
 import { groupReceived, type ReceivedGroup, type ReceivedPasses } from '@/lib/dynamic-qr';
 import {
   calendarParts,
@@ -16,7 +26,7 @@ import {
   eventoTerminado,
   fechaDelEvento,
   isoDateAttr,
-  money,
+  moneyAuto,
   orderStatusLabel,
   plural,
   rangoDeDias,
@@ -31,12 +41,6 @@ import type {
 import styles from './cuenta.module.scss';
 
 type TabId = 'boletos' | 'historial' | 'transferencias' | 'perfil';
-
-type OwnedTicket = OrderTicket & {
-  id: string;
-  eventTitle: string;
-  orderPublicId: string;
-};
 
 type Toast = { type: 'ok' | 'err'; text: string };
 
@@ -55,17 +59,11 @@ const TRANSFER_STATUS_LABEL: Readonly<Record<string, string>> = {
   COMPLETED: 'Completada',
 };
 
+/** Compras que no terminaron en boleto: se ofrece volver a comprar. */
+const SIN_COMPLETAR = new Set(['CANCELLED', 'EXPIRED', 'FAILED']);
+
 function transferStatusLabel(status: string): string {
   return TRANSFER_STATUS_LABEL[status] ?? status;
-}
-
-function seatLabel(t: OrderTicket): string | null {
-  const parts = [
-    t.section,
-    t.row ? `Fila ${t.row}` : null,
-    t.seatNumber ? `Asiento ${t.seatNumber}` : null,
-  ].filter(Boolean);
-  return parts.length ? parts.join(' · ') : null;
 }
 
 function ticketCount(order: OrderListItem): number {
@@ -79,6 +77,17 @@ function orderTickets(order: OrderListItem): OrderTicket[] {
   return order.items?.flatMap((item) => item.tickets ?? []) ?? [];
 }
 
+/** La silueta de dos boletos mientras llegan: la página ya tiene su forma y no brinca. */
+function Huecos({ texto }: { texto: string }) {
+  return (
+    <div className={styles.huecos} role="status">
+      <span className={styles.soloLector}>{texto}</span>
+      <i aria-hidden />
+      <i aria-hidden />
+    </div>
+  );
+}
+
 export default function CuentaPage() {
   const router = useRouter();
   const [ready, setReady] = useState(false);
@@ -88,17 +97,24 @@ export default function CuentaPage() {
   const [receivedTransfers, setReceivedTransfers] = useState<TicketTransfer[]>([]);
   const [received, setReceived] = useState<ReceivedGroup[]>([]);
   const [loading, setLoading] = useState(true);
+  const [cargada, setCargada] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [tab, setTab] = useState<TabId>('boletos');
   const [transferCode, setTransferCode] = useState('');
   const [transferForm, setTransferForm] = useState({ ticketId: '', toEmail: '', message: '' });
   const [sendBusy, setSendBusy] = useState(false);
   const [acceptBusy, setAcceptBusy] = useState(false);
+  const [cancelBusy, setCancelBusy] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
+  const [host, setHost] = useState('');
+  const relojDelAviso = useRef(0);
+  const barra = useRef<HTMLDivElement>(null);
 
   const showToast = useCallback((type: Toast['type'], text: string) => {
+    window.clearTimeout(relojDelAviso.current);
     setToast({ type, text });
-    window.setTimeout(() => setToast(null), 4000);
+    // Un error se lee con calma: dice qué corregir.
+    relojDelAviso.current = window.setTimeout(() => setToast(null), type === 'ok' ? 5000 : 10_000);
   }, []);
 
   const reload = useCallback(async () => {
@@ -124,7 +140,11 @@ export default function CuentaPage() {
       }
 
       const ordersData = (await ordersRes.json()) as OrderListItem[];
-      setOrders(Array.isArray(ordersData) ? ordersData : []);
+      const compras = Array.isArray(ordersData) ? ordersData : [];
+      setOrders(compras);
+      setCargada(true);
+      guardarCuenta(getStoredUser()?.id, compras);
+      if (compras.some((o) => o.status === 'COMPLETED')) void guardarCuentaSinSenal();
 
       setReceived(passesRes?.ok ? groupReceived((await passesRes.json()) as ReceivedPasses) : []);
 
@@ -137,10 +157,8 @@ export default function CuentaPage() {
         setReceivedTransfers([]);
       }
     } catch (err) {
+      // Lo que ya estaba en pantalla se queda: sin señal, los boletos son justo lo que hace falta.
       setLoadError(errorMessage(err, 'No pudimos cargar tu cuenta.'));
-      setOrders([]);
-      setSentTransfers([]);
-      setReceivedTransfers([]);
     } finally {
       setLoading(false);
     }
@@ -153,7 +171,14 @@ export default function CuentaPage() {
       router.replace(`/login?next=${next}`);
       return;
     }
-    setUser(getStoredUser());
+    const cuenta = getStoredUser();
+    setUser(cuenta);
+    setHost(window.location.host);
+    const copia = leerCuenta(cuenta?.id);
+    if (copia) {
+      setOrders(copia);
+      setCargada(true);
+    }
     const params = new URLSearchParams(window.location.search);
     const code = params.get('transfer');
     if (code) setTransferCode(code);
@@ -187,22 +212,7 @@ export default function CuentaPage() {
       );
   }, [orders, upcoming]);
 
-  const myTickets = useMemo((): OwnedTicket[] => {
-    const list: OwnedTicket[] = [];
-    for (const order of completedOrders) {
-      if (order.event.transferable === false) continue;
-      for (const ticket of orderTickets(order)) {
-        if (!ticket.id) continue;
-        list.push({
-          ...ticket,
-          id: ticket.id,
-          eventTitle: order.event.title,
-          orderPublicId: order.publicId,
-        });
-      }
-    }
-    return list;
-  }, [completedOrders]);
+  const myTickets = useMemo(() => boletosPorEnviar(upcoming, sentTransfers), [upcoming, sentTransfers]);
 
   // Hay eventos que no dejan transferir: la pestaña sale solo si hay algo que enviar, aceptar o consultar.
   const conTransferencias = tab === 'transferencias' || myTickets.length > 0 || receivedTransfers.length > 0 || sentTransfers.length > 0;
@@ -217,11 +227,11 @@ export default function CuentaPage() {
         body: JSON.stringify({ transferCode: code.trim() }),
       });
       setTransferCode('');
-      showToast('ok', 'Transferencia aceptada. El boleto ya está en tu cuenta.');
+      showToast('ok', 'Listo. El boleto ya está en tu cuenta.');
       await reload();
       setTab('boletos');
     } catch (err) {
-      showToast('err', errorMessage(err, 'No se pudo aceptar la transferencia'));
+      showToast('err', errorMessage(err, 'No pudimos aceptar el boleto. Inténtalo de nuevo.'));
     } finally {
       setAcceptBusy(false);
     }
@@ -241,14 +251,43 @@ export default function CuentaPage() {
           message: transferForm.message.trim() || undefined,
         }),
       });
+      showToast('ok', `Le mandamos el boleto a ${transferForm.toEmail.trim()}. Mientras no lo acepte, puedes cancelarlo.`);
       setTransferForm({ ticketId: '', toEmail: '', message: '' });
-      showToast('ok', 'Transferencia enviada. El destinatario recibirá un código.');
       await reload();
     } catch (err) {
-      showToast('err', errorMessage(err, 'No se pudo iniciar la transferencia'));
+      showToast('err', errorMessage(err, 'No pudimos enviar el boleto. Inténtalo de nuevo.'));
     } finally {
       setSendBusy(false);
     }
+  }
+
+  async function cancelTransfer(id: string) {
+    if (cancelBusy) return;
+    setCancelBusy(id);
+    try {
+      await api(`/tickets/transfer/${id}/cancel`, { method: 'POST', headers: authHeaders() });
+      showToast('ok', 'Envío cancelado. El boleto sigue siendo tuyo.');
+      await reload();
+    } catch (err) {
+      showToast('err', errorMessage(err, 'No pudimos cancelar el envío. Inténtalo de nuevo.'));
+    } finally {
+      setCancelBusy(null);
+    }
+  }
+
+  // Con teclado, las flechas cambian de pestaña (la que no está elegida no recibe el tabulador).
+  function moverPestana(e: KeyboardEvent<HTMLDivElement>) {
+    const ids = pestanas.map((p) => p.id);
+    const i = ids.indexOf(tab);
+    let destino: TabId;
+    if (e.key === 'ArrowRight') destino = ids[(i + 1) % ids.length];
+    else if (e.key === 'ArrowLeft') destino = ids[(i - 1 + ids.length) % ids.length];
+    else if (e.key === 'Home') destino = ids[0];
+    else if (e.key === 'End') destino = ids[ids.length - 1];
+    else return;
+    e.preventDefault();
+    setTab(destino);
+    barra.current?.querySelector<HTMLButtonElement>(`#tab-${destino}`)?.focus();
   }
 
   function logout() {
@@ -256,18 +295,9 @@ export default function CuentaPage() {
     router.push('/');
   }
 
-  const pendingReceived = receivedTransfers.filter((t) => t.status === 'PENDING');
-
-  if (!ready) {
-    return (
-      <div className={styles.shell} data-fondo-liso="">
-        <SiteHeader theme="dark" />
-        <main className={styles.page} aria-busy="true">
-          <p className={styles.loading}>Verificando sesión…</p>
-        </main>
-      </div>
-    );
-  }
+  const pendingReceived = receivedTransfers.filter((t) => estadoDelEnvio(t) === 'PENDING');
+  const pestanas = TABS.filter((item) => item.id !== 'transferencias' || conTransferencias);
+  const esperando = loading && !cargada;
 
   return (
     <div className={styles.shell} data-fondo-liso="">
@@ -290,7 +320,7 @@ export default function CuentaPage() {
           <h1>Mi cuenta</h1>
           {user ? (
             <p className={styles.user}>
-              {user.firstName ? `Hola, ${user.firstName} · ` : ''}
+              {user.firstName ? <span className={styles.saludo}>Hola, {user.firstName}</span> : null}
               <span className={styles.userEmail}>{user.email}</span>
             </p>
           ) : (
@@ -298,8 +328,8 @@ export default function CuentaPage() {
           )}
         </header>
 
-        <div className={styles.tabBar} role="tablist" aria-label="Secciones de la cuenta">
-          {TABS.filter((item) => item.id !== 'transferencias' || conTransferencias).map((item) => (
+        <div className={styles.tabBar} role="tablist" aria-label="Secciones de la cuenta" ref={barra} onKeyDown={moverPestana}>
+          {pestanas.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -323,9 +353,9 @@ export default function CuentaPage() {
         </div>
 
         {loadError ? (
-          <div className={styles.errorBanner} role="alert">
-            <p>{loadError}</p>
-            <Button type="button" size="md" onClick={() => void reload()}>
+          <div className={cargada ? styles.avisoCopia : styles.errorBanner} role="alert">
+            <p>{cargada ? 'No pudimos actualizar tu cuenta. Ves lo último que guardó este teléfono.' : loadError}</p>
+            <Button type="button" size="md" loading={loading} onClick={() => void reload()}>
               Reintentar
             </Button>
           </div>
@@ -345,11 +375,7 @@ export default function CuentaPage() {
               </p>
             </div>
 
-            {loading ? (
-              <p className={styles.loading} aria-live="polite">
-                Cargando tus boletos…
-              </p>
-            ) : null}
+            {esperando ? <Huecos texto="Cargando tus boletos…" /> : null}
 
             {received.map((g) => (
               <OrderQrCards
@@ -366,7 +392,7 @@ export default function CuentaPage() {
               />
             ))}
 
-            {!loading && !loadError && upcoming.length === 0 && received.length === 0 ? (
+            {cargada && !loadError && upcoming.length === 0 && received.length === 0 ? (
               <EmptyState
                 title="Sin boletos próximos"
                 description="Cuando compres, tus entradas aparecerán aquí listas para el evento."
@@ -382,7 +408,7 @@ export default function CuentaPage() {
               {upcoming.map((order) => {
                 const parts = calendarParts(order.event.startsAt);
                 // Tres boletos de General son un solo «General», no tres renglones iguales.
-                const places = [...new Set(orderTickets(order).map(seatLabel).filter(Boolean))];
+                const places = [...new Set(orderTickets(order).map(lugarDelBoleto).filter(Boolean))];
                 const count = ticketCount(order);
                 const dateAttr = isoDateAttr(order.event.startsAt);
                 return (
@@ -422,10 +448,13 @@ export default function CuentaPage() {
                       ) : null}
                     </div>
                     <div className={styles.walletActions}>
-                      <Link href={`/orders/${order.publicId}`} className={styles.qrCta}>
+                      <Link href={enlaceDeOrden(order, host)} className={styles.qrCta}>
                         Ver QR
                       </Link>
-                      <Link href={`/events/${order.event.slug}`} className={styles.actionLink}>
+                      <Link
+                        href={`${esDeOtraTienda(order, host) ? `https://${order.host}` : ''}/events/${order.event.slug}`}
+                        className={styles.actionLink}
+                      >
                         Ver evento
                       </Link>
                     </div>
@@ -448,13 +477,9 @@ export default function CuentaPage() {
               <p className={styles.hint}>Compras de eventos que ya pasaron y las que no se completaron.</p>
             </div>
 
-            {loading ? (
-              <p className={styles.loading} aria-live="polite">
-                Cargando historial…
-              </p>
-            ) : null}
+            {esperando ? <Huecos texto="Cargando tu historial…" /> : null}
 
-            {!loading && history.length === 0 ? (
+            {cargada && history.length === 0 ? (
               <EmptyState
                 title="Sin historial"
                 description="Aquí verás tus compras de eventos que ya pasaron."
@@ -473,10 +498,15 @@ export default function CuentaPage() {
                     </p>
                   </div>
                   <p className={styles.orderTotal}>
-                    {money(order.totalAmount, order.currency ?? 'MXN')}
+                    {moneyAuto(order.totalAmount, order.currency ?? 'MXN')}
                   </p>
                   <div className={styles.orderLinks}>
-                    <Link href={`/orders/${order.publicId}`}>Ver detalle</Link>
+                    <Link href={enlaceDeOrden(order, host)}>Ver detalle</Link>
+                    {SIN_COMPLETAR.has(order.status) &&
+                    !esDeOtraTienda(order, host) &&
+                    !eventoTerminado(order.event.startsAt, order.event.endsAt) ? (
+                      <Link href="/boletos">Volver a comprar</Link>
+                    ) : null}
                   </div>
                 </li>
               ))}
@@ -522,7 +552,7 @@ export default function CuentaPage() {
                 <h3 className={styles.cardTitle}>Enviar un boleto</h3>
                 {myTickets.length === 0 ? (
                   <p className={styles.hint}>
-                    Aquí podrás enviar los boletos que compres.
+                    {upcoming.length ? 'No tienes más boletos por enviar.' : 'Aquí podrás enviar los boletos que compres.'}
                   </p>
                 ) : (
                   <form onSubmit={sendTransfer} className={styles.formStack}>
@@ -539,7 +569,7 @@ export default function CuentaPage() {
                         <option value="">Elige un boleto</option>
                         {myTickets.map((t) => (
                           <option key={t.id} value={t.id}>
-                            {[t.eventTitle, seatLabel(t), t.code].filter(Boolean).join(' · ')}
+                            {t.etiqueta}
                           </option>
                         ))}
                       </select>
@@ -596,15 +626,31 @@ export default function CuentaPage() {
               <div>
                 <h3 className={styles.cardTitle}>Boletos que enviaste</h3>
                 <ul className={styles.transferList}>
-                  {sentTransfers.map((t) => (
-                    <li key={t.id}>
-                      <strong>{t.ticket.event.title}</strong>
-                      <span>
-                        Para {t.toEmail} · {transferStatusLabel(t.status)}
-                      </span>
-                      <span>Código {t.transferCode}</span>
-                    </li>
-                  ))}
+                  {sentTransfers.map((t) => {
+                    const estado = estadoDelEnvio(t);
+                    return (
+                      <li key={t.id} className={styles.incoming}>
+                        <div>
+                          <strong>{[t.ticket.event.title, lugarDelBoleto(t.ticket)].filter(Boolean).join(' · ')}</strong>
+                          <span>
+                            Para {t.toEmail} · {transferStatusLabel(estado)}
+                          </span>
+                          {estado === 'PENDING' ? <span>Código {t.transferCode}</span> : null}
+                        </div>
+                        {estado === 'PENDING' ? (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="md"
+                            disabled={cancelBusy !== null}
+                            onClick={() => void cancelTransfer(t.id)}
+                          >
+                            {cancelBusy === t.id ? 'Cancelando…' : 'Cancelar envío'}
+                          </Button>
+                        ) : null}
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             ) : null}
@@ -642,7 +688,7 @@ export default function CuentaPage() {
                     </div>
                   )}
                 </dl>
-              ) : (
+              ) : !ready ? null : (
                 <p className={styles.muted}>Sesión activa sin perfil guardado en este dispositivo.</p>
               )}
               {user && isWorkRole(user.role) ? (

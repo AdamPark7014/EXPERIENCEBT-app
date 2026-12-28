@@ -126,7 +126,16 @@ export function EventPosterArt({
         ) : (
           // Rutas locales / data-URI: next/image exige config; caemos a img.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={src} alt="" className={styles.photo} style={marco?.style} />
+          <img
+            src={src}
+            srcSet={marco?.srcSet}
+            sizes={marco?.srcSet ? sizes : undefined}
+            alt=""
+            className={styles.photo}
+            style={marco?.style}
+            fetchPriority={size === 'hero' ? 'high' : undefined}
+            loading={size === 'hero' ? undefined : 'lazy'}
+          />
         )
       ) : (
         <div className={styles.art}>
