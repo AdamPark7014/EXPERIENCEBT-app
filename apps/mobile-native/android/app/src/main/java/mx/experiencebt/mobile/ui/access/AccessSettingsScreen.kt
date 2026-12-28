@@ -117,7 +117,7 @@ fun AccessSettingsScreen(vm: AccessViewModel, modifier: Modifier = Modifier) {
                     EbtSegmentos(SENTIDOS, state.direction, vm::setDirection)
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "La salida solo aplica a boletos que ya entraron: libera el reingreso y descuenta del aforo.",
+                        "La salida solo aplica a boletos que ya entraron: los descuenta del aforo.",
                         style = MaterialTheme.typography.bodySmall,
                         color = EbtColors.Muted,
                     )

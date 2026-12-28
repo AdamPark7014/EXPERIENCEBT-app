@@ -19,6 +19,8 @@ fun ScanVerdict.title(): String = when (this) {
     ScanVerdict.TOO_EARLY -> "Aún no abren las puertas"
     ScanVerdict.INVALID -> "QR inválido"
     ScanVerdict.NOT_FOUND -> "No existe"
+    ScanVerdict.ALREADY_LEFT -> "Ya salió"
+    ScanVerdict.DENIED -> "Boleto rechazado"
     ScanVerdict.OFFLINE_QUEUED -> "Guardado sin validar"
     ScanVerdict.ERROR -> "No se pudo validar"
 }
@@ -34,6 +36,8 @@ fun ScanVerdict.chip(): String = when (this) {
     ScanVerdict.TOO_EARLY -> "Aún no abre"
     ScanVerdict.INVALID -> "Inválido"
     ScanVerdict.NOT_FOUND -> "No existe"
+    ScanVerdict.ALREADY_LEFT -> "Ya salió"
+    ScanVerdict.DENIED -> "Rechazado"
     ScanVerdict.OFFLINE_QUEUED -> "En cola"
     ScanVerdict.ERROR -> "Error"
 }

@@ -153,12 +153,14 @@ func classifyScanError(_ error: Error) -> ScanOutcome {
     }
     let text = accessNormalize(server ?? "")
     let verdict: ScanVerdict
-    if text.contains("selecciona una zona") {
+    if text.contains("selecciona una zona") || text.contains("elige la zona") || text.contains("elige la del evento") {
         verdict = .zoneRequired
     } else if text.contains("puertas abren") {
         verdict = .tooEarly
     } else if text.contains("ya esta dentro") || text.contains("ya fue admitido") {
         verdict = .alreadyInside
+    } else if text.contains("ya salio") {
+        verdict = .alreadyLeft
     } else if text.contains("no esta dentro") || text.contains("no figura como dentro") {
         verdict = .notInside
     } else if text.contains("llena") || text.contains("lleno") || text.contains("aforo") {
@@ -167,6 +169,9 @@ func classifyScanError(_ error: Error) -> ScanOutcome {
         verdict = .invalid
     } else if text.contains("no encontrado") || text.contains("no existe") {
         verdict = .notFound
+    } else if text.contains("denegada") || text.contains("de otro evento") || text.contains("se compro en linea") {
+        // El servidor sí contestó y dijo que no: no es una falla de la lectura.
+        verdict = .denied
     } else {
         verdict = .error
     }
@@ -371,7 +376,7 @@ func successOutcome(
     let exit = direction == AccessDirection.exit
     return ScanOutcome(
         verdict: exit ? .exited : .admitted,
-        message: exit ? "Salida registrada. Puede reingresar." : "Adelante, puede pasar.",
+        message: exit ? "Ya no cuenta dentro del recinto." : "Adelante, puede pasar.",
         ticket: ticket,
         scanId: scanId,
         serverMs: serverMs

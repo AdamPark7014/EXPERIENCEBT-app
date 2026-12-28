@@ -28,6 +28,8 @@ extension ScanVerdict {
         case .tooEarly: return "Aún no abren las puertas"
         case .invalid: return "QR inválido"
         case .notFound: return "No existe"
+        case .alreadyLeft: return "Ya salió"
+        case .denied: return "Boleto rechazado"
         case .offlineQueued: return "Guardado sin red"
         case .error: return "No se pudo validar"
         }
@@ -66,6 +68,8 @@ extension ScanVerdict {
         case .tooEarly: return "Aún no abre"
         case .invalid: return "Inválido"
         case .notFound: return "No existe"
+        case .alreadyLeft: return "Ya salió"
+        case .denied: return "Rechazado"
         case .offlineQueued: return "En cola"
         case .error: return "Error"
         }

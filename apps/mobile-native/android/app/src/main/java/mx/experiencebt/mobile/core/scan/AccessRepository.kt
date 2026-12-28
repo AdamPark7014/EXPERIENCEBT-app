@@ -233,7 +233,7 @@ private fun successOutcome(
     val exit = direction == DIRECTION_EXIT
     return ScanOutcome(
         verdict = if (exit) ScanVerdict.EXITED else ScanVerdict.ADMITTED,
-        message = if (exit) "Salida registrada. Puede reingresar." else "Adelante, puede pasar.",
+        message = if (exit) "Ya no cuenta dentro del recinto." else "Adelante, puede pasar.",
         ticket = ticket,
         scanId = scanId,
         serverMs = serverMs,
@@ -248,21 +248,28 @@ private fun successOutcome(
  */
 fun classifyScanError(error: Throwable): ScanOutcome {
     val server = (error as? HttpException)?.serverMessage()
-    val text = normalizeEs(server.orEmpty())
-    val verdict = when {
-        text.contains("selecciona una zona") -> ScanVerdict.ZONE_REQUIRED
+    return ScanOutcome(
+        verdict = veredictoDe(server.orEmpty()),
+        message = server?.takeIf { it.isNotBlank() } ?: error.toUserMessage("No se pudo validar el boleto."),
+    )
+}
+
+/** El veredicto que corresponde a la frase del servidor. */
+internal fun veredictoDe(mensaje: String): ScanVerdict {
+    val text = normalizeEs(mensaje)
+    return when {
+        text.contains("selecciona una zona") || text.contains("elige la zona") || text.contains("elige la del evento") -> ScanVerdict.ZONE_REQUIRED
         text.contains("puertas abren") -> ScanVerdict.TOO_EARLY
         text.contains("ya esta dentro") || text.contains("ya fue admitido") -> ScanVerdict.ALREADY_INSIDE
+        text.contains("ya salio") -> ScanVerdict.ALREADY_LEFT
         text.contains("no esta dentro") || text.contains("no figura como dentro") -> ScanVerdict.NOT_INSIDE
         text.contains("llena") || text.contains("lleno") || text.contains("aforo") -> ScanVerdict.ZONE_FULL
         text.contains("invalido") || text.contains("expirado") || text.contains("mal formado") -> ScanVerdict.INVALID
         text.contains("no encontrado") || text.contains("no existe") -> ScanVerdict.NOT_FOUND
+        // El servidor sí contestó y dijo que no: no es una falla de la lectura.
+        text.contains("denegada") || text.contains("de otro evento") || text.contains("se compro en linea") -> ScanVerdict.DENIED
         else -> ScanVerdict.ERROR
     }
-    return ScanOutcome(
-        verdict = verdict,
-        message = server?.takeIf { it.isNotBlank() } ?: error.toUserMessage("No se pudo validar el boleto."),
-    )
 }
 
 private fun normalizeEs(value: String): String =

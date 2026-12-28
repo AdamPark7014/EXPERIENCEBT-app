@@ -119,7 +119,7 @@ struct LatencyReport: Encodable, Sendable {
 /// que en `AccessRepository` de Android.
 enum ScanVerdict: String, Codable, Sendable {
     case admitted, exited, alreadyInside, notInside, zoneFull, zoneRequired, tooEarly
-    case invalid, notFound, offlineQueued, error
+    case invalid, notFound, alreadyLeft, denied, offlineQueued, error
 }
 
 struct ScanOutcome: Identifiable, Equatable, Sendable {
