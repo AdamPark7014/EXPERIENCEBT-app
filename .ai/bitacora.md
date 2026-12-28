@@ -15,6 +15,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Pagos simulados, sin carga contra producción ni cambios de precio. La venta abre sola a la hora y nada se aparta antes. 1,000 personas a la vez: sin errores ni códigos repetidos. 600 personas por los últimos 500 boletos: sin vender de más. Pagadas sin aviso: confirmadas por conciliación entre 8 y 19 s.
 - Sin fila, con 1,000 personas, crear la orden tardó 9.9 s de mediana; con fila a 1,500 por minuto, 0.5 s. Tiempos de un contenedor de 4 núcleos, no de producción.
 - **Falla:** la tienda ya abierta en el teléfono no cambia al dar la hora; hay que recargarla para comprar. Pasada al hilo de la tienda; la app del público, por revisar en su hilo.
+- **Decisión de Adam (06:52 UTC, tarjeta):** encender la fila virtual de la Feria para el 15 de enero, hasta 1,000 personas por minuto; se puede apagar en cualquier momento.
 - **Corrección:** en el ensayo de avisos de pago (962e2faf) la conciliación estaba apagada en mi equipo, así que «20 compras sin boletos a los 44 s» exageraba. El rechazo 429 sí era real y está corregido.
 
 ## 28-12-2026 06:41–06:55 UTC (claude, nube) · Crear y mover eventos, usado de principio a fin (SIN desplegar)
@@ -4538,7 +4539,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-28 01:10 UTC.
 
-- **(28-12) Apertura del 15 de enero:** que la tienda y la app pasen solas a «Comprar» al dar la hora, y repetir el ensayo en el navegador. Adam decide si se enciende la fila virtual de la Feria (hoy apagada).
+- **(28-12) Apertura del 15 de enero:** que la tienda y la app pasen solas a «Comprar» al dar la hora, y repetir el ensayo en el navegador. Encender la fila virtual de la Feria en producción a 1,000 personas por minuto (Adam dijo que sí, 28-12 06:52 UTC); lo aplica el hilo de la API.
 - **(28-12) 40a3e02c en producción (API, panel, taquilla y tienda):** falta verlo con sesión: devoluciones de evento cancelado, avisos de dinero en Inicio, PDF de taquilla; y probar una devolución real en el portal de CentumPay.
 - **(28-12) Apertura de la Feria, 15-01-2027 10:00:** Adam debe confirmar con la Feria precio y cargo; **si no llega antes, mover la fecha de venta** (hoy abriría a $1). Fallas de cobro corregidas en 4f1b768a y ensayadas de nuevo; falta subirlas. Pruebas de Adam en el evento de $1: compra real, taquilla con sesión y escaneo. Falta el contacto para compradores.
 - **(28-12) Reembolsos = todo menos el cargo por servicio (Adam):** cálculo, panel, correo (962e2faf) y textos (7d6e5c3) en main y ensayados con pagos simulados; falta subirlos juntos y corregir el texto de la app del equipo. Evento cancelado o cobro sin boleto: se devuelve el 100 %.
