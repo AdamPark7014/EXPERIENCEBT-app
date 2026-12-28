@@ -10,6 +10,13 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 09:46–10:00 UTC (claude, nube) · Apps en TestFlight y revisión en iPhone y iPad
+
+- **TestFlight confirmado:** público 1.7.1 (1022) y equipo 1.6.0 (12), en pruebas.
+- Revisadas las capturas nuevas de 7b417598 en iPhone (público) y iPad (equipo y público): cliente, cortesías, canales, orden, reembolso, inicio, cuenta y evento. Sin cambios de diseño.
+- El recorrido del equipo en iPhone fallaba al escribir la contraseña (`Capturas.swift`, solo capturas, no la app): corregido, corre de nuevo con este commit.
+- Pendiente: ver «Apps» en Pendientes vivos.
+
 ## 28-12-2026 04:47–08:05 UTC (claude, nube) · Apps: reembolsos reales, dinero por devolver y venta que abre sola (público 1.7.1, equipo 1.6.0)
 
 - **Pedido de Adam:** «Continúa con todo porfa a full cada cosita».
@@ -4590,7 +4597,7 @@ Actualizado: 2026-12-28 07:10 UTC.
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03).
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
 - **(27-12) Tienda:** en producción e5aa5dbd (revisada en vivo 28-12 07:29 UTC: cuenta regresiva y apertura del 15 de enero, 8 enlaces sin errores). Por subir, sin prisa: en /boletos, «deja esta página abierta» solo el día de la apertura. Por hacer: foto de Noche desde el panel y contacto visible (correo o teléfono) cuando Adam lo confirme. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
-- **(28-12) Apps (público 1.7.1, equipo 1.6.0):** confirmar TestFlight y revisar capturas de iPhone y iPad; ensayar la apertura sola con un evento de prueba que abra en minutos, con fila; ver la impresora con papel real; probar en teléfonos reales la puerta y una compra completa; las apps muestran todo en hora del centro de México (falta usar la zona de cada evento); aligerar la apertura del evento (medir en teléfono real).
+- **(28-12) Apps (público 1.7.1, equipo 1.6.0):** revisar las capturas del equipo en iPhone (única pantalla sin revisar); ensayar la apertura sola con un evento de prueba que abra en minutos, con fila; ver la impresora con papel real; probar en teléfonos reales la puerta y una compra completa; las apps muestran todo en hora del centro de México (falta usar la zona de cada evento); aligerar la apertura del evento (medir en teléfono real).
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
 - **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play

@@ -339,8 +339,8 @@ final class Capturas: XCTestCase {
             return
         }
         foto("taquilla-venta")
-        // El primer billete sugerido, y el cobro completo.
-        if tocar("Agregar un boleto") { tocar("$200") }
+        // Un billete sugerido (dos boletos son $770), y el cobro completo.
+        if tocar("Agregar un boleto") { tocar("$1,000") }
         foto("taquilla-cobro")
         if tocar("Otro") { foto("taquilla-otro"); app.swipeDown(velocity: .fast) }
         if tocar("Tarjeta") { foto("taquilla-tarjeta"); tocar("Efectivo") }
