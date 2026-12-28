@@ -70,17 +70,24 @@ final class Capturas: XCTestCase {
         let correo = app.textFields.firstMatch
         XCTAssertTrue(correo.waitForExistence(timeout: 40), "no salió la pantalla de acceso")
         if conFoto { foto("acceso") }
-        correo.tap()
-        correo.typeText("equipo@ejemplo.test")
-        let clave = app.secureTextFields.firstMatch
-        clave.tap()
-        clave.typeText("prueba-ci\n")
+        escribir("equipo@ejemplo.test", en: correo)
+        escribir("prueba-ci\n", en: app.secureTextFields.firstMatch)
         // iOS ofrece guardar la contraseña encima de la app.
         for texto in ["Not Now", "Ahora no"] {
             let boton = app.buttons[texto]
             if boton.waitForExistence(timeout: 3) { boton.tap(); break }
         }
         XCTAssertTrue(app.buttons["Clientes"].waitForExistence(timeout: 40), "no entró a la consola")
+    }
+
+    /// En un simulador lento el primer toque no siempre enfoca el campo, y escribir sin foco tira todo el recorrido.
+    private func escribir(_ texto: String, en campo: XCUIElement) {
+        for _ in 0..<4 {
+            campo.tap()
+            Thread.sleep(forTimeInterval: 1)
+            if campo.value(forKey: "hasKeyboardFocus") as? Bool == true { break }
+        }
+        campo.typeText(texto)
     }
 
     private func plataforma() {
@@ -97,8 +104,7 @@ final class Capturas: XCTestCase {
             if tocar("Editar") { foto("plataforma-favoritos"); tocar("Cerrar") }
             let buscador = app.textFields.firstMatch
             if buscador.waitForExistence(timeout: 5) {
-                buscador.tap()
-                buscador.typeText("noche")
+                escribir("noche", en: buscador)
                 foto("plataforma-buscar", espera: 1)
                 tocar("Limpiar búsqueda")
             }
