@@ -10,6 +10,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 28-12-2026 04:46–05:20 UTC (claude, nube + PC de Adam) · API, panel y taquilla a6677bf5 en producción
+
+- Aprobado por Adam a las 04:45:59 («Sí, sube API, panel y taquilla.»). Migración `20261228010000_printers` aplicada (era la única pendiente; `Printer` con 0 filas).
+- En vivo: API 05:16, panel 05:17, taquilla 05:19. `/health` ya dice `CENTUMPAY` y `paymentsConfigured: true`; panel, taquilla y tienda responden 200. Sin ver con sesión.
+- La taquilla falló el primer intento porque se revisó a los 5 s; regresó sola y el segundo intento salió bien. El guion ahora espera más.
+- Respaldo de la base: `C:\dev\datos\respaldos-experiencebt\20261228-a6677bf5`. Copias de regreso: a3414815, una por parte. 13.3 GB libres.
+- Siguiente versión compilada: f412604f (corrida 52228476527). Falta el sí de Adam para API, panel y tienda.
+
 ## 28-12-2026 04:57–05:05 UTC (claude, nube) · Ensayo de reembolsos (962e2faf) y límite que frena los avisos de pago
 
 - Con CentumPay simulado y cargo de $5: cliente, sin boleto, evento cancelado, parcial y cobro sin boleto de punta a punta cumplen la regla de Adam. Boletos de vuelta a la venta, QR rechazado, correo y contabilidad cuadran. No es un cobro ni una devolución real.
@@ -4460,7 +4468,7 @@ Actualizado: 2026-12-28 01:10 UTC.
 - **(28-12) Reembolsos = todo menos el cargo por servicio (Adam):** cálculo, panel, correo (962e2faf) y textos (7d6e5c3) en main y ensayados con pagos simulados; falta subirlos juntos y corregir el texto de la app del equipo. Evento cancelado o cobro sin boleto: se devuelve el 100 %.
 - **(28-12) Avisos de pago sin freno, reembolsos sin el cargo y Liquidaciones:** en main (los avisos, antes del 15-01); falta desplegar API y panel, junto con los textos de la tienda (7d6e5c3), con el sí de Adam.
 - **(28-12) Impresoras térmicas (617f20b5):** API en producción (a6677bf5, tabla `Printer` creada; la ruta responde 401 sin sesión) y app del equipo 1.5.0 en prueba interna. Adam debe elegir impresora; probar en papel y leer el QR en la puerta. Al pasar Android a targetSdk 37 hay que pedir el permiso de red local.
-- **(28-12) Módulos por perfil, conciliación de CentumPay y taquilla:** en main; falta desplegar API, panel y taquilla con el sí de Adam.
+- **(28-12) API, panel y taquilla a6677bf5:** en producción; falta verlos con sesión iniciada.
 - **(27-12) Panel y taquilla (fd829cb1):** en producción; falta verlos con sesión. Probar terminal bancaria e impresora reales.
 - **(27-12) API, panel y taquilla a3414815:** en producción; falta verlos con sesión iniciada.
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03).
