@@ -322,7 +322,8 @@ struct PosTicketsScreen: View {
 
     @MainActor
     private func entregar(_ orderId: String) async {
-        let imprimir: (@MainActor () async -> String?)? = shift.hayImpresora ? { await shift.printOrder(orderId: orderId) } : nil
+        var imprimir: (@MainActor () async -> String?)?
+        if shift.hayImpresora { imprimir = { await shift.printOrder(orderId: orderId) } }
         await viewModel.entregar(orderId: orderId, cashierId: shiftState.cashierId, terminalId: terminalId, imprimir: imprimir)
     }
 
