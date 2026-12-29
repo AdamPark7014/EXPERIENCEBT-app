@@ -57,7 +57,7 @@ export default function CatalogVenuesPage() {
         ) : null}
       </div>
 
-      {list.error ? (
+      {list.error && !list.data ? (
         <QueryError error={list.error} onRetry={() => void list.refetch()} />
       ) : list.isPending ? (
         <div className={styles.loading} aria-busy="true">

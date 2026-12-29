@@ -29,6 +29,7 @@ import {
   type CommandPaletteMode,
 } from './ShellCommandPalette';
 import { ShellBottomBar } from './ShellBottomBar';
+import { StaleDataNotice } from './StaleDataNotice';
 import { ShellSidebar } from './ShellSidebar';
 import { ShellTopbar } from './ShellTopbar';
 import { ThemeProvider } from './use-theme';
@@ -232,6 +233,7 @@ function PlatformShellInner({ children }: PlatformShellProps) {
           />
         ) : null}
         <main id="contenido-principal" className={styles.main} tabIndex={-1}>
+          <StaleDataNotice />
           {redirectTo ? null : children}
         </main>
       </div>

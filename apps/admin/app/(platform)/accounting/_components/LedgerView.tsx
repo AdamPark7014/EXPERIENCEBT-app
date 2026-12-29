@@ -251,7 +251,7 @@ export function LedgerView({ organizationId, eventId }: { organizationId?: strin
         }
       />
 
-      {query.error ? (
+      {query.error && !query.data ? (
         <QueryError error={query.error} onRetry={() => void query.refetch()} />
       ) : !data || !t ? (
         <div className={styles.kpis} aria-busy="true">

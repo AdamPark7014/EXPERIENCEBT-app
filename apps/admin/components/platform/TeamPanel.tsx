@@ -113,7 +113,7 @@ export function TeamPanel() {
         </Button>
       }
     >
-      {query.error ? (
+      {query.error && !query.data ? (
         <QueryError error={query.error} onRetry={() => void query.refetch()} />
       ) : !query.data ? (
         <Skeleton height={160} radius={12} />

@@ -1789,3 +1789,21 @@
     outline-offset: 2px;
   }
 }
+
+.staleNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid rgba(217, 119, 6, 0.45);
+  border-radius: 8px;
+  background: rgba(217, 119, 6, 0.1);
+  font-size: 0.875rem;
+
+  p {
+    margin: 0;
+  }
+}

@@ -106,7 +106,7 @@ export default function ClientDetailPage() {
     }
   }, [theme, colors]);
 
-  if (clientQuery.error) {
+  if (clientQuery.error && !clientQuery.data) {
     return (
       <div className={page.page}>
         <QueryError error={clientQuery.error} onRetry={() => void clientQuery.refetch()} />
@@ -231,7 +231,7 @@ export default function ClientDetailPage() {
             Nuevo evento
           </Link>
         </div>
-        {eventsQuery.error ? (
+        {eventsQuery.error && !eventsQuery.data ? (
           <QueryError error={eventsQuery.error} onRetry={() => void eventsQuery.refetch()} />
         ) : (
           <EventGallery

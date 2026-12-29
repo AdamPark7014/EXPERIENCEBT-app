@@ -290,7 +290,7 @@ function OrdersOperationsCenter() {
           onClear={() => setSelectedKeys([])}
         />
 
-        {ordersQuery.error ? (
+        {ordersQuery.error && !ordersQuery.data ? (
           <EmptyState
             title="No se pudieron cargar las compras"
             description={ordersQuery.error instanceof Error ? ordersQuery.error.message : 'Vuelve a intentarlo.'}

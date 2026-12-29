@@ -264,7 +264,7 @@ export default function NuevoEventoPage() {
     );
   }
 
-  if (venuesQuery.isError) {
+  if (venuesQuery.isError && !venuesQuery.data) {
     return (
       <div className={styles.page}>
         <PageHeader bordered={false}

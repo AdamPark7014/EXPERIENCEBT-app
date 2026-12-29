@@ -206,7 +206,7 @@ export default function BrandingSettingsPage() {
     );
   }
 
-  if (brandingQuery.error) {
+  if (brandingQuery.error && !brandingQuery.data) {
     return (
       <div className={styles.page}>
         <PageHeader bordered={false} title="Marca" />

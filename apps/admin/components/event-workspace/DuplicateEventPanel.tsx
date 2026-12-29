@@ -55,7 +55,7 @@ export function DuplicateEventPanel({
       );
       toast.success(`Listo: «${r.event.title}» quedó en borrador.`);
       for (const note of r.notes) toast.info(note);
-      router.push(eventWorkspaceHref(r.event.id, 'settings'));
+      router.push(eventWorkspaceHref(r.event.id, 'hub'));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'No se pudo duplicar');
     } finally {

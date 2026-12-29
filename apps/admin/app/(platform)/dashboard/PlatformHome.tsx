@@ -339,7 +339,7 @@ export function PlatformHome() {
               Ver los {count(events.length)}
             </Link>
           </header>
-          {eventsQuery.error ? (
+          {eventsQuery.error && !eventsQuery.data ? (
             <QueryError error={eventsQuery.error} onRetry={() => void eventsQuery.refetch()} />
           ) : eventsQuery.isPending ? (
             <div className={styles.tableHold} aria-busy="true" />

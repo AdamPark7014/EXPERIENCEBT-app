@@ -423,7 +423,7 @@ export default function OrderDetailPage() {
                   <li key={refund.id} className={styles.refundRow}>
                     <div>
                       <p>
-                        {money(refund.amount, order.currency)} ·{' '}
+                        {money(refund.amount, order.currency)}{' '}
                         <Badge
                           tone={
                             refund.status === 'COMPLETED'
@@ -569,7 +569,7 @@ export default function OrderDetailPage() {
               {order.payment && Number(order.totalAmount) > 0 ? (
                 <div>
                   <dt>Estado</dt>
-                  <dd>{paymentStatusLabel(order.payment.status)}</dd>
+                  <dd>{paymentStatusLabel(/REFUNDED$/.test(order.status) ? order.status : order.payment.status)}</dd>
                 </div>
               ) : null}
               {/* En efectivo la «pasarela» y su referencia son claves internas: no le sirven a nadie. */}
@@ -796,6 +796,13 @@ export default function OrderDetailPage() {
                 </div>
               ) : null}
             </dl>
+            {order.channel === 'TAQUILLA' ? (
+              <p className={styles.refundWhy}>
+                {String(order.paymentMethod).toUpperCase() === 'CASH'
+                  ? 'Pagó en efectivo: entrégale el dinero en la caja que lo cobró. Si ese turno sigue abierto, su corte ya lo descuenta.'
+                  : 'Pagó en la terminal de la taquilla: haz también la devolución en esa terminal. El sistema no la manda.'}
+              </p>
+            ) : null}
             <label className={styles.field}>
               <span>Nota (opcional)</span>
               <input

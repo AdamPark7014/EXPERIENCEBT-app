@@ -27,7 +27,7 @@ export function LogoPanel({ orgId, logoUrl }: { orgId: string; logoUrl: string |
     onError: (e) => toast.error(e instanceof Error ? e.message : 'No se pudo guardar el logotipo.'),
     onSettled: () => client.invalidateQueries({ queryKey: queryKeys.platformClients.all }),
   });
-  if (logos.isError) return <QueryError error={logos.error} onRetry={() => void logos.refetch()} />;
+  if (logos.isError && !logos.data) return <QueryError error={logos.error} onRetry={() => void logos.refetch()} />;
   if (!logos.data) return <p role="status">Preparando logotipos…</p>;
   const { actual, propuestas, papeles } = logos.data;
   // El que ya usa siempre está a la vista, aunque las propuestas hayan cambiado con los colores; si es una de ellas, no se mueve de lugar.

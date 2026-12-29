@@ -81,7 +81,7 @@ export function ServicePlanPanel({ orgId }: { orgId: string }) {
   const title = 'Modalidad de servicio';
   const description = 'Cómo contrató y qué nos paga. Solo lo ve el equipo de ExperienceBT.';
 
-  if (query.error) {
+  if (query.error && !query.data) {
     return (
       <Section title={title} description={description}>
         <QueryError error={query.error} onRetry={() => void query.refetch()} />

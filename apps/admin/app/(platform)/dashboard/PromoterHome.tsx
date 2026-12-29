@@ -69,7 +69,7 @@ export function PromoterHome() {
   const others = byRelevance(events.filter((e) => e.id !== focus?.id));
   const statusText = useSaleStatusText(focus?.id, focus?.status);
 
-  if (query.error) return <QueryError error={query.error} onRetry={() => void query.refetch()} />;
+  if (query.error && !query.data) return <QueryError error={query.error} onRetry={() => void query.refetch()} />;
   if (query.isPending) {
     return (
       <div className={page.page} aria-busy="true">

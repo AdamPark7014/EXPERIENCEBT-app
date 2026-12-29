@@ -62,7 +62,7 @@ export function StorefrontPagePanel({ orgId, saleHost }: { orgId: string; saleHo
     lastJob.current = key;
   }, [data?.job, toast]);
 
-  if (query.error) return <QueryError error={query.error} onRetry={() => void query.refetch()} />;
+  if (query.error && !query.data) return <QueryError error={query.error} onRetry={() => void query.refetch()} />;
   if (!data) return <p className={styles.muted}>Cargando la página de venta…</p>;
 
   const running = data.job?.status === 'running';

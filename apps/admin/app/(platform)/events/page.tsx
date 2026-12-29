@@ -45,7 +45,7 @@ export default function EventsPage() {
         bordered={false}
         actions={createLink}
       />
-      {query.error ? (
+      {query.error && !query.data ? (
         <QueryError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <EventGallery

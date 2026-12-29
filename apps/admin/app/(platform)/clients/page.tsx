@@ -151,7 +151,7 @@ export default function PlatformClientsPage() {
           <SearchInput value={query} onValueChange={setQuery} placeholder="Buscar cliente" aria-label="Buscar cliente" />
         </div>
       ) : null}
-      {clientsQuery.error ? (
+      {clientsQuery.error && !clientsQuery.data ? (
         <QueryError error={clientsQuery.error} onRetry={() => void clientsQuery.refetch()} />
       ) : clientsQuery.isPending ? (
         <div className={styles.lines} aria-busy="true">

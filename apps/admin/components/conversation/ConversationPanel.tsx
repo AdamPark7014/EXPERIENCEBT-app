@@ -363,7 +363,7 @@ export function ConversationPanel({ eventId, initialThreadId = null }: { eventId
 
               <div className={styles.messages} ref={listRef} role="log" aria-live="polite" aria-label={`Mensajes de ${row.title}`}>
                 {detail.isLoading ? <p className={styles.state}>Cargando mensajes…</p> : null}
-                {detail.isError ? (
+                {detail.isError && !detail.data ? (
                   <div className={styles.state} role="alert">
                     <p>{errorText(detail.error, 'No se pudieron cargar los mensajes.')}</p>
                     <button type="button" className={styles.secondary} onClick={() => void detail.refetch()}>

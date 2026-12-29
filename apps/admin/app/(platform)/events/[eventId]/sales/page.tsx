@@ -46,7 +46,7 @@ export default function EventSalesPage() {
   const orders = pages.data?.pages.flat() ?? [];
   const filtered = Boolean(q) || Boolean(filters.status?.length) || Boolean(filters.channel?.length);
 
-  if (pages.error) {
+  if (pages.error && !pages.data) {
     return (
       <ModuleErrorState
         title="No se pudieron cargar las compras"

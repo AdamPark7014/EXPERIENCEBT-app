@@ -27,7 +27,7 @@ export function AssistantPanel({ orgId }: { orgId: string }) {
   const title = 'Asistente de la app';
   const description = 'Responde a los compradores solo sobre sus eventos. Lo que gasta sale de este tope.';
 
-  if (query.error) {
+  if (query.error && !query.data) {
     return (
       <Section title={title} description={description}>
         <QueryError error={query.error} onRetry={() => void query.refetch()} />

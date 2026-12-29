@@ -33,7 +33,7 @@ export default function PickClientForEventPage() {
           </Link>
         }
       />
-      {clients.error ? (
+      {clients.error && !clients.data ? (
         <QueryError error={clients.error} onRetry={() => void clients.refetch()} />
       ) : clients.isPending ? (
         <div className={styles.list}>

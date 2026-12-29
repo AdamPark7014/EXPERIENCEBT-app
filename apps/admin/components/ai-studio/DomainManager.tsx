@@ -48,7 +48,7 @@ export function DomainManager({ orgId }: { orgId: string }) {
   }, [info.data?.state]);
 
   if (info.isPending) return <QueryLoading label="Consultando DNS…" />;
-  if (info.error) return <QueryError error={info.error} onRetry={() => void info.refetch()} />;
+  if (info.error && !info.data) return <QueryError error={info.error} onRetry={() => void info.refetch()} />;
   const data = info.data!;
   const st = data.state;
   const live = st && st.status !== 'removed';

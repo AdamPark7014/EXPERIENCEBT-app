@@ -125,7 +125,7 @@ export default function AccessDevicesPage() {
             <h2 id="cajas">Cajas de taquilla</h2>
             {rows.length ? <p>{rows.length === 1 ? '1 caja' : `${rows.length} cajas`}</p> : null}
           </div>
-          {devices.isError ? (
+          {devices.isError && !devices.data ? (
             <EmptyState
               title="No se pudieron cargar las cajas"
               description={errorMessage(devices.error, 'Reintenta en unos segundos.')}

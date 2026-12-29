@@ -47,7 +47,7 @@ export default function CatalogVenuePage() {
       </div>
     );
   }
-  if (detail.error) {
+  if (detail.error && !detail.data) {
     return (
       <div className={page.page}>
         <QueryError error={detail.error} onRetry={() => void detail.refetch()} />
