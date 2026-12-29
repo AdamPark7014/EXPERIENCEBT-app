@@ -22,6 +22,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -30,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -41,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -339,6 +342,7 @@ fun PosTicketsScreen(shift: PosShiftViewModel, onImpresora: () -> Unit, modifier
                 body = "No hay órdenes que coincidan con lo que escribiste. Prueba con el folio completo o el correo.",
             )
             recientes.isNotEmpty() -> {
+                Spacer(Modifier.height(EbtDimens.GapSmall))
                 EbtSectionHeader("Últimas ventas del turno", "Toca una para reimprimirla o anularla.")
                 EbtCard(padding = 0.dp) {
                     recientes.forEachIndexed { i, venta ->
@@ -351,6 +355,19 @@ fun PosTicketsScreen(shift: PosShiftViewModel, onImpresora: () -> Unit, modifier
                 title = "Busca al comprador",
                 body = "Escribe su nombre, correo, folio o el código del boleto. También puedes leer el código del recibo con la cámara.",
             )
+        }
+    }
+
+    // Al cerrarse la hoja, Android le da el foco al buscador y el teclado tapa el resultado.
+    val foco = LocalFocusManager.current
+    var huboHoja by remember { mutableStateOf(false) }
+    LaunchedEffect(state.anular == null) {
+        if (state.anular != null) huboHoja = true
+        else if (huboHoja) {
+            huboHoja = false
+            delay(400)
+            foco.clearFocus()
+            teclado?.hide()
         }
     }
 
@@ -531,13 +548,14 @@ private fun AccionesDeLaVenta(
     busy: Boolean,
     acciones: AccionesDeVenta,
 ) {
+    // Arriba de los botones: abajo lo tapaba la barra de pestanas.
+    acciones.aviso?.takeIf { it.first == orderId }?.let { (_, texto, esError) ->
+        Aviso(texto, esError)
+        Spacer(Modifier.height(EbtDimens.GapSmall))
+    }
     if (vigente) EntregarOReimprimir(porEntregar, boletos, busy, acciones.conImpresora, { acciones.onPrint(orderId) }, { acciones.onDeliver(orderId) })
     anulable?.let {
         EbtTextButton("Anular venta", { acciones.onAnular(it) }, Modifier.fillMaxWidth(), color = EbtColors.Danger)
-    }
-    acciones.aviso?.takeIf { it.first == orderId }?.let { (_, texto, esError) ->
-        Spacer(Modifier.height(EbtDimens.GapSmall))
-        Aviso(texto, esError)
     }
 }
 

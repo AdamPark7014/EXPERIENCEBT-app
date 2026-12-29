@@ -120,24 +120,25 @@ class EventOverviewViewModel(app: Application) : AndroidViewModel(app) {
     private var bound: String? = null
     private var carga: Job? = null
 
-    fun bind(eventId: String, organizationId: String) {
+    fun bind(eventId: String, organizationId: String, veVentas: Boolean) {
         if (bound == eventId) return
         bound = eventId
         // Lo ultimo que se vio sale al instante; la red lo pone al dia.
         val guardado = Memoria.leer<OverviewUiState>("evento2:$eventId")
         _state.value = guardado ?: OverviewUiState()
-        load(eventId, organizationId, visible = false)
+        load(eventId, organizationId, veVentas, visible = false)
     }
 
-    fun refresh(eventId: String, organizationId: String) = load(eventId, organizationId, visible = true)
+    fun refresh(eventId: String, organizationId: String, veVentas: Boolean) = load(eventId, organizationId, veVentas, visible = true)
 
-    private fun load(eventId: String, organizationId: String, visible: Boolean) {
+    private fun load(eventId: String, organizationId: String, veVentas: Boolean, visible: Boolean) {
         _state.update { it.copy(load = LoadState(loading = it.hub == null, refreshing = visible)) }
         carga?.cancel()
         carga = viewModelScope.launch {
             launch { quiza { repo.timeseries(organizationId, eventId, "revenue") }?.let { r -> _state.update { it.copy(ventas = puntosPorDia(r.points)) } } }
             launch { quiza { repo.accessLive(organizationId, eventId) }?.let { r -> _state.update { it.copy(live = r) } } }
-            launch { quiza { repo.executive(organizationId, eventId) }?.let { r -> _state.update { it.copy(executive = r) } } }
+            // Al encargado del recinto la API no le abre las ventas de la organizacion.
+            if (veVentas) launch { quiza { repo.executive(organizationId, eventId) }?.let { r -> _state.update { it.copy(executive = r) } } }
             try {
                 val hub = repo.hub(eventId)
                 _state.update { it.copy(load = LoadState.Idle, hub = hub) }
@@ -211,7 +212,7 @@ fun EventHomeScreen(
     val conAjustes = modulos.any { it.key == "settings" }
     val barra = LocalBarra.current
 
-    LaunchedEffect(event.id, veResumen) { if (veResumen) vm.bind(event.id, orgId) }
+    LaunchedEffect(event.id, veResumen) { if (veResumen) vm.bind(event.id, orgId, event.can("order:read")) }
 
     val r = remember(ui.hub, event) { ui.hub?.let { Resumen(it, event) } }
     val hito = remember(event) { hitoDe(event) }
@@ -222,7 +223,7 @@ fun EventHomeScreen(
     val favoritos = (guardados ?: deEntrada).filter { k -> modulos.any { it.key == k } }.ifEmpty { deEntrada }
     var editando by rememberSaveable { mutableStateOf(false) }
 
-    EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { onRefreshEvent(); if (veResumen) vm.refresh(event.id, orgId) }) {
+    EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { onRefreshEvent(); if (veResumen) vm.refresh(event.id, orgId, event.can("order:read")) }) {
         val lista = rememberLazyListState()
         // Primero la foto y la venta; los modulos, un cuadro despues. Al volver ya estan, para no perder el lugar.
         var listo by rememberSaveable { mutableStateOf(false) }
@@ -239,7 +240,7 @@ fun EventHomeScreen(
                 }
                 ConsoleSyncBar()
             }
-            if (veResumen) item(key = "venta") { Venta(ui, r, event, hayVentas) { vm.refresh(event.id, orgId) } }
+            if (veResumen) item(key = "venta") { Venta(ui, r, event, hayVentas) { vm.refresh(event.id, orgId, event.can("order:read")) } }
             if (r?.lugares != null) item(key = "aforo") {
                 val vendidos = r.vendidos ?: 0
                 Ficha(
@@ -394,17 +395,17 @@ fun EventOverviewScreen(event: EventCard, padding: PaddingValues) {
     val ui by vm.state.collectAsState()
     val orgId = event.organization.id
 
-    LaunchedEffect(event.id) { vm.bind(event.id, orgId) }
+    LaunchedEffect(event.id) { vm.bind(event.id, orgId, event.can("order:read")) }
 
     ConsoleStateHost(
         state = ui.load,
         hasContent = ui.hub != null,
         what = "el resumen de este evento",
-        onRetry = { vm.refresh(event.id, orgId) },
+        onRetry = { vm.refresh(event.id, orgId, event.can("order:read")) },
         modifier = Modifier.padding(padding),
     ) {
         val r = remember(ui.hub, event) { ui.hub?.let { Resumen(it, event) } }
-        if (r != null) EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { vm.refresh(event.id, orgId) }) {
+        if (r != null) EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { vm.refresh(event.id, orgId, event.can("order:read")) }) {
             val lado = Modifier.padding(horizontal = EbtDimens.Gutter)
             EbtTablero(modifier = Modifier.padding(padding), contentPadding = PaddingValues(bottom = 32.dp), espacio = EbtDimens.Gap) {
                 item(key = "cabecera") {

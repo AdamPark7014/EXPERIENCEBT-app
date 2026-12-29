@@ -87,11 +87,11 @@ struct EventHomeScreen: View {
                 editando = false
             }
         }
-        .task(id: event.id) { await viewModel.bind(eventId: event.id, organizationId: event.organization.id) }
+        .task(id: event.id) { await viewModel.bind(eventId: event.id, organizationId: event.organization.id, veVentas: event.can("order:read")) }
     }
 
     private func recargar() async {
-        await viewModel.load(eventId: event.id, organizationId: event.organization.id, initial: false)
+        await viewModel.load(eventId: event.id, organizationId: event.organization.id, veVentas: event.can("order:read"), initial: false)
     }
 
     // MARK: Botones

@@ -29,22 +29,23 @@ final class EventOverviewViewModel: ObservableObject {
     private var clave = ""
 
     @MainActor
-    func bind(eventId: String, organizationId: String) async {
+    func bind(eventId: String, organizationId: String, veVentas: Bool) async {
         guard bound != eventId else { return }
         bound = eventId
         clave = "\(AuthRepository.shared.bootstrap?.user.id ?? "")|\(eventId)"
         if let previo = Self.guardado[clave] { state = previo }
-        await load(eventId: eventId, organizationId: organizationId, initial: state.hub == nil)
+        await load(eventId: eventId, organizationId: organizationId, veVentas: veVentas, initial: state.hub == nil)
     }
 
     @MainActor
-    func load(eventId: String, organizationId: String, initial: Bool) async {
+    func load(eventId: String, organizationId: String, veVentas: Bool, initial: Bool) async {
         state.load = LoadState(loading: initial, refreshing: !initial)
         do {
             // Todo a la vez. Lo opcional puede faltar sin invalidar el resumen.
             let api = repository
             async let puerta = try? api.accessLive(organizationId: organizationId, eventId: eventId)
-            async let mes = try? api.executive(organizationId: organizationId, eventId: eventId)
+            // Al encargado del recinto la API no le abre las ventas de la organización.
+            async let mes = veVentas ? (try? await api.executive(organizationId: organizationId, eventId: eventId)) : nil
             async let dias = try? api.timeseries(organizationId: organizationId, eventId: eventId, metric: "revenue")
             state.hub = try await api.hub(eventId: eventId)
             state.load = .idle
@@ -86,7 +87,7 @@ struct EventOverviewScreen: View {
             content
         }
         .task(id: event.id) {
-            await viewModel.bind(eventId: event.id, organizationId: organizationId)
+            await viewModel.bind(eventId: event.id, organizationId: organizationId, veVentas: event.can("order:read"))
         }
     }
 
@@ -105,7 +106,7 @@ struct EventOverviewScreen: View {
     }
 
     private func reload() async {
-        await viewModel.load(eventId: event.id, organizationId: organizationId, initial: false)
+        await viewModel.load(eventId: event.id, organizationId: organizationId, veVentas: event.can("order:read"), initial: false)
     }
 
     private func loaded(_ hub: EventHub) -> some View {

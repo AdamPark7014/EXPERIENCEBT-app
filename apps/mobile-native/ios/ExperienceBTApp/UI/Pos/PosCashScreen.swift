@@ -206,6 +206,7 @@ struct PosCashScreen: View {
                     submitLabel: .done
                 )
                 .padding(.top, EbtDimens.gapSmall)
+                if let aviso = state.retiro { PosResultadoView(aviso: aviso) }
                 EbtPrimaryButton(
                     "Registrar retiro",
                     isEnabled: !shiftState.busy,
@@ -214,7 +215,6 @@ struct PosCashScreen: View {
                     Task { await registerDrop() }
                 }
                 .padding(.top, EbtDimens.gap)
-                if let aviso = state.retiro { PosResultadoView(aviso: aviso) }
             }
         }
     }
@@ -245,6 +245,7 @@ struct PosCashScreen: View {
                 )
                 .padding(.top, EbtDimens.gapSmall)
 
+                if let aviso = state.cierre { PosResultadoView(aviso: aviso) }
                 if confirmClose {
                     Text(confirmText)
                         .font(.footnote)
@@ -263,7 +264,6 @@ struct PosCashScreen: View {
                     }
                     .padding(.top, EbtDimens.gap)
                 }
-                if let aviso = state.cierre { PosResultadoView(aviso: aviso) }
             }
         }
     }

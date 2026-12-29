@@ -271,6 +271,10 @@ fun PosCashScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
                     label = "Motivo (opcional)",
                     imeAction = ImeAction.Done,
                 )
+                state.retiro?.let {
+                    Spacer(Modifier.height(EbtDimens.GapSmall))
+                    Aviso(it.texto, it.esError)
+                }
                 Spacer(Modifier.height(EbtDimens.Gap))
                 EbtPrimaryButton(
                     text = "Registrar retiro",
@@ -292,10 +296,6 @@ fun PosCashScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
                     enabled = !shiftState.busy,
                     loading = shiftState.busy,
                 )
-                state.retiro?.let {
-                    Spacer(Modifier.height(EbtDimens.GapSmall))
-                    Aviso(it.texto, it.esError)
-                }
             }
 
             // ------------------------------------------------------ cierre Z
@@ -333,6 +333,10 @@ fun PosCashScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
                     imeAction = ImeAction.Done,
                     hint = "Obligatorio si la diferencia pasa el límite de la organización.",
                 )
+                state.cierre?.let {
+                    Spacer(Modifier.height(EbtDimens.GapSmall))
+                    Aviso(it.texto, it.esError)
+                }
                 Spacer(Modifier.height(EbtDimens.Gap))
                 if (!confirmClose) {
                     EbtDangerButton(
@@ -372,10 +376,6 @@ fun PosCashScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
                         )
                         EbtSecondaryButton("Cancelar", onClick = { confirmClose = false }, modifier = Modifier.weight(1f))
                     }
-                }
-                state.cierre?.let {
-                    Spacer(Modifier.height(EbtDimens.GapSmall))
-                    Aviso(it.texto, it.esError)
                 }
             }
 

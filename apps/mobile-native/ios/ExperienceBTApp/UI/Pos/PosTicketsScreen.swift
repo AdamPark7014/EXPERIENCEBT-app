@@ -364,6 +364,8 @@ private struct PosAccionesDeLaVenta: View {
 
     var body: some View {
         VStack(spacing: EbtDimens.gapSmall) {
+            // Arriba de los botones: abajo lo tapaba la barra de pestañas.
+            if let aviso = acciones.aviso, acciones.avisoOrderId == orderId { PosResultadoView(aviso: aviso) }
             if vigente {
                 EntregarOReimprimir(
                     porEntregar: porEntregar, boletos: boletos, busy: busy, conImpresora: acciones.conImpresora,
@@ -374,7 +376,6 @@ private struct PosAccionesDeLaVenta: View {
                 EbtTextButton("Anular venta", color: EbtColors.danger) { acciones.onAnular(anulable) }
                     .frame(maxWidth: .infinity)
             }
-            if let aviso = acciones.aviso, acciones.avisoOrderId == orderId { PosResultadoView(aviso: aviso) }
         }
     }
 }
