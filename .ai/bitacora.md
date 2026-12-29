@@ -10,6 +10,18 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 29-12-2026 03:32–04:10 UTC (claude, nube) · Panel, taquilla y API: descargas completas, Auditoría y aviso a compradores (sin desplegar)
+
+- **Pedido de Adam (28-12 10:12, vigente):** «continúa mejorando todo el sistema». Una sola versión junto con 693072f3 de la tienda. Toca **API, panel y taquilla**, sin migraciones ni variables nuevas.
+- **Descargas:** «Descargar para Excel» en Ventas solo traía las 50 compras de pantalla y Reportes las últimas 5,000 sin respetar el periodo. Ahora `GET admin/orders/export` manda todas por pedazos (281,497 en 20 s). Un solo generador de CSV en el panel (`apps/admin/lib/download.ts`), sin fórmulas ejecutables, encabezados en español. El corte de caja descarga fechas legibles.
+- **Auditoría:** filtraba solo los últimos 200 registros; en la Feria las ventas y lecturas los llenaban en minutos. Ahora busca, filtra y pagina en el servidor; cada venta y cada lectura salen de la lista (están en Ventas y Accesos). Los avisos miran 7 días completos.
+- **Aviso a compradores:** cancelar o cambiar de fecha no avisaba a nadie. El panel dice a cuántas personas les llega y lo confirma; un correo por persona con todas sus compras y aviso en la app (`event-scheduling/buyer-notice.*`, fila `buyer-notices`). Probado con 24,002 personas sin mandar correos reales: una vez cada una. Las apps aún no mandan `notify`, así que desde ahí no se avisa.
+- **Trampa:** registrar dos veces `BullModule.registerQueue` impide que la API arranque; todas las filas van en `notification.module.ts`.
+- **Recintos:** un evento nuevo en un lugar ya registrado lo daba de alta otra vez sin dirección. Ahora usa el que existe (`knownVenue`).
+- **Errores:** los de validación y los que seguían en inglés salen en español y dicen qué dato (`validacion-es.ts`, `mensajes-es.ts`); una prueba impide que entre uno nuevo en inglés.
+- Revisado: API 764 pruebas, panel 16, taquilla 9; recorrido de tres tipos de cuenta; evento de 23 mil boletos creado, publicado, duplicado, movido, cancelado y archivado.
+- Pendiente: confirmar cuántos correos al día permite el plan de Brevo antes de un aviso grande.
+
 ## 29-12-2026 03:31–03:47 UTC (claude, nube) · Tienda: correos claros, letra grande y menos datos (en main, sin desplegar)
 
 - **Pedido de Adam (28-12 10:12, vigente):** «continúa mejorando todo el sistema». Sale en una sola versión con el hilo del panel. Toca **API y tienda**, sin migraciones.
@@ -4709,6 +4721,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 2026-12-29 03:47 UTC.
 
+- **(29-12) Descargas completas, Auditoría, aviso a compradores y errores claros:** en main; subir API, panel y taquilla junto con la tienda. Después: que las apps manden `notify`, y ver el tope diario de Brevo.
 - **(29-12) Correos nuevos, contraseña por tienda, 3D al llegar y letra grande (693072f3):** en main; subir API y tienda junto con lo del panel. Después, mandar un correo de prueba y verlo en Gmail y iPhone.
 - **(28-12) Tienda b8c74ea2 en producción:** revisada en la Feria; falta ver Payasos y Noche en vivo, la cuenta con sesión real y un pago real.
 - **(28-12) Tienda 142a4ed8 en producción:** revisada en la Feria; falta ver Payasos y Noche en vivo y la cuenta con una sesión real.

@@ -111,7 +111,7 @@ function rawMessageFromBody(body: unknown, status: number): string {
       const messages = candidate.message.filter(
         (item): item is string => typeof item === 'string',
       );
-      if (messages.length) return messages.join('. ');
+      if (messages.length) return [...new Set(messages.map((m) => m.trim().replace(/[^.!?]$/, '$&.')))].join(' ');
     }
     if (typeof candidate.message === 'string') return candidate.message;
     if (typeof candidate.error === 'string') return candidate.error;

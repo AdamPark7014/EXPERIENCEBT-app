@@ -9,6 +9,7 @@ import {
 import type { Request, Response } from 'express';
 import { randomUUID } from 'crypto';
 import { enEspanol } from './mensajes-es';
+import { distinctMessages } from './validacion-es';
 
 /**
  * Catches everything Nest's default handler would otherwise leak straight to
@@ -67,7 +68,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       const message = (body as { message?: unknown }).message;
       if (typeof message === 'string') return enEspanol(message);
       if (Array.isArray(message) && message.every((item) => typeof item === 'string')) {
-        return message.map(enEspanol);
+        return distinctMessages(message.map(enEspanol));
       }
     }
     return 'Request failed';
