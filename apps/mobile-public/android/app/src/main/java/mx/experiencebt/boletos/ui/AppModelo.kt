@@ -449,7 +449,8 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
             kotlinx.coroutines.yield()
             combine(cartera.ordenes, cartelera) { ordenes, c ->
                 val o = Atajos.siguiente(ordenes, System.currentTimeMillis())
-                o to o?.let { c.eventos.firstOrNull { e -> e.host == it.host && e.slug == it.eventoSlug } }?.let { it.imagen ?: it.cartel }
+                val evento = o?.let { c.eventos.firstOrNull { e -> e.host == it.host && e.slug == it.eventoSlug } }
+                o to (evento?.imagen ?: evento?.cartel ?: o?.let(::clienteApp)?.takeIf { it.portadaEsFoto }?.portada)
             }.distinctUntilChanged().collectLatest { (o, imagen) -> WidgetBoleto.actualizar(getApplication(), o, imagen) }
         }
         if (_cuenta.value != null) sincronizarCuenta()

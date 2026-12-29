@@ -74,8 +74,9 @@ class MainActivity : ComponentActivity() {
                 val pantalla = if (BuildConfig.DEMO) mx.experiencebt.boletos.ui.Demo.pantalla else null
                 if (BuildConfig.DEMO && pantalla == "widget") {
                     val o = mx.experiencebt.boletos.avisos.Atajos.siguiente(modelo.cartera.ordenes.value, System.currentTimeMillis())
-                    val e = modelo.cartelera.value.eventos.firstOrNull { it.host == o?.host && it.slug == o.eventoSlug }
-                    mx.experiencebt.boletos.widget.MuestraWidget(o, e?.imagen ?: e?.cartel)
+                    val e = modelo.cartelera.value.eventos.firstOrNull { !it.imagen.isNullOrBlank() }
+                    val conMarca = o?.copy(titulo = e?.titulo ?: o.titulo, marca = mx.experiencebt.boletos.ui.theme.Marca("#7a1f5c", "#2b0f3a", "#ff7a45"))
+                    mx.experiencebt.boletos.widget.MuestraWidget(conMarca, e?.imagen)
                     return@ConAncho
                 }
                 val listo = { ordenPorAbrir = null; pestanaPorAbrir = null; eventoPorAbrir = null; cuentaPorAbrir = false; buscarPorAbrir = false }

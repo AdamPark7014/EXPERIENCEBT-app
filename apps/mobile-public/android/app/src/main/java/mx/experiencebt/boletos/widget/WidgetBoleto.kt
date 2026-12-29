@@ -14,6 +14,7 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Shader
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -118,14 +119,18 @@ class WidgetBoleto : AppWidgetProvider() {
                 v.setImageViewBitmap(R.id.widget_foto, fondo(foto(ctx, o), profundo, vivo, ancho, alto))
                 v.setTextViewText(R.id.widget_cuenta, c.cuenta)
                 v.setTextViewText(R.id.widget_titulo, c.titulo)
-                v.setTextViewText(R.id.widget_cuando, c.cuando)
+                v.setTextViewText(R.id.widget_cuando, if (bajo && !angosto) listOf(c.cuenta, c.cuando).filter { it.isNotBlank() }.joinToString(" · ") else c.cuando)
                 v.setTextViewText(R.id.widget_lugar, c.lugar)
-                v.setViewVisibility(R.id.widget_lugar, if (bajo) View.GONE else View.VISIBLE)
+                v.setViewVisibility(R.id.widget_lugar, if (bajo || angosto) View.GONE else View.VISIBLE)
                 v.setViewVisibility(R.id.widget_abrir, if (angosto) View.GONE else View.VISIBLE)
                 v.setContentDescription(R.id.widget_todo, "${c.titulo}. ${c.cuenta}. ${c.cuando}. ${c.lugar}. Abrir el código QR.")
                 abrir.putExtra(AvisosApertura.EXTRA_ABRIR, Atajos.ABRIR_ORDEN).putExtra(Atajos.EXTRA_ORDEN, c.orden)
             }
+            // De un renglón de alto solo caben dos líneas: el título y, junto a la fecha, cuánto falta.
+            v.setViewVisibility(R.id.widget_cuenta, if (bajo) View.GONE else View.VISIBLE)
             v.setInt(R.id.widget_titulo, "setMaxLines", if (bajo) 1 else 2)
+            v.setInt(R.id.widget_cuando, "setMaxLines", if (bajo) 1 else 2)
+            v.setTextViewTextSize(R.id.widget_titulo, TypedValue.COMPLEX_UNIT_SP, if (angosto) 17f else 20f)
             v.setOnClickPendingIntent(
                 R.id.widget_todo, PendingIntent.getActivity(ctx, 7_001, abrir, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE),
             )
