@@ -10,6 +10,17 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 29-12-2026 18:16–19:50 UTC (claude, nube) · Apps: widget del próximo boleto, enlaces por medio y verificación en dos pasos (público 1.9.6, equipo 1.8.6)
+
+- **Pedido de Adam (18:15):** «Si continúa con todo porfa». Sus pruebas en teléfono siguen para después: no pedírselas.
+- **Público, nuevo:** widget «Tu próximo boleto» con la foto y los colores del evento, cuánto falta y su QR a un toque. Android: `widget/WidgetBoleto.kt`, `res/layout/widget_boleto.xml`, y en Cuenta sale «Boleto en tu pantalla de inicio» para ponerlo. iPhone: extensión `apps/mobile-public/ios/WidgetBoleto` (pantalla de inicio y de bloqueo), `Data/WidgetInicio.swift`.
+- **Cómo comparten datos en iPhone:** sin App Groups (la API de Apple no los crea). La app deja un resumen sin llaves del QR en un grupo del Llavero. En `project.yml` el grupo propio va PRIMERO en `keychain-access-groups`; si se cambia el orden, la sesión guardada se pierde.
+- **Firma:** `mx.experiencebt.boletos.widget` es otro bundle con su propio perfil; `mobile-public-testflight.yml` hace los dos (`ASC_SALIDA` en `asc_perfil_boletos.py`) y ya no fuerza un solo `PRODUCT_BUNDLE_IDENTIFIER`.
+- **Público, nuevo:** el `?de=` de un enlace de evento que abre la app se guarda 7 días por cliente y viaja como `source` en la orden, igual que en la tienda (`data/Origen.kt`, `Data/Origen.swift`, `OrigenTest.kt`).
+- **Las dos apps:** el login pide el código si la API responde `TWO_FACTOR_REQUIRED` (contrato de d44776a6, aún sin desplegar). Las versiones anteriores dicen «Correo o contraseña incorrectos» en ese caso; el panel ya avisa que hace falta equipo 1.8.6.
+- **Revisado:** la ruta de enlaces por medio ya responde en producción (401 sin sesión). Pruebas de Android en verde; capturas de Android (normal, letra grande, chico) y iPhone. **Sin ver:** el widget puesto en un teléfono real, el de la pantalla de bloqueo, la lista de enlaces con una cuenta real y el login con código contra el servidor.
+- **Publicado:** TestFlight y Play interna, público 1.9.6 y equipo 1.8.6.
+
 ## 29-12-2026 18:16–18:55 UTC (claude, nube + PC de Adam) · 3c0c4c24 en producción
 
 - **Adam (18:15:53):** «Sí, sube API, panel, taquilla y tienda, versión 3c0c4c24, y quita las copias de regreso anteriores.»
@@ -4874,7 +4885,7 @@ Actualizado: 29-12-2026, 13:05. En producción 3c0c4c24 en API, panel, taquilla 
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03).
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
 - **(27-12) Tienda:** en producción e5aa5dbd (revisada en vivo 28-12 07:29 UTC: cuenta regresiva y apertura del 15 de enero, 8 enlaces sin errores). Por subir, sin prisa: en /boletos, «deja esta página abierta» solo el día de la apertura. Por hacer: foto de Noche desde el panel y contacto visible (correo o teléfono) cuando Adam lo confirme. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
-- **(29-12) Apps (en TestFlight y Play interna van público 1.9.5 y equipo 1.8.5):** «De dónde llegan las compras» aparece sola cuando se despliegue la API (7b4f39c9 o posterior); medir la rapidez. Para cuando Adam quiera, no pedírselo ahora: ensayar la apertura sola con fila, impresora con papel real, y probar puerta y compra completa en teléfonos reales.
+- **(29-12) Apps (en TestFlight y Play interna van público 1.9.6 y equipo 1.8.6):** «De dónde llegan las compras» ya tiene servidor (3c0c4c24), falta verla con una cuenta real; ver el widget en un teléfono; probar el login con código cuando se despliegue 1ecb6d00 o posterior; medir la rapidez. Para cuando Adam quiera, no pedírselo ahora: ensayar la apertura sola con fila, impresora con papel real, y probar puerta y compra completa en teléfonos reales.
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
 - **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play
