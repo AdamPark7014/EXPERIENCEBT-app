@@ -82,6 +82,7 @@
 // Las cuatro caben en el teléfono: si una queda cortada, nadie descubre que existe.
 .tabBar {
   display: flex;
+  flex-wrap: wrap;
   margin: 0 0 var(--space-5);
   border-bottom: 1px solid var(--ink-200);
 }
@@ -89,6 +90,7 @@
 .tab,
 .tabActive {
   @include m.tap-target;
+  min-width: min-content;
   flex: 1 1 auto;
   display: inline-flex;
   align-items: center;
@@ -105,6 +107,12 @@
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
+
+  // Teléfonos de 320 px: las cuatro en un renglón.
+  @media (max-width: 359px) {
+    padding-inline: 0;
+    font-size: 0.875rem;
+  }
 
   @include m.md {
     flex: 0 0 auto;

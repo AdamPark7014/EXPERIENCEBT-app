@@ -25,10 +25,12 @@ $accent: var(--accent, #ff6a13);
   // baja ~150 px y la portada no pasa de 8 pantallas (regla `pagina-larga`).
   @media (max-width: 520px) {
     // «Recuperar mis boletos» cabe en un renglón.
-    grid-template-columns: auto 1fr;
+    // Con letra grande, «Legal» baja de renglón en vez de salirse.
+    display: flex;
+    flex-wrap: wrap;
     column-gap: 2.5rem;
     > :first-child {
-      grid-column: 1 / -1;
+      flex: 1 0 100%;
     }
   }
   // Monitores 2K y ultrawide: misma columna de 1440 px que el resto de la página.

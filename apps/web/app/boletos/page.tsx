@@ -222,6 +222,7 @@ export default async function BoletosPage({
   return (
     <div className={styles.root} data-fondo-liso="">
       <SiteHeader theme="dark" />
+      <main>
       <div className={styles.head} data-foto={fotoCabeza ? '' : undefined}>
         <div className={styles.shell}>
           <div>
@@ -294,7 +295,7 @@ export default async function BoletosPage({
         </div>
       </div>
 
-      <main className={styles.shell}>
+      <div className={styles.shell}>
         <CartNotice />
         {salesOpen ? <AbreSola cambio={cambio} /> : null}
         {/* Aún no abre su venta: se dice cuándo, no solo «muy pronto» en el botón. */}
@@ -423,6 +424,7 @@ export default async function BoletosPage({
             </ul>
           </nav>
         )}
+      </div>
       </main>
     </div>
   );

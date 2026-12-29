@@ -11,6 +11,7 @@ import * as bcrypt from 'bcrypt';
 import { createHash, randomBytes, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notification/notification.service';
+import { storeUrl } from '../../common/store-url';
 import { AuditService } from '../../common/audit.service';
 import { LoginProtectionService } from './login-protection.service';
 import type { SessionContext } from './auth.types';
@@ -446,7 +447,28 @@ export class AuthService {
     };
   }
 
-  async forgotPassword(email: string) {
+  /**
+   * La tienda desde la que se pide el cambio, para que el enlace vuelva a ella y no a la de otro cliente.
+   * El origen lo manda el navegador: solo cuenta si es de una tienda registrada.
+   */
+  private async tiendaDeOrigen(origen?: string): Promise<string> {
+    let host = '';
+    try {
+      host = origen ? new URL(origen).hostname.toLowerCase() : '';
+    } catch {
+      /* origen inválido: la tienda de siempre */
+    }
+    if (!host) return storeUrl(null);
+    const root = process.env.EVENT_ROOT_DOMAIN?.trim().toLowerCase();
+    const sub = root && host.endsWith(`.${root}`) ? host.slice(0, -root.length - 1) : '';
+    const tienda = await this.prisma.tenantTheme.findFirst({
+      where: sub ? { OR: [{ customDomain: host }, { subdomain: sub }] } : { customDomain: host },
+      select: { subdomain: true, customDomain: true },
+    });
+    return storeUrl(tienda);
+  }
+
+  async forgotPassword(email: string, origen?: string) {
     const user = await this.prisma.user.findUnique({ where: { email: email.toLowerCase() } });
     // Always return ok to avoid email enumeration
     if (!user?.password) {
@@ -463,7 +485,7 @@ export class AuthService {
       },
     });
 
-    const webUrl = process.env.WEB_URL || 'http://localhost:3000';
+    const webUrl = await this.tiendaDeOrigen(origen);
     const resetUrl = `${webUrl}/login/reset?token=${raw}&email=${encodeURIComponent(user.email)}`;
 
     await this.notifications.enqueueEmail({

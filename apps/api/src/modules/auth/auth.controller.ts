@@ -181,8 +181,8 @@ export class AuthController {
   @Post('forgot-password')
   // Por correo son 3 (AntiAbuseInterceptor); por IP caben más, porque un wifi o una red celular la comparten.
   @Throttle({ default: { limit: 15, ttl: 15 * 60_000 } })
-  forgotPassword(@Body() body: ForgotPasswordDto) {
-    return this.auth.forgotPassword(body.email);
+  forgotPassword(@Body() body: ForgotPasswordDto, @Request() req: ExpressRequest) {
+    return this.auth.forgotPassword(body.email, req.headers.origin);
   }
 
   @Post('reset-password')

@@ -135,6 +135,17 @@ $lado: '(min-width: 1000px), (min-width: 760px) and (max-height: 520px)';
   }
 }
 
+// Entra solo si la escena tarda: con buena señal no parpadea un plano antes del 3D.
+.planEspera {
+  animation: planEspera 0.25s 0.5s both;
+}
+
+@keyframes planEspera {
+  from {
+    opacity: 0;
+  }
+}
+
 .scene,
 .sceneInner {
   position: absolute;
@@ -758,6 +769,22 @@ $lado: '(min-width: 1000px), (min-width: 760px) and (max-height: 520px)';
       overflow: hidden;
       text-overflow: ellipsis;
       background: color-mix(in srgb, var(--auto-deep, #000) 82%, transparent);
+    }
+    .pedir3d {
+      position: absolute;
+      z-index: 3;
+      top: max(12px, env(safe-area-inset-top));
+      right: 16px;
+      min-height: 44px;
+      padding: 0 20px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--auto-action);
+      color: var(--auto-on-action);
+      font: inherit;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
     }
     .cerrar {
       position: absolute;

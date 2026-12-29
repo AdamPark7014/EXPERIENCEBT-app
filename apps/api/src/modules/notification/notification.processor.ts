@@ -6,23 +6,32 @@ import type { Job, Queue } from 'bull';
 import { OrderStatus, RefundReason, SalesChannel, TransferStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { issueOrderCapabilityToken, orderCapabilityTtlSec } from '../auth/order-capability';
+import { boton, colorBoton, datos, esc, fechaEvento, nota, parrafo, pesos, resumenBoletos, titulo } from './correo-plantilla';
 import { MailService } from './mail.service';
 import { NOTIFICATION_QUEUE, NotificationJob } from './notification.service';
 import { TicketPdfService } from './ticket-pdf.service';
 
-/**
- * Todo dato que viene de un usuario (nombre, título, mensaje de transferencia)
- * se escapa: sin esto cualquiera podía mandar, con nuestro remitente, un correo
- * con enlaces y HTML propios a cualquier dirección (phishing).
- */
-export function esc(value: unknown): string {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+// Todo dato que viene de un usuario (nombre, título, mensaje de transferencia) se escapa: sin esto
+// cualquiera podía mandar, con nuestro remitente, un correo con enlaces propios (phishing).
+export { esc };
+
+type Tienda = {
+  displayName?: string | null;
+  accentColor?: string | null;
+  primaryColor?: string | null;
+  subdomain?: string | null;
+  customDomain?: string | null;
+} | null | undefined;
+
+/** Lo que el correo necesita de la tienda: su nombre, sus colores y su dirección. */
+const TIENDA = {
+  select: { displayName: true, accentColor: true, primaryColor: true, subdomain: true, customDomain: true },
+} as const;
+
+const colorDe = (tienda: Tienda) => colorBoton(tienda?.accentColor, tienda?.primaryColor);
+
+const COMO_ENTRAR =
+  'En la entrada muestra el QR desde ese enlace: cambia cada pocos segundos para que nadie pueda copiarlo, así que una captura de pantalla no sirve. Ábrelo antes de llegar; ya abierto funciona aunque no tengas señal.';
 
 /** Enlace a los pases de la compra en la tienda del evento, con su llave de acceso. */
 export function orderPassesUrl(order: {
@@ -81,30 +90,36 @@ export class NotificationProcessor {
 
   private async sendGenericEmail(payload: Extract<NotificationJob, { type: 'generic.email' }>) {
     const d = payload.data;
-    let html = `<p>${esc(payload.subject)}</p>`;
+    let html = parrafo(esc(payload.subject));
+    let avance: string | undefined;
     if (payload.template === 'waitlist-available') {
-      html = `
-        <h1>¡Hay boletos disponibles!</h1>
-        <p>El evento <strong>${esc(d.eventTitle)}</strong> tiene disponibilidad.</p>
-        <p><a href="${esc(d.eventUrl)}">Comprar ahora</a></p>
-      `;
+      avance = 'Se liberaron lugares. Se venden por orden de llegada.';
+      html = [
+        titulo('Ya hay boletos'),
+        parrafo(`Se liberaron lugares para <strong>${esc(d.eventTitle)}</strong> y pediste que te avisáramos.`),
+        boton('Comprar mis boletos', String(d.eventUrl ?? '')),
+        nota('Este aviso no aparta lugares: se venden por orden de llegada.'),
+      ].join('');
     } else if (payload.template === 'password-reset') {
-      html = `
-        <h1>Restablecer contraseña</h1>
-        <p>Hola ${esc(d.firstName || '')},</p>
-        <p><a href="${esc(d.resetUrl)}">Haz clic aquí para elegir una nueva contraseña</a></p>
-        <p>El enlace expira en 1 hora.</p>
-      `;
+      avance = 'El enlace sirve durante 1 hora.';
+      html = [
+        titulo('Elige una contraseña nueva'),
+        parrafo(`${d.firstName ? `Hola, ${esc(d.firstName)}. ` : ''}Pediste cambiar la contraseña de tu cuenta.`),
+        boton('Elegir contraseña nueva', String(d.resetUrl ?? '')),
+        nota('El enlace sirve durante 1 hora. Si no lo pediste tú, ignora este correo: tu contraseña sigue igual.'),
+      ].join('');
     } else if (payload.template === 'ticket-transfer') {
-      html = `
-        <h1>Te transfirieron un boleto</h1>
-        <p>Evento: <strong>${esc(d.eventTitle)}</strong></p>
-        <p>Código: <strong>${esc(d.transferCode)}</strong></p>
-        <p><a href="${esc(d.acceptUrl)}">Aceptar transferencia</a></p>
-        ${d.message ? `<p>Mensaje: ${esc(d.message)}</p>` : ''}
-      `;
+      avance = 'Acéptalo para que quede a tu nombre.';
+      html = [
+        titulo('Te mandaron un boleto'),
+        parrafo(`Es para <strong>${esc(d.eventTitle)}</strong>. Acéptalo con este correo para que quede a tu nombre.`),
+        d.message ? parrafo(`«${esc(d.message)}»`) : '',
+        boton('Aceptar mi boleto', String(d.acceptUrl ?? '')),
+        datos([['Código, por si te lo pide la página', String(d.transferCode ?? '')]]),
+        nota('Si no conoces a quien te lo mandó, ignora este correo.'),
+      ].join('');
     }
-    await this.mail.send({ to: payload.to, subject: payload.subject, html });
+    await this.mail.send({ to: payload.to, subject: payload.subject, html, avance });
   }
 
   private async loadOrder(orderId: string) {
@@ -118,7 +133,7 @@ export class NotificationProcessor {
         event: {
           include: {
             venue: { select: { name: true, city: true } },
-            organization: { select: { slug: true, tenantTheme: { select: { subdomain: true, customDomain: true } } } },
+            organization: { select: { slug: true, tenantTheme: TIENDA } },
           },
         },
       },
@@ -141,19 +156,27 @@ export class NotificationProcessor {
     // capturar). Lleva el enlace a los pases, donde el QR cambia cada 15 s.
     const passesUrl = orderPassesUrl(order);
 
+    const { event } = order;
+    const tienda = event.organization?.tenantTheme;
     await this.mail.send({
       to: payload.email,
-      subject: `Tus boletos · ${order.event.title}`,
-      html: `
-        <h1>¡Listo, ${esc(payload.buyerName)}!</h1>
-        <p>Tu compra <strong>${esc(order.publicId)}</strong> para <strong>${esc(order.event.title)}</strong> está confirmada.</p>
-        <p>Total: <strong>$${esc(order.totalAmount)}</strong> · ${tickets.length} boleto(s)</p>
-        <p style="margin:24px 0">
-          <a href="${esc(passesUrl)}" style="background:#111;color:#fff;padding:14px 22px;border-radius:10px;text-decoration:none;font-weight:600">Ver mis boletos</a>
-        </p>
-        <p>En la entrada muestra el QR desde ese enlace: cambia cada pocos segundos para que nadie pueda copiarlo. Ábrelo antes de llegar; ya abierto funciona aunque no tengas señal.</p>
-        <p>No compartas este correo: el enlace da acceso a tus boletos.</p>
-      `,
+      subject: `Tus boletos · ${event.title}`,
+      marca: tienda?.displayName,
+      avance: 'Tu compra está confirmada. Aquí están tus boletos.',
+      html: [
+        titulo('Tus boletos están listos'),
+        parrafo(`Hola, ${esc(payload.buyerName)}. Tu compra para <strong>${esc(event.title)}</strong> está confirmada.`),
+        boton('Ver mis boletos', passesUrl, colorDe(tienda)),
+        datos([
+          ['Cuándo', fechaEvento(event.startsAt, event.endsAt, event.timezone)],
+          ['Dónde', [event.venue?.name, event.venue?.city].filter(Boolean).join(', ')],
+          ['Boletos', resumenBoletos(tickets).join(', ')],
+          ['Total', pesos(order.totalAmount)],
+          ['Compra', order.publicId],
+        ]),
+        nota(COMO_ENTRAR),
+        nota('No reenvíes este correo: el enlace da acceso a tus boletos.'),
+      ].join(''),
     });
     // El PDF con QR fijo solo para ventas de taquilla (papel); en línea, solo QR dinámico.
     if (order.channel !== SalesChannel.TAQUILLA) return;
@@ -191,32 +214,41 @@ export class NotificationProcessor {
             title: true,
             startsAt: true,
             endsAt: true,
-            organization: { select: { tenantTheme: { select: { subdomain: true, customDomain: true } } } },
+            timezone: true,
+            organization: { select: { tenantTheme: TIENDA } },
           },
         },
       },
     });
     if (orders.length === 0) return;
 
-    const rows = orders
-      .map(
-        (order) => `
-          <li style="margin:0 0 16px">
-            <strong>${esc(order.event.title)}</strong> · compra ${esc(order.publicId)}<br>
-            <a href="${esc(orderPassesUrl(order))}" style="font-weight:600">Ver mis boletos</a>
-          </li>`,
+    const compras = orders
+      .map((order) =>
+        [
+          datos([
+            [`Compra ${order.publicId}`, order.event.title],
+            ['Cuándo', fechaEvento(order.event.startsAt, order.event.endsAt, order.event.timezone)],
+          ]),
+          boton('Ver mis boletos', orderPassesUrl(order), colorDe(order.event.organization?.tenantTheme)),
+        ].join(''),
       )
       .join('');
+    // Con compras en varias tiendas, el correo no se firma con el nombre de una sola.
+    const marcas = new Set(orders.map((o) => o.event.organization?.tenantTheme?.displayName ?? ''));
     await this.mail.send({
       to: payload.email,
       subject: orders.length === 1 ? `Tus boletos · ${orders[0].event.title}` : `Tus boletos · ${orders.length} compras`,
-      html: `
-        <h1>Hola, ${esc(payload.buyerName)}</h1>
-        <p>Pediste recuperar tus boletos. Estas son tus compras con este correo:</p>
-        <ul style="padding-left:18px">${rows}</ul>
-        <p>En la entrada muestra el QR desde el enlace de cada compra: cambia cada pocos segundos para que nadie pueda copiarlo. Ábrelo antes de llegar; ya abierto funciona aunque no tengas señal.</p>
-        <p>Si no lo pediste tú, ignora este correo: nadie más lo recibió. No lo compartas: cada enlace da acceso a tus boletos.</p>
-      `,
+      marca: marcas.size === 1 ? [...marcas][0] : undefined,
+      avance: 'Aquí está el enlace a tus boletos.',
+      html: [
+        titulo('Aquí están tus boletos'),
+        parrafo(
+          `Hola, ${esc(payload.buyerName)}. ${orders.length === 1 ? 'Esta es la compra vigente' : 'Estas son las compras vigentes'} con este correo.`,
+        ),
+        compras,
+        nota(COMO_ENTRAR),
+        nota('Si no lo pediste tú, ignora este correo: nadie más lo recibió. No lo reenvíes: da acceso a tus boletos.'),
+      ].join(''),
     });
   }
 
@@ -260,7 +292,14 @@ export class NotificationProcessor {
     await this.mail.send({
       to: payload.email,
       subject: `Boletos PDF · ${order.event.title}`,
-      html: `<p>Adjunto: ${tickets.length} boleto(s) para ${esc(order.event.title)}.</p>`,
+      marca: order.event.organization?.tenantTheme?.displayName,
+      html: [
+        titulo('Tus boletos para imprimir'),
+        parrafo(
+          `${tickets.length === 1 ? 'Va adjunto tu boleto' : `Van adjuntos tus ${tickets.length} boletos`} para <strong>${esc(order.event.title)}</strong>, en PDF.`,
+        ),
+        nota('Cada código entra una sola vez: no compartas el archivo.'),
+      ].join(''),
       attachments: [{ filename: `boletos-${order.publicId}.pdf`, content: pdf }],
     });
   }
@@ -290,27 +329,35 @@ export class NotificationProcessor {
       select: {
         amount: true,
         reason: true,
-        order: { select: { publicId: true, buyerName: true, status: true, totalAmount: true, fees: true, event: { select: { title: true } } } },
+        order: { select: { publicId: true, buyerName: true, status: true, totalAmount: true, fees: true, event: { select: { title: true, organization: { select: { tenantTheme: TIENDA } } } } } },
       },
     });
     if (!refund) return;
     const { order } = refund;
-    const money = (value: unknown) =>
-      Number(value).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
     const closed = order.status === OrderStatus.REFUNDED;
     const keptFee = closed && Number(order.fees) > 0 && Number(refund.amount) < Number(order.totalAmount);
     // Quien nunca recibió boletos no tiene ninguno que deje de servir.
     const undelivered = refund.reason === RefundReason.TICKET_NOT_RECEIVED;
     await this.mail.send({
       to: payload.email,
-      subject: `Reembolso de ${money(refund.amount)} · ${order.event.title}`,
-      html: `
-        <h1>Hola, ${esc(order.buyerName)}</h1>
-        <p>Te devolvimos <strong>${esc(money(refund.amount))}</strong> de tu compra ${esc(order.publicId)} para <strong>${esc(order.event.title)}</strong>.</p>
-        ${keptFee ? `<p>El cargo por servicio no se reembolsa.</p>` : ''}
-        ${undelivered ? '<p>No pudimos entregarte los boletos, por eso te devolvimos todo.</p>' : closed ? '<p>Los boletos de esta compra ya no sirven para entrar.</p>' : ''}
-        <p>Si pagaste con tarjeta, el banco puede tardar unos días en mostrarlo.</p>
-      `,
+      subject: `Reembolso de ${pesos(refund.amount)} · ${order.event.title}`,
+      marca: order.event.organization?.tenantTheme?.displayName,
+      html: [
+        titulo(`Te devolvimos ${pesos(refund.amount)}`),
+        parrafo(`Hola, ${esc(order.buyerName)}. Es de tu compra para <strong>${esc(order.event.title)}</strong>.`),
+        undelivered
+          ? parrafo('No pudimos entregarte los boletos, por eso te devolvimos todo.')
+          : closed
+            ? parrafo('Los boletos de esta compra ya no sirven para entrar.')
+            : '',
+        datos([
+          ['Pagaste', pesos(order.totalAmount)],
+          ['Te devolvimos', pesos(refund.amount)],
+          ['Compra', order.publicId],
+        ]),
+        keptFee ? nota('El cargo por servicio no se reembolsa.') : '',
+        nota('Si pagaste con tarjeta, el banco puede tardar unos días en mostrarlo.'),
+      ].join(''),
     });
   }
 

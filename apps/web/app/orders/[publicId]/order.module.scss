@@ -36,7 +36,8 @@
 }
 
 .pending {
-  color: var(--warning);
+  // Con tinta del tema: el ámbar solo no llega a 4.5:1 sobre blanco.
+  color: color-mix(in srgb, var(--warning) 55%, var(--ink-950));
 }
 
 .failed {
@@ -284,12 +285,18 @@
 .eventCard {
   border-radius: 12px;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-4);
   margin-bottom: var(--space-4);
   background: var(--paper-0);
   border: 1px solid var(--ink-200);
+
+  > :first-child {
+    flex: 1 1 9rem;
+    min-width: 0;
+  }
 
   h2 {
     margin: 0 0 var(--space-1);

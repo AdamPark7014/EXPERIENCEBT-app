@@ -66,6 +66,12 @@ function canWebGL(): boolean {
   }
 }
 
+/** Datos limitados o señal lenta: la escena 3D pesa casi 1 MB, así que ahí se baja solo si la piden con «3D». */
+function redCorta(): boolean {
+  const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return Boolean(c?.saveData || /(^|-)[23]g$/.test(c?.effectiveType ?? ''));
+}
+
 const enTelefono = () => window.matchMedia('(max-width: 759px)').matches;
 
 /**
@@ -153,7 +159,7 @@ export function SeatMapSection({
     const ok = canWebGL();
     setCan3d(ok);
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (ok && !calm) setView('3d');
+    if (ok && !calm && !redCorta()) setView('3d');
     // En el teléfono la tarjeta ya enseña cómo se ve sentado, no el recinto de lejos.
     if (enTelefono()) setFromZone(true);
   }, []);
@@ -169,7 +175,9 @@ export function SeatMapSection({
           io.disconnect();
         }
       },
-      { rootMargin: '600px 0px' },
+      // En el teléfono el recinto empieza justo bajo la primera pantalla: se espera a que lo asomen, para que
+      // quien solo ve la portada no gaste datos en el 3D.
+      { rootMargin: enTelefono() ? '0px 0px -48px' : '600px 0px' },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -284,13 +292,14 @@ export function SeatMapSection({
                 elegir(z.zone);
               }}
             >
-              {map && !show3d ? (
+              {/* Mientras baja la escena se ve el plano, que ya sirve para elegir. */}
+              {map && !Escena ? (
                 <ZonePlan
                   map={map}
                   zones={zones}
                   activeZone={active ?? pickedZone?.zone ?? null}
                   onHoverZone={setActive}
-                  className={styles.plan}
+                  className={show3d ? `${styles.plan} ${styles.planEspera}` : styles.plan}
                 />
               ) : null}
               {Escena && map ? (
@@ -386,6 +395,12 @@ export function SeatMapSection({
                   Plano
                 </button>
               </div>
+            ) : null}
+            {/* Teléfono con señal lenta (o «menos movimiento»): abre en plano y el 3D se pide aquí. */}
+            {amplia && telefono && can3d && !failed && view === 'plano' ? (
+              <button type="button" className={styles.pedir3d} onClick={() => setView('3d')}>
+                Ver en 3D
+              </button>
             ) : null}
             {!amplia && Escena ? (
               // Teléfono: la tarjeta es un solo botón; así el dedo que baja la página no se atora en la escena.

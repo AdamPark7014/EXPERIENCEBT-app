@@ -158,7 +158,7 @@ export function QueueGate({ eventId, enabled = true, children }: { eventId: stri
   if (view.kind === 'joining') {
     return (
       <div className={styles.room} role="status">
-        <h3 className={styles.title}>Te estamos formando</h3>
+        <h2 className={styles.title}>Te estamos formando</h2>
         <p className={styles.muted}>Hay mucha gente entrando. En unos segundos te damos tu lugar; no recargues la página.</p>
       </div>
     );
@@ -167,7 +167,7 @@ export function QueueGate({ eventId, enabled = true, children }: { eventId: stri
   if (view.kind === 'expired') {
     return (
       <div className={styles.room} role="status">
-        <h3 className={styles.title}>Tu turno venció</h3>
+        <h2 className={styles.title}>Tu turno venció</h2>
         <p className={styles.muted}>Se acabó tu tiempo para apartar o ya usaste tu turno. Puedes volver a formarte.</p>
         <button
           type="button"
@@ -190,7 +190,7 @@ export function QueueGate({ eventId, enabled = true, children }: { eventId: stri
     const progress = Math.min(100, Math.max(4, Math.round(((total - view.ahead) / total) * 100)));
     return (
       <div className={styles.room} role="status" aria-live="polite">
-        <h3 className={styles.title}>Estás en la fila</h3>
+        <h2 className={styles.title}>Estás en la fila</h2>
         <p className={styles.big}>
           {view.ahead === 0 ? 'Eres el siguiente' : `${view.ahead.toLocaleString('es-MX')} personas antes que tú`}
         </p>

@@ -10,6 +10,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 29-12-2026 03:31–04:20 UTC (claude, nube) · Tienda: correos claros, letra grande y menos datos (en main, sin desplegar)
+
+- **Pedido de Adam (28-12 10:12, vigente):** «continúa mejorando todo el sistema». Sale en una sola versión con el hilo del panel. Toca **API y tienda**, sin migraciones.
+- **Correos a compradores** (`notification/correo-plantilla.ts`): confirmación, recuperar, reembolso, lista de espera, contraseña y transferencia, con botón, fecha en la hora del evento, lugar, zonas y asientos, total, versión en texto y el nombre de la tienda como remitente. Antes la confirmación no decía cuándo ni dónde.
+- **Falla corregida:** el enlace para cambiar la contraseña llevaba siempre a la Feria, aunque se pidiera en otra tienda. Ahora vuelve a la tienda que lo pidió, solo si está registrada (`AuthService.tiendaDeOrigen`).
+- **Recinto en 3D:** la portada de Noche de Rock bajaba 1,084 KB de código en el teléfono; ahora la escena (900 KB) se baja al llegar a ella. Con datos limitados o señal lenta abre el plano, con «Ver en 3D».
+- **Accesibilidad:** con la letra al doble ya no se corta ni se encima nada (pie, pasos de compra, pestañas de la cuenta, recuperar, total). Revisión automática (axe) sin fallas en los tres eventos; contraste de «Pago pendiente» y títulos de la fila corregidos.
+- Revisado: 129 pruebas del API (correos y acceso) y 38 de la tienda; compras simuladas en los tres eventos a 390 y 1366 px, cuenta y pase sin señal. Falta: ver un correo real en Gmail y en el iPhone, y la señal lenta en un teléfono de verdad.
+
 ## 28-12-2026 19:26–19:36 UTC (claude, nube + PC de Adam) · e7b7c009 en producción (API, panel y taquilla)
 
 - **Adam (19:26:43):** «Sí, sube API, panel y taquilla, versión e7b7c009, y quita las copias de regreso anteriores.»

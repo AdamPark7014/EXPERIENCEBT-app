@@ -89,6 +89,9 @@
 }
 
 .right {
+  // Con la letra muy grande la tarjeta no se sale de la pantalla.
+  width: 100%;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -115,6 +118,8 @@
 
   h1,
   h2 {
+    overflow-wrap: anywhere;
+    hyphens: auto;
     margin: 0 0 var(--space-2);
     font-size: var(--text-lg);
     font-weight: 600;
@@ -170,6 +175,7 @@
 
 .labelRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
