@@ -22,8 +22,8 @@ CONTENEDOR="${EBT_DB_CONTAINER:-ebt-db}"
 USUARIO="${EBT_DB_USER:-experiencebt}"
 BASE="${EBT_DB_NAME:-experiencebt}"
 GUARDAR="${EBT_RESPALDOS_GUARDAR:-7}"
-# Con menos de esto libre no se escribe nada: el servidor es compartido y Nexara falla por debajo de unos 8.4 GB.
-MINIMO_LIBRE_MB="${EBT_RESPALDOS_MINIMO_MB:-9000}"
+# Con menos de esto libre no se escribe nada: el servidor es compartido y Nexara falla por debajo de unos 8.4 GB. Cada copia pesa unos 7 MB.
+MINIMO_LIBRE_MB="${EBT_RESPALDOS_MINIMO_MB:-8600}"
 
 ahora() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 mkdir -p "$DESTINO"
