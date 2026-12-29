@@ -45,6 +45,27 @@ class OrdenesTest {
         assertEquals("Pago no completado", Situacion.NO_COMPLETADA.pastilla)
     }
 
+    @Test fun eventoCanceladoOMovido() {
+        fun con(evento: String?, total: String = "113.92", devuelto: String = "0", canal: String = "WEB") = orden("COMPLETED").conDetalle(
+            DetalleOrden.deApi(JSONObject(detalleApi).put("totalAmount", total).put("refundedAmount", devuelto).put("channel", canal)
+                .apply { evento?.let { getJSONObject("event").put("status", it) } }), creada,
+        )
+        val dinero = { v: Double -> "$%.2f".format(java.util.Locale.US, v) }
+        val cancelado = con("CANCELLED")
+        assertEquals(Situacion.EVENTO_CANCELADO, cancelado.situacion(creada))
+        assertFalse(cancelado.pagada)
+        assertTrue(cancelado.textoCancelado(dinero).startsWith("Te devolvemos $113.92, con el cargo por servicio incluido"))
+        assertTrue(con("CANCELLED", canal = "TAQUILLA", devuelto = "13.92").textoCancelado(dinero).startsWith("Te devolvemos $100.00 en la taquilla"))
+        assertEquals("Ya te devolvimos todo lo que pagaste.", con("CANCELLED", devuelto = "113.92").textoCancelado(dinero))
+        assertTrue(con("CANCELLED", total = "0").textoCancelado(dinero).contains("no hay nada que devolver"))
+        // Ya reembolsada: manda el reembolso, no la cancelación.
+        assertEquals(Situacion.REEMBOLSADA, cancelado.copy(estado = "REFUNDED").situacion(creada))
+        val movido = con("RESCHEDULED")
+        assertTrue(movido.pagada && movido.cambioDeFecha)
+        // Una API anterior no manda el estado del evento: todo sigue igual.
+        assertEquals(Situacion.PAGADA, con(null).situacion(creada))
+    }
+
     @Test fun continuarPagoSoloMientrasViveElApartado() {
         val o = orden(estado = "PENDING", urlPago = "https://pago.example/x")
         assertTrue(o.puedeContinuarPago(creada + 10 * min))

@@ -203,7 +203,7 @@ extension Modelo {
 
     /// «22 abr – 9 may 2027»: el editorial de la Feria o las fechas reales de la orden.
     func fechas(de orden: OrdenGuardada) -> String? {
-        if let ed = clienteDe(orden.host).editorial,
+        if !orden.cambioDeFecha, let ed = clienteDe(orden.host).editorial,
            orden.eventoSlug == nil || orden.eventoSlug == ed.slug {
             return ed.fechas
         }

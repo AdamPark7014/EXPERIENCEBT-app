@@ -11,7 +11,13 @@ extension Modelo {
         let vigentes = Transferencias.recibidos(r, permitido: { Build.permitido($0) })
         for n in vigentes {
             if ordenes.contains(where: { $0.publicId == n.publicId }) {
-                actualizar(n.publicId) { $0.pases = n.pases; $0.titulo = n.titulo }
+                actualizar(n.publicId) {
+                    $0.pases = n.pases
+                    $0.titulo = n.titulo
+                    $0.inicia = n.inicia ?? $0.inicia
+                    $0.termina = n.termina ?? $0.termina
+                    $0.eventoEstado = n.eventoEstado ?? $0.eventoEstado
+                }
             } else {
                 guardar(n)
             }

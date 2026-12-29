@@ -5,6 +5,8 @@ import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.CurrencyExchange
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.EventBusy
+import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.outlined.LinkOff
 import androidx.compose.material.icons.outlined.QrCode2
@@ -27,11 +29,13 @@ internal fun pastillaDe(o: OrdenGuardada, ahora: Long): Triple<String, ImageVect
         Situacion.NO_COMPLETADA -> Triple(Situacion.NO_COMPLETADA.pastilla, Icons.Outlined.Block, Tono.Neutro)
         Situacion.REQUIERE_ATENCION -> Triple(Situacion.REQUIERE_ATENCION.pastilla, Icons.Outlined.ErrorOutline, Tono.Error)
         Situacion.REEMBOLSADA -> Triple(Situacion.REEMBOLSADA.pastilla, Icons.Outlined.CurrencyExchange, Tono.Neutro)
+        Situacion.EVENTO_CANCELADO -> Triple(Situacion.EVENTO_CANCELADO.pastilla, Icons.Outlined.EventBusy, Tono.Error)
         Situacion.REEMBOLSO_PARCIAL, Situacion.PAGADA -> when {
             o.qrListo && usados == o.accesos -> Triple("Usado", null, Tono.Neutro)
             // El QR guardado sigue entrando, pero ya no se actualiza: se avisa sin alarmar.
             o.enlaceVencido -> Triple("Enlace vencido", Icons.Outlined.LinkOff, Tono.Aviso)
             o.situacion(ahora) == Situacion.REEMBOLSO_PARCIAL -> Triple(Situacion.REEMBOLSO_PARCIAL.pastilla, Icons.Outlined.CurrencyExchange, Tono.Neutro)
+            o.cambioDeFecha -> Triple("Nueva fecha", Icons.Outlined.EventRepeat, Tono.Aviso)
             o.qrListo -> Triple("QR dinámico listo", Icons.Outlined.QrCode2, Tono.Exito)
             else -> Triple("Sin descargar", Icons.Outlined.CloudOff, Tono.Neutro)
         }

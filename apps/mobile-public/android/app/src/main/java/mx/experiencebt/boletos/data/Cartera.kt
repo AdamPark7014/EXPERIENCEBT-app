@@ -48,14 +48,21 @@ data class OrdenGuardada(
     val marca: Marca? = null,
     /** Zona horaria del evento; null en órdenes viejas (centro de México). */
     val zona: String? = null,
+    /** `EventStatus` de la API la última vez que se supo; null en órdenes viejas. */
+    val eventoEstado: String? = null,
 ) {
     /** Las fechas de la orden, en la hora de la ciudad del evento. */
     val reloj: mx.experiencebt.boletos.data.cliente.FechasEn get() = Fechas.en(zona ?: detalle?.eventoZona)
 
     val pago: EstadoPago get() = EstadoPago.deApi(estado)
 
-    /** Tiene accesos que entran: pagada o con reembolso parcial. */
-    val pagada: Boolean get() = pago.conAccesos
+    val eventoCancelado: Boolean get() = eventoEstado == "CANCELLED"
+
+    /** El evento se movió: la fecha guardada ya es la nueva y el boleto sigue sirviendo. */
+    val cambioDeFecha: Boolean get() = eventoEstado == "RESCHEDULED"
+
+    /** Tiene accesos que entran: pagada o con reembolso parcial, y el evento sigue en pie. */
+    val pagada: Boolean get() = pago.conAccesos && !eventoCancelado
 
     /** Inicio del evento: el guardado o el del recibo. */
     val iniciaEn: Instant? get() = inicia?.let { Instant.ofEpochMilli(it) } ?: detalle?.eventoInicia
@@ -77,7 +84,22 @@ data class OrdenGuardada(
         return ahoraMs > fin + 24 * 60 * 60_000L
     }
 
-    fun situacion(ahoraMs: Long): Situacion = Situacion.de(estado, creadaEn ?: guardadaEn, ahoraMs, pagoSinLugar)
+    fun situacion(ahoraMs: Long): Situacion =
+        if (eventoCancelado && pago.conAccesos) Situacion.EVENTO_CANCELADO
+        else Situacion.de(estado, creadaEn ?: guardadaEn, ahoraMs, pagoSinLugar)
+
+    /** Qué pasa con el dinero cuando el evento se canceló. Mismas palabras que la tienda. */
+    fun textoCancelado(pesos: (Double) -> String): String {
+        val d = detalle
+        return when {
+            recibida -> "Este boleto ya no entra. El dinero se le devuelve a quien hizo la compra."
+            d == null -> "Tus boletos ya no entran. Te devolvemos lo que pagaste, con el cargo por servicio incluido."
+            d.total <= 0.004 -> "Tus boletos no tuvieron costo, así que no hay nada que devolver. No tienes que hacer nada."
+            d.porDevolver <= 0.004 -> "Ya te devolvimos todo lo que pagaste."
+            d.canal == "TAQUILLA" -> "Te devolvemos ${pesos(d.porDevolver)} en la taquilla donde compraste. Lleva tus boletos."
+            else -> "Te devolvemos ${pesos(d.porDevolver)}, con el cargo por servicio incluido, al mismo medio de pago. No tienes que hacer nada: te escribimos cuando quede hecho."
+        }
+    }
 
     /** «Continuar pago» mientras la orden siga pendiente y el apartado de la pasarela viva. */
     fun puedeContinuarPago(ahoraMs: Long): Boolean =
@@ -96,6 +118,7 @@ data class OrdenGuardada(
             inicia = d.eventoInicia?.toEpochMilli() ?: inicia,
             zona = d.eventoZona ?: zona,
             termina = d.eventoTermina?.toEpochMilli() ?: termina,
+            eventoEstado = d.eventoEstado ?: eventoEstado,
             creadaEn = d.creadaEn?.toEpochMilli() ?: creadaEn,
             pagoSinLugar = d.pagoSinLugar,
             detalle = d.copy(token = null),
@@ -161,6 +184,7 @@ class Cartera(context: Context) {
                     .put("pagoSinLugar", o.pagoSinLugar)
                     .put("eventoSlug", o.eventoSlug ?: JSONObject.NULL)
                     .put("zona", o.zona ?: JSONObject.NULL)
+                    .put("eventoEstado", o.eventoEstado ?: JSONObject.NULL)
                     .put("inicia", o.inicia ?: JSONObject.NULL)
                     .put("termina", o.termina ?: JSONObject.NULL)
                     .put(
@@ -204,6 +228,7 @@ class Cartera(context: Context) {
                         pagoSinLugar = o.optBoolean("pagoSinLugar", false),
                         eventoSlug = o.optStringOrNull("eventoSlug"),
                         zona = o.optStringOrNull("zona"),
+                        eventoEstado = o.optStringOrNull("eventoEstado"),
                         inicia = o.optLongOrNull("inicia"),
                         termina = o.optLongOrNull("termina"),
                         marca = o.optJSONObject("marca")?.let { m ->

@@ -76,9 +76,28 @@ struct OrdenGuardada: Codable, Identifiable, Equatable {
     /// Copia de la marca del cliente para pintar el pase sin red (cabecera `deep`, nunca el QR).
     var marca: MarcaGuardada? = nil
 
+    /// `EventStatus` de la API la última vez que se supo.
+    var eventoEstado: String? = nil
+
     var id: String { publicId }
+    var eventoCancelado: Bool { eventoEstado == "CANCELLED" }
+    /// El evento se movió: la fecha guardada ya es la nueva y el boleto sigue sirviendo.
+    var cambioDeFecha: Bool { eventoEstado == "RESCHEDULED" }
+    private var conAccesos: Bool { estado == "COMPLETED" || estado == "PARTIALLY_REFUNDED" }
     /// Con pases que entran: pagada, o con reembolso parcial (los accesos reembolsados ya no vienen en `/passes`).
-    var pagada: Bool { estado == "COMPLETED" || estado == "PARTIALLY_REFUNDED" }
+    /// Con el evento cancelado ya no entra ninguno.
+    var pagada: Bool { conAccesos && !eventoCancelado }
+
+    /// Qué pasa con el dinero cuando el evento se canceló. Mismas palabras que la tienda.
+    var textoCancelado: String {
+        if recibida { return "Este boleto ya no entra. El dinero se le devuelve a quien hizo la compra." }
+        guard let d = detalle else { return "Tus boletos ya no entran. Te devolvemos lo que pagaste, con el cargo por servicio incluido." }
+        if (d.totalAmount?.valor ?? 0) <= 0.004 { return "Tus boletos no tuvieron costo, así que no hay nada que devolver. No tienes que hacer nada." }
+        if d.porDevolver <= 0.004 { return "Ya te devolvimos todo lo que pagaste." }
+        let monto = Formato.pesos(d.porDevolver)
+        if d.channel == "TAQUILLA" { return "Te devolvemos \(monto) en la taquilla donde compraste. Lleva tus boletos." }
+        return "Te devolvemos \(monto), con el cargo por servicio incluido, al mismo medio de pago. No tienes que hacer nada: te escribimos cuando quede hecho."
+    }
     /// Cuándo se creó la orden: la hora de la API si ya se bajó el recibo; si no, cuando llegó al teléfono.
     var creadaEn: Date { detalle?.createdAt ?? guardadaEn }
     var vencida: Bool { enlaceVencido == true }
@@ -95,6 +114,8 @@ struct OrdenGuardada: Codable, Identifiable, Equatable {
         case atencion
         case reembolsada
         case reembolsoParcial
+        /// El evento se canceló y la compra aún no se devuelve: no hay pase que enseñar, hay dinero que regresar.
+        case eventoCancelado
         case pagada
     }
 
@@ -102,6 +123,7 @@ struct OrdenGuardada: Codable, Identifiable, Equatable {
     static let minutosApartado: Double = 30
 
     func situacion(_ ahora: Date = .now) -> Situacion {
+        if eventoCancelado && conAccesos { return .eventoCancelado }
         switch estado {
         case "COMPLETED": return .pagada
         case "PARTIALLY_REFUNDED": return .reembolsoParcial

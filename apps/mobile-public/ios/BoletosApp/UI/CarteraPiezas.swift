@@ -421,7 +421,7 @@ struct CarteraFilaCompacta: View {
     }
 
     /// El chip solo aparece si algo pide atención: pago por confirmar, enlace vencido, QR sin descargar…
-    private var conChip: Bool { !(orden.situacion() == .pagada && orden.qrListo && !orden.vencida) }
+    private var conChip: Bool { !(orden.situacion() == .pagada && orden.qrListo && !orden.vencida && !orden.cambioDeFecha) }
 
     var body: some View {
         HStack(spacing: 0) {

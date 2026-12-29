@@ -30,6 +30,9 @@ struct DetalleCompra: View {
                     } else {
                         sinDetalle(orden)
                     }
+                    if orden.situacion() == .eventoCancelado {
+                        FranjaInfo(icono: "calendar.badge.exclamationmark", titulo: "Tu evento se canceló", detalle: orden.textoCancelado)
+                    }
                     if orden.pagada { diaDelEvento(orden) }
                     GrupoAyudaCompra(folio: orden.publicId, conCopiar: false) { mensaje = "Folio copiado" }
                     pie(orden)
@@ -246,6 +249,7 @@ struct DetalleCompra: View {
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .accessibilityElement(children: .combine)
             }
+            if d.devuelto > 0.004 { RenglonCompra(etiqueta: "Ya devuelto", valor: Formato.pesos(-d.devuelto)) }
         }
     }
 
@@ -350,12 +354,15 @@ struct ChipEstado: View {
         case .pendiente: Chip(texto: "Pago pendiente", icono: "clock", tono: .aviso)
         case .noCompletada: Chip(texto: "Pago no completado", icono: "xmark.circle")
         case .atencion: Chip(texto: "Requiere atención", icono: "exclamationmark.triangle.fill", tono: .error)
+        case .eventoCancelado: Chip(texto: "Evento cancelado", icono: "calendar.badge.exclamationmark", tono: .error)
         case .reembolsada: Chip(texto: "Reembolsada", icono: "arrow.uturn.backward.circle")
         case .reembolsoParcial, .pagada:
             if orden.vencida {
                 Chip(texto: "Enlace vencido", icono: "link", tono: .aviso)
             } else if orden.situacion() == .reembolsoParcial {
                 Chip(texto: "Reembolso parcial", icono: "arrow.uturn.backward.circle")
+            } else if orden.cambioDeFecha {
+                Chip(texto: "Nueva fecha", icono: "calendar.badge.clock", tono: .aviso)
             } else if orden.qrListo {
                 Chip(texto: "QR dinámico listo", icono: "checkmark.circle.fill", tono: .exito)
             } else if enCurso {

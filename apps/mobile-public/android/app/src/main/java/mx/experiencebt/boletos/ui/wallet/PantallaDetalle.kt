@@ -1,5 +1,7 @@
 package mx.experiencebt.boletos.ui.wallet
 
+import mx.experiencebt.boletos.data.Situacion
+import androidx.compose.material.icons.outlined.EventBusy
 import mx.experiencebt.boletos.ui.components.IconosSistema
 import mx.experiencebt.boletos.ui.components.linea
 import androidx.compose.foundation.background
@@ -154,6 +156,10 @@ private fun PantallaDetalleContenido(modelo: AppModelo, o: OrdenGuardada, cerrar
                         Franja(Icons.Outlined.CloudOff, "Conéctate para ver el recibo", texto = "Lo descargamos una vez y después se ve sin señal.")
                 }
 
+                if (o.situacion(System.currentTimeMillis()) == Situacion.EVENTO_CANCELADO) {
+                    Franja(Icons.Outlined.EventBusy, "Tu evento se canceló", texto = o.textoCancelado(::pesos))
+                }
+
                 // Lugares: uno por acceso, con su estado real (listo, usado o enviado a otra persona).
                 val pases = o.pases?.pases.orEmpty()
                 if (o.pagada && pases.isNotEmpty()) {
@@ -286,6 +292,7 @@ private fun Recibo(d: DetalleOrden, total: String) {
             Text(total, style = MaterialTheme.typography.titleMedium, color = p.texto, modifier = Modifier.weight(1f))
             TopeLetra(1.3f) { Text(pesos(d.total), style = MaterialTheme.typography.headlineLarge, color = p.texto, maxLines = 1) }
         }
+        if (d.devuelto > 0.004) Renglon("Ya devuelto", "−" + pesos(d.devuelto))
     }
 }
 

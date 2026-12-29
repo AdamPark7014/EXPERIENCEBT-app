@@ -82,7 +82,7 @@ trabajos() {
 nuevas() {
   ap=${1:-claro}; suf=""; [ "$ap" = oscuro ] && suf="-oscuro"
   for p in evento-feria tu-dia aviso-activo asistente comprar-varias datos-asistentes fila-espera fila-turno detalle-compra recuperar \
-    orden-fallida orden-reembolsada entrar cuenta-correo; do
+    orden-fallida orden-reembolsada orden-cancelada orden-movida entrar cuenta-correo; do
     tomar "$p$suf" -e apariencia "$ap" -e pantalla "$p"
   done
 }

@@ -126,6 +126,21 @@ struct BoletoPantalla: View {
                 CarteraBandaVencida { recuperar() }
                     .padding(.horizontal, Medida.margen).padding(.top, Medida.m)
             }
+            if orden.cambioDeFecha, let inicia = orden.iniciaEvento {
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Cambió la fecha: \(Formato.rangoFechas(inicia, orden.terminaEvento, en: orden.zonaEvento))").font(Tipo.renglon()).foregroundStyle(.white)
+                        Text("Tu boleto sigue sirviendo.").font(Tipo.secundario()).foregroundStyle(gris)
+                    }
+                } icon: {
+                    Image(systemName: "calendar.badge.clock").foregroundStyle(.white)
+                }
+                .padding(Medida.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: Medida.radioFila, style: .continuous))
+                .accessibilityElement(children: .combine)
+                .padding(.horizontal, Medida.margen).padding(.top, Medida.m)
+            }
             if orden.situacion() == .reembolsoParcial {
                 Label("Parte de esta compra se reembolsó: aquí solo salen los accesos que siguen vigentes.",
                       systemImage: "arrow.uturn.backward.circle")
@@ -180,6 +195,12 @@ struct BoletoPantalla: View {
             .padding(Medida.margen)
             GrupoAyudaCompra(folio: orden.publicId) { mensaje = "Folio copiado" }
                 .padding(.horizontal, Medida.margen)
+        case .eventoCancelado:
+            CarteraAvisoBoleto(orden: orden, icono: "calendar.badge.exclamationmark", titulo: "Tu evento se canceló", texto: orden.textoCancelado) {
+                if !orden.recibida { BotonTonal(texto: "Ver detalle", icono: "doc.text") { verDetalle = true } }
+                BotonTonal(texto: "Quitar de este equipo", icono: "trash") { confirmarQuitar = true }
+            }
+            .padding(Medida.margen)
         case .reembolsada:
             CarteraAvisoBoleto(orden: orden, icono: "arrow.uturn.backward.circle", titulo: "Esta compra fue reembolsada",
                   texto: "Sus accesos ya no entran. Si tienes dudas, revisa el detalle de la compra.") {

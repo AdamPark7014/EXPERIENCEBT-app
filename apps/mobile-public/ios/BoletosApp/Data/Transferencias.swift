@@ -70,6 +70,7 @@ enum Transferencias {
             g.inicia = JsonApi.fecha(evento?["startsAt"] as? String)
             g.termina = JsonApi.fecha(evento?["endsAt"] as? String)
             g.zona = evento?["timezone"] as? String
+            g.eventoEstado = evento?["status"] as? String
             g.sede = (evento?["venue"] as? [String: Any])?["name"] as? String
             return g
         }

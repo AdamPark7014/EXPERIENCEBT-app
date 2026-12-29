@@ -43,6 +43,8 @@ enum class Situacion(val pastilla: String) {
     REQUIERE_ATENCION("Requiere atención"),
     REEMBOLSADA("Reembolsada"),
     REEMBOLSO_PARCIAL("Reembolso parcial"),
+    /** El evento se canceló y la compra aún no se devuelve: no hay pase que enseñar, hay dinero que regresar. */
+    EVENTO_CANCELADO("Evento cancelado"),
     PAGADA("Pagada");
 
     companion object {
@@ -108,7 +110,13 @@ data class DetalleOrden(
     /** `posOps.paidUnfulfilled`: el pago llegó cuando ya no había lugar (hay que devolverlo). */
     val pagoSinLugar: Boolean,
     val token: String?,
+    /** `EventStatus` de la API: aquí importan `CANCELLED` y `RESCHEDULED`. */
+    val eventoEstado: String? = null,
+    /** Lo ya devuelto de esta compra. */
+    val devuelto: Double = 0.0,
 ) {
+    val porDevolver: Double get() = (total - devuelto).coerceAtLeast(0.0)
+
     /** «Tarjeta», «SPEI», «OXXO»… */
     val metodoTexto: String?
         get() = when (metodo?.uppercase()) {
@@ -133,6 +141,7 @@ data class DetalleOrden(
         .put("discountAmount", descuento.toString())
         .put("taxAmount", iva.toString())
         .put("totalAmount", total.toString())
+        .put("refundedAmount", devuelto.toString())
         .put("currency", moneda)
         .put("paymentMethod", metodo ?: JSONObject.NULL)
         .put("channel", canal ?: JSONObject.NULL)
@@ -157,6 +166,7 @@ data class DetalleOrden(
                 .put("title", eventoTitulo ?: JSONObject.NULL)
                 .put("startsAt", eventoInicia?.toString() ?: JSONObject.NULL)
                 .put("timezone", eventoZona ?: JSONObject.NULL)
+                .put("status", eventoEstado ?: JSONObject.NULL)
                 .put("endsAt", eventoTermina?.toString() ?: JSONObject.NULL)
                 .put(
                     "venue",
@@ -207,6 +217,8 @@ data class DetalleOrden(
                 direccion = sede?.optStringOrNull("address"),
                 pagoSinLugar = o.optJSONObject("posOps")?.optBoolean("paidUnfulfilled", false) == true,
                 token = o.optStringOrNull("capabilityToken"),
+                eventoEstado = evento?.optStringOrNull("status"),
+                devuelto = o.monto("refundedAmount"),
             )
         }
     }

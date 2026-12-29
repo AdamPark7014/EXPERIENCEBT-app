@@ -356,6 +356,16 @@ final class Modelo {
                                          estado: "REFUNDED", codigos: [], guardadaEn: .now.addingTimeInterval(-86_400)), at: 0)
             pestana = .cartera
             boletoAbierto = id
+        case "orden-cancelada", "orden-movida":
+            // La de muestra, con sus pases, y el evento cancelado o con otra fecha.
+            if let i = ordenes.firstIndex(where: \.pagada) {
+                ordenes[i].eventoEstado = pantalla == "orden-cancelada" ? "CANCELLED" : "RESCHEDULED"
+                ordenes[i].detalle = Self.detalleDemo(ordenes[i].publicId, estado: "COMPLETED", total: 127.6)
+                ordenes[i].inicia = ordenes[i].detalle?.event?.startsAt
+                ordenes[i].termina = ordenes[i].detalle?.event?.endsAt
+                pestana = .cartera
+                boletoAbierto = ordenes[i].publicId
+            }
         case "comprar-desglose":
             pestana = .comprar
             totalDemo = true
@@ -502,6 +512,7 @@ final class Modelo {
                 if let t = d.event?.title, !t.isEmpty { orden.titulo = t }
                 if let i = d.event?.startsAt { orden.inicia = i }
                 if let f = d.event?.endsAt { orden.termina = f }
+                if let e = d.event?.status { orden.eventoEstado = e }
                 if let z = d.event?.timezone, !z.isEmpty { orden.zona = z }
                 if orden.sede == nil, let s = d.event?.venue?.name, !s.isEmpty { orden.sede = s }
                 if d.status != "PENDING" { orden.urlPago = nil }

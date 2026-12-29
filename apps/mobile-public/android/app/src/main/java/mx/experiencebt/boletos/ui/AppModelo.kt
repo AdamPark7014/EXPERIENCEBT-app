@@ -1276,6 +1276,8 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
             // Una orden fallida puede ser un pago que llegó sin lugar (`posOps.paidUnfulfilled`): solo lo dice el detalle.
             if (estado.cancelada) refrescarDetalle(publicId, forzar = true)
             if (!estado.pagada) return
+            // Con el evento cancelado no hay pases que bajar.
+            if (guardada.eventoCancelado) return
         }
         bajarPases(publicId)
     }
@@ -1315,7 +1317,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
             // Reemplazar la copia entera concilia: un pase reembolsado o transferido ya no viene y deja de salir.
             cartera.actualizar(publicId) {
                 it.copy(
-                    estado = if (it.pagada) it.estado else EstadoPago.PAGADA.api,
+                    estado = if (it.pago.conAccesos) it.estado else EstadoPago.PAGADA.api,
                     titulo = pases.eventTitle?.takeIf { t -> t.isNotBlank() } ?: it.titulo,
                     pases = pases,
                     enlaceVencido = false,
@@ -1887,7 +1889,9 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         }
         val vigentes = Transferencias.recibidos(r, System.currentTimeMillis()) { Catalogo.permitido(it) }
         vigentes.forEach { n ->
-            if (cartera.buscar(n.publicId) == null) cartera.guardar(n) else cartera.actualizar(n.publicId) { it.copy(pases = n.pases, titulo = n.titulo) }
+            if (cartera.buscar(n.publicId) == null) cartera.guardar(n) else cartera.actualizar(n.publicId) {
+                it.copy(pases = n.pases, titulo = n.titulo, inicia = n.inicia ?: it.inicia, termina = n.termina ?: it.termina, eventoEstado = n.eventoEstado ?: it.eventoEstado)
+            }
         }
         val ids = vigentes.map { it.publicId }.toSet()
         val deEstaCuenta = boveda.ligadas
@@ -2168,6 +2172,7 @@ object Demo {
     const val ORDEN = "EBT-7Q2K9M"
     const val ORDEN_FALLIDA = "EBT-3F8D1A"
     const val ORDEN_REEMBOLSADA = "EBT-9R4T6W"
+    const val ORDEN_EVENTO = "EBT-EV3NT0"
 
     /** Compra con recinto 3D: `comprar-mapa`, `comprar-zona` (una zona elegida) y `comprar-lugares` (butacas). */
     val conMapa: Boolean get() = pantalla in setOf("comprar-mapa", "comprar-zona", "comprar-lugares", "comprar-pagar")
@@ -2198,6 +2203,7 @@ object Demo {
         get() = when (pantalla) {
             "orden-fallida" -> ORDEN_FALLIDA
             "orden-reembolsada" -> ORDEN_REEMBOLSADA
+            "orden-cancelada", "orden-movida" -> ORDEN_EVENTO
             else -> null
         }
 
@@ -2249,6 +2255,7 @@ object Demo {
         }
         m.cartera.quitar(ORDEN_FALLIDA)
         m.cartera.quitar(ORDEN_REEMBOLSADA)
+        m.cartera.quitar(ORDEN_EVENTO)
         val ahora = System.currentTimeMillis()
         when (pantalla) {
             "orden-fallida" -> m.cartera.guardar(
@@ -2263,6 +2270,13 @@ object Demo {
                     creadaEn = ahora - 86_400_000L, detalle = detalle(ORDEN_REEMBOLSADA, "REFUNDED", 1), detalleEn = ahora,
                 ),
             )
+            "orden-cancelada", "orden-movida" -> {
+                val evento = if (pantalla == "orden-cancelada") "CANCELLED" else "RESCHEDULED"
+                m.cartera.guardar(
+                    orden(host).copy(publicId = ORDEN_EVENTO, vista = true)
+                        .conDetalle(detalle(ORDEN_EVENTO, "COMPLETED", 2).copy(eventoEstado = evento), ahora),
+                )
+            }
             "fila-espera" -> m.demoFila(
                 PasoFila.Esperando(EstadoFila.Esperando("demo-fila", turno = 1_520, delante = 1_284, etaSegundos = 245, porMinuto = 300)),
             )

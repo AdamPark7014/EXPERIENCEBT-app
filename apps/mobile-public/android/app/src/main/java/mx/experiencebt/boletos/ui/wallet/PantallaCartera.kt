@@ -1,5 +1,7 @@
 package mx.experiencebt.boletos.ui.wallet
 
+import androidx.compose.material.icons.outlined.EventRepeat
+import androidx.compose.material.icons.outlined.EventBusy
 import mx.experiencebt.boletos.ui.components.pesos
 import androidx.compose.runtime.LongState
 import androidx.lifecycle.repeatOnLifecycle
@@ -485,6 +487,12 @@ private fun PantallaBoletoContenido(
                         secundario = "Ver detalle", alSecundario = detalles,
                         terciario = "Quitar de este equipo", alTerciario = pedirQuitar,
                     )
+                    Situacion.EVENTO_CANCELADO -> EstadoBoleto(
+                        o,
+                        Icons.Outlined.EventBusy, "Tu evento se canceló", o.textoCancelado(::pesos),
+                        secundario = if (o.recibida) null else "Ver detalle", alSecundario = detalles,
+                        terciario = "Quitar de este equipo", alTerciario = pedirQuitar,
+                    )
                     Situacion.PAGADA, Situacion.REEMBOLSO_PARCIAL -> when {
                         datos == null && o.enlaceVencido -> EstadoBoleto(
                             o,
@@ -742,15 +750,30 @@ private fun Pases(
     val p = LocalPaleta.current
     val pager = rememberPagerState { datos.pases.size }
     LaunchedEffect(pager.currentPage) { alCambiarPagina(pager.currentPage) }
+    val nuevaFecha = if (o.cambioDeFecha) o.iniciaEn?.let { if (o.variosDias) o.fechas else o.reloj.diaYHora(it) } else null
     // Cabecera más baja en pantallas cortas; el QR toma el resto del alto, sin pasar del ancho del pase.
     val cabecera = if (altoUtil < 640.dp) 84.dp else 128.dp
-    val ladoQr = minOf(minOf(anchoUtil - Medidas.margen * 2, AnchoPase) - Medidas.margen * 2, maxOf(QrMinimo, minOf(altoUtil - PaseSinQr - cabecera - DebajoDelPase, QrMaximo)))
+    val ladoQr = minOf(minOf(anchoUtil - Medidas.margen * 2, AnchoPase) - Medidas.margen * 2, maxOf(QrMinimo, minOf(altoUtil - PaseSinQr - cabecera - DebajoDelPase - (if (nuevaFecha != null) 76.dp else 0.dp), QrMaximo)))
     // En tableta el pase queda al centro de la pantalla, no pegado arriba con media pantalla vacía debajo.
     Column(
         Modifier.fillMaxWidth().heightIn(min = altoUtil),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (nuevaFecha != null) {
+            Row(
+                Modifier.widthIn(max = AnchoPase).fillMaxWidth().padding(horizontal = Medidas.margen).padding(bottom = Medidas.s)
+                    .clip(RoundedCornerShape(Medidas.radioTarjeta)).background(Color.White.copy(alpha = 0.12f)).padding(Medidas.m),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.EventRepeat, contentDescription = null, tint = Color.White)
+                Spacer(Modifier.width(Medidas.m))
+                Column {
+                    Text("Cambió la fecha: $nuevaFecha", style = MaterialTheme.typography.titleSmall, color = Color.White)
+                    Text("Tu boleto sigue sirviendo.", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.8f))
+                }
+            }
+        }
         Paginas(o, datos, pager, ladoQr, cabecera)
         AccionesBoleto(Color.White, alEnviar, alLlegar, alCompra)
         // Ayuda del mismo ancho que el pase y centrada: en tableta corría a todo lo ancho, desalineada del pase.

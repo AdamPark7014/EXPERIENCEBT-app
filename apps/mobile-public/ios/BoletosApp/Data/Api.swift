@@ -308,6 +308,8 @@ struct DetalleOrden: Codable, Equatable {
         let endsAt: Date?
         let venue: Sede?
         var timezone: String? = nil
+        /// `EventStatus` de la API: aquí importan `CANCELLED` y `RESCHEDULED`.
+        var status: String? = nil
     }
     struct PagoOrden: Codable, Equatable {
         let status: String?
@@ -350,6 +352,11 @@ struct DetalleOrden: Codable, Equatable {
     /// Llave nueva (pagada: hasta el fin del evento; si no, 45 días): se guarda en la orden y se borra de la copia
     /// del recibo (no se duplica el secreto).
     var capabilityToken: String?
+
+    /// Lo ya devuelto de esta compra.
+    var refundedAmount: Monto? = nil
+    var devuelto: Double { refundedAmount?.valor ?? 0 }
+    var porDevolver: Double { max(0, (totalAmount?.valor ?? 0) - devuelto) }
 
     var pagoSinLugar: Bool { posOps?.paidUnfulfilled == true }
     /// «Tarjeta» / «SPEI» / «OXXO» (o lo que diga la API).
