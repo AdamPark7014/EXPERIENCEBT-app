@@ -10,6 +10,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 29-12-2026 08:35–08:45 UTC (claude, nube) · Revisión automática del servidor en GitHub (activa)
+
+- **Decisión (coordinador, 08:35):** adelante con la revisión automática, ligera y sin desplegar. SMTP y registro de FICTI se quedan como están.
+- `.github/workflows/servidor-revision.yml` («Servidor · tipos y pruebas»): en cada subida a main que toque `apps/` del servidor, `packages/` o el candado, instala, compila los paquetes y corre `pnpm check-types` y `pnpm test`. Un trabajo en Linux, 1 min 47 s; si llegan varias subidas solo revisa la última. No arma imágenes ni despliega. Los commits con `[skip ci]` no la disparan. Para quitarla, borrar el archivo.
+- Primera corrida en verde: 52483297435 (eff34f1). La anterior falló porque los tipos de la API necesitan los paquetes ya compilados; por eso el paso «Compilar paquetes».
+- `imagenes-servidor.yml`: la prueba de arranque de la imagen de la API ahora también carga `sharp`.
+- Si falla: `gh api repos/AdamPark7014/EXPERIENCEBT-app/actions/workflows/servidor-revision.yml/runs?per_page=1`. Quien rompa main lo arregla en su siguiente commit.
+
 ## 29-12-2026 03:30–08:50 UTC (claude, nube) · Apps: taquilla del teléfono corregida, cancelar eventos y boletos de eventos cancelados
 
 - **Pedido de Adam (28-12 10:12, vigente):** «continúa mejorando todo el sistema». Lo suyo (pruebas en su teléfono) queda para después: no pedírselo.
@@ -4793,7 +4801,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 29-12-2026, 02:15. En producción 8ef5aa2e en API, panel, taquilla y tienda (regreso: 651ace0d).
 
-- **(29-12) Revisión general (dependencias, marcos, 413, tipos):** en main, sin desplegar; toca API, panel, taquilla y tienda, sin migraciones. Al armar la imagen de la API, probar que `sharp` 0.35 carga en Alpine (subir una foto). Pendiente decidir: `nodemailer` 10, `zod` 4, actualizar el registro de FICTI (Next 14) y un flujo de GitHub que corra tipos y pruebas en cada subida.
+- **(29-12) Revisión general (dependencias, marcos, 413, tipos):** en main, sin desplegar; toca API, panel, taquilla y tienda, sin migraciones. Al armar la imagen de la API, probar que `sharp` 0.35 carga en Alpine (subir una foto). Pendiente decidir: `nodemailer` 10, `zod` 4 y actualizar el registro de FICTI (Next 14); por ahora se quedan como están (29-12 08:35). La revisión automática de tipos y pruebas ya corre en cada subida a main (`servidor-revision.yml`).
 - **(29-12) Sin doble cobro al volver del banco, señal lenta y hora mal puesta (013d7949):** en main, sin desplegar (API antes que tienda). Falta revisar en producción si hubo compras repetidas con los mismos apartados.
 - **(29-12) Descargas completas, Auditoría, aviso a compradores y errores claros:** en producción desde las 06:45 UTC (651ace0d); falta verlo con sesión. Después: que las apps manden `notify`, y ver el tope diario de Brevo.
 - **(29-12) Después de comprar (reembolso parcial, evento cancelado, recibir un boleto, perfil):** en producción desde 08:09 UTC con 8ef5aa2e; en vivo se revisaron las páginas públicas de la Feria y la entrada para recibir un boleto. Falta verlo con una cuenta y un reembolso reales.
