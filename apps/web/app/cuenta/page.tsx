@@ -5,12 +5,14 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { accountRoleLabel, isWorkRole } from '@boletera/shared';
 import { Button, EmptyState, Input } from '@boletera/ui';
+import { PerfilAcceso } from '@/components/cuenta/PerfilAcceso';
 import { OrderQrCards } from '@/components/OrderQrCards';
 import { SiteHeader } from '@/components/SiteHeader';
-import { API_BASE, api, errorMessage } from '@/lib/api';
+import { API_BASE, ApiError, api, errorMessage } from '@/lib/api';
 import { authHeaders, clearSession, getStoredUser, getToken, type AuthUser } from '@/lib/auth';
 import {
   boletosPorEnviar,
+  conBoletos,
   enlaceDeOrden,
   esDeOtraTienda,
   estadoDelEnvio,
@@ -101,6 +103,9 @@ export default function CuentaPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [tab, setTab] = useState<TabId>('boletos');
   const [transferCode, setTransferCode] = useState('');
+  // Viene del correo «Te mandaron un boleto»: se acepta con un toque, sin copiar códigos.
+  const [codigoDelEnlace, setCodigoDelEnlace] = useState('');
+  const [otroCorreo, setOtroCorreo] = useState(false);
   const [transferForm, setTransferForm] = useState({ ticketId: '', toEmail: '', message: '' });
   const [sendBusy, setSendBusy] = useState(false);
   const [acceptBusy, setAcceptBusy] = useState(false);
@@ -144,7 +149,7 @@ export default function CuentaPage() {
       setOrders(compras);
       setCargada(true);
       guardarCuenta(getStoredUser()?.id, compras);
-      if (compras.some((o) => o.status === 'COMPLETED')) void guardarCuentaSinSenal();
+      if (compras.some((o) => conBoletos(o.status))) void guardarCuentaSinSenal();
 
       setReceived(passesRes?.ok ? groupReceived((await passesRes.json()) as ReceivedPasses) : []);
 
@@ -181,7 +186,7 @@ export default function CuentaPage() {
     }
     const params = new URLSearchParams(window.location.search);
     const code = params.get('transfer');
-    if (code) setTransferCode(code);
+    if (code?.trim()) setCodigoDelEnlace(code.trim());
     // `?transfer=` sin código es el botón «Transferir boleto» de la compra.
     if (code !== null) setTab('transferencias');
     setReady(true);
@@ -189,7 +194,7 @@ export default function CuentaPage() {
   }, [router, reload]);
 
   const completedOrders = useMemo(
-    () => orders.filter((o) => o.status === 'COMPLETED'),
+    () => orders.filter((o) => conBoletos(o.status)),
     [orders],
   );
 
@@ -220,6 +225,7 @@ export default function CuentaPage() {
   async function acceptTransfer(code: string) {
     if (acceptBusy) return;
     setAcceptBusy(true);
+    setOtroCorreo(false);
     try {
       await api('/tickets/transfer/accept', {
         method: 'POST',
@@ -227,11 +233,15 @@ export default function CuentaPage() {
         body: JSON.stringify({ transferCode: code.trim() }),
       });
       setTransferCode('');
+      setCodigoDelEnlace('');
+      // Al recargar no se vuelve a ofrecer.
+      window.history.replaceState(null, '', '/cuenta');
       showToast('ok', 'Listo. El boleto ya está en tu cuenta.');
       await reload();
       setTab('boletos');
     } catch (err) {
-      showToast('err', errorMessage(err, 'No pudimos aceptar el boleto. Inténtalo de nuevo.'));
+      if (err instanceof ApiError && err.status === 403 && code.trim() === codigoDelEnlace) setOtroCorreo(true);
+      else showToast('err', errorMessage(err, 'No pudimos aceptar el boleto. Inténtalo de nuevo.'));
     } finally {
       setAcceptBusy(false);
     }
@@ -295,7 +305,12 @@ export default function CuentaPage() {
     router.push('/');
   }
 
-  const pendingReceived = receivedTransfers.filter((t) => estadoDelEnvio(t) === 'PENDING');
+  function entrarConOtroCorreo() {
+    clearSession();
+    router.push(`/login?next=${encodeURIComponent(`/cuenta?transfer=${codigoDelEnlace}`)}`);
+  }
+
+  const pendingReceived = receivedTransfers.filter((t) => estadoDelEnvio(t) === 'PENDING' && t.transferCode !== codigoDelEnlace);
   const pestanas = TABS.filter((item) => item.id !== 'transferencias' || conTransferencias);
   const esperando = loading && !cargada;
 
@@ -377,7 +392,12 @@ export default function CuentaPage() {
 
             {esperando ? <Huecos texto="Cargando tus boletos…" /> : null}
 
-            {received.map((g) => (
+            {received.filter((g) => g.event.status === 'CANCELLED').map((g) => (
+              <p key={g.event.id} className={styles.cancelado}>
+                <strong>{g.event.title} se canceló.</strong> Te pasaron ese boleto: el dinero se le devuelve a quien lo compró.
+              </p>
+            ))}
+            {received.filter((g) => g.event.status !== 'CANCELLED').map((g) => (
               <OrderQrCards
                 key={g.event.id}
                 publicId={g.passes.publicId}
@@ -411,6 +431,7 @@ export default function CuentaPage() {
                 const places = [...new Set(orderTickets(order).map(lugarDelBoleto).filter(Boolean))];
                 const count = ticketCount(order);
                 const dateAttr = isoDateAttr(order.event.startsAt);
+                const cancelado = order.event.status === 'CANCELLED';
                 return (
                   <li key={order.publicId} className={styles.walletCard}>
                     {parts ? (
@@ -431,6 +452,8 @@ export default function CuentaPage() {
                         </time>
                       </p>
                       <strong className={styles.walletTitle}>{order.event.title}</strong>
+                      {cancelado ? <p className={styles.avisoEvento}>Se canceló</p> : null}
+                      {order.event.status === 'RESCHEDULED' ? <p className={styles.avisoEvento}>Cambió de fecha</p> : null}
                       <p className={styles.walletMeta}>
                         {[
                           order.event.venue?.name,
@@ -449,14 +472,14 @@ export default function CuentaPage() {
                     </div>
                     <div className={styles.walletActions}>
                       <Link href={enlaceDeOrden(order, host)} className={styles.qrCta}>
-                        Ver QR
+                        {cancelado ? 'Ver mi reembolso' : 'Ver QR'}
                       </Link>
-                      <Link
+                      {cancelado ? null : <Link
                         href={`${esDeOtraTienda(order, host) ? `https://${order.host}` : ''}/events/${order.event.slug}`}
                         className={styles.actionLink}
                       >
                         Ver evento
-                      </Link>
+                      </Link>}
                     </div>
                   </li>
                 );
@@ -525,6 +548,31 @@ export default function CuentaPage() {
               <h2>Transferir</h2>
               <p className={styles.hint}>Envía un boleto a otra persona o acepta uno que te mandaron.</p>
             </div>
+
+            {codigoDelEnlace ? (
+              <div className={styles.regalo}>
+                <h3 className={styles.cardTitle}>Te mandaron un boleto</h3>
+                {otroCorreo ? (
+                  <>
+                    <p role="alert">
+                      Se mandó a otro correo, no a <strong>{user?.email}</strong>. Entra con el correo donde te llegó el aviso.
+                    </p>
+                    <Button type="button" size="md" onClick={entrarConOtroCorreo}>
+                      Entrar con otro correo
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      {receivedTransfers.find((t) => t.transferCode === codigoDelEnlace)?.ticket.event.title ?? 'Acéptalo para que quede a tu nombre.'}
+                    </p>
+                    <Button type="button" size="md" disabled={acceptBusy} onClick={() => void acceptTransfer(codigoDelEnlace)}>
+                      {acceptBusy ? 'Aceptando…' : 'Aceptar boleto'}
+                    </Button>
+                  </>
+                )}
+              </div>
+            ) : null}
 
             {pendingReceived.length > 0 ? (
               <ul className={styles.transferList} aria-label="Boletos que te enviaron">
@@ -702,6 +750,13 @@ export default function CuentaPage() {
                   Cerrar sesión
                 </Button>
               </div>
+              <PerfilAcceso
+                avisar={(texto) => showToast('ok', texto)}
+                alEliminar={() => {
+                  clearSession();
+                  router.replace('/');
+                }}
+              />
             </div>
           </section>
         ) : null}

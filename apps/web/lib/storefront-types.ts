@@ -288,6 +288,7 @@ export type OrderStatus =
   | 'COMPLETED'
   | 'CANCELLED'
   | 'REFUNDED'
+  | 'PARTIALLY_REFUNDED'
   | 'EXPIRED'
   | 'FAILED';
 
@@ -326,8 +327,13 @@ export type OrderDetail = {
   buyerName?: string;
   buyerEmail?: string;
   paymentMethod?: string | null;
+  /** `TAQUILLA`: se devuelve ahí mismo, no a la tarjeta. */
+  channel?: string | null;
+  /** Lo ya devuelto, en pesos. */
+  refundedAmount?: number;
   event?: {
     id?: string;
+    status?: string;
     title: string;
     slug: string;
     startsAt: string;
@@ -372,6 +378,7 @@ export type OrderListItem = {
     slug: string;
     /** El evento deja pasar el boleto a otra persona. */
     transferable?: boolean;
+    status?: string;
     startsAt: string;
     endsAt?: string | null;
     category?: string | null;

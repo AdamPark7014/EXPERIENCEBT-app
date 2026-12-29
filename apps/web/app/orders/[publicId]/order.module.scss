@@ -216,6 +216,16 @@
   }
 }
 
+.cambio {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: 12px;
+  background: var(--paper-0);
+  border: 1px solid var(--ink-200);
+  color: var(--ink-950);
+  line-height: 1.45;
+}
+
 .mutedBlock {
   margin: var(--space-4) 0 var(--space-3);
   font-size: var(--text-sm);
@@ -224,7 +234,8 @@
 }
 
 .cargo {
-  max-width: 14rem;
+  flex: 1 0 100%;
+  margin: 0;
   font-size: 0.875rem;
   line-height: 1.4;
   color: var(--ink-700);

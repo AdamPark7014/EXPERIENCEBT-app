@@ -33,6 +33,16 @@ export function guardarCuenta(userId: string | undefined, orders: OrderListItem[
   }
 }
 
+/** Con reembolso parcial los boletos siguen entrando. */
+export function conBoletos(status: string): boolean {
+  return status === 'COMPLETED' || status === 'PARTIALLY_REFUNDED';
+}
+
+/** Código del enlace que llega por correo cuando alguien manda un boleto: `/cuenta?transfer=…`. */
+export function codigoDeEnvio(ruta: string | null): string {
+  return ruta?.startsWith('/cuenta?') ? (new URLSearchParams(ruta.slice('/cuenta?'.length)).get('transfer')?.trim() ?? '') : '';
+}
+
 export function lugarDelBoleto(t: Pick<OrderTicket, 'section' | 'row' | 'seatNumber'>): string | null {
   const partes = [t.section, t.row ? `Fila ${t.row}` : null, t.seatNumber ? `Asiento ${t.seatNumber}` : null].filter(Boolean);
   return partes.length ? partes.join(' · ') : null;
@@ -52,7 +62,7 @@ export type BoletoPorEnviar = { id: string; etiqueta: string };
 export function boletosPorEnviar(orders: OrderListItem[], enviados: TicketTransfer[], ahora: number = Date.now()): BoletoPorEnviar[] {
   const enCamino = new Set(enviados.filter((t) => estadoDelEnvio(t, ahora) === 'PENDING').map((t) => t.ticket.id));
   const lista = orders
-    .filter((o) => o.status === 'COMPLETED' && o.event.transferable !== false)
+    .filter((o) => conBoletos(o.status) && o.event.transferable !== false && o.event.status !== 'CANCELLED')
     .flatMap((o) =>
       (o.items ?? [])
         .flatMap((i) => i.tickets ?? [])

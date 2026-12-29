@@ -301,6 +301,31 @@
   color: var(--ink-700);
 }
 
+.avisoEvento {
+  margin: var(--space-1) 0 0;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--warning) 55%, var(--ink-950));
+}
+
+.cancelado,
+.regalo {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--ink-200);
+  border-radius: 16px;
+  background: var(--paper-0, #1c1417);
+  line-height: 1.45;
+}
+
+.regalo {
+  border-color: var(--accent);
+
+  p {
+    margin: 0 0 var(--space-4);
+    overflow-wrap: anywhere;
+  }
+}
+
 .walletTitle {
   display: block;
   font-size: 1.125rem;

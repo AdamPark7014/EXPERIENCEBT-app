@@ -10,7 +10,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, TicketStatus, TransferStatus } from '@prisma/client';
+import { EventStatus, Prisma, TicketStatus, TransferStatus } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../../common/audit.service';
@@ -86,6 +86,7 @@ export class TicketTransferService {
           select: {
             id: true,
             title: true,
+            status: true,
             organizationId: true,
             organization: { select: { tenantTheme: { select: { subdomain: true, customDomain: true } } } },
             transferAllowed: true,
@@ -101,6 +102,9 @@ export class TicketTransferService {
 
     if (ticket.status !== TicketStatus.SOLD) {
       throw new BadRequestException('Solo se pueden transferir boletos activos');
+    }
+    if (ticket.event.status === EventStatus.CANCELLED) {
+      throw new BadRequestException('El evento se canceló: ya no se pueden transferir sus boletos');
     }
     if (!ticket.event.transferAllowed || ticket.event.nonTransferable) {
       throw new BadRequestException('Este evento no permite transferencias');
@@ -300,6 +304,7 @@ export class TicketTransferService {
             startsAt: true,
             endsAt: true,
             timezone: true,
+            status: true,
             venue: { select: { name: true, city: true } },
             organization: { select: { slug: true, tenantTheme: { select: { subdomain: true } } } },
           },

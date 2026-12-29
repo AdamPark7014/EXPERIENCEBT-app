@@ -214,6 +214,7 @@ export const ORDER_STATUS_LABEL: Readonly<Record<string, string>> = {
   COMPLETED: 'Confirmada',
   CANCELLED: 'Cancelada',
   REFUNDED: 'Reembolsada',
+  PARTIALLY_REFUNDED: 'Reembolso parcial',
   EXPIRED: 'Expirada',
   FAILED: 'Pago fallido',
 };

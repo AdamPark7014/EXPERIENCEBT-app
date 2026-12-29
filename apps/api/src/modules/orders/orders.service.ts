@@ -14,6 +14,7 @@ import {
   PaymentMethod,
   PaymentStatus,
   Prisma,
+  RefundStatus,
   SalesChannel,
   TicketStatus,
   TransferStatus,
@@ -114,6 +115,14 @@ const MAX_PAGE_SIZE = 100;
 
 type TxClient = Prisma.TransactionClient;
 
+/** Con reembolso parcial los boletos siguen entrando: la puerta los acepta y el comprador los tiene que ver. */
+const hasLiveTickets = (status: string) =>
+  status === OrderStatus.COMPLETED || status === OrderStatus.PARTIALLY_REFUNDED;
+
+/** Lo ya devuelto de una compra, en pesos; cero si nada. */
+const refundedAmount = (refunds: { amount: unknown }[] | undefined) =>
+  Math.round((refunds ?? []).reduce((sum, r) => sum + Number(r.amount) * 100, 0)) / 100;
+
 @Injectable()
 export class OrdersService {
   private readonly logger = new Logger(OrdersService.name);
@@ -207,7 +216,7 @@ export class OrdersService {
    * 400). Cualquier otro estado, o sin estado conocido, 45 días.
    */
   issueCapabilityToken(order: CapabilityOrder): string {
-    const paid = order.status === OrderStatus.COMPLETED || order.status === OrderStatus.PARTIALLY_REFUNDED;
+    const paid = hasLiveTickets(order.status);
     return issueOrderCapabilityToken(order, orderCapabilityTtlSec(paid ? order.event : null));
   }
 
@@ -1170,6 +1179,8 @@ export class OrdersService {
             startsAt: true,
             endsAt: true,
             timezone: true,
+            // La tienda dice «se canceló» o «cambió de fecha» en vez de enseñar un pase que ya no aplica.
+            status: true,
             organizationId: true,
             organization: { select: { slug: true } },
             venue: { select: { name: true, city: true, address: true } },
@@ -1186,6 +1197,7 @@ export class OrdersService {
             processedAt: true,
           },
         },
+        refunds: { where: { status: RefundStatus.COMPLETED }, select: { amount: true } },
       },
     });
     if (!order) throw new NotFoundException('Order not found');
@@ -1202,8 +1214,10 @@ export class OrdersService {
         metadata: true,
       },
     });
+    const { refunds, ...rest } = order;
     return {
-      ...order,
+      ...rest,
+      refundedAmount: refundedAmount(refunds),
       pendingPayment: pendingIntent
         ? {
             reference: pendingIntent.externalId,
@@ -1298,6 +1312,7 @@ export class OrdersService {
             startsAt: true,
             endsAt: true,
             timezone: true,
+            status: true,
             transferAllowed: true,
             nonTransferable: true,
             venue: { select: { name: true, city: true } },
@@ -1334,7 +1349,7 @@ export class OrdersService {
 
   async getQrCodesForOrder(publicId: string) {
     const order = await this.getByPublicId(publicId);
-    if (order.status !== OrderStatus.COMPLETED) {
+    if (!hasLiveTickets(order.status)) {
       throw new BadRequestException('Order not completed');
     }
     if (order.emailDeliveryBlocked) {
@@ -1374,7 +1389,7 @@ export class OrdersService {
    */
   async getPassesForOrder(publicId: string) {
     const order = await this.getByPublicId(publicId);
-    if (order.status !== OrderStatus.COMPLETED) {
+    if (!hasLiveTickets(order.status)) {
       throw new BadRequestException('Order not completed');
     }
     const passes = order.items.flatMap((item) =>
@@ -1403,7 +1418,7 @@ export class OrdersService {
 
   async buildTicketsPdf(publicId: string): Promise<Buffer> {
     const order = await this.getByPublicId(publicId);
-    if (order.status !== OrderStatus.COMPLETED) {
+    if (!hasLiveTickets(order.status)) {
       throw new BadRequestException('Order not completed');
     }
     if (order.emailDeliveryBlocked) {

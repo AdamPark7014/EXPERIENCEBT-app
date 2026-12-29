@@ -5,6 +5,7 @@ import { eventDays } from "@boletera/shared";
 import { ApiError, api } from "@/lib/api";
 import { OrdenSinServidor } from "@/components/OrdenSinServidor";
 import {
+  eventoTerminado,
   fechaDelEvento,
   rangoDeDias,
   moneyExact,
@@ -22,6 +23,7 @@ import { seTransfiere } from "@/lib/sales";
 import { isOrderToken, withOrderToken } from "@/lib/order-access";
 import { PurchaseSteps } from "@/components/storefront/PurchaseSteps";
 import { eventTicketsHref } from "@/lib/purchase-routes";
+import { conBoletos } from "@/lib/cuenta";
 import styles from "./order.module.scss";
 
 /** `2027-05-09` → `20270510`: en un evento de día completo, Google excluye el último día. */
@@ -191,10 +193,24 @@ export default async function OrderPage({
     await resolveSiteNameForTenant((await headers()).get("x-ebt-tenant")),
   );
   const pendingMeta = order.pendingPayment?.metadata;
-  const completed = order.status === "COMPLETED";
+  // El evento se canceló y esta compra aún no se devuelve: no hay pase que enseñar, hay dinero que regresar.
+  const eventoCancelado =
+    order.event?.status === "CANCELLED" && conBoletos(order.status);
+  const completed = conBoletos(order.status) && !eventoCancelado;
+  const reembolsada = order.status === "REFUNDED";
+  const devuelto = Number(order.refundedAmount ?? 0);
+  const porDevolver = Math.max(0, Number(order.totalAmount) - devuelto);
+  const terminado = Boolean(
+    completed &&
+      order.event &&
+      eventoTerminado(order.event.startsAt, order.event.endsAt) &&
+      // Una función que acaba de madrugada sigue recibiendo gente: el pase no se quita antes de su hora de cierre.
+      (!order.event.endsAt || Date.parse(order.event.endsAt) < Date.now()),
+  );
   const pending = order.status === "PENDING";
   // Hay eventos que no dejan transferir: el botón llevaba a un «no» del servidor.
-  const transfiere = completed && (await seTransfiere(order.event?.slug));
+  const transfiere =
+    completed && !terminado && (await seTransfiere(order.event?.slug));
   const failed = isFailedStatus(order.status);
   // Pagó, pero el lugar ya no existía (apartado vencido o agotado): no es «falló», es «te devolvemos tu dinero».
   const paidNoSeat = failed && Boolean(order.posOps?.paidUnfulfilled);
@@ -249,11 +265,18 @@ export default async function OrderPage({
     <div className={styles.shell} data-fondo-liso="">
       <SiteHeader theme="dark" />
       <main className={styles.page}>
-        <PurchaseSteps current={completed ? "done" : "pay"} />
+        {/* Compra devuelta, evento cancelado o terminado: ya no hay pasos que seguir. */}
+        {reembolsada || eventoCancelado || terminado ? null : (
+          <PurchaseSteps current={completed ? "done" : "pay"} />
+        )}
 
         <header className={styles.hero}>
           {completed ? (
-            <p className={styles.ok}>Compra confirmada</p>
+            <p className={styles.ok}>
+              {terminado ? "Evento terminado" : "Compra confirmada"}
+            </p>
+          ) : eventoCancelado ? (
+            <p className={styles.failed}>Evento cancelado</p>
           ) : pending ? (
             <p className={styles.pending}>
               Pago pendiente
@@ -268,7 +291,11 @@ export default async function OrderPage({
           )}
           <h1>
             {completed
-              ? "Tus boletos están listos"
+              ? terminado
+                ? "Gracias por venir"
+                : "Tus boletos están listos"
+              : eventoCancelado
+                ? "Tu evento se canceló"
               : pending
                 ? "Completa tu pago"
                 : paidNoSeat
@@ -283,12 +310,21 @@ export default async function OrderPage({
           </p>
         </header>
 
+        {completed && !terminado && order.event?.status === "RESCHEDULED" ? (
+          <p className={styles.cambio}>
+            <strong>Cambió la fecha:</strong>{" "}
+            {fechaDelEvento(order.event.startsAt, order.event.endsAt)}
+            <br />
+            Tus boletos siguen sirviendo.
+          </p>
+        ) : null}
+
         {/* Compra confirmada: lo primero son los pases; en computadora, lo demás va a su lado. */}
         <div
-          className={completed ? styles.listo : undefined}
+          className={completed && !terminado ? styles.listo : undefined}
           data-uno={tickets.length === 1 ? "" : undefined}
         >
-          {completed && (
+          {completed && !terminado && (
             <div>
               <OrderQrCards
                 publicId={order.publicId}
@@ -325,7 +361,7 @@ export default async function OrderPage({
           )}
 
           <div>
-            {!completed && (
+            {!completed && !eventoCancelado && !reembolsada && (
               <section
                 className={styles.timeline}
                 aria-label="Estado de la compra"
@@ -375,7 +411,7 @@ export default async function OrderPage({
                 <div>
                   <p className={styles.kicker}>Tu compra</p>
                   {/* Con los pases a la vista, evento, fecha y sede ya están en cada boleto. */}
-                  {completed ? (
+                  {completed && !terminado ? (
                     <h2>
                       {tickets.length}{" "}
                       {tickets.length === 1 ? "boleto" : "boletos"}
@@ -404,12 +440,17 @@ export default async function OrderPage({
                       {paymentMethodLabel(order.paymentMethod)}
                     </span>
                   )}
-                  {Number(order.fees) > 0 && (
-                    <span className={styles.cargo}>
-                      Incluye {moneyExact(Number(order.fees), order.currency)} de cargo por servicio
-                    </span>
-                  )}
                 </div>
+                {(Number(order.fees) > 0 || (devuelto > 0 && !reembolsada)) && (
+                  <p className={styles.cargo}>
+                    {Number(order.fees) > 0
+                      ? `Incluye ${moneyExact(Number(order.fees), order.currency)} de cargo por servicio. `
+                      : ""}
+                    {devuelto > 0 && !reembolsada
+                      ? `Te devolvimos ${moneyExact(devuelto, order.currency)}.`
+                      : ""}
+                  </p>
+                )}
               </section>
             )}
 
@@ -470,24 +511,50 @@ export default async function OrderPage({
                 </section>
               )}
 
+            {eventoCancelado && (
+              <section className={styles.section}>
+                <h2>
+                  {Number(order.totalAmount) > 0 ? "Tu dinero" : "¿Qué sigue?"}
+                </h2>
+                <p className={styles.mutedBlock}>
+                  {Number(order.totalAmount) <= 0
+                    ? "Tus boletos no tuvieron costo, así que no hay nada que devolver. No tienes que hacer nada."
+                    : porDevolver <= 0
+                      ? "Ya te devolvimos todo lo que pagaste."
+                      : order.channel === "TAQUILLA"
+                        ? `Te devolvemos ${moneyExact(porDevolver, order.currency)} en la taquilla donde compraste. Lleva tus boletos.`
+                        : `Te devolvemos ${moneyExact(porDevolver, order.currency)}, con el cargo por servicio incluido, al mismo medio de pago. No tienes que hacer nada: te escribimos cuando quede hecho.`}
+                </p>
+                <div className={styles.actions}>
+                  <Link href="/ayuda" className={styles.ghost}>
+                    Ayuda
+                  </Link>
+                </div>
+              </section>
+            )}
+
             {failed && (
               <section className={styles.section} aria-live="polite">
                 <h2>
                   {paidNoSeat
                     ? "Tu pago llegó cuando ya no había lugar"
-                    : "¿Qué sigue?"}
+                    : reembolsada
+                      ? "Tu dinero"
+                      : "¿Qué sigue?"}
                 </h2>
                 <p className={styles.mutedBlock}>
                   {paidNoSeat
                     ? `Recibimos ${moneyExact(order.totalAmount, order.currency)}, pero tu apartado ya había vencido y esos boletos se vendieron. No pierdes tu dinero: lo reembolsamos al mismo medio de pago. Guarda tu número de orden: ${order.publicId.slice(0, 8).toUpperCase()}.`
                     : order.status === "REFUNDED"
-                      ? `Te devolvimos el dinero al mismo medio de pago. El banco puede tardar unos días en mostrarlo.${Number(order.fees) > 0 ? " El cargo por servicio se devuelve solo si el evento se canceló o no recibiste tu boleto." : ""}`
+                      ? `Te devolvimos ${devuelto > 0 ? moneyExact(devuelto, order.currency) : "el dinero"}${order.channel === "TAQUILLA" ? "." : " al mismo medio de pago. El banco puede tardar unos días en mostrarlo."}${Number(order.fees) > 0 && !(devuelto >= Number(order.totalAmount)) ? " El cargo por servicio se devuelve solo si el evento se canceló o no recibiste tu boleto." : ""}`
                       : "Esta orden ya no se puede pagar. Elige tus boletos de nuevo."}
                 </p>
                 <div className={styles.actions}>
-                  <Link href={recoverEventHref} className={styles.link}>
-                    Elegir boletos de nuevo
-                  </Link>
+                  {order.event?.status !== "CANCELLED" && (
+                    <Link href={recoverEventHref} className={styles.link}>
+                      Elegir boletos de nuevo
+                    </Link>
+                  )}
                   <Link href="/ayuda" className={styles.ghost}>
                     Ayuda
                   </Link>
@@ -517,9 +584,11 @@ export default async function OrderPage({
                 <Link href="/cuenta" className={styles.ghost}>
                   Ver todos mis boletos
                 </Link>
-                <Link href={recoverEventHref} className={styles.ghost}>
-                  Comprar más boletos
-                </Link>
+                {!terminado && (
+                  <Link href={recoverEventHref} className={styles.ghost}>
+                    Comprar más boletos
+                  </Link>
+                )}
               </div>
             )}
           </div>

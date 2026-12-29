@@ -27,7 +27,7 @@ export type OrderPasses = {
 export type ReceivedPasses = Pick<OrderPasses, 'rotationSeconds' | 'serverTime' | 'algorithm'> & {
   tickets: {
     transferId: string;
-    event: { id: string; title: string; startsAt?: string; endsAt?: string | null; venue?: { name?: string | null; city?: string | null } | null };
+    event: { id: string; title: string; status?: string; startsAt?: string; endsAt?: string | null; venue?: { name?: string | null; city?: string | null } | null };
     pass: OrderPasses['passes'][number];
   }[];
 };

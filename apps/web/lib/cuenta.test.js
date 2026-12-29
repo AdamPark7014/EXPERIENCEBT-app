@@ -13,7 +13,7 @@ function cargar(archivo) {
   return modulo.exports;
 }
 
-const { boletosPorEnviar, enlaceDeOrden, estadoDelEnvio } = cargar('cuenta.ts');
+const { boletosPorEnviar, codigoDeEnvio, conBoletos, enlaceDeOrden, estadoDelEnvio } = cargar('cuenta.ts');
 const ahora = Date.parse('2026-12-28T06:00:00Z');
 const boleto = (id, extra) => ({ id, code: id, status: 'SOLD', section: 'General', ...extra });
 const orden = (tickets, extra) => ({ status: 'COMPLETED', event: { title: 'Noche' }, items: [{ tickets }], ...extra });
@@ -40,6 +40,22 @@ describe('boletos por enviar', () => {
     ];
     expect(boletosPorEnviar(ordenes, enviados, ahora).map((b) => b.id)).toEqual(['b']);
     expect(estadoDelEnvio(enviados[1], ahora)).toBe('EXPIRED');
+  });
+});
+
+describe('lo que sigue valiendo', () => {
+  it('con reembolso parcial hay boletos; de un evento cancelado no se envían', () => {
+    expect(['COMPLETED', 'PARTIALLY_REFUNDED', 'REFUNDED', 'PENDING'].map(conBoletos)).toEqual([true, true, false, false]);
+    const ordenes = [
+      orden([boleto('p')], { status: 'PARTIALLY_REFUNDED' }),
+      orden([boleto('c')], { event: { title: 'Noche', status: 'CANCELLED' } }),
+    ];
+    expect(boletosPorEnviar(ordenes, [], ahora).map((b) => b.id)).toEqual(['p']);
+  });
+
+  it('reconoce el enlace del correo «Te mandaron un boleto»', () => {
+    expect(codigoDeEnvio('/cuenta?transfer=TRF-9')).toBe('TRF-9');
+    expect(['/cuenta?transfer=', '/cuenta', '/checkout?transfer=x', null].map(codigoDeEnvio)).toEqual(['', '', '', '']);
   });
 });
 

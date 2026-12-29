@@ -1,0 +1,74 @@
+.acceso {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--ink-200);
+
+  h3 {
+    margin: var(--space-2) 0 0;
+    font-size: 1.125rem;
+  }
+
+  p {
+    margin: 0;
+    line-height: 1.5;
+    color: var(--ink-700);
+  }
+
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    max-width: 30rem;
+    --bl-field-border: var(--ink-400);
+
+    // A 16 px el iPhone no hace zoom al tocar el campo.
+    input {
+      font-size: 1rem;
+      min-height: 48px;
+    }
+  }
+}
+
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+
+  button {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink-800);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+
+  button {
+    min-height: 48px;
+    font-size: 1rem;
+  }
+}
+
+.acceso .error {
+  color: var(--ink-950);
+  font-weight: 600;
+}
+
+.acceso .vacio {
+  position: absolute;
+}

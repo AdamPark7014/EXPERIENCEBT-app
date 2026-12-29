@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { SugerenciaCorreo } from '@/components/SugerenciaCorreo';
 import { SiteHeader } from '@/components/SiteHeader';
 import { foto } from '@/components/auto/photo';
-import { api, API_BASE, errorMessage } from '@/lib/api';
+import { ApiError, api, API_BASE, errorMessage } from '@/lib/api';
+import { codigoDeEnvio } from '@/lib/cuenta';
 import { enNavegadorDeOtraApp } from '@/lib/navegador';
 import { AuthUser, safeNextPath, saveSession } from '@/lib/auth';
 import styles from './login.module.scss';
@@ -45,7 +46,9 @@ function LoginForm({ event, providers }: { event: LoginEvent; providers: OauthPr
   const params = useSearchParams();
   const nextPath = useMemo(() => safeNextPath(params.get('next')), [params]);
   const guestHref = nextPath?.startsWith('/checkout') ? nextPath : '/boletos';
-  const [mode, setMode] = useState<AuthMode>('login');
+  // Llega del correo «Te mandaron un boleto»: casi siempre es su primera vez aquí.
+  const regalo = Boolean(codigoDeEnvio(nextPath));
+  const [mode, setMode] = useState<AuthMode>(regalo ? 'register' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [firstName, setFirstName] = useState('');
@@ -158,6 +161,16 @@ function LoginForm({ event, providers }: { event: LoginEvent; providers: OauthPr
       saveSession(data.accessToken, data.user);
       router.replace(nextPath ?? '/cuenta');
     } catch (cause: unknown) {
+      if (mode === 'register' && cause instanceof ApiError && cause.status === 409) {
+        // Ya la tenía: se queda su correo y solo falta la contraseña.
+        setMode('login');
+        setPassword('');
+        setError('Ya tienes una cuenta con ese correo. Escribe tu contraseña para entrar.');
+        submitLock.current = false;
+        setLoading(false);
+        requestAnimationFrame(() => document.getElementById('password')?.focus());
+        return;
+      }
       setError(
         errorMessage(
           cause,
@@ -208,9 +221,13 @@ function LoginForm({ event, providers }: { event: LoginEvent; providers: OauthPr
 
           <section className={styles.card} aria-labelledby="titulo-acceso">
             <header className={styles.cardHead}>
-              <h1 id="titulo-acceso">{register ? 'Crea tu cuenta' : 'Entra a tu cuenta'}</h1>
+              <h1 id="titulo-acceso">{regalo ? 'Te mandaron un boleto' : register ? 'Crea tu cuenta' : 'Entra a tu cuenta'}</h1>
               <p>
-                {register
+                {regalo
+                  ? register
+                    ? 'Crea tu cuenta con el correo donde te llegó el aviso y acéptalo.'
+                    : 'Entra con el correo donde te llegó el aviso y acéptalo.'
+                  : register
                   ? 'Guarda tus boletos y ábrelos en cualquier teléfono.'
                   : 'Aquí están tus boletos y tus compras.'}
               </p>
@@ -366,9 +383,11 @@ function LoginForm({ event, providers }: { event: LoginEvent; providers: OauthPr
               >
                 {register ? 'Ya tengo cuenta' : 'Crear cuenta'}
               </button>
-              <Link className={styles.other} href={guestHref}>
-                {guestHref.startsWith('/checkout') ? 'Pagar sin cuenta' : 'Comprar sin cuenta'}
-              </Link>
+              {regalo ? null : (
+                <Link className={styles.other} href={guestHref}>
+                  {guestHref.startsWith('/checkout') ? 'Pagar sin cuenta' : 'Comprar sin cuenta'}
+                </Link>
+              )}
             </div>
 
             {register && (

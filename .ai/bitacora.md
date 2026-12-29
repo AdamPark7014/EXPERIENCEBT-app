@@ -10,6 +10,16 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 29-12-2026 06:53–07:10 UTC (claude, nube) · Tienda: lo que pasa después de comprar (en main, sin desplegar)
+
+- **Pedido de Adam (28-12 10:12, vigente):** «continúa mejorando todo el sistema». Toca **API y tienda**, sin migraciones. **Subir primero el API.**
+- **Falla corregida:** con un reembolso parcial, el boleto seguía valiendo en la puerta pero la tienda decía «Esta compra no se completó» y `GET /orders/:id/passes` respondía 400. Ahora se ven los pases y cuánto se devolvió (`refundedAmount`).
+- **Evento cancelado:** la compra ya no enseña pases; dice cuánto se devuelve y por dónde (tarjeta o taquilla). Sus boletos ya no se pueden transferir. Con cambio de fecha se avisa la nueva; con evento terminado, «Gracias por venir» sin QR.
+- **Recibir un boleto:** el enlace del correo lleva a crear la cuenta o entrar, y se acepta con un toque, sin copiar el código. Si se entró con otro correo, lo dice y deja cambiar de cuenta.
+- **Cuenta:** cambiar contraseña y eliminar la cuenta desde Perfil (rutas que ya existían para las apps). Al registrarse con un correo que ya tiene cuenta, pasa a «Entrar» con el correo puesto.
+- **Corregido de 651ace0d:** en el teléfono, el total de una compra con cargo por servicio quedaba en medio de la tarjeta.
+- Revisado: 40 pruebas de órdenes, transferencias y contrato de apps, 40 de la tienda; todo simulado en los tres eventos a 390 y 1366 px, más compras, cuenta y pase sin señal. Falta verlo con una cuenta y un reembolso reales.
+
 ## 29-12-2026 06:38–06:46 UTC (claude, nube + PC de Adam) · 651ace0d en producción (API, panel, taquilla y tienda)
 
 - **Adam (06:38:58):** «Sí, sube API, panel, taquilla y tienda, versión 651ace0d, y quita las copias de regreso anteriores.»
@@ -4730,6 +4740,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 Actualizado: 2026-12-29 06:50 UTC.
 
 - **(29-12) Descargas completas, Auditoría, aviso a compradores y errores claros:** en producción desde las 06:45 UTC (651ace0d); falta verlo con sesión. Después: que las apps manden `notify`, y ver el tope diario de Brevo.
+- **(29-12) Después de comprar (reembolso parcial, evento cancelado, recibir un boleto, perfil):** en main; subir API y tienda junto con lo del panel.
 - **(29-12) Correos nuevos, contraseña por tienda, 3D al llegar y letra grande (693072f3):** en producción desde 06:45 UTC con 651ace0d; la Feria revisada en vivo (9 páginas, teléfono y escritorio, sin errores ni cortes). Falta ver un correo real en Gmail y iPhone, y Payasos y Noche en vivo.
 - **(28-12) Tienda b8c74ea2 en producción:** revisada en la Feria; falta ver Payasos y Noche en vivo, la cuenta con sesión real y un pago real.
 - **(28-12) Tienda 142a4ed8 en producción:** revisada en la Feria; falta ver Payasos y Noche en vivo y la cuenta con una sesión real.
