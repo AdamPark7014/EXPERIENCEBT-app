@@ -17,6 +17,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Propuesta, espera el sí de Adam:** borrar las 5 más viejas de Black Ticket y dejar `473bce49` (unos 4.2 GB). Los regresos de ExperienceBT y Nexara se quedan.
 - Otros grandes, sin tocar: `.git` de Nexara 5.1 GB, binlogs de MySQL de ACROBAT 645 MB, `mailing.db` 817 MB y su caché 563 MB. Caché de build y logs: poco que ganar.
 - Libre a las 19:47 UTC: 9,129 MB. El respaldo diario se salta bajo 8,600 MB.
+- **19:55 UTC, con el sí de Adam («Sí, borrar las 5», tarjeta de las 19:53):** borradas `blackticket` `6bd3dc0a`, `ac53e579`, `fccfdd4a`, `5549e2c3` y `40d5eee0`, una por una y sin forzar. Libres: 13,128 MB (83 % usado). Se quedan `eaa33893`, `473bce49` y los regresos de ExperienceBT y Nexara. 68 contenedores antes y después, sin reinicios. Pendiente del proyecto Black Ticket: que su despliegue conserve solo la versión actual y la anterior.
 
 ## 29-12-2026 19:44–19:50 UTC (claude, nube + PC de Adam) · Respaldo diario de la base instalado en el servidor
 
@@ -4876,7 +4877,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 29-12-2026, 13:05. En producción 3c0c4c24 en API, panel, taquilla y tienda (regreso: 8ef5aa2e).
 
-- **(29-12) Respaldo diario de la base:** instalado en el servidor a las 19:44 UTC (cron 09:17 UTC, 7 copias en `/opt/experiencebt/respaldos`). Falta: ver mañana en `/var/log/ebt-respaldo.log` que corrió solo; liberar disco (9,130 MB libres, se salta bajo 8,600); probar que se restauran esta copia y la de `respaldo-offsite` en una base temporal.
+- **(29-12) Respaldo diario de la base:** instalado en el servidor a las 19:44 UTC (cron 09:17 UTC, 7 copias en `/opt/experiencebt/respaldos`). Falta: ver mañana en `/var/log/ebt-respaldo.log` que corrió solo; probar que se restauran esta copia y la de `respaldo-offsite` en una base temporal.
 - **(29-12) Revisión general (dependencias, marcos, 413, tipos):** en producción desde las 18:53 UTC con 3c0c4c24; `sharp` 0.35.5 probado dentro del contenedor de la API y `frame-ancestors 'self'` visto en vivo en panel y taquilla. Quedan como están, por ahora: `nodemailer` 10, `zod` 4 y el registro de FICTI (Next 14).
 - **(29-12) Cuenta que no se cierra sola, comprar recién entrado y regreso del banco:** en main, sin desplegar. Probar con una cuenta real.
 - **(29-12) Sin doble cobro al volver del banco, señal lenta y hora mal puesta (013d7949):** en vivo con 3c0c4c24; en producción no había apartados repetidos entre órdenes. En la Feria se revisaron las páginas públicas y que se guarde de qué enlace llegó la visita. Falta verlo con una compra real, cuando abra la venta.
