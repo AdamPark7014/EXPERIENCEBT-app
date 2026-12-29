@@ -10,6 +10,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 29-12-2026 06:38–06:46 UTC (claude, nube + PC de Adam) · 651ace0d en producción (API, panel, taquilla y tienda)
+
+- **Adam (06:38:58):** «Sí, sube API, panel, taquilla y tienda, versión 651ace0d, y quita las copias de regreso anteriores.»
+- En vivo: API 06:44:36, panel 06:45:02, taquilla 06:45:22, tienda 06:45:43. Sin migraciones ni errores. 11 GB libres en el servidor.
+- Copia de regreso: e7b7c009 en API, panel y taquilla; b8c74ea2 en la tienda. Base respaldada en `C:\dev\datos\respaldos-experiencebt\20261229-651ace0d.dump`.
+- **Desde ahora cancelar o mover un evento en el panel puede mandar correos reales a compradores** (se confirma antes, con el número de personas).
+- PC de Adam: borrada `C:\dev\datos\ebt-medir-1225c` (Adam, 03:32: «Borrar solo esa copia»). El espacio libre sube y baja unos 15 GB porque Windows agranda `pagefile.sys` cuando la memoria se llena. Adam (06:38:54) aprobó `pnpm store prune`.
+
 ## 29-12-2026 03:32–04:10 UTC (claude, nube) · Panel, taquilla y API: descargas completas, Auditoría y aviso a compradores (sin desplegar)
 
 - **Pedido de Adam (28-12 10:12, vigente):** «continúa mejorando todo el sistema». Una sola versión junto con 693072f3 de la tienda. Toca **API, panel y taquilla**, sin migraciones ni variables nuevas.
@@ -4719,10 +4727,10 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-29 03:47 UTC.
+Actualizado: 2026-12-29 06:50 UTC.
 
-- **(29-12) Descargas completas, Auditoría, aviso a compradores y errores claros:** en main; subir API, panel y taquilla junto con la tienda. Después: que las apps manden `notify`, y ver el tope diario de Brevo.
-- **(29-12) Correos nuevos, contraseña por tienda, 3D al llegar y letra grande (693072f3):** en main; subir API y tienda junto con lo del panel. Después, mandar un correo de prueba y verlo en Gmail y iPhone.
+- **(29-12) Descargas completas, Auditoría, aviso a compradores y errores claros:** en producción desde las 06:45 UTC (651ace0d); falta verlo con sesión. Después: que las apps manden `notify`, y ver el tope diario de Brevo.
+- **(29-12) Correos nuevos, contraseña por tienda, 3D al llegar y letra grande (693072f3):** en producción desde las 06:45 UTC (651ace0d). Falta mandar un correo de prueba y verlo en Gmail y iPhone.
 - **(28-12) Tienda b8c74ea2 en producción:** revisada en la Feria; falta ver Payasos y Noche en vivo, la cuenta con sesión real y un pago real.
 - **(28-12) Tienda 142a4ed8 en producción:** revisada en la Feria; falta ver Payasos y Noche en vivo y la cuenta con una sesión real.
 - **(28-12) Tipos de boleto, publicar, equipo y corte (entrada 09:50):** en producción desde 142a4ed8 (11:21 UTC); falta verlo con sesión.
