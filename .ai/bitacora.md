@@ -10,7 +10,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
-## 29-12-2026 03:31–04:20 UTC (claude, nube) · Tienda: correos claros, letra grande y menos datos (en main, sin desplegar)
+## 29-12-2026 03:31–03:47 UTC (claude, nube) · Tienda: correos claros, letra grande y menos datos (en main, sin desplegar)
 
 - **Pedido de Adam (28-12 10:12, vigente):** «continúa mejorando todo el sistema». Sale en una sola versión con el hilo del panel. Toca **API y tienda**, sin migraciones.
 - **Correos a compradores** (`notification/correo-plantilla.ts`): confirmación, recuperar, reembolso, lista de espera, contraseña y transferencia, con botón, fecha en la hora del evento, lugar, zonas y asientos, total, versión en texto y el nombre de la tienda como remitente. Antes la confirmación no decía cuándo ni dónde.
@@ -4707,8 +4707,9 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-28 10:28 UTC.
+Actualizado: 2026-12-29 03:47 UTC.
 
+- **(29-12) Correos nuevos, contraseña por tienda, 3D al llegar y letra grande (693072f3):** en main; subir API y tienda junto con lo del panel. Después, mandar un correo de prueba y verlo en Gmail y iPhone.
 - **(28-12) Tienda b8c74ea2 en producción:** revisada en la Feria; falta ver Payasos y Noche en vivo, la cuenta con sesión real y un pago real.
 - **(28-12) Tienda 142a4ed8 en producción:** revisada en la Feria; falta ver Payasos y Noche en vivo y la cuenta con una sesión real.
 - **(28-12) Tipos de boleto, publicar, equipo y corte (entrada 09:50):** en producción desde 142a4ed8 (11:21 UTC); falta verlo con sesión.
