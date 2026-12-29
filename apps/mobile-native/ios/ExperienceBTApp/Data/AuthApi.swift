@@ -4,10 +4,10 @@ import Foundation
 enum AuthApi {
 
     /// Sin token.
-    static func login(email: String, password: String) async throws -> AuthResponse {
+    static func login(email: String, password: String, code: String? = nil) async throws -> AuthResponse {
         let data = try await ApiClient.shared.postPublic(
             "auth/login",
-            body: LoginRequest(email: email, password: password)
+            body: LoginRequest(email: email, password: password, code: code)
         )
         return try ApiClient.decode(data)
     }

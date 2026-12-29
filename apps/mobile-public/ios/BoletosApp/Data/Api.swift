@@ -669,10 +669,11 @@ struct Api {
     // Las cuentas son de toda la plataforma: cualquier host sirve. Con `X-Client-Platform: ios` la API devuelve
     // `{ accessToken, refreshToken, expiresIn, user }` y acepta el refresh en el cuerpo.
 
-    func entrar(correo: String, contrasena: String) async throws -> [String: Any] {
-        try objeto(try await enviar("/auth/login", metodo: "POST", cuerpo: [
-            "email": correo.trimmingCharacters(in: .whitespaces).lowercased(), "password": contrasena,
-        ], cabeceras: [:]))
+    /// `codigo`: verificación en dos pasos (el de su app o uno de respaldo); solo si la cuenta lo pide.
+    func entrar(correo: String, contrasena: String, codigo: String? = nil) async throws -> [String: Any] {
+        var cuerpo: [String: Any] = ["email": correo.trimmingCharacters(in: .whitespaces).lowercased(), "password": contrasena]
+        if let codigo { cuerpo["code"] = codigo.trimmingCharacters(in: .whitespaces) }
+        return try objeto(try await enviar("/auth/login", metodo: "POST", cuerpo: cuerpo, cabeceras: [:]))
     }
 
     func registrar(nombre: String, apellido: String, correo: String, contrasena: String) async throws -> [String: Any] {

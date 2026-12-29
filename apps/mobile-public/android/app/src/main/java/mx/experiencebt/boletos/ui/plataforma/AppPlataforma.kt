@@ -173,7 +173,7 @@ fun AppPlataforma(
             "buscar" -> lugar = Lugar.Buscar
             "guardados" -> lugar = Lugar.Guardados
             "cuenta", "cuenta-sesion" -> lugar = Lugar.Cuenta
-            "entrar", "cuenta-correo" -> { lugar = Lugar.Cuenta; entrar = true }
+            "entrar", "cuenta-correo", "cuenta-codigo" -> { lugar = Lugar.Cuenta; entrar = true }
             "cartera-sesion" -> lugar = Lugar.Boletos
             "evento", "evento-feria", "aviso-activo" -> evento = true
             "tu-dia" -> { evento = true; dia = true }

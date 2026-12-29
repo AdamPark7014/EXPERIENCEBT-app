@@ -17,15 +17,20 @@ struct LoginView: View {
     @State private var password = ""
     @State private var errorMessage: String?
     @State private var isLoading = false
+    /// La cuenta tiene verificación en dos pasos: falta su código.
+    @State private var pideCodigo = false
+    @State private var codigo = ""
     @State private var recentEmails: [String] = []
 
     @FocusState private var emailFocused: Bool
     @FocusState private var passwordFocused: Bool
+    @FocusState private var codigoFocused: Bool
 
     private var canSubmit: Bool {
         !isLoading
             && email.trimmingCharacters(in: .whitespacesAndNewlines).count >= 3
             && password.count >= 4
+            && (!pideCodigo || !codigo.trimmingCharacters(in: .whitespaces).isEmpty)
     }
 
     var body: some View {
@@ -52,6 +57,8 @@ struct LoginView: View {
         .background { fondo }
         .statusBarHidden(tema == .light)
         .task { recentEmails = AuthRepository.shared.recentEmails() }
+        .onChange(of: email) { olvidarCodigo() }
+        .onChange(of: password) { olvidarCodigo() }
     }
 
     private var fondo: some View {
@@ -138,14 +145,30 @@ struct LoginView: View {
             EbtTextField(
                 "Contraseña",
                 text: $password,
-                error: errorMessage,
+                error: pideCodigo ? nil : errorMessage,
                 isSecure: true,
                 isEnabled: !isLoading,
                 contentType: .password,
-                submitLabel: .go,
+                submitLabel: pideCodigo ? .next : .go,
                 focused: $passwordFocused,
-                onSubmit: submit
+                onSubmit: { if pideCodigo { codigoFocused = true } else { submit() } }
             )
+
+            if pideCodigo {
+                EbtTextField(
+                    "Código de verificación",
+                    text: $codigo,
+                    error: errorMessage,
+                    isEnabled: !isLoading,
+                    contentType: .oneTimeCode,
+                    submitLabel: .go,
+                    focused: $codigoFocused,
+                    onSubmit: submit
+                )
+                Text("El de tu app de autenticación o uno de respaldo")
+                    .font(.footnote).foregroundStyle(EbtColors.faint)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
 
             if !network.isOnline {
                 EbtSyncBar("Sin conexión. No se puede entrar hasta que vuelva la red.", tone: .warning)
@@ -166,7 +189,15 @@ struct LoginView: View {
         guard canSubmit else { return }
         emailFocused = false
         passwordFocused = false
+        codigoFocused = false
         Task { await performLogin() }
+    }
+
+    /// Con otro correo u otra contraseña, el código se vuelve a pedir solo si hace falta.
+    private func olvidarCodigo() {
+        guard !isLoading else { return }
+        pideCodigo = false
+        codigo = ""
     }
 
     @MainActor
@@ -174,7 +205,8 @@ struct LoginView: View {
         isLoading = true
         errorMessage = nil
         do {
-            try await AuthRepository.shared.login(email: email, password: password)
+            try await AuthRepository.shared.login(email: email, password: password,
+                                                    code: pideCodigo ? codigo.trimmingCharacters(in: .whitespaces) : nil)
             isLoading = false
             password = ""
             recentEmails = AuthRepository.shared.recentEmails()
@@ -184,7 +216,17 @@ struct LoginView: View {
             // Con credenciales malas la API contesta 401, y ahí su mensaje
             // genérico de sesión no aplica: aquí nunca hubo sesión.
             if let api = error as? ApiError, api.httpCode == 401 {
-                errorMessage = "Correo o contraseña incorrectos."
+                switch api.codigo {
+                case "TWO_FACTOR_REQUIRED", "TWO_FACTOR_INVALID":
+                    errorMessage = api.codigo == "TWO_FACTOR_INVALID" ? api.mensajeServidor ?? "Ese código no es válido." : nil
+                    pideCodigo = true
+                    codigo = ""
+                    codigoFocused = true
+                case "TWO_FACTOR_BROKEN":
+                    errorMessage = api.mensajeServidor ?? "No se pudo iniciar sesión."
+                default:
+                    errorMessage = "Correo o contraseña incorrectos."
+                }
             } else {
                 errorMessage = error.toUserMessage(fallback: "No se pudo iniciar sesión.")
             }

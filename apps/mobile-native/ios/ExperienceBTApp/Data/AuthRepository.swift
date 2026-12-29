@@ -23,9 +23,9 @@ final class AuthRepository: ObservableObject {
 
     @MainActor
     @discardableResult
-    func login(email: String, password: String) async throws -> BootstrapResponse {
+    func login(email: String, password: String, code: String? = nil) async throws -> BootstrapResponse {
         let normalized = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let auth = try await AuthApi.login(email: normalized, password: password)
+        let auth = try await AuthApi.login(email: normalized, password: password, code: code)
         SessionStore.shared.persist(auth)
         SessionStore.shared.rememberEmail(normalized)
         isSignedIn = true

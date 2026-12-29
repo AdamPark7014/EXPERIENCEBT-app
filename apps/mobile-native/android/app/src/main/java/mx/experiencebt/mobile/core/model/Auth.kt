@@ -10,7 +10,12 @@ import com.squareup.moshi.JsonClass
  * nullable aunque en la app siempre se esperen.
  */
 @JsonClass(generateAdapter = false)
-data class LoginRequest(val email: String, val password: String)
+data class LoginRequest(
+    val email: String,
+    val password: String,
+    /** Verificación en dos pasos: el código de su app o uno de respaldo. Solo va si la cuenta lo pide. */
+    val code: String? = null,
+)
 
 @JsonClass(generateAdapter = false)
 data class RefreshRequest(val refreshToken: String)

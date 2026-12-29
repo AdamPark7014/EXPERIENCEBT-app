@@ -169,7 +169,7 @@ extension Modelo {
             carga = .listo(PlataformaDemo.evento(host: host, slug: slug, conMapa: conMapa), Self.pagoDemo)
         }
         switch pantalla {
-        case "entrar", "cuenta-correo":
+        case "entrar", "cuenta-correo", "cuenta-codigo":
             pestana = .cuenta
             cuentaAbierta = true
         case "recuperar":

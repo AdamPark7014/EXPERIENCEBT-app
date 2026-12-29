@@ -49,9 +49,9 @@ class AuthRepository private constructor(context: Context) {
     fun isLoggedIn(): Boolean = store.load() != null
     fun recentEmails(): List<String> = store.recentEmails()
 
-    suspend fun login(email: String, password: String): BootstrapResponse = withContext(Dispatchers.IO) {
+    suspend fun login(email: String, password: String, code: String? = null): BootstrapResponse = withContext(Dispatchers.IO) {
         val trimmed = email.trim().lowercase()
-        val response = authApi.login(LoginRequest(trimmed, password))
+        val response = authApi.login(LoginRequest(trimmed, password, code))
         persist(response)
         store.rememberEmail(trimmed)
         loadBootstrap()

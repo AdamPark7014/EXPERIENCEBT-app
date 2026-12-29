@@ -92,7 +92,7 @@ encender iPhone-16-Pro
 principales
 for P in $PUESTOS; do tomar "puesto-$P" -pantalla "cuenta-$P"; done
 for P in $TRABAJOS; do tomar "trabajo-$P" -pantalla "trabajo-$P"; done
-for P in entrar cuenta-correo recuperar detalle-compra orden-cancelada orden-movida evento-feria tu-dia aviso-activo comprar; do tomar "$P" -pantalla "$P"; done
+for P in entrar cuenta-correo cuenta-codigo recuperar detalle-compra orden-cancelada orden-movida evento-feria tu-dia aviso-activo comprar; do tomar "$P" -pantalla "$P"; done
 tomar boleto -boleto YES
 tomar widget -pantalla widget
 tomar inicio-oscuro -apariencia oscuro

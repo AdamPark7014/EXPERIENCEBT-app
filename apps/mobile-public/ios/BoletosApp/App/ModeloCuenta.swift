@@ -15,8 +15,8 @@ extension Modelo {
         await sincronizarCuenta()
     }
 
-    func entrar(correo: String, contrasena: String) async throws {
-        try await abrirSesion(try await apiCuenta.entrar(correo: correo, contrasena: contrasena))
+    func entrar(correo: String, contrasena: String, codigo: String? = nil) async throws {
+        try await abrirSesion(try await apiCuenta.entrar(correo: correo, contrasena: contrasena, codigo: codigo))
     }
 
     /// Accesos que el servidor puede atender; los demás no se dibujan.
@@ -177,7 +177,7 @@ extension Modelo {
         guard let e = error as? ApiError else { return "No pudimos completar la operación." }
         switch e.status {
         case 0: return e.mensaje
-        case 401: return "Correo o contraseña incorrectos."
+        case 401: return e.codigo == "TWO_FACTOR_BROKEN" ? e.mensaje : "Correo o contraseña incorrectos."
         case 403: return "Demasiados intentos. Espera unos minutos o elige una contraseña nueva."
         case 409: return "Ya hay una cuenta con ese correo. Entra con tu contraseña."
         case 429: return "Demasiados intentos. Espera un minuto."

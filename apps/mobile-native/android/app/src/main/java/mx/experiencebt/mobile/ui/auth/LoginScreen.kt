@@ -22,6 +22,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -102,10 +106,21 @@ fun LoginScreen(onLoggedIn: () -> Unit, vm: LoginViewModel = viewModel()) {
                 Spacer(Modifier.height(EbtDimens.Gap))
                 EbtTextField(
                     value = s.password, onValueChange = vm::onPassword, label = "Contraseña",
-                    password = true, keyboardType = KeyboardType.Password, imeAction = ImeAction.Done,
-                    enabled = !s.isLoading, error = s.error,
-                    onImeAction = { vm.submit(onLoggedIn) },
+                    password = true, keyboardType = KeyboardType.Password, imeAction = if (s.pideCodigo) ImeAction.Next else ImeAction.Done,
+                    enabled = !s.isLoading, error = s.error.takeIf { !s.pideCodigo },
+                    onImeAction = if (s.pideCodigo) null else ({ vm.submit(onLoggedIn) }),
                 )
+                if (s.pideCodigo) {
+                    val foco = remember { FocusRequester() }
+                    LaunchedEffect(Unit) { foco.requestFocus() }
+                    Spacer(Modifier.height(EbtDimens.Gap))
+                    EbtTextField(
+                        value = s.codigo, onValueChange = vm::onCodigo, label = "Código de verificación",
+                        modifier = Modifier.fillMaxWidth().focusRequester(foco), esCodigo = true, imeAction = ImeAction.Done,
+                        enabled = !s.isLoading, error = s.error, hint = "El de tu app de autenticación o uno de respaldo",
+                        onImeAction = { vm.submit(onLoggedIn) },
+                    )
+                }
                 Spacer(Modifier.height(20.dp))
                 EbtPrimaryButton("Entrar", onClick = { vm.submit(onLoggedIn) }, modifier = Modifier.fillMaxWidth(), loading = s.isLoading)
             }

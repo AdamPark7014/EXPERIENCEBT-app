@@ -192,6 +192,8 @@ sealed interface EstadoCuenta {
     /** Se mandó el correo para elegir contraseña. */
     data object CorreoEnviado : EstadoCuenta
     data class Error(val mensaje: String) : EstadoCuenta
+    /** La cuenta tiene verificación en dos pasos: falta su código, o el que se escribió no sirvió. */
+    data class PideCodigo(val error: String?) : EstadoCuenta
 }
 
 sealed interface Recuperacion {
@@ -1735,8 +1737,8 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
 
     fun reiniciarCuenta() { _estadoCuenta.value = EstadoCuenta.Quieta }
 
-    fun entrar(correo: String, contrasena: String) = abrirSesion {
-        apiCuenta.entrar(correo, contrasena)
+    fun entrar(correo: String, contrasena: String, codigo: String? = null) = abrirSesion {
+        apiCuenta.entrar(correo, contrasena, codigo)
     }
 
     fun registrarCuenta(nombre: String, apellido: String, correo: String, contrasena: String) = abrirSesion {
@@ -1797,9 +1799,12 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiError) {
-                _estadoCuenta.value = EstadoCuenta.Error(
-                    if (externo && e.status == 401) e.message ?: AccesoExterno.mensaje("")!! else mensajeCuenta(e),
-                )
+                _estadoCuenta.value = when {
+                    e.codigo == "TWO_FACTOR_REQUIRED" -> EstadoCuenta.PideCodigo(null)
+                    e.codigo == "TWO_FACTOR_INVALID" -> EstadoCuenta.PideCodigo(e.message ?: "Ese código no es válido.")
+                    externo && e.status == 401 -> EstadoCuenta.Error(e.message ?: AccesoExterno.mensaje("")!!)
+                    else -> EstadoCuenta.Error(mensajeCuenta(e))
+                }
             } catch (e: org.json.JSONException) {
                 _estadoCuenta.value = EstadoCuenta.Error("La respuesta del servidor no se pudo leer.")
             }
@@ -2033,6 +2038,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
 
     private fun mensajeCuenta(e: ApiError): String = when {
         e.sinRed -> e.message ?: "Revisa tu señal e inténtalo de nuevo."
+        e.codigo == "TWO_FACTOR_BROKEN" -> e.message ?: "No se pudo iniciar sesión."
         e.status == 401 -> "Correo o contraseña incorrectos."
         e.status == 403 -> "Demasiados intentos. Espera unos minutos o elige una contraseña nueva."
         e.status == 409 -> "Ya hay una cuenta con ese correo. Entra con tu contraseña."

@@ -67,6 +67,19 @@ extension ApiError {
         }
     }
 
+    /// `code` del cuerpo de error (`TWO_FACTOR_REQUIRED`…), si la API lo manda.
+    var codigo: String? {
+        guard case .http(_, let body) = self, let datos = body?.data(using: .utf8),
+              let o = try? JSONSerialization.jsonObject(with: datos) as? [String: Any] else { return nil }
+        return o["code"] as? String
+    }
+
+    /// Mensaje que mandó la API, tal cual.
+    var mensajeServidor: String? {
+        guard case .http(_, let body) = self else { return nil }
+        return ApiError.parseServerErrorBody(body)
+    }
+
     var httpCode: Int? {
         if case .http(let code, _) = self { return code }
         return nil

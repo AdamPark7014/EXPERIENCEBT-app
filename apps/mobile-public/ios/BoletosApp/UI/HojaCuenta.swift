@@ -37,10 +37,16 @@ private struct SinSesion: View {
     @Environment(\.accessibilityReduceMotion) private var quieto
     #if DEBUG
     /// Capturas: `-pantalla cuenta-correo` abre el formulario.
-    @State private var conCorreo = UserDefaults.standard.string(forKey: "pantalla") == "cuenta-correo"
+    @State private var conCorreo = ["cuenta-correo", "cuenta-codigo"].contains(UserDefaults.standard.string(forKey: "pantalla") ?? "")
+    @State private var pideCodigo = UserDefaults.standard.string(forKey: "pantalla") == "cuenta-codigo"
     #else
     @State private var conCorreo = false
+    /// La cuenta tiene verificación en dos pasos: falta su código.
+    @State private var pideCodigo = false
     #endif
+    @State private var codigo = ""
+    @State private var errorCodigo: String?
+    @FocusState private var enCodigo: Bool
     @State private var modo: Modo = .entrar
     @State private var correo = ""
     @State private var contrasena = ""
@@ -230,7 +236,8 @@ private struct SinSesion: View {
     private var hoja: some View {
         VStack(alignment: .leading, spacing: 0) {
             campos
-                .onChange(of: correo) { _, _ in if estado != .enviando { estado = .nada } }
+                .onChange(of: correo) { _, _ in if estado != .enviando { estado = .nada; olvidarCodigo() } }
+                .onChange(of: contrasena) { _, _ in if estado != .enviando { olvidarCodigo() } }
 
             BotonPrimario(texto: boton, cargando: estado == .enviando, accion: enviar)
                 .padding(.top, Medida.xl)
@@ -279,6 +286,16 @@ private struct SinSesion: View {
                 CampoClave(titulo: modo == .crear ? "Contraseña (mínimo 8)" : "Contraseña", texto: $contrasena,
                            error: intento && !claveOk ? "Al menos 8 caracteres" : nil, nueva: modo == .crear)
                     .onSubmit(enviar)
+            }
+            if modo == .entrar, pideCodigo {
+                VStack(alignment: .leading, spacing: Medida.xs) {
+                    Campo(titulo: "Código de verificación", texto: $codigo,
+                          error: errorCodigo ?? (intento && codigo.isEmpty ? "Escribe el código" : nil))
+                        .textContentType(.oneTimeCode).textInputAutocapitalization(.characters).autocorrectionDisabled()
+                        .submitLabel(.go).focused($enCodigo).onSubmit(enviar)
+                        .onChange(of: codigo) { _, nuevo in if !nuevo.isEmpty { errorCodigo = nil } }
+                    Text("El de tu app de autenticación o uno de respaldo").font(Tipo.nota()).foregroundStyle(p.apagado)
+                }
             }
         }
     }
@@ -354,18 +371,21 @@ private struct SinSesion: View {
         switch modo { case .entrar: "Entrar"; case .crear: "Crear cuenta"; case .olvide: "Enviar enlace" }
     }
 
-    private func cambiar(_ m: Modo) { modo = m; intento = false; estado = .nada }
+    private func cambiar(_ m: Modo) { modo = m; intento = false; estado = .nada; olvidarCodigo() }
+
+    private func olvidarCodigo() { pideCodigo = false; codigo = ""; errorCodigo = nil }
 
     private func enviar() {
         intento = true
         guard estado != .enviando, correoOk else { return }
         if modo != .olvide && !claveOk { return }
         if modo == .crear && !nombreOk { return }
+        if modo == .entrar && pideCodigo && codigo.isEmpty { return }
         estado = .enviando
         Task {
             do {
                 switch modo {
-                case .entrar: try await modelo.entrar(correo: correo, contrasena: contrasena)
+                case .entrar: try await modelo.entrar(correo: correo, contrasena: contrasena, codigo: pideCodigo ? codigo : nil)
                 case .crear: try await modelo.registrarCuenta(nombre: nombre, apellido: apellido, correo: correo, contrasena: contrasena)
                 case .olvide:
                     try await modelo.olvideContrasena(correo)
@@ -373,6 +393,13 @@ private struct SinSesion: View {
                     return
                 }
                 estado = .nada
+            } catch let e as ApiError where e.codigo == "TWO_FACTOR_REQUIRED" || e.codigo == "TWO_FACTOR_INVALID" {
+                estado = .nada
+                intento = false
+                pideCodigo = true
+                codigo = ""
+                errorCodigo = e.codigo == "TWO_FACTOR_INVALID" ? e.mensaje : nil
+                enCodigo = true
             } catch let e as ApiError where modo == .olvide && e.status == 429 {
                 estado = .error("Ya te lo enviamos. Espera unos minutos y revisa Spam.")
             } catch {

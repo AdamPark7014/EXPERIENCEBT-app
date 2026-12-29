@@ -479,8 +479,11 @@ class Api(val host: String) {
     // Las cuentas son de toda la plataforma: cualquier host sirve. Con `X-Client-Platform: android` la API devuelve
     // `{ accessToken, refreshToken, expiresIn, user }` y acepta el refresh en el cuerpo (sin cookie ni CSRF).
 
-    suspend fun entrar(correo: String, contrasena: String): JSONObject = withContext(Dispatchers.IO) {
-        JSONObject(post("/auth/login", JSONObject().put("email", correo.trim().lowercase()).put("password", contrasena), emptyMap()))
+    /** [codigo]: verificación en dos pasos (el de su app o uno de respaldo); solo si la cuenta lo pide. */
+    suspend fun entrar(correo: String, contrasena: String, codigo: String? = null): JSONObject = withContext(Dispatchers.IO) {
+        val cuerpo = JSONObject().put("email", correo.trim().lowercase()).put("password", contrasena)
+        if (!codigo.isNullOrBlank()) cuerpo.put("code", codigo.trim())
+        JSONObject(post("/auth/login", cuerpo, emptyMap()))
     }
 
     suspend fun registrar(nombre: String, apellido: String, correo: String, contrasena: String): JSONObject = withContext(Dispatchers.IO) {

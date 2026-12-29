@@ -8,6 +8,8 @@ import Foundation
 struct LoginRequest: Encodable, Sendable {
     let email: String
     let password: String
+    /// Verificación en dos pasos: el código de su app o uno de respaldo. Solo va si la cuenta lo pide.
+    var code: String?
 }
 
 struct RefreshRequest: Encodable, Sendable {

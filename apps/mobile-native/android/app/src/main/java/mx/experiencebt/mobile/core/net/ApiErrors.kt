@@ -36,6 +36,12 @@ fun Throwable.isForbidden(): Boolean = (this as? HttpException)?.code() == 403
 fun Throwable.isOffline(): Boolean = this is IOException
 fun Throwable.httpCode(): Int? = (this as? HttpException)?.code()
 
+/** `code` y mensaje del cuerpo de un error de la API. El cuerpo solo se puede leer una vez: por eso van juntos. */
+fun Throwable.codigoYMensaje(): Pair<String?, String?> {
+    val body = (this as? HttpException)?.let { runCatching { it.response()?.errorBody()?.string() }.getOrNull() }?.trim().orEmpty()
+    return (if (body.startsWith("{")) extractJsonField(body, "code") else null) to parseServerErrorBody(body)
+}
+
 /** Mensaje de negocio del body, si lo hay. */
 fun HttpException.serverMessage(): String? {
     val body = runCatching { response()?.errorBody()?.string() }.getOrNull() ?: return null

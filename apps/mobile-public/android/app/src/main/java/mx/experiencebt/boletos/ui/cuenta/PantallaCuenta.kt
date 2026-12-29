@@ -59,6 +59,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -121,7 +123,7 @@ private enum class Modo { Entrar, Crear, Olvide }
 @Composable
 fun PantallaCuenta(modelo: AppModelo, cerrar: () -> Unit, irACartera: () -> Unit = cerrar) {
     val sesion by modelo.cuenta.collectAsStateWithLifecycle()
-    var correo by rememberSaveable { mutableStateOf(BuildConfig.DEMO && Demo.pantalla == "cuenta-correo") }
+    var correo by rememberSaveable { mutableStateOf(BuildConfig.DEMO && (Demo.pantalla == "cuenta-correo" || Demo.pantalla == "cuenta-codigo")) }
     DisposableEffect(Unit) { onDispose { modelo.reiniciarCuenta() } }
 
     val s = sesion
@@ -259,12 +261,19 @@ private fun ConCorreo(modelo: AppModelo, volver: () -> Unit) {
     val claveOk = contrasena.length in 8..128
     val nombreOk = nombre.isNotBlank()
     val enviando = estado is EstadoCuenta.Enviando
-    val cambiar: (Modo) -> Unit = { modo = it; intento = false; modelo.reiniciarCuenta() }
+    // Verificación en dos pasos: el campo sale cuando el servidor lo pide y se queda hasta cambiar correo o contraseña.
+    var pideCodigo by rememberSaveable { mutableStateOf(BuildConfig.DEMO && Demo.pantalla == "cuenta-codigo") }
+    var codigo by rememberSaveable { mutableStateOf("") }
+    val focoCodigo = remember { FocusRequester() }
+    LaunchedEffect(estado) { if (estado is EstadoCuenta.PideCodigo) { pideCodigo = true; codigo = ""; intento = false } }
+    LaunchedEffect(pideCodigo) { if (pideCodigo) focoCodigo.requestFocus() }
+    val olvidarCodigo = { pideCodigo = false; codigo = "" }
+    val cambiar: (Modo) -> Unit = { modo = it; intento = false; olvidarCodigo(); modelo.reiniciarCuenta() }
 
     val enviar: () -> Unit = {
         intento = true
         when (modo) {
-            Modo.Entrar -> if (correoOk && claveOk) modelo.entrar(correo, contrasena)
+            Modo.Entrar -> if (correoOk && claveOk && (!pideCodigo || codigo.isNotBlank())) modelo.entrar(correo, contrasena, codigo.takeIf { pideCodigo })
             Modo.Crear -> if (correoOk && claveOk && nombreOk) modelo.registrarCuenta(nombre, apellido, correo, contrasena)
             Modo.Olvide -> if (correoOk) modelo.olvideContrasena(correo)
         }
@@ -313,16 +322,28 @@ private fun ConCorreo(modelo: AppModelo, volver: () -> Unit) {
                 Spacer(Modifier.height(Medidas.s))
             }
             Campo(
-                correo, { correo = it; if (!enviando) modelo.reiniciarCuenta() }, "Correo",
+                correo, { correo = it; olvidarCodigo(); if (!enviando) modelo.reiniciarCuenta() }, "Correo",
                 error = intento && !correoOk, ayuda = "Revisa tu correo", tipo = KeyboardType.Email,
                 accion = if (modo == Modo.Olvide) ImeAction.Send else ImeAction.Next, alEnviar = enviar,
             )
             if (modo != Modo.Olvide) {
                 Spacer(Modifier.height(Medidas.s))
                 CampoClave(
-                    contrasena, { contrasena = it; if (!enviando) modelo.reiniciarCuenta() },
+                    contrasena, { contrasena = it; olvidarCodigo(); if (!enviando) modelo.reiniciarCuenta() },
                     if (modo == Modo.Crear) "Contraseña (mínimo 8)" else "Contraseña",
                     error = intento && !claveOk, alEnviar = enviar,
+                )
+            }
+            if (modo == Modo.Entrar && pideCodigo) {
+                val mal = (estado as? EstadoCuenta.PideCodigo)?.error ?: if (intento && codigo.isBlank()) "Escribe el código" else null
+                Spacer(Modifier.height(Medidas.s))
+                OutlinedTextField(
+                    value = codigo, onValueChange = { codigo = it.take(20); if (!enviando) modelo.reiniciarCuenta() },
+                    label = { Text("Código de verificación") }, singleLine = true, isError = mal != null,
+                    supportingText = { Text(mal ?: "El de tu app de autenticación o uno de respaldo") },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false, imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { enviar() }),
+                    colors = coloresCampo(), shape = RoundedCornerShape(Medidas.radioFila), modifier = Modifier.fillMaxWidth().focusRequester(focoCodigo),
                 )
             }
             Spacer(Modifier.height(Medidas.m))
