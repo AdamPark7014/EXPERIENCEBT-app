@@ -162,6 +162,7 @@ struct EbtPaneles<Izquierda: View, Derecha: View, Pie: View>: View {
                     .padding(EbtDimens.gutter)
                     .columna()
                 }
+                .scrollDismissesKeyboard(.interactively)
                 barraPie
             }
         }
@@ -184,6 +185,7 @@ struct EbtPaneles<Izquierda: View, Derecha: View, Pie: View>: View {
             VStack(alignment: .leading, spacing: EbtDimens.gap) { content() }
                 .padding(EbtDimens.gutter)
         }
+        .scrollDismissesKeyboard(.interactively)
     }
 }
 

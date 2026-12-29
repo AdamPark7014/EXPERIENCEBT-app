@@ -6,8 +6,26 @@ struct PosCashUiState: Equatable, Sendable {
     var reportsError: String?
     var reportsForbidden = false
     var reportsOffline = false
-    var message: String?
-    var messageIsError = false
+    var retiro: PosResultado?
+    var cierre: PosResultado?
+}
+
+/// El resultado de lo que se acaba de tocar; se pinta junto a su botón, no arriba de la pantalla.
+struct PosResultado: Equatable, Sendable {
+    let texto: String
+    let esError: Bool
+}
+
+struct PosResultadoView: View {
+    let aviso: PosResultado
+
+    var body: some View {
+        Text(aviso.texto)
+            .font(.subheadline)
+            .foregroundStyle(aviso.esError ? EbtColors.danger : EbtColors.success)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, EbtDimens.gapSmall)
+    }
 }
 
 /// Historial de cortes. El resumen en vivo vive en el estado del turno.
@@ -38,9 +56,12 @@ final class PosCashViewModel: ObservableObject {
         }
     }
 
-    func report(_ message: String?, isError: Bool) {
-        state.message = message
-        state.messageIsError = isError
+    func avisarRetiro(_ texto: String, esError: Bool) {
+        state.retiro = PosResultado(texto: texto, esError: esError)
+    }
+
+    func avisarCierre(_ error: String?) {
+        state.cierre = error.map { PosResultado(texto: $0, esError: true) }
     }
 }
 
@@ -75,14 +96,6 @@ struct PosCashScreen: View {
                 subtitle: "Lo que debe haber en la caja ahora."
             ) {
                 EbtTextButton("Actualizar") { Task { await shift.refreshSummary() } }
-            }
-
-            if let message = state.message {
-                EbtCard {
-                    Text(message)
-                        .font(.subheadline)
-                        .foregroundStyle(state.messageIsError ? EbtColors.danger : EbtColors.success)
-                }
             }
 
             summarySection
@@ -201,6 +214,7 @@ struct PosCashScreen: View {
                     Task { await registerDrop() }
                 }
                 .padding(.top, EbtDimens.gap)
+                if let aviso = state.retiro { PosResultadoView(aviso: aviso) }
             }
         }
     }
@@ -249,6 +263,7 @@ struct PosCashScreen: View {
                     }
                     .padding(.top, EbtDimens.gap)
                 }
+                if let aviso = state.cierre { PosResultadoView(aviso: aviso) }
             }
         }
     }
@@ -325,7 +340,7 @@ struct PosCashScreen: View {
     @MainActor
     private func registerDrop() async {
         guard let amount = Double(dropAmount), amount > 0 else {
-            viewModel.report("Escribe un importe mayor a cero.", isError: true)
+            viewModel.avisarRetiro("Escribe un importe mayor a cero.", esError: true)
             return
         }
         let error = await shift.cashDrop(amount: amount, note: dropNote)
@@ -333,7 +348,7 @@ struct PosCashScreen: View {
             dropAmount = ""
             dropNote = ""
         }
-        viewModel.report(error ?? "Retiro registrado.", isError: error != nil)
+        viewModel.avisarRetiro(error ?? "Retiro de \(EbtFormat.money(amount)) registrado.", esError: error != nil)
     }
 
     @MainActor
@@ -346,7 +361,7 @@ struct PosCashScreen: View {
             managerPin = ""
             await viewModel.loadReports(organizationId: shiftState.organizationId, force: true)
         }
-        viewModel.report(outcome.error, isError: outcome.error != nil)
+        viewModel.avisarCierre(outcome.error)
     }
 
     // MARK: Utilidades

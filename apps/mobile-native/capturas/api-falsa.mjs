@@ -4,6 +4,7 @@
 // `poco`: una boletera que apenas empieza, con una venta en el mes y casi todas las compras sin terminar.
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { rechazo } from './contrato.mjs';
 
 const PUERTO = Number(process.argv[2] || 4000);
 const POCO = process.argv[3] === 'poco';
@@ -256,8 +257,23 @@ const AUDITORIA = [
 const turno = () => ({
   sessionId: 'tu-1', startTime: hace(190), totalTransactions: 38, totalRevenue: 18640, cashSales: 11240, cardSales: 7400, compCount: 2, openingCash: 2000, dropsTotal: 5000, expectedCash: 8240, byMethod: { CASH: 11240, CARD: 7400 },
   cashDrops: [{ amount: 5000, note: 'Retiro a caja fuerte', at: hace(60) }],
-  recentSales: ORDENES.slice(0, 4).map((o) => ({ orderId: o.id, publicId: o.publicId, eventTitle: o.event.title, total: o.totalAmount, paymentMethod: o.paymentMethod, quantity: o.ticketsCount, createdAt: o.createdAt })),
+  recentSales: ORDENES.filter((o) => o.status === 'COMPLETED').slice(0, 4).map((o, i) => ({ orderId: o.id, publicId: o.publicId, eventTitle: o.event.title, total: o.totalAmount, paymentMethod: o.paymentMethod, quantity: o.ticketsCount, createdAt: hace(6 + i * 17), isComp: false })),
 });
+// La taquilla cobra con los cargos adentro.
+const enTaquilla = (e) => ({
+  id: e.id, title: e.title, currency: 'MXN', hasSeatMap: false,
+  offers: hub(e).event.offers.map(({ id, name, zone, basePrice, fees, remainingQuantity, isAvailable }) => ({ id, name, zone, basePrice: basePrice + fees, remainingQuantity, isAvailable, prices: { CASH: basePrice + fees, CARD: basePrice + fees } })),
+});
+// Con un folio, esa venta de la caja; con otra cosa, dos compras en línea: una por entregar y una entregada.
+const compra = (o, mas) => ({
+  orderId: o.id, publicId: o.publicId, buyerName: o.buyerName, buyerEmail: o.buyerEmail, total: o.totalAmount, eventTitle: o.event.title, eventStartsAt: fecha(122), orderStatus: 'COMPLETED', channel: 'WEB', paymentMethod: o.paymentMethod, pickedUpAt: null,
+  tickets: o.items[0].tickets.map((t) => ({ code: t.code, status: 'SOLD', seatInfo: `Fila ${t.row} · ${t.seatNumber}` })), ...mas,
+});
+const buscarCompra = (_, __, ___, { q }) => {
+  const venta = ORDENES.find((o) => o.publicId === q);
+  if (!venta) return ORDENES.slice(0, 2).map((o, i) => compra(o, { pickedUpAt: i ? hace(30) : null }));
+  return [compra(venta, { channel: 'TAQUILLA', ...(venta.paymentMethod === 'CARD' ? { cardLast4: '4242', cardAuthCode: 'A1B2C3' } : {}) })];
+};
 const CORTES = [['Taquilla 1', 'Karla Peña', 0], ['Taquilla 2', 'Iván Rosas', -50], ['Taquilla 1', 'Karla Peña', 20]].map(([terminalName, cashierName, variance], i) => ({ sessionId: `tu-${i + 2}`, terminalName, cashierName, endedAt: fecha(-1 - i, 23), report: { totalRevenue: 24310 - i * 3100, totalTransactions: 52 - i * 6, closingCashCounted: 9800 - i * 700, variance } }));
 
 const paginaDeMuestra = (e) => `<!doctype html><html lang="es"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e.title}</title>
@@ -344,16 +360,19 @@ const RUTAS = [
     payouts: [['PENDING', 412300, null], ['PAID', 298640, fecha(-6)], ['PAID', 187900, fecha(-13)]].map(([status, gross, processedAt], i) => ({ id: `pa-${q.get('organizationId')}-${i}`, periodStart: fecha(-7 * (i + 1)), periodEnd: fecha(-7 * i), grossRevenue: gross, commission: Math.round(gross * 0.05), netAmount: Math.round(gross * 0.95), status, method: 'SPEI', referenceId: processedAt ? `PRUEBA-${i}` : null, processedAt, createdAt: fecha(-7 * i) })),
   })],
   ['GET', /^organization\/[^/]+\/audit$/, (_, q) => (q.get('cursor') ? [] : AUDITORIA)],
+  ['GET', /^taquilla\/events$/, () => EVENTOS.map(enTaquilla)],
   ['POST', /^taquilla\/terminal\/init$/, () => ({ id: 'te-1', name: 'Taquilla 1', locationName: 'Entrada norte', status: 'ACTIVE' })],
-  ['POST', /^taquilla\/session\/start$/, () => ({ id: 'tu-1', terminalId: 'te-1', cashierId: 'us-prueba', openingCash: 2000, startedAt: hace(190) })],
+  ['POST', /^taquilla\/session\/start$/, () => ({ sessionId: 'tu-1', status: 'ACTIVE', openingCash: 2000, startedAt: hace(190), resumed: false })],
   ['GET', /^taquilla\/session\/summary$/, turno],
   ['GET', /^taquilla\/z-reports$/, (_, q) => (Number(q.get('skip')) ? [] : CORTES)],
   ['POST', /^taquilla\/holds$/, () => ({ holdId: 'ap-1', expiresAt: new Date(ahora + 15 * 60_000).toISOString(), seats: [] })],
-  ['POST', /^taquilla\/checkout$/, () => ({ orderId: 'or-1', publicId: ORDENES[0].publicId, receiptNumber: 'R-0001', total: ORDENES[0].totalAmount, change: 0, ticketCodes: ['BOL-11'] })],
-  ['GET', /^taquilla\/receipt\//, () => ({ receiptNumber: 'R-0001', localizador: ORDENES[0].publicId, eventTitle: 'Feria de Puebla 2027', eventDate: fecha(122), venueName: 'Centro Expositor de Puebla', total: ORDENES[0].totalAmount, issuedAt: hace(1), ticketCodes: [{ barcode: 'BOL-11', seatInfo: 'General', price: 120 }] })],
-  ['POST', /^taquilla\/willcall\/lookup$/, () => ORDENES.slice(0, 2).map((o, i) => ({ orderId: o.id, publicId: o.publicId, buyerName: o.buyerName, buyerEmail: o.buyerEmail, total: o.totalAmount, eventTitle: o.event.title, eventStartsAt: fecha(122), channel: 'WEB', pickedUpAt: i ? hace(30) : null, tickets: o.items[0].tickets.map((t) => ({ code: t.code, status: t.status, seatInfo: `Fila ${t.row} · ${t.seatNumber}` })) }))],
+  ['POST', /^taquilla\/checkout$/, () => ({ orderId: 'or-1', publicId: ORDENES[0].publicId, total: ORDENES[0].totalAmount, quantity: 1, paymentMethod: 'CASH', status: 'COMPLETED', isComp: false })],
+  ['GET', /^taquilla\/receipt\//, () => ({ receiptNumber: 'R-0001', localizador: ORDENES[0].publicId, eventName: 'Feria de Puebla 2027', eventStartsAt: fecha(122), eventTimezone: 'America/Mexico_City', venueLabel: 'Centro Expositor de Puebla', total: ORDENES[0].totalAmount, timestamp: hace(1), ticketCodes: [{ barcode: 'BOL-11', seatInfo: 'General' }] })],
+  ['POST', /^taquilla\/willcall\/lookup$/, buscarCompra],
   ['POST', /^taquilla\/willcall\/fulfill$/, () => ({ orderId: 'or-1', publicId: ORDENES[0].publicId, pickedUpAt: new Date().toISOString() })],
-  ['POST', /^taquilla\/scan$/, () => ({ valid: true, status: 'SOLD', channel: 'WEB', pickedUpAt: null, orderId: 'or-1', publicId: ORDENES[0].publicId, eventTitle: 'Feria de Puebla 2027', seatInfo: 'General', tickets: ORDENES[0].items[0].tickets })],
+  ['POST', /^taquilla\/session\/cash-drop$/, turno],
+  ['POST', /^taquilla\/void$/, (_, __, ___, { orderId }) => ({ orderId, status: 'REFUNDED' })],
+  ['POST', /^taquilla\/scan$/, () => ({ valid: true, status: 'SOLD', orderStatus: 'COMPLETED', channel: 'WEB', pickedUpAt: null, orderId: 'or-1', publicId: ORDENES[0].publicId, eventTitle: 'Feria de Puebla 2027', seatInfo: 'General', tickets: ORDENES[0].items[0].tickets })],
   ['POST', /^access\/scan$/, () => ({ success: true, direction: 'ENTRY', scanId: 'es-1', ticket: { code: 'BOL-410', section: 'General', eventTitle: 'Feria de Puebla 2027' }, serverMs: 88 })],
 ];
 
@@ -368,21 +387,27 @@ createServer(async (req, res) => {
   }
   const ruta = url.pathname.replace(/^\/api\/v1\//, '');
   // Un código con «USADO» se rechaza como en producción, para ver el rechazo de la puerta en las capturas.
-  if (req.method === 'POST' && ruta === 'access/scan') {
-    let texto = '';
-    for await (const parte of req) texto += parte;
-    if (texto.includes('USADO')) {
-      res.writeHead(400, { 'content-type': 'application/json' });
-      return res.end(JSON.stringify({ statusCode: 400, message: 'Entrada denegada: el boleto ya está dentro. Registra su salida antes de dejarlo entrar otra vez.' }));
-    }
+  let texto = '';
+  for await (const parte of req) texto += parte;
+  if (req.method === 'POST' && ruta === 'access/scan' && texto.includes('USADO')) {
+    res.writeHead(400, { 'content-type': 'application/json' });
+    return res.end(JSON.stringify({ statusCode: 400, message: 'Entrada denegada: el boleto ya está dentro. Registra su salida antes de dejarlo entrar otra vez.' }));
   }
-  req.resume();
   const foto = url.pathname.match(/^\/muestra\/([a-z]+-\d)\.webp$/);
   if (foto) {
     res.writeHead(200, { 'content-type': 'image/webp' });
     return res.end(readFileSync(new URL(`../../web/public/auto-banco/${foto[1]}.webp`, import.meta.url)));
   }
   const sesion = (req.headers.authorization ?? '').replace(/^Bearer /, '');
+  const archivo = /multipart|octet/.test(req.headers['content-type'] ?? '');
+  const pedido = texto && !archivo ? JSON.parse(texto) : {};
+  // Lo que producción rechaza se rechaza aquí, y el workflow falla: así un campo mal nombrado no llega a la tienda.
+  const no = rechazo(req.method, ruta, url.searchParams, archivo ? null : pedido, sesion.replace(/^prueba-/, ''));
+  if (no) {
+    console.log(`NO ACEPTA ${req.method} ${ruta}: ${no.message}`);
+    res.writeHead(no.statusCode, { 'content-type': 'application/json' });
+    return res.end(JSON.stringify(no));
+  }
   for (const [metodo, patron, responder] of RUTAS) {
     const m = metodo === req.method && ruta.match(patron);
     if (!m) continue;
@@ -391,7 +416,7 @@ createServer(async (req, res) => {
       res.writeHead(400, { 'content-type': 'application/json' });
       return res.end(JSON.stringify({ statusCode: 400, message: 'organizationId es requerido para administradores de plataforma' }));
     }
-    const cuerpo = responder(m, url.searchParams, sesion);
+    const cuerpo = responder(m, url.searchParams, sesion, pedido);
     if (cuerpo === NO_ESTA) {
       res.writeHead(404, { 'content-type': 'application/json' });
       return res.end(JSON.stringify({ statusCode: 404, message: 'Order not found' }));

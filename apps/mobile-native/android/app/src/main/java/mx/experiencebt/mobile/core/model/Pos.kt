@@ -10,7 +10,7 @@ import com.squareup.moshi.JsonClass
 @JsonClass(generateAdapter = false)
 data class TerminalInitRequest(
     val organizationId: String? = null,
-    val name: String,
+    val terminalName: String,
     val locationName: String,
 )
 
@@ -31,9 +31,7 @@ data class SessionStartRequest(
 
 @JsonClass(generateAdapter = false)
 data class PosSession(
-    val id: String,
-    val terminalId: String? = null,
-    val cashierId: String? = null,
+    val sessionId: String,
     val openingCash: Double? = null,
     val startedAt: String? = null,
 )
@@ -73,25 +71,22 @@ data class CheckoutItem(val offerId: String, val quantity: Int)
 data class CheckoutResponse(
     val orderId: String? = null,
     val publicId: String? = null,
-    val receiptNumber: String? = null,
     val total: Double? = null,
-    val change: Double? = null,
-    val ticketCodes: List<String>? = null,
 )
 
 @JsonClass(generateAdapter = false)
 data class Receipt(
     val receiptNumber: String? = null,
     val localizador: String? = null,
-    val eventTitle: String? = null,
-    val eventDate: String? = null,
-    val venueName: String? = null,
+    val eventName: String? = null,
+    val eventStartsAt: String? = null,
+    val eventTimezone: String? = null,
+    val venueLabel: String? = null,
     val buyerName: String? = null,
     val paymentMethod: String? = null,
     val subtotal: Double? = null,
     val fees: Double? = null,
     val total: Double? = null,
-    val issuedAt: String? = null,
     val ticketCodes: List<ReceiptTicket>? = null,
 )
 
@@ -99,17 +94,25 @@ data class Receipt(
 data class ReceiptTicket(
     val barcode: String? = null,
     val seatInfo: String? = null,
-    val price: Double? = null,
 )
 
 @JsonClass(generateAdapter = false)
 data class WillCallLookupRequest(
-    val query: String,
-    val eventId: String? = null,
+    val q: String,
+    val organizationId: String? = null,
 )
 
 @JsonClass(generateAdapter = false)
-data class WillCallFulfillRequest(val orderId: String, val terminalId: String? = null)
+data class WillCallFulfillRequest(val orderId: String, val cashierId: String, val terminalId: String? = null)
+
+@JsonClass(generateAdapter = false)
+data class VoidRequest(
+    val orderId: String,
+    val sessionId: String,
+    val cashierId: String,
+    val reason: String,
+    val managerPin: String,
+)
 
 @JsonClass(generateAdapter = false)
 data class SessionEndRequest(
@@ -120,7 +123,7 @@ data class SessionEndRequest(
 )
 
 @JsonClass(generateAdapter = false)
-data class CashDropRequest(val sessionId: String, val amount: Double, val note: String? = null)
+data class CashDropRequest(val sessionId: String, val cashierId: String, val amount: Double, val note: String? = null)
 
 @JsonClass(generateAdapter = false)
 data class ManagerPinVerifyRequest(val pin: String, val organizationId: String? = null)

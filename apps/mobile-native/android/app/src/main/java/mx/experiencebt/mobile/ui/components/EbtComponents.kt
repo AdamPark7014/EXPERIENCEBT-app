@@ -427,8 +427,8 @@ private fun BotonPlano(text: String, onClick: () -> Unit, modifier: Modifier, en
 }
 
 @Composable
-fun EbtTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    TextButton(onClick = onClick, modifier = modifier) { Text(text, style = MaterialTheme.typography.titleSmall, color = EbtColors.Enlace) }
+fun EbtTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = EbtColors.Enlace) {
+    TextButton(onClick = onClick, modifier = modifier) { Text(text, style = MaterialTheme.typography.titleSmall, color = color) }
 }
 
 // --------------------------------------------------------------- formularios

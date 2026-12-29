@@ -14,29 +14,6 @@ enum EventsApi {
         return try ApiClient.decode(data)
     }
 
-    static func search(
-        query: String? = nil,
-        status: String? = nil,
-        organizationId: String? = nil,
-        limit: Int = 50
-    ) async throws -> [JsonObject] {
-        let data = try await ApiClient.shared.get(
-            "events/manage/search",
-            query: [
-                "q": query,
-                "status": status,
-                "organizationId": organizationId,
-                "limit": String(limit)
-            ]
-        )
-        return JsonMaps.toList(data)
-    }
-
-    static func create(_ body: JsonObject) async throws -> JsonObject {
-        let data = try await ApiClient.shared.post("events/manage", body: body)
-        return JsonMaps.toObject(data)
-    }
-
     // MARK: Fechas y funciones
 
     static func schedule(eventId: String) async throws -> EventSchedule {

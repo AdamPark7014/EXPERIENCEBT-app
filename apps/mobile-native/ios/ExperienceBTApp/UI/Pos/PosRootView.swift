@@ -209,7 +209,7 @@ struct PosRootView: View {
             ir: { ir(a: $0) },
             onBuscar: { texto in
                 boletos.setQuery(texto)
-                Task { await boletos.search(eventId: eventId) }
+                Task { await boletos.search(organizationId: state.organizationId) }
                 ir(a: PosTabs.tickets)
             },
             onSalir: onExit
@@ -220,7 +220,7 @@ struct PosRootView: View {
     private var tabContent: some View {
         switch tab {
         case PosTabs.tickets:
-            PosTicketsScreen(shift: shift, viewModel: boletos)
+            PosTicketsScreen(shift: shift, viewModel: boletos) { ir(a: PosTabs.more) }
         case PosTabs.mensajes:
             EventMensajesScreen(eventId: eventId) { hilo = $0 }
         case PosTabs.cash:

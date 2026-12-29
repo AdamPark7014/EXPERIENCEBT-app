@@ -144,3 +144,10 @@ jobs:
           curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/x-tar' \
             --data-binary "@$ARCHIVO" \
             "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$ID/assets?name=$ARCHIVO" > /dev/null
+      - name: La API de verdad acepta lo que manda la app
+        if: always()
+        run: |
+          if grep -a '^NO ACEPTA' api-falsa.log; then
+            echo '::error::La app manda algo que la API rechaza (arriba). Ver apps/mobile-native/capturas/contrato.mjs'
+            exit 1
+          fi

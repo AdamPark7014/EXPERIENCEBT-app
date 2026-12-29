@@ -69,7 +69,7 @@ struct PosRepository: Sendable {
 
     func initTerminal(organizationId: String?, name: String, location: String) async throws -> PosTerminalInfo {
         let terminal = try await TaquillaApi.initTerminal(
-            TerminalInitRequest(organizationId: organizationId, name: name, locationName: location)
+            TerminalInitRequest(organizationId: organizationId, terminalName: name, locationName: location)
         )
         return PosTerminalInfo(
             id: terminal.id,
@@ -94,10 +94,10 @@ struct PosRepository: Sendable {
             throw error
         }
         return PosShiftInfo(
-            id: session.id,
+            id: session.sessionId,
             openingCash: session.openingCash ?? openingCash,
             startedAt: session.startedAt,
-            cashierId: nonBlank(session.cashierId) ?? cashierId
+            cashierId: cashierId
         )
     }
 
@@ -136,9 +136,9 @@ struct PosRepository: Sendable {
         )
     }
 
-    func cashDrop(sessionId: String, amount: Double, note: String?) async throws {
+    func cashDrop(sessionId: String, cashierId: String, amount: Double, note: String?) async throws {
         _ = try await TaquillaApi.cashDrop(
-            CashDropRequest(sessionId: sessionId, amount: amount, note: nonBlank(note))
+            CashDropRequest(sessionId: sessionId, cashierId: cashierId, amount: amount, note: nonBlank(note))
         )
     }
 
@@ -196,30 +196,30 @@ struct PosRepository: Sendable {
 
     // MARK: Catálogo
 
-    /// Tipos de boleto del evento. Salen del hub porque taquilla no tiene ruta propia.
+    /// Tipos de boleto del evento, con lo que cobra la taquilla por cada forma de pago, ya con cargos.
     func offers(eventId: String) async throws -> [PosOffer] {
-        let hub = try await EventsApi.hub(eventId: eventId)
-        let event = hub.event ?? [:]
+        guard let event = try await TaquillaApi.events().first(where: { JsonMaps.str($0, "id") == eventId }) else {
+            throw PosContractError(message: "Este evento no está a la venta en taquilla. Revisa con el organizador que ya esté publicado.")
+        }
+        let currency = JsonMaps.str(event, "currency")
         return JsonMaps.list(event, "offers").compactMap { raw in
             let id = JsonMaps.str(raw, "id")
             guard !id.isEmpty else { return nil }
             let name = JsonMaps.str(raw, "name")
-            let currency = JsonMaps.str(raw, "currency")
-            // `posPrices` es lo que cobra la taquilla con cada forma de pago, ya con cargos.
-            let pos = JsonMaps.object(raw, "posPrices")
+            let pos = JsonMaps.object(raw, "prices")
             let card = JsonMaps.num(pos, "CARD")
             let cash = JsonMaps.num(pos, "CASH")
             return PosOffer(
                 id: id,
                 name: name.isEmpty ? "Boleto" : name,
                 zone: JsonMaps.optionalStr(raw, "zone"),
-                description: JsonMaps.optionalStr(raw, "description"),
-                price: card ?? JsonMaps.num(raw, "basePrice", "price") ?? 0,
-                fees: card != nil ? 0 : (JsonMaps.num(raw, "fees") ?? 0),
+                description: nil,
+                price: card ?? JsonMaps.num(raw, "basePrice") ?? 0,
+                fees: 0,
                 currency: currency.isEmpty ? "MXN" : currency,
-                remaining: JsonMaps.int(raw, "remainingQuantity", "remaining"),
-                minPerOrder: JsonMaps.int(raw, "minPerOrder") ?? 1,
-                maxPerOrder: max(JsonMaps.int(raw, "maxPerOrder") ?? 10, 1),
+                remaining: JsonMaps.int(raw, "remainingQuantity"),
+                minPerOrder: 1,
+                maxPerOrder: 10,
                 available: JsonMaps.bool(raw, "isAvailable") ?? true,
                 cashPrice: cash == card ? nil : cash
             )
@@ -283,7 +283,7 @@ struct PosRepository: Sendable {
         return PosSale(
             orderId: orderId,
             localizador: receipt?.localizador ?? response.publicId,
-            receiptNumber: receipt?.receiptNumber ?? response.receiptNumber,
+            receiptNumber: receipt?.receiptNumber,
             lineas: request.lineas,
             subtotal: receipt?.subtotal ?? request.subtotal,
             fees: receipt?.fees ?? request.feesTotal,
@@ -472,9 +472,9 @@ struct PosRepository: Sendable {
 
     // MARK: Will call
 
-    func willCall(query: String, eventId: String?) async throws -> [PosWillCallOrder] {
+    func willCall(query: String, organizationId: String?) async throws -> [PosWillCallOrder] {
         try await TaquillaApi.willCallLookup(
-            WillCallLookupRequest(query: query, eventId: eventId)
+            WillCallLookupRequest(q: query, organizationId: organizationId)
         ).compactMap { row in
             let orderId = JsonMaps.str(row, "orderId", "id")
             guard !orderId.isEmpty else { return nil }
@@ -496,16 +496,33 @@ struct PosRepository: Sendable {
                         status: JsonMaps.optionalStr(ticket, "status"),
                         seatInfo: JsonMaps.optionalStr(ticket, "seatInfo")
                     )
-                }
+                },
+                orderStatus: JsonMaps.optionalStr(row, "orderStatus"),
+                paymentMethod: JsonMaps.optionalStr(row, "paymentMethod"),
+                cardLast4: JsonMaps.optionalStr(row, "cardLast4"),
+                cardAuthCode: JsonMaps.optionalStr(row, "cardAuthCode")
             )
         }
     }
 
-    func fulfillWillCall(orderId: String, terminalId: String) async throws -> PosEntrega {
+    func fulfillWillCall(orderId: String, cashierId: String, terminalId: String) async throws -> PosEntrega {
         let body = try await TaquillaApi.willCallFulfill(
-            WillCallFulfillRequest(orderId: orderId, terminalId: terminalId)
+            WillCallFulfillRequest(orderId: orderId, cashierId: cashierId, terminalId: terminalId)
         )
         return PosEntrega(pickedUpAt: JsonMaps.optionalStr(body, "pickedUpAt"), yaEntregada: JsonMaps.bool(body, "idempotent") ?? false)
+    }
+
+    /// Devuelve todo y cancela los boletos. Solo ventas del turno abierto, con PIN de gerente.
+    func anular(orderId: String, sessionId: String, cashierId: String, managerPin: String) async throws {
+        do {
+            try await TaquillaApi.voidOrder(VoidRequest(
+                orderId: orderId, sessionId: sessionId, cashierId: cashierId,
+                reason: "Anulación desde taquilla", managerPin: managerPin
+            ))
+        } catch let error as ApiError {
+            guard case .http(let code, let body) = error, code != 401 else { throw error }
+            throw PosContractError(message: motivoDeNoAnular(ApiError.parseServerErrorBody(body).flatMap(ApiError.legible)))
+        }
     }
 
     /// Lectura del código impreso en el recibo.
@@ -530,7 +547,11 @@ struct PosRepository: Sendable {
             paymentMethod: JsonMaps.optionalStr(body, "paymentMethod"),
             channel: JsonMaps.optionalStr(body, "channel"),
             pickedUpAt: JsonMaps.optionalStr(body, "pickedUpAt"),
-            boletos: JsonMaps.list(body, "tickets").count
+            boletos: JsonMaps.list(body, "tickets").count,
+            buyerName: JsonMaps.optionalStr(body, "buyerName"),
+            orderStatus: JsonMaps.optionalStr(body, "orderStatus"),
+            cardLast4: JsonMaps.optionalStr(body, "cardLast4"),
+            cardAuthCode: JsonMaps.optionalStr(body, "cardAuthCode")
         )
     }
 
@@ -578,9 +599,9 @@ struct PosRepository: Sendable {
     func receiptDoc(receipt: Receipt, context: PosPrintContext, issuedAt: String) -> ReceiptDoc {
         ReceiptDoc(
             brandName: context.brandName,
-            eventTitle: nonBlank(receipt.eventTitle) ?? context.eventTitle,
-            eventDate: nonBlank(receipt.eventDate) ?? context.eventDate,
-            venue: nonBlank(receipt.venueName) ?? context.venue,
+            eventTitle: nonBlank(receipt.eventName) ?? context.eventTitle,
+            eventDate: EbtFormat.eventDate(receipt.eventStartsAt, en: receipt.eventTimezone) ?? context.eventDate,
+            venue: nonBlank(receipt.venueLabel) ?? context.venue,
             receiptNumber: receipt.receiptNumber,
             localizador: receipt.localizador,
             terminalName: context.terminalName,

@@ -104,3 +104,10 @@ jobs:
             | xargs -I{} gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/{}"
           curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/x-tar' --data-binary "@$TAR" \
             "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$ID/assets?name=$TAR" > /dev/null
+      - name: La API de verdad acepta lo que manda la app
+        if: always()
+        run: |
+          if grep -a '^NO ACEPTA' api-falsa.log; then
+            echo '::error::La app manda algo que la API rechaza (arriba). Ver apps/mobile-native/capturas/contrato.mjs'
+            exit 1
+          fi

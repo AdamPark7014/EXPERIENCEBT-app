@@ -8,7 +8,7 @@ import Foundation
  * los datos que la API devuelve como objetos sueltos ya interpretados.
  */
 
-/// Tipo de boleto a la venta, tal como lo publica el hub del evento.
+/// Tipo de boleto a la venta, tal como lo da `taquilla/events`.
 struct PosOffer: Identifiable, Equatable, Hashable, Sendable {
     let id: String
     let name: String
@@ -125,6 +125,10 @@ struct PosWillCallOrder: Identifiable, Equatable, Sendable {
     let channel: String?
     var pickedUpAt: String?
     let tickets: [PosWillCallTicket]
+    var orderStatus: String?
+    var paymentMethod: String?
+    var cardLast4: String?
+    var cardAuthCode: String?
 
     var id: String { orderId }
 
@@ -132,7 +136,61 @@ struct PosWillCallOrder: Identifiable, Equatable, Sendable {
         !(pickedUpAt?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
     }
 
-    var porEntregar: Bool { faltaEntregar(channel: channel, pickedUpAt: pickedUpAt) }
+    var vigente: Bool { ordenVigente(orderStatus) }
+    var porEntregar: Bool { vigente && faltaEntregar(channel: channel, pickedUpAt: pickedUpAt) }
+
+    /// Lo que se puede anular desde esta caja; lo comprado en línea se reembolsa en el panel.
+    var anulable: PosAnulable? {
+        guard orderStatus?.uppercased() == "COMPLETED", channel?.uppercased() == "TAQUILLA" else { return nil }
+        return PosAnulable(
+            orderId: orderId, publicId: publicId, buyerName: buyerName, total: total ?? 0, boletos: tickets.count,
+            paymentMethod: paymentMethod, cardLast4: cardLast4, cardAuthCode: cardAuthCode
+        )
+    }
+}
+
+/// Pagada y sin devolver: solo esa se entrega o se reimprime. Sin dato (servidor viejo) se deja pasar.
+func ordenVigente(_ estado: String?) -> Bool {
+    guard let estado else { return true }
+    return ["COMPLETED", "PARTIALLY_REFUNDED"].contains(estado.uppercased())
+}
+
+/// Una venta de esta caja lista para anularse.
+struct PosAnulable: Identifiable, Equatable, Sendable {
+    let orderId: String
+    let publicId: String?
+    let buyerName: String?
+    let total: Double
+    let boletos: Int
+    let paymentMethod: String?
+    let cardLast4: String?
+    let cardAuthCode: String?
+
+    var id: String { orderId }
+
+    /// Qué hacer con el dinero: el sistema registra la devolución, pero la entrega el cajero.
+    func devolucion(_ importe: String) -> String {
+        switch paymentMethod?.uppercased() {
+        case PosPayment.comp: return "Fue una cortesía: no hay dinero que devolver."
+        case PosPayment.cash: return "Entrega \(importe) en efectivo."
+        default:
+            let tarjeta = cardLast4.map { "a la tarjeta que termina en \($0)" } ?? "a la misma tarjeta"
+            let autorizacion = cardAuthCode.map { " (autorización \($0))" } ?? ""
+            return "Devuelve \(importe) en la terminal del banco \(tarjeta)\(autorizacion)."
+        }
+    }
+}
+
+/// El motivo del rechazo como se le dice a un cajero; la API manda algunos en inglés.
+func motivoDeNoAnular(_ mensaje: String?) -> String {
+    guard let mensaje else { return "No se pudo anular la venta." }
+    if mensaje.contains("current shift") { return "Solo puedes anular ventas de tu turno actual." }
+    if mensaje.contains("Cannot void order") { return "Esta orden ya no se puede anular." }
+    if mensaje.contains("another cashier") { return "Esta venta es de otro cajero. La anula quien la hizo." }
+    if mensaje.contains("PIN is not configured") {
+        return "Falta crear el PIN de gerente. Pide al gerente que lo cree en Ajustes de la taquilla web."
+    }
+    return mensaje
 }
 
 /// Comprada en línea y sin recoger: la puerta rechaza su papel hasta que se registra la entrega
@@ -150,8 +208,8 @@ struct PosEntrega: Sendable {
 
 /// Resultado de leer un código con la cámara (`POST taquilla/scan`).
 struct PosScanResult: Equatable, Sendable {
-    let valid: Bool
-    let status: String?
+    var valid: Bool
+    var status: String?
     let orderId: String?
     let publicId: String?
     let eventTitle: String?
@@ -162,8 +220,20 @@ struct PosScanResult: Equatable, Sendable {
     var pickedUpAt: String?
     /// Boletos de la compra completa; 0 si no vienen.
     var boletos = 0
+    var buyerName: String?
+    var orderStatus: String?
+    var cardLast4: String?
+    var cardAuthCode: String?
 
-    var porEntregar: Bool { valid && faltaEntregar(channel: channel, pickedUpAt: pickedUpAt) }
+    var porEntregar: Bool { valid && ordenVigente(orderStatus) && faltaEntregar(channel: channel, pickedUpAt: pickedUpAt) }
+
+    var anulable: PosAnulable? {
+        guard let orderId, valid, orderStatus?.uppercased() == "COMPLETED", channel?.uppercased() == "TAQUILLA" else { return nil }
+        return PosAnulable(
+            orderId: orderId, publicId: publicId, buyerName: buyerName, total: total ?? 0, boletos: boletos,
+            paymentMethod: paymentMethod, cardLast4: cardLast4, cardAuthCode: cardAuthCode
+        )
+    }
 }
 
 /// Corte Z archivado.

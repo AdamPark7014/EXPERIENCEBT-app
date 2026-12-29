@@ -63,9 +63,12 @@ data class PosCashUiState(
     val reportsError: String? = null,
     val reportsForbidden: Boolean = false,
     val reportsOffline: Boolean = false,
-    val message: String? = null,
-    val messageIsError: Boolean = false,
+    val retiro: AvisoDeCaja? = null,
+    val cierre: AvisoDeCaja? = null,
 )
+
+/** El resultado de un retiro o de un cierre; se pinta junto a su boton, no arriba de la pantalla. */
+data class AvisoDeCaja(val texto: String, val esError: Boolean)
 
 /** Historial de cortes. El resumen en vivo vive en el estado del turno. */
 class PosCashViewModel(app: Application) : AndroidViewModel(app) {
@@ -94,8 +97,12 @@ class PosCashViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun report(message: String?, isError: Boolean) {
-        _state.value = _state.value.copy(message = message, messageIsError = isError)
+    fun avisarRetiro(texto: String, esError: Boolean) {
+        _state.value = _state.value.copy(retiro = AvisoDeCaja(texto, esError))
+    }
+
+    fun avisarCierre(error: String?) {
+        _state.value = _state.value.copy(cierre = error?.let { AvisoDeCaja(it, esError = true) })
     }
 }
 
@@ -170,16 +177,6 @@ fun PosCashScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
                     EbtTextButton("Actualizar", { shift.refreshSummary() })
                 },
             )
-
-            if (state.message != null) {
-                EbtCard {
-                    Text(
-                        state.message!!,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (state.messageIsError) EbtColors.Danger else EbtColors.Success,
-                    )
-                }
-            }
 
             when {
                 shiftState.summaryLoading && summary == null -> EbtLoading("Cargando el turno…")
@@ -280,14 +277,14 @@ fun PosCashScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
                     onClick = {
                         val amount = dropAmount.toDoubleOrNull()
                         if (amount == null || amount <= 0.0) {
-                            vm.report("Escribe un importe mayor a cero.", true)
+                            vm.avisarRetiro("Escribe un importe mayor a cero.", true)
                         } else {
                             shift.cashDrop(amount, dropNote) { error ->
                                 if (error == null) {
                                     dropAmount = ""
                                     dropNote = ""
                                 }
-                                vm.report(error ?: "Retiro registrado.", error != null)
+                                vm.avisarRetiro(error ?: "Retiro de ${formatMoney(amount)} registrado.", error != null)
                             }
                         }
                     },
@@ -295,6 +292,10 @@ fun PosCashScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
                     enabled = !shiftState.busy,
                     loading = shiftState.busy,
                 )
+                state.retiro?.let {
+                    Spacer(Modifier.height(EbtDimens.GapSmall))
+                    Aviso(it.texto, it.esError)
+                }
             }
 
             // ------------------------------------------------------ cierre Z
@@ -363,7 +364,7 @@ fun PosCashScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
                                         managerPin = ""
                                         vm.loadReports(shiftState.organizationId, force = true)
                                     }
-                                    vm.report(error, error != null)
+                                    vm.avisarCierre(error)
                                 }
                             },
                             modifier = Modifier.weight(1f),
@@ -371,6 +372,10 @@ fun PosCashScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
                         )
                         EbtSecondaryButton("Cancelar", onClick = { confirmClose = false }, modifier = Modifier.weight(1f))
                     }
+                }
+                state.cierre?.let {
+                    Spacer(Modifier.height(EbtDimens.GapSmall))
+                    Aviso(it.texto, it.esError)
                 }
             }
 

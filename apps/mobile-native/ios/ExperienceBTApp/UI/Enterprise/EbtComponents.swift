@@ -725,10 +725,12 @@ struct EbtDangerButton: View {
 
 struct EbtTextButton: View {
     private let text: String
+    private let color: Color
     private let action: () -> Void
 
-    init(_ text: String, action: @escaping () -> Void) {
+    init(_ text: String, color: Color = EbtColors.enlace, action: @escaping () -> Void) {
         self.text = text
+        self.color = color
         self.action = action
     }
 
@@ -736,7 +738,7 @@ struct EbtTextButton: View {
         Button(action: action) {
             Text(text)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(EbtColors.enlace)
+                .foregroundStyle(color)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }

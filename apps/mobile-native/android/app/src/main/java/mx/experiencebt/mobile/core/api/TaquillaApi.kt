@@ -10,6 +10,7 @@ import mx.experiencebt.mobile.core.model.Receipt
 import mx.experiencebt.mobile.core.model.SessionEndRequest
 import mx.experiencebt.mobile.core.model.SessionStartRequest
 import mx.experiencebt.mobile.core.model.TerminalInitRequest
+import mx.experiencebt.mobile.core.model.VoidRequest
 import mx.experiencebt.mobile.core.model.WillCallFulfillRequest
 import mx.experiencebt.mobile.core.model.WillCallLookupRequest
 import okhttp3.ResponseBody
@@ -25,6 +26,10 @@ import retrofit2.http.Query
  * interpretan en el repositorio con `JsonMaps`.
  */
 interface TaquillaApi {
+    /** Lo que esta caja puede vender, con el precio por forma de pago. El hub del evento no se lo abre a un cajero. */
+    @GET("taquilla/events")
+    suspend fun events(): ResponseBody
+
     @POST("taquilla/terminal/init")
     suspend fun initTerminal(@Body body: TerminalInitRequest): PosTerminal
 
@@ -49,6 +54,9 @@ interface TaquillaApi {
 
     @POST("taquilla/willcall/fulfill")
     suspend fun willCallFulfill(@Body body: WillCallFulfillRequest): ResponseBody
+
+    @POST("taquilla/void")
+    suspend fun voidOrder(@Body body: VoidRequest): ResponseBody
 
     @POST("taquilla/scan")
     suspend fun posScan(@Body body: Map<String, String>): ResponseBody

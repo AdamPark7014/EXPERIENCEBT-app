@@ -8,7 +8,7 @@ package mx.experiencebt.mobile.core.pos
  * los datos que la API devuelve como mapas sueltos ya interpretados.
  */
 
-/** Tipo de boleto a la venta, tal como lo publica el hub del evento. */
+/** Tipo de boleto a la venta, tal como lo da `taquilla/events`. */
 data class PosOffer(
     val id: String,
     val name: String,
@@ -104,9 +104,53 @@ data class PosWillCallOrder(
     val channel: String?,
     val pickedUpAt: String?,
     val tickets: List<PosWillCallTicket>,
+    val orderStatus: String? = null,
+    val paymentMethod: String? = null,
+    val cardLast4: String? = null,
+    val cardAuthCode: String? = null,
 ) {
     val delivered: Boolean get() = !pickedUpAt.isNullOrBlank()
-    val porEntregar: Boolean get() = faltaEntregar(channel, pickedUpAt)
+    val vigente: Boolean get() = ordenVigente(orderStatus)
+    val porEntregar: Boolean get() = vigente && faltaEntregar(channel, pickedUpAt)
+
+    /** Lo que se puede anular desde esta caja; lo comprado en linea se reembolsa en el panel. */
+    val anulable: PosAnulable? get() =
+        if (orderStatus?.uppercase() != "COMPLETED" || channel?.uppercase() != "TAQUILLA") null
+        else PosAnulable(orderId, publicId, buyerName, total ?: 0.0, tickets.size, paymentMethod, cardLast4, cardAuthCode)
+}
+
+/** Pagada y sin devolver: solo esa se entrega o se reimprime. Sin dato (servidor viejo) se deja pasar. */
+fun ordenVigente(estado: String?): Boolean = estado == null || estado.uppercase() in setOf("COMPLETED", "PARTIALLY_REFUNDED")
+
+/** Una venta de esta caja lista para anularse. */
+data class PosAnulable(
+    val orderId: String,
+    val publicId: String?,
+    val buyerName: String?,
+    val total: Double,
+    val boletos: Int,
+    val paymentMethod: String?,
+    val cardLast4: String?,
+    val cardAuthCode: String?,
+) {
+    /** Que hacer con el dinero: el sistema registra la devolucion, pero la entrega el cajero. */
+    fun devolucion(importe: String): String = when (paymentMethod?.uppercase()) {
+        PosPayment.COMP -> "Fue una cortesía: no hay dinero que devolver."
+        PosPayment.CASH -> "Entrega $importe en efectivo."
+        else -> "Devuelve $importe en la terminal del banco " +
+            (cardLast4?.let { "a la tarjeta que termina en $it" } ?: "a la misma tarjeta") +
+            (cardAuthCode?.let { " (autorización $it)." } ?: ".")
+    }
+}
+
+/** El motivo del rechazo como se le dice a un cajero; la API manda algunos en ingles. */
+fun motivoDeNoAnular(mensaje: String?): String = when {
+    mensaje == null -> "No se pudo anular la venta."
+    "current shift" in mensaje -> "Solo puedes anular ventas de tu turno actual."
+    "Cannot void order" in mensaje -> "Esta orden ya no se puede anular."
+    "another cashier" in mensaje -> "Esta venta es de otro cajero. La anula quien la hizo."
+    "PIN is not configured" in mensaje -> "Falta crear el PIN de gerente. Pide al gerente que lo cree en Ajustes de la taquilla web."
+    else -> mensaje
 }
 
 /**
@@ -133,8 +177,15 @@ data class PosScanResult(
     val pickedUpAt: String? = null,
     /** Boletos de la compra completa; 0 si no vienen. */
     val boletos: Int = 0,
+    val buyerName: String? = null,
+    val orderStatus: String? = null,
+    val cardLast4: String? = null,
+    val cardAuthCode: String? = null,
 ) {
-    val porEntregar: Boolean get() = valid && faltaEntregar(channel, pickedUpAt)
+    val porEntregar: Boolean get() = valid && ordenVigente(orderStatus) && faltaEntregar(channel, pickedUpAt)
+    val anulable: PosAnulable? get() =
+        if (orderId == null || !valid || orderStatus?.uppercase() != "COMPLETED" || channel?.uppercase() != "TAQUILLA") null
+        else PosAnulable(orderId, publicId, buyerName, total ?: 0.0, boletos, paymentMethod, cardLast4, cardAuthCode)
 }
 
 /** Corte Z archivado. */

@@ -195,6 +195,9 @@ final class PosShiftViewModel: ObservableObject {
         state.lastZReport = nil
     }
 
+    /// Conectada o guardada: con una guardada se reconecta sola al imprimir.
+    var hayImpresora: Bool { state.printerConnected || PosSessionStore.printer() != nil }
+
     // MARK: Caja
 
     @MainActor
@@ -226,7 +229,7 @@ final class PosShiftViewModel: ObservableObject {
         state.busy = true
         var failure: String?
         do {
-            try await repository.cashDrop(sessionId: shift.id, amount: amount, note: note)
+            try await repository.cashDrop(sessionId: shift.id, cashierId: state.cashierId, amount: amount, note: note)
         } catch {
             failure = error.toUserMessage()
         }

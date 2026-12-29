@@ -340,18 +340,28 @@ final class Capturas: XCTestCase {
             return
         }
         foto("taquilla-venta")
-        // Dos tipos en la misma compra (son $1,375), un billete sugerido y el cobro completo.
-        if tocar("Agregar Entrada general") { tocar("Agregar VIP"); tocar("$1,500") }
+        // Dos tipos en la misma compra (son $561), un billete sugerido y el cobro completo.
+        if tocar("Agregar Entrada general") { tocar("Agregar VIP"); tocar("$600") }
         foto("taquilla-cobro")
         if tocar("Otro") { foto("taquilla-otro"); app.swipeDown(velocity: .fast) }
         if tocar("Tarjeta") { foto("taquilla-tarjeta"); tocar("Efectivo") }
         if tocar("Cobrar $") { foto("taquilla-hecha"); tocar("Nueva venta") }
         for (pestana, nombre) in [("Boletos", "boletos"), ("Caja", "caja"), ("Ajustes", "ajustes"), ("Vender", "venta-2")] where tocar(pestana) {
             foto("taquilla-\(nombre)")
+            // Una de las últimas ventas se abre y se anula con PIN de gerente.
+            if nombre == "boletos", tocar("$1,227") {
+                foto("taquilla-venta-abierta")
+                if tocar("Anular venta"), app.secureTextFields.firstMatch.waitForExistence(timeout: 5) {
+                    escribir("4821", en: app.secureTextFields.firstMatch)
+                    foto("taquilla-anular")
+                    if tocar("Anular $") { foto("taquilla-anulada") }
+                }
+                tocar("Limpiar búsqueda")
+            }
             if nombre == "boletos", app.textFields.firstMatch.waitForExistence(timeout: 3) {
                 escribir("Hern\n", en: app.textFields.firstMatch)
                 foto("taquilla-entregar")
-                if tocar("Ya revisé su identificación"), tocar("Entregar e imprimir") { foto("taquilla-entregado") }
+                if tocar("Ya revisé su identificación"), tocar("Entregar sin imprimir") { foto("taquilla-entregado") }
             }
             if nombre == "ajustes", tocar("Escribir la dirección de la impresora") {
                 foto("taquilla-impresora")

@@ -8,6 +8,11 @@ enum TaquillaApi {
 
     private static let channelHeader = ["X-Channel": "TAQUILLA"]
 
+    /// Lo que esta caja puede vender, con el precio por forma de pago. El hub del evento no se lo abre a un cajero.
+    static func events() async throws -> [JsonObject] {
+        JsonMaps.toList(try await ApiClient.shared.get("taquilla/events"))
+    }
+
     static func initTerminal(_ body: TerminalInitRequest) async throws -> PosTerminal {
         let data = try await ApiClient.shared.post("taquilla/terminal/init", body: body)
         return try ApiClient.decode(data)
@@ -48,6 +53,10 @@ enum TaquillaApi {
     static func willCallFulfill(_ body: WillCallFulfillRequest) async throws -> JsonObject {
         let data = try await ApiClient.shared.post("taquilla/willcall/fulfill", body: body)
         return JsonMaps.toObject(data)
+    }
+
+    static func voidOrder(_ body: VoidRequest) async throws {
+        _ = try await ApiClient.shared.post("taquilla/void", body: body)
     }
 
     static func cashDrop(_ body: CashDropRequest) async throws -> JsonObject {

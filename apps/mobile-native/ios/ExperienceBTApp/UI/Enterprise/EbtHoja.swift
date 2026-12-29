@@ -11,6 +11,8 @@ struct EbtHoja<Content: View>: View {
     var accion: String?
     var activa = true
     var cargando = false
+    /// Lo que no se deshace: el botón va en rojo.
+    var peligro = false
     var error: String?
     var onAccion: () -> Void = {}
     let onCerrar: () -> Void
@@ -52,7 +54,10 @@ struct EbtHoja<Content: View>: View {
                 }
                 VStack(alignment: .leading, spacing: EbtDimens.gapSmall) {
                     if let error, !error.isEmpty { Text(error).font(.footnote).foregroundStyle(EbtColors.danger) }
-                    if let accion { EbtPrimaryButton(accion, isEnabled: activa, isLoading: cargando, action: onAccion) }
+                    if let accion {
+                        if peligro { EbtDangerButton(cargando ? "Enviando…" : accion, isEnabled: activa && !cargando, action: onAccion) }
+                        else { EbtPrimaryButton(accion, isEnabled: activa, isLoading: cargando, action: onAccion) }
+                    }
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, EbtDimens.gap)

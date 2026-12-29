@@ -287,10 +287,24 @@ if any(n[0] == 'Caja' for n in pantalla()):
         foto('taquilla-cobro'); tocar('Nueva venta')
     for t, n in (('Boletos', 'boletos'), ('Caja', 'caja'), ('Ajustes', 'ajustes')):
         tocar(t); foto(f'taquilla-{n}')
-        if t == 'Boletos' and tocar('Nombre, correo, folio o código', segundos=4):
-            sh('input text Hern'); sh('input keyevent 66'); foto('taquilla-entregar')
-            if tocar('Ya revisé su identificación y el nombre coincide', segundos=4) and tocar_que_empiece('Entregar e imprimir'):
-                foto('taquilla-entregado')
+        if t == 'Boletos':
+            # Una de las últimas ventas se abre y se anula con PIN de gerente.
+            if tocar_que_empiece('$1,227'):
+                foto('taquilla-venta-abierta')
+                if tocar('Anular venta', bajar=1) and tocar('PIN de gerente', segundos=4):
+                    sh('input text 4821'); foto('taquilla-anular')
+                    atras()  # cierra el teclado
+                    if tocar_que_empiece('Anular $'):
+                        foto('taquilla-anulada')
+                tocar('Limpiar búsqueda', segundos=4)
+            if tocar('Nombre, correo, folio o código', segundos=4):
+                sh('input text Hern'); sh('input keyevent 66'); foto('taquilla-entregar')
+                if tocar('Ya revisé su identificación y el nombre coincide', segundos=4) and tocar_que_empiece('Entregar sin imprimir'):
+                    foto('taquilla-entregado')
+        if t == 'Caja' and tocar('Importe a retirar', bajar=2):
+            sh('input text 500'); atras()
+            if tocar('Registrar retiro', bajar=1):
+                foto('taquilla-retiro')
     if tocar('Escribir la dirección de la impresora', bajar=1):
         foto('taquilla-impresora'); atras()
     if not TABLETA and tocar('Inicio'):

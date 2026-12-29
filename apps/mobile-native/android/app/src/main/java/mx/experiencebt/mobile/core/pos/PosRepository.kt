@@ -6,7 +6,6 @@ import com.squareup.moshi.Types
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
-import mx.experiencebt.mobile.core.api.EventsApi
 import mx.experiencebt.mobile.core.api.TaquillaApi
 import mx.experiencebt.mobile.core.model.CashDropRequest
 import mx.experiencebt.mobile.core.model.CheckoutData
@@ -17,10 +16,12 @@ import mx.experiencebt.mobile.core.model.Receipt
 import mx.experiencebt.mobile.core.model.SessionEndRequest
 import mx.experiencebt.mobile.core.model.SessionStartRequest
 import mx.experiencebt.mobile.core.model.TerminalInitRequest
+import mx.experiencebt.mobile.core.model.VoidRequest
 import mx.experiencebt.mobile.core.model.WillCallFulfillRequest
 import mx.experiencebt.mobile.core.model.WillCallLookupRequest
 import mx.experiencebt.mobile.core.net.ApiClient
 import mx.experiencebt.mobile.core.net.JsonMaps
+import mx.experiencebt.mobile.core.net.serverMessage
 import mx.experiencebt.mobile.core.net.toUserMessage
 import mx.experiencebt.mobile.core.offline.NetworkMonitor
 import mx.experiencebt.mobile.core.offline.OfflineQueue
@@ -30,6 +31,8 @@ import mx.experiencebt.mobile.core.offline.SyncStatusBus
 import mx.experiencebt.mobile.core.print.ReceiptDoc
 import mx.experiencebt.mobile.core.print.ReceiptLineDoc
 import mx.experiencebt.mobile.core.print.ReceiptTicketDoc
+import mx.experiencebt.mobile.ui.util.formatEventDate
+import retrofit2.HttpException
 import java.io.IOException
 
 /** Lo que el cajero capturo para cobrar. */
@@ -87,14 +90,13 @@ data class PosPendingSale(
 class PosRepository(@Suppress("unused") context: Context) {
 
     private val api: TaquillaApi = ApiClient.service()
-    private val events: EventsApi = ApiClient.service()
 
     // --------------------------------------------------------------- terminal y turno
 
     suspend fun initTerminal(organizationId: String?, name: String, location: String): PosTerminalInfo =
         withContext(Dispatchers.IO) {
             val terminal = api.initTerminal(
-                TerminalInitRequest(organizationId = organizationId, name = name, locationName = location),
+                TerminalInitRequest(organizationId = organizationId, terminalName = name, locationName = location),
             )
             PosTerminalInfo(
                 id = terminal.id,
@@ -114,10 +116,10 @@ class PosRepository(@Suppress("unused") context: Context) {
                 )
             }
             PosShiftInfo(
-                id = session.id,
+                id = session.sessionId,
                 openingCash = session.openingCash ?: openingCash,
                 startedAt = session.startedAt,
-                cashierId = session.cashierId?.takeIf { it.isNotBlank() } ?: cashierId,
+                cashierId = cashierId,
             )
         }
 
@@ -156,8 +158,8 @@ class PosRepository(@Suppress("unused") context: Context) {
         )
     }
 
-    suspend fun cashDrop(sessionId: String, amount: Double, note: String?) = withContext(Dispatchers.IO) {
-        api.cashDrop(CashDropRequest(sessionId, amount, note?.takeIf { it.isNotBlank() })).close()
+    suspend fun cashDrop(sessionId: String, cashierId: String, amount: Double, note: String?) = withContext(Dispatchers.IO) {
+        api.cashDrop(CashDropRequest(sessionId, cashierId, amount, note?.takeIf { it.isNotBlank() })).close()
     }
 
     /** Verificacion previa del PIN: falla aqui y el turno sigue abierto. */
@@ -204,28 +206,27 @@ class PosRepository(@Suppress("unused") context: Context) {
 
     // --------------------------------------------------------------- catalogo
 
-    /** Tipos de boleto del evento. Salen del hub porque taquilla no tiene ruta propia. */
+    /** Tipos de boleto del evento, con lo que cobra la taquilla por cada forma de pago, ya con cargos. */
     suspend fun offers(eventId: String): List<PosOffer> = withContext(Dispatchers.IO) {
-        val hub = events.hub(eventId)
-        val event = hub.event.orEmpty()
+        val event = JsonMaps.toList(api.events()).firstOrNull { JsonMaps.str(it, "id") == eventId }
+            ?: throw PosContractException("Este evento no está a la venta en taquilla. Revisa con el organizador que ya esté publicado.")
         JsonMaps.list(event, "offers").mapNotNull { raw ->
             val id = JsonMaps.str(raw, "id")
             if (id.isBlank()) return@mapNotNull null
-            // `posPrices` es lo que cobra la taquilla con cada forma de pago, ya con cargos.
-            val pos = raw["posPrices"] as? Map<*, *>
+            val pos = raw["prices"] as? Map<*, *>
             val card = (pos?.get("CARD") as? Number)?.toDouble()
             val cash = (pos?.get("CASH") as? Number)?.toDouble()
             PosOffer(
                 id = id,
                 name = JsonMaps.str(raw, "name").ifBlank { "Boleto" },
                 zone = JsonMaps.str(raw, "zone").takeIf { it.isNotBlank() },
-                description = JsonMaps.str(raw, "description").takeIf { it.isNotBlank() },
-                price = card ?: JsonMaps.num(raw, "basePrice", "price") ?: 0.0,
-                fees = if (card != null) 0.0 else JsonMaps.num(raw, "fees") ?: 0.0,
-                currency = JsonMaps.str(raw, "currency").ifBlank { "MXN" },
-                remaining = JsonMaps.int(raw, "remainingQuantity", "remaining"),
-                minPerOrder = JsonMaps.int(raw, "minPerOrder") ?: 1,
-                maxPerOrder = (JsonMaps.int(raw, "maxPerOrder") ?: 10).coerceAtLeast(1),
+                description = null,
+                price = card ?: JsonMaps.num(raw, "basePrice") ?: 0.0,
+                fees = 0.0,
+                currency = JsonMaps.str(event, "currency").ifBlank { "MXN" },
+                remaining = JsonMaps.int(raw, "remainingQuantity"),
+                minPerOrder = 1,
+                maxPerOrder = 10,
                 available = JsonMaps.bool(raw, "isAvailable") ?: true,
                 cashPrice = cash?.takeIf { it != card },
             )
@@ -284,7 +285,7 @@ class PosRepository(@Suppress("unused") context: Context) {
         return PosSale(
             orderId = orderId,
             localizador = receipt?.localizador ?: response.publicId,
-            receiptNumber = receipt?.receiptNumber ?: response.receiptNumber,
+            receiptNumber = receipt?.receiptNumber,
             lineas = request.lineas,
             subtotal = receipt?.subtotal ?: request.subtotal,
             fees = receipt?.fees ?: request.feesTotal,
@@ -443,8 +444,8 @@ class PosRepository(@Suppress("unused") context: Context) {
 
     // --------------------------------------------------------------- will call
 
-    suspend fun willCall(query: String, eventId: String?): List<PosWillCallOrder> = withContext(Dispatchers.IO) {
-        JsonMaps.toList(api.willCallLookup(WillCallLookupRequest(query = query, eventId = eventId))).mapNotNull { row ->
+    suspend fun willCall(query: String, organizationId: String?): List<PosWillCallOrder> = withContext(Dispatchers.IO) {
+        JsonMaps.toList(api.willCallLookup(WillCallLookupRequest(q = query, organizationId = organizationId))).mapNotNull { row ->
             val orderId = JsonMaps.str(row, "orderId", "id")
             if (orderId.isBlank()) return@mapNotNull null
             PosWillCallOrder(
@@ -457,6 +458,10 @@ class PosRepository(@Suppress("unused") context: Context) {
                 eventStartsAt = JsonMaps.str(row, "eventStartsAt").takeIf { it.isNotBlank() },
                 channel = JsonMaps.str(row, "channel").takeIf { it.isNotBlank() },
                 pickedUpAt = JsonMaps.str(row, "pickedUpAt").takeIf { it.isNotBlank() },
+                orderStatus = JsonMaps.str(row, "orderStatus").takeIf { it.isNotBlank() },
+                paymentMethod = JsonMaps.str(row, "paymentMethod").takeIf { it.isNotBlank() },
+                cardLast4 = JsonMaps.str(row, "cardLast4").takeIf { it.isNotBlank() },
+                cardAuthCode = JsonMaps.str(row, "cardAuthCode").takeIf { it.isNotBlank() },
                 tickets = JsonMaps.list(row, "tickets").mapNotNull { ticket ->
                     val code = JsonMaps.str(ticket, "code")
                     if (code.isBlank()) null
@@ -470,9 +475,18 @@ class PosRepository(@Suppress("unused") context: Context) {
         }
     }
 
-    suspend fun fulfillWillCall(orderId: String, terminalId: String): PosEntrega = withContext(Dispatchers.IO) {
-        val body = JsonMaps.toMap(api.willCallFulfill(WillCallFulfillRequest(orderId = orderId, terminalId = terminalId)))
+    suspend fun fulfillWillCall(orderId: String, cashierId: String, terminalId: String): PosEntrega = withContext(Dispatchers.IO) {
+        val body = JsonMaps.toMap(api.willCallFulfill(WillCallFulfillRequest(orderId = orderId, cashierId = cashierId, terminalId = terminalId)))
         PosEntrega(JsonMaps.str(body, "pickedUpAt").takeIf { it.isNotBlank() }, JsonMaps.bool(body, "idempotent") ?: false)
+    }
+
+    /** Devuelve todo y cancela los boletos. Solo ventas del turno abierto, con PIN de gerente. */
+    suspend fun anular(orderId: String, sessionId: String, cashierId: String, managerPin: String) = withContext(Dispatchers.IO) {
+        try {
+            api.voidOrder(VoidRequest(orderId, sessionId, cashierId, "Anulación desde taquilla", managerPin)).close()
+        } catch (e: HttpException) {
+            throw if (e.code() == 401) e else PosContractException(motivoDeNoAnular(e.serverMessage()))
+        }
     }
 
     suspend fun scan(terminalId: String, barcode: String): PosScanResult = withContext(Dispatchers.IO) {
@@ -489,6 +503,10 @@ class PosRepository(@Suppress("unused") context: Context) {
             channel = JsonMaps.str(body, "channel").takeIf { it.isNotBlank() },
             pickedUpAt = JsonMaps.str(body, "pickedUpAt").takeIf { it.isNotBlank() },
             boletos = (body["tickets"] as? List<*>)?.size ?: 0,
+            buyerName = JsonMaps.str(body, "buyerName").takeIf { it.isNotBlank() },
+            orderStatus = JsonMaps.str(body, "orderStatus").takeIf { it.isNotBlank() },
+            cardLast4 = JsonMaps.str(body, "cardLast4").takeIf { it.isNotBlank() },
+            cardAuthCode = JsonMaps.str(body, "cardAuthCode").takeIf { it.isNotBlank() },
         )
     }
 
@@ -533,9 +551,9 @@ class PosRepository(@Suppress("unused") context: Context) {
     /** Documento de una reimpresion: los datos salen del recibo del servidor. */
     fun receiptDoc(receipt: Receipt, context: PosPrintContext, issuedAt: String): ReceiptDoc = ReceiptDoc(
         brandName = context.brandName,
-        eventTitle = receipt.eventTitle?.takeIf { it.isNotBlank() } ?: context.eventTitle,
-        eventDate = receipt.eventDate?.takeIf { it.isNotBlank() } ?: context.eventDate,
-        venue = receipt.venueName?.takeIf { it.isNotBlank() } ?: context.venue,
+        eventTitle = receipt.eventName?.takeIf { it.isNotBlank() } ?: context.eventTitle,
+        eventDate = formatEventDate(receipt.eventStartsAt, receipt.eventTimezone) ?: context.eventDate,
+        venue = receipt.venueLabel?.takeIf { it.isNotBlank() } ?: context.venue,
         receiptNumber = receipt.receiptNumber,
         localizador = receipt.localizador,
         terminalName = context.terminalName,

@@ -167,7 +167,7 @@ fun PosNavHost(eventId: String, directo: Boolean, onExit: () -> Unit, onLogout: 
                 onVender = { elegida = PosTabs.Sell },
                 onCaja = { elegida = PosTabs.Cash },
                 onBoletos = { elegida = PosTabs.Tickets },
-                onBuscar = { boletos.setQuery(it); boletos.search(eventId); elegida = PosTabs.Tickets },
+                onBuscar = { boletos.setQuery(it); boletos.search(state.organizationId); elegida = PosTabs.Tickets },
                 onAjustes = { elegida = PosTabs.More },
                 onMensajes = { elegida = PosTabs.Mensajes },
                 onSalir = onExit,
@@ -178,7 +178,7 @@ fun PosNavHost(eventId: String, directo: Boolean, onExit: () -> Unit, onLogout: 
                 when (tab) {
                     PosTabs.Mensajes -> EventMensajesScreen(eventId, PaddingValues(0.dp)) { hilo = it }
                     PosTabs.Sell -> PosSellScreen(shift, onCobrando = { cobrando = it })
-                    PosTabs.Tickets -> PosTicketsScreen(shift)
+                    PosTabs.Tickets -> PosTicketsScreen(shift, onImpresora = { elegida = PosTabs.More })
                     PosTabs.Cash -> PosCashScreen(shift)
                     else -> PosMoreScreen(shift = shift, onExit = onExit, onLogout = onLogout)
                 }

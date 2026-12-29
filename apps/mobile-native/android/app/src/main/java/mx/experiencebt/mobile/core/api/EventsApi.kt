@@ -18,17 +18,6 @@ interface EventsApi {
     @GET("events/manage/{eventId}/hub")
     suspend fun hub(@Path("eventId") eventId: String): EventHub
 
-    @GET("events/manage/search")
-    suspend fun search(
-        @Query("q") query: String? = null,
-        @Query("status") status: String? = null,
-        @Query("organizationId") organizationId: String? = null,
-        @Query("limit") limit: Int = 50,
-    ): ResponseBody
-
-    @POST("events/manage")
-    suspend fun create(@Body body: Map<String, Any?>): ResponseBody
-
     @GET("events/schedule/events/{eventId}")
     suspend fun schedule(@Path("eventId") eventId: String): EventSchedule
 

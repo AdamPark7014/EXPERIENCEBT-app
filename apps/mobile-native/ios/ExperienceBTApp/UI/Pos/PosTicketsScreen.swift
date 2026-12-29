@@ -11,57 +11,85 @@ struct PosTicketsUiState: Equatable, Sendable {
     var scanning = false
     var scanResult: PosScanResult?
     var busyOrderId: String?
-    var message: String?
-    var messageIsError = false
+    var aviso: PosResultado?
+    /// La compra de la que habla el aviso: se pinta en su tarjeta, junto al botón que se tocó.
+    var avisoOrderId: String?
+    /// Venta que se va a anular; nil = hoja cerrada.
+    var anular: PosAnulable?
+    var anulando = false
+    var anularError: String?
 }
 
-/// Will call y reimpresión.
+/// Will call, reimpresión y anulación.
 ///
 /// Dos caminos al mismo sitio: teclear lo que el cliente diga (nombre, correo,
 /// folio o código) o leer el código del recibo con la cámara. De ahí se entrega
-/// el boleto o se vuelve a imprimir.
+/// el boleto, se vuelve a imprimir o se anula la venta.
 final class PosTicketsViewModel: ObservableObject {
 
     @Published private(set) var state = PosTicketsUiState()
 
     private let repository = PosRepository()
 
+    /// Borrar lo escrito regresa a las últimas ventas. El campo también avisa sin cambios al tomar el foco.
     func setQuery(_ value: String) {
-        state.query = value
+        guard value != state.query else { return }
+        if value.trimmingCharacters(in: .whitespaces).isEmpty { state = PosTicketsUiState() } else { state.query = value }
     }
 
     @MainActor
-    func search(eventId: String) async {
-        let query = state.query.trimmingCharacters(in: .whitespacesAndNewlines)
+    func search(organizationId: String?) async {
+        await buscar(state.query.trimmingCharacters(in: .whitespacesAndNewlines), organizationId: organizationId)
+    }
+
+    /// Una de las últimas ventas: en el campo se ve el folio corto y se busca por el completo.
+    @MainActor
+    func abrirVenta(_ venta: PosRecentSale, organizationId: String?) async {
+        guard let publico = venta.publicId else { return }
+        state.query = EbtFormat.folio(publico)
+        await buscar(publico, organizationId: organizationId)
+    }
+
+    @MainActor
+    private func buscar(_ query: String, organizationId: String?) async {
         guard query.count >= 3 else {
-            state.message = "Escribe al menos 3 caracteres para buscar."
-            state.messageIsError = true
+            report("Escribe al menos 3 caracteres para buscar.", isError: true)
             return
         }
-        state.loading = true
-        state.error = nil
-        state.forbidden = false
-        state.offline = false
-        state.message = nil
+        empezar()
         do {
-            let results = try await repository.willCall(query: query, eventId: eventId)
+            let results = try await repository.willCall(query: query, organizationId: organizationId)
             state.loading = false
             state.results = results
             state.searched = true
             state.scanResult = nil
         } catch {
-            state.loading = false
-            state.searched = true
-            state.results = []
-            state.forbidden = error.isForbidden
-            state.offline = error.isOffline
-            state.error = (error.isForbidden || error.isOffline) ? nil : error.toUserMessage()
+            fallo(error)
         }
+    }
+
+    private func empezar() {
+        state.scanning = false
+        state.loading = true
+        state.error = nil
+        state.forbidden = false
+        state.offline = false
+        state.aviso = nil
+    }
+
+    private func fallo(_ error: Error) {
+        state.loading = false
+        state.searched = true
+        state.results = []
+        state.scanResult = nil
+        state.forbidden = error.isForbidden
+        state.offline = error.isOffline
+        state.error = (error.isForbidden || error.isOffline) ? nil : error.toUserMessage()
     }
 
     func openScanner() {
         state.scanning = true
-        state.message = nil
+        state.aviso = nil
         state.scanResult = nil
     }
 
@@ -71,10 +99,7 @@ final class PosTicketsViewModel: ObservableObject {
 
     @MainActor
     func onScanned(terminalId: String, code: String) async {
-        state.scanning = false
-        state.loading = true
-        state.message = nil
-        state.error = nil
+        empezar()
         do {
             let result = try await repository.scan(terminalId: terminalId, barcode: code)
             state.loading = false
@@ -82,47 +107,77 @@ final class PosTicketsViewModel: ObservableObject {
             state.results = []
             state.searched = true
         } catch {
-            state.loading = false
-            state.searched = true
-            state.forbidden = error.isForbidden
-            state.offline = error.isOffline
-            state.error = (error.isForbidden || error.isOffline) ? nil : error.toUserMessage()
+            fallo(error)
         }
     }
 
-    /// Registra la entrega y luego imprime: antes de eso la puerta no acepta el papel.
+    /// Registra la entrega y luego imprime: antes de eso la puerta no acepta el papel. `imprimir` nil: sin impresora.
     @MainActor
-    func entregar(orderId: String, terminalId: String, imprimir: @MainActor () async -> String?) async {
+    func entregar(orderId: String, cashierId: String, terminalId: String, imprimir: (@MainActor () async -> String?)?) async {
         guard state.busyOrderId == nil else { return }
         state.busyOrderId = orderId
-        state.message = nil
+        state.aviso = nil
         do {
-            let entrega = try await repository.fulfillWillCall(orderId: orderId, terminalId: terminalId)
+            let entrega = try await repository.fulfillWillCall(orderId: orderId, cashierId: cashierId, terminalId: terminalId)
             let cuando = entrega.pickedUpAt ?? ISO8601DateFormatter().string(from: Date())
-            state.results = state.results.map { order in
-                guard order.orderId == orderId else { return order }
-                var updated = order
-                updated.pickedUpAt = cuando
-                return updated
-            }
+            cambiar(orderId) { $0.pickedUpAt = cuando }
             if state.scanResult?.orderId == orderId { state.scanResult?.pickedUpAt = cuando }
             if entrega.yaEntregada {
                 let fecha = fechaDeEntrega(cuando).map { " el \($0)" } ?? ""
-                report("Esta compra ya se había entregado\(fecha). No se imprimió.", isError: true)
-            } else if let error = await imprimir() {
-                report("Entrega registrada, pero no se imprimió. \(error) Usa Reimprimir.", isError: true)
+                report("Esta compra ya se había entregado\(fecha). No se imprimió.", isError: true, orderId: orderId)
+            } else if let imprimir {
+                if let error = await imprimir() {
+                    report("Entrega registrada, pero no se imprimió. \(error) Usa Reimprimir.", isError: true, orderId: orderId)
+                } else {
+                    report("Entrega registrada e impresa.", isError: false, orderId: orderId)
+                }
             } else {
-                report("Entrega registrada e impresa.", isError: false)
+                report("Entrega registrada.", isError: false, orderId: orderId)
             }
         } catch {
-            report(error.toUserMessage(), isError: true)
+            report(error.toUserMessage(), isError: true, orderId: orderId)
         }
         state.busyOrderId = nil
     }
 
-    func report(_ message: String, isError: Bool) {
-        state.message = message
-        state.messageIsError = isError
+    private func cambiar(_ orderId: String, _ cambio: (inout PosWillCallOrder) -> Void) {
+        guard let indice = state.results.firstIndex(where: { $0.orderId == orderId }) else { return }
+        cambio(&state.results[indice])
+    }
+
+    func pedirAnular(_ venta: PosAnulable?) {
+        guard !state.anulando else { return }
+        state.anular = venta
+        state.anularError = nil
+    }
+
+    /// - Returns: si la venta quedó anulada.
+    @MainActor
+    func anular(sessionId: String, cashierId: String, pin: String) async -> Bool {
+        guard let venta = state.anular, !state.anulando else { return false }
+        state.anulando = true
+        state.anularError = nil
+        defer { state.anulando = false }
+        do {
+            try await repository.anular(orderId: venta.orderId, sessionId: sessionId, cashierId: cashierId, managerPin: pin)
+        } catch {
+            state.anularError = error.toUserMessage()
+            return false
+        }
+        state.anular = nil
+        cambiar(venta.orderId) { $0.orderStatus = "REFUNDED" }
+        if state.scanResult?.orderId == venta.orderId {
+            state.scanResult?.orderStatus = "REFUNDED"
+            state.scanResult?.status = "REFUNDED"
+            state.scanResult?.valid = false
+        }
+        report("Venta anulada. \(venta.devolucion(EbtFormat.money(venta.total)))", isError: false, orderId: venta.orderId)
+        return true
+    }
+
+    func report(_ message: String, isError: Bool, orderId: String? = nil) {
+        state.aviso = PosResultado(texto: message, esError: isError)
+        state.avisoOrderId = orderId
     }
 
     func setBusy(_ orderId: String?) {
@@ -134,10 +189,23 @@ struct PosTicketsScreen: View {
 
     @ObservedObject var shift: PosShiftViewModel
     @ObservedObject var viewModel: PosTicketsViewModel
+    let onImpresora: () -> Void
 
     private var state: PosTicketsUiState { viewModel.state }
     private var shiftState: PosShiftUiState { shift.state }
     private var terminalId: String { shiftState.terminal?.id ?? "" }
+    private var recientes: [PosRecentSale] { (shiftState.summary?.recent ?? []).filter { $0.publicId != nil } }
+
+    private var acciones: PosAcciones {
+        PosAcciones(
+            conImpresora: shift.hayImpresora,
+            aviso: state.aviso,
+            avisoOrderId: state.avisoOrderId,
+            onPrint: { orderId in Task { await reprint(orderId) } },
+            onDeliver: { orderId in Task { await entregar(orderId) } },
+            onAnular: { viewModel.pedirAnular($0) }
+        )
+    }
 
     var body: some View {
         if state.scanning {
@@ -151,6 +219,13 @@ struct PosTicketsScreen: View {
             )
         } else {
             list
+                .sheet(item: Binding(get: { viewModel.state.anular }, set: { if $0 == nil { viewModel.pedirAnular(nil) } })) { venta in
+                    PosAnularHoja(venta: venta, enviando: state.anulando, error: state.anularError) {
+                        viewModel.pedirAnular(nil)
+                    } onAnular: { pin in
+                        Task { await anular(pin) }
+                    }
+                }
         }
     }
 
@@ -160,28 +235,35 @@ struct PosTicketsScreen: View {
                 EbtBuscador(
                     "Nombre, correo, folio o código",
                     text: Binding(get: { viewModel.state.query }, set: { viewModel.setQuery($0) }),
-                    onSubmit: { Task { await viewModel.search(eventId: shiftState.eventId) } }
+                    onSubmit: buscar
                 )
 
                 HStack(spacing: EbtDimens.gapSmall) {
-                    EbtPrimaryButton("Buscar", isLoading: state.loading) {
-                        Task { await viewModel.search(eventId: shiftState.eventId) }
-                    }
+                    EbtPrimaryButton("Buscar", isLoading: state.loading, action: buscar)
                     EbtSecondaryButton("Escanear") { viewModel.openScanner() }
                 }
 
-                if let message = state.message {
-                    EbtCard {
-                        Text(message)
-                            .font(.subheadline)
-                            .foregroundStyle(state.messageIsError ? EbtColors.danger : EbtColors.success)
-                    }
-                }
+                if let aviso = state.aviso, state.avisoOrderId == nil { PosResultadoView(aviso: aviso) }
+                if !shift.hayImpresora, !state.results.isEmpty || state.scanResult != nil { sinImpresora }
 
                 results
             }
             .padding(EbtDimens.gutter)
             .columna(860)
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private var sinImpresora: some View {
+        EbtCard {
+            HStack(spacing: EbtDimens.gap) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Sin impresora conectada").font(.headline).foregroundStyle(EbtColors.paper)
+                    Text("Puedes registrar la entrega sin imprimir.").font(.footnote).foregroundStyle(EbtColors.muted)
+                }
+                Spacer(minLength: 0)
+                EbtTextButton("Conectar", action: onImpresora)
+            }
         }
     }
 
@@ -192,32 +274,22 @@ struct PosTicketsScreen: View {
         } else if state.forbidden {
             EbtForbidden("las órdenes de este evento")
         } else if state.offline {
-            EbtOffline(pending: shiftState.pending) {
-                Task { await viewModel.search(eventId: shiftState.eventId) }
-            }
+            EbtOffline(pending: shiftState.pending) { buscar() }
         } else if let error = state.error {
-            EbtError(error) { Task { await viewModel.search(eventId: shiftState.eventId) } }
+            EbtError(error) { buscar() }
         } else if let scan = state.scanResult {
-            PosScanResultCard(
-                result: scan,
-                busy: state.busyOrderId != nil,
-                onPrint: { orderId in Task { await reprint(orderId) } },
-                onDeliver: { orderId in Task { await entregar(orderId) } }
-            )
+            PosScanResultCard(result: scan, busy: state.busyOrderId != nil, acciones: acciones)
         } else if !state.results.isEmpty {
             ForEach(state.results) { order in
-                PosWillCallCard(
-                    order: order,
-                    busy: state.busyOrderId == order.orderId,
-                    onPrint: { Task { await reprint(order.orderId) } },
-                    onDeliver: { Task { await entregar(order.orderId) } }
-                )
+                PosWillCallCard(order: order, busy: state.busyOrderId == order.orderId, acciones: acciones)
             }
         } else if state.searched {
             EbtEmpty(
                 "Sin resultados",
                 body: "No hay órdenes que coincidan con lo que escribiste. Prueba con el folio completo o el correo."
             )
+        } else if !recientes.isEmpty {
+            ultimasVentas
         } else {
             EbtEmpty(
                 "Busca al comprador",
@@ -226,9 +298,38 @@ struct PosTicketsScreen: View {
         }
     }
 
+    private var ultimasVentas: some View {
+        VStack(alignment: .leading, spacing: EbtDimens.gap) {
+            EbtSectionHeader("Últimas ventas del turno", subtitle: "Toca una para reimprimirla o anularla.")
+            EbtCard(padding: 0) {
+                ForEach(Array(recientes.enumerated()), id: \.element.id) { indice, venta in
+                    if indice > 0 { EbtDivider() }
+                    EbtRow(
+                        title: EbtFormat.money(venta.total),
+                        subtitle: "\(venta.quantity == 1 ? "1 boleto" : "\(venta.quantity) boletos") · \(PosPayment.label(venta.paymentMethod))",
+                        meta: [EbtFormat.time(venta.createdAt), venta.publicId.map { "Folio \(EbtFormat.folio($0))" }]
+                            .compactMap { $0 }.joined(separator: " · "),
+                        action: { Task { await viewModel.abrirVenta(venta, organizationId: shiftState.organizationId) } }
+                    )
+                }
+            }
+        }
+    }
+
+    private func buscar() {
+        Task { await viewModel.search(organizationId: shiftState.organizationId) }
+    }
+
     @MainActor
     private func entregar(_ orderId: String) async {
-        await viewModel.entregar(orderId: orderId, terminalId: terminalId) { await shift.printOrder(orderId: orderId) }
+        let imprimir: (@MainActor () async -> String?)? = shift.hayImpresora ? { await shift.printOrder(orderId: orderId) } : nil
+        await viewModel.entregar(orderId: orderId, cashierId: shiftState.cashierId, terminalId: terminalId, imprimir: imprimir)
+    }
+
+    @MainActor
+    private func anular(_ pin: String) async {
+        let hecho = await viewModel.anular(sessionId: shiftState.shift?.id ?? "", cashierId: shiftState.cashierId, pin: pin)
+        if hecho { await shift.refreshSummary() }
     }
 
     @MainActor
@@ -236,7 +337,95 @@ struct PosTicketsScreen: View {
         viewModel.setBusy(orderId)
         let error = await shift.printOrder(orderId: orderId)
         viewModel.setBusy(nil)
-        viewModel.report(error ?? "Reimpresión enviada a la impresora.", isError: error != nil)
+        viewModel.report(error ?? "Reimpresión enviada a la impresora.", isError: error != nil, orderId: orderId)
+    }
+}
+
+/// Lo que se puede hacer con una compra, igual desde la búsqueda que desde un código leído.
+private struct PosAcciones {
+    let conImpresora: Bool
+    let aviso: PosResultado?
+    let avisoOrderId: String?
+    let onPrint: (String) -> Void
+    let onDeliver: (String) -> Void
+    let onAnular: (PosAnulable) -> Void
+}
+
+private struct PosAccionesDeLaVenta: View {
+
+    let orderId: String
+    let vigente: Bool
+    let porEntregar: Bool
+    let boletos: Int
+    let anulable: PosAnulable?
+    let busy: Bool
+    let acciones: PosAcciones
+
+    var body: some View {
+        VStack(spacing: EbtDimens.gapSmall) {
+            if vigente {
+                EntregarOReimprimir(
+                    porEntregar: porEntregar, boletos: boletos, busy: busy, conImpresora: acciones.conImpresora,
+                    onPrint: { acciones.onPrint(orderId) }, onDeliver: { acciones.onDeliver(orderId) }
+                )
+            }
+            if let anulable {
+                EbtTextButton("Anular venta", color: EbtColors.danger) { acciones.onAnular(anulable) }
+                    .frame(maxWidth: .infinity)
+            }
+            if let aviso = acciones.aviso, acciones.avisoOrderId == orderId { PosResultadoView(aviso: aviso) }
+        }
+    }
+}
+
+/// Anular: qué se devuelve, cómo, y el PIN de gerente.
+private struct PosAnularHoja: View {
+
+    let venta: PosAnulable
+    let enviando: Bool
+    let error: String?
+    let onCerrar: () -> Void
+    let onAnular: (String) -> Void
+
+    @State private var pin = ""
+
+    var body: some View {
+        EbtHoja(
+            titulo: "Anular venta",
+            subtitulo: detalle,
+            accion: "Anular \(EbtFormat.money(venta.total))",
+            activa: pin.count >= 4,
+            cargando: enviando,
+            peligro: true,
+            error: error,
+            onAccion: { onAnular(pin) },
+            onCerrar: onCerrar
+        ) {
+            EbtCard {
+                Text(venta.devolucion(EbtFormat.money(venta.total))).font(.headline).foregroundStyle(EbtColors.paper)
+                Text("Los boletos dejan de servir y vuelven a la venta. No se puede deshacer. Para cambiar boletos, anula aquí y cobra una venta nueva.")
+                    .font(.footnote)
+                    .foregroundStyle(EbtColors.muted)
+                    .padding(.top, 4)
+            }
+            EbtTextField(
+                "PIN de gerente",
+                text: Binding(get: { pin }, set: { pin = String($0.filter(\.isNumber).prefix(8)) }),
+                isSecure: true,
+                isEnabled: !enviando,
+                keyboard: .numberPad,
+                submitLabel: .done
+            )
+        }
+        .presentationDetents([.large])
+    }
+
+    private var detalle: String {
+        var partes: [String] = []
+        if let nombre = venta.buyerName, !nombre.isEmpty, nombre.caseInsensitiveCompare("Taquilla") != .orderedSame { partes.append(nombre) }
+        partes.append(venta.boletos == 1 ? "1 boleto" : "\(venta.boletos) boletos")
+        if let publico = venta.publicId { partes.append("folio \(EbtFormat.folio(publico))") }
+        return partes.joined(separator: " · ")
     }
 }
 
@@ -246,8 +435,7 @@ private struct PosWillCallCard: View {
 
     let order: PosWillCallOrder
     let busy: Bool
-    let onPrint: () -> Void
-    let onDeliver: () -> Void
+    let acciones: PosAcciones
 
     var body: some View {
         EbtCard {
@@ -257,7 +445,8 @@ private struct PosWillCallCard: View {
                     Text(order.buyerName?.isEmpty == false ? (order.buyerName ?? "") : "Sin nombre")
                         .font(.headline)
                         .foregroundStyle(EbtColors.paper)
-                    if let email = order.buyerEmail {
+                    // La taquilla inventa un correo cuando el comprador no lo da: no le dice nada a nadie.
+                    if let email = order.buyerEmail, !email.hasSuffix(".local") {
                         Text(email)
                             .font(.footnote)
                             .foregroundStyle(EbtColors.muted)
@@ -279,8 +468,17 @@ private struct PosWillCallCard: View {
                 }
             }
 
+            if let evento = order.eventTitle {
+                Text([evento, EbtFormat.parseDate(order.eventStartsAt).map(EbtFormat.diaCorto)].compactMap { $0 }.joined(separator: " · "))
+                    .font(.subheadline)
+                    .foregroundStyle(EbtColors.paper)
+                    .padding(.top, EbtDimens.gapSmall)
+            }
+
             HStack(spacing: EbtDimens.gapSmall) {
-                if order.porEntregar {
+                if !order.vigente {
+                    EbtChip(EbtFormat.statusLabel(order.orderStatus), tone: .danger)
+                } else if order.porEntregar {
                     EbtChip("Por entregar", tone: .warning)
                 } else if let fecha = fechaDeEntrega(order.pickedUpAt) {
                     EbtChip("Entregado el \(fecha)", tone: .success)
@@ -307,7 +505,10 @@ private struct PosWillCallCard: View {
                 .padding(.top, EbtDimens.gapSmall)
             }
 
-            EntregarOReimprimir(porEntregar: order.porEntregar, boletos: order.tickets.count, busy: busy, onPrint: onPrint, onDeliver: onDeliver)
+            PosAccionesDeLaVenta(
+                orderId: order.orderId, vigente: order.vigente, porEntregar: order.porEntregar, boletos: order.tickets.count,
+                anulable: order.anulable, busy: busy, acciones: acciones
+            )
                 .padding(.top, EbtDimens.gap)
         }
     }
@@ -332,6 +533,7 @@ private struct EntregarOReimprimir: View {
     let porEntregar: Bool
     let boletos: Int
     let busy: Bool
+    let conImpresora: Bool
     let onPrint: () -> Void
     let onDeliver: () -> Void
 
@@ -358,11 +560,12 @@ private struct EntregarOReimprimir: View {
                 EbtPrimaryButton(titulo, isEnabled: revisado && !busy, isLoading: busy, action: onDeliver)
             }
         } else {
-            EbtSecondaryButton(busy ? "Imprimiendo…" : "Reimprimir", isEnabled: !busy, action: onPrint)
+            EbtSecondaryButton(busy ? "Imprimiendo…" : "Reimprimir", isEnabled: !busy && conImpresora, action: onPrint)
         }
     }
 
     private var titulo: String {
+        guard conImpresora else { return "Entregar sin imprimir" }
         switch boletos {
         case 0: return "Entregar e imprimir"
         case 1: return "Entregar e imprimir 1 boleto"
@@ -375,8 +578,7 @@ private struct PosScanResultCard: View {
 
     let result: PosScanResult
     let busy: Bool
-    let onPrint: (String) -> Void
-    let onDeliver: (String) -> Void
+    let acciones: PosAcciones
 
     var body: some View {
         EbtCard {
@@ -413,9 +615,9 @@ private struct PosScanResultCard: View {
     @ViewBuilder
     private var actions: some View {
         if let orderId = result.orderId, !orderId.isEmpty {
-            EntregarOReimprimir(
-                porEntregar: result.porEntregar, boletos: result.boletos, busy: busy,
-                onPrint: { onPrint(orderId) }, onDeliver: { onDeliver(orderId) }
+            PosAccionesDeLaVenta(
+                orderId: orderId, vigente: ordenVigente(result.orderStatus), porEntregar: result.porEntregar, boletos: result.boletos,
+                anulable: result.anulable, busy: busy, acciones: acciones
             )
         } else {
             Text("Este código no está ligado a una orden, así que no hay recibo que reimprimir.")

@@ -215,7 +215,7 @@ class PosShiftViewModel(app: Application) : AndroidViewModel(app) {
         if (_state.value.busy) return
         _state.value = _state.value.copy(busy = true)
         viewModelScope.launch {
-            val error = runCatching { repo.cashDrop(shift.id, amount, note) }
+            val error = runCatching { repo.cashDrop(shift.id, _state.value.cashierId, amount, note) }
                 .fold(onSuccess = { null }, onFailure = { it.toUserMessage() })
             _state.value = _state.value.copy(busy = false)
             if (error == null) refreshSummary()
@@ -280,6 +280,9 @@ class PosShiftViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ------------------------------------------------------------- impresora
+
+    /** Conectada o guardada: con una guardada se reconecta sola al imprimir. */
+    fun hayImpresora(): Boolean = _state.value.printerConnected || store.printer() != null
 
     fun connectSavedPrinter() {
         val saved = store.printer() ?: return
