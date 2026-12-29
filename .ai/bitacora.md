@@ -48,7 +48,6 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Recintos:** un evento nuevo en un lugar ya registrado lo daba de alta otra vez sin dirección. Ahora usa el que existe (`knownVenue`).
 - **Errores:** los de validación y los que seguían en inglés salen en español y dicen qué dato (`validacion-es.ts`, `mensajes-es.ts`); una prueba impide que entre uno nuevo en inglés.
 - Revisado: API 764 pruebas, panel 16, taquilla 9; recorrido de tres tipos de cuenta; evento de 23 mil boletos creado, publicado, duplicado, movido, cancelado y archivado.
-- Pendiente: confirmar cuántos correos al día permite el plan de Brevo antes de un aviso grande.
 
 ## 29-12-2026 03:31–03:47 UTC (claude, nube) · Tienda: correos claros, letra grande y menos datos (en vivo desde 06:45 UTC, 651ace0d)
 
