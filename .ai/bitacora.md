@@ -10,6 +10,17 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 29-12-2026 — Tienda, quinta ronda: comprar cuando algo falla o tarda (013d7949, sin desplegar; lleva API y tienda)
+
+- **Dos cobros por los mismos boletos (corregido).** Con pasarela, el apartado sigue ACTIVE mientras se paga. Quien volvía del banco con «Atrás» veía otra vez «Pagar», y con la página recargada salía una segunda orden con su propia liga: se podían pagar las dos. Reproducido contra una base real de prueba; no se revisó si le pasó a alguien en producción. Ahora `orders.service.ts` (`pendingOrderForHolds`, `resumePendingOrder`, `replay`) devuelve la misma orden con su liga y el correo o nombre corregidos; con otro total responde 409 `ORDER_PENDING` y la tienda ofrece «Terminar mi pago». Dos peticiones a la vez: `expiresAt` hace de candado. Prueba: `order-resume.unit.ts`.
+- **Hora mal puesta en el teléfono:** adelantada más de 15 min, salía «Tu reserva venció» recién apartado y no se podía comprar. La API manda `expiresInSeconds` en los apartados y la tienda cuenta con eso (`lib/apartar.ts`).
+- **Señal lenta:** ninguna petición de la compra se queda esperando para siempre (`espera` en `lib/api.ts`); a los 6 s se dice que sigue en camino. Un apartado que contesta tarde se suelta solo. La página del banco que no abre trae su enlace.
+- Nombre, correo y llave del intento se conservan en la pestaña al regresar o recargar (`lib/compra-en-curso.ts`). Dos pestañas comparten el carrito. Si fallan los datos por boleto, se vuelven a pedir.
+- **Más rápido:** la pasarela se consulta antes del toque; con 400 ms por consulta, de «Continuar» a poder pagar bajó de 1.3 a 0.5 s.
+- **De dónde llegan las compras** (parte de la tienda): `lib/origen.ts` guarda `?de=` o `utm_source` 7 días y lo manda como `source`; `/events/<slug>` no lo pierde al redirigir. La API debe subir antes que la tienda.
+- Revisado: 76 pruebas del API (órdenes, apartados, mensajes, contrato) y 45 de la tienda; fallas, compras, cuenta y pase sin señal simulados en los eventos de prueba. No corrí la suite completa del API ni un pago real.
+- Pendiente: desplegar y revisar en vivo.
+
 ## 29-12-2026 — Enlaces por medio, panel sin conexión y devoluciones de taquilla (sin desplegar)
 
 - **De dónde llegan las compras:** en el resumen del evento, «Crear enlace» arma una liga y un QR por lugar (`?de=instagram`) y enseña boletos y venta de cada uno. API: `source` opcional en POST /orders (se guarda en `posOps.source`, sin migración) y `GET /admin/events/:id/sources`. Falta la parte de la tienda.
@@ -4761,6 +4772,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 29-12-2026, 02:15. En producción 8ef5aa2e en API, panel, taquilla y tienda (regreso: 651ace0d).
 
+- **(29-12) Sin doble cobro al volver del banco, señal lenta y hora mal puesta (013d7949):** en main, sin desplegar (API antes que tienda). Falta revisar en producción si hubo compras repetidas con los mismos apartados.
 - **(29-12) Descargas completas, Auditoría, aviso a compradores y errores claros:** en producción desde las 06:45 UTC (651ace0d); falta verlo con sesión. Después: que las apps manden `notify`, y ver el tope diario de Brevo.
 - **(29-12) Después de comprar (reembolso parcial, evento cancelado, recibir un boleto, perfil):** en producción desde 08:09 UTC con 8ef5aa2e; en vivo se revisaron las páginas públicas de la Feria y la entrada para recibir un boleto. Falta verlo con una cuenta y un reembolso reales.
 - **(29-12) Correos nuevos, contraseña por tienda, 3D al llegar y letra grande (693072f3):** en producción desde 06:45 UTC con 651ace0d; la Feria revisada en vivo (9 páginas, teléfono y escritorio, sin errores ni cortes). Falta ver un correo real en Gmail y iPhone, y Payasos y Noche en vivo.
