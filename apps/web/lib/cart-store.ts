@@ -90,6 +90,8 @@ export async function releaseHoldIds(holdIds: string[]): Promise<void> {
       fetch(`${API_BASE}/inventory/holds/${encodeURIComponent(id)}`, {
         method: 'DELETE',
         cache: 'no-store',
+        // Al salir de la página también se sueltan.
+        keepalive: true,
       }),
     ),
   );
@@ -166,6 +168,13 @@ export const useCartStore = create<CartState>()(
     },
   ),
 );
+
+// Otra pestaña cambió los boletos: aquí se seguía pagando con los que esa pestaña ya había soltado.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === CART_STORAGE_KEY) void useCartStore.persist.rehydrate();
+  });
+}
 
 export function secondsUntil(iso: string) {
   return Math.max(0, Math.floor((new Date(iso).getTime() - Date.now()) / 1000));

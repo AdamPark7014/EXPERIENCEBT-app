@@ -240,7 +240,8 @@ export class InventoryService {
         },
       });
 
-      return { holds, expiresAt };
+      // Los segundos que quedan: el teléfono del comprador puede traer mal la hora y con la fecha sola salía «venció».
+      return { holds, expiresAt, expiresInSeconds: ttl };
     } catch (error) {
       await Promise.all(redisKeys.map((key) => this.redis.del(key)));
       throw error;

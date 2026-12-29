@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { normalizeCartItem, secondsUntil, useCartStore } from '@/lib/cart-store';
 import { countdown, countdownSpoken } from '@/lib/format';
+import { anotaOrigen } from '@/lib/origen';
 import styles from './CartBar.module.scss';
 
 /**
@@ -15,6 +16,9 @@ export function CartBar() {
   const rawItems = useCartStore((s) => s.items);
   const dropExpired = useCartStore((s) => s.dropExpired);
   const [, setTick] = useState(0);
+
+  // Va en todas las páginas: el enlace de un medio puede llegar a cualquiera.
+  useEffect(anotaOrigen, []);
 
   useEffect(() => {
     // Al abrir y cada segundo: una reserva vencida se quita sola (antes se quedaba «Carrito · 2 boletos»

@@ -62,6 +62,14 @@ export class ApiError extends Error {
 
 const FALLA_NUESTRA = 'Algo falló de nuestro lado. Inténtalo de nuevo en un momento.';
 const SIN_CONEXION = 'No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.';
+/** La red no se cayó: no contestó. Sin un tope, los botones se quedaban en «Un momento…» para siempre. */
+export const TARDA = 'La conexión está muy lenta y no hubo respuesta. Inténtalo de nuevo.';
+const ESPERA_MS = 25_000;
+
+export type ApiInit = RequestInit & {
+  /** Cuánto esperar la respuesta en el navegador, en milisegundos. */
+  espera?: number;
+};
 
 /**
  * Lo que lee el comprador cuando la API responde con error. Los 5xx llegan como «Internal server error», el límite
@@ -130,24 +138,38 @@ export async function buyerIpHeaders(): Promise<Record<string, string>> {
   }
 }
 
-async function request<T>(path: string, init: RequestInit): Promise<T> {
+async function request<T>(path: string, { espera = ESPERA_MS, ...init }: ApiInit): Promise<T> {
   const headers = new Headers(init.headers);
   await forwardHostHeaders(headers);
   if (init.cache === 'no-store') {
     for (const [name, value] of Object.entries(await buyerIpHeaders())) headers.set(name, value);
   }
 
+  // El tope es solo del navegador: el servidor de la tienda ya tiene los suyos.
+  const corte = typeof window === 'undefined' ? null : new AbortController();
+  let tardo = false;
+  const reloj = corte
+    ? setTimeout(() => {
+        tardo = true;
+        corte.abort();
+      }, espera)
+    : undefined;
+  const cancela = () => corte?.abort();
+  if (corte && init.signal?.aborted) cancela();
+  else if (corte) init.signal?.addEventListener('abort', cancela, { once: true });
+
   let res: Response;
+  let body: unknown;
   try {
-    res = await fetch(`${SERVER_API_BASE}${path}`, { ...init, headers });
+    res = await fetch(`${SERVER_API_BASE}${path}`, { ...init, headers, signal: corte?.signal ?? init.signal });
+    // También aquí: la señal se puede ir a media respuesta.
+    body = await parseBody(res);
   } catch (cause) {
-    throw new ApiError(
-      0,
-      SIN_CONEXION,
-      cause,
-    );
+    throw new ApiError(0, tardo ? TARDA : SIN_CONEXION, cause);
+  } finally {
+    clearTimeout(reloj);
+    init.signal?.removeEventListener('abort', cancela);
   }
-  const body = await parseBody(res);
   if (!res.ok) {
     throw new ApiError(res.status, mensajeDeError(res.status, body), body);
   }
@@ -158,7 +180,7 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
  * Lectura/escritura sin caché contra la API. Lanza {@link ApiError}.
  * Es la única variante válida para inventario, holds, órdenes y pagos.
  */
-export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+export async function api<T>(path: string, init?: ApiInit): Promise<T> {
   return request<T>(path, {
     ...init,
     headers: {
@@ -185,7 +207,7 @@ export async function apiCached<T>(
 }
 
 /** Igual que {@link api} pero devuelve `null` en lugar de lanzar. */
-export async function apiSafe<T>(path: string, init?: RequestInit): Promise<T | null> {
+export async function apiSafe<T>(path: string, init?: ApiInit): Promise<T | null> {
   try {
     return await api<T>(path, init);
   } catch {
@@ -209,6 +231,13 @@ export async function apiCachedSafe<T>(
 /** El precio cambió desde que se mostró el total: la orden no se creó. */
 export function isPriceChanged(error: unknown): boolean {
   return error instanceof ApiError && (error.body as { code?: string } | null)?.code === 'PRICE_CHANGED';
+}
+
+/** Esos boletos ya están en una compra sin pagar: se ofrece terminarla en vez de cobrar dos veces. */
+export function compraPendiente(error: unknown): { publicId: string; capabilityToken?: string } | null {
+  if (!(error instanceof ApiError)) return null;
+  const b = error.body as { code?: string; publicId?: string; capabilityToken?: string } | null;
+  return b?.code === 'ORDER_PENDING' && b.publicId ? { publicId: b.publicId, capabilityToken: b.capabilityToken } : null;
 }
 
 /** Mensaje presentable para el comprador a partir de cualquier excepción. */

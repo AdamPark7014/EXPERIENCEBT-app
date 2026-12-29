@@ -206,6 +206,8 @@ export type AvailabilitySnapshot = {
 export type HoldResponse = {
   holds: { id: string; seatId?: string | null }[];
   expiresAt?: string;
+  /** Lo que dura el apartado desde que respondió el servidor: no depende de la hora del teléfono. */
+  expiresInSeconds?: number;
   seats?: {
     label?: string;
     section?: string;

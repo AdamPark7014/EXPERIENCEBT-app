@@ -43,8 +43,8 @@ const AVISO = 'ebt-fila';
 
 /** El servidor rechazó el apartado por la fila (sin turno, vencido o ya usado): la sala de espera debe reaccionar. */
 export function avisaFila(eventId: string, error: unknown): void {
-  const code = (error as { body?: { code?: string } | null } | null)?.body?.code;
-  if (code?.startsWith('QUEUE_')) window.dispatchEvent(new CustomEvent(AVISO, { detail: { eventId, code } }));
+  const code = (error as { body?: { code?: unknown } | null } | null)?.body?.code;
+  if (typeof code === 'string' && code.startsWith('QUEUE_')) window.dispatchEvent(new CustomEvent(AVISO, { detail: { eventId, code } }));
 }
 
 export function alRechazarFila(eventId: string, fn: (code: string) => void): () => void {

@@ -92,6 +92,9 @@ export function paymentErrorMessage(error: unknown): string {
   const status = (error as { status?: unknown } | null)?.status;
   if (typeof status === 'number' && status >= 500) return `${raw} Todavía no se te cobró nada.`;
 
+  // Sin respuesta la orden pudo quedar hecha, pero el cobro es en la página del banco: todavía no hay ninguno.
+  if (status === 0) return `${raw} Todavía no se te cobró nada.`;
+
   const lower = raw.toLowerCase();
   if (lower.includes('hold') || lower.includes('expired') || lower.includes('expir')) {
     return 'Tu reserva expiró. Vuelve a elegir tus boletos.';

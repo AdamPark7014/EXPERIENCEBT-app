@@ -150,10 +150,10 @@ export default async function EventPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ zone?: string }>;
+  searchParams: Promise<{ zone?: string; de?: string; utm_source?: string }>;
 }) {
   const { slug } = await params;
-  const { zone } = await searchParams;
+  const { zone, de, utm_source } = await searchParams;
   const [loaded, tienda] = await Promise.all([
     loadEvent(slug),
     resolveEventConfigForTenant((await headers()).get('x-ebt-tenant')),
@@ -163,7 +163,11 @@ export default async function EventPage({
   if ((tienda.brand === 'auto' || tienda.brand === 'feria') && flatSeats(normalizeSeatMap(loaded.seatMap?.snapshotData)).length === 0) {
     const esPrincipal = loaded.slug === tienda.slug;
     const compra = new URLSearchParams({ ...(esPrincipal ? {} : { evento: loaded.slug }), ...(zone ? { zona: zone } : {}) });
-    redirect(esPrincipal && !zone ? '/' : `/boletos?${compra}`);
+    // El medio por el que llegó (`?de=instagram`) sigue en la dirección: se guarda en el navegador al abrir la página.
+    const medio = [de, utm_source].flat().find(Boolean);
+    if (medio) compra.set('de', medio);
+    const cola = compra.size ? `?${compra}` : '';
+    redirect(`${esPrincipal && !zone ? '/' : '/boletos'}${cola}`);
   }
   const [related, { event, preciosFinales }, payments] = await Promise.all([
     loadRelated(loaded, slug),

@@ -43,6 +43,8 @@ export type AvailabilityResult = {
 export type HoldResult = {
   holds: SeatHold[];
   expiresAt: Date;
+  /** Lo que dura desde ahora, para contar sin depender de la hora del teléfono. */
+  expiresInSeconds: number;
 };
 
 export type BestAvailableHoldResult = HoldResult & {

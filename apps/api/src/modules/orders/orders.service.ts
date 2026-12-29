@@ -154,6 +154,8 @@ export class OrdersService {
     metadata: unknown,
     dto: CreateOrderInput,
     requested: number,
+    /** La compra a medias de estos mismos boletos: contarla en el tope no dejaba terminarla. */
+    resumingOrderId?: string,
   ): Promise<Attendee[]> {
     const settings = saleSettingsFromMetadata(metadata);
     const channel = String(dto.channel ?? SalesChannel.WEB);
@@ -172,6 +174,7 @@ export class OrdersService {
                 order: {
                   eventId,
                   buyerEmail: { equals: email, mode: 'insensitive' },
+                  ...(resumingOrderId ? { id: { not: resumingOrderId } } : {}),
                   // También las que esperan pago: antes el tope se brincaba abriendo
                   // varias compras a la vez antes de pagar la primera.
                   OR: [
@@ -278,7 +281,7 @@ export class OrdersService {
   async createOrder(dto: CreateOrderInput) {
     if (dto.idempotencyKey) {
       const existing = await this.findByIdempotencyKey(dto.idempotencyKey);
-      if (existing) return this.withCapabilityToken(existing);
+      if (existing) return this.replay(existing);
     }
 
     await this.inventory.expireStaleHolds(dto.eventId);
@@ -311,7 +314,9 @@ export class OrdersService {
     });
     if (!event) throw new NotFoundException('Event not found');
     this.assertTenantIfPresent(event.organizationId);
-    const attendees = await this.assertSaleSettingsAllow(event.id, event.metadata, dto, holds.length);
+    const online = (dto.channel ?? SalesChannel.WEB) === SalesChannel.WEB && !dto.isComp && !['CASH', 'COMP'].includes((dto.paymentMethod ?? '').toUpperCase());
+    const pending = online ? await this.pendingOrderForHolds(event.id, holdIds) : null;
+    const attendees = await this.assertSaleSettingsAllow(event.id, event.metadata, dto, holds.length, pending?.order.id);
 
     const org = await this.prisma.organization.findFirst({
       where: { id: event.organizationId },
@@ -359,6 +364,8 @@ export class OrdersService {
         message: `El precio cambió: el total ahora es ${pesos(totalAmount)}. Revísalo y vuelve a confirmar.`,
       });
     }
+
+    if (pending) return this.resumePendingOrder(pending, dto, { holdIds, totalAmount, userId, attendees });
 
     const publicId = this.newPublicId();
     const fraudResult = await this.fraud.analyzeFraud({
@@ -504,7 +511,7 @@ export class OrdersService {
 
           if (!isPosClaim) {
             const existing = await this.waitForIdempotentOrder(dto.idempotencyKey);
-            if (existing) return this.withCapabilityToken(existing);
+            if (existing) return this.replay(existing);
             throw new ConflictException('Order is already being processed');
           }
 
@@ -545,7 +552,8 @@ export class OrdersService {
                 id: hold.id,
                 eventId: event.id,
                 status: HoldStatus.ACTIVE,
-                expiresAt: { gt: new Date() },
+                // El vencimiento leído hace de candado: si otra compra ya tomó este apartado, lo alargó y aquí no coincide.
+                expiresAt: { gt: new Date(), equals: hold.expiresAt },
               },
               data: {
                 status: asyncBanorte ? HoldStatus.ACTIVE : HoldStatus.CONVERTED,
@@ -715,7 +723,7 @@ export class OrdersService {
         dto.idempotencyKey
       ) {
         const existing = await this.waitForIdempotentOrder(dto.idempotencyKey);
-        if (existing) return this.withCapabilityToken(existing);
+        if (existing) return this.replay(existing);
       }
       throw error;
     }
@@ -860,6 +868,93 @@ export class OrdersService {
       where: { id: existing.orderId },
       include: { items: { include: { tickets: true } }, payment: true, event: true },
     });
+  }
+
+  /** Repetición de la misma compra: si sigue sin pagarse, con la liga que ya tenía, para no dar una vuelta de más. */
+  private async replay(order: NonNullable<Awaited<ReturnType<OrdersService['findByIdempotencyKey']>>>) {
+    if (order.status !== OrderStatus.PENDING) return this.withCapabilityToken(order);
+    const intent = await this.prisma.paymentIntent.findFirst({
+      where: { orderId: order.id, status: PaymentStatus.PENDING },
+      orderBy: { createdAt: 'desc' },
+      select: { provider: true, externalId: true, metadata: true },
+    });
+    const metadata = (intent?.metadata ?? {}) as { intentId?: string; redirectUrl?: string; reference?: string };
+    if (!intent || !metadata.redirectUrl) return this.withCapabilityToken(order);
+    return this.withCapabilityToken({
+      ...order,
+      paymentAction: {
+        gateway: String(intent.provider),
+        intentId: metadata.intentId ?? intent.externalId ?? '',
+        redirectUrl: metadata.redirectUrl,
+        reference: metadata.reference,
+        status: 'PENDING_PAYMENT',
+      },
+    });
+  }
+
+  /**
+   * Con pasarela, el apartado sigue ACTIVE mientras se paga. Quien regresa con «Atrás» y vuelve a pagar manda los
+   * mismos apartados con otra llave: sin esto salían dos órdenes, y se podían pagar las dos por los mismos lugares.
+   */
+  private async pendingOrderForHolds(eventId: string, holdIds: string[]) {
+    const intents = await this.prisma.paymentIntent.findMany({
+      where: {
+        status: PaymentStatus.PENDING,
+        orderId: { not: null },
+        OR: holdIds.map((id) => ({ metadata: { path: ['holdIds'], array_contains: [id] } })),
+      },
+      select: { orderId: true, metadata: true },
+    });
+    if (!intents.length) return null;
+    const order = await this.prisma.order.findFirst({
+      where: {
+        id: { in: intents.map((i) => i.orderId!) },
+        eventId,
+        status: OrderStatus.PENDING,
+        paymentId: null,
+      },
+      orderBy: { createdAt: 'desc' },
+      include: { items: { include: { tickets: true } }, payment: true, event: true },
+    });
+    if (!order) return null;
+    const metadata = intents.find((i) => i.orderId === order.id)?.metadata as { holdIds?: string[] } | null;
+    return { order, holdIds: metadata?.holdIds ?? [] };
+  }
+
+  /** Mismos boletos y mismo total: se sigue con la orden que ya existe, con los datos como quedaron ahora. */
+  private async resumePendingOrder(
+    pending: NonNullable<Awaited<ReturnType<OrdersService['pendingOrderForHolds']>>>,
+    dto: CreateOrderInput,
+    now: { holdIds: string[]; totalAmount: number; userId: string; attendees: unknown[] },
+  ) {
+    const { order } = pending;
+    const same =
+      pending.holdIds.length === now.holdIds.length && now.holdIds.every((id) => pending.holdIds.includes(id));
+    if (!same || Math.round(Math.abs(Number(order.totalAmount) - now.totalAmount) * 100) > now.holdIds.length) {
+      throw new ConflictException({
+        code: 'ORDER_PENDING',
+        message: `Estos boletos ya están en una compra sin pagar por ${pesos(Number(order.totalAmount))}. Termínala, o elige tus boletos de nuevo para cambiarla.`,
+        publicId: order.publicId,
+        capabilityToken: this.issueCapabilityToken(order),
+      });
+    }
+    const posOps = order.posOps && typeof order.posOps === 'object' && !Array.isArray(order.posOps) ? order.posOps : {};
+    const updated = await this.prisma.order.update({
+      where: { id: order.id },
+      data: {
+        // Quien regresó a corregir su correo recibe los boletos en el correcto.
+        buyerEmail: dto.buyerEmail.toLowerCase().trim(),
+        buyerName: dto.buyerName.trim(),
+        userId: now.userId,
+        ...(dto.buyerPhone ? { buyerPhone: dto.buyerPhone } : {}),
+        ...(now.attendees.length ? { attendees: now.attendees as Prisma.InputJsonValue } : {}),
+        ...(dto.placedByUserId
+          ? { posOps: { ...posOps, placedBy: dto.placedByUserId } as Prisma.InputJsonValue }
+          : {}),
+      },
+      include: { items: { include: { tickets: true } }, payment: true, event: true },
+    });
+    return this.replay(updated);
   }
 
   private async waitForIdempotentOrder(idempotencyKey: string) {

@@ -20,9 +20,10 @@ import { PriceBreakdown } from '@/components/storefront/PriceBreakdown';
 import { FotoEvento } from '@/components/storefront/FotoEvento';
 import { PurchaseSteps } from '@/components/storefront/PurchaseSteps';
 import { eventTicketsHref } from '@/lib/purchase-routes';
-import { API_BASE, ApiError, api, isPriceChanged } from '@/lib/api';
+import { ApiError, api, compraPendiente, isPriceChanged } from '@/lib/api';
+import { configPagoLista, pideConfigPago } from '@/lib/apartar';
 import { authHeaders, getStoredUser } from '@/lib/auth';
-import { normalizeCartItem, useCartStore } from '@/lib/cart-store';
+import { normalizeCartItem, useCartStore, type CartItem } from '@/lib/cart-store';
 import {
   buildIdempotencySeed,
   hasCheckoutErrors,
@@ -32,8 +33,11 @@ import {
   type CheckoutFormErrors,
 } from '@/lib/checkout-guards';
 import { fechaDelEvento, moneyExact } from '@/lib/format';
-import { recordarPago } from '@/lib/pago-pendiente';
+import { compradorGuardado, guardaComprador, guardaIntento, intentoGuardado } from '@/lib/compra-en-curso';
+import { origenGuardado } from '@/lib/origen';
+import { recordarPago, yaEnUnaOrden } from '@/lib/pago-pendiente';
 import { rememberOrderToken, withOrderToken } from '@/lib/order-access';
+import { useTarda } from '@/lib/use-tarda';
 import {
   isMercadoPagoOnlineReady,
   type CartPricing,
@@ -72,7 +76,10 @@ function CheckoutForm() {
     [urlHoldIdsValue],
   );
   const [storedUser] = useState(() => getStoredUser());
-  const rawCart = useCartStore((s) => s.items.find((i) => i.eventId === eventId));
+  const enCarrito = useCartStore((s) => s.items.find((i) => i.eventId === eventId));
+  /** La orden ya se hizo y se está abriendo el banco: el resumen se queda como estaba y el botón no revive. */
+  const [salida, setSalida] = useState<{ cart?: CartItem; url?: string } | null>(null);
+  const rawCart = salida ? salida.cart : enCarrito;
   const cartItem = useMemo(
     () => (rawCart ? normalizeCartItem(rawCart) : null),
     [rawCart],
@@ -88,7 +95,7 @@ function CheckoutForm() {
   );
   const holdIds = useMemo(() => orderLines.flatMap((line) => line.holdIds), [orderLines]);
   const cartExpires = cartItem?.expiresAt;
-  const expiresAt = params.get('expiresAt') || cartExpires || null;
+  const expiresAt = cartExpires || params.get('expiresAt') || null;
   // Ya vencida al abrir (el servidor también lo ve): el aviso sale desde el primer pintado y la página no brinca.
   const [holdExpired, setHoldExpired] = useState(
     () => !!expiresAt && Date.parse(expiresAt) <= Date.now(),
@@ -108,29 +115,67 @@ function CheckoutForm() {
   /** Sube cuando el API avisa que el precio cambió: vuelve a pedir el desglose. */
   const [pricingRound, setPricingRound] = useState(0);
   const [error, setError] = useState('');
-  const [gatewayInfo, setGatewayInfo] = useState<GatewayConfig | null>(null);
+  const [gatewayInfo, setGatewayInfo] = useState<GatewayConfig | null>(configPagoLista);
   const [buyerFields, setBuyerFields] = useState<CheckoutBuyerFields | null>(null);
   const [attendees, setAttendees] = useState<Attendee[]>([]);
   const [attendeeErrors, setAttendeeErrors] = useState<Record<string, string>>({});
   const submittingRef = useRef(false);
   const idempotencyRef = useRef<{ seed: string; key: string } | null>(null);
   const [gatewayRound, setGatewayRound] = useState(0);
+  const [fieldsRound, setFieldsRound] = useState(0);
+  /** Estos boletos ya son de una orden: no se ofrece pagarlos otra vez. */
+  const [enOrden, setEnOrden] = useState(false);
+  const [pendiente, setPendiente] = useState<string | null>(null);
+  const enviando = useTarda(loading && !salida);
+  const abriendo = useTarda(Boolean(salida));
   const handleHoldExpire = useCallback(() => setHoldExpired(true), []);
 
-  // Datos por boleto que pide el evento. Si la consulta falla se sigue sin ellos:
-  // el API revisa de nuevo y explica qué falta.
+  // Regresar o recargar borraba lo escrito.
+  useEffect(() => {
+    const c = compradorGuardado();
+    if (c?.name) setName(c.name);
+    if (c?.email) setEmail(c.email);
+  }, []);
+  useEffect(() => guardaComprador({ name, email }), [name, email]);
+
+  useEffect(() => {
+    const revisa = () => setEnOrden(yaEnUnaOrden(holdIds));
+    revisa();
+    // «Atrás» desde el banco devuelve la página congelada, con el botón en «Un momento…».
+    const alVolver = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      submittingRef.current = false;
+      setLoading(false);
+      setSalida(null);
+      revisa();
+    };
+    window.addEventListener('pageshow', alVolver);
+    window.addEventListener('storage', revisa); // se pagó en otra pestaña
+    return () => {
+      window.removeEventListener('pageshow', alVolver);
+      window.removeEventListener('storage', revisa);
+    };
+  }, [holdIds]);
+
+  // Datos por boleto que pide el evento. Si la consulta falla se repite: sin los campos, el API rechaza la compra
+  // por datos que la página no deja escribir.
   useEffect(() => {
     if (!eventId) return;
     const controller = new AbortController();
-    fetch(`${API_BASE}/discovery/checkout-fields/${encodeURIComponent(eventId)}`, {
+    let reloj = 0;
+    api<CheckoutBuyerFields>(`/discovery/checkout-fields/${encodeURIComponent(eventId)}`, {
       signal: controller.signal,
-      cache: 'no-store',
+      espera: 12_000,
     })
-      .then((r) => (r.ok ? (r.json() as Promise<CheckoutBuyerFields>) : null))
       .then((f) => setBuyerFields(f && needsAttendeeData(f) ? f : null))
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, [eventId]);
+      .catch(() => {
+        if (!controller.signal.aborted) reloj = window.setTimeout(() => setFieldsRound((n) => n + 1), 5000);
+      });
+    return () => {
+      controller.abort();
+      window.clearTimeout(reloj);
+    };
+  }, [eventId, fieldsRound]);
 
   const ticketCount = holdIds.length;
   useEffect(() => {
@@ -160,25 +205,11 @@ function CheckoutForm() {
   }
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetch(`${API_BASE}/payments/config`, {
-      signal: controller.signal,
-      cache: 'no-store',
-    })
-      .then((r) => (r.ok ? (r.json() as Promise<GatewayConfig>) : null))
-      .then((data) => {
-        setGatewayInfo(
-          data ?? {
-            gateway: 'UNKNOWN',
-            settlement: '',
-            demo: false,
-            buyerNote:
-              'No pudimos comprobar el pago en línea. Revisa tu conexión: lo intentamos de nuevo cada pocos segundos.',
-          },
-        );
-      })
-      .catch((err: unknown) => {
-        if (err instanceof DOMException && err.name === 'AbortError') return;
+    let vivo = true;
+    pideConfigPago()
+      .then((data) => vivo && setGatewayInfo(data))
+      .catch(() => {
+        if (!vivo) return;
         setGatewayInfo({
           gateway: 'UNKNOWN',
           settlement: '',
@@ -187,7 +218,9 @@ function CheckoutForm() {
             'No pudimos comprobar el pago en línea. Revisa tu conexión: lo intentamos de nuevo cada pocos segundos.',
         });
       });
-    return () => controller.abort();
+    return () => {
+      vivo = false;
+    };
   }, [gatewayRound]);
 
   // Un corte de red no debe dejar el pago muerto mientras corre el apartado: se vuelve a pedir solo lo que falló.
@@ -225,27 +258,22 @@ function CheckoutForm() {
       quantity: l.holdIds.length || l.quantity || 1,
     }));
     setPricingState('loading');
-    fetch(`${API_BASE}/pricing/calculate-cart`, {
+    api<CartPricing>('/pricing/calculate-cart', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       signal: controller.signal,
-      cache: 'no-store',
+      espera: 12_000,
       body: JSON.stringify({
         eventId,
         items,
         promotionCode: codigo,
       }),
     })
-      .then(async (response) => {
-        if (!response.ok) throw new Error('pricing');
-        return response.json() as Promise<CartPricing>;
-      })
       .then((nextPricing) => {
         setPricing(nextPricing);
         setPricingState('ready');
       })
-      .catch((requestError: unknown) => {
-        if (requestError instanceof DOMException && requestError.name === 'AbortError') return;
+      .catch(() => {
+        if (controller.signal.aborted) return;
         setPricing(null);
         setPricingState('error');
       });
@@ -258,22 +286,15 @@ function CheckoutForm() {
     setPromoLoading(true);
     setPromoMsg(null);
     try {
-      const res = await fetch(`${API_BASE}/campaigns/validate-code`, {
+      const body = await api<{ valid?: boolean; reason?: string }>('/campaigns/validate-code', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        cache: 'no-store',
+        espera: 15_000,
         body: JSON.stringify({
           code: normalizedPromo,
           eventId,
           userId: email.trim() || 'guest',
         }),
       });
-      if (!res.ok) {
-        setPromoValid(false);
-        setPromoMsg('El código no es válido o ya expiró. Revisa e intenta de nuevo.');
-        return;
-      }
-      const body = (await res.json()) as { valid?: boolean; reason?: string };
       if (body.valid === false) {
         setPromoValid(false);
         setPromoMsg(body.reason || 'El código no es válido o ya expiró.');
@@ -283,9 +304,14 @@ function CheckoutForm() {
       setPromoValid(true);
       setError('');
       setPromoMsg('Código aplicado correctamente.');
-    } catch {
+    } catch (e) {
       setPromoValid(false);
-      setPromoMsg('No pudimos validar el código. Revisa tu conexión e intenta de nuevo.');
+      const status = e instanceof ApiError ? e.status : 0;
+      setPromoMsg(
+        status >= 400 && status < 500 && status !== 429
+          ? 'El código no es válido o ya expiró. Revisa e intenta de nuevo.'
+          : 'No pudimos validar el código. Revisa tu conexión e intenta de nuevo.',
+      );
     } finally {
       setPromoLoading(false);
     }
@@ -298,9 +324,16 @@ function CheckoutForm() {
       email,
     });
     if (idempotencyRef.current?.seed !== seed) {
-      idempotencyRef.current = { seed, key: newIdempotencyKey() };
+      const antes = intentoGuardado();
+      idempotencyRef.current = antes?.seed === seed ? antes : { seed, key: newIdempotencyKey() };
+      guardaIntento(idempotencyRef.current);
     }
     return idempotencyRef.current.key;
+  }
+
+  function olvidaIntento() {
+    idempotencyRef.current = null;
+    guardaIntento(null);
   }
 
   async function pay(event: FormEvent<HTMLFormElement>) {
@@ -322,6 +355,9 @@ function CheckoutForm() {
     );
     if (attendeeCheck.errors.length && !hasCheckoutErrors(errors)) {
       setError('Revisa los datos de cada boleto marcados en rojo.');
+      const { index, field } = attendeeCheck.errors[0]!;
+      const campo = field === 'idNumber' ? 'id' : field.replace('answers.', 'q');
+      document.getElementById(`attendee-${index}-${campo}`)?.focus();
       return;
     }
     if (hasCheckoutErrors(errors)) {
@@ -351,11 +387,16 @@ function CheckoutForm() {
     submittingRef.current = true;
     setLoading(true);
     setError('');
+    setPendiente(null);
+    let saliendo = false;
 
     try {
       const idempotencyKey = ensureIdempotencyKey();
+      const source = origenGuardado();
       const order = await api<OrderCreationResponse>('/orders', {
         method: 'POST',
+        // Abrir el cobro con el banco puede tardar más que lo demás.
+        espera: 45_000,
         headers: {
           'Idempotency-Key': idempotencyKey,
           ...authHeaders(),
@@ -369,6 +410,7 @@ function CheckoutForm() {
           ...(attendeeCheck.value.length ? { attendees: attendeeCheck.value } : {}),
           paymentMethod: CHECKOUT_PAYMENT_METHOD,
           promotionCode: codigo,
+          ...(source ? { source } : {}),
           // El total que ve el comprador: si cambió, el API avisa en vez de cobrar otra cosa.
           expectedTotal: pricingState === 'ready' && pricing ? Number(pricing.total) : undefined,
         }),
@@ -376,7 +418,9 @@ function CheckoutForm() {
 
       // Se guarda antes de salir a la pasarela: al volver, la orden se lee con esta llave.
       rememberOrderToken(order.publicId, order.capabilityToken);
-      recordarPago(order.publicId, eventId);
+      recordarPago(order.publicId, eventId, holdIds);
+      saliendo = true;
+      setSalida({ cart: enCarrito, url: order.paymentAction?.redirectUrl });
       // Las reservas ya son de la orden: el carrito no debe seguir ofreciéndolas (ni liberarlas).
       useCartStore.getState().forgetEvent(eventId);
 
@@ -393,10 +437,22 @@ function CheckoutForm() {
       router.push(withOrderToken(`/orders/${order.publicId}`, order.capabilityToken));
     } catch (e) {
       if (isPriceChanged(e)) {
-        idempotencyRef.current = null;
+        olvidaIntento();
         setPricingRound((n) => n + 1);
         setError('El precio cambió mientras comprabas. Revisa el total nuevo y vuelve a confirmar tu pago.');
         return;
+      }
+      const otra = compraPendiente(e);
+      if (otra) {
+        rememberOrderToken(otra.publicId, otra.capabilityToken);
+        recordarPago(otra.publicId, eventId, []);
+        setPendiente(withOrderToken(`/orders/${otra.publicId}`, otra.capabilityToken));
+        setError(e instanceof Error ? e.message : '');
+        return;
+      }
+      // El API pide datos por boleto que aquí no alcanzaron a cargar.
+      if (!buyerFields && (e as { body?: { code?: string } }).body?.code === 'ATTENDEE_DATA') {
+        setFieldsRound((n) => n + 1);
       }
       const detail = paymentErrorMessage(e);
       setError(detail);
@@ -407,11 +463,14 @@ function CheckoutForm() {
           detail.toLowerCase().includes('disponible'))
       ) {
         // Rotate key on conflict / inventory change so a corrected retry is a new attempt.
-        idempotencyRef.current = null;
+        olvidaIntento();
       }
     } finally {
-      submittingRef.current = false;
-      setLoading(false);
+      // Camino al banco el botón sigue ocupado: revivía y se podía pagar dos veces.
+      if (!saliendo) {
+        submittingRef.current = false;
+        setLoading(false);
+      }
     }
   }
 
@@ -449,7 +508,7 @@ function CheckoutForm() {
     : `${demo ? 'Hacer pago de prueba' : 'Pagar'}${pricing ? ` ${moneyExact(pricing.total, currency)}` : ''}`;
 
   // Sin boletos vigentes no hay nada que pagar: se explica y se da un solo camino, sin formulario.
-  if (holdExpired || !holdIds.length) {
+  if (!salida && (enOrden || holdExpired || !holdIds.length)) {
     return (
       <div className={styles.shell} data-fondo-liso="">
         <SiteHeader theme="dark" />
@@ -457,9 +516,9 @@ function CheckoutForm() {
           <PagoPendienteAviso>
             <section className={styles.empty} role="status">
               <FotoEvento />
-              <h1>{holdExpired ? 'Tu reserva venció' : 'Primero elige tus boletos'}</h1>
+              <h1>{holdExpired && !enOrden ? 'Tu reserva venció' : 'Primero elige tus boletos'}</h1>
               <p>
-                {holdExpired
+                {holdExpired && !enOrden
                   ? 'Se acabó el tiempo y los boletos volvieron a la venta. No se te cobró nada.'
                   : 'No tienes boletos apartados para pagar.'}
               </p>
@@ -610,8 +669,9 @@ function CheckoutForm() {
             {error && (
               <div className={styles.errorBox} role="alert" aria-live="assertive">
                 <p>{error}</p>
-                {/disponible|expir|apartad|reserv|quedan|elige/i.test(error) && (
+                {(pendiente || /disponible|expir|apartad|reserv|quedan|elige/i.test(error)) && (
                   <div className={styles.errorActions}>
+                    {pendiente && <Link href={pendiente}>Terminar mi pago</Link>}
                     <Link href={recoverHref}>Elegir otros boletos</Link>
                   </div>
                 )}
@@ -629,6 +689,19 @@ function CheckoutForm() {
               {payLabel}
             </Button>
 
+            {(enviando || abriendo) && (
+              <p className={styles.fine} role="status">
+                {!abriendo ? (
+                  'Tu conexión está lenta. Tu compra va en camino: no cierres esta página.'
+                ) : salida?.url ? (
+                  <>
+                    La página de pago está tardando. <a href={salida.url}>Ábrela aquí</a>.
+                  </>
+                ) : (
+                  'Ya casi. Estamos abriendo tu compra.'
+                )}
+              </p>
+            )}
             <p className={styles.fine}>
               {!demo && mpReady && `El pago se hace en la página segura de ${payName}. `}
               Al continuar aceptas los <Link href="/terminos">términos</Link> y el{' '}

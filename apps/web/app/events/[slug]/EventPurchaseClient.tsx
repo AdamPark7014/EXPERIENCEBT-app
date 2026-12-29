@@ -16,11 +16,12 @@ import {
   resolveOfferForSection,
 } from '@boletera/venue-engine';
 import type { Venue3DViewerProps } from '@boletera/venue-3d';
-import { API_BASE, api, errorMessage } from '@/lib/api';
+import { API_BASE, errorMessage } from '@/lib/api';
+import { aparta } from '@/lib/apartar';
 import { useCartStore, type CartOfferLine } from '@/lib/cart-store';
 import { moneyAuto, plural } from '@/lib/format';
 import { avisaFila, queueHeaders } from '@/lib/queue';
-import type { CartPricing, HoldResponse, OfferSummary } from '@/lib/storefront-types';
+import type { CartPricing, OfferSummary } from '@/lib/storefront-types';
 import styles from './event.module.scss';
 
 type MapOffer = { id: string; zone: string; name?: string; basePrice: string };
@@ -417,7 +418,7 @@ export function EventPurchaseClient({
     setLoading(true);
     setError(null);
     try {
-      const holdData = await api<HoldResponse>('/inventory/holds', {
+      const holdData = await aparta('/inventory/holds', {
         method: 'POST',
         headers: queueHeaders(eventId),
         body: JSON.stringify({ eventId, seatIds: selected, sessionId: newIdempotencyKey() }),
@@ -440,8 +441,7 @@ export function EventPurchaseClient({
       avisaFila(eventId, e);
       const lost = await dropLostSeats();
       setError(lost ?? errorMessage(e, 'No se pudieron reservar los asientos. Inténtalo de nuevo.'));
-    } finally {
-      setLoading(false);
+      setLoading(false); // si salió bien, el botón sigue ocupado hasta que abre el pago
     }
   }
 
@@ -469,7 +469,7 @@ export function EventPurchaseClient({
               contiguous: true,
               sessionId: newIdempotencyKey(),
             };
-      const holdData = await api<HoldResponse>(endpoint, {
+      const holdData = await aparta(endpoint, {
         method: 'POST',
         headers: queueHeaders(eventId),
         body: JSON.stringify(body),
@@ -504,7 +504,6 @@ export function EventPurchaseClient({
     } catch (e) {
       avisaFila(eventId, e);
       setError(errorMessage(e, 'No se pudieron reservar boletos. Inténtalo de nuevo.'));
-    } finally {
       setLoading(false);
     }
   }

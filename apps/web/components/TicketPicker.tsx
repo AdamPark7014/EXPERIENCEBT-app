@@ -4,15 +4,13 @@ import { holdMinutesFromSeconds } from '@/lib/hold';
 import { newIdempotencyKey } from '@/lib/checkout-guards';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { api, API_BASE, errorMessage } from '@/lib/api';
+import { api, errorMessage } from '@/lib/api';
+import { aparta, pideConfigPago } from '@/lib/apartar';
 import { avisaFila, queueHeaders } from '@/lib/queue';
 import { EVENT, formatPrice } from '@/lib/event-config';
 import { releaseHoldIds, useCartStore, type CartOfferLine } from '@/lib/cart-store';
-import {
-  isMercadoPagoOnlineReady,
-  type GatewayConfig,
-  type HoldResponse,
-} from '@/lib/storefront-types';
+import { isMercadoPagoOnlineReady } from '@/lib/storefront-types';
+import { useTarda } from '@/lib/use-tarda';
 import type { SeatMapSectionEvent } from './auto/SeatMapSection';
 import { ZoneViewSheet } from './auto/ZoneViewSheet';
 import styles from './TicketPicker.module.scss';
@@ -140,6 +138,11 @@ export function TicketPicker({
       ?.scrollIntoView({ block: 'center', behavior: 'auto' });
   }, [preselected, tiers.length]);
   const [loading, setLoading] = useState(false);
+  const lento = useTarda(loading);
+  // La pasarela se pregunta antes del toque: «Continuar» solo espera el apartado.
+  useEffect(() => {
+    if (canPurchase) void pideConfigPago().catch(() => undefined);
+  }, [canPurchase]);
   const [error, setError] = useState<string | null>(null);
 
   const selected = useMemo(
@@ -169,11 +172,10 @@ export function TicketPicker({
     const expiresCandidates: (string | undefined)[] = [];
 
     try {
-      const payRes = await fetch(`${API_BASE}/payments/config`, { cache: 'no-store' });
-      const payCfg = payRes.ok ? ((await payRes.json()) as GatewayConfig) : null;
+      const payCfg = await pideConfigPago();
       if (!isMercadoPagoOnlineReady(payCfg)) {
         throw new Error(
-          payCfg?.buyerNote ||
+          payCfg.buyerNote ||
             'Pago en línea no disponible. Compra en taquilla o vuelve más tarde.',
         );
       }
@@ -188,7 +190,7 @@ export function TicketPicker({
         // Con `/holds` a secas las zonas numeradas respondían «Ya no quedan tantos boletos» teniendo cupo.
         // Aquella ruta queda para más de 12, su máximo por apartado.
         const ruta = quantity <= 12 ? 'holds/best-available' : 'holds';
-        const data = await api<HoldResponse>(`/inventory/${ruta}`, {
+        const data = await aparta(`/inventory/${ruta}`, {
           method: 'POST',
           headers: queueHeaders(eventId),
           body: JSON.stringify({
@@ -244,8 +246,9 @@ export function TicketPicker({
         eventId,
         holdIds,
         expiresAt,
-        offerId: lines[0]!.offerId,
       });
+      // Con varios tipos de boleto manda el carrito: uno solo aquí los cobraba todos como el primero.
+      if (lines.length === 1) params.set('offerId', lines[0]!.offerId);
       router.push(`/checkout?${params}`);
     } catch (e) {
       if (createdHoldIds.length) void releaseHoldIds(createdHoldIds);
@@ -401,6 +404,11 @@ export function TicketPicker({
         </div>
         <p className={styles.totalNote}>Impuestos incluidos · Sin cargos ocultos</p>
 
+        {lento && (
+          <p className={styles.reassure} role="status">
+            Tu conexión está lenta. Seguimos apartando tus boletos.
+          </p>
+        )}
         {error && (
           <p className={styles.error} role="alert">
             {error}
