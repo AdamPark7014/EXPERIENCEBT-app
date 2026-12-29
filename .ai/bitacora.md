@@ -36,7 +36,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Verificación en dos pasos** (opcional, cada quien la activa en su menú del panel): app de autenticación más 8 códigos de respaldo de un solo uso. Sin migración: usa `User.twoFactorEnabled` y `twoFactorSecret`, cifrado con la misma llave del servidor que las pasarelas (`PAYMENT_CREDENTIALS_KEY`); si esa llave cambia, hay que apagarla y volver a activarla. Archivos: `apps/api/src/modules/auth/two-factor*.ts`, `components/shell/TwoFactorModal.tsx`.
 - **Contrato:** `POST /auth/login` con `code` opcional. Sin código, 401 `TWO_FACTOR_REQUIRED`; código malo o repetido, 401 `TWO_FACTOR_INVALID` (cuenta como intento fallido). `GET /auth/two-factor`, `POST /auth/two-factor/begin|enable|disable`. Renovar la sesión, y Google o Apple, siguen igual (no piden código).
 - **Quien pierde teléfono y códigos:** «Contraseña nueva» en la ficha del cliente también apaga la verificación. Una cuenta de plataforma no tiene esa salida: debe guardar sus códigos.
-- Las apps publicadas aún no piden el código: a quien la active le dicen que actualice o entre desde el panel. La pantalla la pone el hilo de las apps.
+- Las apps piden el código desde público 1.9.6 y equipo 1.8.6. Las anteriores enseñan «Correo o contraseña incorrectos» a quien la activó; el panel lo avisa antes de activarla.
 - Probado en local: activar, salir, entrar con código y con respaldo en panel (computadora y teléfono) y taquilla, y apagar. API 788, panel 16, taquilla 9 en verde.
 
 ## 29-12-2026 09:30–13:20 UTC (claude, nube) · Apps: atajos del ícono, avisos de eventos cancelados y enlaces por medio (público 1.9.5, equipo 1.8.5)

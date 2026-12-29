@@ -102,7 +102,7 @@ export function TwoFactorModal({ onClose }: { onClose: () => void }) {
           ? 'Ya quedó activa. Si pierdes tu teléfono, cada código te deja entrar una vez. No los volveremos a mostrar.'
           : step === 'off'
             ? 'Está activa: al entrar pedimos un código de tu teléfono.'
-            : 'Al entrar pediremos, además de tu contraseña, un código de tu teléfono. Si usas la app del equipo, actualízala antes.'
+            : 'Al entrar pediremos, además de tu contraseña, un código de tu teléfono. Si usas la app del equipo, actualízala antes a la versión 1.8.6: las anteriores no te dejarán entrar.'
       }
       footer={
         <div className={form.actions}>
