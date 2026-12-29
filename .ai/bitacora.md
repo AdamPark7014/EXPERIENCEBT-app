@@ -10,6 +10,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 29-12-2026 18:16–18:55 UTC (claude, nube + PC de Adam) · 3c0c4c24 en producción
+
+- **Adam (18:15:53):** «Sí, sube API, panel, taquilla y tienda, versión 3c0c4c24, y quita las copias de regreso anteriores.»
+- API, panel y taquilla sanos 18:52 UTC, tienda 18:53. Sin migraciones ni errores en registros. Regreso: 8ef5aa2e por parte. Base respaldada en `C:\dev\datos\respaldos-experiencebt\20261229-3c0c4c24.dump`.
+- **CentumPay: «avisos registrados» a la primera** (antes agotaba el tiempo). Llegaron 4 avisos sin número de orden, ajenos a esta plataforma; se ignoraron.
+- `sharp` 0.35.5 probado dentro del contenedor (Alpine). Libres: 9.8 GB. Ojo: con 10 GB la API no cabe sin quitar antes su copia de regreso vieja (piso de 8.4 GB).
+- Siguiente versión compilada: 1ecb6d00 (dos pasos, aviso de correos y tienda 24795339), sin desplegar.
+
 ## 29-12-2026 — Tienda, sexta ronda: del regreso del banco a tener el boleto, y la cuenta que se cerraba sola (sin desplegar; lleva API y tienda)
 
 - **Entrar a la cuenta podía impedir la compra (corregido).** `OptionalJwtAuthGuard` respondía 403 «Invalid CSRF token» cuando llegaba la cookie de sesión sin esa prueba, y la tienda aparta sin mandarla. Le tocaba a quien compraba en los 15 minutos después de entrar. Visto en el código y con prueba del guardia; no reproducido en producción (haría falta una cuenta). Ahora esa petición sigue como visitante.
@@ -4838,12 +4846,13 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 29-12-2026, 02:15. En producción 8ef5aa2e en API, panel, taquilla y tienda (regreso: 651ace0d).
+Actualizado: 29-12-2026, 13:05. En producción 3c0c4c24 en API, panel, taquilla y tienda (regreso: 8ef5aa2e).
 
 - **(29-12) Respaldo diario de la base:** guion en `deploy/scripts/respaldo-diario.sh`, probado en local, **sin instalar**. Falta el sí de Adam para ponerlo en el cron del servidor (antes, `crontab -l`) y decidir a dónde se baja la copia fuera del servidor. El vigía de producción (`vigia-produccion.yml`) ya corre cada 10 minutos.
 - **(29-12) Revisión general (dependencias, marcos, 413, tipos):** en producción desde las 18:53 UTC con 3c0c4c24; `sharp` 0.35.5 probado dentro del contenedor de la API y `frame-ancestors 'self'` visto en vivo en panel y taquilla. Quedan como están, por ahora: `nodemailer` 10, `zod` 4 y el registro de FICTI (Next 14).
 - **(29-12) Cuenta que no se cierra sola, comprar recién entrado y regreso del banco:** en main, sin desplegar. Probar con una cuenta real.
 - **(29-12) Sin doble cobro al volver del banco, señal lenta y hora mal puesta (013d7949):** en vivo con 3c0c4c24; en producción no había apartados repetidos entre órdenes. En la Feria se revisaron las páginas públicas y que se guarde de qué enlace llegó la visita. Falta verlo con una compra real, cuando abra la venta.
+- **(29-12) Verificación en dos pasos y aviso de correos (d44776a6), tienda 24795339:** compilados en 1ecb6d00, sin desplegar.
 - **(29-12) Descargas completas, Auditoría, aviso a compradores y errores claros:** en producción desde las 06:45 UTC (651ace0d); falta verlo con sesión. Después: que las apps manden `notify`, y ver el tope diario de Brevo.
 - **(29-12) Después de comprar (reembolso parcial, evento cancelado, recibir un boleto, perfil):** en producción desde 08:09 UTC con 8ef5aa2e; en vivo se revisaron las páginas públicas de la Feria y la entrada para recibir un boleto. Falta verlo con una cuenta y un reembolso reales.
 - **(29-12) Correos nuevos, contraseña por tienda, 3D al llegar y letra grande (693072f3):** en producción desde 06:45 UTC con 651ace0d; la Feria revisada en vivo (9 páginas, teléfono y escritorio, sin errores ni cortes). Falta ver un correo real en Gmail y iPhone, y Payasos y Noche en vivo.
