@@ -13,6 +13,7 @@ import { RolesGuard } from './roles.guard';
 import { EventScopeGuard } from './event-scope.guard';
 import { requireJwtSecret } from './jwt-secret';
 import { OauthFlowService } from './oauth-flow.service';
+import { TwoFactorService } from './two-factor.service';
 import { LoginProtectionService } from './login-protection.service';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { TenantContextInterceptor } from '../../common/tenant-context.interceptor';
@@ -40,6 +41,7 @@ import { AntiAbuseInterceptor } from '../../common/anti-abuse.interceptor';
     JwtAuthGuard,
     RolesGuard,
     LoginProtectionService,
+    TwoFactorService,
     TenantContextService,
     TenantContextInterceptor,
     AntiAbuseInterceptor,

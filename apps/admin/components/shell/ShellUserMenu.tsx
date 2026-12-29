@@ -6,6 +6,7 @@ import { memo, useCallback, useState } from 'react';
 import { Avatar, Popover } from '@boletera/ui';
 import { useSession } from '@/lib/use-session';
 import { ChangePasswordModal } from './ChangePasswordModal';
+import { TwoFactorModal } from './TwoFactorModal';
 import { ShellIcon } from './icons';
 import { redirectForRole } from '@/lib/access-ops';
 import { useAdminSurface } from '@/lib/admin-surface';
@@ -39,6 +40,7 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts, variant = 'sidebar
   const { preference, setPreference } = useTheme();
   const [open, setOpen] = useState(false);
   const [changing, setChanging] = useState(false);
+  const [twoFactor, setTwoFactor] = useState(false);
   const [busy, setBusy] = useState<'out' | 'all' | null>(null);
 
   const email = user?.email ?? '';
@@ -133,6 +135,18 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts, variant = 'sidebar
               <ShellIcon name="lock" size={16} />
               Cambiar contraseña
             </button>
+            <button
+              type="button"
+              role="menuitem"
+              className={styles.userMenuItem}
+              onClick={() => {
+                setOpen(false);
+                setTwoFactor(true);
+              }}
+            >
+              <ShellIcon name="fraud" size={16} />
+              Verificación en dos pasos
+            </button>
             {topbar ? null : (
               <button
                 type="button"
@@ -201,6 +215,7 @@ function ShellUserMenuComponent({ linkProps, onOpenShortcuts, variant = 'sidebar
           </div>
         </div>
       </Popover>
+      {twoFactor ? <TwoFactorModal onClose={() => setTwoFactor(false)} /> : null}
       {changing ? <ChangePasswordModal onClose={() => setChanging(false)} /> : null}
     </>
   );

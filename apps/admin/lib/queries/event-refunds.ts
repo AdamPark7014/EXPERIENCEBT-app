@@ -49,6 +49,16 @@ export function useMoneyWaiting(enabled: boolean) {
   });
 }
 
+/** Correos que quedan este mes en el plan (compartido con otros sistemas); `null` si no hay tope o no se pudo saber. */
+export function useMailLeft(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.events.mailLeft(),
+    queryFn: ({ signal }) => http<{ left: number | null }>('/admin/platform/mail-left', { signal }),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+}
+
 export function useEventRefunds(eventId: string, enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.events.refunds(eventId),

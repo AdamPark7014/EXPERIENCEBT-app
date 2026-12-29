@@ -11,7 +11,7 @@ import { calendarDaysTo, channelLabel, count, eventArt, eventPhase, money } from
 import type { EventRow } from '@/lib/platform-api';
 import { usePlatformOverview } from '@/lib/queries/analytics';
 import { usePlatformLedger, type LedgerClient } from '@/lib/queries/event-report';
-import { useMoneyWaiting, type MoneyWaiting } from '@/lib/queries/event-refunds';
+import { useMailLeft, useMoneyWaiting, type MoneyWaiting } from '@/lib/queries/event-refunds';
 import { useEvents } from '@/lib/queries/events';
 import { useSalesReport } from '@/lib/queries/reports';
 import { PlatformOpsDenied, usePlatformOpsAccess } from '../_lib/platform-ops-gate';
@@ -29,6 +29,9 @@ type RangeKey = (typeof RANGES)[number]['value'];
 /** Eventos a la vista en Inicio; los demás, en Eventos. */
 const EVENTS_SHOWN = 6;
 const TASKS_SHOWN = 5;
+/** El plan de correo se comparte con otros sistemas: se avisa con tiempo de ampliarlo. */
+const MAIL_LOW = 2_000;
+const MAIL_CRITICAL = 500;
 
 /** Día de México (AAAA-MM-DD), como agrupa la API. */
 function dayKey(ms: number): string {
@@ -42,6 +45,7 @@ function pendingTasks(
   events: readonly EventRow[],
   clients: readonly LedgerClient[],
   waiting: MoneyWaiting | undefined,
+  mailLeft: number | null | undefined,
   now: number,
 ): Task[] {
   const tasks: Array<Task & { rank: number }> = [];
@@ -75,6 +79,19 @@ function pendingTasks(
       title: 'Reembolsos',
       detail: `${waiting.atBank.orders === 1 ? 'Falta 1 reembolso' : `Faltan ${count(waiting.atBank.orders)} reembolsos`} por hacer en el banco: ${money(waiting.atBank.amount)}`,
       href: '/orders?refund=pending',
+    });
+  }
+  if (mailLeft != null && mailLeft < MAIL_LOW) {
+    tasks.push({
+      id: 'mail-left',
+      rank: mailLeft < MAIL_CRITICAL ? -2 : 0,
+      tone: mailLeft < MAIL_CRITICAL ? 'danger' : 'warning',
+      title: 'Correos de compra',
+      detail:
+        mailLeft <= 0
+          ? 'Se acabaron los correos del mes: las compras no reciben su correo'
+          : `${mailLeft === 1 ? 'Queda 1 correo' : `Quedan ${count(mailLeft)} correos`} por enviar este mes (Brevo)`,
+      href: 'https://app.brevo.com',
     });
   }
   for (const e of events) {
@@ -180,6 +197,7 @@ export function PlatformHome() {
   const ledger = usePlatformLedger({ days }, allowed);
   const lifetime = usePlatformLedger({ days: 0 }, allowed);
   const waiting = useMoneyWaiting(allowed);
+  const mail = useMailLeft(allowed);
   // El doble del periodo en una sola consulta: la mitad vieja es la comparación.
   const report = useSalesReport(`home-${days}`, {
     from: new Date(Date.now() - (days * 2 - 1) * DAY_MS).toISOString(),
@@ -212,8 +230,8 @@ export function PlatformHome() {
     return map;
   }, [lifetime.data]);
   const tasks = useMemo(
-    () => pendingTasks(events, lifetime.data?.clients ?? [], waiting.data, Date.now()),
-    [events, lifetime.data, waiting.data],
+    () => pendingTasks(events, lifetime.data?.clients ?? [], waiting.data, mail.data?.left, Date.now()),
+    [events, lifetime.data, waiting.data, mail.data],
   );
 
   if (!allowed) return <PlatformOpsDenied />;
@@ -311,7 +329,11 @@ export function PlatformHome() {
             <ul className={styles.list}>
               {tasks.slice(0, TASKS_SHOWN).map((t) => (
                 <li key={t.id}>
-                  <Link href={t.href} className={styles.task}>
+                  <Link
+                    href={t.href}
+                    className={styles.task}
+                    {...(t.href.startsWith('https:') ? { target: '_blank', rel: 'noreferrer' } : {})}
+                  >
                     <span className={styles.taskMain}>
                       <Thumb event={t.event ?? { title: t.title, image: null, bannerImage: null }} size="sm" />
                       <span>

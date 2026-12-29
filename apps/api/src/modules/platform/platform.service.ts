@@ -177,6 +177,9 @@ export class PlatformService {
           password: secrets.passwordHash,
           passwordResetToken: secrets.resetHash,
           passwordResetAt: secrets.expiresAt,
+          // También es la salida de quien perdió el teléfono con su verificación en dos pasos.
+          twoFactorEnabled: false,
+          twoFactorSecret: null,
         },
         select: ACCOUNT_SELECT,
       });

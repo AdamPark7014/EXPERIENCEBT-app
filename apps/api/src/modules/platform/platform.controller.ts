@@ -16,6 +16,7 @@ import {
   SetOfferQuantityDto,
   UpdateServicePlanDto,
 } from './platform.dto';
+import { MailService } from '../notification/mail.service';
 import { LaunchService } from './launch.service';
 import { PlatformService } from './platform.service';
 
@@ -32,7 +33,14 @@ export class PlatformController {
   constructor(
     private readonly platform: PlatformService,
     private readonly launch: LaunchService,
+    private readonly mail: MailService,
   ) {}
+
+  @Get('mail-left')
+  @ApiOperation({ summary: 'Correos que quedan en el plan del mes; null si no hay tope o no se pudo saber' })
+  async mailLeft() {
+    return { left: await this.mail.remaining() };
+  }
 
   @Get('launch')
   @ApiOperation({ summary: 'Avance de lanzamiento de todos los clientes (resumen)' })

@@ -17,6 +17,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Hallazgo 1, nadie avisaba si el sitio se caía.** Nuevo `.github/workflows/vigia-produccion.yml` («Vigía · producción responde»): cada 10 minutos pregunta desde GitHub por la API con su base, `/boletos` de la Feria, el login del panel y el de taquilla. Tres intentos por parte; si alguna falla, la corrida queda en rojo y GitHub manda correo. Solo lee páginas públicas. Para apagarlo, borrar el archivo.
 - **Hallazgo 2, la base solo se respalda a mano al desplegar.** Nuevo `deploy/scripts/respaldo-diario.sh`: `pg_dump` de `ebt-db`, comprueba que la copia se lee, guarda 7 y no escribe si quedan menos de 4 GB libres. Probado aquí contra un Postgres local (copia, rotación, disco bajo y base inexistente). **NO está instalado en el servidor:** es un cambio en producción y espera el sí de Adam. Los pasos están al inicio del archivo. La copia queda en el mismo servidor; falta decidir a dónde se baja.
 - La PC de Adam no respondió al pedirle la lista de respaldos (149 s), así que no se confirmó desde el servidor si ya hay algún cron; revisar con `crontab -l` antes de instalar.
+## 29-12-2026 18:16 UTC (claude, nube) · Verificación en dos pasos y aviso de correos del mes (en main, SIN desplegar)
+
+- **Decisión de Adam (18:18 UTC):** ExperienceBT sigue usando la cuenta general de Brevo (unos 20,000 correos al mes, compartida con Nexara). No se crea una aparte.
+- **Aviso de correos:** Inicio de la cuenta de plataforma avisa en «Por resolver» con menos de 2,000 envíos del mes y lo pone hasta arriba con menos de 500 (`GET admin/platform/mail-left`).
+- **Verificación en dos pasos** (opcional, cada quien la activa en su menú del panel): app de autenticación más 8 códigos de respaldo de un solo uso. Sin migración: usa `User.twoFactorEnabled` y `twoFactorSecret`, cifrado con la misma llave del servidor que las pasarelas (`PAYMENT_CREDENTIALS_KEY`); si esa llave cambia, hay que apagarla y volver a activarla. Archivos: `apps/api/src/modules/auth/two-factor*.ts`, `components/shell/TwoFactorModal.tsx`.
+- **Contrato:** `POST /auth/login` con `code` opcional. Sin código, 401 `TWO_FACTOR_REQUIRED`; código malo o repetido, 401 `TWO_FACTOR_INVALID` (cuenta como intento fallido). `GET /auth/two-factor`, `POST /auth/two-factor/begin|enable|disable`. Renovar la sesión, y Google o Apple, siguen igual (no piden código).
+- **Quien pierde teléfono y códigos:** «Contraseña nueva» en la ficha del cliente también apaga la verificación. Una cuenta de plataforma no tiene esa salida: debe guardar sus códigos.
+- Las apps publicadas aún no piden el código: a quien la active le dicen que actualice o entre desde el panel. La pantalla la pone el hilo de las apps.
+- Probado en local: activar, salir, entrar con código y con respaldo en panel (computadora y teléfono) y taquilla, y apagar. API 788, panel 16, taquilla 9 en verde.
 
 ## 29-12-2026 09:30–13:20 UTC (claude, nube) · Apps: atajos del ícono, avisos de eventos cancelados y enlaces por medio (público 1.9.5, equipo 1.8.5)
 

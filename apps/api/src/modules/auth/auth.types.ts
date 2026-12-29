@@ -30,6 +30,8 @@ export interface AuthRequest {
 }
 
 export interface SessionContext {
+  /** Entra desde una app, no desde un navegador. */
+  native?: boolean;
   ipAddress?: string;
   userAgent?: string;
 }

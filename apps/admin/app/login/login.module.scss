@@ -337,6 +337,25 @@ $field: #f6f7f9;
   color: #b3261e;
 }
 
+.fieldHint {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: $muted;
+}
+
+.backLink {
+  min-height: var(--login-hit);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.875rem;
+  color: $muted;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .remember {
   display: inline-flex;
   align-items: center;
@@ -619,6 +638,8 @@ $field: #f6f7f9;
   }
 }
 
+.page .fieldHint,
+.page .backLink,
 .page .remember {
   color: #c4cad2;
 }

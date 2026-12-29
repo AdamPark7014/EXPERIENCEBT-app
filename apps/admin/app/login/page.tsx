@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { decodeSessionToken } from '@/lib/session';
-import { http } from '@/lib/http';
+import { http, HttpError } from '@/lib/http';
 import { useSession } from '@/lib/use-session';
 import { AuthShell, StatusBanner } from './_components/AuthShell';
 import { authErrorMessage, isValidEmail } from './_lib/errors';
@@ -45,6 +45,9 @@ export default function LoginPage() {
   const [passwordError, setPasswordError] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  /** La contraseña ya pasó: falta el código de la verificación en dos pasos. */
+  const [askCode, setAskCode] = useState(false);
+  const [code, setCode] = useState('');
 
   useEffect(() => {
     if (status !== 'authenticated') return;
@@ -102,7 +105,7 @@ export default function LoginPage() {
       const { accessToken } = await http<LoginResponse>('/auth/login', {
         method: 'POST',
         auth: false,
-        body: { email: email.trim(), password },
+        body: { email: email.trim(), password, ...(askCode ? { code: code.trim() } : {}) },
       });
       if (accessToken) setToken(accessToken);
       await refresh();
@@ -116,6 +119,13 @@ export default function LoginPage() {
         }));
       router.push(href);
     } catch (err) {
+      const reason = err instanceof HttpError ? (err.details as { code?: string } | null)?.code : undefined;
+      if (reason === 'TWO_FACTOR_REQUIRED') {
+        setCode('');
+        setAskCode(true);
+        return;
+      }
+      if (reason === 'TWO_FACTOR_INVALID') setCode('');
       setError(
         authErrorMessage(err, 'Correo o contraseña incorrectos.'),
       );
@@ -134,6 +144,74 @@ export default function LoginPage() {
           <h1>Preparando tu sesión…</h1>
           <p>Un momento mientras verificamos el acceso al panel.</p>
         </div>
+      </AuthShell>
+    );
+  }
+
+  if (askCode) {
+    return (
+      <AuthShell>
+        <header className={styles.cardHeader}>
+          <h1>Escribe tu código</h1>
+          <p>Abre tu app de autenticación y escribe los 6 números de ExperienceBT.</p>
+        </header>
+        <form onSubmit={submit} className={styles.form} noValidate aria-busy={busy}>
+          <div className={styles.field}>
+            <label htmlFor="admin-code">Código</label>
+            <div className={styles.inputWrap}>
+              <input
+                id="admin-code"
+                name="code"
+                type="text"
+                autoComplete="one-time-code"
+                autoCapitalize="characters"
+                spellCheck={false}
+                autoFocus
+                maxLength={20}
+                value={code}
+                onChange={(e) => {
+                  setCode(e.target.value);
+                  if (error) setError('');
+                }}
+                disabled={busy}
+                aria-describedby="admin-code-help"
+              />
+            </div>
+            <p id="admin-code-help" className={styles.fieldHint}>
+              ¿Sin tu teléfono? Escribe aquí uno de tus códigos de respaldo.
+            </p>
+          </div>
+          {error ? (
+            <div ref={errorRef} tabIndex={-1}>
+              <StatusBanner id={errorId} tone="error">
+                {error}
+              </StatusBanner>
+            </div>
+          ) : null}
+          <button type="submit" className={styles.submit} disabled={busy || code.trim().length < 6}>
+            {loading ? (
+              <>
+                <span className={styles.spinner} aria-hidden="true" />
+                Entrando…
+              </>
+            ) : (
+              'Entrar'
+            )}
+          </button>
+          <button
+            type="button"
+            className={styles.backLink}
+            disabled={busy}
+            onClick={() => {
+              setAskCode(false);
+              setCode('');
+              setPassword('');
+              setError('');
+            }}
+          >
+            Entrar con otra cuenta
+          </button>
+        </form>
       </AuthShell>
     );
   }

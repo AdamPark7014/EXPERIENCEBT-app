@@ -14,6 +14,7 @@ import { NotificationService } from '../notification/notification.service';
 import { storeUrl } from '../../common/store-url';
 import { AuditService } from '../../common/audit.service';
 import { LoginProtectionService } from './login-protection.service';
+import { TwoFactorService } from './two-factor.service';
 import type { SessionContext } from './auth.types';
 import { newCsrfToken } from './cookie-security';
 import { organizationPermissions } from './effective-permissions';
@@ -77,6 +78,7 @@ export class AuthService {
     private notifications: NotificationService,
     private audit: AuditService,
     private loginProtection: LoginProtectionService,
+    private twoFactor: TwoFactorService,
   ) {}
 
   async validateUser(email: string, password: string) {
@@ -87,7 +89,7 @@ export class AuthService {
     return user;
   }
 
-  async login(email: string, password: string, context: SessionContext = {}) {
+  async login(email: string, password: string, context: SessionContext = {}, code?: string) {
     const normalizedEmail = email.trim().toLowerCase();
     const ipAddress = context.ipAddress ?? 'unknown';
     this.loginProtection.assertAllowed(normalizedEmail, ipAddress);
@@ -105,6 +107,7 @@ export class AuthService {
       });
       throw error;
     }
+    if (user.twoFactorEnabled) await this.secondStep(user, normalizedEmail, ipAddress, code, context);
     this.loginProtection.recordSuccess(normalizedEmail, ipAddress);
     if (user.password && bcrypt.getRounds(user.password) < BCRYPT_ROUNDS) {
       await this.prisma.user.update({
@@ -150,6 +153,40 @@ export class AuthService {
         permissions,
       },
     };
+  }
+
+  /** La contraseña ya es correcta: falta el código. Un código malo cuenta como intento fallido; no mandarlo, no. */
+  private async secondStep(
+    user: { id: string; organizationId: string | null; twoFactorSecret: string | null },
+    email: string,
+    ipAddress: string,
+    code: string | undefined,
+    context: SessionContext,
+  ) {
+    if (!code?.trim()) {
+      throw new UnauthorizedException({
+        // La app que ya sabe pedirlo se guía por `code`; una versión anterior enseña este texto tal cual.
+        message: context.native
+          ? 'Tu cuenta tiene verificación en dos pasos. Actualiza la app para escribir tu código, o entra desde el panel.'
+          : 'Escribe el código de 6 números de tu app de autenticación.',
+        code: 'TWO_FACTOR_REQUIRED',
+      });
+    }
+    if (await this.twoFactor.consume(user, code)) return;
+    this.loginProtection.recordFailure(email, ipAddress);
+    await this.audit.log({
+      action: 'AUTH_LOGIN_CODE_FAILED',
+      entityType: 'User',
+      entityId: user.id,
+      organizationId: user.organizationId ?? undefined,
+      userId: user.id,
+      ipAddress: context.ipAddress,
+      userAgent: context.userAgent,
+    });
+    throw new UnauthorizedException({
+      message: 'El código no es correcto o ya se usó. Espera el siguiente e intenta de nuevo.',
+      code: 'TWO_FACTOR_INVALID',
+    });
   }
 
   async register(data: {

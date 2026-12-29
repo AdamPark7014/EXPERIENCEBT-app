@@ -424,7 +424,7 @@ export class TeamExpressService {
     const hash = await bcrypt.hash(password, BCRYPT_ROUNDS);
     const sealed = sealCredentials({ login: target.email, password }, `station:${userId}`, vaultKey());
     await this.prisma.$transaction(async (tx) => {
-      await tx.user.update({ where: { id: userId }, data: { password: hash } });
+      await tx.user.update({ where: { id: userId }, data: { password: hash, twoFactorEnabled: false, twoFactorSecret: null } });
       await tx.session.deleteMany({ where: { userId } });
       await tx.stationCredential.upsert({
         where: { userId },

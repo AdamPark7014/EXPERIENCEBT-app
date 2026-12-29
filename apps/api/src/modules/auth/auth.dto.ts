@@ -9,6 +9,33 @@ export class LoginDto {
   @MinLength(8)
   @MaxLength(128)
   password!: string;
+
+  /** Verificación en dos pasos: 6 números de la app, o un código de respaldo. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  code?: string;
+}
+
+export class TwoFactorPasswordDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(128)
+  password!: string;
+}
+
+export class TwoFactorCodeDto {
+  @IsString()
+  @MinLength(6, { message: 'Escribe el código completo.' })
+  @MaxLength(20)
+  code!: string;
+}
+
+export class TwoFactorDisableDto extends TwoFactorCodeDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(128)
+  password!: string;
 }
 
 export class RegisterDto extends LoginDto {

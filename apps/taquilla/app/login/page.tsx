@@ -23,6 +23,9 @@ export default function TaquillaLoginPage() {
   const [terminalId, setTerminalId] = useState('TAQ-01');
   const [openingCash, setOpeningCash] = useState('500');
   const [error, setError] = useState('');
+  /** La contraseña ya pasó: falta el código de la verificación en dos pasos. */
+  const [askCode, setAskCode] = useState(false);
+  const [code, setCode] = useState('');
   const [relevo, setRelevo] = useState('');
   const [loading, setLoading] = useState(false);
   const [online, setOnline] = useState(true);
@@ -61,9 +64,14 @@ export default function TaquillaLoginPage() {
     try {
       const res = await apiFetch('/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, ...(askCode ? { code: code.trim() } : {}) }),
       });
       const data = await res.json();
+      if (data.code === 'TWO_FACTOR_REQUIRED') {
+        setAskCode(true);
+        return;
+      }
+      if (data.code === 'TWO_FACTOR_INVALID') setCode('');
       if (!res.ok) throw new Error(data.message ?? 'Credenciales inválidas');
 
       const user = data.user as TaquillaUser;
@@ -142,7 +150,10 @@ export default function TaquillaLoginPage() {
                   autoComplete="username"
                   inputMode="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setAskCode(false);
+                  }}
                   placeholder="tu@correo.com"
                   required
                 />
@@ -163,6 +174,28 @@ export default function TaquillaLoginPage() {
                 />
               </div>
             </div>
+
+            {askCode ? (
+              <div className={styles.field}>
+                <label htmlFor="cajero-codigo">Código de tu app de autenticación</label>
+                <div className={styles.inputWrap}>
+                  <input
+                    id="cajero-codigo"
+                    type="text"
+                    autoComplete="one-time-code"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    autoFocus
+                    minLength={6}
+                    maxLength={20}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    placeholder="6 números o código de respaldo"
+                    required
+                  />
+                </div>
+              </div>
+            ) : null}
 
             <div className={styles.row}>
               <div className={styles.field}>

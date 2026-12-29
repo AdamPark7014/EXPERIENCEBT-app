@@ -11,7 +11,7 @@ function setup(user: Record<string, unknown> | null) {
     $transaction: jest.fn().mockResolvedValue([]),
   };
   const audit = { log: jest.fn().mockResolvedValue(undefined) };
-  const svc = new AuthService(prisma as never, {} as never, {} as never, audit as never, {} as never);
+  const svc = new AuthService(prisma as never, {} as never, {} as never, audit as never, {} as never, {} as never);
   return { svc, prisma, audit };
 }
 

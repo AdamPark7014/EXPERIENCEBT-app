@@ -26,7 +26,11 @@ import {
   RefreshDto,
   RegisterDto,
   ResetPasswordDto,
+  TwoFactorCodeDto,
+  TwoFactorDisableDto,
+  TwoFactorPasswordDto,
 } from './auth.dto';
+import { TwoFactorService } from './two-factor.service';
 import { isNativeClient } from './native-client';
 import type { AuthenticatedUser, SessionContext } from './auth.types';
 import { randomBytes } from 'crypto';
@@ -38,6 +42,7 @@ export class AuthController {
   constructor(
     private auth: AuthService,
     private oauth: OauthFlowService,
+    private twoFactor: TwoFactorService,
   ) {}
 
   @Post('login')
@@ -49,7 +54,7 @@ export class AuthController {
     @Request() request: ExpressRequest,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const result = await this.auth.login(body.email, body.password, this.context(request));
+    const result = await this.auth.login(body.email, body.password, { ...this.context(request), native: isNativeClient(request) }, body.code);
     issueAuthCookies(response, result.accessToken, result.refreshToken, result.csrfToken);
     return this.publicResult(result, isNativeClient(request));
   }
@@ -279,6 +284,53 @@ export class AuthController {
   ) {
     if (request.user.authSource === 'cookie') assertCsrf(request);
     return this.auth.changePassword(request.user, body.current, body.password, this.context(request));
+  }
+
+  /** Verificación en dos pasos de la propia cuenta. */
+  @Get('two-factor')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  twoFactorStatus(@Request() request: ExpressRequest & { user: AuthenticatedUser }) {
+    return this.twoFactor.status(request.user.sub);
+  }
+
+  @Post('two-factor/begin')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Throttle({ default: { limit: 30, ttl: 15 * 60_000 } })
+  twoFactorBegin(
+    @Body() body: TwoFactorPasswordDto,
+    @Request() request: ExpressRequest & { user: AuthenticatedUser },
+  ) {
+    if (request.user.authSource === 'cookie') assertCsrf(request);
+    return this.twoFactor.begin(request.user, body.password, this.context(request));
+  }
+
+  @Post('two-factor/enable')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Throttle({ default: { limit: 30, ttl: 15 * 60_000 } })
+  twoFactorEnable(
+    @Body() body: TwoFactorCodeDto,
+    @Request() request: ExpressRequest & { user: AuthenticatedUser },
+  ) {
+    if (request.user.authSource === 'cookie') assertCsrf(request);
+    return this.twoFactor.enable(request.user, body.code, this.context(request));
+  }
+
+  @Post('two-factor/disable')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Throttle({ default: { limit: 30, ttl: 15 * 60_000 } })
+  twoFactorDisable(
+    @Body() body: TwoFactorDisableDto,
+    @Request() request: ExpressRequest & { user: AuthenticatedUser },
+  ) {
+    if (request.user.authSource === 'cookie') assertCsrf(request);
+    return this.twoFactor.disable(request.user, body.password, body.code, this.context(request));
   }
 
   @Post('sessions/revoke-all')
