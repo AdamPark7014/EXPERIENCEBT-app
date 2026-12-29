@@ -57,6 +57,9 @@ type IntentMeta = {
   intentId?: string;
 };
 
+/** Lo más que se hace esperar a la pasarela antes de acusar su aviso. */
+const WEBHOOK_ACK_MS = 3_000;
+
 /** Órdenes que un cobro confirmado todavía puede completar: pendientes, o rechazadas que nunca recibieron un pago. */
 const UNPAID_ORDER = {
   status: { in: [OrderStatus.PENDING, OrderStatus.FAILED] },
@@ -1024,9 +1027,32 @@ export class PaymentService {
     if (!found) throw new NotFoundException('Cuenta de pasarela desconocida');
     const provider = getProvider(found.account.provider);
     if (!provider.handleWebhook) throw new NotFoundException('Esta pasarela no manda avisos');
+    const work = this.processGatewayWebhook(provider, found, payload, signature, providerId, accountId);
+    // Para revisar un aviso se le pregunta de regreso a la pasarela. Si ella espera nuestra respuesta antes de
+    // contestarnos (lo hace CentumPay al registrar la dirección), nadie avanza: a los 3 s se acusa y se sigue aparte.
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<'late'>((resolve) => {
+      timer = setTimeout(() => resolve('late'), WEBHOOK_ACK_MS);
+    });
+    const first = await Promise.race([work, late]).finally(() => clearTimeout(timer));
+    if (first !== 'late') return first;
+    void work.catch((error) =>
+      this.logger.warn(`${providerId} webhook (${accountId}) falló después de acusar: ${error instanceof Error ? error.message : error}`),
+    );
+    return { received: true };
+  }
+
+  private async processGatewayWebhook(
+    provider: ReturnType<typeof getProvider>,
+    found: NonNullable<Awaited<ReturnType<PaymentGatewayService['accountForWebhook']>>>,
+    payload: unknown,
+    signature: string | undefined,
+    providerId: string,
+    accountId: string,
+  ) {
     let result;
     try {
-      result = await provider.handleWebhook(payload, signature, found.account);
+      result = await provider.handleWebhook!(payload, signature, found.account);
     } catch (error) {
       this.logger.warn(
         `${providerId} webhook rejected (${accountId}): ${error instanceof Error ? error.message : error}`,

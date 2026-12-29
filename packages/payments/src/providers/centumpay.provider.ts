@@ -101,6 +101,7 @@ export class CentumPayProvider implements PaymentProvider {
     creds: CentumPayCredentials,
     method: string,
     data: Record<string, unknown>,
+    once?: { timeoutMs: number },
   ): Promise<unknown> {
     const totp = totpCode(creds.apiTotp, this.contract.totp);
     const body = JSON.stringify(centumPayMessage(creds, totp, method, data));
@@ -116,14 +117,14 @@ export class CentumPayProvider implements PaymentProvider {
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           // El TOTP cambia cada 30 s: cada intento firma de nuevo.
           body: intento === 0 ? body : JSON.stringify(centumPayMessage(creds, totpCode(creds.apiTotp, this.contract.totp), method, data)),
-          signal: AbortSignal.timeout(15_000),
+          signal: AbortSignal.timeout(once?.timeoutMs ?? 15_000),
         });
       } catch (error) {
-        if (method === 'get_token' || intento >= pausas.length) throw error;
+        if (once || method === 'get_token' || intento >= pausas.length) throw error;
         await new Promise((r) => setTimeout(r, pausas[intento]));
         continue;
       }
-      if (res.status >= 502 && res.status <= 504 && intento < pausas.length) {
+      if (res.status >= 502 && res.status <= 504 && !once && intento < pausas.length) {
         await new Promise((r) => setTimeout(r, pausas[intento]));
         continue;
       }
@@ -241,7 +242,14 @@ export class CentumPayProvider implements PaymentProvider {
   async registerWebhook(account: GatewayAccount): Promise<{ webhookUrl: string }> {
     const creds = this.credentials(account);
     const webhookUrl = gatewayWebhookUrl(account);
-    await this.call(account, creds, 'set_sale_webhook', { web_site: creds.website, webhook_url: webhookUrl });
+    // Antes de contestar, CentumPay prueba la dirección: puede pasar de 15 s, y repetir encima solo le suma pruebas.
+    await this.call(
+      account,
+      creds,
+      'set_sale_webhook',
+      { web_site: creds.website, webhook_url: webhookUrl },
+      { timeoutMs: 60_000 },
+    );
     await this.call(account, creds, 'test_sale_webhook', { web_site: creds.website });
     return { webhookUrl };
   }

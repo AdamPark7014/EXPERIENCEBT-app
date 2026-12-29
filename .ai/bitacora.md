@@ -17,8 +17,9 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Reembolsar una venta de taquilla:** el panel dice si el dinero se entrega en la caja o se devuelve en la terminal; el pago reembolsado ya no dice «Cobrado». Duplicar un evento lleva a sus fechas.
 - **Registro de la API:** los 4xx salen como aviso corto, las peticiones de más de 1 s quedan anotadas y ya no se escriben los valores de la consulta (correos, llaves).
 - **CentumPay:** en 8ef5aa2e el registro de avisos agotó el tiempo dos veces. Desde esta versión la API insiste cada hora en vez de rendirse al cuarto intento.
+  Causa probable, sin comprobar en vivo: al registrar, CentumPay prueba nuestra dirección y espera la respuesta, y la API le preguntaba de regreso antes de contestar. Ahora acusa a los 3 s y sigue aparte (`webhook-ack.unit.ts`), y el registro espera hasta 60 s sin repetirse encima.
 - Con 281 mil compras de prueba, las consultas medidas del panel tardan menos de 1.2 s ya en marcha. 41 pantallas revisadas en computadora y teléfono sin cortes ni errores.
-- Pruebas: API 772, panel 16 y taquilla 9 en verde.
+- Pruebas: API 775, panel 16 y taquilla 9 en verde.
 
 ## 29-12-2026 — Correos que no se pierden, equipo completo y turno de taquilla recorrido (en vivo, 8ef5aa2e)
 
