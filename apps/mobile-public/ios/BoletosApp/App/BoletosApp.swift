@@ -125,6 +125,8 @@ struct Raiz: View {
                 .environment(\.paleta, modelo.paletaBoleto(modelo.ordenes.first { $0.publicId == boleto.id }))
         }
         .onAppear {
+            modelo.ponerAtajos()
+            Atajos.compartido.alAbrir = { [modelo] abrir, orden in modelo.abrirAtajo(abrir, orden: orden) }
             DelegadoAvisos.compartido.alAbrirBoletos = { [modelo] in
                 modelo.boletoAbierto = nil
                 modelo.verComoPublico = true
@@ -159,9 +161,13 @@ struct Raiz: View {
         .onChange(of: modelo.ordenes.map(\.publicId)) {
             Task {
                 await modelo.registrarPush()
-                await modelo.programarAvisosEvento()
                 await modelo.ligarCompras()
             }
+        }
+        // Si se pagó, se canceló o cambió de fecha, sus avisos y el atajo del ícono también cambian.
+        .onChange(of: modelo.firmaAvisos) {
+            modelo.ponerAtajos()
+            Task { await modelo.programarAvisosEvento() }
         }
         // Cuenta entre teléfonos (ola 3 §3.1): desde Info y Mis boletos.
         .fullScreenCover(isPresented: $m.cuentaAbierta) {

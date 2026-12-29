@@ -70,6 +70,7 @@ fun AppPlataforma(
     pantallaDemo: String?,
     abrirEventoEnlace: Pair<String, String>?,
     abrirCuenta: Boolean,
+    abrirBuscar: Boolean,
     alAbrir: () -> Unit,
 ) {
     val p = LocalPaleta.current
@@ -141,6 +142,14 @@ fun AppPlataforma(
             lugar = Lugar.Cuenta
             // Si Google no dejó entrar, la pantalla de entrar dice por qué.
             entrar = modelo.cuenta.value == null
+            alAbrir()
+        }
+    }
+    LaunchedEffect(abrirBuscar) {
+        if (abrirBuscar) {
+            limpiar()
+            filtro = null
+            lugar = Lugar.Buscar
             alAbrir()
         }
     }

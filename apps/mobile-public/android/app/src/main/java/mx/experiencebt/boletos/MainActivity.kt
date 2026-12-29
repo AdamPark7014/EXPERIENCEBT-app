@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import mx.experiencebt.boletos.avisos.Atajos
 import mx.experiencebt.boletos.avisos.AvisosApertura
 import mx.experiencebt.boletos.avisos.AvisosPush
 import mx.experiencebt.boletos.data.Cartera
@@ -37,6 +38,7 @@ class MainActivity : ComponentActivity() {
     private var cuentaPorAbrir by mutableStateOf(false)
     private var ordenPorAbrir by mutableStateOf<String?>(null)
     private var pestanaPorAbrir by mutableStateOf<Pestana?>(null)
+    private var buscarPorAbrir by mutableStateOf(false)
     private var eventoPorAbrir by mutableStateOf<Pair<String, String>?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -70,7 +72,7 @@ class MainActivity : ComponentActivity() {
             }
             TemaBoletos(apariencia, modelo.acento) { mx.experiencebt.boletos.ui.components.ConAncho {
                 val pantalla = if (BuildConfig.DEMO) mx.experiencebt.boletos.ui.Demo.pantalla else null
-                val listo = { ordenPorAbrir = null; pestanaPorAbrir = null; eventoPorAbrir = null; cuentaPorAbrir = false }
+                val listo = { ordenPorAbrir = null; pestanaPorAbrir = null; eventoPorAbrir = null; cuentaPorAbrir = false; buscarPorAbrir = false }
                 val sesion by modelo.cuenta.collectAsStateWithLifecycle()
                 val comoPublico by modelo.comoPublico.collectAsStateWithLifecycle()
                 val trabajo = sesion?.takeIf { modelo.marketplace && !comoPublico && it.puesto.trabaja }
@@ -84,7 +86,7 @@ class MainActivity : ComponentActivity() {
                     }
                 } else CompositionLocalProvider(LocalAdelantar provides remember(modelo) { { e -> modelo.adelantar(e.host, e.slug) } }) {
                     if (modelo.marketplace) {
-                        AppPlataforma(modelo, ordenPorAbrir, pestanaPorAbrir, pantalla, eventoPorAbrir, cuentaPorAbrir, listo)
+                        AppPlataforma(modelo, ordenPorAbrir, pestanaPorAbrir, pantalla, eventoPorAbrir, cuentaPorAbrir, buscarPorAbrir, listo)
                     } else {
                         AppBoletos(
                             modelo, ordenPorAbrir, pestanaPorAbrir, pantallaDemo = pantalla, abrirEventoEnlace = eventoPorAbrir,
@@ -111,7 +113,7 @@ class MainActivity : ComponentActivity() {
     private fun manejar(intent: Intent?) {
         abrirDe(intent)
         val demo = BuildConfig.DEMO && mx.experiencebt.boletos.ui.Demo.pantalla != null
-        if (!demo && (ordenPorAbrir != null || pestanaPorAbrir != null || eventoPorAbrir != null)) modelo.verComoPublico(true)
+        if (!demo && (ordenPorAbrir != null || pestanaPorAbrir != null || eventoPorAbrir != null || buscarPorAbrir)) modelo.verComoPublico(true)
     }
 
     /** Enlace del correo de compra: guarda el boleto y lo abre. El aviso de apertura abre Comprar. */
@@ -140,6 +142,12 @@ class MainActivity : ComponentActivity() {
                 if (Catalogo.permitido(host) && slug.isNotBlank()) eventoPorAbrir = host to slug else pestanaPorAbrir = Pestana.Boletos
             }
             "cartera", "boleto" -> pestanaPorAbrir = Pestana.Cartera
+            // Atajos del ícono. Un boleto que ya se quitó deja a la vista los demás.
+            Atajos.ABRIR_ORDEN -> {
+                val orden = intent?.getStringExtra(Atajos.EXTRA_ORDEN)?.let(modelo.cartera::buscar)
+                if (orden != null) ordenPorAbrir = orden.publicId else pestanaPorAbrir = Pestana.Cartera
+            }
+            Atajos.ABRIR_BUSCAR -> buscarPorAbrir = true
         }
         val datos = intent?.dataString ?: return
         // Regreso de «Continuar con Google».

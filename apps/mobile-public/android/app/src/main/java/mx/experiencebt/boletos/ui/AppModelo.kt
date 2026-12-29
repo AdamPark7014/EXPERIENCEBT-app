@@ -23,6 +23,7 @@ import kotlinx.coroutines.sync.withLock
 import mx.experiencebt.boletos.BuildConfig
 import mx.experiencebt.mobile.EquipoAcceso
 import mx.experiencebt.mobile.EquipoSesion
+import mx.experiencebt.boletos.avisos.Atajos
 import mx.experiencebt.boletos.avisos.AvisosApertura
 import mx.experiencebt.boletos.avisos.AvisosPush
 import mx.experiencebt.boletos.data.BuzonTransferencias
@@ -429,10 +430,11 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                 if (marketplace) cartera.ordenes.value.map { it.host }.distinct().forEach { bajarCliente(it) }
             }
         }
-        // Avisos del evento: se rehacen si cambia qué compras hay, si ya se pagaron o cuándo empieza el evento.
+        // Avisos del evento: se rehacen si cambia qué compras hay, si ya se pagaron, cuándo empieza el evento o si se canceló.
         viewModelScope.launch {
             kotlinx.coroutines.yield()
-            cartera.ordenes.map { lista -> lista.map { Triple(it.publicId, it.estado, it.iniciaEn) } }.distinctUntilChanged().collect {
+            cartera.ordenes.map { lista -> lista.map { listOf(it.publicId, it.estado, it.eventoEstado, it.iniciaEn, it.qrListo) } }.distinctUntilChanged().collect {
+                Atajos.poner(getApplication(), Atajos.de(cartera.ordenes.value, marketplace, System.currentTimeMillis()))
                 AvisosApertura.programarEventos(getApplication(), cartera.ordenes.value)
             }
         }

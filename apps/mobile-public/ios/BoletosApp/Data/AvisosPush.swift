@@ -44,6 +44,15 @@ final class DelegadoApp: NSObject, UIApplicationDelegate {
         return true
     }
 
+    /// La escena de SwiftUI, con quien recibe los atajos del ícono. Con la app cerrada, el atajo llega aquí.
+    func application(_ application: UIApplication, configurationForConnecting sesion: UISceneSession,
+                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        if let atajo = options.shortcutItem { Atajos.compartido.recibir(atajo) }
+        let c = UISceneConfiguration(name: nil, sessionRole: sesion.role)
+        c.delegateClass = EscenaAtajos.self
+        return c
+    }
+
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         AvisosPush.guardar(token: deviceToken)
     }
