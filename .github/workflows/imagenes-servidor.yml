@@ -64,6 +64,7 @@ jobs:
             docker run --rm --entrypoint node "$TAG" -e "
               require('bcrypt').hashSync('prueba', 4);
               const { PrismaClient } = require('@prisma/client'); new PrismaClient({ datasourceUrl: 'postgresql://x:x@localhost:5/x' });
+              require('sharp');
               require('fs').accessSync('dist/main.js'); console.log('ok');"
           else
             docker run -d --name prueba -p 8099:${{ matrix.puerto }} "$TAG"

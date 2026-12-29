@@ -1,0 +1,63 @@
+name: Servidor · tipos y pruebas
+
+# Revisa cada subida a main que toque API, panel, taquilla, tienda, worker o paquetes: tipos y pruebas. Solo revisa:
+# no arma imágenes ni despliega. Un solo trabajo en Linux, para no estorbar a la fila de las apps. Los commits de
+# bitácora llevan [skip ci] y no la disparan. Para quitarla basta borrar este archivo.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api/**'
+      - 'apps/admin/**'
+      - 'apps/taquilla/**'
+      - 'apps/web/**'
+      - 'apps/worker/**'
+      - 'apps/corporate/**'
+      - 'apps/registro-api/**'
+      - 'apps/registro-web/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'turbo.json'
+      - 'tsconfig*.json'
+      - '.github/workflows/servidor-revision.yml'
+  workflow_dispatch:
+
+# Si llegan varias subidas seguidas, solo se revisa la última.
+concurrency:
+  group: servidor-revision
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  revisar:
+    name: Tipos y pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: true
+      NEXT_TELEMETRY_DISABLED: 1
+      TURBO_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: pnpm
+        run: corepack enable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Instalar
+        run: pnpm install --frozen-lockfile
+
+      - name: Tipos
+        run: pnpm check-types
+
+      - name: Pruebas
+        run: pnpm test
