@@ -30,7 +30,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Revisado: API 764 pruebas, panel 16, taquilla 9; recorrido de tres tipos de cuenta; evento de 23 mil boletos creado, publicado, duplicado, movido, cancelado y archivado.
 - Pendiente: confirmar cuántos correos al día permite el plan de Brevo antes de un aviso grande.
 
-## 29-12-2026 03:31–03:47 UTC (claude, nube) · Tienda: correos claros, letra grande y menos datos (en main, sin desplegar)
+## 29-12-2026 03:31–03:47 UTC (claude, nube) · Tienda: correos claros, letra grande y menos datos (en vivo desde 06:45 UTC, 651ace0d)
 
 - **Pedido de Adam (28-12 10:12, vigente):** «continúa mejorando todo el sistema». Sale en una sola versión con el hilo del panel. Toca **API y tienda**, sin migraciones.
 - **Correos a compradores** (`notification/correo-plantilla.ts`): confirmación, recuperar, reembolso, lista de espera, contraseña y transferencia, con botón, fecha en la hora del evento, lugar, zonas y asientos, total, versión en texto y el nombre de la tienda como remitente. Antes la confirmación no decía cuándo ni dónde.
@@ -4730,7 +4730,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 Actualizado: 2026-12-29 06:50 UTC.
 
 - **(29-12) Descargas completas, Auditoría, aviso a compradores y errores claros:** en producción desde las 06:45 UTC (651ace0d); falta verlo con sesión. Después: que las apps manden `notify`, y ver el tope diario de Brevo.
-- **(29-12) Correos nuevos, contraseña por tienda, 3D al llegar y letra grande (693072f3):** en producción desde las 06:45 UTC (651ace0d). Falta mandar un correo de prueba y verlo en Gmail y iPhone.
+- **(29-12) Correos nuevos, contraseña por tienda, 3D al llegar y letra grande (693072f3):** en producción desde 06:45 UTC con 651ace0d; la Feria revisada en vivo (9 páginas, teléfono y escritorio, sin errores ni cortes). Falta ver un correo real en Gmail y iPhone, y Payasos y Noche en vivo.
 - **(28-12) Tienda b8c74ea2 en producción:** revisada en la Feria; falta ver Payasos y Noche en vivo, la cuenta con sesión real y un pago real.
 - **(28-12) Tienda 142a4ed8 en producción:** revisada en la Feria; falta ver Payasos y Noche en vivo y la cuenta con una sesión real.
 - **(28-12) Tipos de boleto, publicar, equipo y corte (entrada 09:50):** en producción desde 142a4ed8 (11:21 UTC); falta verlo con sesión.
