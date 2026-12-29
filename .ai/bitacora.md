@@ -10,6 +10,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 29-12-2026 19:47 UTC (claude, nube + PC de Adam) · Disco del servidor: qué lo ocupa (solo lectura, nada borrado)
+
+- **Los 700 MB de las 19:15 UTC fueron un despliegue de Black Ticket** (`blackticket:eaa33893`), no ExperienceBT. Cada versión suya suma unos 840 MB y las anteriores se quedan: hay 7 desde el 27-12.
+- **Recuperable, 7.37 GB en imágenes sin contenedor:** Black Ticket 5.03 GB (`473bce49`, `6bd3dc0a`, `ac53e579`, `fccfdd4a`, `5549e2c3`, `40d5eee0`); ExperienceBT 1.18 GB (regreso `antes-3c0c4c24`); Nexara 1.15 GB (`nexara-api:prev`, `nexara-web:prev`).
+- **Propuesta, espera el sí de Adam:** borrar las 5 más viejas de Black Ticket y dejar `473bce49` (unos 4.2 GB). Los regresos de ExperienceBT y Nexara se quedan.
+- Otros grandes, sin tocar: `.git` de Nexara 5.1 GB, binlogs de MySQL de ACROBAT 645 MB, `mailing.db` 817 MB y su caché 563 MB. Caché de build y logs: poco que ganar.
+- Libre a las 19:47 UTC: 9,129 MB. El respaldo diario se salta bajo 8,600 MB.
+
 ## 29-12-2026 19:44–19:50 UTC (claude, nube + PC de Adam) · Respaldo diario de la base instalado en el servidor
 
 - **Sí de Adam:** tarjeta «Sí, instalarlo» (19:05 UTC) y, por escrito, «Sí, instálalo.» (19:44 UTC), ya sabiendo que existe `respaldo-offsite` y que el disco está justo.
