@@ -304,7 +304,7 @@ class Api(val host: String) {
                 .put("sessionId", sesion)
             if (!codigoVenta.isNullOrBlank()) body.put("saleCode", codigoVenta)
             val o = JSONObject(post("/inventory/holds", body, encabezadoFila(pasoFila)))
-            leerApartado(o, cantidad)
+            apartadoDe(o, cantidad)
         }
 
     /**
@@ -327,7 +327,7 @@ class Api(val host: String) {
             .put("contiguous", true)
         if (!codigoVenta.isNullOrBlank()) body.put("saleCode", codigoVenta)
         val o = JSONObject(post("/inventory/holds/best-available", body, encabezadoFila(pasoFila)))
-        leerApartado(o, cantidad)
+        apartadoDe(o, cantidad)
     }
 
     /** `POST /campaigns/validate-code`: valida un código de promoción antes de aplicarlo al total. */
@@ -343,7 +343,7 @@ class Api(val host: String) {
         val body = JSONObject().put("eventId", eventId).put("sessionId", sesion).put("seatIds", JSONArray(butacas.map { it.id }))
         if (!codigoVenta.isNullOrBlank()) body.put("saleCode", codigoVenta)
         val o = JSONObject(post("/inventory/holds", body, encabezadoFila(pasoFila)))
-        leerApartado(o, butacas.size).copy(lugares = butacas.map { Lugar(seccion, it.fila, it.numero) })
+        apartadoDe(o, butacas.size).copy(lugares = butacas.map { Lugar(seccion, it.fila, it.numero) })
     }
 
     /** `GET /inventory/:eventId/availability`: qué lugares siguen libres. */
@@ -637,6 +637,10 @@ class Api(val host: String) {
         }
     }
 
+    /** Con el vencimiento en la hora de este teléfono. */
+    private fun apartadoDe(o: JSONObject, cantidad: Int): ApartadoOferta =
+        leerApartado(o, cantidad).let { it.copy(expira = RelojServidor.enTelefono(it.expira)) }
+
     private fun pendienteDe(text: String): Pair<String, String>? = runCatching {
         val o = JSONObject(text)
         if (o.optString("code") == "ORDER_PENDING") o.getString("publicId") to o.getString("capabilityToken") else null
@@ -680,7 +684,7 @@ class Api(val host: String) {
                 val l = asientos.optJSONObject(i) ?: return@mapNotNull null
                 Lugar(l.optStringOrNull("section"), l.optStringOrNull("row"), l.optStringOrNull("seatNumber"))
             }
-            return ApartadoOferta(ids, RelojServidor.enTelefono(o.instant("expiresAt")), lugares)
+            return ApartadoOferta(ids, o.instant("expiresAt"), lugares)
         }
 
         /** `User-Agent: ExperienceBT-Boletos/{versión} (android)` (ronda 9 §4.1); la versión la pone `MainActivity`. */
