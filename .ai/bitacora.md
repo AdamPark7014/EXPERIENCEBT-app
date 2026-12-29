@@ -10,6 +10,16 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 29-12-2026 — Enlaces por medio, panel sin conexión y devoluciones de taquilla (sin desplegar)
+
+- **De dónde llegan las compras:** en el resumen del evento, «Crear enlace» arma una liga y un QR por lugar (`?de=instagram`) y enseña boletos y venta de cada uno. API: `source` opcional en POST /orders (se guarda en `posOps.source`, sin migración) y `GET /admin/events/:id/sources`. Falta la parte de la tienda.
+- **Panel sin conexión:** aviso con la hora de los datos y «Reintentar» (`StaleDataNotice`). Antes seguía enseñando ventas viejas como actuales, y una actualización fallida quitaba la lista o el formulario que se estaba llenando.
+- **Reembolsar una venta de taquilla:** el panel dice si el dinero se entrega en la caja o se devuelve en la terminal; el pago reembolsado ya no dice «Cobrado». Duplicar un evento lleva a sus fechas.
+- **Registro de la API:** los 4xx salen como aviso corto, las peticiones de más de 1 s quedan anotadas y ya no se escriben los valores de la consulta (correos, llaves).
+- **CentumPay:** en 8ef5aa2e el registro de avisos agotó el tiempo dos veces. Desde esta versión la API insiste cada hora en vez de rendirse al cuarto intento.
+- Con 281 mil compras de prueba, las consultas medidas del panel tardan menos de 1.2 s ya en marcha. 41 pantallas revisadas en computadora y teléfono sin cortes ni errores.
+- Pruebas: API 772, panel 16 y taquilla 9 en verde.
+
 ## 29-12-2026 — Correos que no se pierden, equipo completo y turno de taquilla recorrido (en vivo, 8ef5aa2e)
 
 - Brevo: el contrato es mensual (renueva el 30 de cada mes), con 3,071 envíos libres al 29-12, y la cuenta se comparte con las campañas de Nexara. Los avisos grandes esperan turno por horas y dejan 1,000 envíos para correos de compra (`event-scheduling/buyer-notice.*`). La confirmación y el reembolso se reintentan más de un día; antes, unos 6 segundos.
