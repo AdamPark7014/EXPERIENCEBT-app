@@ -58,7 +58,7 @@ tableta() {
   tomar "cartera$suf" -pestana cartera -apariencia "$ap" $GIRO
   tomar "cuenta$suf" -pestana cuenta -apariencia "$ap" $GIRO
   tomar "boleto$suf" -boleto YES -apariencia "$ap" $GIRO
-  for P in evento evento-feria cuenta-customer cuenta-admin cuenta-super_admin entrar detalle-compra tu-dia comprar; do
+  for P in evento evento-feria cuenta-customer cuenta-admin cuenta-super_admin entrar detalle-compra orden-cancelada tu-dia comprar; do
     tomar "$P$suf" -pantalla "$P" -apariencia "$ap" $GIRO
   done
   for P in $TRABAJOS; do tomar "trabajo-$P$suf" -pantalla "trabajo-$P" -apariencia "$ap" $GIRO; done

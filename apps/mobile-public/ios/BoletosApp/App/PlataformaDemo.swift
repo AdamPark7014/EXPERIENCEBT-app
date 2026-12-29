@@ -180,6 +180,12 @@ extension Modelo {
             ordenes[0].detalle = PlataformaDemo.detalleRock
             ordenes[0].detalleEn = .now
             detalleAbierto = ordenes[0].publicId
+        case "orden-cancelada", "orden-movida":
+            pestana = .cartera
+            ordenes[0].eventoEstado = pantalla == "orden-cancelada" ? "CANCELLED" : "RESCHEDULED"
+            ordenes[0].detalle = PlataformaDemo.detalleRock
+            ordenes[0].detalleEn = .now
+            boletoAbierto = ordenes[0].publicId
         case "evento":
             poner(PlataformaDemo.hostRock, PlataformaDemo.slugRock)
             rutas = [rock]
