@@ -59,6 +59,8 @@ export class MailService {
     return this.brandName();
   }
 
+  private left: { at: number; count: number | null } | null = null;
+
   private brandName() {
     const branded = this.config.get<string>('MAIL_BRAND')?.trim();
     if (branded) return branded;
@@ -113,6 +115,30 @@ export class MailService {
     return { sent: true };
   }
 
+  /**
+   * Cuántos correos quedan en el plan, o null si no hay tope o no se pudo saber. Se recuerda un minuto. El tope se
+   * comparte con las compras: un aviso masivo lo consulta para no dejarlas sin correo.
+   */
+  async remaining(): Promise<number | null> {
+    const key = this.brevoKey();
+    if (!key) return null;
+    if (this.left && Date.now() - this.left.at < 60_000) return this.left.count;
+    let count: number | null = null;
+    try {
+      const res = await fetch('https://api.brevo.com/v3/account', {
+        headers: { accept: 'application/json', 'api-key': key },
+        signal: AbortSignal.timeout(5_000),
+      });
+      const account = (await res.json()) as { plan?: { creditsType?: string; credits?: number }[] };
+      const plans = (account.plan ?? []).filter((p) => p.creditsType === 'sendLimit' && typeof p.credits === 'number');
+      if (res.ok && plans.length) count = plans.reduce((sum, p) => sum + p.credits!, 0);
+    } catch (error) {
+      this.logger.warn(`No se pudo consultar el tope de correos: ${String(error)}`);
+    }
+    this.left = { at: Date.now(), count };
+    return count;
+  }
+
   private async sendViaBrevo(opts: {
     key: string;
     to: string;
@@ -150,6 +176,8 @@ export class MailService {
     if (!res.ok) {
       const detail = await res.text().catch(() => '');
       this.logger.error(`Brevo ${res.status}: ${detail.slice(0, 400)}`);
+      // Una dirección que no existe no se arregla reintentando.
+      if (res.status === 400 && /invalid_parameter/.test(detail) && /email/i.test(detail)) return { sent: false };
       throw new Error(`Brevo mail failed (${res.status})`);
     }
 

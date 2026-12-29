@@ -260,7 +260,10 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
       <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
       <span>
         Avisar por correo a {buyersLabel} con boleto
-        <small>Les llega el motivo tal como lo escribiste.</small>
+        <small>
+          Les llega el motivo tal como lo escribiste.
+          {buyersQuery.data?.waits ? ' Son muchos correos para hoy: irán saliendo por partes.' : ''}
+        </small>
       </span>
     </label>
   ) : null;

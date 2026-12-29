@@ -8,7 +8,14 @@ import { boton, colorBoton, datos, esc, fechaEvento, parrafo, titulo } from '../
 import { orderPassesUrl } from '../notification/notification.processor';
 import { PrismaService } from '../prisma/prisma.service';
 import { PushService } from '../push/push.service';
-import { BUYER_NOTICE_QUEUE, type BuyerNotice, BuyerNoticeService, buyersWhere } from './buyer-notice.service';
+import {
+  BUYER_NOTICE_QUEUE,
+  type BuyerNotice,
+  BuyerNoticeService,
+  buyersWhere,
+  MAIL_RESERVE,
+  MAX_WAITS,
+} from './buyer-notice.service';
 
 const PEOPLE_PER_PAGE = 100;
 const AT_ONCE = 5;
@@ -109,6 +116,17 @@ export class BuyerNoticeProcessor {
         : event?.status === EventStatus.CANCELLED;
     if (!event || !current) return;
 
+    const left = await this.mail.remaining();
+    if (left !== null && left < PEOPLE_PER_PAGE + MAIL_RESERVE) {
+      const waits = (notice.waits ?? 0) + 1;
+      if (waits > MAX_WAITS) {
+        this.logger.error(`Aviso de ${notice.eventId} sin terminar: el plan de correo no tuvo envíos en tres días`);
+        return;
+      }
+      await this.notices.enqueue({ ...notice, waits });
+      return;
+    }
+
     const people = await this.prisma.order.groupBy({
       by: ['buyerEmail'],
       where: { AND: [buyersWhere(event.id), notice.after ? { buyerEmail: { gt: notice.after } } : {}] },
@@ -117,7 +135,7 @@ export class BuyerNoticeProcessor {
     });
     const emails = people.map((p) => p.buyerEmail);
     if (emails.length === PEOPLE_PER_PAGE) {
-      await this.notices.enqueue({ ...notice, after: emails[emails.length - 1] });
+      await this.notices.enqueue({ ...notice, waits: undefined, after: emails[emails.length - 1] });
     }
 
     const text = noticeText(notice, event);

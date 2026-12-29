@@ -2,12 +2,19 @@ import { InjectQueue } from '@nestjs/bull';
 import { Injectable } from '@nestjs/common';
 import { OrderStatus, Prisma } from '@prisma/client';
 import type { Queue } from 'bull';
+import { MailService } from '../notification/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 export const BUYER_NOTICE_QUEUE = 'buyer-notices';
 
 /** Correos inventados por la taquilla o por un registro importado cuando la persona no dio el suyo. */
 export const INTERNAL_EMAIL = '.local';
+
+/** Envíos que un aviso nunca toca: son para boletos y contraseñas. */
+export const MAIL_RESERVE = 1_000;
+const WAIT_MS = 60 * 60_000;
+/** Tres días: después el aviso ya no sirve o alguien tiene que ampliar el plan. */
+export const MAX_WAITS = 72;
 
 export type BuyerNotice = {
   /** Distingue un aviso de otro del mismo evento: nadie recibe dos veces el mismo. */
@@ -19,6 +26,8 @@ export type BuyerNotice = {
   fromEnds?: string;
   /** Último correo ya repartido: cada trabajo manda una página y deja lista la que sigue. */
   after?: string;
+  /** Veces que esperó a que hubiera envíos en el plan de correo. */
+  waits?: number;
 } & ({ kind: 'date'; to: string } | { kind: 'cancelled'; to?: undefined });
 
 type NewNotice = { eventId: string; reason: string; from: string; fromEnds?: string } & (
@@ -37,6 +46,7 @@ export const buyersWhere = (eventId: string): Prisma.OrderWhereInput => ({
 export class BuyerNoticeService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly mail: MailService,
     @InjectQueue(BUYER_NOTICE_QUEUE) private readonly queue: Queue<BuyerNotice>,
   ) {}
 
@@ -50,6 +60,12 @@ export class BuyerNoticeService {
     return row?.people ?? 0;
   }
 
+  /** Si el plan de correo no alcanza hoy para tanta gente: el aviso sale por partes. */
+  async willWait(people: number): Promise<boolean> {
+    const left = await this.mail.remaining();
+    return left !== null && left < people + MAIL_RESERVE;
+  }
+
   async announce(notice: NewNotice): Promise<void> {
     await this.enqueue({ ...notice, id: `${notice.eventId}:${Date.now()}` });
   }
@@ -57,7 +73,8 @@ export class BuyerNoticeService {
   /** El mismo trabajo no entra dos veces a la fila aunque una página se repita por un error de envío. */
   async enqueue(notice: BuyerNotice): Promise<void> {
     await this.queue.add('page', notice, {
-      jobId: `${notice.id}:${notice.after ?? ''}`,
+      jobId: [notice.id, notice.after ?? '', notice.waits ?? 0].join(':'),
+      delay: notice.waits ? WAIT_MS : 0,
       attempts: 8,
       backoff: { type: 'exponential', delay: 60_000 },
       removeOnComplete: 1_000,

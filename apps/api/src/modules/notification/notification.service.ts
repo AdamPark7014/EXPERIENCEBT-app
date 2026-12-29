@@ -41,6 +41,12 @@ export type NotificationJob =
       data: Record<string, unknown>;
     };
 
+/**
+ * Lo que la persona necesita para entrar o saber de su dinero: se reintenta por más de un día (30 s, 1 min… 17 h).
+ * Con tres intentos en seis segundos, una caída del correo o el tope de envíos lleno perdía el correo para siempre.
+ */
+const MUST_ARRIVE = { attempts: 12, backoff: { type: 'exponential', delay: 30_000 }, removeOnComplete: true };
+
 @Injectable()
 export class NotificationService {
   private readonly logger = new Logger(NotificationService.name);
@@ -68,7 +74,7 @@ export class NotificationService {
         buyerName,
         ...(opts?.forceOverride ? { forceOverride: true } : {}),
       } as NotificationJob,
-      { attempts: 3, backoff: { type: 'exponential', delay: 2000 }, removeOnComplete: true },
+      MUST_ARRIVE,
     );
     this.logger.log(
       `Queued order confirmation for ${orderId}${opts?.forceOverride ? ' (force)' : ''}`,
@@ -84,7 +90,7 @@ export class NotificationService {
     await this.queue.add(
       'dispatch',
       { type: 'order.recovery', orderIds, email, buyerName } satisfies NotificationJob,
-      { attempts: 3, backoff: { type: 'exponential', delay: 2000 }, removeOnComplete: true },
+      { attempts: 8, backoff: { type: 'exponential', delay: 10_000 }, removeOnComplete: true },
     );
     this.logger.log(`Queued order recovery email (${orderIds.length} order(s))`);
   }
@@ -126,7 +132,7 @@ export class NotificationService {
     await this.queue.add(
       'dispatch',
       { type: 'refund.notification', orderId, email, refundId } as NotificationJob,
-      { attempts: 3, removeOnComplete: true },
+      MUST_ARRIVE,
     );
     this.logger.log(`Queued refund notification for ${orderId}`);
   }
@@ -179,7 +185,7 @@ export class NotificationService {
         template: payload.template,
         data: payload.data,
       } as NotificationJob,
-      { attempts: 3, removeOnComplete: true },
+      { attempts: 8, backoff: { type: 'exponential', delay: 10_000 }, removeOnComplete: true },
     );
     this.logger.log(`Queued generic email to ${payload.to} (${payload.template})`);
   }

@@ -22,7 +22,7 @@ const moved: BuyerNotice = {
 };
 const cancelled: BuyerNotice = { id: 'e1:2', eventId: 'e1', kind: 'cancelled', from: moved.from, reason: 'Clima' };
 
-function setup(people: string[], over: { status?: string; fail?: Set<string> } = {}) {
+function setup(people: string[], over: { status?: string; fail?: Set<string>; left?: number } = {}) {
   const held = new Set<string>();
   const redis = {
     isReady: true,
@@ -30,6 +30,7 @@ function setup(people: string[], over: { status?: string; fail?: Set<string> } =
     del: jest.fn(async (key: string) => void held.delete(key)),
   };
   const mail = {
+    remaining: jest.fn(async () => over.left ?? null),
     send: jest.fn(async ({ to }: { to: string; html: string }) => {
       if (over.fail?.has(to)) throw new Error('límite');
     }),
@@ -97,6 +98,15 @@ describe('aviso a compradores', () => {
     const { processor, notices } = setup(people);
     await processor.page({ data: moved });
     expect(notices.enqueue).toHaveBeenCalledWith({ ...moved, after: 'p099@x.test' });
+  });
+
+  it('si quedan pocos envíos espera, y se los deja a las compras', async () => {
+    const { processor, mail, notices } = setup(['a@x.test'], { left: 1_050 });
+    await processor.page({ data: moved });
+    expect(mail.send).not.toHaveBeenCalled();
+    expect(notices.enqueue).toHaveBeenCalledWith({ ...moved, waits: 1 });
+    await processor.page({ data: { ...moved, waits: 72 } });
+    expect(notices.enqueue).toHaveBeenCalledTimes(1);
   });
 
   it('no manda la fecha vieja si el evento ya se canceló', async () => {

@@ -335,7 +335,7 @@ export function rescheduleEvent(
 
 /** A cuántas personas les llegaría el aviso. */
 export function countEventBuyers(eventId: string, signal?: AbortSignal) {
-  return http<{ people: number }>(`${BASE}/events/${eventId}/buyers`, { signal });
+  return http<{ people: number; waits?: boolean }>(`${BASE}/events/${eventId}/buyers`, { signal });
 }
 
 export function cancelEvent(eventId: string, reason: string, notify: boolean) {

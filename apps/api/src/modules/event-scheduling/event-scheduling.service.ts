@@ -1166,7 +1166,8 @@ export class EventSchedulingService {
   async countBuyers(orgId: string | undefined, eventId: string) {
     orgId = await this.organizationOf({ eventId }, orgId);
     const event = await this.assertEvent(orgId, eventId);
-    return { people: (await this.buyers?.count(event.id)) ?? 0 };
+    const people = (await this.buyers?.count(event.id)) ?? 0;
+    return { people, waits: people > 0 && ((await this.buyers?.willWait(people)) ?? false) };
   }
 
   async setSaleWindows(
