@@ -580,7 +580,7 @@ struct Api {
 
     /// `lineas`: los apartados de cada oferta, en el orden de los boletos (el mismo de `asistentes`).
     func crearOrden(eventId: String, lineas: [(ofertaId: String, apartados: [String])], nombre: String, correo: String,
-                    asistentes: [Asistente] = [], promo: String? = nil, llave: String) async throws -> OrdenCreada {
+                    asistentes: [Asistente] = [], promo: String? = nil, origen: String? = nil, llave: String) async throws -> OrdenCreada {
         struct Accion: Decodable { let redirectUrl: String? }
         struct Respuesta: Decodable {
             let publicId: String
@@ -598,6 +598,7 @@ struct Api {
         ]
         if !asistentes.isEmpty { cuerpo["attendees"] = asistentes.map(\.cuerpo) }
         if let promo, !promo.isEmpty { cuerpo["promotionCode"] = promo }
+        if let origen { cuerpo["source"] = origen }
         let r: Respuesta = try await pedir("/orders", metodo: "POST", cuerpo: cuerpo, cabeceras: ["Idempotency-Key": llave])
         return OrdenCreada(publicId: r.publicId, token: r.capabilityToken ?? "",
                            urlPago: r.paymentAction?.redirectUrl.flatMap(URL.init(string:)), total: r.totalAmount?.valor)

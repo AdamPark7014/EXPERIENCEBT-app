@@ -42,6 +42,7 @@ struct BoletosApp: App {
                     } else if let evento = Cartera.leerEnlaceEvento(url.absoluteString) {
                         // `https://{host}/events/{slug}` de un host de la lista blanca: su detalle.
                         modelo.verComoPublico = true
+                        Origen.anotar(host: evento.host, enlace: url.absoluteString)
                         modelo.abrirEvento(host: evento.host, slug: evento.slug)
                     }
                 }

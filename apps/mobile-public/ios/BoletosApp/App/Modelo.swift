@@ -656,7 +656,7 @@ final class Modelo {
             }
             let promo = codigoPromo.isEmpty ? nil : codigoPromo
             let orden = try await api.crearOrden(eventId: evento.id, lineas: lineas, nombre: nombre, correo: correo,
-                                                 asistentes: asistentes, promo: promo, llave: UUID().uuidString)
+                                                 asistentes: asistentes, promo: promo, origen: Origen.de(host: host), llave: UUID().uuidString)
             guardar(nuevaOrden(orden, evento: evento, host: host))
             if let cobrado = orden.total, abs(cobrado - mostrado) > 0.01 {
                 compra = .totalCambio(publicId: orden.publicId, url: orden.urlPago, total: cobrado, apartados: apartados, sesion: sesion)

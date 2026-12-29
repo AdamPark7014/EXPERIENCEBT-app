@@ -389,6 +389,7 @@ class Api(val host: String) {
         pasoFila: String? = null,
         asistentes: JSONArray? = null,
         promo: String? = null,
+        origen: String? = null,
     ): OrdenCreada = withContext(Dispatchers.IO) {
         val todos = JSONArray(lineas.values.flatten())
         val items = JSONArray()
@@ -402,6 +403,7 @@ class Api(val host: String) {
             .put("paymentMethod", "CARD")
         if (asistentes != null && asistentes.length() > 0) body.put("attendees", asistentes)
         if (!promo.isNullOrBlank()) body.put("promotionCode", promo)
+        if (origen != null) body.put("source", origen)
         val o = JSONObject(post("/orders", body, mapOf("Idempotency-Key" to llave) + encabezadoFila(pasoFila)))
         OrdenCreada(
             publicId = o.getString("publicId"),

@@ -163,6 +163,7 @@ class MainActivity : ComponentActivity() {
         }
         // `https://{host}/events/{slug}`: abre el detalle del evento (ronda 9 §1.9).
         Cartera.leerEnlaceEvento(datos)?.let {
+            mx.experiencebt.boletos.data.Origen(this).anotar(it.first, datos)
             eventoPorAbrir = it
             return
         }

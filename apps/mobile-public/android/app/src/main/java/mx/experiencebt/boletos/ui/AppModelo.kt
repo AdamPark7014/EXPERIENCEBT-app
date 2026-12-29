@@ -65,6 +65,7 @@ import mx.experiencebt.boletos.data.cliente.RepositorioCliente
 import mx.experiencebt.boletos.data.LineaOrden
 import mx.experiencebt.boletos.data.LugarFila
 import mx.experiencebt.boletos.data.OrdenGuardada
+import mx.experiencebt.boletos.data.Origen
 import mx.experiencebt.boletos.data.Pase
 import mx.experiencebt.boletos.data.PasesOrden
 import mx.experiencebt.boletos.ui.theme.AcentoApp
@@ -1145,7 +1146,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
             val pase = paseVigente()
             try {
                 val datos = if (campos.pideAsistentes) JSONArray(asistentes.take(cantidad).map { it.aJson(campos) }) else null
-                val orden = a.crearOrden(listo.evento.id, ap.lineas, nombre, correo, Api.nuevaLlave(), pase, datos, promo)
+                val orden = a.crearOrden(listo.evento.id, ap.lineas, nombre, correo, Api.nuevaLlave(), pase, datos, promo, Origen(getApplication()).de(host))
                 // Los apartados ya respaldan la orden: el reloj se apaga y salir de la compra ya no los suelta.
                 relojApartado?.cancel()
                 _apartado.value = EstadoApartado.Ninguno
