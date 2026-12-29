@@ -16,6 +16,10 @@ object RelojServidor {
     fun anotar(fecha: Long) { marca = Marca(fecha, cronometro()) }
 
     fun ahora(): Instant = marca?.let { Instant.ofEpochMilli(it.servidor + cronometro() - it.cronometro) } ?: Instant.now()
+
+    /** Un vencimiento que dio la API, dicho en la hora de este teléfono: las cuentas regresivas usan su reloj. */
+    fun enTelefono(limite: Instant?, telefono: Instant = Instant.now()): Instant? =
+        limite?.let { telefono.plus(java.time.Duration.between(ahora(), it)) }
 }
 
 /** Cuando volver a preguntar por la venta de un evento, para que la pantalla abierta cambie sola al dar la hora. */

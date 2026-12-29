@@ -6,6 +6,8 @@ struct ApiError: LocalizedError {
     let mensaje: String
     /// `code` del cuerpo de error (`QUEUE_REQUIRED`, `QUEUE_PASS_EXPIRED`, `QUEUE_PASS_USED`…), si la API lo manda.
     var codigo: String? = nil
+    /// `ORDER_PENDING`: la compra sin pagar que ya tiene estos boletos.
+    var pendiente: (publicId: String, token: String)? = nil
     var sinRed: Bool { status == 0 }
     /// La llave de la orden ya no sirve (vencida o sin llave): 401/403 en lecturas con `?token=`.
     var llaveVencida: Bool { status == 401 || status == 403 }
@@ -353,6 +355,18 @@ struct DetalleOrden: Codable, Equatable {
     /// del recibo (no se duplica el secreto).
     var capabilityToken: String?
 
+    /// El cobro de una compra que sigue sin pagarse.
+    struct Cobro: Codable, Equatable {
+        struct Liga: Codable, Equatable { let redirectUrl: String? }
+        let metadata: Liga?
+        enum CodingKeys: String, CodingKey { case metadata }
+        /// `metadata` es JSON libre: si viene de otra forma se ignora y el recibo se ve igual.
+        init(from decoder: Decoder) throws {
+            metadata = try? decoder.container(keyedBy: CodingKeys.self).decode(Liga.self, forKey: .metadata)
+        }
+    }
+    var pendingPayment: Cobro? = nil
+    var urlPago: String? { pendingPayment?.metadata?.redirectUrl }
     /// Lo ya devuelto de esta compra.
     var refundedAmount: Monto? = nil
     var devuelto: Double { refundedAmount?.valor ?? 0 }
@@ -491,7 +505,7 @@ struct Api {
             await liberar(ids, sesion: sesion)
             throw ApiError(status: 409, mensaje: "Solo quedan \(ids.count) accesos. Ajusta la cantidad.")
         }
-        return ApartadoApi(ids: ids, vence: r.expiresAt)
+        return ApartadoApi(ids: ids, vence: RelojServidor.enTelefono(r.expiresAt))
     }
 
     /// «Mejores lugares disponibles» de una zona de butacas (`POST /inventory/holds/best-available`, juntos si se
@@ -515,7 +529,7 @@ struct Api {
             await liberar(ids, sesion: sesion)
             throw ApiError(status: 409, mensaje: "Solo quedan \(ids.count) lugares. Ajusta la cantidad.")
         }
-        return ApartadoApi(ids: ids, vence: r.expiresAt, lugares: r.seats ?? [])
+        return ApartadoApi(ids: ids, vence: RelojServidor.enTelefono(r.expiresAt), lugares: r.seats ?? [])
     }
 
     /// Lugares exactos (`seatIds`). La respuesta no trae fila ni número: ya los sabemos.
@@ -536,7 +550,7 @@ struct Api {
             await liberar(ids, sesion: sesion)
             throw ApiError(status: 409, mensaje: Modelo.lugarOcupado)
         }
-        return ApartadoApi(ids: ids, vence: r.expiresAt, lugares: butacas.map { ApartadoApi.Lugar(section: seccion, row: $0.fila, seatNumber: $0.numero) })
+        return ApartadoApi(ids: ids, vence: RelojServidor.enTelefono(r.expiresAt), lugares: butacas.map { ApartadoApi.Lugar(section: seccion, row: $0.fila, seatNumber: $0.numero) })
     }
 
     /// Qué lugares siguen libres (`GET /inventory/:eventId/availability`).
@@ -819,7 +833,11 @@ struct Api {
         let codigo = (respuesta as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(codigo) else {
             let cuerpoError = (try? JSONSerialization.jsonObject(with: datos)) as? [String: Any]
-            throw ApiError(status: codigo, mensaje: Self.mensaje(codigo, datos), codigo: cuerpoError?["code"] as? String)
+            var error = ApiError(status: codigo, mensaje: Self.mensaje(codigo, datos), codigo: cuerpoError?["code"] as? String)
+            if error.codigo == "ORDER_PENDING", let id = cuerpoError?["publicId"] as? String, let token = cuerpoError?["capabilityToken"] as? String {
+                error.pendiente = (id, token)
+            }
+            throw error
         }
         return datos
     }

@@ -20,6 +20,9 @@ enum RelojServidor {
         candado.withLock { marca = (fecha, .now) }
     }
 
+    /// Un vencimiento que dio la API, dicho en la hora de este teléfono: las cuentas regresivas usan su reloj.
+    static func enTelefono(_ limite: Date?) -> Date? { limite.map { Date.now.addingTimeInterval($0.timeIntervalSince(ahora)) } }
+
     static var ahora: Date {
         candado.withLock {
             guard let marca else { return .now }

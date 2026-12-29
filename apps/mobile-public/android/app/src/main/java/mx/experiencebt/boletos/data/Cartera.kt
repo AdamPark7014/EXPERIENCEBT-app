@@ -121,10 +121,10 @@ data class OrdenGuardada(
             eventoEstado = d.eventoEstado ?: eventoEstado,
             creadaEn = d.creadaEn?.toEpochMilli() ?: creadaEn,
             pagoSinLugar = d.pagoSinLugar,
-            detalle = d.copy(token = null),
+            detalle = d.copy(token = null, urlPago = null),
             detalleEn = ahoraMs,
             enlaceVencido = false,
-            urlPago = if (EstadoPago.deApi(estadoNuevo) == EstadoPago.PENDIENTE) urlPago else null,
+            urlPago = if (EstadoPago.deApi(estadoNuevo) == EstadoPago.PENDIENTE) d.urlPago ?: urlPago else null,
         )
     }
 

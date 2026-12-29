@@ -105,6 +105,8 @@ sealed interface Compra {
         val apartados: List<String>,
         val sesion: String,
         val habiaTotal: Boolean = true,
+        /** Ya había una compra sin pagar con estos boletos: lo que dijo la API, para terminarla en vez de hacer otra. */
+        val pendiente: String? = null,
     ) : Compra
     data class Revisando(val publicId: String) : Compra
     data class Pendiente(val publicId: String) : Compra
@@ -1155,6 +1157,24 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                     else -> Compra.Revisando(orden.publicId).also { revisar(orden.publicId) }
                 }
             } catch (e: ApiError) {
+                val otra = e.pendiente
+                if (otra != null) {
+                    // La señal se cortó al pagar y la orden sí se había creado: se termina esa, no se cobra dos veces.
+                    val d = runCatching { a.detalle(otra.first, otra.second) }.getOrNull()
+                    if (d?.urlPago != null) {
+                        relojApartado?.cancel()
+                        _apartado.value = EstadoApartado.Ninguno
+                        val ahora = System.currentTimeMillis()
+                        cartera.guardar(
+                            OrdenGuardada(
+                                host, otra.first, otra.second, listo.evento.titulo, EstadoPago.PENDIENTE.api, emptyList(), ahora,
+                                vista = false, eventoSlug = listo.evento.slug, marca = marca,
+                            ).conDetalle(d, ahora),
+                        )
+                        _compra.value = Compra.TotalCambio(otra.first, otra.second, d.urlPago, d.total, ap.ids, ap.sesion, pendiente = e.message)
+                        return@launch
+                    }
+                }
                 _compra.value = Compra.Quieta
                 // 409/410: los apartados ya no valen (vencieron o se tomaron). Se sueltan y se vuelve a elegir.
                 val perdido = e.status == 409 || e.status == 410

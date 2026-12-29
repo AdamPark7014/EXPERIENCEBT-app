@@ -42,5 +42,8 @@ class VigiaVentaTest {
         RelojServidor.anotar(apertura.toEpochMilli() - 60_000)
         cronometro += 60_000
         assertEquals(apertura, RelojServidor.ahora())
+        // Un apartado de 15 minutos son 15 minutos en este teléfono, aunque traiga la hora dos horas adelantada.
+        val telefono = apertura.plusSeconds(7_200)
+        assertEquals(telefono.plusSeconds(900), RelojServidor.enTelefono(apertura.plusSeconds(900), telefono))
     }
 }

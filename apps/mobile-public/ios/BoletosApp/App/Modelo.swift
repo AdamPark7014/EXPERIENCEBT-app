@@ -94,6 +94,8 @@ final class Modelo {
 
     var carga: Carga = .cargando
     var compra: Compra = .quieta
+    /// Ya había una compra sin pagar con estos boletos: lo que dijo la API, para terminarla en vez de hacer otra.
+    var compraPendiente: String?
     var ordenes: [OrdenGuardada] = []
     var pestana: Pestana = .inicio {
         // Ir a una pestaña cierra el evento que estuviera abierto encima.
@@ -515,7 +517,8 @@ final class Modelo {
                 if let e = d.event?.status { orden.eventoEstado = e }
                 if let z = d.event?.timezone, !z.isEmpty { orden.zona = z }
                 if orden.sede == nil, let s = d.event?.venue?.name, !s.isEmpty { orden.sede = s }
-                if d.status != "PENDING" { orden.urlPago = nil }
+                if d.status != "PENDING" { orden.urlPago = nil } else if let liga = d.urlPago { orden.urlPago = liga }
+                orden.detalle?.pendingPayment = nil
                 if orden.pagada && !antesPagada { orden.nueva = true }
             }
         } catch let e as ApiError where e.llaveVencida {
@@ -631,6 +634,7 @@ final class Modelo {
         }
         guard !elegidas.isEmpty else { return }
         compra = .apartando
+        compraPendiente = nil
         let host = hostCompra
         let api = self.apiDe(host)
         let mostrado = totalExacto(seleccion)?.total.valor ?? elegidas.reduce(0.0) { $0 + $1.0.precio * Double($1.1) }
@@ -675,7 +679,21 @@ final class Modelo {
             compra = .quieta
             filaPendiente = true
         } catch {
-            if !apartados.isEmpty { await api.liberar(apartados, sesion: sesion) }
+            let e = error as? ApiError
+            // La señal se cortó al pagar y la orden sí se había creado: se termina esa, no se cobra dos veces.
+            if let otra = e?.pendiente, let d = try? await api.detalleOrden(otra.publicId, token: otra.token), let liga = d.urlPago.flatMap(URL.init(string:)) {
+                let total = d.totalAmount?.valor ?? 0
+                guardar(nuevaOrden(OrdenCreada(publicId: otra.publicId, token: otra.token, urlPago: liga, total: total), evento: evento, host: host))
+                compraPendiente = e?.mensaje
+                compra = .totalCambio(publicId: otra.publicId, url: liga, total: total, apartados: apartados, sesion: sesion)
+                return
+            }
+            if e?.sinRed == true, vigente != nil {
+                // Sin señal no se sabe si la orden se creó: los boletos siguen apartados para intentarlo otra vez.
+                apartado = vigente
+            } else if !apartados.isEmpty {
+                await api.liberar(apartados, sesion: sesion)
+            }
             compra = .fallo(mensajeApartado(error, evento: evento))
         }
     }

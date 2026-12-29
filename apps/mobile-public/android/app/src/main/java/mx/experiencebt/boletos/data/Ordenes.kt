@@ -114,6 +114,8 @@ data class DetalleOrden(
     val eventoEstado: String? = null,
     /** Lo ya devuelto de esta compra. */
     val devuelto: Double = 0.0,
+    /** Página de cobro de una compra que sigue sin pagarse. */
+    val urlPago: String? = null,
 ) {
     val porDevolver: Double get() = (total - devuelto).coerceAtLeast(0.0)
 
@@ -219,6 +221,7 @@ data class DetalleOrden(
                 token = o.optStringOrNull("capabilityToken"),
                 eventoEstado = evento?.optStringOrNull("status"),
                 devuelto = o.monto("refundedAmount"),
+                urlPago = o.optJSONObject("pendingPayment")?.optJSONObject("metadata")?.optStringOrNull("redirectUrl"),
             )
         }
     }

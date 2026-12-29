@@ -106,8 +106,9 @@ extension Modelo {
             AlmacenFila.escribir(TurnoGuardado(ticket: estado.ticket), eventId)
             fila = .esperando(turno: estado.turn ?? 0, delante: max(0, estado.ahead ?? 0), segundos: estado.etaSeconds)
         case "admitted":
-            AlmacenFila.escribir(TurnoGuardado(ticket: estado.ticket, pase: estado.pass, venceEn: estado.passExpiresAt), eventId)
-            if let vence = estado.passExpiresAt {
+            let limite = RelojServidor.enTelefono(estado.passExpiresAt)
+            AlmacenFila.escribir(TurnoGuardado(ticket: estado.ticket, pase: estado.pass, venceEn: limite), eventId)
+            if let vence = limite {
                 fila = .turno(vence: vence)
             } else {
                 fila = .vencida

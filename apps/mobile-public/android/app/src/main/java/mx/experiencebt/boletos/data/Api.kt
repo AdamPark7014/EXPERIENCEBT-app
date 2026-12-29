@@ -17,7 +17,13 @@ import java.util.concurrent.TimeUnit
  * Error con mensaje ya legible para el comprador. [codigo] es la constante que la API manda para que el cliente
  * reaccione (`QUEUE_REQUIRED`, `QUEUE_PASS_EXPIRED`, `QUEUE_PASS_USED`…), o null.
  */
-class ApiError(val status: Int, message: String, val codigo: String? = null) : Exception(message) {
+class ApiError(
+    val status: Int,
+    message: String,
+    val codigo: String? = null,
+    /** `ORDER_PENDING`: la compra sin pagar que ya tiene estos boletos (folio y llave). */
+    val pendiente: Pair<String, String>? = null,
+) : Exception(message) {
     val sinRed: Boolean get() = status == 0
 
     /** La llave de la orden venció o no vale: hay que reabrir el enlace del correo. */
@@ -269,12 +275,12 @@ class Api(val host: String) {
 
     /** Formarse en la fila virtual (`POST /queue/:eventId/join`, 10 por minuto). */
     suspend fun unirseFila(eventId: String): EstadoFila = withContext(Dispatchers.IO) {
-        EstadoFila.deApi(JSONObject(post("/queue/$eventId/join", JSONObject(), emptyMap())))
+        EstadoFila.recibido(JSONObject(post("/queue/$eventId/join", JSONObject(), emptyMap())))
     }
 
     /** Lugar en la fila (`GET /queue/:eventId/status?ticket=`, 60 por minuto). */
     suspend fun estadoFila(eventId: String, ticket: String): EstadoFila = withContext(Dispatchers.IO) {
-        EstadoFila.deApi(JSONObject(get("/queue/$eventId/status?ticket=${cod(ticket)}")))
+        EstadoFila.recibido(JSONObject(get("/queue/$eventId/status?ticket=${cod(ticket)}")))
     }
 
     /**
@@ -626,10 +632,15 @@ class Api(val host: String) {
         res.use {
             it.headers.getDate("Date")?.let { d -> RelojServidor.anotar(d.time) }
             val text = it.body?.string().orEmpty()
-            if (!it.isSuccessful) throw ApiError(it.code, mensaje(it.code, text), codigoDe(text))
+            if (!it.isSuccessful) throw ApiError(it.code, mensaje(it.code, text), codigoDe(text), pendienteDe(text))
             return text
         }
     }
+
+    private fun pendienteDe(text: String): Pair<String, String>? = runCatching {
+        val o = JSONObject(text)
+        if (o.optString("code") == "ORDER_PENDING") o.getString("publicId") to o.getString("capabilityToken") else null
+    }.getOrNull()
 
     private fun codigoDe(text: String): String? =
         runCatching { JSONObject(text).optStringOrNull("code") }.getOrNull()?.takeIf { it.matches(Regex("[A-Z][A-Z0-9_]{2,47}")) }
@@ -669,7 +680,7 @@ class Api(val host: String) {
                 val l = asientos.optJSONObject(i) ?: return@mapNotNull null
                 Lugar(l.optStringOrNull("section"), l.optStringOrNull("row"), l.optStringOrNull("seatNumber"))
             }
-            return ApartadoOferta(ids, o.instant("expiresAt"), lugares)
+            return ApartadoOferta(ids, RelojServidor.enTelefono(o.instant("expiresAt")), lugares)
         }
 
         /** `User-Agent: ExperienceBT-Boletos/{versión} (android)` (ronda 9 §4.1); la versión la pone `MainActivity`. */

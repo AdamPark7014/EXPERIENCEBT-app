@@ -64,11 +64,13 @@ struct Pagar: View {
 
     private var tituloCambio: String {
         guard let totalNuevo else { return "El total cambió" }
+        if modelo.compraPendiente != nil { return "Tienes esta compra sin pagar" }
         return "El total cambió a \(Formato.pesos(totalNuevo))"
     }
 
     private var botonCambio: String {
         guard let totalNuevo else { return "Pagar" }
+        if modelo.compraPendiente != nil { return "Terminar mi pago" }
         return "Pagar \(Formato.pesos(totalNuevo))"
     }
 
@@ -211,7 +213,7 @@ struct Pagar: View {
                 Task { await modelo.cancelarTotalNuevo() }
             }
         } message: {
-            Text("La tienda calculó cargos o impuestos al apartar tus boletos. Si cancelas, se liberan y no se cobra nada.")
+            Text(modelo.compraPendiente ?? "La tienda calculó cargos o impuestos al apartar tus boletos. Si cancelas, se liberan y no se cobra nada.")
         }
         .alert("No se completó la compra", isPresented: Binding(get: { fallo != nil }, set: { if !$0 { modelo.terminarCompraSiSePuede() } })) {
             Button("Entendido", role: .cancel) { modelo.terminarCompraSiSePuede() }

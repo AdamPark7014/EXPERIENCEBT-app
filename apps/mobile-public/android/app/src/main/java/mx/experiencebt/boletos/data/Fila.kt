@@ -29,6 +29,9 @@ sealed interface EstadoFila {
     data class Vencida(val turno: Long) : EstadoFila
 
     companion object {
+        /** Con el vencimiento del pase en la hora de este teléfono. */
+        fun recibido(o: JSONObject): EstadoFila = deApi(o).let { if (it is Admitida) it.copy(expira = RelojServidor.enTelefono(it.expira)) else it }
+
         fun deApi(o: JSONObject): EstadoFila = when (o.optString("state")) {
             "waiting" -> Esperando(
                 ticket = o.optString("ticket"),
