@@ -5,11 +5,12 @@ import { PaymentModule } from '../payment/payment.module';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
 import { EventRefundsService } from './event-refunds.service';
+import { EventSourcesService } from './event-sources.service';
 
 @Module({
   imports: [AuthModule, PaymentModule, NotificationModule],
   controllers: [AdminController],
-  providers: [AdminService, EventRefundsService],
+  providers: [AdminService, EventRefundsService, EventSourcesService],
   exports: [AdminService],
 })
 export class AdminModule {}

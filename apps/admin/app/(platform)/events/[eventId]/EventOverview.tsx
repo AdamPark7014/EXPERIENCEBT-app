@@ -15,6 +15,7 @@ import page from '@/components/gallery/page.module.scss';
 import { SalesTrend, type SalesDay } from '../../dashboard/SalesTrend';
 import styles from './overview.module.scss';
 import { RegistrationOverview } from './RegistrationOverview';
+import { SalesSources } from './SalesSources';
 import { PreviousEventCompare } from './PreviousEventCompare';
 
 function pct(part: number, whole: number): number {
@@ -331,6 +332,8 @@ export function EventOverview({ eventId }: { eventId: string }) {
           </section>
         </div>
       )}
+
+      {ops || cancelled ? null : <SalesSources eventId={eventId} free={free} />}
 
       <section className={page.panel} aria-labelledby="zonas">
         <div className={page.panelHead}>

@@ -20,6 +20,7 @@ export const queryKeys = {
     report: (eventId: string) => scope('events', 'report', eventId),
     moneyWaiting: () => scope('events', 'money-waiting'),
     refunds: (eventId: string) => scope('events', 'refunds', eventId),
+    sources: (eventId: string) => scope('events', 'sources', eventId),
     calendar: (month: number, year: number) => scope('events', 'calendar', year, month),
     byVenue: (venueId: string) => scope('events', 'venue', venueId),
   },

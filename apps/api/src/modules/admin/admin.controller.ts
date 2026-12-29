@@ -23,6 +23,7 @@ import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { AdminService } from './admin.service';
 import { EventRefundsService } from './event-refunds.service';
+import { EventSourcesService } from './event-sources.service';
 import {
   AdminLedgerQueryDto,
   AdminOrdersQueryDto,
@@ -64,6 +65,7 @@ export class AdminController {
   constructor(
     private readonly admin: AdminService,
     private readonly eventRefunds: EventRefundsService,
+    private readonly eventSources: EventSourcesService,
   ) {}
 
   @Get('dashboard')
@@ -267,6 +269,14 @@ export class AdminController {
   @ApiOperation({ summary: 'Dinero por devolver que espera a una persona, de todos los clientes' })
   moneyWaiting() {
     return this.eventRefunds.waiting();
+  }
+
+  @Get('events/:eventId/sources')
+  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER')
+  @Permissions('order:read')
+  @ApiOperation({ summary: 'De qué enlaces llegan las compras en línea del evento' })
+  eventSourcesOf(@Param() params: EventIdParamDto) {
+    return this.eventSources.read(params.eventId);
   }
 
   @Get('events/:eventId/refunds')

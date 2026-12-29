@@ -122,6 +122,12 @@ export class CreateOrderDto {
   @MaxLength(200)
   compReason?: string;
 
+  /** Nombre del enlace por el que llegó (`?de=instagram`). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  source?: string;
+
   /** Total que vio el comprador; si el precio cambió mientras tanto, 409 PRICE_CHANGED. */
   @IsOptional()
   @Type(() => Number)

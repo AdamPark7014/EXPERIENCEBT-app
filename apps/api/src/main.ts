@@ -7,6 +7,7 @@ import { isExperienceSurfaceOrigin } from '@boletera/shared';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/http-exception.filter';
 import { parseCookies } from './common/cookie.middleware';
+import { slowRequests } from './common/slow-requests.middleware';
 import { validateTicketQrSecret } from './common/validate-ticket-qr-secret';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 
@@ -32,6 +33,7 @@ async function bootstrap() {
   app.disable('x-powered-by');
   const trustedProxyHops = Number.parseInt(process.env.TRUST_PROXY_HOPS ?? '0', 10);
   if (trustedProxyHops > 0) app.set('trust proxy', trustedProxyHops);
+  app.use(slowRequests);
   app.useBodyParser('json', { limit: '1mb' });
   app.useBodyParser('urlencoded', { limit: '256kb', extended: false });
   app.use(parseCookies);

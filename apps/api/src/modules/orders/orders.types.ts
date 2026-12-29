@@ -20,6 +20,8 @@ export type CreateOrderInput = {
   idempotencyKey?: string;
   ipAddress?: string;
   deviceFingerprint?: string;
+  /** Nombre del enlace por el que llegó la compra. */
+  source?: string;
   isComp?: boolean;
   compReason?: string;
   /** Total que vio quien compra. Si ya no coincide, la orden no se crea (409 PRICE_CHANGED). */

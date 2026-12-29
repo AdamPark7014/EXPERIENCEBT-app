@@ -230,6 +230,10 @@ describe('PaymentGatewayService: cada quien cobra con su pasarela', () => {
     const registrar = jest
       .spyOn(service, 'registrarAvisoDelServidor')
       .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(false)
       .mockResolvedValue(true);
     try {
       expect(service.onApplicationBootstrap()).toBeUndefined();
@@ -238,8 +242,13 @@ describe('PaymentGatewayService: cada quien cobra con su pasarela', () => {
       expect(registrar).toHaveBeenCalledTimes(1);
       await jest.advanceTimersByTimeAsync(60_000);
       expect(registrar).toHaveBeenCalledTimes(2);
-      await jest.advanceTimersByTimeAsync(3_600_000);
-      expect(registrar).toHaveBeenCalledTimes(2);
+      await jest.advanceTimersByTimeAsync(1_200_000);
+      expect(registrar).toHaveBeenCalledTimes(4);
+      // Ya sin esperas cortas insiste cada hora, y al quedar registrado se detiene.
+      await jest.advanceTimersByTimeAsync(2 * 3_600_000);
+      expect(registrar).toHaveBeenCalledTimes(6);
+      await jest.advanceTimersByTimeAsync(2 * 3_600_000);
+      expect(registrar).toHaveBeenCalledTimes(6);
     } finally {
       service.onModuleDestroy();
       jest.useRealTimers();

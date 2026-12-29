@@ -10,6 +10,7 @@ import type { Request, Response } from 'express';
 import { randomUUID } from 'crypto';
 import { enEspanol } from './mensajes-es';
 import { distinctMessages } from './validacion-es';
+import { loggedPath } from './slow-requests.middleware';
 
 /**
  * Catches everything Nest's default handler would otherwise leak straight to
@@ -80,15 +81,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
     correlationId: string,
     status: number,
   ): void {
+    const entry = { correlationId, status, method: request.method, path: loggedPath(request.originalUrl) };
+    // Un 401 o un 404 esperado no es una falla: con pila y como error tapaba los de verdad.
+    if (status < 500) {
+      this.logger.warn(JSON.stringify({ ...entry, detail: exception instanceof HttpException ? this.publicMessage(exception.getResponse(), status) : String(exception) }));
+      return;
+    }
     const detail = exception instanceof Error ? exception.stack ?? exception.message : String(exception);
-    this.logger.error(
-      JSON.stringify({
-        correlationId,
-        status,
-        method: request.method,
-        path: request.originalUrl,
-        detail,
-      }),
-    );
+    this.logger.error(JSON.stringify({ ...entry, detail }));
   }
 }

@@ -1,3 +1,4 @@
+import { cleanSource } from '../../common/order-source';
 import { pesos } from '../notification/correo-plantilla';
 import {
   BadRequestException,
@@ -427,8 +428,10 @@ export class OrdersService {
     const redirectGateway = providerId === 'mercadopago' || providerId === 'centumpay';
     const payMethodEnum = this.toPaymentMethod(method);
 
+    const source = cleanSource(dto.source);
     const posOps = {
       ...(dto.posOps ?? {}),
+      ...(source ? { source } : {}),
       ...(isComp ? { isComp: true, compReason: dto.compReason || 'house' } : {}),
       // Quién compró con su sesión abierta: solo esa cuenta es dueña sin correo verificado.
       ...(dto.placedByUserId ? { placedBy: dto.placedByUserId } : {}),

@@ -149,6 +149,8 @@ function providerName(id: string): string {
 
 /** Esperas antes de cada intento de registrar el aviso de CentumPay. */
 const ESPERAS_AVISO_MS = [20_000, 60_000, 300_000, 900_000];
+/** Agotadas las anteriores se insiste cada hora: rendirse dejaba los pagos sin aviso hasta el siguiente reinicio. */
+const ESPERA_AVISO_LARGA_MS = 3_600_000;
 
 /**
  * Pasarela por organización y por evento.
@@ -421,8 +423,7 @@ export class PaymentGatewayService {
   }
 
   private programarAviso(intento: number): void {
-    const espera = ESPERAS_AVISO_MS[intento];
-    if (espera === undefined) return;
+    const espera = ESPERAS_AVISO_MS[intento] ?? ESPERA_AVISO_LARGA_MS;
     this.avisoTimer = setTimeout(() => {
       void this.registrarAvisoDelServidor().then((ok) => {
         if (!ok) this.programarAviso(intento + 1);

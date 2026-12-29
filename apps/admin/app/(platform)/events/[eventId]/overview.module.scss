@@ -485,3 +485,45 @@
 .percent {
   min-width: 2.75rem;
 }
+
+.linkForm {
+  display: grid;
+  gap: 1rem;
+}
+
+.linkPlaces,
+.linkActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.linkPlaces [aria-pressed='true'] {
+  border-color: var(--ebt-data);
+  color: var(--ebt-data);
+}
+
+.linkActions {
+  justify-content: flex-end;
+}
+
+.linkPreview {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bl-border-subtle, rgba(0, 0, 0, 0.08));
+
+  img {
+    flex: none;
+    border-radius: 8px;
+  }
+
+  p {
+    min-width: 0;
+    margin: 0;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+}
