@@ -56,6 +56,10 @@ jobs:
       - name: Instalar
         run: pnpm install --frozen-lockfile
 
+      # La API y el worker leen los paquetes ya compilados.
+      - name: Compilar paquetes
+        run: pnpm --filter "./packages/*" build
+
       - name: Tipos
         run: pnpm check-types
 
