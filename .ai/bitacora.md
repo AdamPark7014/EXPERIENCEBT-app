@@ -17,6 +17,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Regreso del banco** (`PaymentReturnWatcher`): sigue preguntando hasta 40 min (antes se rendía a los 90 s), al volver a la pestaña pregunta enseguida, y también si se regresa sin `?pago=`. Mientras confirma ya no sale «Completa tu pago» con su botón al lado.
 - **Pases:** con mala señal, cada intento cortaba al anterior a los 10 s y podían no cargar nunca; ahora el siguiente espera a que falle el actual (`OrderQrCards`).
 - **Mi cuenta:** cada parte se pinta al llegar y nada espera sin fin; con la sesión terminada, el enlace de «Te mandaron un boleto» ya no se pierde.
+- El acceso de la tienda pide el código de la verificación en dos pasos a las cuentas del equipo que la activen.
 - «Recuperar mis boletos» trae tu correo y deja corregirlo tras enviar. El servidor de la tienda deja de esperar a la API a los 15 s.
 - Revisado: 7 pruebas del guardia, 50 de la tienda, y simulado en los tres eventos (cuenta vencida, terminada y colgada, regreso del banco, pases lentos, compras, pase sin señal). No corrí la suite completa del API ni usé una cuenta real.
 - Pendiente: desplegar, y entrar con una cuenta real y apartar un boleto antes de que pasen 15 minutos.

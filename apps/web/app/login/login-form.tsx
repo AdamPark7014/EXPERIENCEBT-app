@@ -39,7 +39,7 @@ export type LoginEvent = {
   photo: string | null;
 };
 
-type FieldId = 'first-name' | 'last-name' | 'email' | 'password';
+type FieldId = 'first-name' | 'last-name' | 'email' | 'password' | 'code';
 
 function LoginForm({ event, providers }: { event: LoginEvent; providers: OauthProvider[] }) {
   const router = useRouter();
@@ -53,6 +53,8 @@ function LoginForm({ event, providers }: { event: LoginEvent; providers: OauthPr
   const [password, setPassword] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  /** Solo cuentas del equipo con verificación en dos pasos: `null` mientras el servidor no lo pida. */
+  const [code, setCode] = useState<string | null>(null);
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState('');
   const [badField, setBadField] = useState<FieldId | null>(null);
@@ -105,6 +107,7 @@ function LoginForm({ event, providers }: { event: LoginEvent; providers: OauthPr
   function changeMode(nextMode: AuthMode) {
     if (loading) return;
     setMode(nextMode);
+    setCode(null);
     setError('');
     setBadField(null);
   }
@@ -118,6 +121,7 @@ function LoginForm({ event, providers }: { event: LoginEvent; providers: OauthPr
     if (password.length < 8) {
       return { field: 'password', message: 'La contraseña debe tener al menos 8 caracteres.' };
     }
+    if (code !== null && !code.trim()) return { field: 'code', message: 'Escribe el código de tu app de verificación.' };
     return null;
   }
 
@@ -146,7 +150,7 @@ function LoginForm({ event, providers }: { event: LoginEvent; providers: OauthPr
       const path = mode === 'login' ? '/auth/login' : '/auth/register';
       const body =
         mode === 'login'
-          ? { email: email.trim(), password }
+          ? { email: email.trim(), password, ...(code ? { code: code.trim() } : {}) }
           : {
               email: email.trim(),
               password,
@@ -161,6 +165,15 @@ function LoginForm({ event, providers }: { event: LoginEvent; providers: OauthPr
       saveSession(data.accessToken, data.user);
       router.replace(nextPath ?? '/cuenta');
     } catch (cause: unknown) {
+      const motivo = cause instanceof ApiError ? (cause.body as { code?: unknown } | null)?.code : null;
+      if (motivo === 'TWO_FACTOR_REQUIRED' || motivo === 'TWO_FACTOR_INVALID') {
+        setCode('');
+        setError(motivo === 'TWO_FACTOR_INVALID' ? errorMessage(cause) : '');
+        submitLock.current = false;
+        setLoading(false);
+        requestAnimationFrame(() => document.getElementById('code')?.focus());
+        return;
+      }
       if (mode === 'register' && cause instanceof ApiError && cause.status === 409) {
         // Ya la tenía: se queda su correo y solo falta la contraseña.
         setMode('login');
@@ -278,7 +291,10 @@ function LoginForm({ event, providers }: { event: LoginEvent; providers: OauthPr
                     autoComplete="email"
                     inputMode="email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      setCode(null);
+                    }}
                     placeholder="tu@correo.com"
                     maxLength={255}
                     disabled={loading}
@@ -328,6 +344,27 @@ function LoginForm({ event, providers }: { event: LoginEvent; providers: OauthPr
                   </Link>
                 )}
               </div>
+
+              {code !== null && !register ? (
+                <div className={styles.field}>
+                  <label htmlFor="code">Código de verificación</label>
+                  <div className={styles.inputWrap}>
+                    <input
+                      id="code"
+                      autoComplete="one-time-code"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      value={code}
+                      onChange={(e) => setCode(e.target.value)}
+                      maxLength={32}
+                      disabled={loading}
+                      required
+                      {...invalid('code')}
+                    />
+                  </div>
+                  <span className={styles.fieldHint}>Está en tu app de autenticación. También sirve uno de respaldo.</span>
+                </div>
+              ) : null}
 
               <div
                 id="auth-error"
