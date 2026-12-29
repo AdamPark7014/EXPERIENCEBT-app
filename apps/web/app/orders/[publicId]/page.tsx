@@ -126,11 +126,11 @@ export default async function OrderPage({
   searchParams,
 }: {
   params: Promise<{ publicId: string }>;
-  searchParams: Promise<{ token?: string | string[] }>;
+  searchParams: Promise<{ token?: string | string[]; pago?: string | string[] }>;
 }) {
   const { publicId } = await params;
   // Comprador invitado: la API pide la llave de la orden (?token=, del pago o del correo) o una sesión.
-  const rawToken = (await searchParams).token;
+  const { token: rawToken, pago } = await searchParams;
   const orderToken = isOrderToken(rawToken) ? rawToken : null;
   let order: OrderDetail | null = null;
   let gatewayDemo = false;
@@ -220,6 +220,10 @@ export default async function OrderPage({
   // volver a su liga; Banorte: la página /pago.
   const tieneLiga =
     pendingMeta?.type === "MERCADOPAGO" || pendingMeta?.type === "CENTUMPAY";
+  // Regresa del banco: «Completa tu pago» y su botón junto a «Confirmando tu pago…» invitaban a pagar otra vez.
+  const confirmando = pending && (pago === "ok" || pago === "pendiente");
+  const avisoDelRegreso =
+    confirmando || (pending && pago === "error" && Boolean(tieneLiga && pendingMeta?.redirectUrl));
   const paymentHref =
     tieneLiga && pendingMeta?.redirectUrl
       ? pendingMeta.redirectUrl
@@ -297,7 +301,9 @@ export default async function OrderPage({
               : eventoCancelado
                 ? "Tu evento se canceló"
               : pending
-                ? "Completa tu pago"
+                ? confirmando
+                  ? "Ya casi: falta el banco"
+                  : "Completa tu pago"
                 : paidNoSeat
                   ? "Te devolvemos tu dinero"
                   : order.status === "REFUNDED"
@@ -361,7 +367,7 @@ export default async function OrderPage({
           )}
 
           <div>
-            {!completed && !eventoCancelado && !reembolsada && (
+            {!completed && !eventoCancelado && !reembolsada && !avisoDelRegreso && (
               <section
                 className={styles.timeline}
                 aria-label="Estado de la compra"

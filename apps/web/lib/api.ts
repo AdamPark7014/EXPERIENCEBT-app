@@ -138,6 +138,22 @@ export async function buyerIpHeaders(): Promise<Record<string, string>> {
   }
 }
 
+/**
+ * El servidor de la tienda también deja de esperar: con la API trabada, la página se quedaba en blanco. Sin `signal`,
+ * porque con ella Next pide dos veces lo mismo para el título y para la página.
+ */
+async function conTope(pedido: Promise<Response>): Promise<Response> {
+  let reloj: ReturnType<typeof setTimeout> | undefined;
+  const tope = new Promise<never>((_, no) => {
+    reloj = setTimeout(() => no(new Error('La API no contestó')), 15_000);
+  });
+  try {
+    return await Promise.race([pedido, tope]);
+  } finally {
+    clearTimeout(reloj);
+  }
+}
+
 async function request<T>(path: string, { espera = ESPERA_MS, ...init }: ApiInit): Promise<T> {
   const headers = new Headers(init.headers);
   await forwardHostHeaders(headers);
@@ -145,7 +161,6 @@ async function request<T>(path: string, { espera = ESPERA_MS, ...init }: ApiInit
     for (const [name, value] of Object.entries(await buyerIpHeaders())) headers.set(name, value);
   }
 
-  // El tope es solo del navegador: el servidor de la tienda ya tiene los suyos.
   const corte = typeof window === 'undefined' ? null : new AbortController();
   let tardo = false;
   const reloj = corte
@@ -161,7 +176,8 @@ async function request<T>(path: string, { espera = ESPERA_MS, ...init }: ApiInit
   let res: Response;
   let body: unknown;
   try {
-    res = await fetch(`${SERVER_API_BASE}${path}`, { ...init, headers, signal: corte?.signal ?? init.signal });
+    const pedido = fetch(`${SERVER_API_BASE}${path}`, { ...init, headers, signal: corte?.signal ?? init.signal });
+    res = await (corte ? pedido : conTope(pedido));
     // También aquí: la señal se puede ir a media respuesta.
     body = await parseBody(res);
   } catch (cause) {

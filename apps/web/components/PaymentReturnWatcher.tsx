@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
-import { orderPathWithToken } from '@/lib/order-access';
 import { olvidarPago, pagoRecordado } from '@/lib/pago-pendiente';
 import styles from './PaymentReturnWatcher.module.scss';
 
@@ -17,6 +16,9 @@ type Props = {
 
 const POLL_MS = 2500;
 const MAX_WAIT_MS = 90_000;
+/** Pasado ese tiempo, o si volvió por su cuenta, se sigue preguntando con calma. */
+const CALMA_MS = 12_000;
+const DEJA_DE_PREGUNTAR_MS = 40 * 60_000;
 
 /**
  * Al volver de la pasarela la orden suele seguir PENDING unos segundos: el
@@ -30,8 +32,11 @@ export function PaymentReturnWatcher({ publicId, initialStatus, resumeUrl }: Pro
   const returned = search.get('pago'); // ok | pendiente | error
   const [elapsed, setElapsed] = useState(0);
   const [timedOut, setTimedOut] = useState(false);
+  const [comprobando, setComprobando] = useState(false);
+  const [ronda, setRonda] = useState(0);
   const started = useRef<number | null>(null);
 
+  const pendiente = initialStatus === 'PENDING';
   const watching = initialStatus === 'PENDING' && (returned === 'ok' || returned === 'pendiente');
 
   // Ya vio cómo terminó su compra: la tienda no se lo vuelve a avisar.
@@ -40,36 +45,47 @@ export function PaymentReturnWatcher({ publicId, initialStatus, resumeUrl }: Pro
   }, [initialStatus, publicId]);
 
   useEffect(() => {
-    if (!watching) return;
-    started.current = Date.now();
+    // También sin `?pago=`: quien pagó en la pestaña del banco y regresa a esta veía «Continuar con el pago» ya pagado.
+    if (!pendiente) return;
+    started.current ??= Date.now();
     let cancelled = false;
+    let id = 0;
+    let preguntando = false;
 
     const tick = async () => {
-      if (cancelled) return;
+      window.clearTimeout(id);
+      if (cancelled || preguntando) return;
+      preguntando = true;
       try {
-        const order = await api<{ status: string }>(orderPathWithToken(publicId, `/orders/${publicId}`), { cache: 'no-store' });
-        if (order.status !== 'PENDING') {
-          router.refresh();
-          return;
-        }
+        const order = await api<{ status: string }>(`/orders/${publicId}/status`, { espera: 10_000 });
+        // Se sigue preguntando después: si la página nueva no llega por la señal, se vuelve a pedir.
+        if (!cancelled && order.status !== 'PENDING') router.refresh();
       } catch {
         // Un fallo de red aislado no debe romper la espera; se reintenta.
       }
+      preguntando = false;
+      if (cancelled) return;
+      setComprobando(false);
       const ms = Date.now() - (started.current ?? Date.now());
       setElapsed(ms);
-      if (ms >= MAX_WAIT_MS) {
-        setTimedOut(true);
-        return;
-      }
-      window.setTimeout(tick, POLL_MS);
+      if (ms >= MAX_WAIT_MS) setTimedOut(true);
+      if (ms < DEJA_DE_PREGUNTAR_MS) id = window.setTimeout(tick, watching && ms < MAX_WAIT_MS ? POLL_MS : CALMA_MS);
     };
 
-    const id = window.setTimeout(tick, 1200);
+    // El teléfono duerme los relojes al salir a la app del banco: al volver se pregunta enseguida.
+    const alVolver = () => {
+      if (document.visibilityState === 'visible') void tick();
+    };
+    id = window.setTimeout(tick, watching || ronda ? 1200 : CALMA_MS);
+    document.addEventListener('visibilitychange', alVolver);
+    window.addEventListener('online', alVolver);
     return () => {
       cancelled = true;
       window.clearTimeout(id);
+      document.removeEventListener('visibilitychange', alVolver);
+      window.removeEventListener('online', alVolver);
     };
-  }, [watching, publicId, router]);
+  }, [pendiente, watching, publicId, router, ronda]);
 
   if (!watching) {
     if (initialStatus === 'PENDING' && returned === 'error') {
@@ -96,11 +112,16 @@ export function PaymentReturnWatcher({ publicId, initialStatus, resumeUrl }: Pro
       <section className={styles.box} role="status">
         <h2>Seguimos esperando la confirmación</h2>
         <p>
-          Tu pago puede tardar unos minutos en acreditarse (es normal con OXXO o transferencia).
-          Te avisaremos por correo en cuanto entre. Puedes cerrar esta página sin problema.
+          Está tardando más de lo normal. No pagues otra vez: en cuanto el banco confirme, tus boletos aparecen aquí y te
+          llegan por correo. Puedes cerrar esta página.
         </p>
-        <button type="button" className={styles.ghost} onClick={() => router.refresh()}>
-          Volver a comprobar
+        <button type="button" className={styles.ghost} disabled={comprobando}
+          onClick={() => {
+            setComprobando(true);
+            setRonda((n) => n + 1);
+          }}
+        >
+          {comprobando ? 'Comprobando…' : 'Volver a comprobar'}
         </button>
       </section>
     );

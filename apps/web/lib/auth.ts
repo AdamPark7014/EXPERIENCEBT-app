@@ -49,6 +49,7 @@ export function saveSession(accessToken: string, user: AuthUser) {
 }
 
 export function clearSession() {
+  sessionStorage.removeItem('ebt-comprador'); // lo escrito en el pago: en un equipo compartido no es del siguiente
   localStorage.removeItem('ebt-cuenta'); // copia de las compras para abrir sin señal (`lib/cuenta.ts`)
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
@@ -76,9 +77,4 @@ export function safeNextPath(value: string | null | undefined): string | null {
   } catch {
     return null;
   }
-}
-
-export function authHeaders(): HeadersInit {
-  const token = getToken();
-  return token ? { Authorization: `Bearer ${token}` } : {};
 }

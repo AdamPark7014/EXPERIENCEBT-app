@@ -22,7 +22,8 @@ import { PurchaseSteps } from '@/components/storefront/PurchaseSteps';
 import { eventTicketsHref } from '@/lib/purchase-routes';
 import { ApiError, api, compraPendiente, isPriceChanged } from '@/lib/api';
 import { configPagoLista, pideConfigPago } from '@/lib/apartar';
-import { authHeaders, getStoredUser } from '@/lib/auth';
+import { getStoredUser } from '@/lib/auth';
+import { llaveDeCuenta } from '@/lib/sesion';
 import { normalizeCartItem, useCartStore, type CartItem } from '@/lib/cart-store';
 import {
   buildIdempotencySeed,
@@ -399,7 +400,8 @@ function CheckoutForm() {
         espera: 45_000,
         headers: {
           'Idempotency-Key': idempotencyKey,
-          ...authHeaders(),
+          // Con la llave vencida la compra entraba como la de un visitante y no salía en «Mi cuenta».
+          ...(await llaveDeCuenta()),
         },
         body: JSON.stringify({
           eventId,

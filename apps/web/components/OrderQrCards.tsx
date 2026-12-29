@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
-import { API_BASE } from '@/lib/api';
+import { api } from '@/lib/api';
 import { orderPathWithToken } from '@/lib/order-access';
 import { fechaDelEvento } from '@/lib/format';
 import {
@@ -66,6 +66,7 @@ export function OrderQrCards({
   const [now, setNow] = useState(() => Date.now());
   const lastWindow = useRef<number | null>(null);
   const [intento, setIntento] = useState(0);
+  const [fallas, setFallas] = useState(0);
   const eventoRef = useRef(eventoDeLaOrden);
   eventoRef.current = eventoDeLaOrden;
   const event = eventoDeLaOrden ?? data?.event;
@@ -85,14 +86,7 @@ export function OrderQrCards({
       setState('ready');
     }
     const controller = new AbortController();
-    fetch(`${API_BASE}${orderPathWithToken(publicId, `/orders/${publicId}/passes`)}`, {
-      signal: controller.signal,
-      cache: 'no-store',
-    })
-      .then(async (res) => {
-        if (!res.ok) throw new Error(String(res.status));
-        return (await res.json()) as OrderPasses;
-      })
+    api<OrderPasses>(orderPathWithToken(publicId, `/orders/${publicId}/passes`), { signal: controller.signal, espera: 30_000 })
       .then((payload) => {
         const stored: Stored = {
           ...payload,
@@ -113,6 +107,7 @@ export function OrderQrCards({
         if (controller.signal.aborted) return;
         if (cached?.passes?.length) setOffline(true);
         else setState('error');
+        setFallas((n) => n + 1);
       });
     return () => controller.abort();
   }, [publicId, received, intento]);
@@ -121,13 +116,15 @@ export function OrderQrCards({
   useEffect(() => {
     if (!sinRespuesta) return;
     const otraVez = () => setIntento((n) => n + 1);
-    const id = window.setInterval(otraVez, REINTENTO_MS);
+    // Diez segundos después de cada falla, no cada diez segundos: con mala señal cada intento cortaba al anterior a
+    // medio camino y los pases no llegaban nunca.
+    const id = window.setTimeout(otraVez, REINTENTO_MS);
     window.addEventListener('online', otraVez);
     return () => {
-      window.clearInterval(id);
+      window.clearTimeout(id);
       window.removeEventListener('online', otraVez);
     };
-  }, [sinRespuesta]);
+  }, [sinRespuesta, fallas]);
 
   // Reloj: cada segundo; el QR se redibuja solo cuando cambia la ventana.
   useEffect(() => {

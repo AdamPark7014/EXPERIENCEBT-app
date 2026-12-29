@@ -1,10 +1,12 @@
 'use client';
 
-import { FormEvent, useRef, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { SugerenciaCorreo } from '@/components/SugerenciaCorreo';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ApiError, api } from '@/lib/api';
+import { getStoredUser } from '@/lib/auth';
+import { compradorGuardado } from '@/lib/compra-en-curso';
 import styles from '../login/login.module.scss';
 
 type Estado = 'quieto' | 'enviando' | 'enviado';
@@ -19,6 +21,12 @@ export function RecoverForm() {
   const [estado, setEstado] = useState<Estado>('quieto');
   const lock = useRef(false);
   const enviando = estado === 'enviando';
+
+  // Quien compró o entró aquí no vuelve a escribirlo.
+  useEffect(() => {
+    const suyo = compradorGuardado()?.email || getStoredUser()?.email;
+    if (suyo) setEmail((e) => e || suyo);
+  }, []);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -64,6 +72,9 @@ export function RecoverForm() {
               <div className={styles.success} role="status" aria-live="polite">
                 Si hay compras con {email.trim().toLowerCase()}, el correo llega en unos minutos. Revisa también spam y
                 promociones; el remitente es el del evento.
+                <button type="button" className={styles.otroCorreo} onClick={() => setEstado('quieto')}>
+                  Escribir otro correo
+                </button>
               </div>
             ) : (
               <form className={styles.form} onSubmit={onSubmit} noValidate aria-busy={enviando}>

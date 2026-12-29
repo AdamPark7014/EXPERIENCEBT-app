@@ -2,8 +2,8 @@
 
 import { type FormEvent, useEffect, useState } from 'react';
 import { Button, Input } from '@boletera/ui';
-import { ApiError, api, errorMessage } from '@/lib/api';
-import { authHeaders } from '@/lib/auth';
+import { ApiError, errorMessage } from '@/lib/api';
+import { apiCuenta } from '@/lib/sesion';
 import styles from './PerfilAcceso.module.scss';
 
 type Yo = { hasPassword?: boolean; role?: string; organizationId?: string | null };
@@ -19,7 +19,7 @@ export function PerfilAcceso({ alEliminar, avisar }: { alEliminar: () => void; a
 
   useEffect(() => {
     let vivo = true;
-    api<Yo>('/auth/me', { headers: authHeaders(), cache: 'no-store' })
+    apiCuenta<Yo>('/auth/me')
       .then((r) => vivo && setYo(r))
       .catch(() => {
         // Sin señal no se ofrece nada de esto: todo necesita al servidor.
@@ -83,9 +83,8 @@ export function PerfilAcceso({ alEliminar, avisar }: { alEliminar: () => void; a
             void enviar(
               e,
               () =>
-                api('/auth/change-password', {
+                apiCuenta('/auth/change-password', {
                   method: 'POST',
-                  headers: authHeaders(),
                   body: JSON.stringify({ current: actual, password: nueva }),
                 }),
               () => {
@@ -135,9 +134,8 @@ export function PerfilAcceso({ alEliminar, avisar }: { alEliminar: () => void; a
             void enviar(
               e,
               () =>
-                api('/auth/me', {
+                apiCuenta('/auth/me', {
                   method: 'DELETE',
-                  headers: authHeaders(),
                   body: JSON.stringify(yo.hasPassword ? { password: actual } : {}),
                 }),
               alEliminar,

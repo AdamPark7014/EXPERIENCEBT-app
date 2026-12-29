@@ -64,6 +64,26 @@ describe('OptionalJwtAuthGuard', () => {
     expect(user?.organizationId).toBeUndefined();
   });
 
+  it('solo con la cookie y sin prueba CSRF puede comprar, pero como visitante', async () => {
+    const token = jwt.sign({ sub: 'u1', role: 'TAQUILLA', sid: 's1' });
+    const pide = async (headers: Record<string, string>) => {
+      const store = makeStore({ user: staffRow, session: { userId: 'u1', expiresAt: new Date(Date.now() + 60_000) } });
+      const req: Record<string, unknown> = {
+        method: 'POST',
+        headers,
+        cookies: { boletera_access: token, boletera_csrf: 'c1' },
+        params: {},
+        query: {},
+        body: {},
+      };
+      await expect(new OptionalJwtAuthGuard(jwt, store as never).canActivate(ctxFor(req))).resolves.toBe(true);
+      return req.user as Record<string, unknown> | undefined;
+    };
+    expect(await pide({})).toBeUndefined();
+    expect(await pide({ 'x-csrf-token': 'otro' })).toBeUndefined();
+    expect((await pide({ 'x-csrf-token': 'c1' }))?.role).toBe('TAQUILLA');
+  });
+
   it('un usuario dado de baja cuenta como anónimo', async () => {
     const token = jwt.sign({ sub: 'u1', role: 'TAQUILLA', sid: 's1' });
     const user = await run(

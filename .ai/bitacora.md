@@ -10,6 +10,17 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 29-12-2026 — Tienda, sexta ronda: del regreso del banco a tener el boleto, y la cuenta que se cerraba sola (sin desplegar; lleva API y tienda)
+
+- **Entrar a la cuenta podía impedir la compra (corregido).** `OptionalJwtAuthGuard` respondía 403 «Invalid CSRF token» cuando llegaba la cookie de sesión sin esa prueba, y la tienda aparta sin mandarla. Le tocaba a quien compraba en los 15 minutos después de entrar. Visto en el código y con prueba del guardia; no reproducido en producción (haría falta una cuenta). Ahora esa petición sigue como visitante.
+- **La cuenta se cerraba a los 15 minutos (corregido).** La llave dura eso y la tienda nunca usaba `/auth/refresh`, aunque la sesión es de 30 días; además, con la llave vencida la compra se guardaba como de visitante. `lib/sesion.ts`: `apiCuenta`, `llaveDeCuenta`, `cierraSesion` (que ahora también cierra en el servidor).
+- **Regreso del banco** (`PaymentReturnWatcher`): sigue preguntando hasta 40 min (antes se rendía a los 90 s), al volver a la pestaña pregunta enseguida, y también si se regresa sin `?pago=`. Mientras confirma ya no sale «Completa tu pago» con su botón al lado.
+- **Pases:** con mala señal, cada intento cortaba al anterior a los 10 s y podían no cargar nunca; ahora el siguiente espera a que falle el actual (`OrderQrCards`).
+- **Mi cuenta:** cada parte se pinta al llegar y nada espera sin fin; con la sesión terminada, el enlace de «Te mandaron un boleto» ya no se pierde.
+- «Recuperar mis boletos» trae tu correo y deja corregirlo tras enviar. El servidor de la tienda deja de esperar a la API a los 15 s.
+- Revisado: 7 pruebas del guardia, 50 de la tienda, y simulado en los tres eventos (cuenta vencida, terminada y colgada, regreso del banco, pases lentos, compras, pase sin señal). No corrí la suite completa del API ni usé una cuenta real.
+- Pendiente: desplegar, y entrar con una cuenta real y apartar un boleto antes de que pasen 15 minutos.
+
 ## 29-12-2026 18:16–18:30 UTC (claude, nube) · Revisión general, segunda ronda: vigía de producción y respaldo diario
 
 - **Pedido de Adam (18:15):** «Si continúa con todo porfa». Las mejoras de la mañana (7ca786a) sí van en la versión 3c0c4c24.
@@ -4829,6 +4840,7 @@ Actualizado: 29-12-2026, 02:15. En producción 8ef5aa2e en API, panel, taquilla 
 
 - **(29-12) Respaldo diario de la base:** guion en `deploy/scripts/respaldo-diario.sh`, probado en local, **sin instalar**. Falta el sí de Adam para ponerlo en el cron del servidor (antes, `crontab -l`) y decidir a dónde se baja la copia fuera del servidor. El vigía de producción (`vigia-produccion.yml`) ya corre cada 10 minutos.
 - **(29-12) Revisión general (dependencias, marcos, 413, tipos):** en main, sin desplegar; toca API, panel, taquilla y tienda, sin migraciones. Al armar la imagen de la API, probar que `sharp` 0.35 carga en Alpine (subir una foto). Pendiente decidir: `nodemailer` 10, `zod` 4 y actualizar el registro de FICTI (Next 14); por ahora se quedan como están (29-12 08:35). La revisión automática de tipos y pruebas ya corre en cada subida a main (`servidor-revision.yml`).
+- **(29-12) Cuenta que no se cierra sola, comprar recién entrado y regreso del banco:** en main, sin desplegar. Probar con una cuenta real.
 - **(29-12) Sin doble cobro al volver del banco, señal lenta y hora mal puesta (013d7949):** en main, sin desplegar (API antes que tienda). Falta revisar en producción si hubo compras repetidas con los mismos apartados.
 - **(29-12) Descargas completas, Auditoría, aviso a compradores y errores claros:** en producción desde las 06:45 UTC (651ace0d); falta verlo con sesión. Después: que las apps manden `notify`, y ver el tope diario de Brevo.
 - **(29-12) Después de comprar (reembolso parcial, evento cancelado, recibir un boleto, perfil):** en producción desde 08:09 UTC con 8ef5aa2e; en vivo se revisaron las páginas públicas de la Feria y la entrada para recibir un boleto. Falta verlo con una cuenta y un reembolso reales.

@@ -41,7 +41,13 @@ export class OptionalJwtAuthGuard implements CanActivate {
       req.authSource === 'cookie' &&
       !['GET', 'HEAD', 'OPTIONS'].includes(req.method)
     ) {
-      assertCsrf(req);
+      // La tienda aparta y compra sin mandar esta prueba: con 403, quien acababa de entrar a su cuenta no podía comprar.
+      // Sin ella la cookie no identifica a nadie, y la compra sigue como la de cualquier visitante.
+      try {
+        assertCsrf(req);
+      } catch {
+        req.user = undefined;
+      }
     }
     return true;
   }

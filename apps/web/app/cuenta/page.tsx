@@ -8,8 +8,9 @@ import { Button, EmptyState, Input } from '@boletera/ui';
 import { PerfilAcceso } from '@/components/cuenta/PerfilAcceso';
 import { OrderQrCards } from '@/components/OrderQrCards';
 import { SiteHeader } from '@/components/SiteHeader';
-import { API_BASE, ApiError, api, errorMessage } from '@/lib/api';
-import { authHeaders, clearSession, getStoredUser, getToken, type AuthUser } from '@/lib/auth';
+import { ApiError, errorMessage } from '@/lib/api';
+import { clearSession, getStoredUser, getToken, type AuthUser } from '@/lib/auth';
+import { apiCuenta, cierraSesion } from '@/lib/sesion';
 import {
   boletosPorEnviar,
   conBoletos,
@@ -115,6 +116,12 @@ export default function CuentaPage() {
   const relojDelAviso = useRef(0);
   const barra = useRef<HTMLDivElement>(null);
 
+  /** La sesión terminó de verdad: se entra de nuevo y se regresa a lo mismo, con el boleto que venía en el enlace. */
+  const aEntrar = useCallback(() => {
+    clearSession();
+    router.replace(`/login?next=${encodeURIComponent(`/cuenta${window.location.search}`)}`);
+  }, [router]);
+
   const showToast = useCallback((type: Toast['type'], text: string) => {
     window.clearTimeout(relojDelAviso.current);
     setToast({ type, text });
@@ -126,48 +133,35 @@ export default function CuentaPage() {
     setLoading(true);
     setLoadError(null);
     try {
-      const headers = authHeaders();
-      const [ordersRes, transfersRes, passesRes] = await Promise.all([
-        fetch(`${API_BASE}/orders/mine`, { headers, cache: 'no-store' }),
-        fetch(`${API_BASE}/tickets/transfer/mine`, { headers, cache: 'no-store' }),
-        // Si falla, la cuenta abre igual con lo demás.
-        fetch(`${API_BASE}/tickets/transfer/received-passes`, { headers, cache: 'no-store' }).catch(() => null),
-      ]);
-
-      if (ordersRes.status === 401 || transfersRes.status === 401) {
-        clearSession();
-        router.replace('/login?next=/cuenta');
-        return;
-      }
-
-      if (!ordersRes.ok) {
-        throw new Error('No pudimos cargar tus órdenes. Inténtalo de nuevo.');
-      }
-
-      const ordersData = (await ordersRes.json()) as OrderListItem[];
-      const compras = Array.isArray(ordersData) ? ordersData : [];
-      setOrders(compras);
-      setCargada(true);
-      guardarCuenta(getStoredUser()?.id, compras);
-      if (compras.some((o) => conBoletos(o.status))) void guardarCuentaSinSenal();
-
-      setReceived(passesRes?.ok ? groupReceived((await passesRes.json()) as ReceivedPasses) : []);
-
-      if (transfersRes.ok) {
-        const inbox = (await transfersRes.json()) as TicketTransferInbox;
+      // Cada parte se pinta al llegar: los boletos propios no esperan a los envíos.
+      const compras = apiCuenta<OrderListItem[]>('/orders/mine').then((lista) => {
+        const mias = Array.isArray(lista) ? lista : [];
+        setOrders(mias);
+        setCargada(true);
+        guardarCuenta(getStoredUser()?.id, mias);
+        if (mias.some((o) => conBoletos(o.status))) void guardarCuentaSinSenal();
+      });
+      const envios = apiCuenta<TicketTransferInbox>('/tickets/transfer/mine').then((inbox) => {
         setSentTransfers(Array.isArray(inbox.sent) ? inbox.sent : []);
         setReceivedTransfers(Array.isArray(inbox.received) ? inbox.received : []);
-      } else {
-        setSentTransfers([]);
-        setReceivedTransfers([]);
-      }
+      });
+      const recibidos = apiCuenta<ReceivedPasses>('/tickets/transfer/received-passes').then((d) => setReceived(groupReceived(d)));
+      const [c, ...resto] = await Promise.allSettled([compras, envios, recibidos]);
+      if (c.status === 'rejected') throw c.reason;
+      // Lo que ya se veía de envíos y recibidos se queda; solo se avisa que falta algo.
+      if (resto.some((r) => r.status === 'rejected')) setLoadError('No pudimos cargar los boletos que te mandaron. Tus compras sí están al día.');
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401) return aEntrar();
       // Lo que ya estaba en pantalla se queda: sin señal, los boletos son justo lo que hace falta.
-      setLoadError(errorMessage(err, 'No pudimos cargar tu cuenta.'));
+      setLoadError(
+        leerCuenta(getStoredUser()?.id)
+          ? 'No pudimos actualizar tu cuenta. Ves lo último que guardó este teléfono.'
+          : errorMessage(err, 'No pudimos cargar tu cuenta.'),
+      );
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, [aEntrar]);
 
   useEffect(() => {
     if (!getToken()) {
@@ -227,9 +221,8 @@ export default function CuentaPage() {
     setAcceptBusy(true);
     setOtroCorreo(false);
     try {
-      await api('/tickets/transfer/accept', {
+      await apiCuenta('/tickets/transfer/accept', {
         method: 'POST',
-        headers: authHeaders(),
         body: JSON.stringify({ transferCode: code.trim() }),
       });
       setTransferCode('');
@@ -240,6 +233,7 @@ export default function CuentaPage() {
       await reload();
       setTab('boletos');
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401) return aEntrar();
       if (err instanceof ApiError && err.status === 403 && code.trim() === codigoDelEnlace) setOtroCorreo(true);
       else showToast('err', errorMessage(err, 'No pudimos aceptar el boleto. Inténtalo de nuevo.'));
     } finally {
@@ -252,9 +246,8 @@ export default function CuentaPage() {
     if (sendBusy) return;
     setSendBusy(true);
     try {
-      await api('/tickets/transfer', {
+      await apiCuenta('/tickets/transfer', {
         method: 'POST',
-        headers: authHeaders(),
         body: JSON.stringify({
           ticketId: transferForm.ticketId,
           toEmail: transferForm.toEmail.trim(),
@@ -265,7 +258,10 @@ export default function CuentaPage() {
       setTransferForm({ ticketId: '', toEmail: '', message: '' });
       await reload();
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401) return aEntrar();
       showToast('err', errorMessage(err, 'No pudimos enviar el boleto. Inténtalo de nuevo.'));
+      // Sin respuesta, el envío pudo quedar hecho: se consulta para no mandarlo dos veces.
+      if (err instanceof ApiError && err.status === 0) await reload();
     } finally {
       setSendBusy(false);
     }
@@ -275,7 +271,7 @@ export default function CuentaPage() {
     if (cancelBusy) return;
     setCancelBusy(id);
     try {
-      await api(`/tickets/transfer/${id}/cancel`, { method: 'POST', headers: authHeaders() });
+      await apiCuenta(`/tickets/transfer/${id}/cancel`, { method: 'POST' });
       showToast('ok', 'Envío cancelado. El boleto sigue siendo tuyo.');
       await reload();
     } catch (err) {
@@ -301,12 +297,12 @@ export default function CuentaPage() {
   }
 
   function logout() {
-    clearSession();
+    cierraSesion();
     router.push('/');
   }
 
   function entrarConOtroCorreo() {
-    clearSession();
+    cierraSesion();
     router.push(`/login?next=${encodeURIComponent(`/cuenta?transfer=${codigoDelEnlace}`)}`);
   }
 
@@ -369,7 +365,7 @@ export default function CuentaPage() {
 
         {loadError ? (
           <div className={cargada ? styles.avisoCopia : styles.errorBanner} role="alert">
-            <p>{cargada ? 'No pudimos actualizar tu cuenta. Ves lo último que guardó este teléfono.' : loadError}</p>
+            <p>{loadError}</p>
             <Button type="button" size="md" loading={loading} onClick={() => void reload()}>
               Reintentar
             </Button>
@@ -412,7 +408,7 @@ export default function CuentaPage() {
               />
             ))}
 
-            {cargada && !loadError && upcoming.length === 0 && received.length === 0 ? (
+            {cargada && !loading && !loadError && upcoming.length === 0 && received.length === 0 ? (
               <EmptyState
                 title="Sin boletos próximos"
                 description="Cuando compres, tus entradas aparecerán aquí listas para el evento."
