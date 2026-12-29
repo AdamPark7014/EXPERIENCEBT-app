@@ -10,6 +10,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 29-12-2026 09:30–13:20 UTC (claude, nube) · Apps: atajos del ícono, avisos de eventos cancelados y enlaces por medio (público 1.9.5, equipo 1.8.5)
+
+- **Público, corregido:** en Android, un evento cancelado seguía avisando «Mañana: …» porque los avisos no se rehacían al cambiar su estado; en iPhone tampoco se rehacían al cambiar estado o fecha con la app abierta. En iPhone, tocar «Hoy es tu evento» con la app cerrada no abría Mis boletos (`Avisos.swift`).
+- **Público, nuevo (928dfb9e):** atajos al dejar presionado el ícono: el QR del próximo evento por su nombre, Mis boletos y Buscar (o Comprar en la app de un cliente). `avisos/Atajos.kt`, `Data/Atajos.swift`, prueba `AtajosTest.kt`.
+- **Equipo, nuevo (192c383f):** Reportes del evento → «De dónde llegan las compras» (boletos y dinero por enlace) y «Crear enlace» con su QR para compartir o guardar. Misma etiqueta que panel y tienda (`EventOrigenes.kt/.swift`, `OrigenesVentaTest.kt`). Usa `GET admin/events/:id/sources`, que aún no está en producción: mientras responda 404 la sección no sale.
+- **Trampa:** la app del público incrusta los módulos del equipo con su propio Gradle (`apps/mobile-public/android/equipo/build.gradle.kts`): una librería nueva del equipo se declara también ahí.
+- **Revisado:** pruebas de Android en verde; capturas de iPhone, iPad, teléfono Android y tableta. Sin ver: el menú del ícono en un teléfono (las capturas no lo abren; en Android sí se probó abrir Buscar desde el atajo) y la hoja del enlace con el QR ya puesto en iPhone.
+- **Publicado:** TestFlight y Play interna, público 1.9.5 y equipo 1.8.5.
+
 ## 29-12-2026 08:35–08:45 UTC (claude, nube) · Revisión automática del servidor en GitHub (activa)
 
 - **Decisión (coordinador, 08:35):** adelante con la revisión automática, ligera y sin desplegar. SMTP y registro de FICTI se quedan como están.
@@ -25,7 +34,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - **Contrato con la API:** `apps/mobile-native/capturas/contrato.json` sale de los DTO (`contrato-apps.spec.ts`); las pruebas de las apps fallan si mandan algo que la API rechaza. Al cambiar un DTO: `CONTRATO=1 npx --no-install jest contrato-apps` en `apps/api`.
 - **Equipo (608be582):** cancelar un evento y avisar por correo a los compradores al cancelar o cambiar la fecha; antes de confirmar se ve a cuántos les llega. **Manda correos reales.** Si el recinto está ocupado se puede cambiar de todos modos, como en el panel.
 - **Público (54067f57 y siguiente):** con el evento cancelado el boleto ya no enseña QR y dice cuánto se devuelve; con otra fecha, avisa la nueva; el recibo muestra lo devuelto. El apartado y el turno de la fila cuentan con la hora del servidor. Si la señal se corta al pagar, se ofrece terminar esa compra (`ORDER_PENDING`, vive con 013d7949 desplegado).
-- **Pendiente:** ver a ojo iPhone y iPad de lo nuevo y publicar público 1.9.4 (Play y TestFlight) y equipo 1.8.4 (TestFlight).
+- Visto a ojo en iPhone y iPad y publicado; sigue en la entrada de las 09:30.
 
 ## 29-12-2026 08:20–08:50 UTC (claude, nube) · Revisión de todo el sistema: dependencias, panel sin marcos ajenos y avisos claros (en main, SIN desplegar)
 
@@ -4823,7 +4832,7 @@ Actualizado: 29-12-2026, 02:15. En producción 8ef5aa2e en API, panel, taquilla 
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03).
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
 - **(27-12) Tienda:** en producción e5aa5dbd (revisada en vivo 28-12 07:29 UTC: cuenta regresiva y apertura del 15 de enero, 8 enlaces sin errores). Por subir, sin prisa: en /boletos, «deja esta página abierta» solo el día de la apertura. Por hacer: foto de Noche desde el panel y contacto visible (correo o teléfono) cuando Adam lo confirme. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
-- **(29-12) Apps (en TestFlight y Play interna van público 1.9.3 y equipo 1.8.3; siguen 1.9.4 y 1.8.4):** medir la rapidez. Para cuando Adam quiera, no pedírselo ahora: ensayar la apertura sola con fila, impresora con papel real, y probar puerta y compra completa en teléfonos reales.
+- **(29-12) Apps (en TestFlight y Play interna van público 1.9.5 y equipo 1.8.5):** «De dónde llegan las compras» aparece sola cuando se despliegue la API (7b4f39c9 o posterior); medir la rapidez. Para cuando Adam quiera, no pedírselo ahora: ensayar la apertura sola con fila, impresora con papel real, y probar puerta y compra completa en teléfonos reales.
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
 - **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play
