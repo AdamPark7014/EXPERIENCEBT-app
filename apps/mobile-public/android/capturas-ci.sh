@@ -64,6 +64,7 @@ principales() {
   tomar boleto -e apariencia claro --ez boleto true
   # Atajo del ícono, con la app cerrada.
   tomar atajo-buscar -e abrir buscar
+  tomar widget -e apariencia claro -e pantalla widget
   adb shell dumpsys shortcut 2>/dev/null | grep -A60 "$PKG" | grep -E "shortLabel|rank" | head -12 || true
 }
 # Cada tipo de cuenta con lo suyo.

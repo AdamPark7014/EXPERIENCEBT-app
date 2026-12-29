@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ExperienceBT</string>
+    <string name="widget_nombre">Tu próximo boleto</string>
+    <string name="widget_descripcion">Cuánto falta para tu evento y su código QR a un toque.</string>
 </resources>

@@ -38,6 +38,8 @@ targetTemplates:
       - target: EquipoKit
     sources:
       - path: BoletosApp
+      # Lo que la app y su widget comparten: el resumen del boleto y cómo se pinta.
+      - path: WidgetBoleto/Compartido
       - path: Resources/Assets.xcassets
       # Carteles de los eventos de ejemplo: solo para las capturas (Release no los lleva).
       - path: Resources/Demo.xcassets
@@ -107,6 +109,8 @@ targets:
     settings:
       base:
         PRODUCT_NAME: ExperienceBT
+    dependencies:
+      - target: WidgetBoleto
     # Enlace del correo de compra (universal link). iOS lo confirma contra
     # https://{cliente}.experiencebt.com.mx/.well-known/apple-app-site-association (APP_APPLE_TEAM_ID en el servidor).
     # En CI se compila sin firmar, así que no pide el Team ID.
@@ -120,6 +124,54 @@ targets:
         # Iniciar sesión con Apple: capacidad activa en el App ID desde el 21-12-2026.
         com.apple.developer.applesignin:
           - Default
+        # El grupo propio va PRIMERO: es donde se guarda lo que no dice grupo (la sesión de siempre). El segundo es solo
+        # para lo que el widget puede leer (Data/WidgetInicio.swift).
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)mx.experiencebt.boletos
+          - $(AppIdentifierPrefix)mx.experiencebt.boletos.compartido
+
+  # «Tu próximo boleto» en la pantalla de inicio y en la de bloqueo. Solo en la app ExperienceBT.
+  WidgetBoleto:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: WidgetBoleto
+        excludes: ["*.plist", "*.entitlements"]
+      - path: Resources/Fonts
+        excludes: ["OFL-*", "JetBrainsMono-Medium.ttf"]
+        buildPhase: resources
+    info:
+      path: WidgetBoleto/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: es-MX
+        CFBundleDisplayName: ExperienceBT
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        UIAppFonts:
+          - InterTight-ExtraBold.ttf
+          - Inter-Regular.ttf
+          - Inter-Medium.ttf
+          - Inter-SemiBold.ttf
+    entitlements:
+      path: WidgetBoleto/WidgetBoleto.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)mx.experiencebt.boletos.compartido
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: mx.experiencebt.boletos.widget
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
+        SWIFT_EMIT_LOC_STRINGS: false
+        SKIP_INSTALL: true
+        APPLICATION_EXTENSION_API_ONLY: true
+      configs:
+        Release:
+          PROVISIONING_PROFILE_SPECIFIER: $(EBT_PERFIL_WIDGET)
+          DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
 
   # App de marca blanca de la Feria. Bundle y cuenta pendientes de Adam (ver Clientes/Feria.xcconfig): solo compila.
   BoletosFeria:

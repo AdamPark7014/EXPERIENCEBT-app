@@ -21,14 +21,16 @@ object Atajos {
 
     data class Atajo(val id: String, val corto: String, val largo: String, val abrir: String, val orden: String? = null)
 
+    /** El boleto que sigue: el del evento más próximo con su QR ya guardado. */
+    fun siguiente(ordenes: List<OrdenGuardada>, ahora: Long): OrdenGuardada? =
+        ordenes.filter { it.pagada && it.qrListo && !it.pasada(ahora) }.minByOrNull { it.iniciaEn?.toEpochMilli() ?: Long.MAX_VALUE }
+
     /** Los que tocan hoy, en orden. Sin un boleto que ya abra su QR, el primero no sale. */
     fun de(ordenes: List<OrdenGuardada>, variosEventos: Boolean, ahora: Long): List<Atajo> = buildList {
-        ordenes.filter { it.pagada && it.qrListo && !it.pasada(ahora) }
-            .minByOrNull { it.iniciaEn?.toEpochMilli() ?: Long.MAX_VALUE }
-            ?.let { o ->
-                val cuando = if (o.variosDias) o.fechas else o.iniciaEn?.let { o.reloj.corta(it) }.orEmpty()
-                add(Atajo("boleto", o.titulo, listOf(o.titulo, cuando).filter { it.isNotBlank() }.joinToString(" · "), ABRIR_ORDEN, o.publicId))
-            }
+        siguiente(ordenes, ahora)?.let { o ->
+            val cuando = if (o.variosDias) o.fechas else o.iniciaEn?.let { o.reloj.corta(it) }.orEmpty()
+            add(Atajo("boleto", o.titulo, listOf(o.titulo, cuando).filter { it.isNotBlank() }.joinToString(" · "), ABRIR_ORDEN, o.publicId))
+        }
         add(Atajo("cartera", "Mis boletos", "Mis boletos", "cartera"))
         add(if (variosEventos) Atajo("buscar", "Buscar eventos", "Buscar eventos", ABRIR_BUSCAR) else Atajo("comprar", "Comprar", "Comprar boletos", "comprar"))
     }

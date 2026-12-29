@@ -33,6 +33,7 @@ struct BoletosApp: App {
                 .environment(modelo)
                 .preferredColorScheme(apariencia.esquema)
                 .onOpenURL { url in
+                    if modelo.abrirWidget(url) { return }
                     // Enlace del correo de compra: guarda el boleto y lo abre.
                     if let id = modelo.agregarDesdeEnlace(url.absoluteString) {
                         modelo.verComoPublico = true
@@ -66,7 +67,11 @@ struct Raiz: View {
 
     var body: some View {
         GeometryReader { geo in
+            #if DEBUG
+            if MuestraWidget.pedida { MuestraWidget() } else { app(ancho: .de(geo.size.width)) }
+            #else
             app(ancho: .de(geo.size.width))
+            #endif
         }
     }
 
@@ -153,6 +158,8 @@ struct Raiz: View {
             await modelo.registrarPush()
             await modelo.programarAvisosEvento()
         }
+        // El widget de la pantalla de inicio: el boleto que sigue, con la foto de su evento.
+        .task(id: modelo.firmaWidget) { await modelo.actualizarWidget() }
         // Avisos push: token nuevo, guardados o compras distintos.
         .onReceive(NotificationCenter.default.publisher(for: AvisosPush.tokenCambio)) { _ in
             Task { await modelo.registrarPush() }

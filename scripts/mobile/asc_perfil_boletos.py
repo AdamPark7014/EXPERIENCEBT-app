@@ -12,7 +12,8 @@ IOS_APP_STORE, que no necesita dispositivos. Este script, en el runner y sin por
   4. rehace el perfil IOS_APP_STORE «ExperienceBT Boletos App Store» y lo instala.
 
 Entrada (entorno): ASC_KEY_PATH, ASC_KEY_ID, ASC_ISSUER_ID, CERT_DER_BASE64, BUNDLE_ID.
-Salida: PROFILE_NAME y PROFILE_UUID en $GITHUB_ENV. Solo biblioteca estándar y openssl.
+ASC_SALIDA=OTRO_NOMBRE: para una extensión (el widget), que no tiene registro propio en la tienda.
+Salida: PROFILE_NAME (o el nombre de ASC_SALIDA) y PROFILE_UUID en $GITHUB_ENV. Solo biblioteca estándar y openssl.
 Adaptado de ARTA-app/scripts/asc_signing.py (mismo dueño).
 """
 
@@ -192,13 +193,15 @@ def main() -> None:
     cert_pk = buscar_certificado(asc, env["CERT_DER_BASE64"])
     bundle_pk = asegurar_bundle(asc, env["BUNDLE_ID"])
     asegurar_capacidades(asc, bundle_pk)
-    comprobar_registro(asc, env["BUNDLE_ID"])
+    salida = os.environ.get("ASC_SALIDA", "")
+    if not salida:
+        comprobar_registro(asc, env["BUNDLE_ID"])
     uuid, contenido = rehacer_perfil(asc, bundle_pk, cert_pk)
     instalar(uuid, contenido)
     gh_env = os.environ.get("GITHUB_ENV")
     if gh_env:
         with open(gh_env, "a", encoding="utf-8") as fh:
-            fh.write(f"PROFILE_NAME={NOMBRE_PERFIL}\nPROFILE_UUID={uuid}\n")
+            fh.write(f"{salida}={NOMBRE_PERFIL}\n" if salida else f"PROFILE_NAME={NOMBRE_PERFIL}\nPROFILE_UUID={uuid}\n")
     print(f"PROFILE_NAME={NOMBRE_PERFIL}\nPROFILE_UUID={uuid}")
 
 

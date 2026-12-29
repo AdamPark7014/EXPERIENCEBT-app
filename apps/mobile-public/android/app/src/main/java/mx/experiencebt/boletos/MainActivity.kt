@@ -72,6 +72,12 @@ class MainActivity : ComponentActivity() {
             }
             TemaBoletos(apariencia, modelo.acento) { mx.experiencebt.boletos.ui.components.ConAncho {
                 val pantalla = if (BuildConfig.DEMO) mx.experiencebt.boletos.ui.Demo.pantalla else null
+                if (BuildConfig.DEMO && pantalla == "widget") {
+                    val o = mx.experiencebt.boletos.avisos.Atajos.siguiente(modelo.cartera.ordenes.value, System.currentTimeMillis())
+                    val e = modelo.cartelera.value.eventos.firstOrNull { it.host == o?.host && it.slug == o.eventoSlug }
+                    mx.experiencebt.boletos.widget.MuestraWidget(o, e?.imagen ?: e?.cartel)
+                    return@ConAncho
+                }
                 val listo = { ordenPorAbrir = null; pestanaPorAbrir = null; eventoPorAbrir = null; cuentaPorAbrir = false; buscarPorAbrir = false }
                 val sesion by modelo.cuenta.collectAsStateWithLifecycle()
                 val comoPublico by modelo.comoPublico.collectAsStateWithLifecycle()

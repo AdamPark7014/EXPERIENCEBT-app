@@ -1,5 +1,7 @@
 package mx.experiencebt.boletos.ui.plataforma
 
+import mx.experiencebt.boletos.widget.WidgetBoleto
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.layout.height
 import mx.experiencebt.boletos.ui.theme.Cromo
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -285,7 +287,20 @@ private fun Personales(modelo: AppModelo, s: Sesion, irABoletos: (() -> Unit)?, 
             divisor = irABoletos != null || !s.verificada, chevron = !sincronizando, onClick = if (sincronizando) null else ({ modelo.sincronizarCuenta() }),
         )
         FilaAvisos(modelo, divisor = true)
+        FilaWidget()
     }
+}
+
+/** Pone «Tu próximo boleto» en la pantalla de inicio. Solo sale si el teléfono lo admite y todavía no está puesto. */
+@Composable
+private fun FilaWidget() {
+    val ctx = LocalContext.current
+    var puede by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        puede = WidgetBoleto.sePuedePoner(ctx)
+        onPauseOrDispose { }
+    }
+    if (puede) FilaModulo(Modulo.Boletos, "Boleto en tu pantalla de inicio", "Tu próximo evento y su QR a un toque", divisor = true) { WidgetBoleto.pedirPoner(ctx) }
 }
 
 /** El interruptor de los avisos del día del evento; pide el permiso la primera vez. */

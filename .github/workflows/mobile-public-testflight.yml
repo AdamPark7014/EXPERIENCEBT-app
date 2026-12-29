@@ -56,6 +56,7 @@ jobs:
     env:
       IOS_DIR: apps/mobile-public/ios
       BUNDLE_ID: mx.experiencebt.boletos
+      BUNDLE_WIDGET: mx.experiencebt.boletos.widget
       PROYECTO: BoletosApp.xcodeproj
       ESQUEMA: BoletosApp
 
@@ -207,7 +208,12 @@ jobs:
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-        run: python3 "$GITHUB_WORKSPACE/scripts/mobile/asc_perfil_boletos.py"
+        run: |
+          set -euo pipefail
+          python3 "$GITHUB_WORKSPACE/scripts/mobile/asc_perfil_boletos.py"
+          # El widget «Tu próximo boleto» es otro bundle: lleva su propio perfil, sin capacidades extra.
+          BUNDLE_ID="$BUNDLE_WIDGET" ASC_NOMBRE_PORTAL="ExperienceBT Boletos Widget" ASC_CAPACIDADES="" ASC_SALIDA=PERFIL_WIDGET \
+            python3 "$GITHUB_WORKSPACE/scripts/mobile/asc_perfil_boletos.py"
 
       - name: Archivar (Release)
         working-directory: ${{ env.IOS_DIR }}
@@ -224,12 +230,12 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/BoletosApp.xcarchive" \
             DEVELOPMENT_TEAM="$TEAM_ID" \
-            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
             MARKETING_VERSION="${{ inputs.version }}" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY="Apple Distribution" \
             EBT_PERFIL="$PROFILE_NAME" \
+            EBT_PERFIL_WIDGET="$PERFIL_WIDGET" \
             OTHER_CODE_SIGN_FLAGS="--keychain $LLAVERO"
 
       # Lo que llega a la tienda no puede llevar la orden de muestra ni los
@@ -251,6 +257,11 @@ jobs:
             fi
           done
           [ -f "$APP/PrivacyInfo.xcprivacy" ] || { echo "::error::Falta PrivacyInfo.xcprivacy dentro de la app"; exit 1; }
+          # El bundle sale del proyecto (cada uno el suyo): que sea el de la tienda y que el widget vaya dentro.
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = "$BUNDLE_ID" ] || { echo "::error::El bundle de la app no es $BUNDLE_ID"; exit 1; }
+          WIDGET="$APP/PlugIns/WidgetBoleto.appex"
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$WIDGET/Info.plist")" = "$BUNDLE_WIDGET" ] || { echo "::error::Falta el widget $BUNDLE_WIDGET"; exit 1; }
+          codesign -d --entitlements - "$WIDGET" 2>/dev/null | sed 's/^/  widget: /' || true
           echo "Bundle:  $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
           echo "Version: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist") ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist"))"
           echo "Entitlements firmados:"
@@ -282,6 +293,8 @@ jobs:
               <dict>
                   <key>${BUNDLE_ID}</key>
                   <string>${PROFILE_NAME}</string>
+                  <key>${BUNDLE_WIDGET}</key>
+                  <string>${PERFIL_WIDGET}</string>
               </dict>
               <key>uploadSymbols</key>
               <true/>

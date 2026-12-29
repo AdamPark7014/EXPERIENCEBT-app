@@ -13,6 +13,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -77,6 +79,7 @@ import androidx.compose.runtime.setValue
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
+import mx.experiencebt.boletos.widget.WidgetBoleto
 import kotlin.random.Random
 
 sealed interface Carga {
@@ -437,6 +440,14 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                 Atajos.poner(getApplication(), Atajos.de(cartera.ordenes.value, marketplace, System.currentTimeMillis()))
                 AvisosApertura.programarEventos(getApplication(), cartera.ordenes.value)
             }
+        }
+        // El widget: el boleto que sigue y la foto de su evento.
+        viewModelScope.launch {
+            kotlinx.coroutines.yield()
+            combine(cartera.ordenes, cartelera) { ordenes, c ->
+                val o = Atajos.siguiente(ordenes, System.currentTimeMillis())
+                o to o?.let { c.eventos.firstOrNull { e -> e.host == it.host && e.slug == it.eventoSlug } }?.let { it.imagen ?: it.cartel }
+            }.distinctUntilChanged().collectLatest { (o, imagen) -> WidgetBoleto.actualizar(getApplication(), o, imagen) }
         }
         if (_cuenta.value != null) sincronizarCuenta()
         if (!(BuildConfig.DEMO && Demo.sinRed) && RepositorioCliente.vencida(_config.value, System.currentTimeMillis(), primerPlano = false)) {

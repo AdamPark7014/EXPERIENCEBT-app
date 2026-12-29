@@ -82,6 +82,19 @@
             </intent-filter>
         </activity>
 
+        <!-- «Tu próximo boleto» en la pantalla de inicio. -->
+        <receiver
+            android:name=".widget.WidgetBoleto"
+            android:exported="false"
+            android:label="@string/widget_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_boleto" />
+        </receiver>
+
         <!-- Avisos push (ola 3): Firebase se arranca a mano con los datos de la build; sin ellos no corre. -->
         <service
             android:name=".avisos.ServicioAvisos"
