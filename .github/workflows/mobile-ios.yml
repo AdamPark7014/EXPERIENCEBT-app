@@ -19,12 +19,16 @@ on:
     paths:
       - 'apps/mobile-native/ios/**'
       - 'apps/mobile-native/capturas/**'
+      # Un cambio de la API lo prueba Android; las Mac tardan una hora en la fila y cada corrida cancela la anterior.
+      - '!apps/mobile-native/capturas/contrato.json'
       - 'scripts/mobile/ios-static-check.py'
       - '.github/workflows/mobile-ios.yml'
   pull_request:
     paths:
       - 'apps/mobile-native/ios/**'
       - 'apps/mobile-native/capturas/**'
+      # Un cambio de la API lo prueba Android; las Mac tardan una hora en la fila y cada corrida cancela la anterior.
+      - '!apps/mobile-native/capturas/contrato.json'
       - 'scripts/mobile/ios-static-check.py'
       - '.github/workflows/mobile-ios.yml'
 

@@ -9,6 +9,8 @@ on:
       - 'apps/mobile-public/ios/**'
       - 'apps/mobile-native/ios/ExperienceBTApp/**'
       - 'apps/mobile-native/capturas/**'
+      # Un cambio de la API lo prueba Android; las Mac tardan una hora en la fila y cada corrida cancela la anterior.
+      - '!apps/mobile-native/capturas/contrato.json'
       - '.github/workflows/mobile-public-ios.yml'
   workflow_dispatch:
 
