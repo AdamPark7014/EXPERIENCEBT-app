@@ -239,31 +239,31 @@ export default function CortePage() {
       const printable = asPrintable(data);
       const rows: Array<[string, string]> = [
         ['Campo', 'Valor'],
-        ['Terminal', getTerminalLabel()],
+        ['Caja', getTerminalLabel()],
         ['Cajero', cashierName],
-        ['Inicio', printable.startTime ?? ''],
-        ['Fin', printable.endTime ?? ''],
+        ['Inicio', formatDateTimeMx(printable.startTime)],
+        ['Fin', printable.endTime ? formatDateTimeMx(printable.endTime) : 'Turno abierto'],
         [
-          'Transacciones',
+          'Ventas hechas',
           printable.totalTransactions != null ? String(printable.totalTransactions) : '',
         ],
-        ['Ventas MXN', printable.totalRevenue != null ? String(printable.totalRevenue) : ''],
-        ['Fondo inicial MXN', printable.openingCash != null ? String(printable.openingCash) : ''],
-        ['Efectivo MXN', printable.cashSales != null ? String(printable.cashSales) : ''],
-        ['Tarjeta MXN', printable.cardSales != null ? String(printable.cardSales) : ''],
+        ['Total vendido', printable.totalRevenue != null ? String(printable.totalRevenue) : ''],
+        ['Fondo inicial', printable.openingCash != null ? String(printable.openingCash) : ''],
+        ['Ventas en efectivo', printable.cashSales != null ? String(printable.cashSales) : ''],
+        ['Ventas con tarjeta', printable.cardSales != null ? String(printable.cardSales) : ''],
         ['Cortesías', String(printable.compCount ?? 0)],
-        ['Retiros MXN', String(printable.dropsTotal ?? 0)],
-        ['Devoluciones de turnos anteriores MXN', String(printable.cashRefunds ?? 0)],
-        ['Esperado MXN', printable.expectedCash != null ? String(printable.expectedCash) : ''],
+        ['Retiros', String(printable.dropsTotal ?? 0)],
+        ['Devoluciones de turnos anteriores', String(printable.cashRefunds ?? 0)],
+        ['Efectivo esperado', printable.expectedCash != null ? String(printable.expectedCash) : ''],
         [
-          'Contado MXN',
+          'Efectivo contado',
           printable.closingCashCounted != null ? String(printable.closingCashCounted) : '',
         ],
-        ['Diferencia MXN', printable.variance != null ? String(printable.variance) : ''],
-        ['Nota auditoría', auditNote.trim()],
+        ['Diferencia', printable.variance != null ? String(printable.variance) : ''],
+        ['Nota del corte', auditNote.trim()],
       ];
       Object.entries(printable.byMethod ?? {}).forEach(([method, amount]) => {
-        rows.push([`Método ${methodLabel(method)}`, String(amount)]);
+        rows.push([`Pagado con ${methodLabel(method)}`, String(amount)]);
       });
 
       const csv = rows

@@ -1,5 +1,6 @@
 'use client';
 
+import { downloadCsv } from '@/lib/download';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -26,14 +27,8 @@ const COMPLETE_BATCH = 50;
 
 const purchases = (n: number) => `${count(n)} ${n === 1 ? 'compra' : 'compras'}`;
 
-function csvCell(value: string | number): string {
-  // Un nombre que empieza con = o + lo ejecutaría la hoja de cálculo.
-  const text = typeof value === 'string' && /^[=+\-@\t\r]/.test(value) ? `'${value}` : String(value);
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
 function downloadPending(rows: readonly PendingRefund[]) {
-  const lines = [
+  downloadCsv('devoluciones-por-hacer.csv', [
     ['Compra', 'Referencia de pago', 'Nombre', 'Correo', 'Fecha de compra', 'Por devolver'],
     ...rows.map((r) => [
       r.publicId,
@@ -43,14 +38,7 @@ function downloadPending(rows: readonly PendingRefund[]) {
       new Date(r.paidAt).toLocaleString('es-MX', { timeZone: 'America/Mexico_City' }),
       r.amount,
     ]),
-  ];
-  const csv = lines.map((row) => row.map(csvCell).join(',')).join('\n');
-  const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'devoluciones-por-hacer.csv';
-  a.click();
-  URL.revokeObjectURL(url);
+  ]);
 }
 
 /** Evento cancelado: devolver todo lo vendido en línea sin abrir compra por compra. */

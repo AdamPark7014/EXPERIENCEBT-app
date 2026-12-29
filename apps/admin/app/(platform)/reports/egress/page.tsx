@@ -10,7 +10,7 @@ import { Section } from '@boletera/ui/src/components/Section';
 import { QueryError, QueryLoading } from '@/components/QueryStates';
 import { useEgressOverview } from '@/lib/queries/venues';
 import { useSurfaceBrand } from '@/lib/surface-brand';
-import { downloadBlob, toCsv } from '../_lib/download';
+import { downloadCsv } from '@/lib/download';
 import { formatCount, tenantExportFilename } from '../_lib/format';
 import type { EgressOverviewVenue } from '@/lib/platform-api';
 import styles from '../reports.module.scss';
@@ -116,10 +116,7 @@ export default function EgressReportsPage() {
         v.clearanceMinutes ?? '',
         v.statusReason,
       ]);
-      downloadBlob(
-        tenantExportFilename(brand.dataBrand, 'salida-del-publico'),
-        new Blob([toCsv(headers, rows)], { type: 'text/csv;charset=utf-8' }),
-      );
+      downloadCsv(tenantExportFilename(brand.dataBrand, 'salida-del-publico'), [headers, ...rows]);
     } catch (error) {
       setExportError(error instanceof Error ? error.message : 'No se pudo exportar');
     } finally {

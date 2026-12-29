@@ -10,7 +10,9 @@ import {
   Query,
   Request,
   UseGuards,
+  StreamableFile,
 } from '@nestjs/common';
+import { Readable } from 'stream';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -24,6 +26,7 @@ import { EventRefundsService } from './event-refunds.service';
 import {
   AdminLedgerQueryDto,
   AdminOrdersQueryDto,
+  ExportOrdersQueryDto,
   AdminPagedQueryDto,
   AdminSalesReportQueryDto,
   AdminScopeQueryDto,
@@ -95,6 +98,18 @@ export class AdminController {
   @ApiOperation({ summary: 'Cuántas órdenes hay con esos filtros' })
   ordersCount(@Query() query: AdminOrdersQueryDto) {
     return this.admin.countOrders(query.organizationId, query);
+  }
+
+  @Get('orders/export')
+  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER')
+  @Permissions('order:read', 'data:export')
+  @ApiOperation({ summary: 'Todas las compras con esos filtros, para Excel' })
+  async exportOrders(@Query() query: ExportOrdersQueryDto): Promise<StreamableFile> {
+    const csv = await this.admin.exportOrders(query.organizationId, query);
+    return new StreamableFile(Readable.from(csv), {
+      type: 'text/csv; charset=utf-8',
+      disposition: 'attachment; filename="compras.csv"',
+    });
   }
 
   @Get('orders/:id')

@@ -76,6 +76,14 @@ export function useOrdersPages(filters: OrdersSearch) {
   });
 }
 
+/** Todas las compras que cumplen los filtros, no solo las cargadas. Va como archivo: leído como texto perdería los acentos en Excel. */
+export function exportOrders(filters: OrdersSearch & { from?: string; to?: string }) {
+  const search = ordersSearchParams(filters);
+  if (filters.from) search.set('from', filters.from);
+  if (filters.to) search.set('to', filters.to);
+  return http<Blob>(`/admin/orders/export?${search}`, { responseType: 'blob' });
+}
+
 export function useOrdersCount(filters: OrdersSearch) {
   return useQuery({
     queryKey: queryKeys.orders.list({ ...filters, scope: 'count' }),

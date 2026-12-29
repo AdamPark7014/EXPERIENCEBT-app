@@ -10,15 +10,15 @@ import { PageHeader } from '@boletera/ui/src/components/PageHeader';
 import { Section } from '@boletera/ui/src/components/Section';
 import { SegmentedControl } from '@boletera/ui/src/components/SegmentedControl';
 import { QueryError, QueryLoading } from '@/components/QueryStates';
+import { exportOrders } from '@/lib/queries/orders';
 import {
-  exportSalesReport,
   useSalesReport,
   useZReports,
   type SalesBucket,
   type ZReport,
 } from '@/lib/queries/reports';
 import { useSession } from '@/lib/use-session';
-import { downloadBlob, toCsv } from './_lib/download';
+import { downloadBlob, downloadCsv } from '@/lib/download';
 import {
   RANGE_OPTIONS,
   channelLabel,
@@ -230,28 +230,25 @@ export default function ReportsPage() {
     setExportError('');
     try {
       const flat = [
-        ...report.byChannel.map((r) => ({ tipo: 'canal', clave: channelLabel(r.channel), ...r })),
+        ...report.byChannel.map((r) => ({ tipo: 'Canal', clave: channelLabel(r.channel), ...r })),
         ...report.byPaymentMethod.map((r) => ({
-          tipo: 'método',
+          tipo: 'Forma de pago',
           clave: paymentLabel(r.paymentMethod),
           ...r,
         })),
-        ...report.byTerminal.map((r) => ({ tipo: 'taquilla', clave: r.terminalName, ...r })),
-        ...report.byDay.map((r) => ({ tipo: 'día', clave: r.date, ...r })),
+        ...report.byTerminal.map((r) => ({ tipo: 'Taquilla', clave: r.terminalName, ...r })),
+        ...report.byDay.map((r) => ({ tipo: 'Día', clave: r.date, ...r })),
       ];
       // El CSV respeta la misma vista: sin columnas de cargo para el promotor.
       const headers = internal
-        ? ['tipo', 'clave', 'boletos', 'ordenes', 'ventas', 'cargo_servicio', 'total_cobrado']
-        : ['tipo', 'clave', 'boletos', 'ordenes', 'ventas'];
+        ? ['Agrupado por', 'Concepto', 'Boletos', 'Compras', 'Ventas', 'Cargo por servicio', 'Total cobrado']
+        : ['Agrupado por', 'Concepto', 'Boletos', 'Compras', 'Ventas'];
       const rows = flat.map((r) =>
         internal
           ? [r.tipo, r.clave, r.tickets, r.orders, r.gross, r.serviceFees ?? 0, r.total ?? 0]
           : [r.tipo, r.clave, r.tickets, r.orders, r.gross],
       );
-      downloadBlob(
-        `ventas-${range === 'all' ? 'todo' : range}.csv`,
-        new Blob([toCsv(headers, rows)], { type: 'text/csv;charset=utf-8' }),
-      );
+      downloadCsv(`ventas-${range === 'all' ? 'todo' : range}.csv`, [headers, ...rows]);
     } catch (error) {
       setExportError(error instanceof Error ? error.message : 'No se pudo exportar');
     } finally {
@@ -260,12 +257,10 @@ export default function ReportsPage() {
   }
 
   async function exportFullCsv() {
-    if (!organizationId) return;
     setExporting(true);
     setExportError('');
     try {
-      const csv = await exportSalesReport(organizationId);
-      downloadBlob('compras.csv', new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      downloadBlob(`compras-${range === 'all' ? 'todo' : range}.csv`, await exportOrders(rangeIso));
     } catch (error) {
       setExportError(error instanceof Error ? error.message : 'No se pudo exportar');
     } finally {

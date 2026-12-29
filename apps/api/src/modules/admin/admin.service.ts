@@ -43,6 +43,7 @@ import { PaymentService } from '../payment/payment.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
   AdminOrdersQueryDto,
+  ExportOrdersQueryDto,
   AdminPagedQueryDto,
   AdminSalesReportQueryDto,
   CancelOrderDto,
@@ -69,6 +70,7 @@ import {
   keepsFee,
   partialRefunds,
 } from '../../common/client-money';
+import { EXPORT_SELECT, ordersCsv } from './orders-export';
 import { readSales, type SalesFigures } from '../../common/sales-lines';
 import { isPaidUnfulfilled, refundOptions } from '../../common/refund-policy';
 import { startOfMexicoDay } from '../../common/mexico-time';
@@ -1349,6 +1351,26 @@ export class AdminService {
 
   async countOrders(requestedOrgId?: string, query: AdminOrdersQueryDto = {}) {
     return { total: await this.prisma.order.count({ where: this.ordersWhere(requestedOrgId, query) }) };
+  }
+
+  /** Lo mismo que la lista, completo: antes el panel descargaba solo las compras que ya tenía en pantalla. */
+  async exportOrders(requestedOrgId: string | undefined, query: ExportOrdersQueryDto) {
+    const where: Prisma.OrderWhereInput = {
+      ...this.ordersWhere(requestedOrgId, query),
+      createdAt: { gte: query.from ? new Date(query.from) : undefined, lte: query.to ? new Date(query.to) : undefined },
+    };
+    const organizationId = this.tenant.resolveOrganizationOrAll(requestedOrgId);
+    await this.audit.log({
+      action: 'REPORTING_SALES_CSV_EXPORT',
+      entityType: 'Organization',
+      entityId: organizationId ?? 'all',
+      organizationId,
+      userId: this.tenant.current().userId,
+      metadata: { eventId: query.eventId, from: query.from, to: query.to },
+    });
+    return ordersCsv(({ where: next, ...page }) =>
+      this.prisma.order.findMany({ where: { AND: [where, next ?? {}] }, select: EXPORT_SELECT, ...page }),
+    );
   }
 
   async listOrders(requestedOrgId?: string, query: AdminOrdersQueryDto = {}) {

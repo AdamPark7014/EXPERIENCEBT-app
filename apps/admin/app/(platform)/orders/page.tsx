@@ -1,7 +1,5 @@
 'use client';
 
-import { paidWithLabel, paymentStatusLabel } from '@/lib/payment-labels';
-
 import { Suspense, useState, useTransition } from 'react';
 import {
   Button,
@@ -12,6 +10,7 @@ import { KpiCard } from '@boletera/ui/src/components/KpiCard';
 import { PageHeader } from '@boletera/ui/src/components/PageHeader';
 import { SegmentedControl } from '@boletera/ui/src/components/SegmentedControl';
 import {
+  exportOrders,
   useCancelOrder,
   useOrdersCount,
   useOrdersPages,
@@ -23,6 +22,7 @@ import { useSalesReport } from '@/lib/queries/reports';
 import { isPlatformRole } from '@boletera/shared';
 import { useDebounced } from '@/lib/use-debounced';
 import { useSession } from '@/lib/use-session';
+import { downloadBlob } from '@/lib/download';
 import { useToast } from '@/components/Toast/ToastProvider';
 import { OrdersBulkBar } from './_components/OrdersBulkBar';
 import { OrdersExceptions } from './_components/OrdersExceptions';
@@ -38,52 +38,12 @@ import {
   collectExceptions,
   formatKpiValue,
   metricsRangeIso,
-  hasBuyerEmail,
 } from './_lib/format';
 import type { MetricsRangeKey } from './_lib/types';
 import { useOrdersUrlState } from './_lib/use-orders-url-state';
 import styles from './orders.module.scss';
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString('es-MX')} ${n === 1 ? one : many}`;
-
-function csvCell(value: string | number): string {
-  const text = String(value ?? '');
-  // Evita que Excel interprete una celda como fórmula (=, +, -, @).
-  const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
-  return /[",\n;]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-function downloadOrdersCsv(rows: readonly OrderRow[]) {
-  const when = new Intl.DateTimeFormat('es-MX', {
-    timeZone: 'America/Mexico_City',
-    dateStyle: 'short',
-    timeStyle: 'short',
-  });
-  const head = ['Orden', 'Fecha (hora de México)', 'Evento', 'Comprador', 'Correo', 'Canal', 'Estado', 'Pago', 'Total'];
-  const lines = rows.map((o) =>
-    [
-      o.publicId,
-      when.format(new Date(o.createdAt)),
-      o.event.title,
-      o.buyerName,
-      hasBuyerEmail(o) ? o.buyerEmail : '',
-      CHANNEL_LABELS[o.channel as keyof typeof CHANNEL_LABELS] ?? o.channel,
-      STATUS_META[o.status as keyof typeof STATUS_META]?.label ?? o.status,
-      o.payment ? `${paidWithLabel(o)} · ${paymentStatusLabel(o.payment.status)}` : '',
-      Number(o.totalAmount).toFixed(2),
-    ]
-      .map(csvCell)
-      .join(','),
-  );
-  // BOM para que Excel abra los acentos bien.
-  const blob = new Blob(['\ufeff' + [head.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
-  const href = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = href;
-  a.download = `ordenes-${new Date().toISOString().slice(0, 10)}.csv`;
-  a.click();
-  URL.revokeObjectURL(href);
-}
 
 type BulkIntent = 'resend' | 'cancel' | null;
 
@@ -109,6 +69,7 @@ function OrdersOperationsCenter() {
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [bulkIntent, setBulkIntent] = useState<BulkIntent>(null);
   const [pending, startTransition] = useTransition();
+  const [downloading, setDownloading] = useState(false);
 
   const orders = ordersQuery.data?.pages.flat() ?? [];
   const total = countQuery.data?.total ?? orders.length;
@@ -157,6 +118,17 @@ function OrdersOperationsCenter() {
 
   const busy = cancelMutation.isPending || resendMutation.isPending || pending;
 
+  async function download() {
+    setDownloading(true);
+    try {
+      downloadBlob(`compras-${new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' })}.csv`, await exportOrders({ ...search, q: url.q }));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo descargar. Intenta de nuevo.');
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   async function resendOne(order: OrderRow) {
     try {
       await resendMutation.mutateAsync(order.id);
@@ -203,12 +175,13 @@ function OrdersOperationsCenter() {
       bordered={false}
       actions={
         <div className={styles.headerActions}>
-          {/* Exportar lo que se ve (filtros y búsqueda incluidos) para conciliar en Excel. */}
+          {/* Todas las que cumplen los filtros y la búsqueda, no solo las cargadas en pantalla. */}
           <Button
             variant="secondary"
             size="md"
             disabled={orders.length === 0}
-            onClick={() => downloadOrdersCsv(orders)}
+            loading={downloading}
+            onClick={() => void download()}
           >
             Descargar para Excel
           </Button>

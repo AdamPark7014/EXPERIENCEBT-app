@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type, type TransformFnParams } from 'class-transformer';
 import {
   IsBoolean,
+  IsDateString,
   IsEmail,
   IsIn,
   IsInt,
@@ -20,6 +21,7 @@ import { TEAM_ROLES, type TeamRole } from '../team-roles';
 const IDENTIFIER = /^[A-Za-z0-9_-]{6,64}$/;
 const PHONE = /^\+?[0-9][0-9 ()-]{5,19}$/;
 const AUDIT_ACTION = /^[A-Z0-9_]{2,64}$/;
+const AUDIT_ACTIONS = /^[A-Za-z0-9_.]{2,64}(,[A-Za-z0-9_.]{2,64})*$/;
 
 function trim({ value }: TransformFnParams): unknown {
   return typeof value === 'string' ? value.trim() : value;
@@ -199,4 +201,41 @@ export class AuditQueryDto extends TeamQueryDto {
   @IsString()
   @Matches(IDENTIFIER)
   entityId?: string;
+
+  @ApiPropertyOptional({ description: 'Solo estas acciones, separadas por coma.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(8_000)
+  @Matches(AUDIT_ACTIONS)
+  actions?: string;
+
+  @ApiPropertyOptional({ description: 'Todas menos estas acciones, separadas por coma.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(8_000)
+  @Matches(AUDIT_ACTIONS)
+  skip?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsDateString()
+  from?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsDateString()
+  to?: string;
+
+  @ApiPropertyOptional({ description: 'Persona, correo o cualquier dato del cambio.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  q?: string;
+
+  @ApiPropertyOptional({ description: 'Con «q»: acciones cuyo nombre en pantalla también coincide.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(8_000)
+  @Matches(AUDIT_ACTIONS)
+  named?: string;
 }

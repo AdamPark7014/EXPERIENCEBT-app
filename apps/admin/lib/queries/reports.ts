@@ -60,10 +60,3 @@ export function useZReports(organizationId: string | null) {
     enabled: Boolean(organizationId),
   });
 }
-
-export function exportSalesReport(organizationId: string, signal?: AbortSignal) {
-  return http<string>(`/reports/export/sales/${organizationId}`, {
-    responseType: 'text',
-    signal,
-  });
-}

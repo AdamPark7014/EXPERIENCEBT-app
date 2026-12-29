@@ -1,19 +1,21 @@
 'use client';
 
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button, EmptyState, Input, PageHeader, SegmentedControl } from '@boletera/ui';
 import { QueryError, QueryLoading } from '@/components/QueryStates';
-import { useAuditLog, type AuditEntry } from '@/lib/queries/audit';
+import { useToast } from '@/components/Toast/ToastProvider';
+import { readAudit, useAuditFeed, type AuditEntry, type AuditSearch } from '@/lib/queries/audit';
+import { useDebounced } from '@/lib/use-debounced';
 import { useSession } from '@/lib/use-session';
 import { findWarnings } from './_lib/anomalies';
 import { entryDetail } from './_lib/detail';
 import { downloadAuditCsv } from './_lib/export';
-import { actionTopic, entryLabel, isSensitive, TOPICS } from './_lib/labels';
+import { actionsNamed, entryLabel, isSensitive, SENSITIVE_ACTIONS, topicActions, TOPICS } from './_lib/labels';
 import styles from './audit.module.scss';
 
-const PAGE = 80;
-/** Tope de la API por consulta. */
-const MAX = 200;
+/** Más de esto en un archivo ya no lo revisa nadie: se acota con fechas. */
+const MAX_DOWNLOAD = 10_000;
+const WARNING_DAYS = 7;
 
 function who(entry: AuditEntry): string {
   if (entry.userName) return entry.userName;
@@ -37,32 +39,44 @@ function dayLabel(iso: string): string {
 
 export default function AuditPage() {
   const { organizationId } = useSession();
-  const [limit, setLimit] = useState(PAGE);
+  const toast = useToast();
+  const [downloading, setDownloading] = useState(false);
   const [topic, setTopic] = useState<string>('all');
   const [query, setQuery] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const needle = useDeferredValue(query).trim().toLowerCase();
+  const needle = useDebounced(query).trim();
 
-  const audit = useAuditLog(organizationId, limit);
-  const loaded = audit.data ?? [];
-  const entries = useMemo(
-    () => (audit.data ?? []).filter((entry) => actionTopic(entry.action) !== 'system'),
-    [audit.data],
-  );
-  const warnings = useMemo(() => findWarnings(entries), [entries]);
+  const filters: AuditSearch = {
+    ...topicActions(topic),
+    from: from ? new Date(`${from}T00:00:00`).toISOString() : undefined,
+    to: to ? new Date(`${to}T23:59:59.999`).toISOString() : undefined,
+    q: needle || undefined,
+    named: actionsNamed(needle),
+  };
+  const audit = useAuditFeed(organizationId, filters);
+  const visible = useMemo(() => audit.data?.pages.flat() ?? [], [audit.data]);
 
-  const visible = useMemo(() => {
-    const start = from ? new Date(`${from}T00:00:00`).getTime() : -Infinity;
-    const end = to ? new Date(`${to}T23:59:59.999`).getTime() : Infinity;
-    return entries.filter((entry) => {
-      const at = new Date(entry.createdAt).getTime();
-      if (at < start || at > end) return false;
-      if (topic !== 'all' && actionTopic(entry.action) !== topic) return false;
-      if (!needle) return true;
-      return `${entryLabel(entry)} ${entryDetail(entry)} ${who(entry)}`.toLowerCase().includes(needle);
-    });
-  }, [entries, from, needle, to, topic]);
+  // Los avisos miran la última semana completa, no lo que esté filtrado en la lista.
+  const [since] = useState(() => new Date(Date.now() - WARNING_DAYS * 86_400_000).toISOString());
+  const recent = useAuditFeed(organizationId, { actions: SENSITIVE_ACTIONS, from: since }, 200);
+  const warnings = useMemo(() => findWarnings(recent.data?.pages.flat() ?? []), [recent.data]);
+
+  async function download() {
+    if (!organizationId) return;
+    setDownloading(true);
+    try {
+      const all = await readAudit(organizationId, filters, MAX_DOWNLOAD);
+      downloadAuditCsv(all, who);
+      if (all.length >= MAX_DOWNLOAD) {
+        toast.info(`Se descargaron los ${MAX_DOWNLOAD.toLocaleString('es-MX')} más recientes. Elige fechas para ver los demás.`);
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo descargar. Intenta de nuevo.');
+    } finally {
+      setDownloading(false);
+    }
+  }
 
   const days = useMemo(() => {
     const groups: { label: string; entries: (AuditEntry & { times: number })[] }[] = [];
@@ -97,9 +111,9 @@ export default function AuditPage() {
     <div className={styles.page}>
       <PageHeader bordered={false}
         title="Auditoría"
-        description="Quién hizo qué y cuándo. El punto señala los cambios importantes."
+        description="Quién cambió qué y cuándo. El punto señala lo importante; cada venta está en Ventas."
         actions={
-          <Button variant="secondary" disabled={!visible.length} onClick={() => downloadAuditCsv(visible, who)}>
+          <Button variant="secondary" disabled={!visible.length} loading={downloading} onClick={() => void download()}>
             Descargar para Excel
           </Button>
         }
@@ -183,12 +197,15 @@ export default function AuditPage() {
             ))
           )}
 
-          {loaded.length >= limit && limit < MAX ? (
-            <Button className={styles.more} variant="secondary" loading={audit.isFetching} onClick={() => setLimit(MAX)}>
+          {audit.hasNextPage ? (
+            <Button
+              className={styles.more}
+              variant="secondary"
+              loading={audit.isFetchingNextPage}
+              onClick={() => void audit.fetchNextPage()}
+            >
               Ver más antiguos
             </Button>
-          ) : loaded.length >= MAX ? (
-            <p className={styles.note}>Se muestran los últimos {MAX} registros.</p>
           ) : null}
         </>
       )}

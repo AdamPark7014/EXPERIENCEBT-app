@@ -9,7 +9,7 @@ import { QueryError, QueryLoading } from '@/components/QueryStates';
 import { canOperateAccess } from '@/lib/access-roles';
 import { useAccessMetrics } from '@/lib/queries/metrics';
 import { useSession } from '@/lib/use-session';
-import { downloadBlob, toCsv } from './_lib/download';
+import { downloadCsv } from '@/lib/download';
 import { formatCount, formatPercent, tenantExportFilename } from './_lib/format';
 import type { MetricsRangeKey } from './_lib/types';
 import styles from './reports.module.scss';
@@ -117,15 +117,12 @@ export function AttendanceSection({ rangeKey, rangeIso, organizationId, brandId 
 
   function exportAccessCsv() {
     if (!data) return;
-    const headers = ['zona', 'entradas', 'salidas', 'neto', 'pct_entradas'];
+    const headers = ['Zona', 'Entradas', 'Salidas', 'Adentro', '% de las entradas'];
     const rows =
       zoneRows.length > 0
         ? zoneRows.map((r) => [r.label, r.entries, r.exits, r.net, r.percentOfTotal ?? ''])
-        : [['total', data.entries, data.exits, data.entries - data.exits, 100]];
-    downloadBlob(
-      tenantExportFilename(brandId, 'acceso', rangeKey),
-      new Blob([toCsv(headers, rows)], { type: 'text/csv;charset=utf-8' }),
-    );
+        : [['Total', data.entries, data.exits, data.entries - data.exits, 100]];
+    downloadCsv(tenantExportFilename(brandId, 'acceso', rangeKey), [headers, ...rows]);
   }
 
   return (

@@ -308,15 +308,40 @@ export class OrganizationService {
     const organizationId = this.scope.resolve(requestedOrgId);
     const limit = Math.min(Math.max(query.limit ?? 50, 1), 200);
 
+    const last = query.cursor
+      ? await this.prisma.auditEvent.findFirst({
+          where: { id: query.cursor, organizationId },
+          select: { id: true, createdAt: true },
+        })
+      : null;
+    if (query.cursor && !last) return [];
+    const only = query.action ? [query.action] : query.actions?.split(',');
+    const skip = query.skip?.split(',');
+    const found = query.q?.trim() ? await this.searchAudit(organizationId, query, { limit, last, only, skip }) : null;
+
     const rows = await this.prisma.auditEvent.findMany({
-      where: {
-        organizationId,
-        ...(query.action ? { action: query.action } : {}),
-        ...(query.entityId ? { entityId: query.entityId } : {}),
-      },
+      where: found
+        ? { id: { in: found } }
+        : {
+            organizationId,
+            ...(query.entityId ? { entityId: query.entityId } : {}),
+            action: { in: only, notIn: skip },
+            createdAt: {
+              gte: query.from ? new Date(query.from) : undefined,
+              lte: query.to ? new Date(query.to) : undefined,
+            },
+            // El tope de fecha deja que el índice empiece donde quedó.
+            ...(last
+              ? {
+                  AND: [
+                    { createdAt: { lte: last.createdAt } },
+                    { OR: [{ createdAt: { lt: last.createdAt } }, { id: { lt: last.id } }] },
+                  ],
+                }
+              : {}),
+          },
       select: AUDIT_SELECT,
       take: limit,
-      ...(query.cursor ? { skip: 1, cursor: { id: query.cursor } } : {}),
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
 
@@ -336,6 +361,42 @@ export class OrganizationService {
       ...r,
       userName: (r.userId && names.get(r.userId)) || null,
     }));
+  }
+
+  /** Busca por persona, por el nombre del cambio o por cualquiera de sus datos, en todo el historial. */
+  private async searchAudit(
+    organizationId: string,
+    query: AuditQueryDto,
+    page: { limit: number; last: { id: string; createdAt: Date } | null; only?: string[]; skip?: string[] },
+  ): Promise<string[]> {
+    const text = query.q!.trim();
+    const like = `%${text.replace(/[\\%_]/g, '\\$&')}%`;
+    const people = await this.prisma.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "User"
+      WHERE "firstName" || ' ' || "lastName" ILIKE ${like} OR "email" ILIKE ${like}
+      LIMIT 500`;
+    const and = [Prisma.sql`"organizationId" = ${organizationId}`];
+    if (page.only) and.push(Prisma.sql`"action" = ANY(${page.only})`);
+    if (page.skip) and.push(Prisma.sql`"action" <> ALL(${page.skip})`);
+    if (query.entityId) and.push(Prisma.sql`"entityId" = ${query.entityId}`);
+    if (query.from) and.push(Prisma.sql`"createdAt" >= ${new Date(query.from)}`);
+    if (query.to) and.push(Prisma.sql`"createdAt" <= ${new Date(query.to)}`);
+    if (page.last) and.push(Prisma.sql`("createdAt", "id") < (${page.last.createdAt}, ${page.last.id})`);
+    const rows = await this.prisma.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "AuditEvent"
+      WHERE ${Prisma.join(and, ' AND ')}
+        AND (
+          "userId" = ANY(${people.map((p) => p.id)})
+          OR "action" = ANY(${query.named?.split(',') ?? []})
+          OR EXISTS (
+            SELECT 1
+            FROM jsonb_each_text(CASE WHEN jsonb_typeof("metadata") = 'object' THEN "metadata" ELSE '{}'::jsonb END) AS data
+            WHERE data.key <> 'userAgent' AND data.value ILIKE ${like}
+          )
+        )
+      ORDER BY "createdAt" DESC, "id" DESC
+      LIMIT ${page.limit}`;
+    return rows.map((r) => r.id);
   }
 
   async getSaasCapabilities(requestedOrgId?: string) {

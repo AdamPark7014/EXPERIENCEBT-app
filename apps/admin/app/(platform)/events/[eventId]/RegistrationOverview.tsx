@@ -1,5 +1,6 @@
 'use client';
 
+import { downloadCsv } from '@/lib/download';
 import Link from 'next/link';
 import { KpiCard } from '@boletera/ui';
 import { ShellIcon } from '@/components/shell/icons';
@@ -24,18 +25,13 @@ function shortDay(iso: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-function csvCell(v: string | number): string {
-  const s = String(v);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
-
 function downloadRegistrationReport(r: EventReport, g: RegistrationReport) {
   const ranked = (title: string, rows: RankedItem[]) =>
     rows.length ? [[], [title, 'Registros'], ...rows.map((x) => [x.label, x.total])] : [];
   const lines: (string | number)[][] = [
     ['Evento', r.event.title],
     ['Cliente', r.organization.name],
-    ['Generado', new Date(r.generatedAt).toLocaleString('es-MX')],
+    ['Generado', new Date(r.generatedAt).toLocaleString('es-MX', { timeZone: 'America/Mexico_City' })],
     [],
     ['Registrados', g.registered],
     ['Entraron', g.entered],
@@ -56,14 +52,7 @@ function downloadRegistrationReport(r: EventReport, g: RegistrationReport) {
     ...ranked('Escuelas', g.top.schools),
     ...ranked('Carreras', g.top.careers),
   ];
-  const csv = lines.map((row) => row.map(csvCell).join(',')).join('\n');
-  const blob = new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `registro-${r.event.slug}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadCsv(`registro-${r.event.slug}.csv`, lines);
 }
 
 function Ranking({ id, title, hint, rows, tone }: { id: string; title: string; hint: string; rows: RankedItem[]; tone: string }) {

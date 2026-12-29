@@ -46,7 +46,8 @@ export function entryDetail(entry: Pick<AuditEntry, 'metadata'>): string {
   const name = text(meta, 'name', 'eventName', 'title', 'zoneName');
   // Una caja nueva se registra con el nombre técnico del navegador.
   if (name && !name.includes('Mozilla')) add(name);
-  add(text(meta, 'email', 'to', 'newEmail'));
+  // «to» también guarda fechas; aquí solo va el correo.
+  add(['email', 'to', 'newEmail'].map((key) => text(meta, key)).find((value) => value?.includes('@')));
   const role = text(meta, 'role');
   if (role) add(accountRoleLabel(role));
   const total = amount(meta, 'totalAmount', 'amount', 'refundAmount', 'total');

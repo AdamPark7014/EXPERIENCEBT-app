@@ -13,7 +13,7 @@ import { useAccessMetrics } from '@/lib/queries/metrics';
 import type { EventRow } from '@/lib/platform-api';
 import { isSalesRole } from '@/lib/access-ops';
 import { useSession } from '@/lib/use-session';
-import { downloadBlob } from '../../reports/_lib/download';
+import { downloadBlob } from '@/lib/download';
 import styles from './access-reports.module.scss';
 
 /** Sin mover la página: solo se desliza la tira, y solo al montar o al elegir. */
@@ -117,7 +117,7 @@ export default function AccessReportsPage() {
         format: 'csv',
         tenantSlug: r?.organization.slug ?? 'evento',
       });
-      downloadBlob(filename, blob, blob.type || 'text/csv;charset=utf-8');
+      downloadBlob(filename, blob);
     } catch (err) {
       setDownloadError(err instanceof Error ? err.message : 'No se pudo descargar el archivo');
     } finally {

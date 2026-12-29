@@ -100,6 +100,18 @@ export class AdminOrdersQueryDto extends AdminPagedQueryDto {
   refund?: 'pending';
 }
 
+export class ExportOrdersQueryDto extends AdminOrdersQueryDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsDateString()
+  from?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsDateString()
+  to?: string;
+}
+
 export class AdminLedgerQueryDto {
   @ApiPropertyOptional({ description: 'Acota la contabilidad a un cliente.' })
   @IsOptional()

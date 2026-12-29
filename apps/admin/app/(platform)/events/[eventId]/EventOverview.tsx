@@ -1,5 +1,6 @@
 'use client';
 
+import { downloadCsv } from '@/lib/download';
 import Link from 'next/link';
 import { KpiCard, Skeleton } from '@boletera/ui';
 import { QueryError } from '@/components/QueryStates';
@@ -41,17 +42,12 @@ function shortDay(iso: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-function csvCell(v: string | number): string {
-  const s = String(v);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
-
 function downloadReport(r: EventReport) {
   const internal = r.view === 'internal';
   const lines: (string | number)[][] = [
     ['Evento', r.event.title],
     ['Cliente', r.organization.name],
-    ['Generado', new Date(r.generatedAt).toLocaleString('es-MX')],
+    ['Generado', new Date(r.generatedAt).toLocaleString('es-MX', { timeZone: 'America/Mexico_City' })],
     [],
     ['Resumen'],
     ['Compras', r.totals.orders],
@@ -87,14 +83,7 @@ function downloadReport(r: EventReport) {
     ['Día', 'Entradas', 'Salidas'],
     ...r.accessByDay.map((d) => [d.date, d.entries, d.exits]),
   ];
-  const csv = lines.map((row) => row.map(csvCell).join(',')).join('\n');
-  const blob = new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `reporte-${r.event.slug}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadCsv(`reporte-${r.event.slug}.csv`, lines);
 }
 
 function saleCardCopy(

@@ -5,7 +5,7 @@ export type AuditTopic = 'money' | 'event' | 'gate' | 'people' | 'system';
 
 export const TOPICS: ReadonlyArray<{ value: 'all' | Exclude<AuditTopic, 'system'>; label: string }> = [
   { value: 'all', label: 'Todo' },
-  { value: 'money', label: 'Ventas y dinero' },
+  { value: 'money', label: 'Dinero' },
   { value: 'event', label: 'Eventos' },
   { value: 'gate', label: 'Puerta y boletos' },
   { value: 'people', label: 'Cuentas' },
@@ -106,14 +106,11 @@ const ACTIONS: Record<string, readonly [label: string, topic: AuditTopic, sensit
   WAITLIST_NOTIFY_BATCH: ['Avisó a la lista de espera', 'event'],
 
   // Ventas y dinero
-  'order.completed': ['Venta en línea', 'money'],
-  'payment.order.completed': ['Pago recibido', 'money'],
   'payment.order.failed': ['Pago rechazado', 'money'],
   'payment.order.reversed': ['Pago devuelto por el banco', 'money', true],
   'payment.order.paid_unfulfilled': ['Pago recibido sin boletos entregados', 'money', true],
   'payment_gateway.saved': ['Cambió la cuenta de cobro', 'money', true],
   'payment_gateway.removed': ['Quitó la cuenta de cobro', 'money', true],
-  'pos.checkout': ['Venta en taquilla', 'money'],
   'pos.void': ['Anuló una venta de taquilla', 'money', true],
   'pos.exchange': ['Cambió boletos en taquilla', 'money'],
   'pos.session.start': ['Abrió caja', 'money'],
@@ -159,8 +156,6 @@ const ACTIONS: Record<string, readonly [label: string, topic: AuditTopic, sensit
   LOYALTY_POINTS_AWARDED: ['Dio puntos', 'money'],
 
   // Puerta y boletos
-  'ticket.scan': ['Boleto escaneado', 'gate'],
-  'ticket.scan.denied': ['Boleto rechazado en la puerta', 'gate', true],
   SCAN_OVERRIDE: ['Dejó pasar sin validar', 'gate', true],
   EVENT_COMPS_SENT: ['Envió cortesías', 'gate', true],
   ORDER_EMAIL_RESENT: ['Reenvió los boletos', 'gate'],
@@ -185,6 +180,13 @@ const ACTIONS: Record<string, readonly [label: string, topic: AuditTopic, sensit
   'fraud.flag.created': ['Compra marcada como sospechosa', 'money', true],
   'fraud.flag.resolved': ['Revisó una compra sospechosa', 'money'],
 
+  // Cada venta está en Ventas y cada lectura en Accesos: aquí tapaban lo que alguien cambió.
+  'order.completed': ['Venta en línea', 'system'],
+  'payment.order.completed': ['Pago recibido', 'system'],
+  'pos.checkout': ['Venta en taquilla', 'system'],
+  'ticket.scan': ['Boleto escaneado', 'system'],
+  'ticket.scan.denied': ['Boleto rechazado en la puerta', 'system'],
+
   // Pasos internos de una compra: no son algo que alguien «hizo».
   'inventory.hold.created': ['Boletos apartados', 'system'],
   'inventory.hold.released': ['Boletos liberados', 'system'],
@@ -200,6 +202,26 @@ export function actionLabel(action: string): string {
 export function actionTopic(action: string): AuditTopic {
   return ACTIONS[action]?.[1] ?? 'event';
 }
+
+const names = Object.keys(ACTIONS);
+
+/** Qué acciones pedir al servidor para un tema. Una acción nueva sin nombre aún sale en «Todo» y en «Eventos». */
+export function topicActions(topic: string): { actions?: string[]; skip?: string[] } {
+  if (topic === 'all') return { skip: names.filter((a) => actionTopic(a) === 'system') };
+  if (topic === 'event') return { skip: names.filter((a) => actionTopic(a) !== 'event') };
+  return { actions: names.filter((a) => actionTopic(a) === topic) };
+}
+
+const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** Las acciones cuyo nombre en pantalla contiene lo escrito, con o sin acentos. */
+export function actionsNamed(text: string): string[] {
+  const needle = plain(text.trim());
+  return needle ? names.filter((a) => plain(actionLabel(a)).includes(needle)) : [];
+}
+
+/** Lo que conviene revisar, para los avisos de arriba. */
+export const SENSITIVE_ACTIONS = names.filter((a) => ACTIONS[a]?.[2]);
 
 /** Un reenvío forzado llega como acción propia o como bandera de un reenvío normal. */
 export function isForcedResend(entry: Pick<AuditEntry, 'action' | 'metadata'>): boolean {

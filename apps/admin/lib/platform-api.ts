@@ -450,14 +450,6 @@ export function realtimeDashboardStreamUrl(organizationId: string, eventId?: str
   return `${adminApiBase()}/reports/dashboard/realtime/${organizationId}/stream${q}`;
 }
 
-export async function exportPresaleCodes(token: string, campaignId: string) {
-  const res = await fetch(`${adminApiBase()}/campaigns/${campaignId}/codes/export`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) throw new Error('No se pudo exportar códigos');
-  return res.text();
-}
-
 export type SettlementReport = {
   summary?: {
     grossRevenue?: number;
@@ -619,19 +611,6 @@ export function inviteTeamMember(
     method: 'POST',
     body: JSON.stringify(body),
   });
-}
-
-export function getAuditLog(token: string, orgId: string, limit = 80) {
-  return adminApi<
-    {
-      id: string;
-      action: string;
-      entityType: string;
-      entityId: string;
-      createdAt: string;
-      metadata?: Record<string, unknown>;
-    }[]
-  >(`/organization/${orgId}/audit?limit=${limit}`, token);
 }
 
 export type WaitlistRow = {
