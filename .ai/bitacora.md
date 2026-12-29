@@ -10,7 +10,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
-## 29-12-2026 — Correos que no se pierden, equipo completo y turno de taquilla recorrido (sin desplegar)
+## 29-12-2026 — Correos que no se pierden, equipo completo y turno de taquilla recorrido (en vivo, 8ef5aa2e)
 
 - Brevo: el contrato es mensual (renueva el 30 de cada mes), con 3,071 envíos libres al 29-12, y la cuenta se comparte con las campañas de Nexara. Los avisos grandes esperan turno por horas y dejan 1,000 envíos para correos de compra (`event-scheduling/buyer-notice.*`). La confirmación y el reembolso se reintentan más de un día; antes, unos 6 segundos.
 - Equipo del panel: se leen todas las cuentas de 200 en 200 (antes se cortaba en 200 sin decirlo) y hay buscador desde 13 personas.
@@ -19,6 +19,8 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - La descripción que sale al compartir el enlace del panel ya no habla de «tenants» ni «hosts». Se borró `admin/lib/queries/crm.ts`, que nadie usaba.
 - Entra también 7bd48427 de la tienda (reembolso parcial, evento cancelado o movido, recibir boletos, perfil).
 - Pruebas: API 767, panel y taquilla en verde.
+- Desplegado 08:08-08:09 UTC con el sí de Adam: «Sí, sube API, panel, taquilla y tienda, versión 8ef5aa2e, y quita las copias de regreso anteriores.» Copia de regreso por parte: 651ace0d. Respaldo: `C:\dev\datos\respaldos-experiencebt\20261229-8ef5aa2e.dump`. 11 GB libres en el servidor.
+- Al arrancar, CentumPay no contestó a tiempo el registro de la dirección de avisos de pago; la API lo reintenta sola y la conciliación cubre mientras. Falta confirmar que quedó.
 
 ## 29-12-2026 06:53–07:10 UTC (claude, nube) · Tienda: lo que pasa después de comprar (en main, sin desplegar)
 
@@ -4746,7 +4748,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 29-12-2026, 01:10. En producción 651ace0d; lista para preparar la siguiente versión (API, panel, taquilla y tienda).
+Actualizado: 29-12-2026, 02:15. En producción 8ef5aa2e en API, panel, taquilla y tienda (regreso: 651ace0d).
 
 - **(29-12) Descargas completas, Auditoría, aviso a compradores y errores claros:** en producción desde las 06:45 UTC (651ace0d); falta verlo con sesión. Después: que las apps manden `notify`, y ver el tope diario de Brevo.
 - **(29-12) Después de comprar (reembolso parcial, evento cancelado, recibir un boleto, perfil):** en main; subir API y tienda junto con lo del panel.
