@@ -1,0 +1,50 @@
+name: Vigía · producción responde
+
+# Cada 10 minutos pregunta desde fuera si la tienda, la API, el panel y la taquilla responden. Si algo falla tres
+# veces seguidas, la corrida queda en rojo y GitHub manda el correo de aviso. Solo lee páginas públicas: no inicia
+# sesión, no compra y no cambia nada. Para apagarlo: borrar este archivo o desactivarlo en la pestaña Actions.
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: vigia-produccion
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  revisar:
+    name: Tienda, API, panel y taquilla
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Preguntar
+        run: |
+          set -u
+          fallas=0
+          # nombre | dirección | texto que debe venir en la respuesta
+          revisar() {
+            nombre="$1"; url="$2"; texto="$3"
+            for intento in 1 2 3; do
+              cuerpo=$(curl -sS --max-time 15 -w '\n%{http_code} %{time_total}' "$url" 2>&1) || true
+              cola=$(printf '%s' "$cuerpo" | tail -n 1)
+              codigo=${cola%% *}; tiempo=${cola##* }
+              if [ "$codigo" = 200 ] && printf '%s' "$cuerpo" | grep -q "$texto"; then
+                echo "| $nombre | bien | ${tiempo}s |" >> "$GITHUB_STEP_SUMMARY"
+                return 0
+              fi
+              sleep 20
+            done
+            echo "| $nombre | **NO RESPONDE** (código ${codigo:-sin respuesta}) | |" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::$nombre no responde bien: $url (código ${codigo:-sin respuesta})"
+            fallas=$((fallas + 1))
+          }
+          { echo "| Parte | Estado | Tardó |"; echo "|---|---|---|"; } >> "$GITHUB_STEP_SUMMARY"
+          revisar "API y base de datos" "https://feriapuebla.experiencebt.com.mx/api/v1/health" '"database":"up"'
+          revisar "Tienda de la Feria" "https://feriapuebla.experiencebt.com.mx/boletos" 'data-brand="feria"'
+          revisar "Panel" "https://admin.experiencebt.com.mx/login" '<html'
+          revisar "Taquilla" "https://taquilla.experiencebt.com.mx/login" '<html'
+          [ "$fallas" -eq 0 ]

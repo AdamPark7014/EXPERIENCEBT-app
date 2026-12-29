@@ -10,6 +10,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 29-12-2026 18:16–18:30 UTC (claude, nube) · Revisión general, segunda ronda: vigía de producción y respaldo diario
+
+- **Pedido de Adam (18:15):** «Si continúa con todo porfa». Las mejoras de la mañana (7ca786a) sí van en la versión 3c0c4c24.
+- **Revisado sin hallazgos:** las rutas de la API sin sesión son las que deben ser públicas; las internas (`tick`, `reconcile/spei`) piden su llave y reportes y métricas piden rol y cliente.
+- **Hallazgo 1, nadie avisaba si el sitio se caía.** Nuevo `.github/workflows/vigia-produccion.yml` («Vigía · producción responde»): cada 10 minutos pregunta desde GitHub por la API con su base, `/boletos` de la Feria, el login del panel y el de taquilla. Tres intentos por parte; si alguna falla, la corrida queda en rojo y GitHub manda correo. Solo lee páginas públicas. Para apagarlo, borrar el archivo.
+- **Hallazgo 2, la base solo se respalda a mano al desplegar.** Nuevo `deploy/scripts/respaldo-diario.sh`: `pg_dump` de `ebt-db`, comprueba que la copia se lee, guarda 7 y no escribe si quedan menos de 4 GB libres. Probado aquí contra un Postgres local (copia, rotación, disco bajo y base inexistente). **NO está instalado en el servidor:** es un cambio en producción y espera el sí de Adam. Los pasos están al inicio del archivo. La copia queda en el mismo servidor; falta decidir a dónde se baja.
+- La PC de Adam no respondió al pedirle la lista de respaldos (149 s), así que no se confirmó desde el servidor si ya hay algún cron; revisar con `crontab -l` antes de instalar.
+
 ## 29-12-2026 09:30–13:20 UTC (claude, nube) · Apps: atajos del ícono, avisos de eventos cancelados y enlaces por medio (público 1.9.5, equipo 1.8.5)
 
 - **Público, corregido:** en Android, un evento cancelado seguía avisando «Mañana: …» porque los avisos no se rehacían al cambiar su estado; en iPhone tampoco se rehacían al cambiar estado o fecha con la app abierta. En iPhone, tocar «Hoy es tu evento» con la app cerrada no abría Mis boletos (`Avisos.swift`).
@@ -4810,6 +4818,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 29-12-2026, 02:15. En producción 8ef5aa2e en API, panel, taquilla y tienda (regreso: 651ace0d).
 
+- **(29-12) Respaldo diario de la base:** guion en `deploy/scripts/respaldo-diario.sh`, probado en local, **sin instalar**. Falta el sí de Adam para ponerlo en el cron del servidor (antes, `crontab -l`) y decidir a dónde se baja la copia fuera del servidor. El vigía de producción (`vigia-produccion.yml`) ya corre cada 10 minutos.
 - **(29-12) Revisión general (dependencias, marcos, 413, tipos):** en main, sin desplegar; toca API, panel, taquilla y tienda, sin migraciones. Al armar la imagen de la API, probar que `sharp` 0.35 carga en Alpine (subir una foto). Pendiente decidir: `nodemailer` 10, `zod` 4 y actualizar el registro de FICTI (Next 14); por ahora se quedan como están (29-12 08:35). La revisión automática de tipos y pruebas ya corre en cada subida a main (`servidor-revision.yml`).
 - **(29-12) Sin doble cobro al volver del banco, señal lenta y hora mal puesta (013d7949):** en main, sin desplegar (API antes que tienda). Falta revisar en producción si hubo compras repetidas con los mismos apartados.
 - **(29-12) Descargas completas, Auditoría, aviso a compradores y errores claros:** en producción desde las 06:45 UTC (651ace0d); falta verlo con sesión. Después: que las apps manden `notify`, y ver el tope diario de Brevo.
