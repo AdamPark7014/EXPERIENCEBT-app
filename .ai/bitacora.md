@@ -10,6 +10,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 29-12-2026 19:44–19:50 UTC (claude, nube + PC de Adam) · Respaldo diario de la base instalado en el servidor
+
+- **Sí de Adam:** tarjeta «Sí, instalarlo» (19:05 UTC) y, por escrito, «Sí, instálalo.» (19:44 UTC), ya sabiendo que existe `respaldo-offsite` y que el disco está justo.
+- Instalado `/opt/experiencebt/respaldo-diario.sh` (main 212ede9, sha256 22378ba7…, mínimo de 8,600 MB libres). Primera copia a mano: `/opt/experiencebt/respaldos/experiencebt-20261229-1944.dump`, 6.7 MB, 57 tablas, legible con `pg_restore -l`. No se probó restaurarla.
+- Cron de root, línea nueva y las demás intactas: `17 9 * * * /opt/experiencebt/respaldo-diario.sh >> /var/log/ebt-respaldo.log 2>&1` (03:17 de Puebla). Guarda 7. Lista anterior en `/root/crontab.antes-ebt-respaldo-20261229`.
+- **Quitar:** borrar esa línea con `crontab -e` y el guion.
+- **Disco:** 9,130 MB libres al terminar (9,842 MB cuarenta minutos antes; el respaldo ocupó 7 MB, lo demás fue otra cosa). Con menos de 8,600 MB el respaldo se salta y solo lo dice `/var/log/ebt-respaldo.log`.
+
 ## 29-12-2026 18:16–19:50 UTC (claude, nube) · Apps: widget del próximo boleto, enlaces por medio y verificación en dos pasos (público 1.9.6, equipo 1.8.6)
 
 - **Pedido de Adam (18:15):** «Si continúa con todo porfa». Sus pruebas en teléfono siguen para después: no pedírselas.
@@ -4860,7 +4868,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 29-12-2026, 13:05. En producción 3c0c4c24 en API, panel, taquilla y tienda (regreso: 8ef5aa2e).
 
-- **(29-12) Respaldo diario de la base:** Adam dijo «Sí, instalarlo» (tarjeta, 19:05 UTC). Guion en `deploy/scripts/respaldo-diario.sh`; instalación en curso desde el hilo de revisión general. Ya existía `respaldo-offsite` (restic a S3, dos veces al día, 1 copia por etiqueta): falta probar que esa copia se restaura.
+- **(29-12) Respaldo diario de la base:** instalado en el servidor a las 19:44 UTC (cron 09:17 UTC, 7 copias en `/opt/experiencebt/respaldos`). Falta: ver mañana en `/var/log/ebt-respaldo.log` que corrió solo; liberar disco (9,130 MB libres, se salta bajo 8,600); probar que se restauran esta copia y la de `respaldo-offsite` en una base temporal.
 - **(29-12) Revisión general (dependencias, marcos, 413, tipos):** en producción desde las 18:53 UTC con 3c0c4c24; `sharp` 0.35.5 probado dentro del contenedor de la API y `frame-ancestors 'self'` visto en vivo en panel y taquilla. Quedan como están, por ahora: `nodemailer` 10, `zod` 4 y el registro de FICTI (Next 14).
 - **(29-12) Cuenta que no se cierra sola, comprar recién entrado y regreso del banco:** en main, sin desplegar. Probar con una cuenta real.
 - **(29-12) Sin doble cobro al volver del banco, señal lenta y hora mal puesta (013d7949):** en vivo con 3c0c4c24; en producción no había apartados repetidos entre órdenes. En la Feria se revisaron las páginas públicas y que se guarde de qué enlace llegó la visita. Falta verlo con una compra real, cuando abra la venta.
