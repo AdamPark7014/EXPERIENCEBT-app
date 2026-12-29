@@ -1,5 +1,6 @@
 'use client';
 
+import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Badge,
@@ -16,6 +17,7 @@ import {
 } from '@boletera/shared';
 import {
   cancelEvent,
+  countEventBuyers,
   deleteSalePhase,
   getEventSchedule,
   rescheduleEvent,
@@ -129,6 +131,15 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
   const [phaseToRemove, setPhaseToRemove] = useState<{ id: string; name: string } | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
+  const [rescheduleOpen, setRescheduleOpen] = useState(false);
+  const [notify, setNotify] = useState(true);
+  const buyersQuery = useQuery({
+    queryKey: ['event-buyers', eventId],
+    queryFn: ({ signal }) => countEventBuyers(eventId, signal),
+    enabled: canWrite,
+  });
+  const buyers = buyersQuery.data?.people ?? 0;
+  const buyersLabel = `${buyers.toLocaleString('es-MX')} ${buyers === 1 ? 'persona' : 'personas'}`;
 
   const timezone = data?.event.timezone ?? 'America/Mexico_City';
 
@@ -194,20 +205,28 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
     }
   }
 
-  async function submitReschedule() {
+  function askReschedule() {
     if (!canWrite) return;
     if (!reschedule.startLocal || !reschedule.reason.trim()) {
       toast.error('Indica la nueva fecha y el motivo');
       return;
     }
+    // Con gente que ya compró, un clic manda miles de correos: primero se confirma.
+    if (buyers) setRescheduleOpen(true);
+    else void submitReschedule();
+  }
+
+  async function submitReschedule() {
     setBusy(true);
     try {
       await rescheduleEvent(eventId, {
         startsAt: fromLocalInput(reschedule.startLocal, timezone)!,
         reason: reschedule.reason.trim(),
         force: reschedule.force,
+        notify: notify && buyers > 0,
       });
-      toast.success('Evento reprogramado');
+      toast.success(notify && buyers > 0 ? `Fecha cambiada. Avisando a ${buyersLabel}.` : 'Fecha cambiada');
+      setRescheduleOpen(false);
       setReschedule((prev) => ({ ...prev, reason: '', force: false }));
       load();
       onChanged?.();
@@ -223,10 +242,10 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
     if (!cancelReason.trim()) return;
     setBusy(true);
     try {
-      await cancelEvent(eventId, cancelReason.trim());
+      await cancelEvent(eventId, cancelReason.trim(), notify && buyers > 0);
       setCancelOpen(false);
       setCancelReason('');
-      toast.success('Evento cancelado y ventas cerradas');
+      toast.success(notify && buyers > 0 ? `Evento cancelado. Avisando a ${buyersLabel}.` : 'Evento cancelado y ventas cerradas');
       load();
       onChanged?.();
     } catch (error) {
@@ -235,6 +254,16 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
       setBusy(false);
     }
   }
+
+  const notifyField = buyers ? (
+    <label className={styles.notifyCheck}>
+      <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
+      <span>
+        Avisar por correo a {buyersLabel} con boleto
+        <small>Les llega el motivo tal como lo escribiste.</small>
+      </span>
+    </label>
+  ) : null;
 
   async function savePhase() {
     if (!phaseDraft || !canWrite) return;
@@ -672,7 +701,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
       <Card variant="outline" padding="md">
         <CardHeader as="h2"
           title="Cambiar la fecha o cancelar"
-          description="El motivo queda guardado en la auditoría."
+          description="El motivo queda guardado en Auditoría."
         />
         {canWrite ? (
           <>
@@ -714,7 +743,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
                 variant="primary"
                 size="sm"
                 disabled={busy}
-                onClick={() => void submitReschedule()}
+                onClick={askReschedule}
               >
                 Cambiar fecha
               </Button>
@@ -745,6 +774,17 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
         onConfirm={() => phaseToRemove && void removePhase(phaseToRemove.id)}
       />
       <ConfirmActionModal
+        open={rescheduleOpen}
+        title="¿Cambiar la fecha?"
+        description={`Los boletos vendidos servirán para el ${formatWhen(fromLocalInput(reschedule.startLocal, timezone), timezone)}`}
+        confirmLabel="Sí, cambiar fecha"
+        busy={busy}
+        onClose={() => setRescheduleOpen(false)}
+        onConfirm={() => void submitReschedule()}
+      >
+        {notifyField}
+      </ConfirmActionModal>
+      <ConfirmActionModal
         open={cancelOpen}
         title="¿Cancelar el evento?"
         description="Se cierra la venta en línea y en taquilla. Después podrás devolver todas las compras en línea desde Ventas."
@@ -763,6 +803,7 @@ export function ScheduleTab({ eventId, onChanged, canWrite = true }: Props) {
             onChange={(e) => setCancelReason(e.target.value)}
           />
         </label>
+        {notifyField}
       </ConfirmActionModal>
     </div>
   );

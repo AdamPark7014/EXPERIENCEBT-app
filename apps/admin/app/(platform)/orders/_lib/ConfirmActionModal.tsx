@@ -40,7 +40,7 @@ export function ConfirmActionModal({
       footer={
         <>
           <Button variant="ghost" size="sm" disabled={busy} onClick={onClose}>
-            Cancelar
+            Volver
           </Button>
           <Button
             variant={tone === 'danger' ? 'danger' : 'primary'}

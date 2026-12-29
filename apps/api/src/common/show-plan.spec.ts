@@ -1,4 +1,4 @@
-import { MX_TZ, mxInstant, planShows, zonaDeRecinto } from './show-plan';
+import { knownVenue, MX_TZ, mxInstant, planShows, zonaDeRecinto } from './show-plan';
 
 describe('hora de la ciudad del recinto', () => {
   it('reconoce los estados que no van con el centro', () => {
@@ -31,5 +31,22 @@ describe('hora de la ciudad del recinto', () => {
     expect(plan.venue.timezone).toBe('America/Cancun');
     expect(plan.shows[0].event.timezone).toBe('America/Cancun');
     expect((plan.shows[0].event.startsAt as Date).toISOString()).toBe('2027-01-16T01:00:00.000Z');
+  });
+});
+
+describe('recinto ya registrado', () => {
+  const venue = (over: object) => ({ id: 'v', name: 'Centro Expositor de Puebla', address: '', ...over });
+  const db = (...venues: object[]) => ({ venue: { findMany: jest.fn(async () => venues) } }) as never;
+
+  it('lo reconoce aunque se escriba sin acentos o sin dirección, y prefiere el que sí la tiene', async () => {
+    const rows = db(venue({ id: 'vacio' }), venue({ id: 'bueno', address: 'Calle 5, Puebla' }));
+    expect((await knownVenue(rows, 'o', 'centro expositor de puebla'))?.id).toBe('bueno');
+    expect((await knownVenue(rows, 'o', 'Centro Expositor de Puebla', 'calle 5 puebla'))?.id).toBe('bueno');
+  });
+
+  it('con otra dirección o con otro nombre es otro lugar', async () => {
+    const rows = db(venue({ address: 'Calle 5, Puebla' }));
+    expect(await knownVenue(rows, 'o', 'Centro Expositor de Puebla', 'Av. Juárez 10')).toBeNull();
+    expect(await knownVenue(rows, 'o', 'Teatro Principal')).toBeNull();
   });
 });

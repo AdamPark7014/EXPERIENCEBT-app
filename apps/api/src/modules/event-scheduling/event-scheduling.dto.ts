@@ -624,6 +624,11 @@ export class RescheduleEventDto {
   @IsOptional()
   @IsBoolean()
   keepStatus?: boolean;
+
+  /** Avisar por correo y en la app a quienes ya compraron. */
+  @IsOptional()
+  @IsBoolean()
+  notify?: boolean;
 }
 
 export class CancelEventDto {
@@ -631,6 +636,11 @@ export class CancelEventDto {
   @MinLength(1)
   @MaxLength(500)
   reason!: string;
+
+  /** Avisar por correo y en la app a quienes ya compraron. */
+  @IsOptional()
+  @IsBoolean()
+  notify?: boolean;
 }
 
 export class UpsertPhaseDto {

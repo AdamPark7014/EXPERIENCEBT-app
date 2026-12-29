@@ -185,6 +185,16 @@ export class EventSchedulingController {
     );
   }
 
+  @Get('events/:eventId/buyers')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth()
+  @Roles('PROMOTER', 'ADMIN', 'SUPER_ADMIN')
+  @Permissions('event:write')
+  @ApiOperation({ summary: 'A cuántas personas les llegaría un aviso del evento' })
+  buyers(@CurrentUser('organizationId') orgId: string | undefined, @Param() params: EventIdParamDto) {
+    return this.scheduling.countBuyers(orgId, params.eventId);
+  }
+
   @Patch('events/:eventId/reschedule')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @ApiBearerAuth()

@@ -324,6 +324,7 @@ export function rescheduleEvent(
     reason: string;
     force?: boolean;
     keepStatus?: boolean;
+    notify?: boolean;
   },
 ) {
   return http<{ conflicts: ScheduleConflict[] }>(`${BASE}/events/${eventId}/reschedule`, {
@@ -332,10 +333,15 @@ export function rescheduleEvent(
   });
 }
 
-export function cancelEvent(eventId: string, reason: string) {
+/** A cuántas personas les llegaría el aviso. */
+export function countEventBuyers(eventId: string, signal?: AbortSignal) {
+  return http<{ people: number }>(`${BASE}/events/${eventId}/buyers`, { signal });
+}
+
+export function cancelEvent(eventId: string, reason: string, notify: boolean) {
   return http<{ id: string; status: string }>(`${BASE}/events/${eventId}/cancel`, {
     method: 'PATCH',
-    body: { reason },
+    body: { reason, notify },
   });
 }
 

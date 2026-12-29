@@ -1,3 +1,4 @@
+import { BuyerNoticeService } from './buyer-notice.service';
 import { PushService } from '../push/push.service';
 import {
   BadRequestException,
@@ -99,6 +100,7 @@ export class EventSchedulingService {
     private readonly audit: AuditService,
     private readonly tenant: TenantContextService,
     @Optional() private readonly push?: PushService,
+    @Optional() private readonly buyers?: BuyerNoticeService,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -993,6 +995,7 @@ export class EventSchedulingService {
       reason: string;
       force?: boolean;
       keepStatus?: boolean;
+      notify?: boolean;
     },
   ) {
     orgId = await this.organizationOf({ eventId }, orgId);
@@ -1077,6 +1080,17 @@ export class EventSchedulingService {
         forced: Boolean(dto.force && blocking.length),
       },
     });
+    // Un borrador no tiene compradores.
+    if (dto.notify && event.status !== EventStatus.DRAFT) {
+      await this.buyers?.announce({
+        kind: 'date',
+        eventId: event.id,
+        from: event.startsAt.toISOString(),
+        fromEnds: event.endsAt?.toISOString(),
+        to: startsAt.toISOString(),
+        reason: dto.reason.trim(),
+      });
+    }
 
     return { event: updated, conflicts };
   }
@@ -1085,7 +1099,7 @@ export class EventSchedulingService {
     orgId: string | undefined,
     userId: string | undefined,
     eventId: string,
-    dto: { reason: string },
+    dto: { reason: string; notify?: boolean },
   ) {
     orgId = await this.organizationOf({ eventId }, orgId);
     const event = await this.assertEvent(orgId, eventId);
@@ -1135,8 +1149,24 @@ export class EventSchedulingService {
       userId: this.actorUserId(userId),
       metadata: { reason: dto.reason.trim() },
     });
+    if (dto.notify) {
+      await this.buyers?.announce({
+        kind: 'cancelled',
+        eventId: event.id,
+        from: event.startsAt.toISOString(),
+        fromEnds: event.endsAt?.toISOString(),
+        reason: dto.reason.trim(),
+      });
+    }
 
     return updated;
+  }
+
+  /** Cuántas personas recibirían el aviso, para decirlo antes de mandarlo. */
+  async countBuyers(orgId: string | undefined, eventId: string) {
+    orgId = await this.organizationOf({ eventId }, orgId);
+    const event = await this.assertEvent(orgId, eventId);
+    return { people: (await this.buyers?.count(event.id)) ?? 0 };
   }
 
   async setSaleWindows(

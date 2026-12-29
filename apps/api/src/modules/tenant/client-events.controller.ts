@@ -23,7 +23,7 @@ import { Permissions } from '../auth/permissions.decorator';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { PrismaService } from '../prisma/prisma.service';
-import { SHOW_CATEGORIES, ShowPlanError, planShows, saveShows } from '../../common/show-plan';
+import { SHOW_CATEGORIES, ShowPlanError, knownVenue, planShows, saveShows } from '../../common/show-plan';
 import { parseMapsLink } from '../ai-studio/page/event-draft';
 import { VenueCatalogService } from '../venue-catalog/venue-catalog.service';
 
@@ -156,6 +156,8 @@ export class ClientEventsController {
     const maps = body.mapsUrl ? parseMapsLink(body.mapsUrl) : null;
     if (body.mapsUrl && !maps) throw new BadRequestException('El link del mapa debe ser de Google Maps.');
     const fromCatalog = body.catalogVenueId ? await this.catalog.catalogVenue(body.catalogVenueId) : null;
+    // La ciudad del recinto decide la hora del evento: si ya está registrado, manda la suya.
+    const known = await knownVenue(this.prisma, org.id, body.venueName, body.address);
     let plan;
     try {
       plan = planShows(
@@ -168,9 +170,9 @@ export class ClientEventsController {
           durationMinutes: body.durationMinutes,
           venue: {
             name: body.venueName,
-            address: body.address || maps?.query || fromCatalog?.address || '',
-            city: body.city || fromCatalog?.city,
-            state: body.state || fromCatalog?.state,
+            address: body.address || known?.address || maps?.query || fromCatalog?.address || '',
+            city: body.city || fromCatalog?.city || known?.city,
+            state: body.state || fromCatalog?.state || known?.state,
             mapsUrl: maps?.url ?? null,
             latitude: maps?.lat ?? fromCatalog?.latitude ?? null,
             longitude: maps?.lng ?? fromCatalog?.longitude ?? null,
@@ -186,7 +188,9 @@ export class ClientEventsController {
     }
     const saved = await this.prisma.$transaction((tx) => saveShows(tx, org.id, org.slug, plan));
     // El plano del catálogo se copia al recinto del cliente: zonas y butacas listas para vender.
-    if (fromCatalog) await this.catalog.copyLayoutTo(fromCatalog.id, saved.venueId, org.id);
+    // Un recinto ya registrado conserva el plano que tenga: pudo editarse.
+    const mapped = saved.newVenue ? 0 : await this.prisma.venueLayout.count({ where: { venueId: saved.venueId } });
+    if (fromCatalog && !mapped) await this.catalog.copyLayoutTo(fromCatalog.id, saved.venueId, org.id);
     return {
       venueId: saved.venueId,
       events: saved.events.map((e) => ({ id: e.id, slug: e.slug, startsAt: e.startsAt.toISOString(), time: e.time })),

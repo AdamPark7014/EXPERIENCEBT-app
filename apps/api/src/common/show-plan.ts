@@ -198,23 +198,69 @@ export function planShows(input: ShowInput, opts: { orgSlug: string; now?: Date;
   };
 }
 
-/** Guarda el plan dentro de una transacción. Reusa la sede provisional del alta («Por definir») si existe. */
+const sameText = (a: string, b: string) => slugify(a) === slugify(b);
+
+/**
+ * El recinto que el cliente ya tiene con ese nombre. Sin esto cada evento nuevo daba de alta otra vez el mismo lugar,
+ * sin dirección ni mapa. Con otra dirección escrita sí es otro lugar.
+ */
+export async function knownVenue(
+  db: Pick<Prisma.TransactionClient, 'venue'>,
+  orgId: string,
+  name: string,
+  address?: string | null,
+) {
+  const venues = await db.venue.findMany({
+    where: { organizationId: orgId, NOT: { address: 'Por definir' } },
+    select: {
+      id: true,
+      name: true,
+      address: true,
+      city: true,
+      state: true,
+      latitude: true,
+      longitude: true,
+      website: true,
+      totalCapacity: true,
+    },
+    orderBy: { createdAt: 'asc' },
+  });
+  const same = venues.filter((v) => sameText(v.name, name) && (!address?.trim() || !v.address || sameText(v.address, address)));
+  return same.find((v) => v.address) ?? same[0] ?? null;
+}
+
+/** Guarda el plan dentro de una transacción. Reusa el recinto si ya existe, o la sede provisional del alta. */
 export async function saveShows(
   tx: Prisma.TransactionClient,
   orgId: string,
   orgSlug: string,
   plan: ShowPlan,
-): Promise<{ venueId: string; events: { id: string; slug: string; startsAt: Date; time: string }[] }> {
-  const placeholder = await tx.venue.findFirst({
-    where: { organizationId: orgId, address: 'Por definir' },
-    select: { id: true },
-  });
-  const venue = placeholder
-    ? await tx.venue.update({ where: { id: placeholder.id }, data: plan.venue, select: { id: true } })
-    : await tx.venue.create({
-        data: { ...plan.venue, organizationId: orgId, slug: `${slugify(`${orgSlug}-${plan.venue.name}`)}-${Date.now().toString(36).slice(-4)}` },
+): Promise<{ venueId: string; newVenue: boolean; events: { id: string; slug: string; startsAt: Date; time: string }[] }> {
+  const known = await knownVenue(tx, orgId, plan.venue.name, plan.venue.address);
+  const placeholder = known
+    ? null
+    : await tx.venue.findFirst({ where: { organizationId: orgId, address: 'Por definir' }, select: { id: true } });
+  const venue = known
+    ? await tx.venue.update({
+        where: { id: known.id },
+        // Solo se completa lo que faltaba.
+        data: {
+          address: known.address || plan.venue.address,
+          city: known.city || plan.venue.city,
+          state: known.state || plan.venue.state,
+          latitude: known.latitude ?? plan.venue.latitude,
+          longitude: known.longitude ?? plan.venue.longitude,
+          website: known.website ?? plan.venue.website,
+          totalCapacity: Math.max(known.totalCapacity, plan.venue.totalCapacity),
+        },
         select: { id: true },
-      });
+      })
+    : placeholder
+      ? await tx.venue.update({ where: { id: placeholder.id }, data: plan.venue, select: { id: true } })
+      : await tx.venue.create({
+          data: { ...plan.venue, organizationId: orgId, slug: `${slugify(`${orgSlug}-${plan.venue.name}`)}-${Date.now().toString(36).slice(-4)}` },
+          select: { id: true },
+        });
   const series = await tx.eventSeries.findFirst({ where: { organizationId: orgId }, select: { id: true }, orderBy: { createdAt: 'asc' } });
   const events: { id: string; slug: string; startsAt: Date; time: string }[] = [];
   for (const [i, show] of plan.shows.entries()) {
@@ -225,5 +271,5 @@ export async function saveShows(
     for (const offer of show.offers) await tx.offer.create({ data: { ...offer, eventId: event.id } });
     events.push({ ...event, time: show.time });
   }
-  return { venueId: venue.id, events };
+  return { venueId: venue.id, newVenue: !known, events };
 }

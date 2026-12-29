@@ -146,33 +146,40 @@ export class PushService {
       if (!(await this.redis.setHold(`push:hoy:${e.id}:${day}`, '1', 2 * 86400))) continue;
       // Se parte de los teléfonos y no de las compras: con más de 32,767 compras la consulta fallaba y nadie recibía
       // el aviso del día. La página sigue por `gt` y no por cursor: `deliver` borra los teléfonos dados de baja.
-      let after: string | undefined;
-      for (;;) {
-        const devices = await this.prisma.pushDevice.findMany({
-          where: { organizationId: { in: [e.organizationId, APP_ORG] }, publicIds: { isEmpty: false }, token: { gt: after } },
-          select: { token: true, platform: true, publicIds: true },
-          orderBy: { token: 'asc' },
-          take: DEVICE_PAGE,
-        });
-        const paid = await this.prisma.order.findMany({
-          where: { eventId: e.id, status: 'COMPLETED', publicId: { in: [...new Set(devices.flatMap((d) => d.publicIds))] } },
-          select: { publicId: true },
-        });
-        const paidSet = new Set(paid.map((o) => o.publicId));
-        for (const d of devices) {
-          const publicId = d.publicIds.find((p) => paidSet.has(p));
-          if (!publicId) continue;
-          sent += await this.deliver([d], {
-            title: `Hoy es ${e.title}`,
-            body: 'Tu boleto está en la app. Abre tu QR en la entrada; cambia cada pocos segundos.',
-            data: { tipo: 'boleto', publicId },
-          });
-        }
-        if (devices.length < DEVICE_PAGE) break;
-        after = devices[devices.length - 1]!.token;
-      }
+      sent += await this.notifyBuyers(e, {
+        title: `Hoy es ${e.title}`,
+        body: 'Tu boleto está en la app. Abre tu QR en la entrada; cambia cada pocos segundos.',
+      });
     }
     return sent;
+  }
+
+  /** A cada teléfono que tiene una compra vigente del evento; al tocar el aviso se abre esa compra. */
+  async notifyBuyers(
+    event: { id: string; organizationId: string },
+    message: { title: string; body: string },
+  ): Promise<number> {
+    let sent = 0;
+    let after: string | undefined;
+    for (;;) {
+      const devices = await this.prisma.pushDevice.findMany({
+        where: { organizationId: { in: [event.organizationId, APP_ORG] }, publicIds: { isEmpty: false }, token: { gt: after } },
+        select: { token: true, platform: true, publicIds: true },
+        orderBy: { token: 'asc' },
+        take: DEVICE_PAGE,
+      });
+      const paid = await this.prisma.order.findMany({
+        where: { eventId: event.id, status: 'COMPLETED', publicId: { in: [...new Set(devices.flatMap((d) => d.publicIds))] } },
+        select: { publicId: true },
+      });
+      const paidSet = new Set(paid.map((o) => o.publicId));
+      for (const d of devices) {
+        const publicId = d.publicIds.find((p) => paidSet.has(p));
+        if (publicId) sent += await this.deliver([d], { ...message, data: { tipo: 'boleto', publicId } });
+      }
+      if (devices.length < DEVICE_PAGE) return sent;
+      after = devices[devices.length - 1]!.token;
+    }
   }
 
   /** Envía y borra los tokens que la tienda de apps ya no reconoce. */
