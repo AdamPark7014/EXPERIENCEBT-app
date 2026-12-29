@@ -83,7 +83,7 @@ describe('reembolsos (Adam, 27-12-2026)', () => {
 
   it('nadie devuelve el cargo escribiendo el monto', async () => {
     const { service, refund } = setup();
-    await expect(service.createRefund(ask(undefined, 1100))).rejects.toThrow('hasta $1000.00');
+    await expect(service.createRefund(ask(undefined, 1100))).rejects.toThrow('hasta $1,000.00');
     expect(refund).not.toHaveBeenCalled();
   });
 

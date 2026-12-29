@@ -40,11 +40,24 @@ export function useSaasCapabilities(organizationId: string | null) {
   });
 }
 
+const TEAM_PAGE = 200;
+
 export function useTeam(organizationId: string | null) {
   return useQuery({
     queryKey: queryKeys.organization.team(organizationId ?? ''),
-    queryFn: ({ signal }) =>
-      http<TeamMember[]>(`/organization/${organizationId}/team`, { signal }),
+    // De 200 en 200 hasta el final: con el personal de un evento grande, la lista se cortaba sin decirlo.
+    queryFn: async ({ signal }) => {
+      const all: TeamMember[] = [];
+      for (;;) {
+        const cursor = all[all.length - 1]?.id;
+        const page = await http<TeamMember[]>(
+          `/organization/${organizationId}/team?limit=${TEAM_PAGE}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
+          { signal },
+        );
+        all.push(...page);
+        if (page.length < TEAM_PAGE) return all;
+      }
+    },
     enabled: Boolean(organizationId),
   });
 }

@@ -32,6 +32,9 @@ function paidWith(order: {
   };
 }
 
+/** Con una devolución parcial los boletos siguen sirviendo: se buscan, se entregan y se reenvían igual. */
+const DELIVERABLE: OrderStatus[] = [OrderStatus.COMPLETED, OrderStatus.PARTIALLY_REFUNDED];
+
 @Injectable()
 export class WillcallService {
   constructor(
@@ -90,7 +93,7 @@ export class WillcallService {
       {
         where: {
           organizationId: orgId,
-          status: OrderStatus.COMPLETED,
+          status: { in: DELIVERABLE },
           ...(allowed ? { eventId: { in: allowed } } : {}),
           OR: or,
         },
@@ -191,10 +194,7 @@ export class WillcallService {
    */
   async resendOrderEmail(orderId: string) {
     const order = await this.access.requireOrder(orderId);
-    if (
-      order.status !== OrderStatus.COMPLETED &&
-      order.status !== OrderStatus.PARTIALLY_REFUNDED
-    ) {
+    if (!DELIVERABLE.includes(order.status)) {
       throw new BadRequestException('Solo órdenes completadas pueden reenviarse');
     }
     if (order.emailDeliveryBlocked) {
@@ -324,7 +324,7 @@ export class WillcallService {
     const rows = await this.prisma.$queryRaw<{ id: string }[]>`
       SELECT id FROM "Order"
       WHERE "organizationId" = ${orgId}
-        AND status = 'COMPLETED'
+        AND status IN ('COMPLETED', 'PARTIALLY_REFUNDED')
         AND translate(lower("buyerName"), 'áéíóúüñ', 'aeiouun') LIKE ${`%${term}%`}
       ORDER BY "createdAt" DESC
       LIMIT 60`;
@@ -334,7 +334,7 @@ export class WillcallService {
   async willcallFulfill(orderId: string, cashierId: string, terminalId?: string) {
     const actorId = this.access.actorUserId();
     const order = await this.access.requireOrder(orderId);
-    if (order.status !== OrderStatus.COMPLETED) {
+    if (!DELIVERABLE.includes(order.status)) {
       throw new BadRequestException('Completed order required');
     }
 
@@ -548,7 +548,7 @@ export class WillcallService {
       eventId: order.eventId,
       eventTitle: order.event.title,
       seatInfo: 'ORDER',
-      valid: order.status === OrderStatus.COMPLETED,
+      valid: DELIVERABLE.includes(order.status),
       orderId: order.id,
       publicId: order.publicId,
       ...paidWith(order),

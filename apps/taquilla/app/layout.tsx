@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const brand = await brandFromRequest();
   return {
     title: brand.boxofficeTitle,
-    description: brand.description,
+    description: 'Vende y entrega boletos en taquilla',
     applicationName: brand.boxofficeTitle,
     manifest: '/manifest.json',
     appleWebApp: {

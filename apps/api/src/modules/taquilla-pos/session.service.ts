@@ -1,3 +1,4 @@
+import { pesos } from '../notification/correo-plantilla';
 import { terminalDisplayName } from './terminal-name';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Decimal } from '@prisma/client/runtime/library';
@@ -359,7 +360,7 @@ export class SessionService {
     const actorId = this.access.actorUserId();
     const { expectedCash } = await this.getSessionSummary(sessionId);
     if (amount > expectedCash) {
-      throw new BadRequestException(`En la caja debe haber $${expectedCash.toFixed(2)}: no se puede retirar más.`);
+      throw new BadRequestException(`En la caja debe haber ${pesos(expectedCash)}: no se puede retirar más.`);
     }
 
     // Se vuelve a leer con candado: dos retiros a la vez se pisaban y uno desaparecía del corte.

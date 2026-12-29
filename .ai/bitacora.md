@@ -10,6 +10,16 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 29-12-2026 — Correos que no se pierden, equipo completo y turno de taquilla recorrido (sin desplegar)
+
+- Brevo: el contrato es mensual (renueva el 30 de cada mes), con 3,071 envíos libres al 29-12, y la cuenta se comparte con las campañas de Nexara. Los avisos grandes esperan turno por horas y dejan 1,000 envíos para correos de compra (`event-scheduling/buyer-notice.*`). La confirmación y el reembolso se reintentan más de un día; antes, unos 6 segundos.
+- Equipo del panel: se leen todas las cuentas de 200 en 200 (antes se cortaba en 200 sin decirlo) y hay buscador desde 13 personas.
+- Con reembolso parcial, taquilla busca, entrega y reenvía los boletos; no deja anular la venta entera. El recordatorio en el teléfono también les llega.
+- Taquilla recorrida en local: vender, anular, retirar, cerrar y entregar turno, en computadora y teléfono. Las ventas de otro día llevan fecha; importes con coma en los avisos; textos más claros.
+- La descripción que sale al compartir el enlace del panel ya no habla de «tenants» ni «hosts». Se borró `admin/lib/queries/crm.ts`, que nadie usaba.
+- Entra también 7bd48427 de la tienda (reembolso parcial, evento cancelado o movido, recibir boletos, perfil).
+- Pruebas: API 767, panel y taquilla en verde.
+
 ## 29-12-2026 06:53–07:10 UTC (claude, nube) · Tienda: lo que pasa después de comprar (en main, sin desplegar)
 
 - **Pedido de Adam (28-12 10:12, vigente):** «continúa mejorando todo el sistema». Toca **API y tienda**, sin migraciones. **Subir primero el API.**
@@ -4737,7 +4747,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 2026-12-29 06:50 UTC.
+Actualizado: 29-12-2026, 01:10. En producción 651ace0d; lista para preparar la siguiente versión (API, panel, taquilla y tienda).
 
 - **(29-12) Descargas completas, Auditoría, aviso a compradores y errores claros:** en producción desde las 06:45 UTC (651ace0d); falta verlo con sesión. Después: que las apps manden `notify`, y ver el tope diario de Brevo.
 - **(29-12) Después de comprar (reembolso parcial, evento cancelado, recibir un boleto, perfil):** en main; subir API y tienda junto con lo del panel.

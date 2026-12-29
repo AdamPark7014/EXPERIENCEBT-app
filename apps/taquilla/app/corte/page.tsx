@@ -308,7 +308,7 @@ export default function CortePage() {
 
     const countedCentavos = parseMoneyInput(counted);
     if (countedCentavos === null || countedCentavos < 0n) {
-      showToast('Ingresa el efectivo contado');
+      showToast('Primero cuenta el efectivo de la caja');
       return;
     }
 
@@ -431,7 +431,7 @@ export default function CortePage() {
       return;
     }
     if (countedCentavos === null || countedCentavos < 0n) {
-      showToast('Ingresa efectivo contado');
+      showToast('Primero cuenta el efectivo de la caja');
       return;
     }
     if (!online || pendingSales > 0) {
@@ -483,7 +483,7 @@ export default function CortePage() {
     if (inFlightRef.current) return;
     const amountCents = parseMoneyInput(dropAmount);
     if (amountCents === null || amountCents <= 0n) {
-      showToast('Ingresa un monto de retiro válido');
+      showToast('Escribe cuánto retiras');
       return;
     }
     inFlightRef.current = true;

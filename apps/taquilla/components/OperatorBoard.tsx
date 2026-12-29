@@ -12,7 +12,10 @@ import styles from './OperatorBoard.module.scss';
 function saleTime(createdAt: string): string {
   const parsed = new Date(createdAt);
   if (Number.isNaN(parsed.getTime())) return '';
-  return parsed.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
+  const time = parsed.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
+  // Un turno puede cruzar la medianoche: sin el día, una venta de ayer parece de hoy.
+  if (parsed.toDateString() === new Date().toDateString()) return time;
+  return `${parsed.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}, ${time}`;
 }
 
 /** Lo primero de la pantalla: tocar un evento abre su venta, sin pasar por otra lista. */

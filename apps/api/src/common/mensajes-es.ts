@@ -89,7 +89,7 @@ const RULES: readonly Rule[] = [
   [/^Fraud flag not found$/, 'No encontramos ese aviso.'],
   [/^Scan not found$/, 'No encontramos esa lectura.'],
   [/^PIN must be 4–8 digits$/, 'El PIN lleva de 4 a 8 números.'],
-  [/^Manager PIN is not configured for this organization$/, 'Falta crear el PIN de encargado.'],
+  [/^Manager PIN is not configured for this organization$/, 'Falta crear el PIN de gerente.'],
   [/^Terminal not found$/, 'Esta caja no está dada de alta.'],
   [/^Terminal is disabled$/, 'Esta caja está desactivada.'],
   [/^(Active session required|Session not found)$/, 'Abre un turno para vender.'],

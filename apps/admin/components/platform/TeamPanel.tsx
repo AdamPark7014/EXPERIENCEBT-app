@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { accountRoleLabel } from '@boletera/shared';
-import { Badge, Button, EmptyState, Input, Modal, Section, Skeleton } from '@boletera/ui';
+import { Badge, Button, EmptyState, Input, Modal, SearchInput, Section, Skeleton } from '@boletera/ui';
 import { ConfirmActionModal } from '@/app/(platform)/orders/_lib/ConfirmActionModal';
 import { EmailText } from '@/components/EmailText';
 import { QueryError } from '@/components/QueryStates';
@@ -21,10 +21,23 @@ const ROLES = (
     { value: 'TAQUILLA', help: 'Vende y entrega boletos en taquilla.' },
     { value: 'SCANNER', help: 'Solo escanea boletos en la puerta.' },
     { value: 'VENUE_MANAGER', help: 'Recinto, aforo y puertas. No ve dinero.' },
-    { value: 'PROMOTER', help: 'Consulta eventos, ventas y reportes. No cambia precios.' },
+    {
+      value: 'PROMOTER',
+      help: 'Consulta eventos, ventas y reportes. No cambia precios.',
+    },
     { value: 'ADMIN', help: 'Todo: eventos, precios, equipo y configuración.' },
   ] as const
 ).map((r) => ({ ...r, label: accountRoleLabel(r.value) }));
+
+/** Con menos gente la lista se lee de un vistazo y el buscador estorba. */
+const SEARCH_FROM = 12;
+
+const plain = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
 
 /** Sin letras ni números que se confundan al dictarla. */
 function temporaryPassword(): string {
@@ -33,7 +46,13 @@ function temporaryPassword(): string {
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
 }
 
-type Created = { firstName: string; email: string; role: string; password: string; isNew: boolean };
+type Created = {
+  firstName: string;
+  email: string;
+  role: string;
+  password: string;
+  isNew: boolean;
+};
 
 /** El equipo de la organización con la que se entró. El de un cliente visto por ExperienceBT es `AccountsPanel`. */
 export function TeamPanel() {
@@ -45,11 +64,24 @@ export function TeamPanel() {
   const [created, setCreated] = useState<Created | null>(null);
   const [leaving, setLeaving] = useState<TeamMember | null>(null);
   const [editing, setEditing] = useState<TeamMember | null>(null);
+  const [search, setSearch] = useState('');
+
+  const team = query.data ?? [];
+  const needle = plain(search);
+  const shown = needle
+    ? team.filter((m) => plain(`${m.firstName} ${m.lastName} ${m.email} ${accountRoleLabel(m.role)}`).includes(needle))
+    : team;
 
   const setActive = useMutation({
     mutationFn: ({ userId, active }: { userId: string; active: boolean }) =>
-      http<TeamMember>(`/organization/${organizationId}/team/${userId}`, { method: 'PATCH', body: { active } }),
-    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.organization.team(organizationId ?? '') }),
+      http<TeamMember>(`/organization/${organizationId}/team/${userId}`, {
+        method: 'PATCH',
+        body: { active },
+      }),
+    onSuccess: () =>
+      client.invalidateQueries({
+        queryKey: queryKeys.organization.team(organizationId ?? ''),
+      }),
   });
 
   async function toggle(member: TeamMember, active: boolean) {
@@ -86,36 +118,52 @@ export function TeamPanel() {
       ) : !query.data ? (
         <Skeleton height={160} radius={12} />
       ) : (
-        <ul className={styles.accounts}>
-          {query.data.map((member) => {
-            const self = member.id === user?.id;
-            return (
-              <li key={member.id} className={member.active ? undefined : styles.inactive}>
-                <span className={styles.who}>
-                  <b>
-                    {member.firstName} {member.lastName}
-                    {self ? <small> (tú)</small> : null}
-                  </b>
-                  <EmailText value={member.email} />
-                  <small>{member.active ? lastSeen(member.lastLogin) : 'Desactivada'}</small>
-                </span>
-                <Badge tone={member.active ? 'neutral' : 'warning'} variant="soft">
-                  {accountRoleLabel(member.role)}
-                </Badge>
-                {self ? null : (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    disabled={setActive.isPending}
-                    onClick={() => (member.active ? setEditing(member) : void toggle(member, true))}
-                  >
-                    {member.active ? 'Editar' : 'Reactivar'}
-                  </Button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          {team.length > SEARCH_FROM ? (
+            <div className={styles.teamSearch}>
+              <SearchInput
+                value={search}
+                onValueChange={setSearch}
+                placeholder="Nombre, correo o tipo de cuenta"
+                aria-label="Buscar en el equipo"
+              />
+              <span role="status">
+                {needle ? `${shown.length} de ${team.length} personas` : `${team.length} personas`}
+              </span>
+            </div>
+          ) : null}
+          {needle && shown.length === 0 ? <p>Nadie del equipo coincide con «{search.trim()}».</p> : null}
+          <ul className={styles.accounts}>
+            {shown.map((member) => {
+              const self = member.id === user?.id;
+              return (
+                <li key={member.id} className={member.active ? undefined : styles.inactive}>
+                  <span className={styles.who}>
+                    <b>
+                      {member.firstName} {member.lastName}
+                      {self ? <small> (tú)</small> : null}
+                    </b>
+                    <EmailText value={member.email} />
+                    <small>{member.active ? lastSeen(member.lastLogin) : 'Desactivada'}</small>
+                  </span>
+                  <Badge tone={member.active ? 'neutral' : 'warning'} variant="soft">
+                    {accountRoleLabel(member.role)}
+                  </Badge>
+                  {self ? null : (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      disabled={setActive.isPending}
+                      onClick={() => (member.active ? setEditing(member) : void toggle(member, true))}
+                    >
+                      {member.active ? 'Editar' : 'Reactivar'}
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
 
       {open ? (
@@ -138,7 +186,13 @@ export function TeamPanel() {
             setEditing(null);
           }}
           onPassword={(password) => {
-            setCreated({ firstName: editing.firstName, email: editing.email, role: editing.role, password, isNew: false });
+            setCreated({
+              firstName: editing.firstName,
+              email: editing.email,
+              role: editing.role,
+              password,
+              isNew: false,
+            });
             setEditing(null);
           }}
         />
@@ -186,7 +240,13 @@ function NewMemberModal({
         role,
         password,
       });
-      onCreated({ firstName: member.firstName, email: member.email, role: member.role, password, isNew: true });
+      onCreated({
+        firstName: member.firstName,
+        email: member.email,
+        role: member.role,
+        password,
+        isNew: true,
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo crear la cuenta.');
     }
@@ -213,10 +273,30 @@ function NewMemberModal({
     >
       <form id="new-member" className={styles.stack} onSubmit={(e) => void submit(e)}>
         <div className={styles.pair}>
-          <Input label="Nombre" value={firstName} required autoFocus autoComplete="off" onChange={(e) => setFirstName(e.target.value)} />
-          <Input label="Apellido" value={lastName} required autoComplete="off" onChange={(e) => setLastName(e.target.value)} />
+          <Input
+            label="Nombre"
+            value={firstName}
+            required
+            autoFocus
+            autoComplete="off"
+            onChange={(e) => setFirstName(e.target.value)}
+          />
+          <Input
+            label="Apellido"
+            value={lastName}
+            required
+            autoComplete="off"
+            onChange={(e) => setLastName(e.target.value)}
+          />
         </div>
-        <Input label="Correo" type="email" value={email} required autoComplete="off" onChange={(e) => setEmail(e.target.value)} />
+        <Input
+          label="Correo"
+          type="email"
+          value={email}
+          required
+          autoComplete="off"
+          onChange={(e) => setEmail(e.target.value)}
+        />
         <RolePicker value={role} onChange={setRole} />
         {error ? (
           <p className={styles.error} role="alert">
@@ -273,8 +353,14 @@ function EditMemberModal({
   const [asking, setAsking] = useState(false);
   const save = useMutation({
     mutationFn: (body: { role?: string; password?: string }) =>
-      http<TeamMember>(`/organization/${organizationId}/team/${member.id}`, { method: 'PATCH', body }),
-    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.organization.team(organizationId) }),
+      http<TeamMember>(`/organization/${organizationId}/team/${member.id}`, {
+        method: 'PATCH',
+        body,
+      }),
+    onSuccess: () =>
+      client.invalidateQueries({
+        queryKey: queryKeys.organization.team(organizationId),
+      }),
   });
   // Entre administradores cada quien recupera la suya: poner la contraseña es poder entrar como esa persona.
   const canReset = member.role !== myRole;

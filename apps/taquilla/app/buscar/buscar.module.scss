@@ -85,6 +85,8 @@
 }
 
 .ok {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--success);
@@ -94,6 +96,8 @@
 }
 
 .bad {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--warn);

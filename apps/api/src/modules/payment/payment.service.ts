@@ -1,3 +1,4 @@
+import { pesos } from '../notification/correo-plantilla';
 import {
   BadRequestException,
   ConflictException,
@@ -753,7 +754,7 @@ export class PaymentService {
       throw new BadRequestException('No queda nada por devolver en esta compra.');
     }
     if (refundAmount > plan.amount + 0.009) {
-      throw new BadRequestException(`Se pueden devolver hasta $${plan.amount.toFixed(2)}: el cargo por servicio no se reembolsa.`);
+      throw new BadRequestException(`Se pueden devolver hasta ${pesos(plan.amount)}: el cargo por servicio no se reembolsa.`);
     }
     if (unfulfilled && refundAmount < plan.amount - 0.009) {
       throw new BadRequestException('Se cobró sin entregar boletos: hay que devolver todo.');

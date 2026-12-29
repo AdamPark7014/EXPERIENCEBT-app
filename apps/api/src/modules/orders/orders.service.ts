@@ -1,3 +1,4 @@
+import { pesos } from '../notification/correo-plantilla';
 import {
   BadRequestException,
   ConflictException,
@@ -354,7 +355,7 @@ export class OrdersService {
     if (!isComp && centsOff > holds.length) {
       throw new ConflictException({
         code: 'PRICE_CHANGED',
-        message: `El precio cambió: el total ahora es $${totalAmount.toFixed(2)}. Revísalo y vuelve a confirmar.`,
+        message: `El precio cambió: el total ahora es ${pesos(totalAmount)}. Revísalo y vuelve a confirmar.`,
       });
     }
 

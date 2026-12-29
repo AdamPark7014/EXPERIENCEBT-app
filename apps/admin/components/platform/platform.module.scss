@@ -36,6 +36,24 @@
   gap: 0.75rem;
 }
 
+.teamSearch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+
+  > :first-child {
+    flex: 1 1 18rem;
+    max-width: 26rem;
+  }
+
+  > span {
+    color: var(--bl-text-secondary);
+    font-size: 0.875rem;
+  }
+}
+
 .accounts {
   display: flex;
   flex-direction: column;

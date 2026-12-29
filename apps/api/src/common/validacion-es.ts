@@ -37,7 +37,7 @@ const FIELD: Record<string, string> = {
   imageUrl: 'la imagen',
   lastName: 'el apellido',
   legalName: 'la razón social',
-  managerPin: 'el PIN de encargado',
+  managerPin: 'el PIN de gerente',
   mapsUrl: 'el enlace de Google Maps',
   maxPerOrder: 'el máximo por compra',
   message: 'el mensaje',

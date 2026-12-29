@@ -169,7 +169,7 @@ export class PushService {
         take: DEVICE_PAGE,
       });
       const paid = await this.prisma.order.findMany({
-        where: { eventId: event.id, status: 'COMPLETED', publicId: { in: [...new Set(devices.flatMap((d) => d.publicIds))] } },
+        where: { eventId: event.id, status: { in: ['COMPLETED', 'PARTIALLY_REFUNDED'] }, publicId: { in: [...new Set(devices.flatMap((d) => d.publicIds))] } },
         select: { publicId: true },
       });
       const paidSet = new Set(paid.map((o) => o.publicId));

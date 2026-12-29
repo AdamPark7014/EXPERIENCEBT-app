@@ -79,6 +79,7 @@ const STATUS_LABEL: Record<string, string> = {
   CANCELLED: 'Anulado',
   VOID: 'Anulado',
   REFUNDED: 'Reembolsado',
+  PARTIALLY_REFUNDED: 'Reembolso parcial',
 };
 
 /** Qué hace la caja con el dinero al anular; antes solo decía «devolver $600» y el cajero adivinaba cómo. */
@@ -263,7 +264,7 @@ export default function BuscarPage() {
   async function doVoid() {
     if (!result?.orderId) return;
     if (!managerPin.trim()) {
-      setToast('Ingresa el PIN de gerente');
+      setToast('Escribe el PIN de gerente');
       return;
     }
     setVoiding(true);
@@ -280,14 +281,16 @@ export default function BuscarPage() {
     }
   }
 
+  // Con una devolución parcial los boletos siguen sirviendo: se entregan, pero aquí ya no se anula la venta entera.
+  const partial = result?.orderStatus === 'PARTIALLY_REFUNDED';
   // Solo una venta completada se anula; a la anulada no se le pide PIN ni se le reimprime nada.
   const sold = Boolean(
     result?.orderId &&
       result.status !== 'ANULADA' &&
-      (result.orderStatus === 'COMPLETED' || result.status === 'COMPLETED' || result.status === 'COMPLETADA'),
+      (result.orderStatus === 'COMPLETED' || partial || result.status === 'COMPLETED' || result.status === 'COMPLETADA'),
   );
   const online = Boolean(result?.channel && result.channel !== 'TAQUILLA');
-  const voidable = sold && !online;
+  const voidable = sold && !online && !partial;
   const pickup = Boolean(sold && result && waitsPickup(result) && result.status !== 'USED');
   const step = result ? refundStep(result) : null;
 
@@ -380,7 +383,7 @@ export default function BuscarPage() {
                 ? 'Por entregar'
                 : sold && online && result.pickedUpAt && result.status !== 'USED'
                   ? `Entregado el ${deliveredAt(result.pickedUpAt)}`
-                  : (STATUS_LABEL[result.status] ?? result.status)}
+                  : (STATUS_LABEL[partial && result.status !== 'USED' ? 'PARTIALLY_REFUNDED' : result.status] ?? result.status)}
             </span>
           </header>
           <dl>
