@@ -21,3 +21,18 @@ overrides:
   '@types/passport-jwt>@types/express': ^4.17.25
   '@types/passport-local>@types/express': ^4.17.25
   '@types/passport-strategy>@types/express': ^4.17.25
+  # Arreglos de seguridad de dependencias indirectas (auditoría del 29-12-2026). Todos dentro de la misma versión
+  # mayor que ya se usaba. Quitar cada línea cuando el paquete que lo trae pida ya una versión corregida.
+  proxy-addr: ^2.0.8
+  body-parser@1: ^1.20.9
+  body-parser@2: ^2.4.0
+  qs: ^6.16.1
+  lodash: ^4.18.0
+  js-yaml@4: ^4.3.2
+  cross-spawn@7: ^7.1.1
+  brace-expansion@1: ^1.1.21
+  brace-expansion@2: ^2.1.7
+  fflate@0.6: ^0.6.11
+  effect@3: ^3.22.1
+  semver@6: ^6.3.2
+  semver@7: ^7.8.6

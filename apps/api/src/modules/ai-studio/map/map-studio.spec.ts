@@ -112,7 +112,7 @@ describe('mapa leído del plano', () => {
     expect(calls[0]).toMatchObject({ proceso: 'ebt-mapa-plano', effort: 'low', cacheSystem: true, model: 'claude-sonnet-5-5' });
     expect(String(calls[0].user)).toMatch(/^La imagen mide 1000 x 1000 píxeles\./);
     // Lo que leyó vuelve para pintarlo sobre el plano.
-    expect(r.read?.zones).toHaveLength(5);
+    expect((r as { read?: { zones: unknown[] } }).read?.zones).toHaveLength(5);
     // Aforo estimado y dudas de la IA llegan como avisos.
     expect(r.warnings.join(' ')).toMatch(/Aforo estimado/);
     expect(r.warnings).toContain('No se lee el nombre del bloque del fondo.');

@@ -10,6 +10,18 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 29-12-2026 08:20–08:50 UTC (claude, nube) · Revisión de todo el sistema: dependencias, panel sin marcos ajenos y avisos claros (en main, SIN desplegar)
+
+- **Pedido de Adam (08:20):** «Sube a fable dos a ver que puedes mejorar en el sistema». Tres hilos ya llevan panel, tienda y apps, así que aquí se revisó lo que cruza todo: dependencias, cabeceras, tipos y errores.
+- **Dependencias con fallas conocidas:** `pnpm audit --prod` daba 165 avisos (6 críticos, 79 altos); quedan 122 y casi todo lo que resta es del registro de FICTI (`registro-web` con Next 14, `registro-api`) o solo corre al instalar. Arreglado sin cambiar de versión mayor, en `pnpm-workspace.yaml` (overrides): `proxy-addr` (se podía falsear la IP detrás del proxy), `body-parser`, `qs`, `lodash`, `js-yaml`, `cross-spawn`, `brace-expansion`, `fflate`, `effect`, `semver`. Directas: `sharp` 0.33 → 0.35.5 en la API y `axios` 1.22 en la tienda. Se quitó `@nestjs/typeorm` de la API: nadie lo usaba y traía `typeorm` entero.
+- **Panel y taquilla:** ya no se pueden abrir dentro de la página de otro sitio (`Content-Security-Policy: frame-ancestors 'self'` en `apps/admin/next.config.ts` y `apps/taquilla/next.config.ts`). `/embed` y `?embed=1` siguen abriendo desde `panel.experiencebt.com.mx`, comprobado en local. La tienda ya lo tenía.
+- **API:** un envío de más de 1 MB respondía 500 «Internal server error»; ahora 413 con «Lo que enviaste pesa demasiado…» y `code: PAYLOAD_TOO_LARGE`. Un JSON cortado se explica en español (`common/http-exception.filter.ts`, `common/mensajes-es.ts`, prueba nueva).
+- **Tipos:** `pnpm check-types` fallaba en la API por 13 errores en tres archivos de pruebas; ya pasa en los 15 paquetes. Ojo: `docker/api.Dockerfile` tolera errores de compilación (`|| true`), por eso no se notaba.
+- **Comprobado:** tipos 15/15, pruebas de los 16 paquetes (API 771), compilación de API, panel, taquilla y tienda, y la API levantada en local con Postgres y Redis (salud, entrar, JSON cortado, cuerpo comprimido, cuerpo de 1.2 MB).
+- **Sin comprobar:** la imagen de Docker de la API con `sharp` 0.35 en Alpine (aquí no hay Docker); el candado ya trae el binario de musl. Verlo al armar la próxima imagen: subir un logo o una foto desde el panel.
+- **No se tocó:** `nodemailer` 8 (22 avisos; en producción el correo sale por la API de Brevo, no por SMTP), `zod` 3 → 4 y `tar` (solo al instalar `bcrypt`): piden versión mayor.
+- **Hallazgos sin arreglar:** el cliente de Prisma guardado en `packages/database/generated/client` está viejo (cada `pnpm install` lo regenera y ensucia el árbol); no hay flujo de GitHub que corra tipos y pruebas del servidor en cada subida a main.
+
 ## 29-12-2026 — Tienda, quinta ronda: comprar cuando algo falla o tarda (013d7949, sin desplegar; lleva API y tienda)
 
 - **Dos cobros por los mismos boletos (corregido).** Con pasarela, el apartado sigue ACTIVE mientras se paga. Quien volvía del banco con «Atrás» veía otra vez «Pagar», y con la página recargada salía una segunda orden con su propia liga: se podían pagar las dos. Reproducido contra una base real de prueba; no se revisó si le pasó a alguien en producción. Ahora `orders.service.ts` (`pendingOrderForHolds`, `resumePendingOrder`, `replay`) devuelve la misma orden con su liga y el correo o nombre corregidos; con otro total responde 409 `ORDER_PENDING` y la tienda ofrece «Terminar mi pago». Dos peticiones a la vez: `expiresAt` hace de candado. Prueba: `order-resume.unit.ts`.
@@ -4772,6 +4784,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 29-12-2026, 02:15. En producción 8ef5aa2e en API, panel, taquilla y tienda (regreso: 651ace0d).
 
+- **(29-12) Revisión general (dependencias, marcos, 413, tipos):** en main, sin desplegar; toca API, panel, taquilla y tienda, sin migraciones. Al armar la imagen de la API, probar que `sharp` 0.35 carga en Alpine (subir una foto). Pendiente decidir: `nodemailer` 10, `zod` 4, actualizar el registro de FICTI (Next 14) y un flujo de GitHub que corra tipos y pruebas en cada subida.
 - **(29-12) Sin doble cobro al volver del banco, señal lenta y hora mal puesta (013d7949):** en main, sin desplegar (API antes que tienda). Falta revisar en producción si hubo compras repetidas con los mismos apartados.
 - **(29-12) Descargas completas, Auditoría, aviso a compradores y errores claros:** en producción desde las 06:45 UTC (651ace0d); falta verlo con sesión. Después: que las apps manden `notify`, y ver el tope diario de Brevo.
 - **(29-12) Después de comprar (reembolso parcial, evento cancelado, recibir un boleto, perfil):** en producción desde 08:09 UTC con 8ef5aa2e; en vivo se revisaron las páginas públicas de la Feria y la entrada para recibir un boleto. Falta verlo con una cuenta y un reembolso reales.

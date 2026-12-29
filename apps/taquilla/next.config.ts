@@ -33,7 +33,11 @@ const nextConfig: NextConfig = {
     return [
       {
         source: '/:path*',
-        headers: [{ key: 'Permissions-Policy', value: 'wake-lock=(self)' }],
+        headers: [
+          { key: 'Permissions-Policy', value: 'wake-lock=(self)' },
+          // Nadie más puede meter estas pantallas dentro de su página para engañar a quien ya inició sesión.
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+        ],
       },
     ];
   },

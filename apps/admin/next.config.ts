@@ -54,7 +54,12 @@ const nextConfig: NextConfig = {
     return [
       {
         source: '/:path*',
-        headers: [{ key: 'Permissions-Policy', value: 'wake-lock=(self)' }],
+        headers: [
+          { key: 'Permissions-Policy', value: 'wake-lock=(self)' },
+          // Nadie más puede meter estas pantallas dentro de su página para engañar a quien ya inició sesión.
+          // `/embed` lo cambia abajo (la última regla gana).
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+        ],
       },
       // Flask panel.experiencebt may iframe Nest access modules (demo tenant).
       {

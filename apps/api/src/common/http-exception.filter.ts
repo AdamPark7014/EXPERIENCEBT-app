@@ -47,6 +47,18 @@ export class AllExceptionsFilter implements ExceptionFilter {
       return;
     }
 
+    // El lector del cuerpo corta lo que pasa del límite antes de llegar a Nest: no es un error del servidor.
+    if ((exception as { type?: unknown } | null)?.type === 'entity.too.large') {
+      this.log(exception, request, correlationId, HttpStatus.PAYLOAD_TOO_LARGE);
+      response.status(HttpStatus.PAYLOAD_TOO_LARGE).json({
+        statusCode: HttpStatus.PAYLOAD_TOO_LARGE,
+        message: 'Lo que enviaste pesa demasiado. Usa un archivo más ligero e intenta de nuevo.',
+        code: 'PAYLOAD_TOO_LARGE',
+        correlationId,
+      });
+      return;
+    }
+
     this.log(exception, request, correlationId, HttpStatus.INTERNAL_SERVER_ERROR);
     response.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
       statusCode: HttpStatus.INTERNAL_SERVER_ERROR,

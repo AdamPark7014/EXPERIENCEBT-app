@@ -16,6 +16,7 @@ function seatName(id: string): string {
 const seat = (id: string) => (seatName(id) ? `El asiento ${seatName(id)}` : 'Ese asiento');
 
 const RULES: readonly Rule[] = [
+  [/^(Unexpected (end of JSON input|token .*|non-whitespace character .*)|Expected .* in JSON at position \d+.*|Bad (control character|escaped character|Unicode escape) in .*JSON.*|Unterminated string in JSON.*)$/, 'No pudimos leer lo que se envió. Intenta de nuevo.'],
   [/^Not enough tickets( available)?$/, 'Ya no quedan tantos boletos. Elige menos o prueba con otra zona.'],
   [/^Seat (\S+) not available$/, (m) => `${seat(m[1]!)} ya no está disponible. Elige otro.`],
   [/^Seat (\S+) held by another user$/, (m) => `${seat(m[1]!)} lo está apartando otra persona. Elige otro.`],

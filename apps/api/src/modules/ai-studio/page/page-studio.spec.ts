@@ -211,7 +211,8 @@ function goodInfo() {
 /** IA de prueba: la ficha sale de `page` (en orden) y las rutas, de `goodInfo`. */
 function fakeAi(...pages: unknown[]) {
   let n = 0;
-  return jest.fn(async (req: { proceso: string }) =>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return jest.fn(async (req: { proceso: string; [campo: string]: any }) =>
     req.proceso.startsWith('ebt-pagina-rutas')
       ? { data: { info: goodInfo() }, usage: usage() }
       : { data: pages[Math.min(n++, pages.length - 1)], usage: usage({ inputTokens: 9000, outputTokens: 6000 }) },
@@ -299,7 +300,7 @@ describe('estudio de páginas: flujo', () => {
 
     await svc.startEdit('org12345', 'Cambia el título', null);
     await settle(pages);
-    const editCall = jsonWithUsage.mock.calls.find((c) => c[0].proceso === 'ebt-pagina-edita')![0] as { user: string; effort: string };
+    const editCall = jsonWithUsage.mock.calls.find((c) => c[0].proceso === 'ebt-pagina-edita')![0];
     expect(editCall.user).toContain('<ficha_actual>');
     expect(editCall.effort).toBe('medium');
     // Las rutas se revisan con la ficha y el cambio pedido; el contenido de antes sigue si no se pidió cambiarlo.
@@ -317,7 +318,7 @@ describe('estudio de páginas: flujo', () => {
   });
 
   it('un error de la IA queda en el estado y no deja el trabajo colgado', async () => {
-    const jsonWithUsage = jest.fn(async () => {
+    const jsonWithUsage = jest.fn(async (): Promise<unknown> => {
       throw new Error('La IA llegó a su límite');
     });
     const { svc, pages } = service({ jsonWithUsage, researchText: jest.fn() });
@@ -339,8 +340,8 @@ describe('estudio de páginas: flujo', () => {
     page.hero.image = { asset: 'photo:1', alt: 'Escenario' };
     const v = { id: 'v1', page, createdAt: '', by: null, kind: 'generate' as const, note: '', usage: null, warnings: [] };
     pages.current.photos = [foto('/a'), foto('/b')];
-    pages.current.draft = structuredClone(v);
-    pages.current.published = { ...structuredClone(v), publishedAt: '' };
+    pages.current.draft = structuredClone(v) as NonNullable<StorefrontPageState['draft']>;
+    pages.current.published = { ...structuredClone(v), publishedAt: '' } as NonNullable<StorefrontPageState['published']>;
 
     await svc.addPhoto('org12345', 'data:image/webp;base64,AAAA');
     expect(pages.current.photos).toHaveLength(3);

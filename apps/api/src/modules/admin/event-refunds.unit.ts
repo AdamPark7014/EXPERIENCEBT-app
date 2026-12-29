@@ -37,7 +37,7 @@ function setup(orders: ReturnType<typeof order>[], status: EventStatus = EventSt
         ),
         aggregate: jest.fn(async ({ where }: { where: { AND: { OR?: unknown } } }) => {
           const found = orders.filter(
-            (o) => untouched(o) && (!where.AND.OR || o.payment.gateway === PaymentGateway.CASH),
+            (o) => untouched(o) && (!where.AND.OR || (o.payment.gateway as PaymentGateway) === PaymentGateway.CASH),
           );
           return {
             _count: { _all: found.length },
