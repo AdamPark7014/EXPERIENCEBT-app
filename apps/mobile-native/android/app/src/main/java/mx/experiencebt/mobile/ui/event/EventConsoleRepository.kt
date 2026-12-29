@@ -2,6 +2,7 @@ package mx.experiencebt.mobile.ui.event
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import mx.experiencebt.mobile.core.api.EventoExtraApi
 import mx.experiencebt.mobile.core.session.Memoria
 import mx.experiencebt.mobile.core.api.AccessApi
 import mx.experiencebt.mobile.core.api.EventsApi
@@ -58,6 +59,10 @@ class EventConsoleRepository {
     }
 
     suspend fun compradores(eventId: String): Int = withContext(Dispatchers.IO) { JSONObject(events.compradores(eventId).string()).getInt("people") }
+
+    /** Cuanto vendio cada enlace compartido. */
+    suspend fun origenes(eventId: String): OrigenesVenta =
+        withContext(Dispatchers.IO) { OrigenesVenta.leer(JsonMaps.toMap(ApiClient.service<EventoExtraApi>().origenes(eventId))) }
 
     // ------------------------------------------------------------- venta
 

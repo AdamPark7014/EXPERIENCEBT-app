@@ -35,6 +35,11 @@ enum EventsApi {
         JsonMaps.int(JsonMaps.toObject(try await ApiClient.shared.get("events/schedule/events/\(eventId)/buyers")), "people")
     }
 
+    /// Cuánto vendió cada enlace compartido.
+    static func origenes(eventId: String) async throws -> OrigenesVenta {
+        OrigenesVenta(JsonMaps.toObject(try await ApiClient.shared.get("admin/events/\(eventId)/sources")))
+    }
+
     static func setWindows(eventId: String, body: JsonObject) async throws -> JsonObject {
         let data = try await ApiClient.shared.put("events/schedule/events/\(eventId)/windows", body: body)
         return JsonMaps.toObject(data)

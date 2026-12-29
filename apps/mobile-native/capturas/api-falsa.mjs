@@ -328,6 +328,9 @@ const RUTAS = [
   ['POST', /^channels\/[^/]+\/(configure|allocate-inventory)$/, () => ({ ok: true })],
   ['GET', /^reports\/export\/sales\/[^/]+$/, ventasCsv],
   ['GET', /^events\/schedule\/events\/[^/]+\/buyers$/, () => ({ people: 4218 })],
+  ['GET', /^admin\/events\/[^/]+\/sources$/, () => ({ link: 'https://feriapuebla.experiencebt.com.mx/', sources: POCO ? [] : [
+    { source: 'instagram', orders: 412, tickets: 1180, gross: 118000 }, { source: 'whatsapp', orders: 208, tickets: 640, gross: 64000 },
+    { source: 'volante-zocalo', orders: 61, tickets: 190, gross: 19000 }, { source: null, orders: 930, tickets: 2410, gross: 241000 }] })],
   ['GET', /^events\/schedule\/events\/([^/]+)$/, (m) => horario(evento(m[1]))],
   ['GET', /^events\/schedule\/calendar$/, () => ({ events: EVENTOS.map(tarjeta) })],
   ['GET', /^channels\/[^/]+\/health$/, () => [['WEB', 9000, 5610], ['TAQUILLA', 2400, 1620], ['ADMIN', 600, 200]].map(([channel, allocated, sold]) => ({ channel, name: channel, allocated, sold, remaining: allocated - sold, status: 'OK' }))],

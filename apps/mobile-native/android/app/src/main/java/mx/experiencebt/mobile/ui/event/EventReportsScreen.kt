@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -76,6 +77,8 @@ data class ReportsUiState(
     val series: TimeSeriesResult? = null,
     val seriesLoading: Boolean = false,
     val seriesError: String? = null,
+    /** Null: no se ha podido leer, y entonces no se ensena. */
+    val origenes: OrigenesVenta? = null,
 )
 
 class EventReportsViewModel(app: Application) : AndroidViewModel(app) {
@@ -103,6 +106,16 @@ class EventReportsViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun load(eventId: String, organizationId: String, initial: Boolean) {
         _state.update { it.copy(load = LoadState(loading = initial && it.series == null, refreshing = !initial)) }
+        viewModelScope.launch {
+            try {
+                val leidos = repo.origenes(eventId)
+                if (leidos.liga.startsWith("https://")) _state.update { it.copy(origenes = leidos) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Es un extra: se queda lo ultimo que se vio, o nada.
+            }
+        }
         viewModelScope.launch {
             try {
                 val rows = repo.salesPace(organizationId)
@@ -238,6 +251,11 @@ fun EventReportsScreen(event: EventCard, padding: PaddingValues) {
                             )
                         }
                     }
+                }
+
+                val origenes = ui.origenes
+                if (origenes != null) {
+                    item(key = "origenes", ancho = true) { DeDondeLlegan(event, origenes, Modifier.padding(horizontal = EbtDimens.Gutter)) }
                 }
 
                 if (event.can("data:export")) {

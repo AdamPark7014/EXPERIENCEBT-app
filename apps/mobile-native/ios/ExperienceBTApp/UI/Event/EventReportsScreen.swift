@@ -22,6 +22,8 @@ struct ReportsUiState: Equatable, Sendable {
     var series: TimeSeriesResult?
     var seriesLoading = false
     var seriesError: String?
+    /// `nil`: no se ha podido leer, y entonces no se enseña.
+    var origenes: OrigenesVenta?
 }
 
 /// Reportes del evento.
@@ -49,11 +51,13 @@ final class EventReportsViewModel: ObservableObject {
     func load(eventId: String, organizationId: String, initial: Bool) async {
         state.load = LoadState(loading: initial && state.series == nil, refreshing: !initial)
         do {
+            async let enlaces = try? await EventsApi.origenes(eventId: eventId)
             let rows = try await repository.salesPace(organizationId: organizationId)
             let mine = rows.first { JsonMaps.str($0, "eventId") == eventId }
             state.load = .idle
             state.pace = mine
             state.paceMissing = mine == nil
+            if let leidos = await enlaces, leidos.liga.hasPrefix("https://") { state.origenes = leidos }
         } catch {
             state.load = LoadState(error)
             return
@@ -126,6 +130,7 @@ struct EventReportsScreen: View {
                 paceSection
                 metricPicker
                 seriesCard
+                if let origenes = state.origenes { DeDondeLlegan(event: event, datos: origenes) }
                 if event.can("data:export") {
                     DescargarVentas(event: event)
                         .padding(.horizontal, EbtDimens.gutter)

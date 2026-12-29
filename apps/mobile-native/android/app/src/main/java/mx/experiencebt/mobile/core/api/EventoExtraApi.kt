@@ -9,7 +9,7 @@ import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
-/** Mensajes, cortesias y lista de espera de un evento. */
+/** Mensajes, cortesias, lista de espera y enlaces compartidos de un evento. */
 interface EventoExtraApi {
     @GET("events/{eventId}/conversation")
     suspend fun conversacion(@Path("eventId") eventId: String): ResponseBody
@@ -23,6 +23,10 @@ interface EventoExtraApi {
     /** Con `dryRun` solo revisa la lista. Sin el, emite los boletos y manda los correos. */
     @POST("events/manage/{eventId}/comps")
     suspend fun cortesias(@Path("eventId") eventId: String, @Body body: RequestBody): ResponseBody
+
+    /** `{ link, sources[] }`: cuanto vendio cada enlace compartido. */
+    @GET("admin/events/{eventId}/sources")
+    suspend fun origenes(@Path("eventId") eventId: String): ResponseBody
 
     @GET("waitlist/event/{eventId}")
     suspend fun espera(@Path("eventId") eventId: String, @Query("limit") limit: Int = 200): ResponseBody

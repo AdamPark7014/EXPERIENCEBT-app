@@ -248,6 +248,10 @@ for m in ('overview', 'schedule', 'orders', 'channels', 'boxoffices', 'reports',
             sh("input text 'El%sartista%scancelo%ssu%sgira'"); time.sleep(1)
             if tocar('Sí, cancelar evento'):
                 foto('evento-cancelado')
+    if m == 'reports' and tocar('Crear enlace', bajar=5):
+        if tocar('Instagram'):
+            foto('evento-enlace')
+        tocar('Cerrar')
     if m in ('overview', 'schedule', 'reports', 'settings'):
         deslizar(); foto(f'evento-{m}-abajo', 1)
     atras()
