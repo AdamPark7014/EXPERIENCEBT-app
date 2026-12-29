@@ -33,11 +33,19 @@ struct EventConsoleRepository: Sendable {
 
     /// `reason` es obligatorio en la API (1..500) y queda en la auditoría; por
     /// eso la pantalla lo pide en vez de inventar un texto.
-    func reschedule(eventId: String, startsAtIso: String, reason: String) async throws {
+    func reschedule(eventId: String, startsAtIso: String, reason: String, avisar: Bool, aunqueChoque: Bool) async throws {
         _ = try await EventsApi.reschedule(
             eventId: eventId,
-            body: ["startsAt": .string(startsAtIso), "reason": .string(reason)]
+            body: ["startsAt": .string(startsAtIso), "reason": .string(reason), "notify": .bool(avisar), "force": .bool(aunqueChoque)]
         )
+    }
+
+    func cancelar(eventId: String, reason: String, avisar: Bool) async throws {
+        try await EventsApi.cancelar(eventId: eventId, body: ["reason": .string(reason), "notify": .bool(avisar)])
+    }
+
+    func compradores(eventId: String) async throws -> Int? {
+        try await EventsApi.compradores(eventId: eventId)
     }
 
     func setWindows(eventId: String, body: JsonObject) async throws {

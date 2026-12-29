@@ -22,7 +22,14 @@ interface EventsApi {
     suspend fun schedule(@Path("eventId") eventId: String): EventSchedule
 
     @PATCH("events/schedule/events/{eventId}/reschedule")
-    suspend fun reschedule(@Path("eventId") eventId: String, @Body body: Map<String, Any?>): ResponseBody
+    suspend fun reschedule(@Path("eventId") eventId: String, @Body body: Map<String, @JvmSuppressWildcards Any?>): ResponseBody
+
+    @PATCH("events/schedule/events/{eventId}/cancel")
+    suspend fun cancelar(@Path("eventId") eventId: String, @Body body: Map<String, @JvmSuppressWildcards Any?>): ResponseBody
+
+    /** `{ people }`: a cuantas personas les llegaria el aviso. */
+    @GET("events/schedule/events/{eventId}/buyers")
+    suspend fun compradores(@Path("eventId") eventId: String): ResponseBody
 
     @PUT("events/schedule/events/{eventId}/windows")
     suspend fun windows(@Path("eventId") eventId: String, @Body body: RequestBody): ResponseBody

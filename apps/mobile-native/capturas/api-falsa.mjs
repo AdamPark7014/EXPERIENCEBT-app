@@ -327,6 +327,7 @@ const RUTAS = [
   ['PUT', /^events\/schedule\/events\/[^/]+\/windows$/, () => ({ ok: true })],
   ['POST', /^channels\/[^/]+\/(configure|allocate-inventory)$/, () => ({ ok: true })],
   ['GET', /^reports\/export\/sales\/[^/]+$/, ventasCsv],
+  ['GET', /^events\/schedule\/events\/[^/]+\/buyers$/, () => ({ people: 4218 })],
   ['GET', /^events\/schedule\/events\/([^/]+)$/, (m) => horario(evento(m[1]))],
   ['GET', /^events\/schedule\/calendar$/, () => ({ events: EVENTOS.map(tarjeta) })],
   ['GET', /^channels\/[^/]+\/health$/, () => [['WEB', 9000, 5610], ['TAQUILLA', 2400, 1620], ['ADMIN', 600, 200]].map(([channel, allocated, sold]) => ({ channel, name: channel, allocated, sold, remaining: allocated - sold, status: 'OK' }))],

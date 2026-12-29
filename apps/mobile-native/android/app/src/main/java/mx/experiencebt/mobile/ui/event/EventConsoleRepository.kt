@@ -47,11 +47,17 @@ class EventConsoleRepository {
      * `reason` es obligatorio en la API (1..500) y queda en la auditoria; por eso
      * la pantalla lo pide en vez de inventar un texto.
      */
-    suspend fun reschedule(eventId: String, startsAtIso: String, reason: String) {
+    suspend fun reschedule(eventId: String, startsAtIso: String, reason: String, avisar: Boolean, aunqueChoque: Boolean) {
         withContext(Dispatchers.IO) {
-            events.reschedule(eventId, mapOf("startsAt" to startsAtIso, "reason" to reason)).close()
+            events.reschedule(eventId, mapOf("startsAt" to startsAtIso, "reason" to reason, "notify" to avisar, "force" to aunqueChoque)).close()
         }
     }
+
+    suspend fun cancelar(eventId: String, reason: String, avisar: Boolean) {
+        withContext(Dispatchers.IO) { events.cancelar(eventId, mapOf("reason" to reason, "notify" to avisar)).close() }
+    }
+
+    suspend fun compradores(eventId: String): Int = withContext(Dispatchers.IO) { JSONObject(events.compradores(eventId).string()).getInt("people") }
 
     // ------------------------------------------------------------- venta
 

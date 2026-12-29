@@ -5,6 +5,13 @@ import mx.experiencebt.mobile.core.session.Memoria
 import mx.experiencebt.mobile.ui.components.EbtHoja
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import mx.experiencebt.mobile.ui.components.EbtSwitch
+import retrofit2.HttpException
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -67,7 +74,6 @@ import mx.experiencebt.mobile.ui.util.formatTime
 import mx.experiencebt.mobile.ui.util.parseInstant
 import mx.experiencebt.mobile.ui.util.eventStatusLabel
 import mx.experiencebt.mobile.ui.util.statusLabel
-import mx.experiencebt.mobile.ui.util.statusTone
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -93,7 +99,12 @@ data class ScheduleUiState(
     val hub: EventHub? = null,
     val saving: Boolean = false,
     val saveError: String? = null,
-    val savedAt: Long? = null,
+    val hecho: String? = null,
+    /** El recinto tiene otro compromiso ese dia: solo entonces se ofrece cambiar de todos modos. */
+    val choca: Boolean = false,
+    /** A cuantos les llegaria el aviso. `null` mientras se cuenta. */
+    val compradores: Int? = null,
+    val sinContar: Boolean = false,
 )
 
 class EventScheduleViewModel(app: Application) : AndroidViewModel(app) {
@@ -131,25 +142,43 @@ class EventScheduleViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun reschedule(eventId: String, startsAtIso: String, reason: String, onDone: () -> Unit) {
+    /** Se cuenta al abrir la hoja, no antes: el numero que se confirma es el de ese momento. */
+    fun contar(eventId: String) {
+        _state.update { it.copy(compradores = null, sinContar = false, hecho = null, saveError = null, choca = false) }
+        viewModelScope.launch {
+            val n = attempt { repo.compradores(eventId) }.getOrNull()
+            _state.update { it.copy(compradores = n, sinContar = n == null) }
+        }
+    }
+
+    fun reschedule(eventId: String, startsAtIso: String, reason: String, avisar: Boolean, aunqueChoque: Boolean, onDone: () -> Unit) =
+        guardar(eventId, "Fecha cambiada", avisar, onDone) { repo.reschedule(eventId, startsAtIso, reason, avisar, aunqueChoque) }
+
+    fun cancelar(eventId: String, reason: String, avisar: Boolean, onDone: () -> Unit) =
+        guardar(eventId, "Evento cancelado y ventas cerradas", avisar, onDone) { repo.cancelar(eventId, reason, avisar) }
+
+    private fun guardar(eventId: String, listo: String, avisar: Boolean, onDone: () -> Unit, cambio: suspend () -> Unit) {
+        if (_state.value.saving) return
         _state.update { it.copy(saving = true, saveError = null) }
         viewModelScope.launch {
             try {
-                repo.reschedule(eventId, startsAtIso, reason)
+                cambio()
                 // La fecha vive tambien en el bootstrap (tarjetas del hub): se
                 // refresca para que la lista de eventos no quede desfasada.
                 auth.refreshBootstrapQuietly()
-                _state.update { it.copy(saving = false, savedAt = System.currentTimeMillis()) }
+                _state.update { it.copy(saving = false, hecho = if (avisar) "$listo. Avisando a ${personas(it.compradores ?: 0)}." else "$listo.") }
                 onDone()
                 load(eventId, initial = false)
             } catch (e: Exception) {
-                _state.update { it.copy(saving = false, saveError = e.toUserMessage()) }
+                _state.update { it.copy(saving = false, saveError = e.toUserMessage(), choca = (e as? HttpException)?.code() == 409) }
             }
         }
     }
 
-    fun clearSaveError() = _state.update { it.copy(saveError = null) }
+    fun clearSaveError() = _state.update { it.copy(saveError = null, choca = false) }
 }
+
+private fun personas(n: Int) = if (n == 1) "1 persona" else "${formatInt(n)} personas"
 
 @Composable
 fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
@@ -157,6 +186,7 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
     val ui by vm.state.collectAsState()
     var showReschedule by remember { mutableStateOf(false) }
     var showWindows by remember { mutableStateOf(false) }
+    var showCancel by remember { mutableStateOf(false) }
 
     LaunchedEffect(event.id) { vm.bind(event.id) }
 
@@ -166,6 +196,7 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
     }
     val startsAt = JsonMaps.str(eventMap, "startsAt").ifBlank { event.startsAt.orEmpty() }
     val canWrite = event.can("event:write")
+    val cancelado = JsonMaps.str(eventMap, "status").ifBlank { event.status } == "CANCELLED"
 
     ConsoleStateHost(
         state = ui.load,
@@ -290,11 +321,15 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
 
                 item(key = "acciones") {
                     if (canWrite) {
-                        EbtPrimaryButton(
-                            "Reprogramar evento",
-                            { showReschedule = true },
-                            Modifier.padding(horizontal = EbtDimens.Gutter).fillMaxWidth(),
-                        )
+                        Column(Modifier.padding(horizontal = EbtDimens.Gutter), verticalArrangement = Arrangement.spacedBy(EbtDimens.GapSmall)) {
+                            ui.hecho?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = EbtColors.Success) }
+                            if (cancelado) {
+                                ConsoleNote("El evento está cancelado. Las compras en línea se devuelven desde Ventas.")
+                            } else {
+                                EbtPrimaryButton("Reprogramar evento", { vm.contar(event.id); showReschedule = true }, Modifier.fillMaxWidth())
+                                EbtTextButton("Cancelar evento", { vm.contar(event.id); showCancel = true }, Modifier.fillMaxWidth(), color = EbtColors.Danger)
+                            }
+                        }
                     } else {
                         ConsoleNote(
                             "Tu cuenta puede ver las fechas, no cambiarlas.",
@@ -315,12 +350,20 @@ fun EventScheduleScreen(event: EventCard, padding: PaddingValues) {
         RescheduleDialog(
             currentStartsAt = startsAt,
             zone = zone,
-            working = ui.saving,
-            error = ui.saveError,
+            ui = ui,
             onDismiss = { showReschedule = false; vm.clearSaveError() },
-            onConfirm = { iso, reason ->
-                vm.reschedule(event.id, iso, reason) { showReschedule = false }
+            onEditar = vm::clearSaveError,
+            onConfirm = { iso, reason, avisar, aunqueChoque ->
+                vm.reschedule(event.id, iso, reason, avisar, aunqueChoque) { showReschedule = false }
             },
+        )
+    }
+
+    if (showCancel && canWrite) {
+        CancelarHoja(
+            ui = ui,
+            onDismiss = { showCancel = false; vm.clearSaveError() },
+            onConfirm = { reason, avisar -> vm.cancelar(event.id, reason, avisar) { showCancel = false } },
         )
     }
 }
@@ -396,6 +439,70 @@ private fun PhaseCard(phase: Map<String, Any?>, zone: ZoneId) {
     )
 }
 
+// ------------------------------------------------------ avisar y cancelar
+
+@Composable
+private fun Opcion(texto: String, nota: String?, encendida: Boolean, activa: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = EbtDimens.Touch).toggleable(encendida, enabled = activa, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(EbtDimens.Gap),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(texto, style = MaterialTheme.typography.bodyLarge, color = EbtColors.Paper)
+            if (nota != null) Text(nota, style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+        }
+        EbtSwitch(encendida, onCheckedChange = null, enabled = activa)
+    }
+}
+
+/** Manda correos de verdad: el numero de personas siempre va a la vista antes de confirmar. */
+@Composable
+private fun AvisoACompradores(ui: ScheduleUiState, avisar: Boolean, onChange: (Boolean) -> Unit) {
+    val n = ui.compradores
+    when {
+        ui.sinContar -> ConsoleNote("No pudimos contar a los compradores, así que no se les avisará. Para avisarles, cierra y vuelve a intentar.", tone = EbtTone.Warning)
+        n == null -> Text("Contando a los compradores…", style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+        n == 0 -> Text("Nadie ha comprado todavía: no hay a quién avisar.", style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+        else -> Opcion("Avisar por correo a ${personas(n)} con boleto", "Les llega el motivo tal como lo escribiste.", avisar, !ui.saving, onChange)
+    }
+}
+
+@Composable
+private fun CancelarHoja(ui: ScheduleUiState, onDismiss: () -> Unit, onConfirm: (String, Boolean) -> Unit) {
+    var reason by remember { mutableStateOf("") }
+    var avisar by remember { mutableStateOf(true) }
+    EbtHoja(
+        titulo = "Cancelar evento",
+        accion = "Sí, cancelar evento",
+        activa = reason.isNotBlank() && (ui.compradores != null || ui.sinContar),
+        cargando = ui.saving,
+        peligro = true,
+        onAccion = { onConfirm(reason.trim(), avisar && (ui.compradores ?: 0) > 0) },
+        onCerrar = onDismiss,
+    ) {
+        Text(
+            "Se cierra la venta en línea y en taquilla. No se puede deshacer. Después podrás devolver las compras en línea desde Ventas.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = EbtColors.Paper,
+        )
+        Spacer(Modifier.height(EbtDimens.Gap))
+        EbtTextField(
+            value = reason,
+            onValueChange = { if (it.length <= 500) reason = it },
+            label = "Motivo",
+            hint = "Obligatorio. Ej. el artista canceló su gira.",
+            singleLine = false,
+        )
+        Spacer(Modifier.height(EbtDimens.Gap))
+        AvisoACompradores(ui, avisar) { avisar = it }
+        ui.saveError?.let {
+            Spacer(Modifier.height(EbtDimens.GapSmall))
+            Text(it, style = MaterialTheme.typography.bodySmall, color = EbtColors.Danger)
+        }
+    }
+}
+
 // --------------------------------------------------------------- reprogramar
 
 private val dayLabel = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM yyyy", Locale("es", "MX"))
@@ -405,11 +512,15 @@ private val dayLabel = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM yyyy", Loca
 private fun RescheduleDialog(
     currentStartsAt: String,
     zone: ZoneId,
-    working: Boolean,
-    error: String?,
+    ui: ScheduleUiState,
     onDismiss: () -> Unit,
-    onConfirm: (String, String) -> Unit,
+    onEditar: () -> Unit,
+    onConfirm: (String, String, Boolean, Boolean) -> Unit,
 ) {
+    val working = ui.saving
+    val error = ui.saveError
+    var avisar by remember { mutableStateOf(true) }
+    var aunqueChoque by remember { mutableStateOf(false) }
     val initial = remember(currentStartsAt, zone) {
         parseInstant(currentStartsAt)?.atZone(zone)?.toLocalDateTime() ?: LocalDateTime.now(zone)
     }
@@ -434,9 +545,11 @@ private fun RescheduleDialog(
         EbtHoja(
             titulo = "Confirmar reprogramación",
             accion = "Sí, reprogramar",
+            activa = ui.compradores != null || ui.sinContar,
             cargando = working,
-            onAccion = { onConfirm(newInstant.toString(), reason.trim()) },
-            onCerrar = { if (!working) confirming = false },
+            onAccion = { onConfirm(newInstant.toString(), reason.trim(), avisar && (ui.compradores ?: 0) > 0, aunqueChoque && ui.choca) },
+            // Otra fecha puede no chocar: el permiso de encimar no se hereda.
+            onCerrar = { if (!working) { confirming = false; aunqueChoque = false; onEditar() } },
         ) {
             Text(
                 "El evento pasa de ${formatEventDate(currentStartsAt, zone.id) ?: "sin fecha"} a ${dayLabel.format(date)} a las $timeText (hora de ${mx.experiencebt.mobile.ui.util.timeZoneLabel(zone.id)}).",
@@ -445,14 +558,17 @@ private fun RescheduleDialog(
             )
             Spacer(Modifier.height(EbtDimens.GapSmall))
             Text(
-                "Revisamos que el recinto esté libre y guardamos el cambio con tu motivo.",
+                "Los boletos vendidos sirven para la nueva fecha. Antes de guardar revisamos que el recinto esté libre.",
                 style = MaterialTheme.typography.bodySmall,
                 color = EbtColors.Muted,
             )
+            Spacer(Modifier.height(EbtDimens.Gap))
+            AvisoACompradores(ui, avisar) { avisar = it }
             if (error != null) {
                 Spacer(Modifier.height(EbtDimens.GapSmall))
                 Text(error, style = MaterialTheme.typography.bodySmall, color = EbtColors.Danger)
             }
+            if (ui.choca) Opcion("Cambiar de todos modos", "El recinto tendrá dos compromisos a la misma hora.", aunqueChoque, !working) { aunqueChoque = it }
         }
         return
     }

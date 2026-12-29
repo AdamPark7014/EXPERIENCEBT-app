@@ -231,7 +231,7 @@ final class Capturas: XCTestCase {
             if nombre == "pagina" { _ = app.webViews.staticTexts.firstMatch.waitForExistence(timeout: 30) }
             foto("evento-\(nombre)")
             // Lo que se cambia de la venta sin salir de la app.
-            let formas = ["fechas": [("Cambiar", "fechas-venta")], "canales": [("Repartir boletos", "reparto")],
+            let formas = ["fechas": [("Cambiar", "fechas-venta"), ("Cancelar evento", "cancelar")], "canales": [("Repartir boletos", "reparto")],
                           "configuracion": [("Entrada general", "precio"), ("Cambiar", "reglas")]]
             for (boton, forma) in formas[nombre] ?? [] where tocar(boton) { foto("evento-\(forma)"); tocar("Cerrar") }
             if nombre == "mensajes", tocar("Taquilla 1") { foto("evento-conversacion"); tocar("Volver") }

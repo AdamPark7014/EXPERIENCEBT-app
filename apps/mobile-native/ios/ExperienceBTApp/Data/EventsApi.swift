@@ -26,6 +26,15 @@ enum EventsApi {
         return JsonMaps.toObject(data)
     }
 
+    static func cancelar(eventId: String, body: JsonObject) async throws {
+        _ = try await ApiClient.shared.patch("events/schedule/events/\(eventId)/cancel", body: body)
+    }
+
+    /// `{ people }`: a cuántas personas les llegaría el aviso.
+    static func compradores(eventId: String) async throws -> Int? {
+        JsonMaps.int(JsonMaps.toObject(try await ApiClient.shared.get("events/schedule/events/\(eventId)/buyers")), "people")
+    }
+
     static func setWindows(eventId: String, body: JsonObject) async throws -> JsonObject {
         let data = try await ApiClient.shared.put("events/schedule/events/\(eventId)/windows", body: body)
         return JsonMaps.toObject(data)

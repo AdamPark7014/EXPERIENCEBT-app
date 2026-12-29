@@ -516,7 +516,7 @@ private fun WillCallCard(order: PosWillCallOrder, busy: Boolean, acciones: Accio
             Spacer(Modifier.height(EbtDimens.GapSmall))
             order.tickets.take(6).forEach { ticket ->
                 Text(
-                    listOfNotNull(ticket.code, ticket.seatInfo, ticket.status?.let { statusLabel(it) }).joinToString(" · "),
+                    listOfNotNull(ticket.code, ticket.seatInfo, ticket.status?.takeIf { order.vigente }?.let { statusLabel(it) }).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = EbtColors.Muted,
                 )

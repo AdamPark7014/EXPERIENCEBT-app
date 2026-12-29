@@ -6,7 +6,15 @@ struct ScheduleUiState: Equatable, Sendable {
     var hub: EventHub?
     var saving = false
     var saveError: String?
+    var hecho: String?
+    /// El recinto tiene otro compromiso ese día: solo entonces se ofrece cambiar de todos modos.
+    var choca = false
+    /// A cuántos les llegaría el aviso. `nil` mientras se cuenta.
+    var compradores: Int?
+    var sinContar = false
 }
+
+private func enPersonas(_ n: Int) -> String { n == 1 ? "1 persona" : "\(EbtFormat.int(n)) personas" }
 
 /// Fechas, ventanas de venta y fases.
 ///
@@ -50,28 +58,60 @@ final class EventScheduleViewModel: ObservableObject {
         }
     }
 
+    /// Se cuenta al abrir la hoja, no antes: el número que se confirma es el de ese momento.
+    @MainActor
+    func contar(eventId: String) async {
+        state.compradores = nil
+        state.sinContar = false
+        state.hecho = nil
+        clearSaveError()
+        let personas = try? await repository.compradores(eventId: eventId)
+        state.compradores = personas
+        state.sinContar = personas == nil
+    }
+
     /// - Returns: `true` si el cambio quedó guardado.
     @MainActor
-    func reschedule(eventId: String, startsAtIso: String, reason: String) async -> Bool {
+    func reschedule(eventId: String, startsAtIso: String, reason: String, avisar: Bool, aunqueChoque: Bool) async -> Bool {
+        let api = repository
+        return await guardar(eventId: eventId, listo: "Fecha cambiada", avisar: avisar) {
+            try await api.reschedule(eventId: eventId, startsAtIso: startsAtIso, reason: reason, avisar: avisar, aunqueChoque: aunqueChoque)
+        }
+    }
+
+    @MainActor
+    func cancelar(eventId: String, reason: String, avisar: Bool) async -> Bool {
+        let api = repository
+        return await guardar(eventId: eventId, listo: "Evento cancelado y ventas cerradas", avisar: avisar) {
+            try await api.cancelar(eventId: eventId, reason: reason, avisar: avisar)
+        }
+    }
+
+    @MainActor
+    private func guardar(eventId: String, listo: String, avisar: Bool, cambio: () async throws -> Void) async -> Bool {
+        guard !state.saving else { return false }
         state.saving = true
         state.saveError = nil
         do {
-            try await repository.reschedule(eventId: eventId, startsAtIso: startsAtIso, reason: reason)
+            try await cambio()
             // La fecha vive también en el bootstrap (tarjetas del hub): se
             // refresca para que la lista de eventos no quede desfasada.
             await AuthRepository.shared.refreshBootstrapQuietly()
             state.saving = false
+            state.hecho = avisar ? "\(listo). Avisando a \(enPersonas(state.compradores ?? 0))." : "\(listo)."
             await load(eventId: eventId, initial: false)
             return true
         } catch {
             state.saving = false
             state.saveError = error.toUserMessage()
+            if let api = error as? ApiError, case .http(let codigo, _) = api { state.choca = codigo == 409 } else { state.choca = false }
             return false
         }
     }
 
     func clearSaveError() {
         state.saveError = nil
+        state.choca = false
     }
 }
 
@@ -82,10 +122,12 @@ struct EventScheduleScreen: View {
     @StateObject private var viewModel = EventScheduleViewModel()
     @State private var showReschedule = false
     @State private var showWindows = false
+    @State private var showCancel = false
 
     private var state: ScheduleUiState { viewModel.state }
     private var eventMap: JsonObject { state.hub?.event ?? [:] }
     private var canWrite: Bool { event.can("event:write") }
+    private var cancelado: Bool { (JsonMaps.optionalStr(eventMap, "status") ?? event.status) == "CANCELLED" }
 
     private var timeZone: TimeZone {
         TimeZone(identifier: JsonMaps.str(eventMap, "timezone")) ?? EbtFormat.timeZone
@@ -115,20 +157,36 @@ struct EventScheduleScreen: View {
             RescheduleSheet(
                 currentStartsAt: startsAt,
                 timeZone: timeZone,
-                working: state.saving,
-                error: state.saveError,
+                estado: state,
                 onDismiss: {
                     showReschedule = false
                     viewModel.clearSaveError()
                 },
-                onConfirm: { iso, reason in
+                onEditar: { viewModel.clearSaveError() },
+                onConfirm: { iso, reason, avisar, aunqueChoque in
                     Task {
-                        if await viewModel.reschedule(eventId: event.id, startsAtIso: iso, reason: reason) {
+                        if await viewModel.reschedule(eventId: event.id, startsAtIso: iso, reason: reason, avisar: avisar, aunqueChoque: aunqueChoque) {
                             showReschedule = false
                         }
                     }
                 }
             )
+            .task { await viewModel.contar(eventId: event.id) }
+        }
+        .sheet(isPresented: $showCancel) {
+            CancelarHoja(
+                estado: state,
+                onDismiss: {
+                    showCancel = false
+                    viewModel.clearSaveError()
+                },
+                onConfirm: { reason, avisar in
+                    Task {
+                        if await viewModel.cancelar(eventId: event.id, reason: reason, avisar: avisar) { showCancel = false }
+                    }
+                }
+            )
+            .task { await viewModel.contar(eventId: event.id) }
         }
     }
 
@@ -254,8 +312,19 @@ struct EventScheduleScreen: View {
     @ViewBuilder
     private var actionsSection: some View {
         if canWrite {
-            EbtPrimaryButton("Reprogramar evento") { showReschedule = true }
-                .padding(.horizontal, EbtDimens.gutter)
+            VStack(alignment: .leading, spacing: EbtDimens.gapSmall) {
+                if let hecho = state.hecho {
+                    Text(hecho).font(.subheadline).foregroundStyle(EbtColors.success)
+                }
+                if cancelado {
+                    ConsoleNote("El evento está cancelado. Las compras en línea se devuelven desde Ventas.")
+                } else {
+                    EbtPrimaryButton("Reprogramar evento") { showReschedule = true }
+                    EbtTextButton("Cancelar evento", color: EbtColors.danger) { showCancel = true }
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.horizontal, EbtDimens.gutter)
         } else {
             ConsoleNote("Tu cuenta puede ver las fechas, no cambiarlas.")
                 .padding(.horizontal, EbtDimens.gutter)
@@ -354,16 +423,99 @@ private struct PhaseCard: View {
     }
 }
 
+// MARK: - Avisar y cancelar
+
+private struct Opcion: View {
+
+    let texto: String
+    let nota: String
+    @Binding var encendida: Bool
+
+    var body: some View {
+        Toggle(isOn: $encendida) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(texto).font(.body).foregroundStyle(EbtColors.paper)
+                Text(nota).font(.footnote).foregroundStyle(EbtColors.muted)
+            }
+        }
+        .tint(EbtColors.success)
+    }
+}
+
+/// Manda correos de verdad: el número de personas siempre va a la vista antes de confirmar.
+private struct AvisoACompradores: View {
+
+    let estado: ScheduleUiState
+    @Binding var avisar: Bool
+
+    var body: some View {
+        if estado.sinContar {
+            ConsoleNote("No pudimos contar a los compradores, así que no se les avisará. Para avisarles, cierra y vuelve a intentar.", tone: .warning)
+        } else if let n = estado.compradores {
+            if n == 0 {
+                Text("Nadie ha comprado todavía: no hay a quién avisar.").font(.footnote).foregroundStyle(EbtColors.muted)
+            } else {
+                Opcion(texto: "Avisar por correo a \(enPersonas(n)) con boleto", nota: "Les llega el motivo tal como lo escribiste.", encendida: $avisar)
+                    .disabled(estado.saving)
+            }
+        } else {
+            Text("Contando a los compradores…").font(.footnote).foregroundStyle(EbtColors.muted)
+        }
+    }
+}
+
+private struct CancelarHoja: View {
+
+    let estado: ScheduleUiState
+    let onDismiss: () -> Void
+    let onConfirm: (String, Bool) -> Void
+
+    @State private var reason = ""
+    @State private var avisar = true
+
+    private var limpio: String { reason.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        EbtHoja(
+            titulo: "Cancelar evento",
+            accion: "Sí, cancelar evento",
+            activa: !limpio.isEmpty && limpio.count <= 500 && (estado.compradores != nil || estado.sinContar),
+            cargando: estado.saving,
+            peligro: true,
+            error: estado.saveError,
+            onAccion: { onConfirm(limpio, avisar && (estado.compradores ?? 0) > 0) },
+            onCerrar: onDismiss
+        ) {
+            Text("Se cierra la venta en línea y en taquilla. No se puede deshacer. Después podrás devolver las compras en línea desde Ventas.")
+                .font(.subheadline)
+                .foregroundStyle(EbtColors.paper)
+            EbtTextField(
+                "Motivo",
+                text: $reason,
+                error: reason.count > 500 ? "El motivo no puede pasar de 500 caracteres" : nil,
+                hint: "Obligatorio. Ej. el artista canceló su gira."
+            )
+            AvisoACompradores(estado: estado, avisar: $avisar)
+        }
+    }
+}
+
 // MARK: - Reprogramar
 
 private struct RescheduleSheet: View {
 
     let currentStartsAt: String
     let timeZone: TimeZone
-    let working: Bool
-    let error: String?
+    let estado: ScheduleUiState
     let onDismiss: () -> Void
-    let onConfirm: (String, String) -> Void
+    let onEditar: () -> Void
+    let onConfirm: (String, String, Bool, Bool) -> Void
+
+    private var working: Bool { estado.saving }
+    private var error: String? { estado.saveError }
+
+    @State private var avisar = true
+    @State private var aunqueChoque = false
 
     @State private var date: Date
     @State private var reason = ""
@@ -372,16 +524,16 @@ private struct RescheduleSheet: View {
     init(
         currentStartsAt: String,
         timeZone: TimeZone,
-        working: Bool,
-        error: String?,
+        estado: ScheduleUiState,
         onDismiss: @escaping () -> Void,
-        onConfirm: @escaping (String, String) -> Void
+        onEditar: @escaping () -> Void,
+        onConfirm: @escaping (String, String, Bool, Bool) -> Void
     ) {
         self.currentStartsAt = currentStartsAt
         self.timeZone = timeZone
-        self.working = working
-        self.error = error
+        self.estado = estado
         self.onDismiss = onDismiss
+        self.onEditar = onEditar
         self.onConfirm = onConfirm
         _date = State(initialValue: EbtFormat.parseDate(currentStartsAt) ?? Date())
     }
@@ -407,20 +559,34 @@ private struct RescheduleSheet: View {
             EbtHoja(
                 titulo: "Confirmar reprogramación",
                 accion: "Sí, reprogramar",
+                activa: estado.compradores != nil || estado.sinContar,
                 cargando: working,
-                onAccion: { onConfirm(iso, reason.trimmingCharacters(in: .whitespacesAndNewlines)) },
-                onCerrar: { if !working { confirming = false } }
+                onAccion: {
+                    onConfirm(iso, reason.trimmingCharacters(in: .whitespacesAndNewlines), avisar && (estado.compradores ?? 0) > 0, aunqueChoque && estado.choca)
+                },
+                onCerrar: {
+                    guard !working else { return }
+                    confirming = false
+                    // Otra fecha puede no chocar: el permiso de encimar no se hereda.
+                    aunqueChoque = false
+                    onEditar()
+                }
             ) {
                 Text("El evento pasa de \(EbtFormat.eventDate(currentStartsAt, en: timeZone.identifier) ?? "sin fecha") a \(newDateLabel) (hora de \(EbtFormat.timeZoneLabel(timeZone.identifier))).")
                     .font(.subheadline)
                     .foregroundStyle(EbtColors.paper)
-                Text("Revisamos que el recinto esté libre y guardamos el cambio con tu motivo.")
+                Text("Los boletos vendidos sirven para la nueva fecha. Antes de guardar revisamos que el recinto esté libre.")
                     .font(.footnote)
                     .foregroundStyle(EbtColors.muted)
+                AvisoACompradores(estado: estado, avisar: $avisar)
                 if let error {
                     Text(error)
                         .font(.footnote)
                         .foregroundStyle(EbtColors.danger)
+                }
+                if estado.choca {
+                    Opcion(texto: "Cambiar de todos modos", nota: "El recinto tendrá dos compromisos a la misma hora.", encendida: $aunqueChoque)
+                        .disabled(working)
                 }
             }
         } else {

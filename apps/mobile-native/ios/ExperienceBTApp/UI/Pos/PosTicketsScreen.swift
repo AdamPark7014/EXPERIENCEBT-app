@@ -518,7 +518,7 @@ private struct PosWillCallCard: View {
     private func ticketLine(_ ticket: PosWillCallTicket) -> String {
         var parts: [String] = [ticket.code]
         if let seat = ticket.seatInfo, !seat.isEmpty { parts.append(seat) }
-        if let status = ticket.status, !status.isEmpty { parts.append(EbtFormat.statusLabel(status)) }
+        if order.vigente, let status = ticket.status, !status.isEmpty { parts.append(EbtFormat.statusLabel(status)) }
         return parts.joined(separator: " · ")
     }
 }

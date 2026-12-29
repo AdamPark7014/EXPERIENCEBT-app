@@ -242,6 +242,12 @@ for m in ('overview', 'schedule', 'orders', 'channels', 'boxoffices', 'reports',
         if tocar(boton, bajar=2):
             foto(f'evento-{forma}')
             atras() if m == 'mensajes' else tocar('Cerrar')
+    if m == 'schedule' and tocar('Cancelar evento', bajar=5):
+        foto('evento-cancelar')
+        if tocar('Motivo'):
+            sh("input text 'El%sartista%scancelo%ssu%sgira'"); time.sleep(1)
+            if tocar('Sí, cancelar evento'):
+                foto('evento-cancelado')
     if m in ('overview', 'schedule', 'reports', 'settings'):
         deslizar(); foto(f'evento-{m}-abajo', 1)
     atras()
