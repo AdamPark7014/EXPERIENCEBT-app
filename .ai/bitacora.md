@@ -22,7 +22,7 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 - Desplegado 08:08-08:09 UTC con el sí de Adam: «Sí, sube API, panel, taquilla y tienda, versión 8ef5aa2e, y quita las copias de regreso anteriores.» Copia de regreso por parte: 651ace0d. Respaldo: `C:\dev\datos\respaldos-experiencebt\20261229-8ef5aa2e.dump`. 11 GB libres en el servidor.
 - Al arrancar, CentumPay no contestó a tiempo el registro de la dirección de avisos de pago; la API lo reintenta sola y la conciliación cubre mientras. Falta confirmar que quedó.
 
-## 29-12-2026 06:53–07:10 UTC (claude, nube) · Tienda: lo que pasa después de comprar (en main, sin desplegar)
+## 29-12-2026 06:53–07:10 UTC (claude, nube) · Tienda: lo que pasa después de comprar (en vivo desde 08:09 UTC, 8ef5aa2e)
 
 - **Pedido de Adam (28-12 10:12, vigente):** «continúa mejorando todo el sistema». Toca **API y tienda**, sin migraciones. **Subir primero el API.**
 - **Falla corregida:** con un reembolso parcial, el boleto seguía valiendo en la puerta pero la tienda decía «Esta compra no se completó» y `GET /orders/:id/passes` respondía 400. Ahora se ven los pases y cuánto se devolvió (`refundedAmount`).
@@ -4751,7 +4751,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 Actualizado: 29-12-2026, 02:15. En producción 8ef5aa2e en API, panel, taquilla y tienda (regreso: 651ace0d).
 
 - **(29-12) Descargas completas, Auditoría, aviso a compradores y errores claros:** en producción desde las 06:45 UTC (651ace0d); falta verlo con sesión. Después: que las apps manden `notify`, y ver el tope diario de Brevo.
-- **(29-12) Después de comprar (reembolso parcial, evento cancelado, recibir un boleto, perfil):** en main; subir API y tienda junto con lo del panel.
+- **(29-12) Después de comprar (reembolso parcial, evento cancelado, recibir un boleto, perfil):** en producción desde 08:09 UTC con 8ef5aa2e; en vivo se revisaron las páginas públicas de la Feria y la entrada para recibir un boleto. Falta verlo con una cuenta y un reembolso reales.
 - **(29-12) Correos nuevos, contraseña por tienda, 3D al llegar y letra grande (693072f3):** en producción desde 06:45 UTC con 651ace0d; la Feria revisada en vivo (9 páginas, teléfono y escritorio, sin errores ni cortes). Falta ver un correo real en Gmail y iPhone, y Payasos y Noche en vivo.
 - **(28-12) Tienda b8c74ea2 en producción:** revisada en la Feria; falta ver Payasos y Noche en vivo, la cuenta con sesión real y un pago real.
 - **(28-12) Tienda 142a4ed8 en producción:** revisada en la Feria; falta ver Payasos y Noche en vivo y la cuenta con una sesión real.
