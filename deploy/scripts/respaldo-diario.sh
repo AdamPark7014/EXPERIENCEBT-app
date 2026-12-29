@@ -8,7 +8,7 @@
 #   install -m 755 respaldo-diario.sh /opt/experiencebt/respaldo-diario.sh
 #   ( crontab -l 2>/dev/null | grep -v respaldo-diario; \
 #     echo '17 9 * * * /opt/experiencebt/respaldo-diario.sh >> /var/log/ebt-respaldo.log 2>&1' ) | crontab -
-# 09:17 UTC son las 03:17 de Puebla. Quitar: borrar esa línea con `crontab -e`.
+# 09:17 UTC son las 03:17 de Puebla; a las 09:30 corren respaldo-nexara y limpiar-cache-build, no encimarlos. Quitar: borrar esa línea con `crontab -e`.
 #
 # Recuperar una copia (pide confirmación de Adam; borra lo que haya en la base):
 #   docker exec -i ebt-db pg_restore -U experiencebt -d experiencebt --clean --if-exists < ARCHIVO.dump
@@ -22,8 +22,8 @@ CONTENEDOR="${EBT_DB_CONTAINER:-ebt-db}"
 USUARIO="${EBT_DB_USER:-experiencebt}"
 BASE="${EBT_DB_NAME:-experiencebt}"
 GUARDAR="${EBT_RESPALDOS_GUARDAR:-7}"
-# Con menos de esto libre no se escribe nada: el servidor es compartido y otras cosas fallan si se llena.
-MINIMO_LIBRE_MB="${EBT_RESPALDOS_MINIMO_MB:-4096}"
+# Con menos de esto libre no se escribe nada: el servidor es compartido y Nexara falla por debajo de unos 8.4 GB.
+MINIMO_LIBRE_MB="${EBT_RESPALDOS_MINIMO_MB:-9000}"
 
 ahora() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 mkdir -p "$DESTINO"
