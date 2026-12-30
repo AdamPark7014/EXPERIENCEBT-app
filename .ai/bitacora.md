@@ -21,7 +21,7 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 - **Cambios:** API 17:31:28, panel 17:31:50, tienda 17:32:07 UTC. Lleva las correcciones del ensayo de apertura (afa4d523). La taquilla sigue en 7e020b0d y conserva su copia 8dd40552.
 - **Sin respaldo**, como pidió Adam; no hay migraciones.
 - **Revisado en vivo:** Feria, panel y taquilla abren sin errores; la fila de la Feria responde «waiting» con turno 0; CentumPay registró sus avisos al primer intento.
-- **Por revisar:** llegaron 4 avisos de CentumPay que no son de esta plataforma. La cuenta es la misma de Black Ticket: hay que confirmar si nuestro registro le quita sus avisos.
+- **Avisos ajenos de CentumPay, revisado:** los 4 llegaron en los 50 s siguientes a nuestro propio registro; son sus pruebas, no ventas. Black Ticket usa otra dirección de comercio y confirma sus pagos consultando, así que no le afecta.
 
 ## 30-12-2026 07:40–08:25 UTC (claude, nube) · Ensayo completo de la apertura de la Feria (afa4d52, SIN desplegar)
 
@@ -103,7 +103,7 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 Actualizado: 30-12-2026, 11:45. En producción 7db20f67 en API, panel y tienda (regreso: 7e020b0d) y 7e020b0d en taquilla (regreso: 8dd40552).
 
-- **(30-12) Ensayo de la apertura (afa4d52), listo en main y SIN desplegar:** API, panel y tienda; sin migraciones. Conviene subirlo antes del 15 de enero: sin él, quien compre ese día puede no abrir sus boletos en abril y un programa puede saltarse la fila. Falta permiso de Adam para la versión.
+- **(30-12) Ensayo de la apertura (afa4d52):** en vivo con 7db20f67 desde las 17:32 UTC.
 - **(30-12) Gasto de tokens:** al terminar la ronda actual de apps, panel y tienda, el coordinador abre un hilo nuevo por ronda (elección suya, Adam puede cambiarla); lo programado o a medias se cierra en su hilo. Falta que Adam cambie el párrafo «Bitácora» de las instrucciones del proyecto.
 
 - **(29-12) Respaldo diario de la base:** instalado y probado; **en pausa por decisión de Adam (30-12 07:34 UTC)**: no hay datos reales todavía, no proponer ni revisar respaldos hasta que los haya o él lo pida.
