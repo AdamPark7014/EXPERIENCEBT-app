@@ -110,12 +110,10 @@ Actualizado: 29-12-2026, 21:26. En producción 8dd40552 en API, panel, taquilla 
 
 - **(30-12) Gasto de tokens:** al terminar la ronda actual de apps, panel y tienda, el coordinador abre un hilo nuevo por ronda (elección suya, Adam puede cambiarla); lo programado o a medias se cierra en su hilo. Falta que Adam cambie el párrafo «Bitácora» de las instrucciones del proyecto.
 
-- **(30-12) CentumPay no confirma el registro de sus avisos de pago** desde las 03:17 UTC; el sistema reintenta cada hora. Si sigue de día, preguntarle a CentumPay.
-
 - **(29-12) Respaldo diario de la base:** instalado (cron 09:17 UTC, 7 copias) y probado: la copia local y la de `respaldo-offsite` se restauran completas (30-12 03:00 UTC). Falta: ver en `/var/log/ebt-respaldo.log` que corrió solo; confirmar si la corrida de fuera de las 16:00 UTC está activa; decidir con Adam respaldar cada hora antes del 15 de enero.
 - **(29-12) Revisión general (dependencias, marcos, 413, tipos):** en producción desde las 18:53 UTC con 3c0c4c24; `sharp` 0.35.5 probado dentro del contenedor de la API y `frame-ancestors 'self'` visto en vivo en panel y taquilla. Quedan como están, por ahora: `nodemailer` 10, `zod` 4 y el registro de FICTI (Next 14).
 - **(30-12) Taquilla sin internet, panel con la conexión cortada y contraseña nueva para el equipo ExperienceBT:** en producción con 8dd40552. Probar una venta sin internet con la impresora real.
-- **(30-12) Pagos sin avisos de CentumPay, corte con ventas anuladas (API, panel, taquilla):** en main, sin desplegar; va junto con la fila de la tienda. Debe estar en vivo antes del 15-01-2027.
+- **(30-12) Pagos sin avisos de CentumPay, corte con ventas anuladas (API, panel, taquilla):** preparado como 7e020b0d (con la fila de la tienda) en `C:\dev\datos\imagenes-7e020b0d`, pruebas en verde; falta el permiso de Adam. CentumPay ya registró sus avisos solo, a las 03:39 UTC. Debe estar en vivo antes del 15-01-2027.
 - **(30-12) Asientos con el mismo nombre en una zona:** corregido y en producción con 8dd40552. Un mapa hecho antes se corrige al volver a crear sus boletos; prueba-noche ya tiene ventas y se queda como está.
 - **(30-12) Fila virtual que no se detiene y apertura más ligera (tienda):** en main, sin desplegar. **Debe estar en vivo antes del 15-01-2027, 10:00.**
 - **(30-12) Mapa de asientos nuevo y cambios en vivo:** en vivo con 8dd40552 desde las 03:17 UTC. Falta verlo en Noche con un teléfono real (pellizco) y una compra.
