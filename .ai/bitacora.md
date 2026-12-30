@@ -10,6 +10,16 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 30-12-2026 02:54–03:05 UTC (claude, nube + PC de Adam) · Los dos respaldos de la base sí se restauran
+
+- **Sí de Adam:** tarjeta «Sí, probar las dos copias» (02:54 UTC). Base temporal en memoria (`postgres:16-alpine`, sin red, tmpfs), borrada al terminar; en producción solo consultas de lectura.
+- **Copia local** (29-12 19:44 UTC, 7.0 MB): restaura en 3.4 s, 57 de 57 tablas, 118,202 filas de 118,242.
+- **Copia de fuera** (`respaldo-offsite`, instantánea a5910dbb del 29-12 10:30 UTC, 62.6 MB sin comprimir): baja en 8 s, restaura en 3.7 s, 57 de 57 tablas, 118,124 filas.
+- Órdenes 10,209, boletos 30,212, escaneos 11,046, usuarios 10, eventos 7: iguales a producción salvo lo ocurrido después de cada copia (auditoría, apartados, dispositivos y 1 orden pendiente sin boletos). Sin boletos huérfanos ni órdenes sin partida.
+- **Ojo:** a las 02:54 UTC la última instantánea de fuera era la de las 10:30; la de las 16:00 no apareció. Falta ver si esa corrida está activa o si la retención de 1 por etiqueta la reemplaza.
+- **Para la venta:** las dos copias son diarias; en el peor caso se pierde cerca de un día. Antes del 15 de enero conviene respaldar más seguido (cada hora cuesta unos 7 MB por copia).
+- En `/dev/shm` del servidor hay archivos chicos del 18 y 25-12 (`antes`, `despues`, `err`, `testigo`) que no son de esta prueba; no se tocaron.
+
 ## 30-12-2026 00:22–02:28 UTC (claude, nube) · Apps: público 1.9.7 y equipo 1.8.7 en TestFlight y Play interna
 
 - **Adam (29-12 18:15 UTC):** «Si continúa con todo porfa». Otra ronda en las apps; servidor sin cambios.
@@ -4927,7 +4937,7 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 Actualizado: 29-12-2026, 19:29. En producción 1ecb6d00 en API, panel, taquilla y tienda (regreso: 3c0c4c24).
 
-- **(29-12) Respaldo diario de la base:** instalado en el servidor a las 19:44 UTC (cron 09:17 UTC, 7 copias en `/opt/experiencebt/respaldos`). Falta: ver mañana en `/var/log/ebt-respaldo.log` que corrió solo; probar que se restauran esta copia y la de `respaldo-offsite` en una base temporal.
+- **(29-12) Respaldo diario de la base:** instalado (cron 09:17 UTC, 7 copias) y probado: la copia local y la de `respaldo-offsite` se restauran completas (30-12 03:00 UTC). Falta: ver en `/var/log/ebt-respaldo.log` que corrió solo; confirmar si la corrida de fuera de las 16:00 UTC está activa; decidir con Adam respaldar cada hora antes del 15 de enero.
 - **(29-12) Revisión general (dependencias, marcos, 413, tipos):** en producción desde las 18:53 UTC con 3c0c4c24; `sharp` 0.35.5 probado dentro del contenedor de la API y `frame-ancestors 'self'` visto en vivo en panel y taquilla. Quedan como están, por ahora: `nodemailer` 10, `zod` 4 y el registro de FICTI (Next 14).
 - **(30-12) Taquilla sin internet, panel con la conexión cortada y contraseña nueva para el equipo ExperienceBT:** en main, sin desplegar; API, panel y taquilla van juntos. Probar una venta sin internet con la impresora real.
 - **(30-12) Asientos con el mismo nombre en una zona:** corregido en main, sin desplegar (API). Un mapa hecho antes se corrige al volver a crear sus boletos; prueba-noche ya tiene ventas y se queda como está.
