@@ -12,6 +12,7 @@ import retrofit2.http.POST
 import retrofit2.http.Query
 
 /** Sin token (se llama por `ApiClient.public`). */
+@JvmSuppressWildcards
 interface AuthApi {
     @POST("auth/login")
     suspend fun login(@Body body: LoginRequest): AuthResponse
@@ -25,6 +26,7 @@ interface AuthApi {
 }
 
 /** Con token. */
+@JvmSuppressWildcards
 interface SessionApi {
     @GET("mobile/bootstrap")
     suspend fun bootstrap(): BootstrapResponse

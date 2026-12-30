@@ -25,6 +25,7 @@ import retrofit2.http.Query
  * Taquilla. Las respuestas sin DTO fijo se piden como `ResponseBody` y se
  * interpretan en el repositorio con `JsonMaps`.
  */
+@JvmSuppressWildcards
 interface TaquillaApi {
     /** Lo que esta caja puede vender, con el precio por forma de pago. El hub del evento no se lo abre a un cajero. */
     @GET("taquilla/events")

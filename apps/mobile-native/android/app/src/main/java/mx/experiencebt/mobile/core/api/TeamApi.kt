@@ -15,6 +15,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /** Usuarios, roles personalizados y alcance por evento: rutas bajo `mobile/`. */
+@JvmSuppressWildcards
 interface TeamApi {
     @GET("mobile/permissions/catalog")
     suspend fun catalog(): PermissionCatalog

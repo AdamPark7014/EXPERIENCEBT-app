@@ -29,7 +29,7 @@ struct PosAviso: View {
                 ? "Sin conexión · \(guardadas) en este teléfono"
                 : "Sin conexión · las ventas se guardan y se envían al volver la red", .warning)
         }
-        if state.pending > 0 { return ("\(guardadas) · se envían solas", .warning) }
+        if state.pending > 0 { return ("\(guardadas) · \(state.pending == 1 ? "se envía sola" : "se envían solas")", .warning) }
         return state.registradas.isEmpty ? nil : ("Lo guardado ya quedó registrado · toca para imprimir", .success)
     }
 }

@@ -10,6 +10,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /** Mensajes, cortesias, lista de espera y enlaces compartidos de un evento. */
+@JvmSuppressWildcards
 interface EventoExtraApi {
     @GET("events/{eventId}/conversation")
     suspend fun conversacion(@Path("eventId") eventId: String): ResponseBody

@@ -14,6 +14,7 @@ import retrofit2.http.POST
 import retrofit2.http.Query
 
 /** Impresoras térmicas de red. El servidor arma los comandos; el teléfono los entrega por el Wi-Fi. */
+@JvmSuppressWildcards
 interface PrintingApi {
     @GET("taquilla/printing/profiles")
     suspend fun profiles(): List<PrinterProfile>

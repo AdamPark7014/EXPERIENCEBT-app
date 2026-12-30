@@ -434,7 +434,8 @@ class PosRepository(@Suppress("unused") context: Context) {
                     OfflineQueue.upsert(
                         op.copy(
                             attempts = op.attempts + 1, lastAttemptAt = System.currentTimeMillis(), lastError = message,
-                            rejected = result.exceptionOrNull()?.httpCode() in RECHAZOS,
+                            // Sin codigo y sin ser la red es una falla de la app: insistir sola no la arregla, se avisa.
+                            rejected = result.exceptionOrNull().let { it !is IOException && (it?.httpCode() == null || it.httpCode() in RECHAZOS) },
                         ),
                     )
                     // Sin red no tiene sentido seguir gastando intentos.

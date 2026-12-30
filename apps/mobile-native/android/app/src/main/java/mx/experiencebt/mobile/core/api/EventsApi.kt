@@ -14,6 +14,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /** Consola de evento y plataforma: eventos, fechas, canales, metricas, ordenes. */
+@JvmSuppressWildcards
 interface EventsApi {
     @GET("events/manage/{eventId}/hub")
     suspend fun hub(@Path("eventId") eventId: String): EventHub
@@ -22,10 +23,10 @@ interface EventsApi {
     suspend fun schedule(@Path("eventId") eventId: String): EventSchedule
 
     @PATCH("events/schedule/events/{eventId}/reschedule")
-    suspend fun reschedule(@Path("eventId") eventId: String, @Body body: Map<String, @JvmSuppressWildcards Any?>): ResponseBody
+    suspend fun reschedule(@Path("eventId") eventId: String, @Body body: Map<String, Any?>): ResponseBody
 
     @PATCH("events/schedule/events/{eventId}/cancel")
-    suspend fun cancelar(@Path("eventId") eventId: String, @Body body: Map<String, @JvmSuppressWildcards Any?>): ResponseBody
+    suspend fun cancelar(@Path("eventId") eventId: String, @Body body: Map<String, Any?>): ResponseBody
 
     /** `{ people }`: a cuantas personas les llegaria el aviso. */
     @GET("events/schedule/events/{eventId}/buyers")
@@ -158,7 +159,7 @@ interface EventsApi {
     suspend fun venueCatalogDetail(@Path("id") id: String): ResponseBody
 
     @POST("admin/platform/venue-catalog/{id}/chat")
-    suspend fun venueCatalogChat(@Path("id") id: String, @Body body: Map<String, @JvmSuppressWildcards Any?>): ResponseBody
+    suspend fun venueCatalogChat(@Path("id") id: String, @Body body: Map<String, Any?>): ResponseBody
 
     @GET("admin/platform/venue-catalog")
     suspend fun buscarRecintos(@Query("q") q: String): ResponseBody

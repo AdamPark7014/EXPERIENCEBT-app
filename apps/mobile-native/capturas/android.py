@@ -18,6 +18,7 @@ PREFIJO = {'normal': '', 'chico': 'chico-', 'letra': 'letra13-', 'tableta': 'tab
 TABLETA = PARTE.startswith('tableta')
 OSCURO = PARTE.endswith('oscuro')
 fallos = []
+graves = []
 
 
 def adb(*args, binario=False):
@@ -330,13 +331,16 @@ if any(n[0] == 'Caja' for n in pantalla()):
         foto('taquilla-impresora'); atras()
     # Una venta sin respuesta: se guarda, el sistema la rechaza y, al insistir, entra.
     tocar('Vender'); tocar('Agregar VIP · Frente al escenario', 'Agregar VIP')
+    resuelta = False
     if tocar_que_empiece('Cobrar $'):
         esperar('Nueva venta', segundos=15); foto('taquilla-guardada'); tocar('Nueva venta')
         esperar('Una venta cobrada no quedó registrada · toca para resolverla', segundos=30)
         if tocar_que_empiece('Una venta cobrada'):
             foto('taquilla-rechazada'); tocar('Quitar de la lista'); foto('taquilla-quitar'); tocar('Conservar')
             if tocar('Enviar ahora'):
-                esperar('Imprimir boletos', segundos=8); foto('taquilla-registrada'); tocar('Listo')
+                resuelta = esperar('Imprimir boletos', segundos=8) is not None; foto('taquilla-registrada'); tocar('Listo')
+    if not resuelta:
+        graves.append('la venta guardada no llegó al sistema')
     if not TABLETA and tocar('Inicio'):
         foto('taquilla-inicio')
         if tocar('Mensajes', bajar=1):
@@ -360,3 +364,5 @@ print('PENDIENTES DEL RECORRIDO:', fallos or 'ninguno')
 # Una pantalla que cierra la app no puede pasar en verde.
 if f'Process: {PKG}' in registro:
     sys.exit('La app se cerró durante el recorrido')
+if graves:
+    sys.exit('No funcionó: ' + '; '.join(graves))

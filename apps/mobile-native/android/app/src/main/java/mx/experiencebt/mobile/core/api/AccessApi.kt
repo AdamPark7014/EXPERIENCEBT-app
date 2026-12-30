@@ -15,6 +15,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /** Control de acceso en puerta. Requiere `ticket:scan`. */
+@JvmSuppressWildcards
 interface AccessApi {
     /**
      * `Idempotency-Key` es obligatorio desde la app: la cola offline reintenta

@@ -34,7 +34,7 @@ fun PosShiftBar(state: PosShiftUiState, shift: PosShiftViewModel) {
         state.rechazadas > 1 -> "${state.rechazadas} ventas cobradas no quedaron registradas · toca para resolverlas" to EbtTone.Danger
         !state.online && state.pending > 0 -> "Sin conexión · $guardadas en este teléfono" to EbtTone.Warning
         !state.online -> "Sin conexión · las ventas se guardan y se envían al volver la red" to EbtTone.Warning
-        state.pending > 0 -> "$guardadas · se envían solas" to EbtTone.Warning
+        state.pending > 0 -> "$guardadas · ${if (state.pending == 1) "se envía sola" else "se envían solas"}" to EbtTone.Warning
         state.registradas.isNotEmpty() -> "Lo guardado ya quedó registrado · toca para imprimir" to EbtTone.Success
         else -> return
     }
