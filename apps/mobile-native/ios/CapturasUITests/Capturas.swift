@@ -114,8 +114,17 @@ final class Capturas: XCTestCase {
             foto("plataforma-ordenes")
             if tocar("Lucía") {
                 foto("plataforma-orden")
+                for (boton, forma) in [("Reenviar boletos", "reenviar"), ("Corregir correo", "correo")] where tocar(boton) {
+                    foto("plataforma-orden-\(forma)"); tocar("Cerrar")
+                }
                 if tocar("Solicitar reembolso") { foto("plataforma-reembolso"); tocar("Cerrar") }
                 tocar("Volver")
+            }
+            let buscador = app.textFields.firstMatch
+            if buscador.waitForExistence(timeout: 5) {
+                escribir("zavala", en: buscador)
+                foto("plataforma-ordenes-buscar", espera: 2)
+                tocar("Limpiar búsqueda")
             }
         }
         irA("Contabilidad") {
@@ -233,7 +242,7 @@ final class Capturas: XCTestCase {
             // Lo que se cambia de la venta sin salir de la app.
             let formas = ["fechas": [("Cambiar", "fechas-venta"), ("Cancelar evento", "cancelar")], "canales": [("Repartir boletos", "reparto")],
                           "reportes": [("Crear enlace", "enlace")],
-                          "configuracion": [("Entrada general", "precio"), ("Cambiar", "reglas")]]
+                          "configuracion": [("Entrada general", "precio"), ("Cambiar", "reglas"), ("Encender", "fila")]]
             for (boton, forma) in formas[nombre] ?? [] where tocar(boton) { foto("evento-\(forma)"); tocar("Cerrar") }
             if nombre == "mensajes", tocar("Taquilla 1") { foto("evento-conversacion"); tocar("Volver") }
             if nombre == "espera", tocar("Avisar que hay lugares") { foto("evento-espera-aviso"); tocar("Cerrar") }

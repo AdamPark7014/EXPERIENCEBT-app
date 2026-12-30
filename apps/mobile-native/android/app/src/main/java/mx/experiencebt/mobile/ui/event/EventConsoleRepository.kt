@@ -78,6 +78,11 @@ class EventConsoleRepository {
     suspend fun saveSaleSettings(eventId: String, body: JSONObject): JSONObject =
         withContext(Dispatchers.IO) { JSONObject(events.saveSaleSettings(eventId, body.cuerpo()).string()) }
 
+    suspend fun fila(eventId: String): FilaVirtual = withContext(Dispatchers.IO) { FilaVirtual.de(JSONObject(events.fila(eventId).string())) }
+
+    suspend fun guardarFila(eventId: String, body: JSONObject): FilaVirtual =
+        withContext(Dispatchers.IO) { FilaVirtual.de(JSONObject(events.guardarFila(eventId, body.cuerpo()).string())) }
+
     suspend fun configureChannels(eventId: String, body: JSONObject) =
         withContext(Dispatchers.IO) { events.configureChannels(eventId, body.cuerpo()).close() }
 
@@ -120,14 +125,6 @@ class EventConsoleRepository {
     }
 
     // ------------------------------------------------------------- ordenes
-
-    suspend fun orders(organizationId: String, cursor: String?, limit: Int): List<Map<String, Any?>> =
-        withContext(Dispatchers.IO) {
-            // `eventId` y `status` van en null a proposito: la API rechaza con 400
-            // cualquier query que no declare (`forbidNonWhitelisted`), y
-            // `admin/orders` solo acepta organizationId, cursor y limit.
-            JsonMaps.toList(events.orders(organizationId, null, null, cursor, limit))
-        }
 
     suspend fun order(orderId: String, organizationId: String): Map<String, Any?> =
         withContext(Dispatchers.IO) { JsonMaps.toMap(events.order(orderId, organizationId)) }

@@ -125,6 +125,7 @@ struct PlatformOrdersScreen: View {
                 filas: all,
                 hayMas: page.hasMore,
                 fotos: Dictionary((auth.bootstrap?.events ?? []).map { ($0.id, $0.image) }, uniquingKeysWith: { a, _ in a }),
+                buscarEnTodas: { try await repository.orders(organizationId: scope.selected, cursor: nil, q: $0).rows },
                 abrir: onOpenOrder
             ) {
                 PlatformMoreFooter(hasMore: page.hasMore, loading: loadingMore, error: moreError) { Task { await more(after: page) } }
@@ -266,12 +267,7 @@ struct PlatformOrderDetailScreen: View {
     }
 
     private func buyer(_ order: OrderDetailView) -> some View {
-        EbtCard {
-            EbtSectionHeader("Comprador")
-            PlatformField("Nombre", order.buyerName)
-            PlatformField("Correo", order.buyerEmail)
-            PlatformField("Teléfono", order.buyerPhone)
-        }
+        TarjetaComprador(orden: order.soporte, organizationId: scope.selected, puede: auth.bootstrap?.can("order:write") == true) { await reload() }
     }
 
     private func payment(_ order: OrderDetailView) -> some View {

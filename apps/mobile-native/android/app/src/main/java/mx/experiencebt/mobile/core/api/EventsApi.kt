@@ -43,6 +43,13 @@ interface EventsApi {
     @PUT("events/manage/{eventId}/sale-settings")
     suspend fun saveSaleSettings(@Path("eventId") eventId: String, @Body body: RequestBody): ResponseBody
 
+    /** `{ enabled, admitPerMinute, passMinutes }` */
+    @GET("events/manage/{eventId}/queue")
+    suspend fun fila(@Path("eventId") eventId: String): ResponseBody
+
+    @PUT("events/manage/{eventId}/queue")
+    suspend fun guardarFila(@Path("eventId") eventId: String, @Body body: RequestBody): ResponseBody
+
     @POST("channels/{eventId}/configure")
     suspend fun configureChannels(@Path("eventId") eventId: String, @Body body: RequestBody): ResponseBody
 
@@ -107,7 +114,20 @@ interface EventsApi {
         @Query("status") status: String? = null,
         @Query("cursor") cursor: String? = null,
         @Query("limit") limit: Int = 40,
+        /** Folio, nombre o correo del comprador, o nombre del evento. */
+        @Query("q") q: String? = null,
     ): ResponseBody
+
+    /** Vuelve a mandar la confirmacion y los boletos. `force`: aunque ya haya entrado. */
+    @POST("admin/orders/{orderId}/resend-email")
+    suspend fun reenviarBoletos(@Path("orderId") orderId: String, @Body body: Map<String, Boolean>, @Query("organizationId") organizationId: String): ResponseBody
+
+    @PATCH("admin/orders/{orderId}/buyer-email")
+    suspend fun corregirCorreo(@Path("orderId") orderId: String, @Body body: RequestBody, @Query("organizationId") organizationId: String): ResponseBody
+
+    /** Solo una compra sin pagar: la pagada se reembolsa. */
+    @POST("admin/orders/{orderId}/cancel")
+    suspend fun cancelarOrden(@Path("orderId") orderId: String, @Body body: Map<String, String>, @Query("organizationId") organizationId: String): ResponseBody
 
     @GET("admin/orders/{orderId}")
     suspend fun order(

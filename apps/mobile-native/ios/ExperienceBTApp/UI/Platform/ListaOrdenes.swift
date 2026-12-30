@@ -66,12 +66,26 @@ struct ListaOrdenes<Pie: View>: View {
     var fotos: [String: String?] = [:]
     /// Dentro de un evento, su nombre sobra en cada renglón.
     var conEvento = true
+    /// Busca en todas las compras, también las que no se han traído.
+    let buscarEnTodas: (String) async throws -> [OrderRowView]
     let abrir: (String) -> Void
     @ViewBuilder let pie: () -> Pie
 
     @State private var query = ""
     @State private var filtro: CierreCompra?
     @State private var abiertos: Set<String> = []
+    @State private var halladas: Halladas?
+
+    /// Lo que encontró el servidor para un texto.
+    private struct Halladas: Equatable {
+        let texto: String
+        var filas: [OrderRowView] = []
+        var fallo = false
+    }
+
+    private var aguja: String { query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+    private var deTodas: Halladas? { halladas?.texto == aguja ? halladas : nil }
+    private var buscando: Bool { aguja.count >= 3 && deTodas == nil }
 
     // MARK: Agrupar
 
@@ -111,17 +125,42 @@ struct ListaOrdenes<Pie: View>: View {
     }
 
     private func matches(_ row: OrderRowView) -> Bool {
-        if let filtro, CierreCompra(row.status) != filtro { return false }
-        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let needle = aguja
         guard !needle.isEmpty else { return true }
         let fields: [String?] = [row.publicId, row.buyerName, row.buyerEmail, row.eventTitle]
         return fields.contains { $0?.lowercased().contains(needle) == true }
     }
 
+    /// Lo que coincide aquí y lo que halló el servidor, de la más nueva a la más vieja.
+    private var visibles: [OrderRowView] {
+        var juntas = filas.filter { matches($0) }
+        if let deTodas {
+            let aqui = Set(juntas.map(\.id))
+            juntas += deTodas.filas.filter { !aqui.contains($0.id) }
+            juntas.sort { (EbtFormat.parseDate($0.createdAt) ?? .distantPast) > (EbtFormat.parseDate($1.createdAt) ?? .distantPast) }
+        }
+        guard let filtro else { return juntas }
+        return juntas.filter { CierreCompra($0.status) == filtro }
+    }
+
+    @MainActor
+    private func buscar() async {
+        let texto = aguja
+        guard texto.count >= 3 else { return }
+        try? await Task.sleep(nanoseconds: 350_000_000)
+        guard !Task.isCancelled else { return }
+        do {
+            let filas = try await buscarEnTodas(texto)
+            if !Task.isCancelled { halladas = Halladas(texto: texto, filas: filas) }
+        } catch {
+            if !Task.isCancelled { halladas = Halladas(texto: texto, fallo: true) }
+        }
+    }
+
     // MARK: Lista
 
     var body: some View {
-        lista.onAppear {
+        lista.task(id: aguja) { await buscar() }.onAppear {
             // Lo que se buscó desde «Módulos» llega ya escrito.
             guard conEvento, let buscada = PlatformScope.shared.ventaBuscada else { return }
             PlatformScope.shared.ventaBuscada = nil
@@ -130,7 +169,7 @@ struct ListaOrdenes<Pie: View>: View {
     }
 
     private var lista: some View {
-        let visibles = filas.filter { matches($0) }
+        let visibles = self.visibles
         var resumen = ResumenCompras()
         filas.forEach { resumen.sumar($0.status) }
         return ScrollView {
@@ -140,7 +179,14 @@ struct ListaOrdenes<Pie: View>: View {
                 EbtBuscador(conEvento ? "Buscar por comprador, evento o folio" : "Buscar por comprador, correo o folio", text: $query)
                     .padding(.horizontal, EbtDimens.gutter)
                     .padding(.top, EbtDimens.gap)
-                if visibles.isEmpty {
+                if buscando || deTodas?.fallo == true {
+                    Text(buscando ? "Buscando en todas las compras…" : "Solo se buscó entre las que ya se ven: no hubo conexión con el resto.")
+                        .font(.footnote)
+                        .foregroundStyle(EbtColors.muted)
+                        .padding(.horizontal, EbtDimens.gutter)
+                        .padding(.top, EbtDimens.gapSmall)
+                }
+                if visibles.isEmpty, !buscando {
                     EbtEmpty(
                         "Sin resultados",
                         body: query.isEmpty ? "No hay compras así entre las que se ven." : "Ninguna orden coincide con «\(query)».",
@@ -157,7 +203,7 @@ struct ListaOrdenes<Pie: View>: View {
                         }
                     }
                 }
-                pie()
+                if aguja.isEmpty { pie() }
             }
             .padding(.top, EbtDimens.gapSmall)
             .padding(.bottom, 32)

@@ -162,12 +162,9 @@ struct PlatformRepository: Sendable {
 
     // MARK: Órdenes
 
-    /// `admin/orders` pagina por cursor y no dice si quedan más: se infiere de
-    /// que la página venga llena. Ojo con `status`/`eventId`: la API valida el
-    /// query con lista blanca y rechaza (400) cualquier parámetro que no declare
-    /// su DTO, así que solo se mandan `organizationId`, `cursor` y `limit`.
-    func orders(organizationId: String?, cursor: String?, limit: Int = ordersPage) async throws -> OrdersPage {
-        let rows = try await EventsApi.orders(organizationId: organizationId, cursor: cursor, limit: limit)
+    /// `admin/orders` pagina por cursor y no dice si quedan más: se infiere de que la página venga llena.
+    func orders(organizationId: String?, cursor: String?, limit: Int = ordersPage, eventId: String? = nil, q: String? = nil) async throws -> OrdersPage {
+        let rows = try await EventsApi.orders(organizationId: organizationId, eventId: eventId, cursor: cursor, limit: limit, q: q)
             .compactMap(OrderRowView.init)
         return OrdersPage(rows: rows, cursor: rows.last?.id, hasMore: rows.count >= limit)
     }
@@ -195,6 +192,25 @@ struct PlatformRepository: Sendable {
     func refund(orderId: String, pedido: JsonObject, organizationId: String?) async throws {
         let organizationId = try await cliente(deLaOrden: orderId, elegido: organizationId)
         _ = try await EventsApi.refund(orderId: orderId, body: pedido, organizationId: organizationId)
+    }
+
+    /// Vuelve a mandar la confirmación y los boletos. `forzar`: aunque ya haya entrado.
+    func reenviarBoletos(orderId: String, organizationId: String?, forzar: Bool) async throws {
+        let dueno = try await cliente(deLaOrden: orderId, elegido: organizationId)
+        let cuerpo: JsonObject = forzar ? ["force": .bool(true)] : [:]
+        _ = try await ApiClient.shared.post("admin/orders/\(orderId)/resend-email", body: cuerpo, query: ["organizationId": dueno])
+    }
+
+    func corregirCorreo(orderId: String, organizationId: String?, correo: String, reenviar: Bool) async throws {
+        let dueno = try await cliente(deLaOrden: orderId, elegido: organizationId)
+        let cuerpo: JsonObject = ["email": .string(correo), "resend": .bool(reenviar)]
+        _ = try await ApiClient.shared.patch("admin/orders/\(orderId)/buyer-email", body: cuerpo, query: ["organizationId": dueno])
+    }
+
+    /// Solo una compra sin pagar: la pagada se reembolsa.
+    func cancelarOrden(orderId: String, organizationId: String?) async throws {
+        let dueno = try await cliente(deLaOrden: orderId, elegido: organizationId)
+        _ = try await ApiClient.shared.post("admin/orders/\(orderId)/cancel", body: JsonObject(), query: ["organizationId": dueno])
     }
 
     // MARK: Liquidaciones

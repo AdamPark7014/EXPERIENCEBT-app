@@ -208,9 +208,17 @@ if not TABLETA:
 como = ir_a('Ventas'); foto('plataforma-ordenes')
 if tocar_que_empiece('EBT-'):
     foto('plataforma-orden')
+    for boton, forma in (('Reenviar boletos', 'reenviar'), ('Corregir correo', 'correo')):
+        if tocar(boton, bajar=2):
+            foto(f'plataforma-orden-{forma}'); tocar('Cerrar')
     if tocar('Solicitar reembolso', bajar=5):
         foto('plataforma-reembolso'); tocar('Cerrar')
     atras()
+if tocar('Buscar por comprador, evento o folio'):
+    sh('input text zavala'); atras()
+    if not esperar('Rocío Zavala'):
+        fallos.append('no buscó en todas las compras')
+    foto('plataforma-ordenes-buscar')
 salir(como)
 # Contabilidad: todos los clientes, uno, y uno de sus eventos
 como = ir_a('Contabilidad')
@@ -238,7 +246,7 @@ for m in ('overview', 'schedule', 'orders', 'channels', 'boxoffices', 'reports',
     # Lo que se cambia de la venta sin salir de la app.
     for boton, forma in {'schedule': [('Cambiar', 'fechas-venta')], 'channels': [('Repartir boletos', 'reparto')],
                          'mensajes': [('Taquilla 1', 'conversacion')], 'espera': [('Avisar que hay lugares', 'espera-aviso')],
-                         'settings': [('Entrada general', 'precio'), ('Cambiar', 'reglas')]}.get(m, []):
+                         'settings': [('Entrada general', 'precio'), ('Cambiar', 'reglas'), ('Encender', 'fila')]}.get(m, []):
         if tocar(boton, bajar=2):
             foto(f'evento-{forma}')
             atras() if m == 'mensajes' else tocar('Cerrar')

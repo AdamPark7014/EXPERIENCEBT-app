@@ -69,6 +69,9 @@ struct EventSettingsScreen: View {
                 ReglasCard(event: event)
                     .padding(.horizontal, EbtDimens.gutter)
                     .celda()
+                FilaCard(event: event)
+                    .padding(.horizontal, EbtDimens.gutter)
+                    .celda()
                 identityCard
                 venueCard
                 capacityCard

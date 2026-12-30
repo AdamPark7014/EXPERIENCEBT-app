@@ -140,6 +140,7 @@ data class OrderDetailView(
     val refundedAt: String?,
     val refunds: List<RefundRow>,
     val reembolso: OpcionesReembolso,
+    val soporte: OrdenSoporte,
     val fraudFlags: Int,
 )
 
@@ -323,6 +324,7 @@ internal fun parseOrderDetail(m: Map<String, Any?>): OrderDetailView? {
         completedAt = text(m, "completedAt"),
         refundedAt = text(m, "refundedAt"),
         reembolso = OpcionesReembolso.de(m),
+        soporte = OrdenSoporte.de(m),
         refunds = JsonMaps.list(m, "refunds").mapNotNull { r ->
             val rid = text(r, "id") ?: return@mapNotNull null
             RefundRow(

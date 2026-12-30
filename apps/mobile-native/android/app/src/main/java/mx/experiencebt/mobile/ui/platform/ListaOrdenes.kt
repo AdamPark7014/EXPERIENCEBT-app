@@ -27,6 +27,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -102,6 +104,11 @@ internal fun CabeceraOrden(foto: String?, evento: String, publicId: String, stat
     }
 }
 
+private const val MIN_BUSCAR = 3
+
+/** Lo que encontro el servidor para un texto. */
+private class Halladas(val texto: String, val filas: List<OrderRowView>, val fallo: Boolean = false)
+
 /** Los intentos seguidos de la misma persona, en el mismo evento y con el mismo final, son un renglon. */
 private class DiaDeOrdenes(val id: String, val titulo: String) {
     var cobrado = 0.0
@@ -140,6 +147,8 @@ internal fun ListaOrdenes(
     cargando: Boolean = false,
     error: String? = null,
     onMas: () -> Unit,
+    /** Busca en todas las compras, tambien las que no se han traido. */
+    buscarEnTodas: suspend (String) -> List<OrderRowView>,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var filtro by rememberSaveable { mutableStateOf<CierreCompra?>(null) }
@@ -147,13 +156,19 @@ internal fun ListaOrdenes(
     // Lo que se busco desde «Módulos» llega ya escrito.
     LaunchedEffect(Unit) { if (conEvento) PlatformScope.tomarBusqueda()?.let { query = it } }
     val needle = query.trim().lowercase()
-    val dias = remember(filas, needle, filtro) {
-        porDia(
-            filas.filter { o ->
-                (filtro == null || CierreCompra.de(o.status) == filtro) &&
-                    (needle.isEmpty() || listOf(o.publicId, o.buyerName, o.buyerEmail, o.eventTitle).any { it?.lowercase()?.contains(needle) == true })
-            },
-        )
+    var halladas by remember { mutableStateOf<Halladas?>(null) }
+    val buscar by rememberUpdatedState(buscarEnTodas)
+    LaunchedEffect(needle, filas) {
+        if (needle.length < MIN_BUSCAR) return@LaunchedEffect
+        delay(350)
+        halladas = attempt { buscar(needle) }.fold({ Halladas(needle, it) }, { Halladas(needle, emptyList(), fallo = true) })
+    }
+    val deTodas = halladas?.takeIf { it.texto == needle }
+    val buscando = needle.length >= MIN_BUSCAR && deTodas == null
+    val dias = remember(filas, needle, filtro, deTodas) {
+        val aqui = filas.filter { o -> needle.isEmpty() || listOf(o.publicId, o.buyerName, o.buyerEmail, o.eventTitle).any { it?.lowercase()?.contains(needle) == true } }
+        val juntas = if (deTodas == null) aqui else (aqui + deTodas.filas).distinctBy { it.id }.sortedByDescending { parseInstant(it.createdAt) }
+        porDia(juntas.filter { filtro == null || CierreCompra.de(it.status) == filtro })
     }
     val resumen = remember(filas) { ResumenCompras(filas.groupingBy { CierreCompra.de(it.status) }.eachCount()) }
 
@@ -176,7 +191,13 @@ internal fun ListaOrdenes(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.GapSmall),
             )
         }
-        if (dias.isEmpty()) item(key = "nada") {
+        if (buscando || deTodas?.fallo == true) item(key = "buscando") {
+            Text(
+                if (buscando) "Buscando en todas las compras…" else "Solo se buscó entre las que ya se ven: no hubo conexión con el resto.",
+                style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted, modifier = Modifier.padding(horizontal = EbtDimens.Gutter, vertical = 4.dp),
+            )
+        }
+        if (dias.isEmpty() && !buscando) item(key = "nada") {
             EbtEmpty(
                 "Sin resultados",
                 if (query.isBlank()) "No hay compras así entre las que se ven." else "Ninguna orden coincide con «$query».",
@@ -198,7 +219,7 @@ internal fun ListaOrdenes(
         if (error != null) item(key = "error") {
             Text(error, style = MaterialTheme.typography.bodySmall, color = EbtColors.Danger, modifier = Modifier.padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.GapSmall))
         }
-        if (hayMas) item(key = "mas") {
+        if (hayMas && needle.isEmpty()) item(key = "mas") {
             EbtSecondaryButton(
                 if (cargando) "Cargando…" else "Cargar más", onMas,
                 Modifier.fillMaxWidth().padding(horizontal = EbtDimens.Gutter, vertical = EbtDimens.Gap),

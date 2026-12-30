@@ -101,6 +101,8 @@ class PlatformOrdersViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    suspend fun buscar(texto: String): List<OrderRowView> = repo.orders(organizationId, cursor = null, q = texto).rows
+
     fun loadMore() {
         val current = _state.value
         if (current.loadingMore || !current.hasMore || current.cursor == null) return
@@ -162,7 +164,7 @@ fun PlatformOrdersScreen(
             }
             state.rows.isEmpty() -> EbtEmpty("Sin órdenes", "Este cliente todavía no tiene ventas registradas.", "Recargar", { vm.refresh() }, Modifier.padding(padding))
             else -> EbtScreen(isRefreshing = state.refreshing, onRefresh = { vm.refresh() }) {
-                ListaOrdenes(state.rows, state.hasMore, onOpenOrder, Modifier.padding(padding), fotos, cargando = state.loadingMore, error = state.moreError, onMas = { vm.loadMore() })
+                ListaOrdenes(state.rows, state.hasMore, onOpenOrder, Modifier.padding(padding), fotos, cargando = state.loadingMore, error = state.moreError, onMas = { vm.loadMore() }, buscarEnTodas = vm::buscar)
             }
         }
     }
@@ -266,13 +268,10 @@ fun PlatformOrderDetailScreen(
                         )
                     }
                     item {
-                        EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                            EbtSectionHeader("Comprador")
-                            Spacer(Modifier.height(EbtDimens.GapSmall))
-                            PlatformField("Nombre", order.buyerName)
-                            PlatformField("Correo", order.buyerEmail)
-                            PlatformField("Teléfono", order.buyerPhone)
-                        }
+                        TarjetaComprador(
+                            order.soporte, orgId, boot?.permissions.orEmpty().contains("order:write"),
+                            onCambio = { vm.load(orderId, orgId, force = true) }, modifier = Modifier.padding(horizontal = EbtDimens.Gutter),
+                        )
                     }
                     item {
                         EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {

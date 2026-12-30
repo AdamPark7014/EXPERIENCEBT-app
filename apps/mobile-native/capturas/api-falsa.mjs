@@ -148,6 +148,14 @@ const ORDENES = NOMBRES.map((n, i) => {
   };
 });
 
+// «Zavala» solo sale buscando en el servidor: no viene en la lista.
+const VIEJA = { ...ORDENES[0], id: 'or-vieja', publicId: 'EBT-ZAV4', buyerName: 'Rocío Zavala', buyerEmail: 'rocio@ejemplo.test', createdAt: hace(1440 * 21) };
+const ordenes = (_, q) => {
+  if (q.get('cursor')) return [];
+  const de = ORDENES.filter((o) => !q.get('eventId') || o.event.id === q.get('eventId')); const texto = q.get('q')?.toLowerCase();
+  return texto ? [...de, VIEJA].filter((o) => `${o.publicId} ${o.buyerName} ${o.buyerEmail} ${o.event.title}`.toLowerCase().includes(texto)) : de;
+};
+
 const hub = (e) => ({
   event: {
     ...tarjeta(e), venueId: e.venue.id, currency: 'MXN', timezone: 'America/Mexico_City', description: 'Evento de muestra para revisar la app.', category: 'FESTIVAL', genre: 'Familiar', rating: null,
@@ -323,6 +331,8 @@ const RUTAS = [
   ['GET', /^events\/manage\/([^/]+)\/hub$/, (m) => hub(evento(m[1]))],
   ['GET', /^events\/manage\/[^/]+\/sale-settings$/, () => REGLAS],
   ['PUT', /^events\/manage\/[^/]+\/sale-settings$/, () => REGLAS],
+  ['GET', /^events\/manage\/[^/]+\/queue$/, () => ({ enabled: false, admitPerMinute: 300, passMinutes: 10 })],
+  ['PUT', /^events\/manage\/[^/]+\/queue$/, (_, __, ___, c) => ({ enabled: c.enabled, admitPerMinute: c.admitPerMinute ?? 300, passMinutes: 10 })],
   ['PUT', /^events\/manage\/[^/]+\/offers\/[^/]+$/, () => ({ ok: true })],
   ['PUT', /^events\/schedule\/events\/[^/]+\/windows$/, () => ({ ok: true })],
   ['POST', /^channels\/[^/]+\/(configure|allocate-inventory)$/, () => ({ ok: true })],
@@ -343,8 +353,10 @@ const RUTAS = [
   ['GET', /^metrics\/access\/live$/, enVivo],
   ['GET', /^access\/events\/[^/]+\/zones$/, () => enVivo().byZone.map((z) => ({ id: z.zoneId, name: z.zoneName, capacity: z.capacity, occupancy: z.currentlyInside }))],
   ['GET', /^venues\/[^/]+\/access-zones$/, () => enVivo().byZone.map((z, i) => ({ id: z.zoneId, name: z.zoneName, slug: z.zoneName.toLowerCase().replace(/\s+/g, '-'), capacity: z.capacity, gateLabels: [['A1', 'A2'], ['B1'], ['VIP']][i], _count: { scans: z.entries } }))],
-  ['GET', /^admin\/orders$/, (_, q) => (q.get('cursor') ? [] : ORDENES)],
-  ['GET', /^admin\/orders\/([^/]+)$/, (m, q) => { const o = ORDENES.find((x) => x.id === m[1] || x.publicId === m[1]) || ORDENES[0]; return deCliente(q, evento(o.event.id).org.id) ? o : NO_ESTA; }],
+  ['GET', /^admin\/orders$/, ordenes],
+  ['POST', /^admin\/orders\/[^/]+\/(resend-email|cancel)$/, () => ({ ok: true })],
+  ['PATCH', /^admin\/orders\/[^/]+\/buyer-email$/, () => ({ ok: true })],
+  ['GET', /^admin\/orders\/([^/]+)$/, (m, q) => { const o = [...ORDENES, VIEJA].find((x) => x.id === m[1] || x.publicId === m[1]) || ORDENES[0]; return deCliente(q, evento(o.event.id).org.id) ? o : NO_ESTA; }],
   ['GET', /^admin\/platform\/overview$/, () => ({
     ordersToday: POCO ? 0 : 184, revenueToday: POCO ? 0 : 96420, activeEvents: 2, totalEvents: 3, totalVenues: 3, totalUsers: 5, activeHolds: POCO ? 0 : 27, fraudFlags: POCO ? 0 : 1, taquillaTerminals: 4,
     channelBreakdown: [{ channel: 'WEB', orders: 131, revenue: 71300 }, { channel: 'TAQUILLA', orders: 49, revenue: 25120 }, { channel: 'ADMIN', orders: 4, revenue: 0 }],

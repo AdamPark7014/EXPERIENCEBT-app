@@ -130,7 +130,8 @@ enum EventsApi {
         eventId: String? = nil,
         status: String? = nil,
         cursor: String? = nil,
-        limit: Int = 40
+        limit: Int = 40,
+        q: String? = nil
     ) async throws -> [JsonObject] {
         let data = try await ApiClient.shared.get(
             "admin/orders",
@@ -139,7 +140,8 @@ enum EventsApi {
                 "eventId": eventId,
                 "status": status,
                 "cursor": cursor,
-                "limit": String(limit)
+                "limit": String(limit),
+                "q": q
             ]
         )
         return JsonMaps.toList(data)

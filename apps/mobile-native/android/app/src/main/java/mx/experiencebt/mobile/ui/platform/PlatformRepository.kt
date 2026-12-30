@@ -145,15 +145,10 @@ class PlatformRepository {
 
     // ----------------------------------------------------------------- ordenes
 
-    /**
-     * `admin/orders` pagina por cursor y no dice si quedan mas: se infiere de que
-     * la pagina venga llena. Ojo con `status`/`eventId`: la API valida el query
-     * con lista blanca y rechaza (400) cualquier parametro que no declare su DTO,
-     * asi que solo se mandan `organizationId`, `cursor` y `limit`.
-     */
-    suspend fun orders(organizationId: String?, cursor: String?, limit: Int = ORDERS_PAGE): OrdersPage =
+    /** `admin/orders` pagina por cursor y no dice si quedan mas: se infiere de que la pagina venga llena. */
+    suspend fun orders(organizationId: String?, cursor: String?, limit: Int = ORDERS_PAGE, eventId: String? = null, q: String? = null): OrdersPage =
         withContext(Dispatchers.IO) {
-            val rows = JsonMaps.toList(api.orders(organizationId = organizationId, cursor = cursor, limit = limit))
+            val rows = JsonMaps.toList(api.orders(organizationId = organizationId, eventId = eventId, cursor = cursor, limit = limit, q = q))
                 .mapNotNull(::parseOrderRow)
             OrdersPage(rows = rows, cursor = rows.lastOrNull()?.id, hasMore = rows.size >= limit)
         }
@@ -174,6 +169,18 @@ class PlatformRepository {
 
     suspend fun refund(orderId: String, pedido: Map<String, String>, organizationId: String?) = withContext(Dispatchers.IO) {
         api.refund(orderId, pedido, clienteDeLaOrden(orderId, organizationId)).close()
+    }
+
+    suspend fun reenviarBoletos(orderId: String, organizationId: String?, forzar: Boolean) = withContext(Dispatchers.IO) {
+        api.reenviarBoletos(orderId, if (forzar) mapOf("force" to true) else emptyMap(), clienteDeLaOrden(orderId, organizationId)).close()
+    }
+
+    suspend fun corregirCorreo(orderId: String, organizationId: String?, correo: String, reenviar: Boolean) = withContext(Dispatchers.IO) {
+        api.corregirCorreo(orderId, JSONObject().put("email", correo).put("resend", reenviar).cuerpo(), clienteDeLaOrden(orderId, organizationId)).close()
+    }
+
+    suspend fun cancelarOrden(orderId: String, organizationId: String?) = withContext(Dispatchers.IO) {
+        api.cancelarOrden(orderId, emptyMap(), clienteDeLaOrden(orderId, organizationId)).close()
     }
 
     // ----------------------------------------------------------- liquidaciones

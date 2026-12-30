@@ -327,6 +327,91 @@ private fun ReglasDialog(eventId: String, reglas: JSONObject, onDismiss: () -> U
     }
 }
 
+// -------------------------------------------------------------- fila virtual
+
+private const val FILA_MIN = 10
+private const val FILA_MAX = 10_000
+
+data class FilaVirtual(val encendida: Boolean, val porMinuto: Int, val minutos: Int) {
+    companion object {
+        fun de(o: JSONObject) = FilaVirtual(o.optBoolean("enabled"), o.optInt("admitPerMinute"), o.optInt("passMinutes"))
+    }
+}
+
+/** Encenderla o apagarla en plena venta, desde donde uno este. */
+@Composable
+fun FilaCard(event: EventCard, modifier: Modifier = Modifier) {
+    var fila by remember(event.id) { mutableStateOf<FilaVirtual?>(null) }
+    var error by remember(event.id) { mutableStateOf<String?>(null) }
+    var intento by remember { mutableIntStateOf(0) }
+    var editando by remember { mutableStateOf(false) }
+    LaunchedEffect(event.id, intento) {
+        error = null
+        try {
+            fila = EventConsoleRepository().fila(event.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            error = e.toUserMessage()
+        }
+    }
+    val f = fila
+    EbtCard(modifier) {
+        EbtSectionHeader("Fila virtual", trailing = { if (f != null && event.can("event:write")) EbtTextButton(if (f.encendida) "Ajustar" else "Encender", { editando = true }) })
+        when {
+            f != null -> {
+                DataRow("Estado", if (f.encendida) "Encendida" else "Apagada")
+                if (f.encendida) {
+                    DataRow("Entran a comprar", "${formatInt(f.porMinuto)} personas por minuto")
+                    DataRow("Tiempo para apartar", "${f.minutos} minutos")
+                } else {
+                    Text("Si llega mucha gente a la vez, cada persona espera su turno y la compra no se hace lenta.", style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+                }
+            }
+            error != null -> {
+                Falla(error)
+                EbtTextButton("Reintentar", { intento++ })
+            }
+            else -> Text("Cargando…", style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+        }
+    }
+    if (editando && f != null) FilaDialog(event.id, f, onDismiss = { editando = false }, onSaved = { fila = it; editando = false })
+}
+
+@Composable
+private fun FilaDialog(eventId: String, antes: FilaVirtual, onDismiss: () -> Unit, onSaved: (FilaVirtual) -> Unit) {
+    // Quien la abre apagada viene a encenderla.
+    var encendida by remember { mutableStateOf(true) }
+    var ritmo by remember { mutableStateOf(antes.porMinuto.toString()) }
+    val guardado = rememberGuardado()
+    val n = ritmo.toIntOrNull()
+    val mal = encendida && (n == null || n !in FILA_MIN..FILA_MAX)
+    val cambio = encendida != antes.encendida || (encendida && n != antes.porMinuto)
+    EbtHoja(
+        titulo = "Fila virtual", cargando = guardado.trabajando, activa = cambio && !mal,
+        accion = if (encendida == antes.encendida) "Guardar" else if (encendida) "Encender la fila" else "Apagar la fila",
+        onAccion = {
+            guardado.correr {
+                val body = JSONObject().put("enabled", encendida)
+                if (encendida) body.put("admitPerMinute", n)
+                onSaved(EventConsoleRepository().guardarFila(eventId, body))
+            }
+        },
+        onCerrar = onDismiss,
+    ) {
+        Campos {
+            Interruptor("Usar fila en este evento", encendida) { encendida = it }
+            if (encendida) EbtTextField(
+                value = ritmo, onValueChange = { v -> ritmo = v.filter(Char::isDigit).take(5) }, label = "Personas que entran por minuto",
+                hint = "Cada quien tiene ${antes.minutos} minutos para apartar sus boletos.",
+                error = if (mal) "De $FILA_MIN a ${formatInt(FILA_MAX)}" else null, keyboardType = KeyboardType.Number,
+            )
+            Text("Aplica en unos segundos y solo en línea. La taquilla nunca hace fila.", style = MaterialTheme.typography.bodySmall, color = EbtColors.Muted)
+            Falla(guardado.error)
+        }
+    }
+}
+
 // ------------------------------------------------------------------- fechas
 
 private val ZONA_MX: ZoneId = ZoneId.of("America/Mexico_City")

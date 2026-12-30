@@ -1,6 +1,10 @@
 package mx.experiencebt.mobile.ui.event
 
 import mx.experiencebt.mobile.core.session.Memoria
+import kotlinx.coroutines.CancellationException
+import mx.experiencebt.mobile.ui.platform.OrdenSoporte
+import mx.experiencebt.mobile.ui.platform.PlatformRepository
+import mx.experiencebt.mobile.ui.platform.TarjetaComprador
 import mx.experiencebt.mobile.ui.platform.motivoReembolso
 import mx.experiencebt.mobile.ui.platform.aviso
 import mx.experiencebt.mobile.ui.platform.OpcionesReembolso
@@ -11,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import mx.experiencebt.mobile.ui.platform.CabeceraOrden
 import mx.experiencebt.mobile.ui.platform.ListaOrdenes
 import mx.experiencebt.mobile.ui.platform.OrderRowView
-import mx.experiencebt.mobile.ui.platform.parseOrderRow
 import androidx.compose.foundation.layout.Column
 import android.app.Application
 import androidx.compose.foundation.layout.PaddingValues
@@ -59,103 +62,70 @@ import mx.experiencebt.mobile.ui.util.statusLabel
 import mx.experiencebt.mobile.ui.util.statusTone
 import mx.experiencebt.mobile.ui.components.EbtTablero
 
-/**
- * Ordenes del evento.
- *
- * `GET /admin/orders` pagina por cursor pero es de TODA la organizacion: no
- * acepta `eventId` (la API rechaza cualquier query que no declare). El filtro
- * por evento se hace aqui contra `event.slug`, que si viene en cada fila, y la
- * pantalla dice cuantas ordenes de la organizacion tuvo que revisar para que el
- * conteo no parezca magia.
- */
-
 private const val PageSize = 60
-private const val MaxPagesPerRequest = 5
-private const val MinRowsPerRequest = 12
 
 data class OrdersUiState(
     val load: LoadState = LoadState(),
     val rows: List<OrderRowView> = emptyList(),
     val cursor: String? = null,
-    val endReached: Boolean = false,
+    val hasMore: Boolean = false,
     val loadingMore: Boolean = false,
     val moreError: String? = null,
-    val scanned: Int = 0,
 )
 
+/** Las ordenes de un evento: las filtra el servidor, asi una pagina trae las suyas aunque el cliente tenga otros eventos. */
 class EventOrdersViewModel(app: Application) : AndroidViewModel(app) {
 
-    private val repo = EventConsoleRepository()
+    private val repo = PlatformRepository()
     private val _state = MutableStateFlow(OrdersUiState())
     val state: StateFlow<OrdersUiState> = _state.asStateFlow()
     private var bound: String? = null
 
-    fun bind(eventSlug: String, organizationId: String) {
-        if (bound == eventSlug) return
-        bound = eventSlug
-        val vistas = Memoria.leer<OrdersUiState>("ordenes:$organizationId:$eventSlug")
-        if (vistas == null) return reload(eventSlug, organizationId)
+    fun bind(eventId: String, organizationId: String) {
+        if (bound == eventId) return
+        bound = eventId
+        val vistas = Memoria.leer<OrdersUiState>("ordenes:$eventId")
+        if (vistas == null) return reload(eventId, organizationId)
         _state.value = vistas
-        fetch(eventSlug, organizationId, reset = true)
+        fetch(eventId, organizationId, null)
     }
 
-    fun reload(eventSlug: String, organizationId: String) {
-        _state.update { OrdersUiState(load = LoadState(loading = true)) }
-        fetch(eventSlug, organizationId, reset = true)
+    fun reload(eventId: String, organizationId: String) {
+        _state.value = OrdersUiState(load = LoadState(loading = true))
+        fetch(eventId, organizationId, null)
     }
 
-    fun refresh(eventSlug: String, organizationId: String) {
+    fun refresh(eventId: String, organizationId: String) {
         _state.update { it.copy(load = it.load.copy(refreshing = true), moreError = null) }
-        fetch(eventSlug, organizationId, reset = true)
+        fetch(eventId, organizationId, null)
     }
 
-    fun loadMore(eventSlug: String, organizationId: String) {
+    fun loadMore(eventId: String, organizationId: String) {
         val s = _state.value
-        if (s.loadingMore || s.endReached) return
+        if (s.loadingMore || !s.hasMore || s.cursor == null) return
         _state.update { it.copy(loadingMore = true, moreError = null) }
-        fetch(eventSlug, organizationId, reset = false)
+        fetch(eventId, organizationId, s.cursor)
     }
 
-    private fun fetch(eventSlug: String, organizationId: String, reset: Boolean) {
+    suspend fun buscar(eventId: String, organizationId: String, texto: String) =
+        repo.orders(organizationId, null, PageSize, eventId, texto).rows
+
+    private fun fetch(eventId: String, organizationId: String, cursor: String?) {
         viewModelScope.launch {
-            var cursor = if (reset) null else _state.value.cursor
-            var scanned = if (reset) 0 else _state.value.scanned
-            var end = false
-            var pages = 0
-            val acc = mutableListOf<OrderRowView>()
             try {
-                while (pages < MaxPagesPerRequest && !end && acc.size < MinRowsPerRequest) {
-                    val raw = repo.orders(organizationId, cursor, PageSize)
-                    pages++
-                    scanned += raw.size
-                    if (raw.size < PageSize) end = true
-                    val last = raw.lastOrNull()?.let { JsonMaps.str(it, "id") }.orEmpty()
-                    cursor = last.takeIf { it.isNotBlank() }
-                    if (cursor == null) end = true
-                    acc += raw
-                        .filter { JsonMaps.str(JsonMaps.map(it, "event"), "slug") == eventSlug }
-                        .mapNotNull { parseOrderRow(it) }
-                }
-                val nextCursor = cursor
-                val finished = end
-                val seen = scanned
+                val pagina = repo.orders(organizationId, cursor, PageSize, eventId)
                 _state.update { s ->
-                    s.copy(
-                        load = LoadState.Idle,
-                        loadingMore = false,
-                        rows = if (reset) acc else s.rows + acc,
-                        cursor = nextCursor,
-                        endReached = finished,
-                        scanned = seen,
+                    OrdersUiState(
+                        load = LoadState.Idle, cursor = pagina.cursor, hasMore = pagina.hasMore,
+                        rows = if (cursor == null) pagina.rows else (s.rows + pagina.rows).distinctBy { it.id },
                     )
                 }
-                if (reset) Memoria.guardar("ordenes:$organizationId:$eventSlug", _state.value)
+                if (cursor == null) Memoria.guardar("ordenes:$eventId", _state.value)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                if (reset) {
-                    _state.update { it.copy(load = e.toLoadState(), loadingMore = false) }
-                } else {
-                    _state.update { it.copy(loadingMore = false, moreError = e.toUserMessage()) }
-                }
+                if (cursor == null) _state.update { it.copy(load = e.toLoadState(), loadingMore = false) }
+                else _state.update { it.copy(loadingMore = false, moreError = e.toUserMessage()) }
             }
         }
     }
@@ -167,32 +137,24 @@ fun EventOrdersScreen(event: EventCard, padding: PaddingValues, onOpenOrder: (St
     val ui by vm.state.collectAsState()
     val orgId = event.organization.id
 
-    LaunchedEffect(event.id) { vm.bind(event.slug, orgId) }
+    LaunchedEffect(event.id) { vm.bind(event.id, orgId) }
 
     ConsoleStateHost(
         state = ui.load,
         hasContent = ui.rows.isNotEmpty(),
         what = "las órdenes de este evento",
-        onRetry = { vm.reload(event.slug, orgId) },
+        onRetry = { vm.reload(event.id, orgId) },
         modifier = Modifier.padding(padding),
     ) {
-        EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { vm.refresh(event.slug, orgId) }) {
+        EbtScreen(isRefreshing = ui.load.refreshing, onRefresh = { vm.refresh(event.id, orgId) }) {
             if (ui.rows.isEmpty()) {
-                Column(Modifier.padding(padding)) {
-                    EbtEmpty(
-                        "Sin órdenes de este evento",
-                        if (ui.endReached) "Aquí verás cada compra en cuanto llegue."
-                        else "Ninguna de las últimas ${formatInt(ui.scanned)} órdenes de ${event.organization.name} es de este evento.",
-                        if (ui.endReached) "Actualizar" else if (ui.loadingMore) "Buscando…" else "Buscar en más antiguas",
-                        onAction = { if (ui.endReached) vm.reload(event.slug, orgId) else vm.loadMore(event.slug, orgId) },
-                    )
-                    ui.moreError?.let { ConsoleNote(it, Modifier.padding(horizontal = EbtDimens.Gutter), EbtTone.Danger) }
-                }
+                EbtEmpty("Todavía no hay ventas", "Aquí verás cada compra en cuanto llegue.", "Actualizar", { vm.reload(event.id, orgId) }, Modifier.padding(padding))
             } else {
                 ListaOrdenes(
-                    ui.rows, hayMas = !ui.endReached, onAbrir = onOpenOrder, modifier = Modifier.padding(padding),
+                    ui.rows, hayMas = ui.hasMore, onAbrir = onOpenOrder, modifier = Modifier.padding(padding),
                     fotos = mapOf(event.id to event.image), conEvento = false,
-                    cargando = ui.loadingMore, error = ui.moreError, onMas = { vm.loadMore(event.slug, orgId) },
+                    cargando = ui.loadingMore, error = ui.moreError, onMas = { vm.loadMore(event.id, orgId) },
+                    buscarEnTodas = { vm.buscar(event.id, orgId, it) },
                 )
             }
         }
@@ -295,17 +257,10 @@ fun EventOrderDetailScreen(event: EventCard, orderId: String, padding: PaddingVa
                 }
 
                 item(key = "comprador") {
-                    EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
-                        EbtSectionHeader("Comprador")
-                        DataRow("Nombre", JsonMaps.str(order, "buyerName").ifBlank { "Sin nombre" })
-                        DataRow("Correo", JsonMaps.str(order, "buyerEmail").ifBlank { "Sin correo" })
-                        val phone = JsonMaps.str(order, "buyerPhone")
-                        if (phone.isNotBlank()) DataRow("Teléfono", phone)
-                        if (JsonMaps.bool(order, "emailDeliveryBlocked") == true) {
-                            Spacer(Modifier.height(EbtDimens.GapSmall))
-                            EbtChip("Envío de correo bloqueado", EbtTone.Warning)
-                        }
-                    }
+                    TarjetaComprador(
+                        remember(order) { OrdenSoporte.de(order) }, event.organization.id, event.can("order:write"),
+                        onCambio = { vm.refresh(orderId) }, modifier = Modifier.padding(horizontal = EbtDimens.Gutter),
+                    )
                 }
 
                 item(key = "boletos") {
@@ -444,13 +399,6 @@ fun EventOrderDetailScreen(event: EventCard, orderId: String, padding: PaddingVa
                             Modifier.padding(horizontal = EbtDimens.Gutter),
                         )
                     }
-                }
-
-                item(key = "nota-api") {
-                    ConsoleNote(
-                        "Reenviar el correo, cambiar el correo del comprador o cancelar la orden no están disponibles desde la app.",
-                        Modifier.padding(horizontal = EbtDimens.Gutter),
-                    )
                 }
             }
         }

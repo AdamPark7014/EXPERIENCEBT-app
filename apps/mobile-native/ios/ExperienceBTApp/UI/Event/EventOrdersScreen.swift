@@ -1,109 +1,71 @@
 import SwiftUI
 
-/*
- * Órdenes del evento.
- *
- * `GET /admin/orders` pagina por cursor pero es de TODA la organización: no
- * acepta `eventId` (la API rechaza cualquier query que no declare). El filtro
- * por evento se hace aquí contra `event.slug`, que sí viene en cada fila, y la
- * pantalla dice cuántas órdenes de la organización tuvo que revisar para que el
- * conteo no parezca magia.
- */
-
 private let ordersPageSize = 60
-private let ordersMaxPagesPerRequest = 5
-private let ordersMinRowsPerRequest = 12
 
 struct OrdersUiState: Equatable, Sendable {
     var load = LoadState()
     var rows: [OrderRowView] = []
     var cursor: String?
-    var endReached = false
+    var hasMore = false
     var loadingMore = false
     var moreError: String?
-    var scanned = 0
 }
 
+/// Las órdenes de un evento: las filtra el servidor, así una página trae las suyas aunque el cliente tenga otros eventos.
 final class EventOrdersViewModel: ObservableObject {
 
     @Published private(set) var state = OrdersUiState()
 
-    private let repository = EventConsoleRepository()
+    private let repository = PlatformRepository()
     private var bound: String?
 
     @MainActor
-    func bind(eventSlug: String, organizationId: String) async {
-        guard bound != eventSlug else { return }
-        bound = eventSlug
-        guard let previo: OrdersUiState = Memoria.shared.leer("ordenes:\(organizationId):\(eventSlug)") else {
-            await reload(eventSlug: eventSlug, organizationId: organizationId)
-            return
-        }
-        state = previo
-        await fetch(eventSlug: eventSlug, organizationId: organizationId, reset: true)
+    func bind(eventId: String, organizationId: String) async {
+        guard bound != eventId else { return }
+        bound = eventId
+        state = Memoria.shared.leer("ordenes:\(eventId)") ?? OrdersUiState(load: LoadState(loading: true))
+        await fetch(eventId: eventId, organizationId: organizationId, cursor: nil)
     }
 
     @MainActor
-    func reload(eventSlug: String, organizationId: String) async {
+    func reload(eventId: String, organizationId: String) async {
         state = OrdersUiState(load: LoadState(loading: true))
-        await fetch(eventSlug: eventSlug, organizationId: organizationId, reset: true)
+        await fetch(eventId: eventId, organizationId: organizationId, cursor: nil)
     }
 
     @MainActor
-    func refresh(eventSlug: String, organizationId: String) async {
+    func refresh(eventId: String, organizationId: String) async {
         state.load.refreshing = true
         state.moreError = nil
-        await fetch(eventSlug: eventSlug, organizationId: organizationId, reset: true)
+        await fetch(eventId: eventId, organizationId: organizationId, cursor: nil)
     }
 
     @MainActor
-    func loadMore(eventSlug: String, organizationId: String) async {
-        guard !state.loadingMore, !state.endReached else { return }
+    func loadMore(eventId: String, organizationId: String) async {
+        guard !state.loadingMore, state.hasMore, let cursor = state.cursor else { return }
         state.loadingMore = true
         state.moreError = nil
-        await fetch(eventSlug: eventSlug, organizationId: organizationId, reset: false)
+        await fetch(eventId: eventId, organizationId: organizationId, cursor: cursor)
+    }
+
+    func buscar(eventId: String, organizationId: String, texto: String) async throws -> [OrderRowView] {
+        try await repository.orders(organizationId: organizationId, cursor: nil, limit: ordersPageSize, eventId: eventId, q: texto).rows
     }
 
     @MainActor
-    private func fetch(eventSlug: String, organizationId: String, reset: Bool) async {
-        var cursor = reset ? nil : state.cursor
-        var scanned = reset ? 0 : state.scanned
-        var end = false
-        var pages = 0
-        var accumulated: [OrderRowView] = []
-
+    private func fetch(eventId: String, organizationId: String, cursor: String?) async {
         do {
-            while pages < ordersMaxPagesPerRequest && !end && accumulated.count < ordersMinRowsPerRequest {
-                let raw = try await repository.orders(
-                    organizationId: organizationId,
-                    cursor: cursor,
-                    limit: ordersPageSize
-                )
-                pages += 1
-                scanned += raw.count
-                if raw.count < ordersPageSize { end = true }
-                let last = raw.last.map { JsonMaps.str($0, "id") } ?? ""
-                cursor = last.isEmpty ? nil : last
-                if cursor == nil { end = true }
-                accumulated += raw
-                    .filter { JsonMaps.str(JsonMaps.object($0, "event"), "slug") == eventSlug }
-                    .compactMap(OrderRowView.init)
+            let pagina = try await repository.orders(organizationId: organizationId, cursor: cursor, limit: ordersPageSize, eventId: eventId)
+            var filas = pagina.rows
+            if cursor != nil {
+                let vistas = Set(state.rows.map(\.id))
+                filas = state.rows + pagina.rows.filter { !vistas.contains($0.id) }
             }
-            state.load = .idle
-            state.loadingMore = false
-            state.rows = reset ? accumulated : state.rows + accumulated
-            state.cursor = cursor
-            state.endReached = end
-            state.scanned = scanned
-            if reset { Memoria.shared.guardar(state, en: "ordenes:\(organizationId):\(eventSlug)") }
+            state = OrdersUiState(load: .idle, rows: filas, cursor: pagina.cursor, hasMore: pagina.hasMore)
+            if cursor == nil { Memoria.shared.guardar(state, en: "ordenes:\(eventId)") }
         } catch {
-            if reset {
-                state.load = LoadState(error)
-                state.loadingMore = false
-            } else {
-                state.loadingMore = false
-                state.moreError = error.toUserMessage()
-            }
+            state.loadingMore = false
+            if cursor == nil { state.load = LoadState(error) } else { state.moreError = error.toUserMessage() }
         }
     }
 }
@@ -124,12 +86,12 @@ struct EventOrdersScreen: View {
             state: state.load,
             hasContent: !state.rows.isEmpty,
             what: "las órdenes de este evento",
-            onRetry: { Task { await viewModel.reload(eventSlug: event.slug, organizationId: organizationId) } }
+            onRetry: { Task { await viewModel.reload(eventId: event.id, organizationId: organizationId) } }
         ) {
             content
         }
         .task(id: event.id) {
-            await viewModel.bind(eventSlug: event.slug, organizationId: organizationId)
+            await viewModel.bind(eventId: event.id, organizationId: organizationId)
         }
     }
 
@@ -138,37 +100,27 @@ struct EventOrdersScreen: View {
         if state.rows.isEmpty {
             ScrollView {
                 EbtEmpty(
-                    "Sin órdenes de este evento",
-                    body: state.endReached
-                        ? "Aquí verás cada compra en cuanto llegue."
-                        : "Se revisaron \(EbtFormat.int(state.scanned)) órdenes de \(event.organization.name) y ninguna es de este evento. Puede haber más.",
-                    actionLabel: state.endReached ? "Recargar" : state.loadingMore ? "Buscando…" : "Seguir buscando",
-                    onAction: { Task { await seguir() } }
+                    "Todavía no hay ventas",
+                    body: "Aquí verás cada compra en cuanto llegue.",
+                    actionLabel: "Actualizar",
+                    onAction: { Task { await viewModel.reload(eventId: event.id, organizationId: organizationId) } }
                 )
-                if let moreError = state.moreError {
-                    ConsoleNote(moreError, tone: .danger).padding(.horizontal, EbtDimens.gutter)
-                }
             }
-            .refreshable { await viewModel.refresh(eventSlug: event.slug, organizationId: organizationId) }
+            .refreshable { await viewModel.refresh(eventId: event.id, organizationId: organizationId) }
         } else {
             ListaOrdenes(
                 filas: state.rows,
-                hayMas: !state.endReached,
+                hayMas: state.hasMore,
                 fotos: [event.id: event.image],
                 conEvento: false,
+                buscarEnTodas: { try await viewModel.buscar(eventId: event.id, organizationId: organizationId, texto: $0) },
                 abrir: onOpenOrder
             ) {
-                PlatformMoreFooter(hasMore: !state.endReached, loading: state.loadingMore, error: state.moreError) { Task { await seguir() } }
+                PlatformMoreFooter(hasMore: state.hasMore, loading: state.loadingMore, error: state.moreError) {
+                    Task { await viewModel.loadMore(eventId: event.id, organizationId: organizationId) }
+                }
             }
-            .refreshable { await viewModel.refresh(eventSlug: event.slug, organizationId: organizationId) }
-        }
-    }
-
-    private func seguir() async {
-        if state.endReached {
-            await viewModel.reload(eventSlug: event.slug, organizationId: organizationId)
-        } else {
-            await viewModel.loadMore(eventSlug: event.slug, organizationId: organizationId)
+            .refreshable { await viewModel.refresh(eventId: event.id, organizationId: organizationId) }
         }
     }
 }
@@ -298,8 +250,6 @@ struct EventOrderDetailScreen: View {
                 refundsSection
                 fraudSection
                 actionsSection
-                ConsoleNote("Reenviar el correo, cambiar el correo del comprador o cancelar la orden no están disponibles desde la app.")
-                    .padding(.horizontal, EbtDimens.gutter)
             }
             .padding(.bottom, 32)
         }
@@ -307,17 +257,8 @@ struct EventOrderDetailScreen: View {
     }
 
     private var buyerCard: some View {
-        EbtCard {
-            EbtSectionHeader("Comprador")
-            DataRow("Nombre", JsonMaps.optionalStr(order, "buyerName") ?? "Sin nombre")
-            DataRow("Correo", JsonMaps.optionalStr(order, "buyerEmail") ?? "Sin correo")
-            if let phone = JsonMaps.optionalStr(order, "buyerPhone") {
-                DataRow("Teléfono", phone)
-            }
-            if JsonMaps.bool(order, "emailDeliveryBlocked") == true {
-                EbtChip("Envío de correo bloqueado", tone: .warning)
-                    .padding(.top, EbtDimens.gapSmall)
-            }
+        TarjetaComprador(orden: OrdenSoporte(order), organizationId: event.organization.id, puede: event.can("order:write")) {
+            await viewModel.load(orderId: orderId, organizationId: event.organization.id, initial: false)
         }
         .padding(.horizontal, EbtDimens.gutter)
         .celda()

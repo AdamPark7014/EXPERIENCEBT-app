@@ -110,6 +110,8 @@ fun EventSettingsScreen(
                 }
                 item(key = "reglas") { ReglasCard(event, Modifier.padding(horizontal = EbtDimens.Gutter)) }
 
+                item(key = "fila") { FilaCard(event, Modifier.padding(horizontal = EbtDimens.Gutter)) }
+
                 item(key = "identidad") {
                     EbtCard(Modifier.padding(horizontal = EbtDimens.Gutter)) {
                         EbtSectionHeader(

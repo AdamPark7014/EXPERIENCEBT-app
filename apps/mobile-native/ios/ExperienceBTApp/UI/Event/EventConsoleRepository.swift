@@ -66,6 +66,14 @@ struct EventConsoleRepository: Sendable {
         JsonMaps.toObject(try await ApiClient.shared.put("events/manage/\(eventId)/sale-settings", body: body))
     }
 
+    func fila(eventId: String) async throws -> FilaVirtual {
+        FilaVirtual(JsonMaps.toObject(try await ApiClient.shared.get("events/manage/\(eventId)/queue")))
+    }
+
+    func guardarFila(eventId: String, body: JsonObject) async throws -> FilaVirtual {
+        FilaVirtual(JsonMaps.toObject(try await ApiClient.shared.put("events/manage/\(eventId)/queue", body: body)))
+    }
+
     func salesCsv(organizationId: String, page: Int) async throws -> String {
         let data = try await ApiClient.shared.get("reports/export/sales/\(organizationId)", query: ["page": String(page), "pageSize": "5000"])
         return String(decoding: data, as: UTF8.self)
@@ -120,13 +128,6 @@ struct EventConsoleRepository: Sendable {
     }
 
     // MARK: Órdenes
-
-    func orders(organizationId: String, cursor: String?, limit: Int) async throws -> [JsonObject] {
-        // `eventId` y `status` van en nil a propósito: la API rechaza con 400
-        // cualquier query que no declare (`forbidNonWhitelisted`), y
-        // `admin/orders` solo acepta organizationId, cursor y limit.
-        try await EventsApi.orders(organizationId: organizationId, cursor: cursor, limit: limit)
-    }
 
     func order(orderId: String, organizationId: String) async throws -> JsonObject {
         try await EventsApi.order(orderId: orderId, organizationId: organizationId)

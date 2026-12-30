@@ -329,6 +329,137 @@ private struct ReglasSheet: View {
     }
 }
 
+// MARK: - Fila virtual
+
+struct FilaVirtual: Equatable, Sendable {
+    let encendida: Bool
+    let porMinuto: Int
+    let minutos: Int
+
+    init(_ o: JsonObject) {
+        encendida = JsonMaps.bool(o, "enabled") ?? false
+        porMinuto = JsonMaps.int(o, "admitPerMinute") ?? 0
+        minutos = JsonMaps.int(o, "passMinutes") ?? 0
+    }
+}
+
+/// Encenderla o apagarla en plena venta, desde donde uno esté.
+struct FilaCard: View {
+
+    let event: EventCard
+
+    @State private var fila: FilaVirtual?
+    @State private var error: String?
+    @State private var editando = false
+
+    var body: some View {
+        EbtCard {
+            EbtSectionHeader("Fila virtual") {
+                if let fila, event.can("event:write") { EbtTextButton(fila.encendida ? "Ajustar" : "Encender") { editando = true } }
+            }
+            if let f = fila {
+                DataRow("Estado", f.encendida ? "Encendida" : "Apagada")
+                if f.encendida {
+                    DataRow("Entran a comprar", "\(EbtFormat.int(f.porMinuto)) personas por minuto")
+                    DataRow("Tiempo para apartar", "\(f.minutos) minutos")
+                } else {
+                    Text("Si llega mucha gente a la vez, cada persona espera su turno y la compra no se hace lenta.")
+                        .font(.footnote)
+                        .foregroundStyle(EbtColors.muted)
+                }
+            } else if let error {
+                Text(error).font(.footnote).foregroundStyle(EbtColors.danger)
+                EbtTextButton("Reintentar") { Task { await cargar() } }
+            } else {
+                ProgressView().frame(maxWidth: .infinity).padding(.vertical, 24)
+            }
+        }
+        .task(id: event.id) { await cargar() }
+        .sheet(isPresented: $editando) {
+            if let fila {
+                FilaSheet(eventId: event.id, antes: fila) { nueva in
+                    self.fila = nueva
+                    editando = false
+                } onDismiss: { editando = false }
+            }
+        }
+    }
+
+    @MainActor
+    private func cargar() async {
+        error = nil
+        do {
+            fila = try await EventConsoleRepository().fila(eventId: event.id)
+        } catch {
+            self.error = error.toUserMessage()
+        }
+    }
+}
+
+private struct FilaSheet: View {
+
+    let eventId: String
+    let antes: FilaVirtual
+    let onSaved: (FilaVirtual) -> Void
+    let onDismiss: () -> Void
+
+    /// Quien la abre apagada viene a encenderla.
+    @State private var encendida = true
+    @State private var ritmo: String
+    @State private var working = false
+    @State private var error: String?
+
+    init(eventId: String, antes: FilaVirtual, onSaved: @escaping (FilaVirtual) -> Void, onDismiss: @escaping () -> Void) {
+        self.eventId = eventId
+        self.antes = antes
+        self.onSaved = onSaved
+        self.onDismiss = onDismiss
+        _ritmo = State(initialValue: String(antes.porMinuto))
+    }
+
+    private var mal: Bool { encendida && !(10...10_000).contains(Int(ritmo) ?? 0) }
+    private var cambio: Bool { encendida != antes.encendida || (encendida && Int(ritmo) != antes.porMinuto) }
+
+    private var accion: String {
+        if encendida == antes.encendida { return "Guardar" }
+        return encendida ? "Encender la fila" : "Apagar la fila"
+    }
+
+    var body: some View {
+        EbtHoja(
+            titulo: "Fila virtual", accion: accion, activa: cambio && !mal, cargando: working, error: error,
+            onAccion: { Task { await guardar() } }, onCerrar: onDismiss
+        ) {
+            Toggle("Usar fila en este evento", isOn: $encendida).tint(EbtColors.success).foregroundStyle(EbtColors.paper)
+            if encendida {
+                EbtTextField(
+                    "Personas que entran por minuto",
+                    text: Binding(get: { ritmo }, set: { ritmo = String($0.filter(\.isNumber).prefix(5)) }),
+                    error: mal ? "De 10 a 10,000" : nil,
+                    hint: "Cada quien tiene \(antes.minutos) minutos para apartar sus boletos.",
+                    keyboard: .numberPad
+                )
+            }
+            Text("Aplica en unos segundos y solo en línea. La taquilla nunca hace fila.").font(.footnote).foregroundStyle(EbtColors.muted)
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    @MainActor
+    private func guardar() async {
+        working = true
+        error = nil
+        var body: JsonObject = ["enabled": .bool(encendida)]
+        if encendida, let n = Int(ritmo) { body["admitPerMinute"] = .number(Double(n)) }
+        do {
+            onSaved(try await EventConsoleRepository().guardarFila(eventId: eventId, body: body))
+        } catch {
+            self.error = error.toUserMessage()
+        }
+        working = false
+    }
+}
+
 // MARK: - Fechas
 
 enum FechaIso {
