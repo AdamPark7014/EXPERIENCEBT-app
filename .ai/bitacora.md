@@ -15,6 +15,16 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 ---
 
+## 30-12-2026 07:40–08:25 UTC (claude, nube) · Ensayo completo de la apertura de la Feria (afa4d52, SIN desplegar)
+
+- **Adam (tarjeta):** «Sí, ensayar todo junto» y corregir lo que falle, sin tocar el sitio en vivo.
+- **Entorno:** tienda, panel, taquilla, API, base, fila, CentumPay y correo de mentira en la nube, con el reloj en el 15-ene y el 22-abr de 2027 y toda salida a internet bloqueada. Guiones en `/mnt/project-files/ensayo-feria/ensayo-scripts.tgz`.
+- **Salió bien:** apertura sola a las 10:00; 800 personas de golpe (640 pagos, 640 correos, 0 errores, inventario cuadrado); taquilla, anulación, reembolso con correo, corte; puerta con 393 entradas seguidas (p95 90 ms), capturas viejas y boletos repetidos negados. Compra, venta, lectura, reembolso y corte también con el código de red de las apps Android (sin emulador; en iPhone no se probó).
+- **Corregido, API:** formarse antes de abrir daba un pase para saltarse la fila (ahora el número se toma al abrir); el enlace dado antes de pagar vencía a los 45 días y en abril no abría los boletos; un boleto con reembolso total en trámite entraba; un boleto reembolsado y revendido negaba a su nuevo dueño; anular una venta con boletos ya usados inflaba la disponibilidad.
+- **Corregido, tienda y panel:** quien paga y vuelve al inicio ve «Tus boletos están listos»; botón «Retirar solicitud» en el reembolso (`POST payments/refunds/:id/cancel`); aviso de reembolso legible en oscuro.
+- **Pruebas:** API 801 (contrato regenerado y fila repetidos tras el último cambio), tienda 59, panel 16, taquilla 12. Sin migraciones.
+- **Pendiente:** desplegar API, panel y tienda con permiso de Adam. Por decidir: una entrada General pasa en una puerta puesta en zona «Staff», porque los boletos no se ligan a zonas.
+
 ## 30-12-2026 03:45–07:40 UTC (claude, nube) · Apps: equipo 1.8.8 y público 1.9.8 en TestFlight y Play interna
 
 - **Adam (03:45 UTC):** seguir con todo y gastar menos tokens sin perder calidad.
@@ -73,14 +83,6 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 - **AGENTS.md y CLAUDE.md:** reglas cortas de ahorro y qué conservar siempre al resumir una conversación larga.
 - **Hilo nuevo por ronda:** lo eligió el coordinador, no Adam. **Pendiente de Adam:** texto nuevo de las instrucciones del proyecto.
 
-## 30-12-2026 03:06–03:26 UTC (claude, nube + PC de Adam) · 8dd40552 en producción
-
-- **Adam (03:06:42 UTC):** «Sí, sube API, panel, taquilla y tienda, versión 8dd40552, y quita las copias de regreso anteriores.»
-- API y panel sanos a las 03:16, taquilla y tienda a las 03:17 UTC. Sin migraciones, reinicios ni respuestas 5xx. Regreso por parte: 1ecb6d00; se quitaron las 3c0c4c24. Libres: 11 GB antes, 10 GB después.
-- Respaldo: `C:\dev\datos\respaldos-experiencebt\20261230-8dd40552.dump` (57 tablas, legible).
-- En vivo: Feria (inicio, boletos, entrar), panel y taquilla abren sin errores en tamaño de teléfono. No probado con sesión real.
-- **CentumPay no confirmó el registro de sus avisos de pago** a las 03:17, 03:18 y 03:24 UTC: contesta sin el estado esperado. A la 01:24 sí lo aceptó y el código de pagos es idéntico (sin cambios entre 1ecb6d00 y 8dd40552), por eso no se regresó. Reintenta solo cada hora; la conciliación revisa los pagos mientras tanto. Volver a revisarlo de día.
-
 ## Contexto fijo
 
 - **Repo:** GitHub `AdamPark7014/EXPERIENCEBT-app` (local `C:\dev\apps\EXPERIENCEBT-app`).
@@ -102,6 +104,7 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 Actualizado: 29-12-2026, 23:30. En producción 7e020b0d en API, panel, taquilla y tienda (regreso: 8dd40552).
 
+- **(30-12) Ensayo de la apertura (afa4d52), listo en main y SIN desplegar:** API, panel y tienda; sin migraciones. Conviene subirlo antes del 15 de enero: sin él, quien compre ese día puede no abrir sus boletos en abril y un programa puede saltarse la fila. Falta permiso de Adam para la versión.
 - **(30-12) Gasto de tokens:** al terminar la ronda actual de apps, panel y tienda, el coordinador abre un hilo nuevo por ronda (elección suya, Adam puede cambiarla); lo programado o a medias se cierra en su hilo. Falta que Adam cambie el párrafo «Bitácora» de las instrucciones del proyecto.
 
 - **(29-12) Respaldo diario de la base:** instalado y probado; **en pausa por decisión de Adam (30-12 07:34 UTC)**: no hay datos reales todavía, no proponer ni revisar respaldos hasta que los haya o él lo pida.
