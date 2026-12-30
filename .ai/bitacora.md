@@ -15,6 +15,14 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 ---
 
+## 30-12-2026 · Taquilla: turno completo ensayado y corte con ventas anuladas
+
+- **Ensayo local** con la pantalla real: abrir con fondo, efectivo con dos tipos de boleto, tarjeta, retiro, anular con PIN y cerrar con faltante. El dinero cuadró en cada paso.
+- **Corte:** una venta anulada desaparecía del turno sin rastro. Ahora el corte dice cuántas y por cuánto en pantalla, impresión y Excel (`voidCount`, `voidTotal` en `session.service.ts`); los cortes cerrados antes no traen ese dato.
+- **Panel, Reportes → Cortes de caja:** columnas de cajero y ventas anuladas; en el teléfono salen lo contado, la diferencia y la nota, que antes no salían. Fechas siempre en hora de México.
+- **Buscar por folio** decía «Acceso ORDER»; ahora dice los boletos («General × 2»).
+- **Pruebas:** API 799, panel 16 y taquilla 12 pasan. Sin desplegar todavía; va junto con la fila de la tienda (84346e81).
+
 ## 30-12-2026 · Pagos sin avisos de CentumPay: cada comprador se revisa al volver
 
 - **Por qué:** desde el despliegue de 8dd40552, CentumPay no confirma el registro de la dirección de avisos. La conciliación general cubre, pero revisa de 5 en 5 y mezcla a quien ya pagó con los carritos abandonados.
@@ -79,13 +87,6 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 - En vivo: Feria (inicio, boletos, entrar), panel y taquilla abren sin errores en tamaño de teléfono; las rutas de dos pasos y de correos restantes ya existen y piden sesión. No probado con sesión real.
 - Trae: verificación en dos pasos, aviso de correos restantes en Inicio y la tienda 24795339. En main queda sin subir: 8670420b (mapa), 0a0145c5 y 8fc14e77 (taquilla y panel) y 255b0f54 (asientos).
 
-## 30-12-2026 00:38–00:50 UTC (claude, nube) · Asientos numerados: ningún lugar repite nombre en su zona (SIN desplegar)
-
-- Avisó el hilo de la tienda. En un teatro de prueba de 3,692 butacas solo había 1,342 nombres distintos («VIP A-9» en varios bloques), y el boleto solo dice zona, fila y número.
-- Plantillas de recinto: cada fila se numera de corrido por toda la zona; si la zona ocupa dos niveles, sus filas tampoco repiten letra (`packages/venue-engine/src/seat-numbers.ts`, `plantillas/comun.ts`). Las pruebas del paquete fallan si algo se repite.
-- Mapas guardados antes: se corrigen solos al dar «Crear boletos del mapa» (`event-publish.service.ts`). Con boletos ya vendidos el sistema no deja volver a crearlos: prueba-noche conserva sus nombres. La Feria no usa asientos numerados.
-- Vista 3D del panel con las 3,692 butacas: abre en 3 s y las dibuja todas (sin tarjeta gráfica, vista compatible). API 796 pruebas.
-
 ## Contexto fijo
 
 - **Repo:** GitHub `AdamPark7014/EXPERIENCEBT-app` (local `C:\dev\apps\EXPERIENCEBT-app`).
@@ -114,6 +115,7 @@ Actualizado: 29-12-2026, 21:26. En producción 8dd40552 en API, panel, taquilla 
 - **(29-12) Respaldo diario de la base:** instalado (cron 09:17 UTC, 7 copias) y probado: la copia local y la de `respaldo-offsite` se restauran completas (30-12 03:00 UTC). Falta: ver en `/var/log/ebt-respaldo.log` que corrió solo; confirmar si la corrida de fuera de las 16:00 UTC está activa; decidir con Adam respaldar cada hora antes del 15 de enero.
 - **(29-12) Revisión general (dependencias, marcos, 413, tipos):** en producción desde las 18:53 UTC con 3c0c4c24; `sharp` 0.35.5 probado dentro del contenedor de la API y `frame-ancestors 'self'` visto en vivo en panel y taquilla. Quedan como están, por ahora: `nodemailer` 10, `zod` 4 y el registro de FICTI (Next 14).
 - **(30-12) Taquilla sin internet, panel con la conexión cortada y contraseña nueva para el equipo ExperienceBT:** en producción con 8dd40552. Probar una venta sin internet con la impresora real.
+- **(30-12) Pagos sin avisos de CentumPay, corte con ventas anuladas (API, panel, taquilla):** en main, sin desplegar; va junto con la fila de la tienda. Debe estar en vivo antes del 15-01-2027.
 - **(30-12) Asientos con el mismo nombre en una zona:** corregido y en producción con 8dd40552. Un mapa hecho antes se corrige al volver a crear sus boletos; prueba-noche ya tiene ventas y se queda como está.
 - **(30-12) Fila virtual que no se detiene y apertura más ligera (tienda):** en main, sin desplegar. **Debe estar en vivo antes del 15-01-2027, 10:00.**
 - **(30-12) Mapa de asientos nuevo y cambios en vivo:** en vivo con 8dd40552 desde las 03:17 UTC. Falta verlo en Noche con un teléfono real (pellizco) y una compra.
