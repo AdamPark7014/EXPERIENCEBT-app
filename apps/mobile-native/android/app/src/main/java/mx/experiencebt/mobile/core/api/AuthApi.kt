@@ -32,6 +32,10 @@ interface SessionApi {
     @POST("auth/logout")
     suspend fun logout(): ResponseBody
 
+    /** Deja abierta esta sesion y cierra las demas. */
+    @POST("auth/change-password")
+    suspend fun cambiarContrasena(@Body body: Map<String, String>): ResponseBody
+
     @POST("auth/sessions/revoke-all")
     suspend fun revokeAll(): ResponseBody
 }

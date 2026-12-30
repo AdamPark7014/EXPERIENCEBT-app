@@ -148,10 +148,13 @@ final class Capturas: XCTestCase {
         }
         if esTableta {
             tocar("Tu cuenta"); foto("plataforma-cuenta")
+            if tocar("Cambiar contraseña") { foto("plataforma-contrasena"); tocar("Cerrar") }
             tocar("Mis eventos")
         } else {
             tocar("Inicio")
-            tocar("Tu cuenta"); foto("plataforma-cuenta"); tocar("Volver")
+            tocar("Tu cuenta"); foto("plataforma-cuenta")
+            if tocar("Cambiar contraseña") { foto("plataforma-contrasena"); tocar("Cerrar") }
+            tocar("Volver")
             tocar("Mis eventos")
         }
         foto("mis-eventos")

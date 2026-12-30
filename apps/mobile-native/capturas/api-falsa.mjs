@@ -322,6 +322,7 @@ const RUTAS = [
   ['GET', /^waitlist\/event\/[^/]+$/, () => EN_ESPERA],
   ['GET', /^waitlist\/event\/[^/]+\/stats$/, () => ({ total: 131, byStatus: [['PENDING', 84], ['NOTIFIED', 30], ['CONVERTED', 17]].map(([status, _count]) => ({ status, _count })) })],
   ['POST', /^auth\/(login|refresh)$/, () => ({ accessToken: 'prueba', refreshToken: 'prueba', expiresIn: 86400, user: { ...USUARIO, permissions: TODOS } })],
+  ['POST', /^auth\/change-password$/, () => ({ ok: true })],
   ['GET', /^mobile\/bootstrap$/, bootstrap],
   ['GET', /^marketplace\/events$/, cartelera],
   ['GET', /^mobile\/permissions\/catalog$/, catalogo],

@@ -237,7 +237,10 @@ for modulo, nombre in (('Liquidaciones', 'liquidaciones'), ('Reportes', 'reporte
         foto(f'plataforma-{nombre}'); salir(como)
 if not TABLETA:
     tocar('Inicio')
-tocar('Tu cuenta'); foto('plataforma-cuenta'); atras()
+tocar('Tu cuenta'); foto('plataforma-cuenta')
+if tocar('Cambiar contraseña', bajar=1):
+    foto('plataforma-contrasena'); tocar('Cerrar')
+atras()
 
 # Consola de un evento: cada módulo por su liga
 liga('eventos'); foto('mis-eventos')

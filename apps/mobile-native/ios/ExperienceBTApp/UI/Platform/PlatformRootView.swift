@@ -341,6 +341,8 @@ struct PlatformAccountScreen: View {
                 PlatformField("Versión del sistema", auth.bootstrap?.app?.apiVersion)
                 EbtVerPublico()
                     .padding(.top, EbtDimens.gap)
+                CambiarContrasena()
+                    .padding(.top, EbtDimens.gap)
                 EbtDangerButton("Cerrar sesión", action: onLogout)
                     .padding(.top, EbtDimens.gap)
             }

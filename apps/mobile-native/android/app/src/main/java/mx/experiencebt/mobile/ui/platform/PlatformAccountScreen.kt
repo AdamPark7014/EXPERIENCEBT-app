@@ -67,6 +67,7 @@ fun PlatformAccountScreen(onBack: () -> Unit, onLogout: () -> Unit) {
                         PlatformField("Versión del sistema", boot?.app?.apiVersion)
                         Spacer(Modifier.height(EbtDimens.Gap))
                         EbtVerPublico()
+                        CambiarContrasena(Modifier.fillMaxWidth().padding(top = EbtDimens.GapSmall))
                         Spacer(Modifier.height(EbtDimens.GapSmall))
                         EbtDangerButton("Cerrar sesión", onLogout, Modifier.fillMaxWidth())
                     }
