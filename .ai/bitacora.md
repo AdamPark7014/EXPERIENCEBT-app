@@ -10,6 +10,16 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 30-12-2026 00:22–02:28 UTC (claude, nube) · Apps: público 1.9.7 y equipo 1.8.7 en TestFlight y Play interna
+
+- **Adam (29-12 18:15 UTC):** «Si continúa con todo porfa». Otra ronda en las apps; servidor sin cambios.
+- Equipo, en una orden (consola y evento): reenviar boletos, corregir o agregar el correo del comprador y cancelar la que quedó sin pagar, con las reglas del panel (`OrdenSoporte.kt/.swift`). Si ya entró al evento, el reenvío se pide aparte.
+- Equipo, Ventas: con 3 letras busca en todas las compras. Dentro de un evento, el servidor filtra sus compras; antes la app recorría las de todo el cliente.
+- Equipo, Configuración del evento: encender, apagar y ajustar la fila virtual (`FilaCard`). En Tu cuenta: cambiar contraseña.
+- La app del público no tenía pendientes frente a la tienda; 1.9.7 trae estos cambios por la app del equipo que lleva dentro.
+- Commits 69210a61 y 06aa2db2. Pantallas revisadas en Android, iPhone y iPad con datos de muestra. Rapidez en Android (emulador) contra 933d87ac: sin retroceso.
+- No probado con cuentas reales: mandar correos de boletos, encender la fila, cambiar una contraseña.
+
 ## 30-12-2026 01:16–01:29 UTC (claude, nube + PC de Adam) · 1ecb6d00 en producción
 
 - **Adam (01:14 y 01:16:56 UTC):** «Sí, sube API, panel, taquilla y tienda, versión 1ecb6d00, y quita las copias de regreso anteriores.»
@@ -4945,7 +4955,7 @@ Actualizado: 29-12-2026, 19:29. En producción 1ecb6d00 en API, panel, taquilla 
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03).
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
 - **(27-12) Tienda:** en producción e5aa5dbd (revisada en vivo 28-12 07:29 UTC: cuenta regresiva y apertura del 15 de enero, 8 enlaces sin errores). Por subir, sin prisa: en /boletos, «deja esta página abierta» solo el día de la apertura. Por hacer: foto de Noche desde el panel y contacto visible (correo o teléfono) cuando Adam lo confirme. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
-- **(29-12) Apps (en TestFlight y Play interna van público 1.9.6 y equipo 1.8.6):** «De dónde llegan las compras» ya tiene servidor (3c0c4c24), falta verla con una cuenta real; ver el widget en un teléfono; probar el login con código cuando se despliegue 1ecb6d00 o posterior; medir la rapidez. Para cuando Adam quiera, no pedírselo ahora: ensayar la apertura sola con fila, impresora con papel real, y probar puerta y compra completa en teléfonos reales.
+- **(30-12) Apps (en TestFlight y Play interna van público 1.9.7 y equipo 1.8.7):** ver «De dónde llegan las compras» con una cuenta real; ver el widget en un teléfono; probar el login con código (el servidor ya lo pide desde 1ecb6d00) y, con cuentas reales, reenviar boletos y la fila virtual; mandar `batchId` en las cortesías cuando se despliegue la API que lo acepta (antes la rechaza). Para cuando Adam quiera, no pedírselo ahora: ensayar la apertura sola con fila, impresora con papel real, y probar puerta y compra completa en teléfonos reales.
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
 - **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play
