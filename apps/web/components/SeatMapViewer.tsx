@@ -2,247 +2,168 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  SEAT_STATUS_COLORS,
-  buildEgressPathOverlays,
   calculateSightlines,
+  computeMapBounds,
   flatSeats,
   normalizeSeatMap,
-  priceHeatColor,
   resolveGeometry,
   resolveOfferForSection,
-  sectionBounds,
 } from '@boletera/venue-engine';
-import type { AnalysisOverlay, ColorMode } from '@boletera/venue-engine/render';
 import { moneyAuto, plural } from '@/lib/format';
-import { GpuViewport, dispatchSeatMapCommand } from './seatmap/GpuViewport';
-import { useSeatAvailability } from './seatmap/useSeatAvailability';
-import {
-  type SeatMapOffer,
-} from './seatmap/types';
+import type { Lugares } from '@/lib/lugares';
+import { GpuViewport } from './seatmap/GpuViewport';
+import type { SeatMapOffer } from './seatmap/types';
 import styles from './SeatMapViewer.module.scss';
 
 export type { SelectedSeatInfo } from './seatmap/types';
-export { primaryOfferIdFromSelection, selectionTotal } from './seatmap/types';
+
+/** Los tramos del mismo nombre son una sola zona para quien compra: antes salían diez botones «VIP» iguales. */
+type Zona = { clave: string; nombre: string; color: string; precio: number; tramos: string[] };
 
 export function SeatMapViewer({
-  eventId,
   mapData,
+  lugares,
+  connError = null,
   selected,
   onToggle,
   offers = [],
   maxSelect = 8,
   currency = 'MXN',
-  heatDefault = false,
   focusZone,
 }: {
-  eventId: string;
   mapData: unknown;
+  /** Inventario en vivo; `null` mientras no se ha podido leer. */
+  lugares: Lugares | null;
+  connError?: string | null;
   selected: string[];
   onToggle: (seatId: string) => void;
   offers?: SeatMapOffer[];
   maxSelect?: number;
   currency?: string;
-  heatDefault?: boolean;
   focusZone?: string | null;
 }) {
-  const map = useMemo(() => normalizeSeatMap(mapData), [mapData]);
-  const scene = useMemo(() => resolveGeometry(map), [map]);
-  const renderMap = scene.map;
-  const seats = useMemo(() => flatSeats(renderMap), [renderMap]);
-  const bounds = useMemo(
-    () => ({
-      minX: scene.bounds.minX,
-      minY: scene.bounds.minY,
-      maxX: scene.bounds.maxX,
-      maxY: scene.bounds.maxY,
-      width: scene.bounds.width,
-      height: scene.bounds.height,
-    }),
-    [scene.bounds],
-  );
+  const map = useMemo(() => resolveGeometry(normalizeSeatMap(mapData)).map, [mapData]);
+  const seats = useMemo(() => flatSeats(map), [map]);
+  const seatById = useMemo(() => new Map(seats.map((s) => [s.id, s])), [seats]);
 
-  const { statusBySeat, live, connError } = useSeatAvailability(eventId);
+  const [zona, setZona] = useState<string | null>(null);
+  const [nivel, setNivel] = useState<string | null>(null);
+  const [verVista, setVerVista] = useState(false);
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [filaElegida, setFilaElegida] = useState('');
 
-  const [focusedId, setFocusedId] = useState<string | null>(null);
-  const [levelFilter, setLevelFilter] = useState<string | 'ALL'>('ALL');
-  const [sectionFilter, setSectionFilter] = useState<string | 'ALL'>('ALL');
-  const [heatMode, setHeatMode] = useState<'off' | 'price' | 'view'>(
-    heatDefault ? 'price' : 'off',
-  );
-  const [showEgress, setShowEgress] = useState(false);
-  const [priceCap, setPriceCap] = useState<number | null>(null);
-  const [fitToken, setFitToken] = useState(0);
-  const [fitBounds, setFitBounds] = useState(bounds);
-
-  const sectionMeta = useMemo(() => {
-    const m = new Map<string, { slug: string; name: string; levelId?: string }>();
-    for (const sec of renderMap.sections) {
-      m.set(sec.id, { slug: sec.slug, name: sec.name, levelId: sec.levelId });
+  const { zonas, precioDe } = useMemo(() => {
+    const porClave = new Map<string, Zona>();
+    const precioDe = new Map<string, number | null>();
+    for (const sec of map.sections) {
+      const offer = resolveOfferForSection(offers, sec.slug, sec.name);
+      const precio = offer ? Number(offer.basePrice) : null;
+      precioDe.set(sec.id, precio);
+      // Las zonas de pie no tienen butacas que elegir: se compran por cantidad desde «Zonas y precios».
+      if (!sec.seats.length || precio === null) continue;
+      const nombre = offer?.name || sec.name;
+      const clave = nombre.toLowerCase();
+      const z = porClave.get(clave);
+      if (z) z.tramos.push(sec.id);
+      else porClave.set(clave, { clave, nombre, color: sec.color ?? '#5b9fd4', precio, tramos: [sec.id] });
     }
-    return m;
-  }, [renderMap.sections]);
+    return { zonas: [...porClave.values()], precioDe };
+  }, [map.sections, offers]);
 
-  const priceOf = useCallback(
-    (sectionId: string) => {
-      const meta = sectionMeta.get(sectionId);
-      const offer = resolveOfferForSection(offers, meta?.slug ?? '', meta?.name);
-      return offer ? Number(offer.basePrice) : 0;
-    },
-    [offers, sectionMeta],
-  );
+  const niveles = useMemo(() => {
+    const conButacas = new Set(map.sections.filter((s) => s.seats.length).map((s) => s.levelId));
+    return (map.venue?.levels ?? []).filter((l) => conButacas.has(l.id)).sort((a, b) => a.zIndex - b.zIndex);
+  }, [map]);
 
-  const priceBySeatId = useMemo(() => {
-    const out: Record<string, number> = {};
-    for (const s of seats) out[s.id] = priceOf(s.sectionId);
-    return out;
-  }, [seats, priceOf]);
-
-  const priceRange = useMemo(() => {
-    const prices = Object.values(priceBySeatId).filter((n) => Number.isFinite(n) && n > 0);
-    if (!prices.length) return { min: 0, max: 0 };
-    return { min: Math.min(...prices), max: Math.max(...prices) };
-  }, [priceBySeatId]);
-
-  useEffect(() => {
-    if (priceCap == null && priceRange.max > 0) setPriceCap(priceRange.max);
-  }, [priceRange.max, priceCap]);
-
+  // «Zonas y precios» abre el mapa ya acercado a la zona elegida.
   useEffect(() => {
     if (!focusZone) return;
-    const needle = focusZone.toLowerCase();
-    const match = renderMap.sections.find(
-      (s) =>
-        s.slug.toLowerCase() === needle ||
-        s.name.toLowerCase() === needle ||
-        s.name.toLowerCase().includes(needle) ||
-        s.slug.toLowerCase().includes(needle),
+    const busca = focusZone.toLowerCase();
+    const sec = map.sections.find((s) => s.seats.length && (s.slug.toLowerCase() === busca || s.name.toLowerCase() === busca));
+    const z = sec && zonas.find((x) => x.tramos.includes(sec.id));
+    if (z) setZona(z.clave);
+  }, [focusZone, map.sections, zonas]);
+
+  const tramos = useMemo(() => {
+    const deZona = zona ? new Set(zonas.find((z) => z.clave === zona)?.tramos) : null;
+    return map.sections.filter((s) => s.seats.length && (!deZona || deZona.has(s.id)) && (!nivel || s.levelId === nivel));
+  }, [map.sections, zona, zonas, nivel]);
+
+  const encuadre = useMemo(
+    () => (zona || nivel) && tramos.length ? computeMapBounds({ ...map, venue: undefined, sections: tramos }, 28) : null,
+    [map, tramos, zona, nivel],
+  );
+
+  const apagados = useMemo(() => {
+    const visibles = new Set(tramos.map((s) => s.id));
+    return new Set(
+      seats.filter((s) => !lugares || !visibles.has(s.sectionId) || s.visibility?.blocked).map((s) => s.id),
     );
-    if (match) {
-      setSectionFilter(match.id);
-      setFitBounds(sectionBounds(match, 28));
-      setFitToken((t) => t + 1);
-    }
-  }, [focusZone, renderMap.sections]);
+  }, [seats, tramos, lugares]);
 
-  const sightlineBySeatId = useMemo(() => {
-    if (heatMode !== 'view') return null;
-    const result = calculateSightlines(scene, {
-      levelId: levelFilter === 'ALL' ? undefined : levelFilter,
-    });
-    const out: Record<string, number> = {};
-    for (const s of result.scores) out[s.seatId] = s.score;
-    return out;
-  }, [heatMode, scene, levelFilter]);
+  const vistaPorAsiento = useMemo(() => {
+    if (!verVista) return null;
+    return Object.fromEntries(calculateSightlines(resolveGeometry(map), {}).scores.map((s) => [s.seatId, s.score]));
+  }, [verVista, map]);
 
-  const analysis = useMemo((): AnalysisOverlay[] => {
-    if (!showEgress) return [];
-    const overlay = buildEgressPathOverlays(scene, {
-      levelId: levelFilter === 'ALL' ? undefined : levelFilter,
-    });
-    const paths: AnalysisOverlay['paths'] = [];
-    for (const path of overlay.paths) {
-      const active =
-        (sectionFilter !== 'ALL' && path.sectionId === sectionFilter) ||
-        (sectionFilter === 'ALL' &&
-          selected.length > 0 &&
-          seats.find((s) => s.id === selected[0])?.sectionId === path.sectionId);
-      paths.push({
-        points: path.points.map(([x, y]) => ({ x, y })),
-        color: active ? '#f472b6' : 'rgba(244,114,182,0.45)',
-        width: active ? 5 : 2.5,
-      });
-    }
-    for (const b of overlay.bottlenecks) {
-      paths.push({
-        points: b.points.map(([x, y]) => ({ x, y })),
-        color: 'rgba(251,146,60,0.9)',
-        width: 6,
-      });
-    }
-    return paths.length ? [{ kind: 'egress', paths }] : [];
-  }, [showEgress, scene, levelFilter, sectionFilter, selected, seats]);
+  /** Por qué no se puede elegir; `null` si sí se puede. */
+  const motivo = useCallback(
+    (id: string): string | null => {
+      if (selected.includes(id)) return null;
+      const seat = seatById.get(id);
+      if (!lugares) return 'Estamos cargando los lugares libres.';
+      if (!seat || seat.visibility?.blocked || precioDe.get(seat.sectionId) == null) return 'Ese lugar no está a la venta.';
+      if (lugares[id] === 'held') return `El asiento ${seat.label} lo está comprando alguien más.`;
+      if (lugares[id] !== 'available') return `El asiento ${seat.label} ya se vendió.`;
+      if (selected.length >= maxSelect) return `Puedes llevar hasta ${plural(maxSelect, 'boleto')}. Quita uno para cambiarlo.`;
+      return null;
+    },
+    [selected, seatById, lugares, precioDe, maxSelect],
+  );
 
-  const levels = useMemo(() => {
-    const list = [...(renderMap.venue?.levels ?? [])];
-    list.sort((a, b) => a.zIndex - b.zIndex);
-    return list;
-  }, [renderMap.venue?.levels]);
+  function elige(id: string) {
+    const no = motivo(id);
+    setAviso(no);
+    if (!no) onToggle(id);
+  }
 
-  const visibleSections = useMemo(() => {
-    if (levelFilter === 'ALL') return renderMap.sections;
-    return renderMap.sections.filter((s) => (s.levelId ?? '') === levelFilter);
-  }, [renderMap.sections, levelFilter]);
-
-  const dimmedIds = useMemo(() => {
-    const dimmed = new Set<string>();
-    for (const s of seats) {
-      const meta = sectionMeta.get(s.sectionId);
-      const onLevel =
-        levelFilter === 'ALL' ||
-        (s.levelId ?? meta?.levelId ?? '') === levelFilter;
-      const onSection = sectionFilter === 'ALL' || s.sectionId === sectionFilter;
-      const price = priceBySeatId[s.id] ?? 0;
-      const overBudget = priceCap != null && price > priceCap;
-      const blocked = Boolean(s.visibility?.blocked);
-      if (!onLevel || !onSection || overBudget || blocked) dimmed.add(s.id);
-    }
-    return dimmed;
-  }, [seats, sectionMeta, levelFilter, sectionFilter, priceBySeatId, priceCap]);
-
-  const counts = useMemo(() => {
-    let available = 0;
-    let held = 0;
-    let sold = 0;
-    for (const s of seats) {
-      if (dimmedIds.has(s.id) && statusBySeat[s.id] !== 'sold' && statusBySeat[s.id] !== 'held') {
-        continue;
+  /** Filas con lugar, para elegir sin el mapa: teclado, lector de pantalla o quien sabe su fila. */
+  const filas = useMemo(() => {
+    if (!lugares) return [];
+    const out: { clave: string; nombre: string; libres: typeof seats }[] = [];
+    const cuenta = new Map<string, number>();
+    for (const sec of tramos) {
+      const n = (cuenta.get(sec.name) ?? 0) + 1;
+      cuenta.set(sec.name, n);
+      const repetido = tramos.some((s) => s !== sec && s.name === sec.name);
+      const porFila = new Map<string, typeof seats>();
+      for (const { id } of sec.seats) {
+        const seat = seatById.get(id);
+        if (!seat || seat.visibility?.blocked || lugares[id] !== 'available' || precioDe.get(sec.id) == null) continue;
+        const fila = seat.row ?? '';
+        porFila.set(fila, [...(porFila.get(fila) ?? []), seat]);
       }
-      if (dimmedIds.has(s.id) && !statusBySeat[s.id]) continue;
-      const st = statusBySeat[s.id];
-      if (st === 'sold') sold += 1;
-      else if (st === 'held') held += 1;
-      else if (!dimmedIds.has(s.id)) available += 1;
+      for (const [fila, libres] of porFila) {
+        libres.sort((a, b) => a.label.localeCompare(b.label, 'es', { numeric: true }));
+        out.push({
+          clave: `${sec.id}|${fila}`,
+          nombre: [sec.name, repetido ? `bloque ${n}` : '', fila ? `fila ${fila}` : ''].filter(Boolean).join(' · '),
+          libres,
+        });
+      }
     }
-    return { available, held, sold };
-  }, [seats, statusBySeat, dimmedIds]);
+    return out;
+  }, [tramos, lugares, seatById, precioDe]);
+  const fila = filas.find((f) => f.clave === filaElegida);
 
-  const focused = seats.find((s) => s.id === focusedId);
+  if (!seats.length) return <p className={styles.empty}>Mapa no disponible para este evento.</p>;
 
-  const colorMode: ColorMode =
-    heatMode === 'price' ? 'price' : heatMode === 'view' ? 'sightline' : 'status';
-
-  function selectSection(id: string | 'ALL') {
-    setSectionFilter(id);
-    if (id === 'ALL') {
-      setFitBounds(bounds);
-    } else {
-      const sec = renderMap.sections.find((s) => s.id === id);
-      if (sec) setFitBounds(sectionBounds(sec, 28));
-    }
-    setFitToken((t) => t + 1);
-  }
-
-  function canSelect(seatId: string) {
-    if (dimmedIds.has(seatId)) return false;
-    const st = statusBySeat[seatId];
-    if (st === 'sold' || st === 'held') return false;
-    if (!selected.includes(seatId) && selected.length >= maxSelect) return false;
-    return true;
-  }
-
-  function tryToggle(seatId: string) {
-    if (!canSelect(seatId) && !selected.includes(seatId)) return;
-    onToggle(seatId);
-  }
-
-  if (!seats.length) {
-    return <p className={styles.empty}>Mapa no disponible para este evento.</p>;
-  }
-
-  const hasCirculation =
-    (renderMap.venue?.aisles?.length ?? 0) > 0 ||
-    (renderMap.venue?.exits?.length ?? 0) > 0 ||
-    (renderMap.venue?.stairs?.length ?? 0) > 0;
+  const mirado = hoverId ? seatById.get(hoverId) : undefined;
+  const precioMirado = mirado ? precioDe.get(mirado.sectionId) : null;
+  const linea = mirado
+    ? `${mirado.sectionName} · ${mirado.label}${precioMirado ? ` · ${moneyAuto(precioMirado, currency)}` : ''}`
+    : null;
 
   return (
     <div className={styles.wrap}>
@@ -252,237 +173,132 @@ export function SeatMapViewer({
         </p>
       )}
 
-      <div className={styles.toolbar}>
-        <ul className={styles.legend} aria-label="Leyenda">
-          <li>
-            <span className={styles.dot} style={{ background: SEAT_STATUS_COLORS.available }} />
-            Libre <em>{counts.available}</em>
-          </li>
-          <li>
-            <span className={styles.dot} style={{ background: SEAT_STATUS_COLORS.held }} />
-            Apartado <em>{counts.held}</em>
-          </li>
-          <li>
-            <span className={styles.dot} style={{ background: SEAT_STATUS_COLORS.sold }} />
-            Vendido <em>{counts.sold}</em>
-          </li>
-          <li>
-            <span className={styles.dot} style={{ background: SEAT_STATUS_COLORS.selected }} />
-            Elegido <em>{selected.length}</em>
-          </li>
-        </ul>
-        <div className={styles.zoomBtns}>
-          {live ? <span className={styles.liveOn}>En vivo</span> : null}
-          <button
-            type="button"
-            className={heatMode === 'price' ? styles.toggleOn : undefined}
-            onClick={() => setHeatMode((v) => (v === 'price' ? 'off' : 'price'))}
-            aria-pressed={heatMode === 'price'}
-          >
-            Precio
-          </button>
-          <button
-            type="button"
-            className={heatMode === 'view' ? styles.toggleOn : undefined}
-            onClick={() => setHeatMode((v) => (v === 'view' ? 'off' : 'view'))}
-            aria-pressed={heatMode === 'view'}
-            title="Colorear según qué tan bien se ve"
-          >
-            Vista
-          </button>
-          <button
-            type="button"
-            className={showEgress ? styles.toggleOn : undefined}
-            onClick={() => setShowEgress((v) => !v)}
-            aria-pressed={showEgress}
-            title="Rutas de salida"
-            disabled={!hasCirculation}
-          >
-            Salidas
-          </button>
-          <button
-            type="button"
-            onClick={() => dispatchSeatMapCommand('zoom-in')}
-            aria-label="Acercar"
-          >
-            +
-          </button>
-          <button
-            type="button"
-            onClick={() => dispatchSeatMapCommand('zoom-out')}
-            aria-label="Alejar"
-          >
-            −
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setFitBounds(bounds);
-              setFitToken((t) => t + 1);
-              dispatchSeatMapCommand('fit');
-            }}
-            aria-label="Ajustar"
-          >
-            Encajar
-          </button>
-        </div>
-      </div>
-
-      {heatMode === 'price' && priceRange.max > priceRange.min && (
-        <div className={styles.heatBar}>
-          <div className={styles.heatScale} aria-hidden />
-          <div className={styles.heatLabels}>
-            <span>{moneyAuto(priceRange.min, currency)}</span>
-            <span>Precio</span>
-            <span>{moneyAuto(priceRange.max, currency)}</span>
-          </div>
-          <label className={styles.priceFilter}>
-            Máx. {moneyAuto(priceCap ?? priceRange.max, currency)}
-            <input
-              type="range"
-              min={priceRange.min}
-              max={priceRange.max}
-              step={Math.max(1, Math.round((priceRange.max - priceRange.min) / 20))}
-              value={priceCap ?? priceRange.max}
-              onChange={(e) => setPriceCap(Number(e.target.value))}
-            />
-          </label>
-        </div>
-      )}
-
-      {heatMode === 'view' && (
-        <div className={styles.heatBar}>
-          <div className={styles.viewHeatScale} aria-hidden />
-          <div className={styles.heatLabels}>
-            <span>Restringida</span>
-            <span>Qué tan bien se ve</span>
-            <span>La mejor</span>
-          </div>
-        </div>
-      )}
-
-      {levels.length > 0 && (
-        <div className={styles.sections} role="toolbar" aria-label="Niveles">
-          <button
-            type="button"
-            className={levelFilter === 'ALL' ? styles.secActive : styles.sec}
-            onClick={() => {
-              setLevelFilter('ALL');
-              setSectionFilter('ALL');
-              setFitBounds(bounds);
-              setFitToken((t) => t + 1);
-            }}
-          >
-            Todos los niveles
-          </button>
-          {levels.map((lv) => (
-            <button
-              key={lv.id}
-              type="button"
-              className={levelFilter === lv.id ? styles.secActive : styles.sec}
-              onClick={() => {
-                setLevelFilter(lv.id);
-                setSectionFilter('ALL');
-              }}
-            >
-              {lv.name}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {visibleSections.length > 0 && (
-        <div className={styles.sections} role="toolbar" aria-label="Secciones">
-          <button
-            type="button"
-            className={sectionFilter === 'ALL' ? styles.secActive : styles.sec}
-            onClick={() => selectSection('ALL')}
-          >
-            Todo el lugar
-          </button>
-          {visibleSections.map((sec) => {
-            const price = priceOf(sec.id);
-            return (
-              <button
-                key={sec.id}
-                type="button"
-                className={sectionFilter === sec.id ? styles.secActive : styles.sec}
-                onClick={() => selectSection(sec.id)}
-              >
-                <i
-                  style={{
-                    background:
-                      heatMode === 'price'
-                        ? priceHeatColor(price, priceRange.min, priceRange.max)
-                        : sec.color,
-                  }}
-                />
-                {sec.name}
-                {price > 0 && <em>{moneyAuto(price, currency)}</em>}
+      {(zonas.length > 1 || niveles.length > 1) && (
+        <div className={styles.filtros}>
+          {zonas.length > 1 && (
+            <div className={styles.sections} role="group" aria-label="Zona">
+              <button type="button" className={zona ? styles.sec : styles.secActive} aria-pressed={!zona} onClick={() => setZona(null)}>
+                Todas
               </button>
-            );
-          })}
+              {zonas.map((z) => (
+                <button
+                  key={z.clave}
+                  type="button"
+                  className={zona === z.clave ? styles.secActive : styles.sec}
+                  aria-pressed={zona === z.clave}
+                  onClick={() => setZona(z.clave)}
+                >
+                  <i style={{ background: z.color }} />
+                  {z.nombre}
+                  {z.precio > 0 && <em>{moneyAuto(z.precio, currency)}</em>}
+                </button>
+              ))}
+            </div>
+          )}
+          {niveles.length > 1 && (
+            <label className={styles.nivel}>
+              Nivel
+              <select value={nivel ?? ''} onChange={(e) => setNivel(e.target.value || null)}>
+                <option value="">Todos</option>
+                {niveles.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
       )}
 
       <GpuViewport
-        map={renderMap}
+        map={map}
         selected={selected}
-        statusBySeat={statusBySeat}
-        offers={offers}
-        colorMode={colorMode}
-        priceBySeatId={priceBySeatId}
-        sightlineBySeatId={sightlineBySeatId}
-        priceRange={priceRange}
-        dimmedIds={dimmedIds}
-        analysis={analysis}
-        fitToken={fitToken}
-        fitBounds={fitBounds}
-        onHover={setFocusedId}
-        onToggle={tryToggle}
-        canSelect={canSelect}
-      />
+        lugares={lugares}
+        vistaPorAsiento={vistaPorAsiento}
+        apagados={apagados}
+        encuadre={encuadre}
+        onHover={setHoverId}
+        onToggle={elige}
+      >
+        {(acercado) => {
+          const guia = !lugares
+            ? connError ? null : 'Cargando lugares libres…'
+            : selected.length
+              ? null
+              : acercado ? 'Toca tu asiento' : 'Toca una zona para acercarte';
+          const texto = linea ?? aviso ?? guia;
+          return texto ? (
+            <p className={styles.hint} data-aviso={(!linea && aviso) || undefined}>
+              {texto}
+            </p>
+          ) : null;
+        }}
+      </GpuViewport>
 
-      {/* Lista accesible: el canvas GPU no expone nodos enfocables por asiento. */}
-      <label className={styles.a11ySelect}>
-        <span>O elige tu asiento de la lista</span>
-        <select
-          value=""
-          onChange={(e) => {
-            const id = e.target.value;
-            if (id) tryToggle(id);
-            e.currentTarget.value = '';
-          }}
-        >
-          <option value="">Selecciona un asiento libre…</option>
-          {seats
-            .filter((s) => canSelect(s.id) || selected.includes(s.id))
-            .slice(0, 400)
-            .map((s) => {
-              const price = priceBySeatId[s.id] ?? 0;
-              const taken = selected.includes(s.id);
-              return (
-                <option key={s.id} value={s.id}>
-                  {taken ? '✓ ' : ''}
-                  {s.label}
-                  {s.row ? ` · Fila ${s.row}` : ''} · {s.sectionName}
-                  {price ? ` · ${moneyAuto(price, currency)}` : ''}
-                </option>
-              );
-            })}
-        </select>
-      </label>
-
-      <p className={styles.focus} aria-live="polite">
-        {focused
-          ? `${focused.label}${focused.row ? ` · Fila ${focused.row}` : ''} · ${focused.sectionName} · ${moneyAuto(priceOf(focused.sectionId), currency)}`
-          : `${seats.length.toLocaleString('es-MX')} asientos`}
+      <p className={styles.srOnly} role="status">
+        {aviso}
       </p>
 
-      {/* Con asientos elegidos, la lista y el total salen una sola vez: en el cuadro de compra. */}
-      {selected.length === 0 && (
-        <p className={styles.tray}>Elige hasta {plural(maxSelect, 'asiento')} en el mapa o en la lista.</p>
-      )}
+      <div className={styles.pie}>
+        {verVista ? (
+          <div className={styles.vista}>
+            <span>Se ve poco</span>
+            <div className={styles.viewHeatScale} aria-hidden />
+            <span>Se ve mejor</span>
+          </div>
+        ) : (
+          <ul className={styles.legend} aria-label="Colores del mapa">
+            <li>
+              <span className={styles.dots} aria-hidden>
+                {zonas.slice(0, 3).map((z) => (
+                  <i key={z.clave} style={{ background: z.color }} />
+                ))}
+              </span>
+              Libre
+            </li>
+            <li>
+              <i className={styles.dotOcupado} aria-hidden /> Ocupado
+            </li>
+            <li>
+              <i className={styles.dotTuyo} aria-hidden /> Tuyo
+            </li>
+          </ul>
+        )}
+        <button type="button" className={styles.vistaBtn} aria-pressed={verVista} onClick={() => setVerVista((v) => !v)}>
+          Qué tan bien se ve
+        </button>
+      </div>
+
+      <details className={styles.lista}>
+        <summary>Elegir por fila, sin el mapa</summary>
+        <div>
+          <label>
+            Fila
+            <select value={fila?.clave ?? ''} onChange={(e) => setFilaElegida(e.target.value)} disabled={!filas.length}>
+              <option value="">{lugares ? (filas.length ? 'Elige una fila' : 'Sin lugares libres') : 'Cargando…'}</option>
+              {filas.map((f) => (
+                <option key={f.clave} value={f.clave}>
+                  {f.nombre} ({plural(f.libres.length, 'libre')})
+                </option>
+              ))}
+            </select>
+          </label>
+          {fila && (
+            <ul className={styles.butacas} aria-label={`Asientos libres en ${fila.nombre}`}>
+              {fila.libres.map((s) => (
+                <li key={s.id}>
+                  <button type="button" aria-pressed={selected.includes(s.id)} onClick={() => elige(s.id)}>
+                    {s.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {/* Fuera del mapa el aviso no se alcanza a ver: se repite junto a la lista. */}
+          {fila && aviso && <p className={styles.avisoLista} aria-hidden>{aviso}</p>}
+        </div>
+      </details>
     </div>
   );
 }

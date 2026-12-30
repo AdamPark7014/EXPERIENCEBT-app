@@ -42,7 +42,7 @@ import type {
 export class SeatMapRenderer {
   readonly camera: Camera;
   readonly layers = new LayerStack();
-  readonly lod = new LodController();
+  readonly lod: LodController;
   readonly scheduler = new RenderScheduler();
 
   private canvas: HTMLCanvasElement | null = null;
@@ -65,6 +65,7 @@ export class SeatMapRenderer {
     this.opts = opts;
     this.background = opts.background ?? '#111827';
     this.forceCanvas2d = opts.forceCanvas2d ?? false;
+    this.lod = new LodController(opts.alwaysSeats);
     this.camera = new Camera({
       minZoom: opts.minZoom,
       maxZoom: opts.maxZoom,
@@ -168,12 +169,17 @@ export class SeatMapRenderer {
   }
 
   /** Hit-test in CSS-pixel canvas coordinates (default) or world space. */
-  hitTest(point: ScreenPoint | WorldPoint, space: 'screen' | 'world' = 'screen'): HitResult | null {
+  hitTest(
+    point: ScreenPoint | WorldPoint,
+    space: 'screen' | 'world' = 'screen',
+    /** Radio mínimo en px de pantalla: un dedo no atina a un punto de 6 px. */
+    minPx = 0
+  ): HitResult | null {
     if (!this.scene) return null;
     const t0 = performance.now();
     const world =
       space === 'world' ? (point as WorldPoint) : this.camera.screenToWorld(point as ScreenPoint);
-    const radius = this.scene.seatRadius * 1.25;
+    const radius = Math.max(this.scene.seatRadius * 1.25, minPx / this.camera.zoom);
     const hit = this.scene.index.hitTest(world.x, world.y, radius);
     this.scheduler.lastHitTestMs = performance.now() - t0;
     if (hit.index < 0) return null;

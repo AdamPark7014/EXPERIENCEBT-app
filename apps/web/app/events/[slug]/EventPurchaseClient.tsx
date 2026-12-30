@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { useRouter } from 'next/navigation';
 import type { SelectedSeatInfo } from '@/components/SeatMapViewer';
+import { useSeatAvailability } from '@/components/seatmap/useSeatAvailability';
 import {
   flatSeats,
   normalizeSeatMap,
@@ -20,6 +21,7 @@ import { API_BASE, errorMessage } from '@/lib/api';
 import { aparta } from '@/lib/apartar';
 import { useCartStore, type CartOfferLine } from '@/lib/cart-store';
 import { moneyAuto, plural } from '@/lib/format';
+import { avisoPerdidos, leeLugares, perdidos } from '@/lib/lugares';
 import { avisaFila, queueHeaders } from '@/lib/queue';
 import type { CartPricing, OfferSummary } from '@/lib/storefront-types';
 import styles from './event.module.scss';
@@ -58,12 +60,6 @@ function colorForSection(key: string) {
 
 function offerLabel(o: Pick<OfferSummary, 'name' | 'zone'>): string {
   return o.name?.trim() || `Zona ${o.zone.toUpperCase()}`;
-}
-
-/** Reembolsado, revendido o cualquier otro estado no está a la venta: en 3D se pinta vendido, no libre. */
-function seatStatus3d(status?: string): 'available' | 'held' | 'sold' | 'blocked' {
-  if (!status || status === 'available') return 'available';
-  return status === 'held' || status === 'blocked' ? status : 'sold';
 }
 
 export function EventPurchaseClient({
@@ -109,9 +105,11 @@ export function EventPurchaseClient({
   const mapOffers = useMemo(() => toMapOffers(offers), [offers]);
   const normalized = useMemo(() => normalizeSeatMap(mapData), [mapData]);
   const seats2d = useMemo(() => flatSeats(normalized), [normalized]);
-  const hasSeatMap = seats2d.length > 0;
+  const { lugares, error: connError } = useSeatAvailability(eventId, seats2d.length > 0);
+  // Hay eventos con butacas dibujadas que se venden por zona, sin boleto por asiento: ahí se elige cantidad.
+  const porZona = lugares !== null && Object.keys(lugares).length === 0;
+  const hasSeatMap = seats2d.length > 0 && !porZona;
 
-  const [seats3dStatus, setSeats3dStatus] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<string[]>([]);
   const [view3d, setView3d] = useState(false);
   const [Venue3DViewer, setVenue3DViewer] = useState<ComponentType<Venue3DViewerProps> | null>(
@@ -196,33 +194,6 @@ export function EventPurchaseClient({
     };
   }, [view3d, Venue3DViewer, viewer3dError]);
 
-  useEffect(() => {
-    // Entrada general (sin mapa de asientos): no hay estado 3D que pedir; antes cada visita daba 400.
-    if (!hasSeatMap) return;
-    fetch(`${API_BASE}/3d/events/${eventId}/interactive`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: unknown) => {
-        if (!data || typeof data !== 'object') return;
-        const payload = data as {
-          statusBySeat?: Record<string, string>;
-          venue?: { seats?: { id: string; status?: string }[] }[];
-        };
-        if (payload.statusBySeat && typeof payload.statusBySeat === 'object') {
-          setSeats3dStatus(payload.statusBySeat);
-          return;
-        }
-        if (!payload.venue) return;
-        const status: Record<string, string> = {};
-        for (const section of payload.venue) {
-          for (const s of section.seats ?? []) {
-            if (s.status) status[s.id] = s.status;
-          }
-        }
-        setSeats3dStatus(status);
-      })
-      .catch(() => {});
-  }, [eventId, hasSeatMap]);
-
   const seatsFor3d = useMemo(() => {
     return seats2d.map((seat) => {
       const sec = normalized.sections.find((s) => s.id === seat.sectionId);
@@ -247,10 +218,12 @@ export function EventPurchaseClient({
         status:
           seat.visibility?.blocked
             ? ('blocked' as const)
-            : seatStatus3d(seats3dStatus[seat.id]),
+            : !offer
+              ? ('blocked' as const)
+              : (lugares?.[seat.id] ?? ('sold' as const)),
       };
     });
-  }, [seats2d, normalized.sections, mapOffers, seats3dStatus]);
+  }, [seats2d, normalized.sections, mapOffers, lugares]);
 
   const selectedInfo: SelectedSeatInfo[] = useMemo(() => {
     return selected
@@ -270,6 +243,16 @@ export function EventPurchaseClient({
       })
       .filter((x): x is SelectedSeatInfo => Boolean(x));
   }, [selected, seats2d, normalized.sections, mapOffers]);
+
+  // Mientras se elige, otra persona puede llevarse un lugar: se quita y se dice cuál, sin esperar a que falle la compra.
+  // Al apartar no se revisa: esos lugares ya salen apartados, y son de quien compra.
+  useEffect(() => {
+    if (loading) return;
+    const idos = perdidos(selected, lugares);
+    if (!idos.length) return;
+    setSelected((prev) => prev.filter((id) => !idos.includes(id)));
+    setError(avisoPerdidos(idos.map((id) => seats2d.find((s) => s.id === id)?.label ?? 'elegido')));
+  }, [lugares, selected, loading, seats2d]);
 
   const estimate = selectedInfo.reduce((sum, info) => sum + info.price, 0);
   const bestEstimate = focusedOffer ? Number(focusedOffer.basePrice) * qty : 0;
@@ -399,15 +382,10 @@ export function EventPurchaseClient({
     try {
       const res = await fetch(`${API_BASE}/inventory/${eventId}/availability`, { cache: 'no-store', headers: queueHeaders(eventId) });
       if (!res.ok) return null;
-      const { tickets = [] } = (await res.json()) as { tickets?: { seatId?: string | null; status?: string }[] };
-      const free = new Set(tickets.filter((t) => t.status === 'AVAILABLE').map((t) => t.seatId));
-      const lost = selectedInfo.filter((info) => !free.has(info.seatId));
-      if (!lost.length) return null;
-      setSelected((prev) => prev.filter((id) => !lost.some((info) => info.seatId === id)));
-      const names = lost.map((info) => info.label).join(', ');
-      return lost.length === 1
-        ? `El asiento ${names} ya lo tomó alguien más y lo quitamos. Elige otro.`
-        : `Los asientos ${names} ya los tomó alguien más y los quitamos. Elige otros.`;
+      const idos = perdidos(selected, leeLugares(await res.json()));
+      if (!idos.length) return null;
+      setSelected((prev) => prev.filter((id) => !idos.includes(id)));
+      return avisoPerdidos(selectedInfo.filter((info) => idos.includes(info.seatId)).map((info) => info.label));
     } catch {
       return null;
     }
@@ -542,13 +520,12 @@ export function EventPurchaseClient({
         </div>
       )}
 
-      <div className={styles.toggle} role="tablist" aria-label="Modo de compra">
+      <div className={styles.toggle} role="group" aria-label="Cómo elegir" hidden={isGaOffer}>
         {!isGaOffer && (
           <>
             <button
               type="button"
-              role="tab"
-              aria-selected={buyMode === 'map'}
+              aria-pressed={buyMode === 'map'}
               onClick={() => {
                 setBuyMode('map');
                 setError(null);
@@ -560,8 +537,7 @@ export function EventPurchaseClient({
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={buyMode === 'best'}
+              aria-pressed={buyMode === 'best'}
               onClick={() => {
                 setBuyMode('best');
                 setError(null);
@@ -576,8 +552,7 @@ export function EventPurchaseClient({
         {(isGaOffer || buyMode === 'ga') && (
           <button
             type="button"
-            role="tab"
-            aria-selected={buyMode === 'ga'}
+            aria-pressed={buyMode === 'ga'}
             onClick={() => {
               setBuyMode('ga');
               setError(null);
@@ -664,6 +639,9 @@ export function EventPurchaseClient({
           Venue3DViewer ? (
             <Venue3DViewer
               mode="orbit"
+              autoRotate={false}
+              // Lo elegido, el precio y las zonas ya están en la página; encima del mapa solo tapaban el lugar.
+              hud={{ badge: false, meta: false, levels: false, heat: false, egress: false, selection: false, legend: false, sections: false }}
               height={520}
               currency={currency}
               seats={seatsFor3d}
@@ -686,8 +664,9 @@ export function EventPurchaseClient({
           )
         ) : (
           <SeatMapViewer
-            eventId={eventId}
             mapData={normalized}
+            lugares={lugares}
+            connError={connError}
             selected={selected}
             offers={mapOffers}
             currency={currency}

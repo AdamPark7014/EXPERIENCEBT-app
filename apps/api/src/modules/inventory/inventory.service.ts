@@ -38,7 +38,9 @@ type TxClient = Prisma.TransactionClient;
 
 @Injectable()
 export class InventoryService {
-  private readonly streams = new Map<string, Observable<MessageEvent>>();
+  private readonly streams = new Map<string, Observable<AvailabilityResult>>();
+  private readonly fullStreams = new Map<string, Observable<MessageEvent>>();
+  private readonly changeStreams = new Map<string, Observable<MessageEvent>>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -624,16 +626,48 @@ export class InventoryService {
   }
 
   /** Una sola consulta cada 3 s por evento, la vean uno o mil compradores. */
+  private snapshots(eventId: string): Observable<AvailabilityResult> {
+    return this.shared(this.streams, eventId, () =>
+      interval(3000).pipe(exhaustMap(() => from(this.getAvailability(eventId)))),
+    );
+  }
+
+  /** El inventario completo en cada vuelta (taquilla). */
   streamAvailability(eventId: string): Observable<MessageEvent> {
-    const open = this.streams.get(eventId);
-    if (open) return open;
-    const stream = interval(3000).pipe(
-      exhaustMap(() => from(this.getAvailability(eventId))),
-      map((data) => ({ data: JSON.stringify(data) } as MessageEvent)),
-      finalize(() => this.streams.delete(eventId)),
+    return this.shared(this.fullStreams, eventId, () =>
+      this.snapshots(eventId).pipe(map((data) => ({ data: JSON.stringify(data) }) as MessageEvent)),
+    );
+  }
+
+  /**
+   * Solo los asientos que cambiaron desde la vuelta anterior: `{"cambios":[["seatId","HELD"]]}`.
+   * Va también vacío: así la conexión no se corta por callada y la tienda sabe que sigue viva.
+   */
+  streamChanges(eventId: string): Observable<MessageEvent> {
+    return this.shared(this.changeStreams, eventId, () => {
+      let before: Map<string, string> | null = null;
+      return this.snapshots(eventId).pipe(
+        map(({ tickets }) => {
+          const now = new Map<string, string>();
+          for (const t of tickets) if (t.seatId) now.set(t.seatId, t.status);
+          const previous = before;
+          before = now;
+          // La primera vuelta no tiene con qué comparar: van todos, por si algo cambió mientras se conectaba.
+          const cambios = [...now].filter(([seatId, status]) => previous?.get(seatId) !== status);
+          return { data: JSON.stringify({ cambios }) } as MessageEvent;
+        }),
+      );
+    });
+  }
+
+  private shared<T>(open: Map<string, Observable<T>>, eventId: string, make: () => Observable<T>): Observable<T> {
+    const current = open.get(eventId);
+    if (current) return current;
+    const stream = make().pipe(
+      finalize(() => open.delete(eventId)),
       share(),
     );
-    this.streams.set(eventId, stream);
+    open.set(eventId, stream);
     return stream;
   }
 }

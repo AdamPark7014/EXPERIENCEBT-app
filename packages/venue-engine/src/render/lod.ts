@@ -19,6 +19,8 @@ const ROW_EXIT = 1.1;
 export class LodController {
   private level: LodLevel = 'seats';
 
+  constructor(private readonly alwaysSeats = false) {}
+
   get current(): LodLevel {
     return this.level;
   }
@@ -28,6 +30,7 @@ export class LodController {
    * Returns true when the level changed (caller should mark dirty).
    */
   update(camera: Camera, seatRadius: number): boolean {
+    if (this.alwaysSeats) return false;
     const seatPx = seatRadius * camera.zoom;
     const prev = this.level;
     if (this.level === 'seats') {

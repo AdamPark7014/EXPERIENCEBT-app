@@ -20,7 +20,8 @@ out vec4 v_color;
 out vec2 v_uv;
 
 void main() {
-  float r = u_radius * a_scale;
+  // De lejos, al menos 1.1 px: con menos, las butacas casi no se ven en un teléfono.
+  float r = max(u_radius * a_scale, 1.1 / u_zoom);
   vec2 world = a_position + a_corner * r;
   // world → css → device
   vec2 css = (world - u_camera) * u_zoom + (u_resolution / u_dpr) * 0.5;

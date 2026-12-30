@@ -1,114 +1,108 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { API_BASE } from '@/lib/api';
-import type { AvailabilitySnapshot } from '@/lib/storefront-types';
-
-type AvailabilityState = {
-  statusBySeat: Record<string, string>;
-  live: boolean;
-  connError: string | null;
-  flashIds: Record<string, number>;
-};
+import { aplicaCambios, leeLugares, type Cambio, type Lugares } from '@/lib/lugares';
 
 /** Lo lee el comprador: sin códigos ni direcciones del servidor. */
-const SIN_LUGARES = 'No pudimos cargar los lugares libres. Revisa tu internet y vuelve a cargar la página.';
+const SIN_LUGARES = 'No pudimos cargar los lugares libres. Seguimos intentando; revisa tu internet.';
 
 /**
- * Inventario en vivo: snapshot REST + stream SSE + polling de respaldo.
- * Nunca inventa estados — sólo refleja lo que responde la API.
+ * Qué lugares siguen libres, en vivo: se lee todo una vez y después llegan solo los que cambian.
+ * `lugares` es `null` hasta la primera respuesta: sin ella nada se da por libre.
  */
-export function useSeatAvailability(eventId: string): AvailabilityState {
-  const [statusBySeat, setStatusBySeat] = useState<Record<string, string>>({});
-  const [live, setLive] = useState(false);
-  const [connError, setConnError] = useState<string | null>(null);
-  const [flashIds, setFlashIds] = useState<Record<string, number>>({});
-  const statusRef = useRef<Record<string, string>>({});
+export function useSeatAvailability(eventId: string, enabled = true) {
+  const [lugares, setLugares] = useState<Lugares | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
+    if (!enabled) return;
+    let fin = false;
+    let leyendo = false;
+    let vivo = false;
+    let ultima = 0;
+    let es: EventSource | null = null;
+    /** Cambios que llegan mientras se lee todo: esa lectura puede ser anterior a ellos. */
+    let durante: Cambio[] = [];
 
-    function applyAvailability(data: AvailabilitySnapshot) {
-      const next: Record<string, string> = {};
-      for (const t of data.tickets ?? []) {
-        if (!t.seatId) continue;
-        // Libre es solo AVAILABLE: los reembolsados y revendidos se pintaban libres y al comprar fallaban.
-        const st = String(t.status ?? '').toLowerCase();
-        next[t.seatId] = st === 'available' || st === 'held' ? st : 'sold';
-      }
-      const prev = statusRef.current;
-      const changed: Record<string, number> = {};
-      const now = Date.now();
-      for (const id of Object.keys(next)) {
-        if (prev[id] && prev[id] !== next[id]) changed[id] = now;
-      }
-      for (const id of Object.keys(prev)) {
-        if (!(id in next) && prev[id]) changed[id] = now;
-      }
-      statusRef.current = next;
-      setStatusBySeat(next);
-      if (Object.keys(changed).length) {
-        setFlashIds((f) => ({ ...f, ...changed }));
-        window.setTimeout(() => {
-          if (cancelled) return;
-          setFlashIds((f) => {
-            const copy = { ...f };
-            for (const id of Object.keys(changed)) {
-              if (copy[id] === changed[id]) delete copy[id];
-            }
-            return copy;
-          });
-        }, 700);
-      }
-      setConnError(null);
-    }
-
-    async function loadAvailability() {
+    async function lee() {
+      if (leyendo || fin) return;
+      leyendo = true;
+      durante = [];
       try {
         const res = await fetch(`${API_BASE}/inventory/${eventId}/availability`, {
           cache: 'no-store',
+          signal: AbortSignal.timeout(20_000),
         });
-        if (cancelled) return;
-        if (!res.ok) {
-          setConnError(SIN_LUGARES);
-          return;
-        }
-        applyAvailability((await res.json()) as AvailabilitySnapshot);
+        if (!res.ok) throw new Error(String(res.status));
+        const todo = leeLugares(await res.json());
+        if (fin) return;
+        setLugares(aplicaCambios(todo, durante));
+        setError(null);
+        ultima = Date.now();
       } catch {
-        if (!cancelled) {
-          setConnError(SIN_LUGARES);
-        }
+        // Con lugares ya en pantalla no se borran: al apartar, el servidor confirma cada uno.
+        if (!fin) setError(SIN_LUGARES);
+      } finally {
+        leyendo = false;
       }
     }
 
-    void loadAvailability();
-    let es: EventSource | null = null;
-    try {
-      es = new EventSource(`${API_BASE}/inventory/${eventId}/stream`);
+    function conecta() {
+      es?.close();
+      try {
+        es = new EventSource(`${API_BASE}/inventory/${eventId}/stream?solo=cambios`);
+      } catch {
+        return;
+      }
       es.onopen = () => {
-        if (!cancelled) setLive(true);
+        vivo = true;
+        void lee();
       };
       es.onerror = () => {
-        if (!cancelled) setLive(false);
+        vivo = false;
       };
       es.onmessage = (ev) => {
+        vivo = true;
         try {
-          applyAvailability(JSON.parse(ev.data) as AvailabilitySnapshot);
+          const data = JSON.parse(ev.data as string) as { cambios?: Cambio[]; tickets?: unknown };
+          if (!data.cambios) {
+            setLugares(leeLugares(data));
+            return;
+          }
+          if (!data.cambios.length) return;
+          if (leyendo) durante.push(...data.cambios);
+          const cambios = data.cambios;
+          setLugares((prev) => (prev ? aplicaCambios(prev, cambios) : prev));
         } catch {
-          void loadAvailability();
+          void lee();
         }
       };
-    } catch {
-      setLive(false);
     }
-    const poll = setInterval(() => void loadAvailability(), 12_000);
 
-    return () => {
-      cancelled = true;
-      es?.close();
-      clearInterval(poll);
+    // Con la conexión viva basta releer cada minuto, por si algo se perdió; sin ella, cada 12 s.
+    const reloj = setInterval(() => {
+      if (document.hidden) return;
+      if (es?.readyState === EventSource.CLOSED) conecta();
+      if (Date.now() - ultima >= (vivo ? 60_000 : 11_000)) void lee();
+    }, 4_000);
+    // El teléfono congela la página al salir de ella: al volver, lo que se ve es viejo.
+    const alVolver = () => {
+      if (!document.hidden) void lee();
     };
-  }, [eventId]);
+    document.addEventListener('visibilitychange', alVolver);
+    window.addEventListener('online', alVolver);
 
-  return { statusBySeat, live, connError, flashIds };
+    void lee();
+    conecta();
+    return () => {
+      fin = true;
+      es?.close();
+      clearInterval(reloj);
+      document.removeEventListener('visibilitychange', alVolver);
+      window.removeEventListener('online', alVolver);
+    };
+  }, [eventId, enabled]);
+
+  return { lugares, error };
 }

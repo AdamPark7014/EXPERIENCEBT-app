@@ -10,6 +10,20 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 30-12-2026 — Tienda, séptima ronda: elegir asiento numerado (sin desplegar; lleva API y tienda)
+
+- **Pedido de Adam (29-12 18:15):** «Si continúa con todo porfa».
+- Mapa de `/events/[slug]` (Noche y cualquier evento con butacas) rehecho: se ven las butacas de su color, no bloques encimados;
+  pellizco con dos dedos (el texto lo prometía y no existía), un toque de lejos acerca en vez de elegir un asiento al azar,
+  la página se puede seguir deslizando sobre el mapa, zonas sin repetir, elección por fila para teclado y lector de pantalla.
+- Un asiento sin boleto o el mapa sin inventario ya no salen «libres». Si otra persona se lleva un elegido se quita y se avisa al momento.
+  Si el evento dibuja butacas pero no tiene boletos por asiento, se compra por cantidad.
+- API: `GET /inventory/:id/stream?solo=cambios` manda solo los asientos que cambiaron; sin el parámetro sigue igual (taquilla).
+- `packages/venue-3d`: la vista 3D cortaba en 1,200 asientos y dibujaba parte del recinto; también la usa el panel.
+- Probado con compras simuladas (teléfono, computadora, lista, inventario caído). Archivos: `components/SeatMapViewer.tsx`,
+  `components/seatmap/*`, `lib/lugares.ts`, `packages/venue-engine/src/render/*`, `inventory.service.ts`.
+- Pendiente: en el mapa de prueba-noche 297 asientos repiten nombre dentro de su zona (hay 8 «VIP A-9»): revisar la plantilla.
+
 ## 29-12-2026 19:47 UTC (claude, nube + PC de Adam) · Disco del servidor: qué lo ocupa (solo lectura, nada borrado)
 
 - **Los 700 MB de las 19:15 UTC fueron un despliegue de Black Ticket** (`blackticket:eaa33893`), no ExperienceBT. Cada versión suya suma unos 840 MB y las anteriores se quedan: hay 7 desde el 27-12.
@@ -4879,6 +4893,8 @@ Actualizado: 29-12-2026, 13:05. En producción 3c0c4c24 en API, panel, taquilla 
 
 - **(29-12) Respaldo diario de la base:** instalado en el servidor a las 19:44 UTC (cron 09:17 UTC, 7 copias en `/opt/experiencebt/respaldos`). Falta: ver mañana en `/var/log/ebt-respaldo.log` que corrió solo; probar que se restauran esta copia y la de `respaldo-offsite` en una base temporal.
 - **(29-12) Revisión general (dependencias, marcos, 413, tipos):** en producción desde las 18:53 UTC con 3c0c4c24; `sharp` 0.35.5 probado dentro del contenedor de la API y `frame-ancestors 'self'` visto en vivo en panel y taquilla. Quedan como están, por ahora: `nodemailer` 10, `zod` 4 y el registro de FICTI (Next 14).
+- **(30-12) Asientos con el mismo nombre en una zona:** la plantilla del recinto numera cada bloque desde 1 (8 «VIP A-9» en prueba-noche). Resolver antes de vender asientos numerados.
+- **(30-12) Mapa de asientos nuevo y cambios en vivo:** en main, sin desplegar; probar el pellizco en un teléfono real.
 - **(29-12) Cuenta que no se cierra sola, comprar recién entrado y regreso del banco:** en main, sin desplegar. Probar con una cuenta real.
 - **(29-12) Sin doble cobro al volver del banco, señal lenta y hora mal puesta (013d7949):** en vivo con 3c0c4c24; en producción no había apartados repetidos entre órdenes. En la Feria se revisaron las páginas públicas y que se guarde de qué enlace llegó la visita. Falta verlo con una compra real, cuando abra la venta.
 - **(29-12) Verificación en dos pasos y aviso de correos (d44776a6), tienda 24795339:** compilados en 1ecb6d00, sin desplegar.

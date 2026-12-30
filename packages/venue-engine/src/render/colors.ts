@@ -174,6 +174,13 @@ export function bakeSeatColors(
       continue;
     }
 
+    // Lo que no se puede comprar se ve igual en todos los modos: por precio o por zona salía como libre.
+    const estado = lookupRecord(input.context.statusBySeatId, id);
+    if (input.mode !== 'status' && (estado === 'sold' || estado === 'held' || estado === 'dimmed')) {
+      statusColorRgba(estado === 'dimmed' ? 'dimmed' : 'sold', out, o);
+      continue;
+    }
+
     switch (input.mode) {
       case 'zone': {
         const authored = input.authoredColors?.[i];

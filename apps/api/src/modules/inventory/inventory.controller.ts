@@ -48,8 +48,11 @@ export class InventoryController {
 
   @Sse(':eventId/stream')
   @ApiOperation({ summary: 'SSE availability stream' })
-  stream(@Param() params: EventIdParamDto) {
-    return this.inventory.streamAvailability(params.eventId);
+  stream(@Param() params: EventIdParamDto, @Query('solo') solo?: string) {
+    // La tienda pide `?solo=cambios`: con el mapa entero cada 3 s un teléfono bajaba cientos de KB por vuelta.
+    return solo === 'cambios'
+      ? this.inventory.streamChanges(params.eventId)
+      : this.inventory.streamAvailability(params.eventId);
   }
 
   @Post('holds/best-available')

@@ -56,6 +56,7 @@ export class Canvas2DRenderer {
     if (ctx.layers.isVisible('rows') && ctx.lod === 'rows') {
       drawCalls += this.drawRows(ctx);
     }
+    if (ctx.layers.isVisible('sections') && ctx.lod === 'seats') drawCalls += this.drawStanding(ctx);
     if (ctx.layers.isVisible('seats') && ctx.lod === 'seats') {
       drawCalls += this.drawSeats(ctx);
     }
@@ -89,6 +90,7 @@ export class Canvas2DRenderer {
     if (ctx.layers.isVisible('rows') && ctx.lod === 'rows') {
       drawCalls += this.drawRows(ctx);
     }
+    if (ctx.layers.isVisible('sections') && ctx.lod === 'seats') drawCalls += this.drawStanding(ctx);
     if (ctx.layers.isVisible('stage')) drawCalls += this.drawStage(ctx);
     if (ctx.layers.isVisible('furniture')) drawCalls += this.drawFurniture(ctx);
     if (ctx.layers.isVisible('analysis') && ctx.analysis) {
@@ -139,6 +141,9 @@ export class Canvas2DRenderer {
       if (performance.now() - frameStart > budgetMs) break;
       const idx = visible[i];
       const sp = camera.worldToScreen({ x: scene.xs[idx], y: scene.ys[idx] });
+      const o = idx * 4;
+      const luz = scene.colors[o] * 0.3 + scene.colors[o + 1] * 0.59 + scene.colors[o + 2] * 0.11;
+      c.fillStyle = luz > 0.42 ? '#0b0709' : 'rgba(255,255,255,0.9)';
       c.fillText(scene.labels[idx], sp.x, sp.y);
     }
     return 1;
@@ -191,6 +196,40 @@ export class Canvas2DRenderer {
     return 1;
   }
 
+  /** Zonas sin butacas (de pie): contorno y nombre, para que no quede un hueco sin explicar. */
+  private drawStanding(ctx: OverlayDrawContext): number {
+    const c = this.ctx;
+    let n = 0;
+    for (const sec of ctx.scene.map.sections) {
+      const pts = sec.shape?.points;
+      if (sec.seats.length || !pts || pts.length < 3) continue;
+      const xy = pts.map(([x, y]) => ctx.camera.worldToScreen({ x, y }));
+      c.beginPath();
+      xy.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)));
+      c.closePath();
+      c.fillStyle = sec.color ?? '#64748b';
+      c.strokeStyle = c.fillStyle;
+      c.globalAlpha = 0.16;
+      c.fill();
+      c.globalAlpha = 0.7;
+      c.lineWidth = 1;
+      c.stroke();
+      c.globalAlpha = 1;
+      const xs = xy.map((p) => p.x);
+      const ys = xy.map((p) => p.y);
+      const ancho = Math.max(...xs) - Math.min(...xs);
+      c.font = '600 12px ui-sans-serif, system-ui, sans-serif';
+      if (c.measureText(sec.name).width + 8 < ancho) {
+        c.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(sec.name, (Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...ys) + Math.min(...ys)) / 2);
+      }
+      n++;
+    }
+    return n;
+  }
+
   private drawRows(ctx: OverlayDrawContext): number {
     const { camera, scene } = ctx;
     const c = this.ctx;
@@ -223,23 +262,27 @@ export class Canvas2DRenderer {
     const stage = ctx.scene.map.venue?.stage;
     if (!stage) return 0;
     const c = this.ctx;
+    const { zoom } = ctx.camera;
+    const { depth, kind } = stage as { depth?: number; kind?: string };
+    const w = stage.width * zoom;
+    // Con fondo, el escenario se dibuja de su tamaño (x, y es su esquina); sin fondo, una barra centrada en y.
+    const h = (depth ?? 36) * zoom;
     const p = ctx.camera.worldToScreen({ x: stage.x, y: stage.y });
-    const w = stage.width * ctx.camera.zoom;
-    const h = 36 * ctx.camera.zoom;
+    const nombre = kind === 'field' ? 'Cancha' : 'Escenario';
     c.save();
-    c.translate(p.x + w / 2, p.y);
+    c.translate(p.x + w / 2, p.y + (depth ? h / 2 : 0));
     if (stage.rotation) c.rotate((stage.rotation * Math.PI) / 180);
-    c.fillStyle = 'rgba(226, 232, 240, 0.85)';
+    c.fillStyle = kind === 'field' ? 'rgba(74, 122, 84, 0.45)' : 'rgba(226, 232, 240, 0.85)';
     c.fillRect(-w / 2, -h / 2, w, h);
-    c.fillStyle = '#0f172a';
-    const size = Math.max(10, 12 * Math.min(ctx.camera.zoom / 1, 1.4));
-    c.font = `${size}px ui-sans-serif`;
+    c.fillStyle = kind === 'field' ? 'rgba(236, 253, 245, 0.95)' : '#0f172a';
+    const size = Math.max(11, Math.min(16, 12 * zoom));
+    c.font = `600 ${size}px ui-sans-serif, system-ui, sans-serif`;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     // De lejos la barra es más baja que la letra: el nombre va encima, en claro, y no partido.
-    const inside = h >= size + 2 && w >= c.measureText('Escenario').width + 8;
+    const inside = h >= size + 2 && w >= c.measureText(nombre).width + 8;
     if (!inside) c.fillStyle = 'rgba(226, 232, 240, 0.9)';
-    c.fillText('Escenario', 0, inside ? 0 : -h / 2 - size * 0.8);
+    c.fillText(nombre, 0, inside ? 0 : -h / 2 - size * 0.8);
     c.restore();
     return 1;
   }
@@ -348,7 +391,31 @@ export class Canvas2DRenderer {
     const inter = ctx.interaction;
     if (!inter) return 0;
     const c = this.ctx;
-    const { camera } = ctx;
+    const { camera, scene } = ctx;
+    const elegidas = new Set(inter.selectedIds ?? []);
+    for (const id of new Set([...elegidas, ...(inter.hoverSeatId ? [inter.hoverSeatId] : [])])) {
+      const i = scene.idToIndex.get(id);
+      if (i === undefined) continue;
+      const elegida = elegidas.has(id);
+      const p = camera.worldToScreen({ x: scene.xs[i], y: scene.ys[i] });
+      // Nunca más chica que 5 px: de lejos también se ve dónde quedaron tus lugares.
+      const r = Math.max(5, scene.seatRadius * scene.scales[i] * camera.zoom);
+      c.beginPath();
+      c.arc(p.x, p.y, r + (elegida ? 1 : 2), 0, Math.PI * 2);
+      c.strokeStyle = '#fff';
+      c.lineWidth = 2;
+      if (elegida) {
+        c.fillStyle = '#fff';
+        c.fill();
+        c.beginPath();
+        c.moveTo(p.x - r * 0.45, p.y + r * 0.02);
+        c.lineTo(p.x - r * 0.1, p.y + r * 0.38);
+        c.lineTo(p.x + r * 0.5, p.y - r * 0.36);
+        c.strokeStyle = '#0b0709';
+        c.lineWidth = Math.max(1.4, r * 0.2);
+      }
+      c.stroke();
+    }
     if (inter.marquee) {
       const tl = camera.worldToScreen({ x: inter.marquee.minX, y: inter.marquee.minY });
       const br = camera.worldToScreen({ x: inter.marquee.maxX, y: inter.marquee.maxY });

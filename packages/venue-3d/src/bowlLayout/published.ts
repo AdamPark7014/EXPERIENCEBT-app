@@ -81,7 +81,8 @@ export function layoutSeatsFromPublished(
   seats: BowlSeat[],
   opts?: LayoutGeometryOpts,
 ): { seats: LaidOutSeat[]; plates: SectionPlate[]; stageZ: number } & LayoutSceneExtras {
-  const max = opts?.maxSeats ?? 1200;
+  // Con 1,200 faltaban tres cuartas partes de un recinto de 5 mil: se dibujaba medio lugar.
+  const max = opts?.maxSeats ?? 20_000;
   const list = seats.slice(0, max).filter((s) => Number.isFinite(s.x) && Number.isFinite(s.y));
   if (list.length < 1) {
     return { seats: [], plates: [], stageZ: -6.6, ...EMPTY_EXTRAS };

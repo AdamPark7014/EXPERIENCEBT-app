@@ -33,4 +33,27 @@ describe('disponibilidad de un evento', () => {
     await both;
     expect(read).toHaveBeenCalledTimes(1);
   });
+
+  it('a la tienda le llegan solo los asientos que cambiaron, con una consulta para todos', async () => {
+    const service = new InventoryService(...([{}, {}, {}, {}, {}, {}, {}] as [never, never, never, never, never, never, never]));
+    const seat = (seatId: string, status: string) => ({ id: seatId, seatId, status });
+    const vuelta = (...tickets: unknown[]) => ({ tickets, activeHolds: 0, statusCounts: {} }) as never;
+    const read = jest
+      .spyOn(service, 'getAvailability')
+      .mockResolvedValueOnce(vuelta(seat('a', 'AVAILABLE'), seat('b', 'AVAILABLE')))
+      .mockResolvedValueOnce(vuelta(seat('a', 'HELD'), seat('b', 'AVAILABLE')))
+      .mockResolvedValue(vuelta(seat('a', 'HELD'), seat('b', 'AVAILABLE')));
+    jest.useFakeTimers();
+    const got: unknown[] = [];
+    const subs = [
+      service.streamChanges('e1').subscribe((e) => got.push(JSON.parse(e.data as string).cambios)),
+      service.streamAvailability('e1').subscribe(),
+    ];
+    await jest.advanceTimersByTimeAsync(9_000);
+    subs.forEach((s) => s.unsubscribe());
+    await jest.advanceTimersByTimeAsync(9_000);
+    jest.useRealTimers();
+    expect(got).toEqual([[['a', 'AVAILABLE'], ['b', 'AVAILABLE']], [['a', 'HELD']], []]);
+    expect(read).toHaveBeenCalledTimes(3);
+  });
 });

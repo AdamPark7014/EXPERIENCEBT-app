@@ -143,6 +143,8 @@ export type SeatMapRendererOptions = {
   background?: string;
   /** Prefer Canvas2D even when WebGL2 is available (tests / CI). */
   forceCanvas2d?: boolean;
+  /** Dibuja siempre las butacas, también de lejos: los bloques rectangulares se enciman si las zonas son arcos. */
+  alwaysSeats?: boolean;
   /** Disable RAF smoothing for zoom/pan. */
   reducedMotion?: boolean;
 };

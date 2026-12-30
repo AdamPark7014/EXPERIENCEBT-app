@@ -345,7 +345,7 @@ export default async function EventPage({
                   <h2>
                     {soldOut || event.offers.length === 0
                       ? 'Lista de espera'
-                      : 'Selecciona tus asientos'}
+                      : 'Elige tus boletos'}
                   </h2>
                   {canPurchase && !soldOut && event.offers.length > 0 && (
                     <p className={styles.purchaseLead}>
