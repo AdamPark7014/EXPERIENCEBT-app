@@ -15,6 +15,12 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 ---
 
+## 30-12-2026 07:34 UTC · Decisión de Adam: dejar los respaldos por ahora
+
+- **Adam (07:34 UTC):** no al respaldo cada hora y no dedicar más trabajo a respaldos: «No existe un solo dato real en la aplicación». La base todavía no opera ningún evento real; lo que hay son datos de prueba mientras se construye el sistema.
+- Se queda como está lo ya instalado (respaldo diario local y `respaldo-offsite`); no se pidió quitarlo. Cancelada la revisión del 30-12 (corrida automática de las 09:17 UTC y la copia de fuera de las 16:00 UTC).
+- **No volver a proponer respaldos** hasta que haya datos reales o Adam lo pida.
+
 ## 30-12-2026 05:04–05:30 UTC (claude, nube + PC de Adam) · 7e020b0d en producción
 
 - **Adam (05:04:59 UTC):** «Sí, sube API, panel, taquilla y tienda, versión 7e020b0d, y quita las copias de regreso anteriores.»
@@ -109,7 +115,7 @@ Actualizado: 29-12-2026, 23:30. En producción 7e020b0d en API, panel, taquilla 
 
 - **(30-12) Gasto de tokens:** al terminar la ronda actual de apps, panel y tienda, el coordinador abre un hilo nuevo por ronda (elección suya, Adam puede cambiarla); lo programado o a medias se cierra en su hilo. Falta que Adam cambie el párrafo «Bitácora» de las instrucciones del proyecto.
 
-- **(29-12) Respaldo diario de la base:** instalado (cron 09:17 UTC, 7 copias) y probado: la copia local y la de `respaldo-offsite` se restauran completas (30-12 03:00 UTC). Falta: ver en `/var/log/ebt-respaldo.log` que corrió solo; confirmar si la corrida de fuera de las 16:00 UTC está activa; decidir con Adam respaldar cada hora antes del 15 de enero.
+- **(29-12) Respaldo diario de la base:** instalado y probado; **en pausa por decisión de Adam (30-12 07:34 UTC)**: no hay datos reales todavía, no proponer ni revisar respaldos hasta que los haya o él lo pida.
 - **(29-12) Revisión general (dependencias, marcos, 413, tipos):** en producción desde las 18:53 UTC con 3c0c4c24; `sharp` 0.35.5 probado dentro del contenedor de la API y `frame-ancestors 'self'` visto en vivo en panel y taquilla. Quedan como están, por ahora: `nodemailer` 10, `zod` 4 y el registro de FICTI (Next 14).
 - **(30-12) Taquilla sin internet, panel con la conexión cortada y contraseña nueva para el equipo ExperienceBT:** en producción con 8dd40552. Probar una venta sin internet con la impresora real.
 - **(30-12) Pagos sin avisos de CentumPay, corte con ventas anuladas:** en vivo con 7e020b0d desde las 05:27 UTC. CentumPay registró sus avisos al primer intento.
