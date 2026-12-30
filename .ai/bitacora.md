@@ -15,6 +15,16 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 ---
 
+## 30-12-2026 03:45–04:30 UTC (claude, nube) · Tienda, octava ronda: la apertura de la Feria (sin desplegar; solo tienda)
+
+- **Adam (30-12 03:45):** «Y pues continúa con todo, porfa». El coordinador pidió empezar por lo que más importe para el 15 de enero.
+- **Falla grave corregida:** con la fila virtual, un solo corte de señal dejaba de preguntar por el turno y no llegaba nunca. Ahora reintenta siempre (2 a 20 s) y lo dice en pantalla (`components/QueueGate.tsx`).
+- El lugar se guarda en el teléfono (`localStorage`, 6 h): cerrar la pestaña ya no lo pierde. Un turno viejo vencido se vuelve a formar solo.
+- Quien espera la apertura en la página de compra toma lugar antes de recargar la página. Se pregunta cada 4 a 30 s según lo que falte, no siempre cada 5.
+- `lib/copia-corta.ts`: las visitas comparten 1.5 s la ficha, la pasarela y los precios; la copia caduca a la hora exacta de apertura. En local, 1,187 visitas a /boletos pasaron de 3,561 consultas a la API a unas 15; la página atendió de 148 a unas 250 por segundo. Son números de un contenedor de 4 núcleos, no de producción.
+- Probado con fila simulada: apertura, corte de señal, sin respuesta al formarse, cerrar y volver. 59 pruebas de la tienda.
+- **Error mío:** la primera prueba de carga local dejó pasar unas 1,950 lecturas de la ficha del evento a producción en 16 s. Solo lecturas; el sitio respondió 200 justo después. El simulador ya guarda copia y no se repite.
+
 ## 30-12-2026 03:45–04:15 UTC (claude, nube) · Menos gasto de tokens sin perder historia
 
 - **Adam (03:45 UTC):** «mitigar el gasto de tokens lo más posible sin perder ni un solo gramo de eficiencia […] que todo sea igual o mejor».
@@ -78,20 +88,6 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 - Probado en navegador (venta sin red, rechazo, respuesta perdida, reembolso y cortesías cortadas). API 795 pruebas, panel 16, taquilla 12. No probado con impresora ni terminal reales.
 - Trampa: la API y la taquilla de esta ronda se suben juntas.
 
-## 30-12-2026 — Tienda, séptima ronda: elegir asiento numerado (sin desplegar; lleva API y tienda)
-
-- **Pedido de Adam (29-12 18:15):** «Si continúa con todo porfa».
-- Mapa de `/events/[slug]` (Noche y cualquier evento con butacas) rehecho: se ven las butacas de su color, no bloques encimados;
-  pellizco con dos dedos (el texto lo prometía y no existía), un toque de lejos acerca en vez de elegir un asiento al azar,
-  la página se puede seguir deslizando sobre el mapa, zonas sin repetir, elección por fila para teclado y lector de pantalla.
-- Un asiento sin boleto o el mapa sin inventario ya no salen «libres». Si otra persona se lleva un elegido se quita y se avisa al momento.
-  Si el evento dibuja butacas pero no tiene boletos por asiento, se compra por cantidad.
-- API: `GET /inventory/:id/stream?solo=cambios` manda solo los asientos que cambiaron; sin el parámetro sigue igual (taquilla).
-- `packages/venue-3d`: la vista 3D cortaba en 1,200 asientos y dibujaba parte del recinto; también la usa el panel.
-- Probado con compras simuladas (teléfono, computadora, lista, inventario caído). Archivos: `components/SeatMapViewer.tsx`,
-  `components/seatmap/*`, `lib/lugares.ts`, `packages/venue-engine/src/render/*`, `inventory.service.ts`.
-- Pendiente: en el mapa de prueba-noche 297 asientos repiten nombre dentro de su zona (hay 8 «VIP A-9»): revisar la plantilla.
-
 ## Contexto fijo
 
 - **Repo:** GitHub `AdamPark7014/EXPERIENCEBT-app` (local `C:\dev\apps\EXPERIENCEBT-app`).
@@ -121,6 +117,7 @@ Actualizado: 29-12-2026, 21:26. En producción 8dd40552 en API, panel, taquilla 
 - **(29-12) Revisión general (dependencias, marcos, 413, tipos):** en producción desde las 18:53 UTC con 3c0c4c24; `sharp` 0.35.5 probado dentro del contenedor de la API y `frame-ancestors 'self'` visto en vivo en panel y taquilla. Quedan como están, por ahora: `nodemailer` 10, `zod` 4 y el registro de FICTI (Next 14).
 - **(30-12) Taquilla sin internet, panel con la conexión cortada y contraseña nueva para el equipo ExperienceBT:** en producción con 8dd40552. Probar una venta sin internet con la impresora real.
 - **(30-12) Asientos con el mismo nombre en una zona:** corregido y en producción con 8dd40552. Un mapa hecho antes se corrige al volver a crear sus boletos; prueba-noche ya tiene ventas y se queda como está.
+- **(30-12) Fila virtual que no se detiene y apertura más ligera (tienda):** en main, sin desplegar. **Debe estar en vivo antes del 15-01-2027, 10:00.**
 - **(30-12) Mapa de asientos nuevo y cambios en vivo:** en vivo con 8dd40552 desde las 03:17 UTC. Falta verlo en Noche con un teléfono real (pellizco) y una compra.
 - **(29-12) Cuenta que no se cierra sola, comprar recién entrado y regreso del banco:** en vivo con 1ecb6d00 desde el 30-12 01:26 UTC. Revisadas las páginas públicas de la Feria; falta probarlo con una cuenta real.
 - **(29-12) Sin doble cobro al volver del banco, señal lenta y hora mal puesta (013d7949):** en vivo con 3c0c4c24; en producción no había apartados repetidos entre órdenes. En la Feria se revisaron las páginas públicas y que se guarde de qué enlace llegó la visita. Falta verlo con una compra real, cuando abra la venta.
