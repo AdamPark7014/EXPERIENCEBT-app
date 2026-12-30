@@ -30,6 +30,9 @@ La configuración se lee cada 15 s, así que se puede subir o bajar el ritmo en 
 4. `POST /inventory/holds` y `/inventory/holds/best-available` rechazan con 403 `QUEUE_REQUIRED` o `QUEUE_PASS_EXPIRED`
    si la fila está activa y no hay pase válido. Taquilla, promotor, venue y admin con sesión no pasan por la fila.
 
+Antes de que abra la venta no se dan turnos: quien se forma temprano espera con turno 0 y toma su número al abrir, así
+que adelantarse no sirve para saltarse la fila. Una preventa con código cuenta como venta abierta.
+
 ## Seguridad y fallas
 
 - Turnos y pases van firmados con HMAC-SHA256 (`QUEUE_SECRET`, o `JWT_SECRET` si no existe). No se pueden adelantar

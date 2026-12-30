@@ -5,7 +5,9 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { normalizeCartItem, secondsUntil, useCartStore } from '@/lib/cart-store';
 import { countdown, countdownSpoken } from '@/lib/format';
+import { orderPathWithToken } from '@/lib/order-access';
 import { anotaOrigen } from '@/lib/origen';
+import { usePagoPendiente } from './PagoPendienteAviso';
 import styles from './CartBar.module.scss';
 
 /**
@@ -36,7 +38,25 @@ export function CartBar() {
   // En el carrito y el pago ya está el resumen con su reloj: la barra flotante tapaba el formulario.
   // En la elección de boletos va como aviso arriba (CartNotice): flotando tapaba el botón de comprar.
   // En una compra tapaba los boletos y sus botones.
-  if (!items.length || ['/checkout', '/cart', '/boletos', '/orders'].some((p) => pathname?.startsWith(p))) return null;
+  const oculta = ['/checkout', '/cart', '/boletos', '/orders'].some((p) => pathname?.startsWith(p));
+  // CentumPay no regresa al comprador a la tienda: quien pagaba y volvía a la portada no veía rastro de su compra.
+  const pago = usePagoPendiente(!oculta && !items.length);
+  if (oculta) return null;
+  if (!items.length) {
+    if (pago?.estado !== 'listo' && pago?.estado !== 'pendiente') return null;
+    const listo = pago.estado === 'listo';
+    return (
+      <aside className={styles.bar} aria-label="Tu compra" role="status">
+        <p>
+          <strong>{listo ? 'Tus boletos están listos' : 'Tienes una compra en proceso'}</strong>
+          <span>{listo ? 'También van a tu correo' : 'Si ya pagaste, no pagues otra vez'}</span>
+        </p>
+        <Link href={orderPathWithToken(pago.publicId, `/orders/${pago.publicId}`)} className={styles.cta}>
+          {listo ? 'Ver boletos' : 'Ver compra'}
+        </Link>
+      </aside>
+    );
+  }
 
   const seats = items.reduce((s, i) => s + (i.seatCount || 0), 0);
   const soonest = Math.min(...items.map((i) => secondsUntil(i.expiresAt)));

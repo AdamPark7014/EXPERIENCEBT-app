@@ -9,16 +9,16 @@ import styles from './PagoPendienteAviso.module.scss';
 
 type Aviso = { publicId: string; estado: 'revisando' | 'pendiente' | 'listo' | 'sin-red' };
 
-/**
- * Una compra que quedó a medias en este navegador: se pregunta a la API cómo va y se ofrece terminarla, o ver los
- * boletos si el pago sí entró. Vencida o cancelada no dice nada. Con `children` (la pantalla de «no hay boletos»), ocupa
- * su lugar: las dos juntas se contradecían.
- */
-export function PagoPendienteAviso({ children }: { children?: ReactNode }) {
+/** Cómo va la compra que se mandó a pagar desde este navegador; null si no hay ninguna que mostrar. */
+export function usePagoPendiente(activo = true): Aviso | null {
   const [aviso, setAviso] = useState<Aviso | null>(null);
 
   useEffect(() => {
+    if (!activo) return;
+    let reloj = 0;
+    let vueltas = 0;
     const revisar = () => {
+      window.clearTimeout(reloj);
       const pago = pagoRecordado();
       if (!pago) return setAviso(null);
       // Mientras contesta, decir «Primero elige tus boletos» a quien acaba de pagar lo asustaba.
@@ -27,6 +27,8 @@ export function PagoPendienteAviso({ children }: { children?: ReactNode }) {
         .then(({ status }) => {
           if (status === 'PENDING' || status === 'COMPLETED') {
             setAviso({ publicId: pago.publicId, estado: status === 'COMPLETED' ? 'listo' : 'pendiente' });
+            // Recién pagado, la confirmación tarda unos segundos: sin volver a preguntar seguía diciendo «sin terminar».
+            if (status === 'PENDING' && vueltas++ < 24) reloj = window.setTimeout(revisar, 5_000);
           } else {
             olvidarPago();
             setAviso(null);
@@ -41,10 +43,23 @@ export function PagoPendienteAviso({ children }: { children?: ReactNode }) {
     window.addEventListener('pageshow', revisar);
     document.addEventListener('visibilitychange', alVolver);
     return () => {
+      vueltas = Infinity;
+      window.clearTimeout(reloj);
       window.removeEventListener('pageshow', revisar);
       document.removeEventListener('visibilitychange', alVolver);
     };
-  }, []);
+  }, [activo]);
+
+  return activo ? aviso : null;
+}
+
+/**
+ * Una compra que quedó a medias en este navegador: se pregunta a la API cómo va y se ofrece terminarla, o ver los
+ * boletos si el pago sí entró. Vencida o cancelada no dice nada. Con `children` (la pantalla de «no hay boletos»), ocupa
+ * su lugar: las dos juntas se contradecían.
+ */
+export function PagoPendienteAviso({ children }: { children?: ReactNode }) {
+  const aviso = usePagoPendiente();
 
   if (!aviso) return children;
   const { estado } = aviso;

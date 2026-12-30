@@ -890,6 +890,35 @@ export class PaymentService {
     return { refund: updated, inventoryReleased: true };
   }
 
+  /** Retira una devolución pedida por error, antes de hacerla: el boleto vuelve a servir en la puerta. */
+  async cancelPendingRefund(refundId: string, processedBy: string) {
+    const refund = await this.prisma.refund.findFirst({
+      where: { id: refundId },
+      include: { order: { select: { organizationId: true } } },
+    });
+    if (!refund) throw new NotFoundException('Refund not found');
+    const organizationId = this.resolveStaffOrganization(refund.order.organizationId);
+    const claimed = await this.prisma.refund.updateMany({
+      where: { id: refundId, status: RefundStatus.PENDING },
+      data: {
+        status: RefundStatus.FAILED,
+        processedBy,
+        processedAt: new Date(),
+        notes: [refund.notes, 'Solicitud retirada'].filter(Boolean).join(' | '),
+      },
+    });
+    if (claimed.count === 0) throw new ConflictException('Este reembolso ya no está pendiente.');
+    await this.audit.log({
+      action: 'REFUND_WITHDRAWN',
+      entityType: 'Refund',
+      entityId: refundId,
+      organizationId,
+      userId: this.tenant.current().userId,
+      metadata: { orderId: refund.orderId, processedBy },
+    });
+    return { ok: true };
+  }
+
   /** Aviso al comprador cuando el dinero ya se devolvió. Si el correo falla, el reembolso ya está hecho. */
   private async notifyRefund(orderId: string, refundId: string) {
     try {
@@ -950,6 +979,8 @@ export class PaymentService {
             buyerEmail: null,
             checkedInAt: null,
             usedAt: null,
+            // Sin esto, quien lo compraba después oía en la puerta «el boleto ya está dentro».
+            currentlyInside: false,
           },
         });
         if (released.count > 0) {

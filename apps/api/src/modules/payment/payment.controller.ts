@@ -130,6 +130,16 @@ export class PaymentController {
     );
   }
 
+  @Post('refunds/:refundId/cancel')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'SUPER_ADMIN', 'PROMOTER')
+  @Permissions('payment:refund')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Retira un reembolso pedido que todavía no se hace' })
+  async cancelPendingRefund(@Param() params: RefundIdParamDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.paymentService.cancelPendingRefund(params.refundId, user?.email || user?.sub || 'admin');
+  }
+
   @Post('webhooks/mercadopago')
   @ApiOperation({ summary: 'Mercado Pago webhook (payment notifications)' })
   async handleMercadoPagoWebhook(

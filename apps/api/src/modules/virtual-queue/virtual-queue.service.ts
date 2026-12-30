@@ -1,5 +1,6 @@
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
-import { SalesChannel } from '@prisma/client';
+import { SalePhaseStatus, SalesChannel } from '@prisma/client';
+import { resolveSaleStatus, type SaleWindowInput } from '@boletera/shared';
 import { RedisService } from '../../common/redis.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { PrismaService } from '../prisma/prisma.service';
@@ -54,7 +55,7 @@ export const MAX_HOLDS_PER_PASS = 8;
 @Injectable()
 export class VirtualQueueService {
   private readonly logger = new Logger('VirtualQueue');
-  private readonly configCache = new Map<string, { at: number; config: QueueConfig }>();
+  private readonly configCache = new Map<string, { at: number; config: QueueConfig; sale: SaleWindowInput | null }>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -62,12 +63,55 @@ export class VirtualQueueService {
   ) {}
 
   async config(eventId: string): Promise<QueueConfig> {
+    return (await this.load(eventId)).config;
+  }
+
+  /** Ritmo y fechas de venta del evento, leídos hace menos de 15 s. */
+  private async load(eventId: string) {
     const hit = this.configCache.get(eventId);
-    if (hit && Date.now() - hit.at < 15_000) return hit.config;
-    const event = await this.prisma.event.findUnique({ where: { id: eventId }, select: { metadata: true } });
-    const config = parseQueueConfig(event?.metadata);
-    this.configCache.set(eventId, { at: Date.now(), config });
-    return config;
+    if (hit && Date.now() - hit.at < 15_000) return hit;
+    const event = await this.prisma.event.findUnique({
+      where: { id: eventId },
+      select: {
+        metadata: true,
+        status: true,
+        startsAt: true,
+        endsAt: true,
+        announceAt: true,
+        publishAt: true,
+        salesStartAt: true,
+        salesEndAt: true,
+        salePhases: { where: { status: { not: SalePhaseStatus.CANCELLED } }, orderBy: { priority: 'asc' } },
+      },
+    });
+    const fresh = {
+      at: Date.now(),
+      config: parseQueueConfig(event?.metadata),
+      sale: event ? { ...event, phases: event.salePhases } : null,
+    };
+    this.configCache.set(eventId, fresh);
+    return fresh;
+  }
+
+  /**
+   * Antes de abrir la venta nadie toma turno: quien llega temprano recibe un lugar sin número (turno 0) y se forma
+   * de verdad al abrir. Si no, un programa que se formara antes de la hora tendría su pase listo y se saltaría la fila.
+   */
+  private beforeOpening(eventId: string, sale: SaleWindowInput | null, config: QueueConfig): QueueStatus | null {
+    if (!sale) return null;
+    const now = Date.now();
+    const status = resolveSaleStatus(sale, new Date(now));
+    // Una preventa con código ya es venta: ahí la fila corre.
+    if (status.canPurchase || status.gatedPhases.length || status.reason !== 'NOT_YET_ON_SALE') return null;
+    const opensAt = status.nextChangeAt ? +new Date(status.nextChangeAt) : now + 60_000;
+    return {
+      state: 'waiting',
+      ticket: signQueueToken({ k: 't', e: eventId, s: 0, i: now } satisfies QueueTicket),
+      turn: 0,
+      ahead: 0,
+      etaSeconds: Math.max(1, Math.ceil((opensAt - now) / 1000)),
+      admitPerMinute: config.admitPerMinute,
+    };
   }
 
   private keys(eventId: string) {
@@ -85,8 +129,10 @@ export class VirtualQueueService {
 
   /** Formarse: entrega un turno firmado. Si el evento no tiene fila, responde `open`. */
   async join(eventId: string): Promise<QueueStatus> {
-    const config = await this.config(eventId);
+    const { config, sale } = await this.load(eventId);
     if (!config.enabled) return { state: 'open' };
+    const early = this.beforeOpening(eventId, sale, config);
+    if (early) return early;
     const k = this.keys(eventId);
     const seqRaw = await this.redis.eval(
       `local s = redis.call('INCR', KEYS[1]); redis.call('EXPIRE', KEYS[1], ARGV[1]);
@@ -109,7 +155,8 @@ export class VirtualQueueService {
     const config = await this.config(eventId);
     if (!config.enabled) return { state: 'open' };
     const t = verifyQueueToken<QueueTicket>(ticket, 't');
-    if (!t || t.e !== eventId) return this.join(eventId);
+    // El turno 0 se dio antes de abrir: al abrir, toma su número.
+    if (!t || t.e !== eventId || t.s < 1) return this.join(eventId);
     return this.statusFor(eventId, config, ticket!, t.s);
   }
 

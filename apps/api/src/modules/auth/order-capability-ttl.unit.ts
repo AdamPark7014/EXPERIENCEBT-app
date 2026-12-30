@@ -54,7 +54,7 @@ describe('llave de POST /orders y lecturas de la orden', () => {
 
   const service = Object.create(OrdersService.prototype) as OrdersService;
 
-  it.each(['COMPLETED', 'PARTIALLY_REFUNDED'])('orden %s: la llave vive hasta el fin del evento + 1 día, como la del correo', (status) => {
+  it.each(['PENDING', 'COMPLETED', 'PARTIALLY_REFUNDED'])('orden %s: la llave vive hasta el fin del evento + 1 día, como la del correo', (status) => {
     const endsAt = new Date(Date.now() + 140 * DAY * 1000);
     const out = service.withCapabilityToken({
       id: 'o1',
@@ -68,8 +68,8 @@ describe('llave de POST /orders y lecturas de la orden', () => {
     expect(verifyOrderCapabilityToken(out.capabilityToken, 'p1')).toBe(true);
   });
 
-  it.each(['PENDING', 'FAILED', 'CANCELLED', 'REFUNDED', undefined])(
-    'orden %s (no pagada o sin estado): 45 días aunque el evento sea lejano',
+  it.each(['FAILED', 'CANCELLED', 'REFUNDED', undefined])(
+    'orden %s (sin boletos o sin estado): 45 días aunque el evento sea lejano',
     (status) => {
       const c = claims(
         service.issueCapabilityToken({

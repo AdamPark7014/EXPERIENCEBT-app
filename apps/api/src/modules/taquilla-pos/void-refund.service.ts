@@ -141,23 +141,26 @@ export class VoidRefundService {
       }
 
       for (const item of locked.items) {
+        // Un boleto que ya entró no vuelve a la venta: contarlo dejaba un lugar disponible que no existe.
+        let released = 0;
         for (const ticket of item.tickets) {
           if (ticket.status === TicketStatus.SOLD || ticket.status === TicketStatus.HELD) {
-            await tx.ticket.updateMany({
+            const freed = await tx.ticket.updateMany({
               where: {
                 id: ticket.id,
                 status: { in: [TicketStatus.SOLD, TicketStatus.HELD] },
               },
               data: { status: TicketStatus.AVAILABLE, orderItemId: null },
             });
+            released += freed.count;
           }
         }
-        if (item.offerId) {
+        if (item.offerId && released > 0) {
           await tx.offer.update({
             where: { id: item.offerId },
             data: {
-              soldQuantity: { decrement: item.quantity },
-              remainingQuantity: { increment: item.quantity },
+              soldQuantity: { decrement: released },
+              remainingQuantity: { increment: released },
             },
           });
         }

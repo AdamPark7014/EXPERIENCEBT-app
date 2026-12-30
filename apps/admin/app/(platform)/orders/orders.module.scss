@@ -246,7 +246,7 @@
   border: 1px solid #fcd34d;
   border-radius: var(--panel-radius-sm, 8px);
   background: var(--bl-warning-subtle);
-  color: #92400e;
+  color: var(--bl-warning-text);
   font-size: 0.875rem;
   line-height: 1.45;
 }
@@ -342,6 +342,12 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+}
+
+.refundActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .refundRow {

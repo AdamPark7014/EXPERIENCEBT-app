@@ -77,7 +77,7 @@ initDefaultProviders();
 
 /**
  * Lo mínimo para emitir la llave de una orden. `event` alarga su vida hasta el fin del
- * evento, pero solo si `status` dice que está pagada; una orden pendiente o fallida no
+ * evento si `status` dice que está pagada o por pagar; una fallida o reembolsada no
  * necesita llegar a la feria y se queda en 45 días.
  */
 type CapabilityOrder = {
@@ -216,13 +216,14 @@ export class OrdersService {
   }
 
   /**
-   * Llave del comprador. Si la orden está pagada (COMPLETED o PARTIALLY_REFUNDED) dura
-   * lo mismo que la del correo: hasta un día después del evento (mínimo 45 días, máximo
-   * 400). Cualquier otro estado, o sin estado conocido, 45 días.
+   * Llave del comprador. Pagada o por pagar dura lo mismo que la del correo: hasta un día después del evento (mínimo
+   * 45 días, máximo 400). El navegador guarda la que recibe ANTES de pagar y no la cambia: con 45 días, quien compraba
+   * el 15 de enero ya no podía abrir sus boletos en ese teléfono el día de la feria. Fallida, cancelada o reembolsada,
+   * 45 días.
    */
   issueCapabilityToken(order: CapabilityOrder): string {
-    const paid = hasLiveTickets(order.status);
-    return issueOrderCapabilityToken(order, orderCapabilityTtlSec(paid ? order.event : null));
+    const larga = order.status === OrderStatus.PENDING || hasLiveTickets(order.status);
+    return issueOrderCapabilityToken(order, orderCapabilityTtlSec(larga ? order.event : null));
   }
 
   withCapabilityToken<T extends CapabilityOrder>(

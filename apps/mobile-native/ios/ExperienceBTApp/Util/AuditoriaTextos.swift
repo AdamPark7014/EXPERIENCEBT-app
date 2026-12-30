@@ -144,6 +144,7 @@ struct AccionAuditada {
         "REFUND_REQUESTED": AccionAuditada("Reembolso por terminar en el banco", .dinero, revisar: true),
         "REFUND_COMPLETED": AccionAuditada("Reembolso hecho", .dinero, revisar: true),
         "REFUND_MANUAL_COMPLETED": AccionAuditada("Hizo un reembolso", .dinero, revisar: true),
+        "REFUND_WITHDRAWN": AccionAuditada("Retiró un reembolso pedido", .dinero, revisar: true),
         "PAYOUT_APPROVE": AccionAuditada("Aprobó un pago al organizador", .dinero, revisar: true),
         "PAYOUT_PROCESSING": AccionAuditada("Pago al organizador en camino", .dinero),
         "PAYOUT_COMPLETED": AccionAuditada("Pago al organizador hecho", .dinero),

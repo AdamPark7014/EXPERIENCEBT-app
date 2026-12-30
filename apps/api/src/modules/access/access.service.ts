@@ -15,6 +15,7 @@ import { requireJwtSecret } from '../auth/jwt-secret';
 import {
   canAdmitEntry,
   canAdmitExit,
+  ENTRY_REFUND_PENDING_ES,
   entryDenialFor,
   entryOpensAt,
   exitDenialFor,
@@ -23,6 +24,7 @@ import {
   type ScanDirection as GateDirection,
   tooEarlyMessage,
 } from './access-presence';
+import { fullRefundPending } from '../../common/refund-policy';
 import { markEmailDeliveryBlockedAfterEntry } from './email-delivery-block';
 import { LATER_MOVEMENT_ES, offlineReadAt, offlineScanNote } from './offline-scan';
 
@@ -111,7 +113,20 @@ const ticketSelection = {
   event: {
     select: { id: true, title: true, organizationId: true, venueId: true, startsAt: true, doorsAt: true },
   },
-  orderItem: { select: { order: { select: { channel: true, posOps: true } } } },
+  orderItem: {
+    select: {
+      order: {
+        select: {
+          channel: true,
+          posOps: true,
+          createdAt: true,
+          totalAmount: true,
+          fees: true,
+          refunds: { select: { amount: true, status: true, reason: true } },
+        },
+      },
+    },
+  },
 } satisfies Prisma.TicketSelect;
 
 /**
@@ -468,7 +483,13 @@ export class AccessService {
       await this.rejectScan(ticket, command, zoneId, 'ENTRY', 'Too early', tooEarlyMessage(ticket.event), startedAt);
     }
 
-    if (await this.reentryBlocked(ticket.id, ticket.eventId)) {
+    // CentumPay devuelve a mano en su portal: entre pedir la devolución y hacerla, el mismo boleto entraba y se devolvía.
+    const order = ticket.orderItem?.order;
+    if (order?.refunds?.length && fullRefundPending(order)) {
+      await this.rejectScan(ticket, command, zoneId, 'ENTRY', 'Refund pending', ENTRY_REFUND_PENDING_ES, startedAt);
+    }
+
+    if (await this.reentryBlocked(ticket.id, ticket.eventId, order?.createdAt)) {
       await this.rejectScan(
         ticket,
         command,
@@ -722,10 +743,11 @@ export class AccessService {
     return reentryAllowed(event?.metadata);
   }
 
-  private async reentryBlocked(ticketId: string, eventId: string): Promise<boolean> {
+  /** `soldAt`: un boleto devuelto se vuelve a vender, y las salidas del dueño anterior no cuentan para el nuevo. */
+  private async reentryBlocked(ticketId: string, eventId: string, soldAt?: Date): Promise<boolean> {
     if (await this.allowsReentry(eventId)) return false;
     const exits = await this.prisma.ticketScan.count({
-      where: { ticketId, direction: ScanDirection.EXIT, success: true },
+      where: { ticketId, direction: ScanDirection.EXIT, success: true, ...(soldAt ? { scannedAt: { gte: soldAt } } : {}) },
     });
     return exits > 0;
   }

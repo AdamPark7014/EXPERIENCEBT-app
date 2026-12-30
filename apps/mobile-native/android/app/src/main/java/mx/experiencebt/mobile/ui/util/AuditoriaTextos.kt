@@ -135,6 +135,7 @@ internal val AccionesAuditadas: Map<String, AccionAuditada> = mapOf(
     "REFUND_REQUESTED" to AccionAuditada("Reembolso por terminar en el banco", TemaAuditoria.Dinero, true),
     "REFUND_COMPLETED" to AccionAuditada("Reembolso hecho", TemaAuditoria.Dinero, true),
     "REFUND_MANUAL_COMPLETED" to AccionAuditada("Hizo un reembolso", TemaAuditoria.Dinero, true),
+    "REFUND_WITHDRAWN" to AccionAuditada("Retiró un reembolso pedido", TemaAuditoria.Dinero, true),
     "PAYOUT_APPROVE" to AccionAuditada("Aprobó un pago al organizador", TemaAuditoria.Dinero, true),
     "PAYOUT_PROCESSING" to AccionAuditada("Pago al organizador en camino", TemaAuditoria.Dinero),
     "PAYOUT_COMPLETED" to AccionAuditada("Pago al organizador hecho", TemaAuditoria.Dinero),

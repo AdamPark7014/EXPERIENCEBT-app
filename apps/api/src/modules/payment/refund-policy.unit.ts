@@ -128,6 +128,18 @@ describe('reembolsos (Adam, 27-12-2026)', () => {
     expect(tx.offer.update).toHaveBeenCalledTimes(1);
   });
 
+  it('un reembolso pedido por error se retira y se puede volver a pedir; ya hecho, no', async () => {
+    const { service, order, refunds, tx } = setup({ auto: false });
+    const { refund } = await service.createRefund(ask());
+    await service.cancelPendingRefund(refund.id, 'staff');
+    expect(refunds[0]!.status).toBe(RefundStatus.FAILED);
+    expect(order.status).toBe(OrderStatus.COMPLETED);
+    expect(tx.offer.update).not.toHaveBeenCalled();
+    const again = await service.createRefund(ask());
+    await service.completeManualRefund(again.refund.id, 'staff');
+    await expect(service.cancelPendingRefund(again.refund.id, 'staff')).rejects.toThrow('ya no está pendiente');
+  });
+
   it('dos clics a la vez piden un solo reembolso', async () => {
     const { service, refunds } = setup({ auto: false });
     const results = await Promise.allSettled([service.createRefund(ask()), service.createRefund(ask())]);

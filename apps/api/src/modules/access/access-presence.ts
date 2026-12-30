@@ -15,6 +15,9 @@ export const EXIT_NOT_INSIDE_ES =
 export const ENTRY_INVALID_STATUS_ES =
   'Entrada denegada: el boleto no es válido para acceso.';
 
+export const ENTRY_REFUND_PENDING_ES =
+  'Entrada denegada: esta compra tiene un reembolso en trámite. Si fue un error, se retira la solicitud en el panel.';
+
 export const EXIT_INVALID_STATUS_ES =
   'Salida denegada: el boleto no es válido para salida.';
 

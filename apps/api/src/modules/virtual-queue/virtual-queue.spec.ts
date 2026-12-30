@@ -82,6 +82,42 @@ describe('compuerta de apartados', () => {
   });
 });
 
+describe('antes de abrir la venta', () => {
+  const opensAt = new Date('2027-01-15T16:00:00Z');
+  const event = {
+    metadata: { queue: { enabled: true, admitPerMinute: 60_000 } },
+    status: 'PUBLISHED',
+    startsAt: new Date('2027-04-22T16:00:00Z'),
+    endsAt: new Date('2027-05-10T16:00:00Z'),
+    announceAt: null,
+    publishAt: null,
+    salesStartAt: opensAt,
+    salesEndAt: null,
+    salePhases: [],
+  };
+  let seq = 0;
+  const redis = {
+    eval: jest.fn((script: string) =>
+      script.includes('INCR') ? ++seq : script.includes('HSETNX') ? String(Date.now()) : [seq, seq],
+    ),
+  };
+  const svc = new VirtualQueueService({ event: { findUnique: jest.fn().mockResolvedValue(event) } } as never, redis as never);
+  afterEach(() => jest.useRealTimers());
+
+  it('formarse temprano no da turno ni pase; al abrir se toma número como todos', async () => {
+    jest.useFakeTimers({ now: +opensAt - 30_000 });
+    const early = await svc.join('ev1');
+    expect(early).toMatchObject({ state: 'waiting', turn: 0, ahead: 0, etaSeconds: 30 });
+    expect(redis.eval).not.toHaveBeenCalled();
+    const ticket = (early as { ticket: string }).ticket;
+    await expect(svc.status('ev1', ticket)).resolves.toMatchObject({ state: 'waiting', turn: 0 });
+
+    jest.setSystemTime(+opensAt);
+    await expect(svc.join('ev1')).resolves.toMatchObject({ state: 'admitted', turn: 1 });
+    await expect(svc.status('ev1', ticket)).resolves.toMatchObject({ state: 'admitted', turn: 2 });
+  });
+});
+
 /** Con un Redis real (REDIS_URL_TEST) se prueba el script de liberación por ritmo. */
 const REDIS = process.env.REDIS_URL_TEST;
 (REDIS ? describe : describe.skip)('fila con Redis real', () => {

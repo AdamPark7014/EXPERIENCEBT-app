@@ -10,7 +10,7 @@ const REFUND_TITLE: Record<string, string> = {
   PENDING: 'Reembolso pendiente',
   PROCESSING: 'Reembolso en proceso',
   COMPLETED: 'Reembolso hecho',
-  FAILED: 'El reembolso falló',
+  FAILED: 'El reembolso no se hizo',
   REJECTED: 'Reembolso rechazado',
   CANCELLED: 'Reembolso cancelado',
 };

@@ -50,7 +50,7 @@ import {
 import type { RefundReasonCode } from '../_lib/types';
 import styles from '../orders.module.scss';
 
-type ConfirmIntent = 'cancel' | 'refund' | 'resend' | 'force-resend' | 'complete-refund' | 'email' | null;
+type ConfirmIntent = 'cancel' | 'refund' | 'resend' | 'force-resend' | 'complete-refund' | 'withdraw-refund' | 'email' | null;
 
 type RefundResult = {
   refund: { status: string };
@@ -73,7 +73,7 @@ const REFUND_STATUS_ES: Record<string, string> = {
   PENDING: 'Pendiente',
   PROCESSING: 'En proceso',
   COMPLETED: 'Hecho',
-  FAILED: 'Falló',
+  FAILED: 'No se hizo',
   REJECTED: 'Rechazado',
   CANCELLED: 'Cancelado',
 };
@@ -153,6 +153,14 @@ export default function OrderDetailPage() {
     },
   });
 
+  const withdrawRefundMutation = useMutation({
+    mutationFn: (refundId: string) => http(`/payments/refunds/${refundId}/cancel`, { method: 'POST' }),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: queryKeys.orders.detail(orderId) });
+      void client.invalidateQueries({ queryKey: queryKeys.orders.all });
+    },
+  });
+
   const [intent, setIntent] = useState<ConfirmIntent>(null);
   const [refundTargetId, setRefundTargetId] = useState<string | null>(null);
   const [banorteRef, setBanorteRef] = useState('');
@@ -195,7 +203,8 @@ export default function OrderDetailPage() {
     forceResendMutation.isPending ||
     emailMutation.isPending ||
     refundMutation.isPending ||
-    completeRefundMutation.isPending;
+    completeRefundMutation.isPending ||
+    withdrawRefundMutation.isPending;
 
   async function runConfirmedAction() {
     if (!order || !intent) return;
@@ -233,6 +242,9 @@ export default function OrderDetailPage() {
           banorteReference: banorteRef.trim() || undefined,
         });
         toast.success('Reembolso hecho. Los boletos vuelven a la venta.');
+      } else if (intent === 'withdraw-refund' && refundTargetId) {
+        await withdrawRefundMutation.mutateAsync(refundTargetId);
+        toast.success('Solicitud retirada. Los boletos vuelven a servir en la puerta.');
       }
       setIntent(null);
       setRefundTargetId(null);
@@ -450,18 +462,31 @@ export default function OrderDetailPage() {
                       </small>
                     </div>
                     {!readOnly && refund.status === 'PENDING' && (
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() => {
-                          setRefundTargetId(refund.id);
-                          setBanorteRef('');
-                          setIntent('complete-refund');
-                        }}
-                      >
-                        Marcar como hecho
-                      </Button>
+                      <div className={styles.refundActions}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => {
+                            setRefundTargetId(refund.id);
+                            setIntent('withdraw-refund');
+                          }}
+                        >
+                          Retirar solicitud
+                        </Button>
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => {
+                            setRefundTargetId(refund.id);
+                            setBanorteRef('');
+                            setIntent('complete-refund');
+                          }}
+                        >
+                          Marcar como hecho
+                        </Button>
+                      </div>
                     )}
                   </li>
                 ))}
@@ -690,6 +715,8 @@ export default function OrderDetailPage() {
               ? 'Reembolsar la compra'
               : intent === 'complete-refund'
                 ? 'Marcar el reembolso como hecho'
+                : intent === 'withdraw-refund'
+                ? 'Retirar la solicitud de reembolso'
                 : intent === 'force-resend'
                   ? 'Forzar reenvío'
                   : intent === 'email'
@@ -700,9 +727,11 @@ export default function OrderDetailPage() {
           intent === 'cancel'
             ? 'Los boletos apartados vuelven a la venta. No se puede deshacer.'
             : intent === 'refund'
-              ? `Para ${buyerName(order.buyerName)}. Sus boletos dejarán de servir.`
+              ? `Para ${buyerName(order.buyerName)}. Sus boletos dejan de servir en la puerta desde ahora.`
               : intent === 'complete-refund'
                 ? 'Confirma que el dinero ya se devolvió desde el banco. Los boletos vuelven a la venta.'
+                : intent === 'withdraw-refund'
+                ? 'Hazlo solo si el dinero todavía no se devuelve. Los boletos vuelven a servir en la puerta.'
                 : intent === 'force-resend'
                   ? `Esta persona ya entró. Se le mandarán otra vez los boletos a ${order.buyerEmail} y quedará en el historial.`
                   : intent === 'email'
@@ -718,6 +747,8 @@ export default function OrderDetailPage() {
               ? `Devolver ${money(refund?.amount ?? 0, order.currency)}`
               : intent === 'complete-refund'
                 ? 'Marcar como hecho'
+                : intent === 'withdraw-refund'
+                ? 'Retirar solicitud'
                 : intent === 'force-resend'
                   ? 'Forzar reenvío'
                   : intent === 'email'

@@ -252,3 +252,19 @@ describe('lecturas antes de la apertura', () => {
     expect(ticket.status).toBe('USED');
   });
 });
+
+describe('compra con reembolso en trámite', () => {
+  const con = (amount: number, status: string) =>
+    gate({ orderItem: { order: { channel: 'WEB', posOps: null, createdAt: new Date(), totalAmount: 110, fees: 10, refunds: [{ amount, status, reason: 'CUSTOMER_REQUEST' }] } } });
+
+  it('no entra mientras se devuelve todo; retirada la solicitud, sí', async () => {
+    const g = con(100, 'PENDING');
+    await expect(g.scan({ qrPayload: qrAt(Date.now()) })).rejects.toThrow('reembolso en trámite');
+    expect(g.ticket.status).toBe('SOLD');
+    await expect(con(100, 'FAILED').scan({ qrPayload: qrAt(Date.now()) })).resolves.toMatchObject({ success: true });
+  });
+
+  it('una devolución parcial no le quita la entrada', async () => {
+    await expect(con(40, 'PENDING').scan({ qrPayload: qrAt(Date.now()) })).resolves.toMatchObject({ success: true });
+  });
+});

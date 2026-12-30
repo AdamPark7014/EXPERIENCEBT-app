@@ -43,6 +43,14 @@ export function refundLimit(order: { totalAmount: Amount; fees: Amount }, reason
   return (withFee ? total : Math.max(0, total - cents(order.fees))) / 100;
 }
 
+/** Hay una devolución pedida que cierra la compra: mientras el banco devuelve el dinero, sus boletos no deben servir. */
+export function fullRefundPending(order: Pick<RefundableOrder, 'totalAmount' | 'fees' | 'refunds'>): boolean {
+  if (!order.refunds.some((r) => r.status === RefundStatus.PENDING)) return false;
+  const live = order.refunds.filter((r) => r.status === RefundStatus.PENDING || r.status === RefundStatus.COMPLETED);
+  const asked = live.reduce((sum, r) => sum + cents(r.amount), 0);
+  return asked >= cents(refundLimit(order, live.map((r) => r.reason)));
+}
+
 /** El motivo que manda aunque quien reembolsa elija otro. */
 export function forcedReason(order: Pick<RefundableOrder, 'status' | 'posOps' | 'event'>): RefundReason | null {
   if (isPaidUnfulfilled(order)) return RefundReason.TICKET_NOT_RECEIVED;

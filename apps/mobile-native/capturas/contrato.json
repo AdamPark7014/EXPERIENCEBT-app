@@ -349,6 +349,7 @@
 "POST payments/confirm": {"cuerpo":{"externalId":{"max":128,"tipo":"texto"},"intentId":{"max":128,"tipo":"texto"},"orderId":{"pide":true,"max":64,"tipo":"texto"}}},
 "POST payments/intents": {"cuerpo":{"amount":{"pide":true,"hasta":10000000,"desde":0,"tipo":"numero"},"buyerEmail":{"pide":true,"max":255,"tipo":"texto"},"buyerName":{"pide":true,"max":200,"tipo":"texto"},"currency":{"pide":true,"max":3,"tipo":"texto"},"idempotencyKey":{"max":128,"tipo":"texto"},"orderId":{"pide":true,"max":64,"tipo":"texto"},"paymentMethod":{"valores":["CARD","SPEI","OXXO","CASH"]},"publicId":{"max":64,"tipo":"texto"}}},
 "POST payments/reconcile/spei": {},
+"POST payments/refunds/:refundId/cancel": {"puestos":["ADMIN","SUPER_ADMIN"]},
 "POST payments/refunds/:refundId/complete": {"cuerpo":{"banorteReference":{"max":128,"tipo":"texto"}},"puestos":["ADMIN","SUPER_ADMIN"]},
 "POST payments/webhooks/:provider/:accountId": {},
 "POST payments/webhooks/banorte": {},
