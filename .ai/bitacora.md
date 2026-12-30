@@ -10,6 +10,15 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 30-12-2026 01:16–01:29 UTC (claude, nube + PC de Adam) · 1ecb6d00 en producción
+
+- **Adam (01:14 y 01:16:56 UTC):** «Sí, sube API, panel, taquilla y tienda, versión 1ecb6d00, y quita las copias de regreso anteriores.»
+- API y panel sanos a las 01:24, taquilla y tienda a las 01:26 UTC. Sin migraciones, reinicios ni errores en los registros. Avisos de CentumPay registrados a la primera.
+- Regreso por parte: 3c0c4c24; se quitaron las 8ef5aa2e. Libres: 12 GB antes, 11 GB después.
+- Respaldo: `C:\dev\datos\respaldos-experiencebt\20261230-1ecb6d00.dump` (57 tablas).
+- En vivo: Feria (inicio, boletos, entrar), panel y taquilla abren sin errores en tamaño de teléfono; las rutas de dos pasos y de correos restantes ya existen y piden sesión. No probado con sesión real.
+- Trae: verificación en dos pasos, aviso de correos restantes en Inicio y la tienda 24795339. En main queda sin subir: 8670420b (mapa), 0a0145c5 y 8fc14e77 (taquilla y panel) y 255b0f54 (asientos).
+
 ## 30-12-2026 00:38–00:50 UTC (claude, nube) · Asientos numerados: ningún lugar repite nombre en su zona (SIN desplegar)
 
 - Avisó el hilo de la tienda. En un teatro de prueba de 3,692 butacas solo había 1,342 nombres distintos («VIP A-9» en varios bloques), y el boleto solo dice zona, fila y número.
@@ -4906,16 +4915,16 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 29-12-2026, 13:05. En producción 3c0c4c24 en API, panel, taquilla y tienda (regreso: 8ef5aa2e).
+Actualizado: 29-12-2026, 19:29. En producción 1ecb6d00 en API, panel, taquilla y tienda (regreso: 3c0c4c24).
 
 - **(29-12) Respaldo diario de la base:** instalado en el servidor a las 19:44 UTC (cron 09:17 UTC, 7 copias en `/opt/experiencebt/respaldos`). Falta: ver mañana en `/var/log/ebt-respaldo.log` que corrió solo; probar que se restauran esta copia y la de `respaldo-offsite` en una base temporal.
 - **(29-12) Revisión general (dependencias, marcos, 413, tipos):** en producción desde las 18:53 UTC con 3c0c4c24; `sharp` 0.35.5 probado dentro del contenedor de la API y `frame-ancestors 'self'` visto en vivo en panel y taquilla. Quedan como están, por ahora: `nodemailer` 10, `zod` 4 y el registro de FICTI (Next 14).
 - **(30-12) Taquilla sin internet, panel con la conexión cortada y contraseña nueva para el equipo ExperienceBT:** en main, sin desplegar; API, panel y taquilla van juntos. Probar una venta sin internet con la impresora real.
 - **(30-12) Asientos con el mismo nombre en una zona:** corregido en main, sin desplegar (API). Un mapa hecho antes se corrige al volver a crear sus boletos; prueba-noche ya tiene ventas y se queda como está.
 - **(30-12) Mapa de asientos nuevo y cambios en vivo:** en main, sin desplegar; probar el pellizco en un teléfono real.
-- **(29-12) Cuenta que no se cierra sola, comprar recién entrado y regreso del banco:** en main, sin desplegar. Probar con una cuenta real.
+- **(29-12) Cuenta que no se cierra sola, comprar recién entrado y regreso del banco:** en producción con 1ecb6d00. Probar con una cuenta real.
 - **(29-12) Sin doble cobro al volver del banco, señal lenta y hora mal puesta (013d7949):** en vivo con 3c0c4c24; en producción no había apartados repetidos entre órdenes. En la Feria se revisaron las páginas públicas y que se guarde de qué enlace llegó la visita. Falta verlo con una compra real, cuando abra la venta.
-- **(29-12) Verificación en dos pasos y aviso de correos (d44776a6), tienda 24795339:** compilados en 1ecb6d00, sin desplegar.
+- **(29-12) Verificación en dos pasos y aviso de correos (d44776a6), tienda 24795339:** en producción desde las 01:26 UTC del 30-12 (1ecb6d00). Falta activarla y entrar con una cuenta real.
 - **(29-12) Descargas completas, Auditoría, aviso a compradores y errores claros:** en producción desde las 06:45 UTC (651ace0d); falta verlo con sesión. Después: que las apps manden `notify`, y ver el tope diario de Brevo.
 - **(29-12) Después de comprar (reembolso parcial, evento cancelado, recibir un boleto, perfil):** en producción desde 08:09 UTC con 8ef5aa2e; en vivo se revisaron las páginas públicas de la Feria y la entrada para recibir un boleto. Falta verlo con una cuenta y un reembolso reales.
 - **(29-12) Correos nuevos, contraseña por tienda, 3D al llegar y letra grande (693072f3):** en producción desde 06:45 UTC con 651ace0d; la Feria revisada en vivo (9 páginas, teléfono y escritorio, sin errores ni cortes). Falta ver un correo real en Gmail y iPhone, y Payasos y Noche en vivo.
