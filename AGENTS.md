@@ -40,3 +40,16 @@ Estado vivo del proyecto: `.ai/RELEVO.md`
 - Al servidor llegan por SSH/scp o por los secretos de GitHub Actions, nunca en un commit. Seeders: `C:\dev\scripts\ai-os\SEEDERS-FUERA-DE-GITHUB.md`.
 - En el repo solo van ejemplos vacíos (`.env.example`) y valores de prueba que digan que lo son.
 - Si una llave real llega a un commit, se rota de inmediato y se avisa a Adam; no basta con borrarla en el siguiente commit.
+
+## Gastar menos sin perder calidad (30-12-2026)
+
+Cada paso vuelve a enviar todo lo que ya está en la conversación: lo que entra de más se paga en cada paso siguiente.
+Nunca se ahorra en pruebas, revisión ni en leer el código que se va a cambiar.
+
+- **Bitácora:** lee `.ai/bitacora.md` (corta). La historia se busca: `node scripts/bitacora.mjs buscar <palabras>`.
+- **Salidas largas** (pruebas, compilaciones, registros, JSON): a un archivo y muestra solo los errores y el final.
+- **Archivos grandes:** ubica con `grep` y lee ese tramo. No releas lo que ya leíste y no cambió.
+- **Capturas:** solo las pantallas que cambiaron; una hoja de contacto en vez de muchas imágenes sueltas.
+- **Esperas:** un solo aviso programado a la hora en que debe terminar, no revisiones repetidas.
+- **Mensajes entre hilos:** uno con todo; sin acuses de recibo.
+- **Subagentes:** solo si Adam los pide.
