@@ -7,6 +7,7 @@ import { FraudModule } from '../fraud/fraud.module';
 import { InventoryModule } from '../inventory/inventory.module';
 import { NotificationModule } from '../notification/notification.module';
 import { PaymentGatewayModule } from '../payment/payment-gateway.module';
+import { PaymentModule } from '../payment/payment.module';
 import { PricingModule } from '../pricing/pricing.module';
 import { TenantModule } from '../tenant/tenant.module';
 import { OrderRecoveryService } from './order-recovery.service';
@@ -24,6 +25,7 @@ import { OrdersService } from './orders.service';
     FraudModule,
     NotificationModule,
     PaymentGatewayModule,
+    PaymentModule,
     forwardRef(() => InventoryModule),
   ],
   controllers: [OrdersController],

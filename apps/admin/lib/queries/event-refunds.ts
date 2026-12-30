@@ -59,6 +59,16 @@ export function useMailLeft(enabled: boolean) {
   });
 }
 
+/** Desde cuándo CentumPay no confirma los avisos de pago; `null` si están bien. */
+export function usePaymentNotices(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.events.paymentNotices(),
+    queryFn: ({ signal }) => http<{ failingSince: string | null }>('/admin/platform/payment-notices', { signal }),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+}
+
 export function useEventRefunds(eventId: string, enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.events.refunds(eventId),

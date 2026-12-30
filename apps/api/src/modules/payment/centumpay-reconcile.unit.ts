@@ -107,4 +107,40 @@ describe('conciliación de CentumPay', () => {
     await new CentumPayReconcileService(service).vuelta();
     expect(capture).toHaveBeenCalledTimes(60);
   });
+
+  it('quien espera en pantalla no hace fila detrás de mil carritos, y no se pregunta de más por su compra', async () => {
+    const reconcileCentumPayOrder = jest.fn(async (_id: string) => null);
+    const service = new CentumPayReconcileService({ reconcileCentumPayOrder } as never);
+    for (let i = 0; i < 4; i += 1) service.esperando('compra');
+    service.atenderFila();
+    service.esperando('compra');
+    await new Promise((resolve) => setImmediate(resolve));
+    service.esperando('compra');
+    service.atenderFila();
+    expect(reconcileCentumPayOrder.mock.calls).toEqual([['compra']]);
+  });
+
+  it('con cien personas esperando se atienden todas, y si CentumPay falla se le pregunta con más calma', async () => {
+    let open = 0;
+    let peak = 0;
+    const reconcileCentumPayOrder = jest.fn(async (id: string) => {
+      peak = Math.max(peak, (open += 1));
+      await new Promise((resolve) => setImmediate(resolve));
+      open -= 1;
+      if (id === 'c3') throw new Error('sin respuesta');
+      return null;
+    });
+    const service = new CentumPayReconcileService({ reconcileCentumPayOrder } as never);
+    for (let i = 0; i < 100; i += 1) service.esperando(`c${i}`);
+    service.atenderFila();
+    while (open) await new Promise((resolve) => setImmediate(resolve));
+    expect(new Set(reconcileCentumPayOrder.mock.calls.map(([id]) => id)).size).toBe(100);
+    expect(peak).toBe(20);
+
+    peak = 0;
+    for (let i = 0; i < 50; i += 1) service.esperando(`d${i}`);
+    service.atenderFila();
+    while (open) await new Promise((resolve) => setImmediate(resolve));
+    expect(peak).toBe(5);
+  });
 });

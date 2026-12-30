@@ -1121,6 +1121,24 @@ export class PaymentService {
     };
   }
 
+  /** Un solo cobro, para quien ya volvió del banco y espera sus boletos en pantalla. */
+  async reconcileCentumPayOrder(publicId: string): Promise<'completed' | 'failed' | 'error' | null> {
+    const order = await this.prisma.order.findFirst({ where: { publicId }, select: { id: true } });
+    const intent =
+      order &&
+      (await this.prisma.paymentIntent.findFirst({
+        where: {
+          orderId: order.id,
+          provider: PaymentGateway.CENTUMPAY,
+          status: PaymentStatus.PENDING,
+          externalId: { not: null },
+        },
+        orderBy: { createdAt: 'desc' },
+        select: { externalId: true, orderId: true, metadata: true },
+      }));
+    return intent ? this.reconcileCentumPayIntent(intent) : null;
+  }
+
   private async reconcileCentumPayIntent(intent: {
     externalId: string | null;
     orderId: string | null;

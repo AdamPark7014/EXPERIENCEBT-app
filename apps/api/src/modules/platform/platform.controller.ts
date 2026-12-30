@@ -16,6 +16,7 @@ import {
   SetOfferQuantityDto,
   UpdateServicePlanDto,
 } from './platform.dto';
+import { PaymentGatewayService } from '../payment/payment-gateway.service';
 import { MailService } from '../notification/mail.service';
 import { LaunchService } from './launch.service';
 import { PlatformService } from './platform.service';
@@ -34,7 +35,14 @@ export class PlatformController {
     private readonly platform: PlatformService,
     private readonly launch: LaunchService,
     private readonly mail: MailService,
+    private readonly gateways: PaymentGatewayService,
   ) {}
+
+  @Get('payment-notices')
+  @ApiOperation({ summary: 'Desde cuándo CentumPay no confirma los avisos de pago; null si están bien' })
+  paymentNotices() {
+    return { failingSince: this.gateways.noticesFailingSince()?.toISOString() ?? null };
+  }
 
   @Get('mail-left')
   @ApiOperation({ summary: 'Correos que quedan en el plan del mes; null si no hay tope o no se pudo saber' })

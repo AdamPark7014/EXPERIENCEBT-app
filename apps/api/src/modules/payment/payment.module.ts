@@ -24,6 +24,6 @@ import { PaymentController } from './payment.controller';
   ],
   controllers: [PaymentController, PaymentGatewayController],
   providers: [PaymentService, BanorteReconciliationService, CentumPayReconcileService],
-  exports: [PaymentService, BanorteReconciliationService],
+  exports: [PaymentService, BanorteReconciliationService, CentumPayReconcileService],
 })
 export class PaymentModule {}

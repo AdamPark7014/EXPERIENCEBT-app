@@ -11,7 +11,8 @@ import { calendarDaysTo, channelLabel, count, eventArt, eventPhase, money } from
 import type { EventRow } from '@/lib/platform-api';
 import { usePlatformOverview } from '@/lib/queries/analytics';
 import { usePlatformLedger, type LedgerClient } from '@/lib/queries/event-report';
-import { useMailLeft, useMoneyWaiting, type MoneyWaiting } from '@/lib/queries/event-refunds';
+import { formatDateTime } from '../orders/_lib/format';
+import { useMailLeft, useMoneyWaiting, usePaymentNotices, type MoneyWaiting } from '@/lib/queries/event-refunds';
 import { useEvents } from '@/lib/queries/events';
 import { useSalesReport } from '@/lib/queries/reports';
 import { PlatformOpsDenied, usePlatformOpsAccess } from '../_lib/platform-ops-gate';
@@ -32,6 +33,7 @@ const TASKS_SHOWN = 5;
 /** El plan de correo se comparte con otros sistemas: se avisa con tiempo de ampliarlo. */
 const MAIL_LOW = 2_000;
 const MAIL_CRITICAL = 500;
+const NOTICES_GRACE_MS = 10 * 60_000;
 
 /** Día de México (AAAA-MM-DD), como agrupa la API. */
 function dayKey(ms: number): string {
@@ -46,6 +48,7 @@ function pendingTasks(
   clients: readonly LedgerClient[],
   waiting: MoneyWaiting | undefined,
   mailLeft: number | null | undefined,
+  noticesFailingSince: string | null | undefined,
   now: number,
 ): Task[] {
   const tasks: Array<Task & { rank: number }> = [];
@@ -79,6 +82,17 @@ function pendingTasks(
       title: 'Reembolsos',
       detail: `${waiting.atBank.orders === 1 ? 'Falta 1 reembolso' : `Faltan ${count(waiting.atBank.orders)} reembolsos`} por hacer en el banco: ${money(waiting.atBank.amount)}`,
       href: '/orders?refund=pending',
+    });
+  }
+  // Al reiniciar suele tardar un par de minutos en confirmar: solo se avisa si ya lleva rato.
+  if (noticesFailingSince && now - Date.parse(noticesFailingSince) > NOTICES_GRACE_MS) {
+    tasks.push({
+      id: 'payment-notices',
+      rank: 0,
+      tone: 'warning',
+      title: 'Pagos con CentumPay',
+      detail: `Los boletos tardan unos segundos más: CentumPay no manda avisos desde el ${formatDateTime(noticesFailingSince).split(',')[0]}`,
+      href: '/orders',
     });
   }
   if (mailLeft != null && mailLeft < MAIL_LOW) {
@@ -198,6 +212,7 @@ export function PlatformHome() {
   const lifetime = usePlatformLedger({ days: 0 }, allowed);
   const waiting = useMoneyWaiting(allowed);
   const mail = useMailLeft(allowed);
+  const notices = usePaymentNotices(allowed);
   // El doble del periodo en una sola consulta: la mitad vieja es la comparación.
   const report = useSalesReport(`home-${days}`, {
     from: new Date(Date.now() - (days * 2 - 1) * DAY_MS).toISOString(),
@@ -230,8 +245,8 @@ export function PlatformHome() {
     return map;
   }, [lifetime.data]);
   const tasks = useMemo(
-    () => pendingTasks(events, lifetime.data?.clients ?? [], waiting.data, mail.data?.left, Date.now()),
-    [events, lifetime.data, waiting.data, mail.data],
+    () => pendingTasks(events, lifetime.data?.clients ?? [], waiting.data, mail.data?.left, notices.data?.failingSince, Date.now()),
+    [events, lifetime.data, waiting.data, mail.data, notices.data],
   );
 
   if (!allowed) return <PlatformOpsDenied />;

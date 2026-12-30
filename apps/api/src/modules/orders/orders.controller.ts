@@ -17,7 +17,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { SalesChannel } from '@prisma/client';
+import { OrderStatus, SalesChannel } from '@prisma/client';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
@@ -35,6 +35,7 @@ import { OrdersService } from './orders.service';
 import { OrderRecoveryService } from './order-recovery.service';
 import { requestPublicHost, type PublicHostHeaders } from '../tenant/request-host';
 import { TenantService } from '../tenant/tenant.service';
+import { CentumPayReconcileService } from '../payment/centumpay-reconcile.service';
 import { isStaffRole } from '../auth/staff-roles';
 
 @ApiTags('Orders')
@@ -44,6 +45,7 @@ export class OrdersController {
     private readonly orders: OrdersService,
     private readonly recovery: OrderRecoveryService,
     private readonly tenants: TenantService,
+    private readonly payments: CentumPayReconcileService,
   ) {}
 
   @Post()
@@ -135,8 +137,10 @@ export class OrdersController {
 
   @Get(':publicId/status')
   @ApiOperation({ summary: 'Public order status (no PII; no capability token required)' })
-  status(@Param() params: PublicIdParamDto) {
-    return this.orders.getStatus(params.publicId);
+  async status(@Param() params: PublicIdParamDto) {
+    const order = await this.orders.getStatus(params.publicId);
+    if (order.status === OrderStatus.PENDING) this.payments.esperando(order.publicId);
+    return order;
   }
 
   @Get(':publicId/qrcodes')

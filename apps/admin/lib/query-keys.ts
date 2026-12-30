@@ -19,6 +19,7 @@ export const queryKeys = {
     hub: (eventId: string) => scope('events', 'hub', eventId),
     report: (eventId: string) => scope('events', 'report', eventId),
     mailLeft: () => scope('events', 'mail-left'),
+    paymentNotices: () => scope('events', 'payment-notices'),
     moneyWaiting: () => scope('events', 'money-waiting'),
     refunds: (eventId: string) => scope('events', 'refunds', eventId),
     sources: (eventId: string) => scope('events', 'sources', eventId),

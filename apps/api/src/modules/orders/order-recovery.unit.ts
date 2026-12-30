@@ -205,7 +205,7 @@ describe('POST /orders/recover', () => {
   function controller() {
     const request = jest.fn();
     const resolveByHost = jest.fn(async () => ({ id: 'org-feria' }));
-    const ctrl = new OrdersController({} as never, { request } as never, { resolveByHost } as never);
+    const ctrl = new OrdersController({} as never, { request } as never, { resolveByHost } as never, {} as never);
     return { ctrl, request, resolveByHost };
   }
 

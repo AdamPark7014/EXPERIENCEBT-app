@@ -164,6 +164,7 @@ export class PaymentGatewayService {
   private readonly logger = new Logger(PaymentGatewayService.name);
 
   private avisoTimer: NodeJS.Timeout | null = null;
+  private avisoFallaDesde: Date | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -432,6 +433,11 @@ export class PaymentGatewayService {
     this.avisoTimer.unref?.();
   }
 
+  /** Desde cuándo CentumPay no confirma los avisos de pago; `null` si están bien o todavía no se intenta. */
+  noticesFailingSince(): Date | null {
+    return this.avisoFallaDesde;
+  }
+
   /** Nunca lanza: si falla queda en el log y la conciliación sigue cubriendo. */
   async registrarAvisoDelServidor(): Promise<boolean> {
     try {
@@ -447,9 +453,11 @@ export class PaymentGatewayService {
         testMode: row.testMode,
       });
       this.logger.log(`CentumPay del servidor: avisos registrados en ${origin}`);
+      this.avisoFallaDesde = null;
       return true;
     } catch (e) {
       this.logger.warn(`CentumPay del servidor: no se pudo registrar el aviso de pago: ${e instanceof Error ? e.message : e}`);
+      this.avisoFallaDesde ??= new Date();
       return false;
     }
   }

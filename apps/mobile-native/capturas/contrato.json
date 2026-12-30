@@ -50,6 +50,7 @@
 "GET admin/platform/mail-left": {"puestos":["SUPER_ADMIN"]},
 "GET admin/platform/money-waiting": {"puestos":["SUPER_ADMIN"]},
 "GET admin/platform/overview": {"consulta":{"organizationId":{"tipo":"texto"}},"puestos":["PROMOTER","ADMIN","SUPER_ADMIN"]},
+"GET admin/platform/payment-notices": {"puestos":["SUPER_ADMIN"]},
 "GET admin/platform/service-plans": {"puestos":["SUPER_ADMIN"]},
 "GET admin/platform/team": {"puestos":["SUPER_ADMIN"]},
 "GET admin/platform/venue-catalog": {"consulta":{"q":{"max":80,"tipo":"texto"},"take":{"hasta":200,"desde":1,"tipo":"numero"}},"puestos":["SUPER_ADMIN"]},
