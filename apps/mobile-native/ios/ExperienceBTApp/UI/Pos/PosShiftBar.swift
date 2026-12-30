@@ -1,26 +1,36 @@
 import SwiftUI
 
-/// Aviso de red y de ventas por enviar. Si todo está bien no se pinta nada.
+/// Aviso de red y de ventas por resolver; se toca y abre la lista. Si todo está bien no se pinta nada.
 struct PosAviso: View {
 
-    let state: PosShiftUiState
-    let onRetrySync: () -> Void
+    @ObservedObject var shift: PosShiftViewModel
+    var abajo: CGFloat = 0
+
+    @State private var abierta = false
+
+    private var state: PosShiftUiState { shift.state }
 
     var body: some View {
-        if let aviso {
-            EbtSyncBar(aviso.texto, tone: aviso.tono, action: state.pending > 0 && !state.syncing ? onRetrySync : nil)
+        ZStack {
+            if let aviso {
+                EbtSyncBar(aviso.texto, tone: aviso.tono, action: state.pending > 0 || !state.registradas.isEmpty ? { abierta = true } : nil)
+                    .padding(.bottom, abajo)
+            }
         }
+        .sheet(isPresented: $abierta) { HojaVentasGuardadas(shift: shift) { abierta = false } }
     }
 
     private var aviso: (texto: String, tono: EbtTone)? {
-        if state.syncing { return ("Enviando ventas guardadas…", .info) }
+        let guardadas = state.pending == 1 ? "1 venta guardada" : "\(state.pending) ventas guardadas"
+        if state.rechazadas == 1 { return ("Una venta cobrada no quedó registrada · toca para resolverla", .danger) }
+        if state.rechazadas > 1 { return ("\(state.rechazadas) ventas cobradas no quedaron registradas · toca para resolverlas", .danger) }
         if !state.online {
             return (state.pending > 0
-                ? "Sin conexión · \(state.pending) ventas guardadas en el equipo"
+                ? "Sin conexión · \(guardadas) en este teléfono"
                 : "Sin conexión · las ventas se guardan y se envían al volver la red", .warning)
         }
-        if state.pending > 0 { return ("\(state.pending) ventas por enviar · toca para reintentar", .warning) }
-        return state.syncError.map { ($0, .danger) }
+        if state.pending > 0 { return ("\(guardadas) · se envían solas", .warning) }
+        return state.registradas.isEmpty ? nil : ("Lo guardado ya quedó registrado · toca para imprimir", .success)
     }
 }
 

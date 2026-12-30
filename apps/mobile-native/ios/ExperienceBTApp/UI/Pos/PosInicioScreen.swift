@@ -26,8 +26,7 @@ struct PosInicioScreen: View {
                 }
             }
         } contenido: {
-            PosAviso(state: state) { Task { await shift.retrySync() } }
-                .padding(.bottom, 10)
+            PosAviso(shift: shift, abajo: 10)
             VStack(spacing: 10) {
                 Ficha("Vender", "Efectivo o tarjeta, en tres toques", fondo: .marca, grande: true, veces: 1.25, onAbrir: { ir(PosTabs.sell) }) {
                     EbtIcono3D("mod-comprar", size: 136)

@@ -26,6 +26,11 @@ data class QueuedOp(
     val attempts: Int = 0,
     val lastAttemptAt: Long? = null,
     val lastError: String? = null,
+    /** El servidor contesto que no: espera a que alguien la resuelva, no se reintenta sola. */
+    val rejected: Boolean = false,
+    /** Que era y de cuanto, para reconocerla en la lista. */
+    val label: String? = null,
+    val total: Double? = null,
 )
 
 /**

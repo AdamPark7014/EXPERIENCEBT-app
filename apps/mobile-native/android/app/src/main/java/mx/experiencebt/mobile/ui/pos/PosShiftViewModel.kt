@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import mx.experiencebt.mobile.core.model.BootstrapResponse
 import mx.experiencebt.mobile.core.net.isForbidden
@@ -19,6 +20,7 @@ import mx.experiencebt.mobile.core.pos.PosPrintContext
 import mx.experiencebt.mobile.core.pos.PosRepository
 import mx.experiencebt.mobile.core.pos.PosSale
 import mx.experiencebt.mobile.core.pos.PosSessionStore
+import mx.experiencebt.mobile.core.pos.PosVentaRegistrada
 import mx.experiencebt.mobile.core.pos.PosShiftInfo
 import mx.experiencebt.mobile.core.pos.PosShiftSummary
 import mx.experiencebt.mobile.core.pos.PosTerminalInfo
@@ -64,8 +66,9 @@ data class PosShiftUiState(
     val busy: Boolean = false,
     val actionError: String? = null,
     val online: Boolean = true,
-    val pending: Int = 0,
     val pendingSales: List<PosPendingSale> = emptyList(),
+    /** Ventas guardadas sin red que acaban de entrar: faltan sus boletos en papel. */
+    val registradas: List<PosVentaRegistrada> = emptyList(),
     val syncing: Boolean = false,
     val lastSyncAt: Long? = null,
     val syncError: String? = null,
@@ -74,6 +77,9 @@ data class PosShiftUiState(
     /** Ultimo corte cerrado en este dispositivo, para enseñarlo al abrir el siguiente turno. */
     val lastZReport: PosZReport? = null,
 ) {
+    /** Solo ventas: la cola del telefono tambien guarda escaneos de puerta. */
+    val pending: Int get() = pendingSales.size
+    val rechazadas: Int get() = pendingSales.count { it.rejected }
     val hasTerminal: Boolean get() = terminal != null
     val hasShift: Boolean get() = shift != null
     val ready: Boolean get() = hasTerminal && hasShift
@@ -100,8 +106,13 @@ class PosShiftViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         viewModelScope.launch {
-            OfflineQueue.pendingCount.collect { pending ->
-                _state.value = _state.value.copy(pending = pending, pendingSales = repo.pendingSales())
+            OfflineQueue.pendingCount.collect { _state.value = _state.value.copy(pendingSales = repo.pendingSales()) }
+        }
+        viewModelScope.launch {
+            // Con la red puesta pero lenta no hay cambio de conexion que avise: se insiste cada tanto.
+            while (true) {
+                delay(CADA_CUANTO_INSISTE)
+                autoFlush()
             }
         }
         viewModelScope.launch {
@@ -130,7 +141,6 @@ class PosShiftViewModel(app: Application) : AndroidViewModel(app) {
             terminal = store.terminal(),
             shift = store.shift(),
             paper = store.paper(),
-            pending = OfflineQueue.pendingCount.value,
             pendingSales = repo.pendingSales(),
             online = NetworkMonitor.isOnline.value,
         )
@@ -231,6 +241,7 @@ class PosShiftViewModel(app: Application) : AndroidViewModel(app) {
         val current = _state.value
         val shift = current.shift ?: return onDone(null, "No hay turno abierto.")
         if (current.busy) return
+        if (current.pending > 0) return onDone(null, "Resuelve primero las ventas guardadas: con el turno cerrado el sistema ya no las acepta.")
         _state.value = current.copy(busy = true)
         viewModelScope.launch {
             if (managerPin.isNotBlank()) {
@@ -256,16 +267,16 @@ class PosShiftViewModel(app: Application) : AndroidViewModel(app) {
 
     // ------------------------------------------------------------- sincronizacion
 
-    fun retrySync() {
+    fun retrySync(forzar: Boolean = true) {
         val terminal = _state.value.terminal ?: return
         if (_state.value.syncing) return
         _state.value = _state.value.copy(syncing = true, syncError = null)
         viewModelScope.launch {
-            val outcome = runCatching { repo.flushPending(terminal.id) }
+            val outcome = runCatching { repo.flushPending(terminal.id, forzar) }
             _state.value = _state.value.copy(
                 syncing = false,
-                pending = OfflineQueue.pendingCount.value,
                 pendingSales = repo.pendingSales(),
+                registradas = _state.value.registradas + outcome.getOrNull()?.registradas.orEmpty(),
                 lastSyncAt = System.currentTimeMillis(),
                 syncError = outcome.getOrNull()?.lastError ?: outcome.exceptionOrNull()?.toUserMessage(),
             )
@@ -274,9 +285,19 @@ class PosShiftViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun autoFlush() {
-        if (OfflineQueue.pendingCount.value == 0) return
+        if (repo.pendingSales().none { !it.rejected }) return
         if (_state.value.terminal == null || !_state.value.online) return
-        retrySync()
+        retrySync(forzar = false)
+    }
+
+    fun descartarVenta(id: String) {
+        repo.descartar(id)
+        _state.value = _state.value.copy(syncError = null)
+    }
+
+    /** Ya se imprimio (o se dejo para despues): sale del aviso. */
+    fun quitarRegistradas(ids: Set<String>) {
+        _state.value = _state.value.copy(registradas = _state.value.registradas.filterNot { it.orderId in ids })
     }
 
     // ------------------------------------------------------------- impresora
@@ -390,4 +411,8 @@ class PosShiftViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun issuedNow(): String = formatEventDate(Instant.now().toString()).orEmpty()
+
+    private companion object {
+        const val CADA_CUANTO_INSISTE = 20_000L
+    }
 }

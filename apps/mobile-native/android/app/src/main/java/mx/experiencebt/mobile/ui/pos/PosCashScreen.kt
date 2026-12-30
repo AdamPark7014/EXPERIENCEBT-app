@@ -120,6 +120,8 @@ fun PosCashScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
     val shiftState by shift.state.collectAsState()
     val summary = shiftState.summary
 
+    var verGuardadas by remember { mutableStateOf(false) }
+    if (verGuardadas) HojaVentasGuardadas(shiftState, shift) { verGuardadas = false }
     var dropAmount by remember { mutableStateOf("") }
     var dropNote by remember { mutableStateOf("") }
     var counted by remember { mutableStateOf("") }
@@ -220,35 +222,19 @@ fun PosCashScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
             if (shiftState.pending > 0) {
                 EbtCard {
                     Text(
-                        "${shiftState.pending} ventas sin sincronizar",
+                        if (shiftState.pending == 1) "1 venta guardada en este teléfono" else "${shiftState.pending} ventas guardadas en este teléfono",
                         style = MaterialTheme.typography.titleMedium,
-                        color = EbtColors.Warning,
+                        color = if (shiftState.rechazadas > 0) EbtColors.Danger else EbtColors.Warning,
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Se suman al resumen cuando se envíen. Hazlo antes de cerrar el turno.",
+                        if (shiftState.rechazadas > 0) if (shiftState.rechazadas == 1) "El sistema no aceptó una. Resuélvela antes de cerrar el turno." else "El sistema no aceptó ${shiftState.rechazadas}. Resuélvelas antes de cerrar el turno."
+                        else "Se suman al resumen cuando se envíen. Hazlo antes de cerrar el turno.",
                         style = MaterialTheme.typography.bodySmall,
                         color = EbtColors.Muted,
                     )
-                    shiftState.pendingSales.take(5).forEach { pending ->
-                        Spacer(Modifier.height(EbtDimens.GapSmall))
-                        Text(
-                            "Ref. ${pending.reference} · ${formatTime(pending.createdAt)} · ${pending.attempts} intentos",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = EbtColors.Faint,
-                        )
-                        if (!pending.lastError.isNullOrBlank()) {
-                            Text(pending.lastError, style = MaterialTheme.typography.labelSmall, color = EbtColors.Danger)
-                        }
-                    }
                     Spacer(Modifier.height(EbtDimens.Gap))
-                    EbtPrimaryButton(
-                        text = "Sincronizar ahora",
-                        onClick = { shift.retrySync() },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = shiftState.online,
-                        loading = shiftState.syncing,
-                    )
+                    EbtSecondaryButton("Ver ventas guardadas", { verGuardadas = true }, Modifier.fillMaxWidth())
                 }
             }
 
@@ -338,20 +324,20 @@ fun PosCashScreen(shift: PosShiftViewModel, modifier: Modifier = Modifier) {
                     Aviso(it.texto, it.esError)
                 }
                 Spacer(Modifier.height(EbtDimens.Gap))
-                if (!confirmClose) {
+                if (!confirmClose || shiftState.pending > 0) {
+                    if (shiftState.pending > 0) {
+                        Text("Resuelve primero las ventas guardadas: con el turno cerrado el sistema ya no las acepta.", style = MaterialTheme.typography.bodySmall, color = EbtColors.Warning)
+                        Spacer(Modifier.height(EbtDimens.GapSmall))
+                    }
                     EbtDangerButton(
                         text = "Cerrar turno",
                         onClick = { confirmClose = true },
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = countedValue != null && !shiftState.busy,
+                        enabled = countedValue != null && !shiftState.busy && shiftState.pending == 0,
                     )
                 } else {
                     Text(
-                        if (shiftState.pending > 0) {
-                            "Hay ${shiftState.pending} ventas sin sincronizar. Si cierras ahora, se enviarán cuando vuelva la red, pero no entrarán en este corte."
-                        } else {
-                            "Se cerrará el turno con ${formatMoney(countedValue)} contados. No se puede deshacer."
-                        },
+                        "Se cerrará el turno con ${formatMoney(countedValue)} contados. No se puede deshacer.",
                         style = MaterialTheme.typography.bodySmall,
                         color = EbtColors.Warning,
                     )

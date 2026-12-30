@@ -465,7 +465,7 @@ fun PosMoreScreen(
             EbtCard {
                 Text(
                     if (shiftState.pending > 0) {
-                        "Hay ${shiftState.pending} ventas sin sincronizar. Quedan guardadas en el equipo, pero solo se envían con la sesión iniciada."
+                        "Quedan ventas guardadas sin enviar (${shiftState.pending}). Siguen en este teléfono, pero solo se envían con la sesión iniciada."
                     } else {
                         "Se cerrará la sesión en este dispositivo. El turno abierto no se cierra solo."
                     },

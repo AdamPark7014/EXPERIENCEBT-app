@@ -74,7 +74,7 @@ internal fun PosInicioScreen(
                     BuscadorVidrio(folio, { folio = it }, "Folio, nombre o correo", onBuscar = { if (folio.isNotBlank()) onBuscar(folio.trim()) })
                 }
             }
-            item(key = "aviso") { PosShiftBar(state = state, onRetrySync = shift::retrySync) }
+            item(key = "aviso") { PosShiftBar(state, shift) }
             item(key = "vender") {
                 Ficha(
                     "Vender", "Efectivo o tarjeta, en tres toques", onVender, fondo = Fondo.Marca, grande = true,

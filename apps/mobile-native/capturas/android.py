@@ -328,6 +328,15 @@ if any(n[0] == 'Caja' for n in pantalla()):
                 foto('taquilla-retiro')
     if tocar('Escribir la dirección de la impresora', bajar=1):
         foto('taquilla-impresora'); atras()
+    # Una venta sin respuesta: se guarda, el sistema la rechaza y, al insistir, entra.
+    tocar('Vender'); tocar('Agregar VIP · Frente al escenario', 'Agregar VIP')
+    if tocar_que_empiece('Cobrar $'):
+        esperar('Nueva venta', segundos=15); foto('taquilla-guardada'); tocar('Nueva venta')
+        esperar('Una venta cobrada no quedó registrada · toca para resolverla', segundos=30)
+        if tocar_que_empiece('Una venta cobrada'):
+            foto('taquilla-rechazada'); tocar('Quitar de la lista'); foto('taquilla-quitar'); tocar('Conservar')
+            if tocar('Enviar ahora'):
+                esperar('Imprimir boletos', segundos=8); foto('taquilla-registrada'); tocar('Listo')
     if not TABLETA and tocar('Inicio'):
         foto('taquilla-inicio')
         if tocar('Mensajes', bajar=1):

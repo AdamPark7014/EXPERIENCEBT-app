@@ -31,6 +31,17 @@ struct PosSyncOutcome: Equatable, Sendable {
     let sent: Int
     let failed: Int
     let lastError: String?
+    /// Las que entraron y ya tienen boletos que imprimir.
+    var registradas: [PosVentaRegistrada] = []
+}
+
+/// Una venta que se guardó sin red y ya quedó en el sistema.
+struct PosVentaRegistrada: Identifiable, Equatable, Sendable {
+    let orderId: String
+    let folio: String
+    let label: String?
+
+    var id: String { orderId }
 }
 
 /// Una venta que sigue en la cola, con el motivo del último intento.
@@ -40,6 +51,9 @@ struct PosPendingSale: Identifiable, Equatable, Sendable {
     let createdAt: Date
     let attempts: Int
     let lastError: String?
+    let rejected: Bool
+    let label: String?
+    let total: Double?
 }
 
 /// La respuesta del servidor no encaja con el contrato que la app declara. No es
@@ -237,16 +251,31 @@ struct PosRepository: Sendable {
         guard NetworkMonitor.shared.isOnline else {
             return queueSale(request, clientSaleId: clientSaleId, reason: nil)
         }
-        do {
-            return try await checkoutOnline(request, clientSaleId: clientSaleId)
-        } catch {
-            // Solo la caída de red se guarda. Un rechazo del servidor —inventario
-            // agotado, sesión cerrada, PIN inválido— se le dice al cajero: encolar
-            // algo que la API ya negó sería prometerle una venta que no existe.
-            guard error.isOffline else { throw error }
-            return queueSale(request, clientSaleId: clientSaleId, reason: error.toUserMessage())
+        // Si la respuesta se perdió, se pregunta otra vez con la misma clave: si ya había entrado, el servidor
+        // contesta con esa venta y sus boletos en vez de hacer otra.
+        for intento in 1...Self.intentosDeCobro {
+            do {
+                return try await checkoutOnline(request, clientSaleId: clientSaleId)
+            } catch {
+                // Solo la caída de red se guarda. Un rechazo del servidor —inventario
+                // agotado, sesión cerrada, PIN inválido— se le dice al cajero: encolar
+                // algo que la API ya negó sería prometerle una venta que no existe.
+                if error.isOffline {
+                    if intento == Self.intentosDeCobro || !NetworkMonitor.shared.isOnline {
+                        return queueSale(request, clientSaleId: clientSaleId, reason: error.toUserMessage())
+                    }
+                } else if (error as? ApiError)?.codigo != "SALE_IN_PROGRESS" {
+                    throw error
+                }
+            }
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
         }
+        return queueSale(request, clientSaleId: clientSaleId, reason: nil)
     }
+
+    private static let intentosDeCobro = 2
+    /// Respuestas en las que el servidor sí entendió y dijo que no.
+    private static let rechazos: Set<Int> = [400, 403, 404, 409, 422]
 
     private func checkoutOnline(_ request: PosSaleRequest, clientSaleId: String) async throws -> PosSale {
         let primera = request.lineas[0]
@@ -315,7 +344,9 @@ struct PosRepository: Sendable {
                 eventId: request.eventId,
                 payloadJson: encodeJson(payload),
                 idempotencyKey: clientSaleId,
-                lastError: reason
+                lastError: reason,
+                label: request.lineas.map { "\($0.quantity) × \($0.offer.label)" }.joined(separator: " + "),
+                total: request.paymentMethod == PosPayment.comp ? 0 : request.total
             )
         )
         publishStatus(.offline, lastError: reason)
@@ -372,17 +403,23 @@ struct PosRepository: Sendable {
                     reference: String(op.idempotencyKey.prefix(8)).uppercased(),
                     createdAt: Date(timeIntervalSince1970: op.createdAt / 1000),
                     attempts: op.attempts,
-                    lastError: op.lastError
+                    lastError: op.lastError,
+                    rejected: op.rejected,
+                    label: op.label,
+                    total: op.total
                 )
             }
     }
 
+    /// Solo cuando el cajero ya resolvió con el cliente una venta que el servidor no aceptó.
+    func descartar(id: String) { OfflineQueue.shared.remove(ids: [id]) }
+
     /// Reenvía las ventas guardadas, de una en una: la respuesta de la API dice
     /// cuántas entraron pero no cuáles, y una venta no se borra de la cola sin
-    /// saber que quedó registrada.
+    /// saber que quedó registrada. Las rechazadas solo se repiten si alguien lo pide (`forzar`).
     @MainActor
-    func flushPending(terminalId: String) async -> PosSyncOutcome {
-        let queued = OfflineQueue.shared.load().filter { $0.kind == queueKindCheckout }
+    func flushPending(terminalId: String, forzar: Bool) async -> PosSyncOutcome {
+        let queued = OfflineQueue.shared.load().filter { $0.kind == queueKindCheckout && (forzar || !$0.rejected) }
         guard !queued.isEmpty else {
             publishStatus(.synced, lastSyncAt: Date().timeIntervalSince1970 * 1000)
             return PosSyncOutcome(sent: 0, failed: 0, lastError: nil)
@@ -391,6 +428,7 @@ struct PosRepository: Sendable {
         var sent = 0
         var failed = 0
         var lastError: String?
+        var registradas: [PosVentaRegistrada] = []
 
         for op in queued {
             let transaction = JsonMaps.toObject(Data(op.payloadJson.utf8))
@@ -406,17 +444,25 @@ struct PosRepository: Sendable {
                 if (JsonMaps.int(body, "synced") ?? 0) >= 1 {
                     OfflineQueue.shared.remove(ids: [op.id])
                     sent += 1
+                    if let orden = JsonMaps.list(body, "orders").first, let id = JsonMaps.optionalStr(orden, "orderId") {
+                        registradas.append(PosVentaRegistrada(orderId: id, folio: JsonMaps.str(orden, "publicId"), label: op.label))
+                    }
                 } else {
-                    let message = firstError(body) ?? "El servidor rechazó la venta guardada."
+                    let motivo = firstError(body) ?? ""
+                    // Otro envío de la misma venta sigue en camino: no es un rechazo, se vuelve a preguntar.
+                    let enCurso = motivo.contains("already in progress") || motivo.contains("Duplicate sale claim")
+                    let legible = motivo.isEmpty ? nil : ApiError.legible(motivo)
+                    let message = enCurso ? "Todavía se está registrando."
+                        : motivo == "Active session required" ? "El turno en que se cobró ya está cerrado." : legible ?? "El sistema no la aceptó."
                     lastError = message
                     failed += 1
-                    keep(op, error: message)
+                    keep(op, error: message, rejected: !enCurso)
                 }
             } catch {
                 let message = error.toUserMessage(fallback: "No se pudo sincronizar la venta.")
                 lastError = message
                 failed += 1
-                keep(op, error: message)
+                keep(op, error: message, rejected: (error as? ApiError)?.httpCode.map(Self.rechazos.contains) ?? false)
                 // Sin red no tiene sentido seguir gastando intentos.
                 if error.isOffline { break }
             }
@@ -427,10 +473,10 @@ struct PosRepository: Sendable {
             lastSyncAt: Date().timeIntervalSince1970 * 1000,
             lastError: lastError
         )
-        return PosSyncOutcome(sent: sent, failed: failed, lastError: lastError)
+        return PosSyncOutcome(sent: sent, failed: failed, lastError: lastError, registradas: registradas)
     }
 
-    private func keep(_ op: QueuedOp, error: String) {
+    private func keep(_ op: QueuedOp, error: String, rejected: Bool) {
         OfflineQueue.shared.upsert(
             QueuedOp(
                 id: op.id,
@@ -441,7 +487,10 @@ struct PosRepository: Sendable {
                 createdAt: op.createdAt,
                 attempts: op.attempts + 1,
                 lastAttemptAt: Date().timeIntervalSince1970 * 1000,
-                lastError: error
+                lastError: error,
+                rejected: rejected,
+                label: op.label,
+                total: op.total
             )
         )
     }

@@ -16,6 +16,11 @@ struct QueuedOp: Codable, Identifiable, Equatable, Sendable {
     var attempts: Int
     var lastAttemptAt: Double?
     var lastError: String?
+    /// El servidor contestó que no: espera a que alguien la resuelva, no se reintenta sola.
+    var rejected: Bool
+    /// Qué era y de cuánto, para reconocerla en la lista.
+    let label: String?
+    let total: Double?
 
     init(
         id: String = UUID().uuidString,
@@ -26,7 +31,10 @@ struct QueuedOp: Codable, Identifiable, Equatable, Sendable {
         createdAt: Double = Date().timeIntervalSince1970 * 1000,
         attempts: Int = 0,
         lastAttemptAt: Double? = nil,
-        lastError: String? = nil
+        lastError: String? = nil,
+        rejected: Bool = false,
+        label: String? = nil,
+        total: Double? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -37,11 +45,15 @@ struct QueuedOp: Codable, Identifiable, Equatable, Sendable {
         self.attempts = attempts
         self.lastAttemptAt = lastAttemptAt
         self.lastError = lastError
+        self.rejected = rejected
+        self.label = label
+        self.total = total
     }
 
     enum CodingKeys: String, CodingKey {
         case id, kind, eventId, payloadJson, idempotencyKey
         case createdAt, attempts, lastAttemptAt, lastError
+        case rejected, label, total
     }
 
     init(from decoder: Decoder) throws {
@@ -55,6 +67,9 @@ struct QueuedOp: Codable, Identifiable, Equatable, Sendable {
         attempts = container.value(.attempts, or: 0)
         lastAttemptAt = container.value(Double.self, .lastAttemptAt)
         lastError = container.trimmed(.lastError)
+        rejected = container.value(.rejected, or: false)
+        label = container.trimmed(.label)
+        total = container.value(Double.self, .total)
     }
 }
 

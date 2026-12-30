@@ -77,6 +77,7 @@ struct PosCashScreen: View {
     @ObservedObject var shift: PosShiftViewModel
     @StateObject private var viewModel = PosCashViewModel()
 
+    @State private var verGuardadas = false
     @State private var dropAmount = ""
     @State private var dropNote = ""
     @State private var counted = ""
@@ -159,34 +160,18 @@ struct PosCashScreen: View {
 
     private var pendingSection: some View {
         EbtCard {
-            Text("\(shiftState.pending) ventas sin sincronizar")
+            Text(shiftState.pending == 1 ? "1 venta guardada en este teléfono" : "\(shiftState.pending) ventas guardadas en este teléfono")
                 .font(.headline)
-                .foregroundStyle(EbtColors.warning)
-            Text("Se suman al resumen cuando se envíen. Hazlo antes de cerrar el turno.")
+                .foregroundStyle(shiftState.rechazadas > 0 ? EbtColors.danger : EbtColors.warning)
+            Text(shiftState.rechazadas == 1 ? "El sistema no aceptó una. Resuélvela antes de cerrar el turno."
+                : shiftState.rechazadas > 1 ? "El sistema no aceptó \(shiftState.rechazadas). Resuélvelas antes de cerrar el turno."
+                : "Se suman al resumen cuando se envíen. Hazlo antes de cerrar el turno.")
                 .font(.footnote)
                 .foregroundStyle(EbtColors.muted)
-            ForEach(shiftState.pendingSales.prefix(5)) { pending in
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Ref. \(pending.reference) · \(EbtFormat.time(pending.createdAt)) · \(pending.attempts) intentos")
-                        .font(.footnote)
-                        .foregroundStyle(EbtColors.faint)
-                    if let error = pending.lastError, !error.isEmpty {
-                        Text(error)
-                            .font(.footnote)
-                            .foregroundStyle(EbtColors.danger)
-                    }
-                }
-                .padding(.top, EbtDimens.gapSmall)
-            }
-            EbtPrimaryButton(
-                "Sincronizar ahora",
-                isEnabled: shiftState.online,
-                isLoading: shiftState.syncing
-            ) {
-                Task { await shift.retrySync() }
-            }
-            .padding(.top, EbtDimens.gap)
+            EbtSecondaryButton("Ver ventas guardadas") { verGuardadas = true }
+                .padding(.top, EbtDimens.gap)
         }
+        .sheet(isPresented: $verGuardadas) { HojaVentasGuardadas(shift: shift) { verGuardadas = false } }
     }
 
     // MARK: Retiro
@@ -246,7 +231,7 @@ struct PosCashScreen: View {
                 .padding(.top, EbtDimens.gapSmall)
 
                 if let aviso = state.cierre { PosResultadoView(aviso: aviso) }
-                if confirmClose {
+                if confirmClose && shiftState.pending == 0 {
                     Text(confirmText)
                         .font(.footnote)
                         .foregroundStyle(EbtColors.warning)
@@ -259,7 +244,13 @@ struct PosCashScreen: View {
                     }
                     .padding(.top, EbtDimens.gapSmall)
                 } else {
-                    EbtDangerButton("Cerrar turno", isEnabled: countedValue != nil && !shiftState.busy) {
+                    if shiftState.pending > 0 {
+                        Text("Resuelve primero las ventas guardadas: con el turno cerrado el sistema ya no las acepta.")
+                            .font(.footnote)
+                            .foregroundStyle(EbtColors.warning)
+                            .padding(.top, EbtDimens.gap)
+                    }
+                    EbtDangerButton("Cerrar turno", isEnabled: countedValue != nil && !shiftState.busy && shiftState.pending == 0) {
                         confirmClose = true
                     }
                     .padding(.top, EbtDimens.gap)
@@ -269,10 +260,7 @@ struct PosCashScreen: View {
     }
 
     private var confirmText: String {
-        if shiftState.pending > 0 {
-            return "Hay \(shiftState.pending) ventas sin sincronizar. Si cierras ahora, se enviarán cuando vuelva la red, pero no entrarán en este corte."
-        }
-        return "Se cerrará el turno con \(EbtFormat.money(countedValue)) contados. No se puede deshacer."
+        "Se cerrará el turno con \(EbtFormat.money(countedValue)) contados. No se puede deshacer."
     }
 
     // MARK: Historial

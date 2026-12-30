@@ -42,10 +42,17 @@ fun Throwable.codigoYMensaje(): Pair<String?, String?> {
     return (if (body.startsWith("{")) extractJsonField(body, "code") else null) to parseServerErrorBody(body)
 }
 
+/** Solo el `code`, sin gastar el cuerpo: el mensaje se puede leer despues. */
+fun Throwable.codigo(): String? =
+    runCatching { (this as? HttpException)?.response()?.errorBody()?.source()?.peek()?.readUtf8() }.getOrNull()?.let { extractJsonField(it, "code") }
+
+/** El texto si se le puede ensenar a una persona; `null` si lo escribieron para programadores. */
+fun legible(texto: String?): String? = texto?.takeIf { it.isNotBlank() }?.takeUnless(TECNICO::containsMatchIn)
+
 /** Mensaje de negocio del body, si lo hay. */
 fun HttpException.serverMessage(): String? {
     val body = runCatching { response()?.errorBody()?.string() }.getOrNull() ?: return null
-    return parseServerErrorBody(body)?.takeUnless(TECNICO::containsMatchIn)
+    return legible(parseServerErrorBody(body))
 }
 
 /** Un aviso escrito para programadores ("organizationId es requerido...") no se le ensena a nadie. */

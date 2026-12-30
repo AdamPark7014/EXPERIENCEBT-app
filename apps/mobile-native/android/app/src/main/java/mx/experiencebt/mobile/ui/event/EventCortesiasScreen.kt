@@ -63,6 +63,7 @@ import mx.experiencebt.mobile.ui.util.formatInt
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import java.util.UUID
 
 private data class ZonaCortesia(val id: String, val nombre: String, val quedan: Int)
 
@@ -114,6 +115,8 @@ fun EventCortesiasScreen(event: EventCard, padding: PaddingValues) {
     var motivo by rememberSaveable { mutableStateOf("") }
     var revisada by remember { mutableStateOf<RespuestaCortesias?>(null) }
     var enviada by remember { mutableStateOf<RespuestaCortesias?>(null) }
+    // Dura hasta que el servidor contesta, aunque se corrija la lista: con el mismo folio, a quien ya le llego no le llega otra vez.
+    var folioDeEnvio by rememberSaveable(event.id) { mutableStateOf(UUID.randomUUID().toString()) }
     var ocupado by remember { mutableStateOf(false) }
     var fallo by remember { mutableStateOf<String?>(null) }
 
@@ -142,6 +145,7 @@ fun EventCortesiasScreen(event: EventCard, padding: PaddingValues) {
             try {
                 val body = JSONObject().put("offerId", id).put("list", texto).put("dryRun", soloRevisar)
                 if (motivo.isNotBlank()) body.put("reason", motivo.trim())
+                if (!soloRevisar) body.put("batchId", folioDeEnvio)
                 val r = withContext(Dispatchers.IO) {
                     leerRespuesta(JsonMaps.toMap(api.cortesias(event.id, body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))))
                 }
@@ -149,6 +153,7 @@ fun EventCortesiasScreen(event: EventCard, padding: PaddingValues) {
                 else {
                     revisada = null
                     enviada = r
+                    folioDeEnvio = UUID.randomUUID().toString()
                     lista = ""
                     personas = listOf(Persona())
                     pedir()
@@ -156,8 +161,7 @@ fun EventCortesiasScreen(event: EventCard, padding: PaddingValues) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // Si se corto a medio envio pueden haber salido boletos: repetir a ciegas mandaria otros.
-                fallo = if (!soloRevisar && e.isOffline()) "Se cortó la conexión. Revisa en Ventas cuáles salieron antes de volver a enviar." else e.toUserMessage()
+                fallo = if (!soloRevisar && e.isOffline()) "Se cortó la conexión. Vuelve a enviar: a quien ya le llegó no le llega otra vez." else e.toUserMessage()
             } finally {
                 ocupado = false
             }

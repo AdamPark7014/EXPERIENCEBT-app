@@ -116,7 +116,7 @@ struct PosRootView: View {
         }
         .topExtra {
             if state.ready && !enInicio {
-                PosAviso(state: state) { Task { await shift.retrySync() } }
+                PosAviso(shift: shift)
             }
         }
         .sinEncabezado(enInicio)

@@ -63,6 +63,8 @@ struct EventCortesiasScreen: View {
     @State private var motivo = ""
     @State private var revisada: RespuestaCortesias?
     @State private var enviada: RespuestaCortesias?
+    /// Dura hasta que el servidor contesta, aunque se corrija la lista: con el mismo folio, a quien ya le llegó no le llega otra vez.
+    @State private var folioDeEnvio = UUID().uuidString
     @State private var ocupado = false
     @State private var fallo: String?
 
@@ -238,6 +240,7 @@ struct EventCortesiasScreen: View {
         ]
         let razon = motivo.trimmingCharacters(in: .whitespacesAndNewlines)
         if !razon.isEmpty { cuerpo["reason"] = .string(String(razon.prefix(80))) }
+        if !soloRevisar { cuerpo["batchId"] = .string(folioDeEnvio) }
         do {
             let r = RespuestaCortesias(JsonMaps.toObject(try await ApiClient.shared.post("events/manage/\(event.id)/comps", body: cuerpo)))
             if soloRevisar {
@@ -245,13 +248,13 @@ struct EventCortesiasScreen: View {
             } else {
                 revisada = nil
                 enviada = r
+                folioDeEnvio = UUID().uuidString
                 lista = ""
                 personas = [Persona()]
                 await pedir()
             }
         } catch {
-            // Si se cortó a medio envío pueden haber salido boletos: repetir a ciegas mandaría otros.
-            fallo = !soloRevisar && error.isOffline ? "Se cortó la conexión. Revisa en Ventas cuáles salieron antes de volver a enviar." : error.toUserMessage()
+            fallo = !soloRevisar && error.isOffline ? "Se cortó la conexión. Vuelve a enviar: a quien ya le llegó no le llega otra vez." : error.toUserMessage()
         }
     }
 }

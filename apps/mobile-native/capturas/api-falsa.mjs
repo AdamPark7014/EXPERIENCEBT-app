@@ -384,6 +384,7 @@ const RUTAS = [
   ['GET', /^taquilla\/z-reports$/, (_, q) => (Number(q.get('skip')) ? [] : CORTES)],
   ['POST', /^taquilla\/holds$/, () => ({ holdId: 'ap-1', expiresAt: new Date(ahora + 15 * 60_000).toISOString(), seats: [] })],
   ['POST', /^taquilla\/checkout$/, () => ({ orderId: 'or-1', publicId: ORDENES[0].publicId, total: ORDENES[0].totalAmount, quantity: 1, paymentMethod: 'CASH', status: 'COMPLETED', isComp: false })],
+  ['POST', /^taquilla\/offline\/sync\//, sincronizar],
   ['GET', /^taquilla\/receipt\//, () => ({ receiptNumber: 'R-0001', localizador: ORDENES[0].publicId, eventName: 'Feria de Puebla 2027', eventStartsAt: fecha(122), eventTimezone: 'America/Mexico_City', venueLabel: 'Centro Expositor de Puebla', total: ORDENES[0].totalAmount, timestamp: hace(1), ticketCodes: [{ barcode: 'BOL-11', seatInfo: 'General' }] })],
   ['POST', /^taquilla\/willcall\/lookup$/, buscarCompra],
   ['POST', /^taquilla\/willcall\/fulfill$/, () => ({ orderId: 'or-1', publicId: ORDENES[0].publicId, pickedUpAt: new Date().toISOString() })],
@@ -392,6 +393,17 @@ const RUTAS = [
   ['POST', /^taquilla\/scan$/, () => ({ valid: true, status: 'SOLD', orderStatus: 'COMPLETED', channel: 'WEB', pickedUpAt: null, orderId: 'or-1', publicId: ORDENES[0].publicId, eventTitle: 'Feria de Puebla 2027', seatInfo: 'General', tickets: ORDENES[0].items[0].tickets })],
   ['POST', /^access\/scan$/, () => ({ success: true, direction: 'ENTRY', scanId: 'es-1', ticket: { code: 'BOL-410', section: 'General', eventTitle: 'Feria de Puebla 2027' }, serverMs: 88 })],
 ];
+
+/** El primer envío de una venta guardada se rechaza y al insistir entra: así las capturas enseñan los dos avisos. */
+const enviadas = new Set();
+function sincronizar(_, __, ___, { transactions }) {
+  const id = transactions[0].clientSaleId;
+  const otraVez = enviadas.has(id);
+  enviadas.add(id);
+  return otraVez
+    ? { synced: 1, failed: 0, errors: [], orders: [{ clientSaleId: id, orderId: 'or-1', publicId: ORDENES[0].publicId }], mode: 'ONLINE' }
+    : { synced: 0, failed: 1, errors: ['Ya no quedan boletos VIP.'], orders: [], mode: 'ONLINE' };
+}
 
 createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -425,6 +437,8 @@ createServer(async (req, res) => {
     res.writeHead(no.statusCode, { 'content-type': 'application/json' });
     return res.end(JSON.stringify(no));
   }
+  // Un cobro de un solo VIP se queda sin respuesta, como cuando se cae el wifi a medio cobro.
+  if (ruta === 'taquilla/checkout' && !pedido.checkoutData.items && pedido.checkoutData.offerId === 'of-vip') return req.socket.destroy();
   for (const [metodo, patron, responder] of RUTAS) {
     const m = metodo === req.method && ruta.match(patron);
     if (!m) continue;

@@ -5,6 +5,7 @@ import com.squareup.moshi.JsonDataException
 import com.squareup.moshi.Types
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import mx.experiencebt.mobile.core.api.TaquillaApi
 import mx.experiencebt.mobile.core.model.CashDropRequest
@@ -21,6 +22,9 @@ import mx.experiencebt.mobile.core.model.WillCallFulfillRequest
 import mx.experiencebt.mobile.core.model.WillCallLookupRequest
 import mx.experiencebt.mobile.core.net.ApiClient
 import mx.experiencebt.mobile.core.net.JsonMaps
+import mx.experiencebt.mobile.core.net.codigo
+import mx.experiencebt.mobile.core.net.httpCode
+import mx.experiencebt.mobile.core.net.legible
 import mx.experiencebt.mobile.core.net.serverMessage
 import mx.experiencebt.mobile.core.net.toUserMessage
 import mx.experiencebt.mobile.core.offline.NetworkMonitor
@@ -65,7 +69,12 @@ data class PosSyncOutcome(
     val sent: Int,
     val failed: Int,
     val lastError: String?,
+    /** Las que entraron y ya tienen boletos que imprimir. */
+    val registradas: List<PosVentaRegistrada> = emptyList(),
 )
+
+/** Una venta que se guardo sin red y ya quedo en el sistema. */
+data class PosVentaRegistrada(val orderId: String, val folio: String, val label: String?)
 
 /** Una venta que sigue en la cola, con el motivo del ultimo intento. */
 data class PosPendingSale(
@@ -74,6 +83,9 @@ data class PosPendingSale(
     val createdAt: Long,
     val attempts: Int,
     val lastError: String?,
+    val rejected: Boolean,
+    val label: String?,
+    val total: Double?,
 )
 
 /**
@@ -246,11 +258,19 @@ class PosRepository(@Suppress("unused") context: Context) {
 
     private suspend fun cobrar(request: PosSaleRequest, clientSaleId: String): PosSale {
         if (!NetworkMonitor.isOnline.value) return queueSale(request, clientSaleId)
-        return try {
-            withContext(Dispatchers.IO) { checkoutOnline(request, clientSaleId) }
-        } catch (e: IOException) {
-            queueSale(request, clientSaleId, e.toUserMessage())
+        // Si la respuesta se perdio, se pregunta otra vez con la misma clave: si ya habia entrado, el servidor
+        // contesta con esa venta y sus boletos en vez de hacer otra.
+        for (intento in 1..INTENTOS_DE_COBRO) {
+            try {
+                return withContext(Dispatchers.IO) { checkoutOnline(request, clientSaleId) }
+            } catch (e: IOException) {
+                if (intento == INTENTOS_DE_COBRO || !NetworkMonitor.isOnline.value) return queueSale(request, clientSaleId, e.toUserMessage())
+            } catch (e: HttpException) {
+                if (e.codigo() != VENTA_EN_CURSO) throw e
+            }
+            delay(ESPERA_ENTRE_INTENTOS)
         }
+        return queueSale(request, clientSaleId)
     }
 
     private suspend fun checkoutOnline(request: PosSaleRequest, clientSaleId: String): PosSale {
@@ -316,6 +336,8 @@ class PosRepository(@Suppress("unused") context: Context) {
                 payloadJson = mapAdapter.toJson(payload),
                 idempotencyKey = clientSaleId,
                 lastError = reason,
+                label = request.lineas.joinToString(" + ") { "${it.quantity} × ${it.offer.label}" },
+                total = request.total.takeIf { request.paymentMethod != PosPayment.COMP } ?: 0.0,
             ),
         )
         publishStatus(SyncState.OFFLINE, lastError = reason)
@@ -369,16 +391,22 @@ class PosRepository(@Suppress("unused") context: Context) {
                 createdAt = it.createdAt,
                 attempts = it.attempts,
                 lastError = it.lastError,
+                rejected = it.rejected,
+                label = it.label,
+                total = it.total,
             )
         }
+
+    /** Solo cuando el cajero ya resolvio con el cliente una venta que el servidor no acepto. */
+    fun descartar(id: String) = OfflineQueue.remove(setOf(id))
 
     /**
      * Reenvia las ventas guardadas, de una en una: la respuesta de la API dice
      * cuantas entraron pero no cuales, y una venta no se borra de la cola sin
-     * saber que quedo registrada.
+     * saber que quedo registrada. Las rechazadas solo se repiten si alguien lo pide (`forzar`).
      */
-    suspend fun flushPending(terminalId: String): PosSyncOutcome = withContext(Dispatchers.IO) {
-        val queued = OfflineQueue.load().filter { it.kind == KIND_CHECKOUT }
+    suspend fun flushPending(terminalId: String, forzar: Boolean): PosSyncOutcome = withContext(Dispatchers.IO) {
+        val queued = OfflineQueue.load().filter { it.kind == KIND_CHECKOUT && (forzar || !it.rejected) }
         if (queued.isEmpty()) {
             publishStatus(SyncState.SYNCED, lastSyncAt = System.currentTimeMillis())
             return@withContext PosSyncOutcome(0, 0, null)
@@ -387,6 +415,7 @@ class PosRepository(@Suppress("unused") context: Context) {
         var sent = 0
         var failed = 0
         var lastError: String? = null
+        val registradas = mutableListOf<PosVentaRegistrada>()
         for (op in queued) {
             val transaction = JsonMaps.toMap(op.payloadJson)
             if (transaction.isEmpty()) {
@@ -403,7 +432,10 @@ class PosRepository(@Suppress("unused") context: Context) {
                     lastError = message
                     failed += 1
                     OfflineQueue.upsert(
-                        op.copy(attempts = op.attempts + 1, lastAttemptAt = System.currentTimeMillis(), lastError = message),
+                        op.copy(
+                            attempts = op.attempts + 1, lastAttemptAt = System.currentTimeMillis(), lastError = message,
+                            rejected = result.exceptionOrNull()?.httpCode() in RECHAZOS,
+                        ),
                     )
                     // Sin red no tiene sentido seguir gastando intentos.
                     if (result.exceptionOrNull() is IOException) break
@@ -411,14 +443,19 @@ class PosRepository(@Suppress("unused") context: Context) {
                 (JsonMaps.int(body, "synced") ?: 0) >= 1 -> {
                     OfflineQueue.remove(setOf(op.id))
                     sent += 1
+                    JsonMaps.list(body, "orders").firstOrNull()?.let {
+                        registradas += PosVentaRegistrada(JsonMaps.str(it, "orderId"), JsonMaps.str(it, "publicId"), op.label)
+                    }
                 }
                 else -> {
-                    val message = (body["errors"] as? List<*>)?.firstOrNull()?.toString()
-                        ?: "El servidor rechazó la venta guardada."
+                    val motivo = (body["errors"] as? List<*>)?.firstOrNull()?.toString()
+                    // Otro envio de la misma venta sigue en camino: no es un rechazo, se vuelve a preguntar.
+                    val enCurso = motivo != null && ("already in progress" in motivo || "Duplicate sale claim" in motivo)
+                    val message = if (enCurso) "Todavía se está registrando." else if (motivo == "Active session required") "El turno en que se cobró ya está cerrado." else legible(motivo) ?: "El sistema no la aceptó."
                     lastError = message
                     failed += 1
                     OfflineQueue.upsert(
-                        op.copy(attempts = op.attempts + 1, lastAttemptAt = System.currentTimeMillis(), lastError = message),
+                        op.copy(attempts = op.attempts + 1, lastAttemptAt = System.currentTimeMillis(), lastError = message, rejected = !enCurso),
                     )
                 }
             }
@@ -428,7 +465,7 @@ class PosRepository(@Suppress("unused") context: Context) {
             lastSyncAt = System.currentTimeMillis(),
             lastError = lastError,
         )
-        PosSyncOutcome(sent, failed, lastError)
+        PosSyncOutcome(sent, failed, lastError, registradas.filter { it.orderId.isNotBlank() })
     }
 
     fun publishStatus(state: SyncState, lastSyncAt: Long? = null, lastError: String? = null) {
@@ -577,6 +614,11 @@ class PosRepository(@Suppress("unused") context: Context) {
 
     companion object {
         const val KIND_CHECKOUT = "checkout"
+        private const val INTENTOS_DE_COBRO = 2
+        private const val ESPERA_ENTRE_INTENTOS = 1_500L
+        private const val VENTA_EN_CURSO = "SALE_IN_PROGRESS"
+        /** Respuestas en las que el servidor si entendio y dijo que no. */
+        private val RECHAZOS = setOf(400, 403, 404, 409, 422)
 
         private val mapType = Types.newParameterizedType(Map::class.java, String::class.java, Any::class.java)
         private val mapAdapter = ApiClient.moshi.adapter<Map<String, Any?>>(mapType)

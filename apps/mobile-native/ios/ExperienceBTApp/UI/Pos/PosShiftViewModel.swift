@@ -28,8 +28,9 @@ struct PosShiftUiState: Equatable, Sendable {
     var busy = false
     var actionError: String?
     var online = true
-    var pending = 0
     var pendingSales: [PosPendingSale] = []
+    /// Ventas guardadas sin red que acaban de entrar: faltan sus boletos en papel.
+    var registradas: [PosVentaRegistrada] = []
     var syncing = false
     var lastSyncAt: Date?
     var syncError: String?
@@ -38,6 +39,9 @@ struct PosShiftUiState: Equatable, Sendable {
     /// Último corte cerrado en este dispositivo, para enseñarlo al abrir el siguiente turno.
     var lastZReport: PosZReport?
 
+    /// Solo ventas: la cola del teléfono también guarda escaneos de puerta.
+    var pending: Int { pendingSales.count }
+    var rechazadas: Int { pendingSales.filter(\.rejected).count }
     var hasTerminal: Bool { terminal != nil }
     var hasShift: Bool { shift != nil }
     var ready: Bool { hasTerminal && hasShift }
@@ -84,7 +88,6 @@ final class PosShiftViewModel: ObservableObject {
         state.terminal = PosSessionStore.terminal()
         state.shift = PosSessionStore.shift()
         state.paper = PosSessionStore.paper()
-        state.pending = OfflineQueue.shared.pendingCount
         state.pendingSales = repository.pendingSales()
         state.online = NetworkMonitor.shared.isOnline
 
@@ -98,6 +101,15 @@ final class PosShiftViewModel: ObservableObject {
     private func observe() {
         guard !observing else { return }
         observing = true
+
+        // Con la red puesta pero lenta no hay cambio de conexión que avise: se insiste cada tanto.
+        Task { @MainActor [weak self] in
+            while true {
+                try? await Task.sleep(nanoseconds: 20_000_000_000)
+                guard let self else { return }
+                await self.autoFlush()
+            }
+        }
 
         NetworkMonitor.shared.$isOnline
             .removeDuplicates()
@@ -118,7 +130,6 @@ final class PosShiftViewModel: ObservableObject {
             .sink { [weak self] _ in
                 Task { @MainActor in
                     guard let self else { return }
-                    self.state.pending = OfflineQueue.shared.pendingCount
                     self.state.pendingSales = self.repository.pendingSales()
                 }
             }
@@ -244,6 +255,9 @@ final class PosShiftViewModel: ObservableObject {
     func closeShift(counted: Double, managerPin: String) async -> (report: PosZReport?, error: String?) {
         guard let shift = state.shift else { return (nil, "No hay turno abierto.") }
         guard !state.busy else { return (nil, nil) }
+        guard state.pending == 0 else {
+            return (nil, "Resuelve primero las ventas guardadas: con el turno cerrado el sistema ya no las acepta.")
+        }
         state.busy = true
 
         if !managerPin.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -277,14 +291,14 @@ final class PosShiftViewModel: ObservableObject {
     // MARK: Sincronización
 
     @MainActor
-    func retrySync() async {
+    func retrySync(forzar: Bool = true) async {
         guard let terminal = state.terminal, !state.syncing else { return }
         state.syncing = true
         state.syncError = nil
-        let outcome = await repository.flushPending(terminalId: terminal.id)
+        let outcome = await repository.flushPending(terminalId: terminal.id, forzar: forzar)
         state.syncing = false
-        state.pending = OfflineQueue.shared.pendingCount
         state.pendingSales = repository.pendingSales()
+        state.registradas += outcome.registradas
         state.lastSyncAt = Date()
         state.syncError = outcome.lastError
         if outcome.sent > 0 { await refreshSummary() }
@@ -292,8 +306,21 @@ final class PosShiftViewModel: ObservableObject {
 
     @MainActor
     private func autoFlush() async {
-        guard OfflineQueue.shared.pendingCount > 0, state.terminal != nil, state.online else { return }
-        await retrySync()
+        guard state.terminal != nil, state.online, repository.pendingSales().contains(where: { !$0.rejected }) else { return }
+        await retrySync(forzar: false)
+    }
+
+    @MainActor
+    func descartarVenta(_ id: String) {
+        repository.descartar(id: id)
+        state.pendingSales = repository.pendingSales()
+        state.syncError = nil
+    }
+
+    /// Ya se imprimió (o se dejó para después): sale del aviso.
+    @MainActor
+    func quitarRegistradas(_ ids: Set<String>) {
+        state.registradas.removeAll { ids.contains($0.orderId) }
     }
 
     // MARK: Impresora

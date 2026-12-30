@@ -381,6 +381,22 @@ final class Capturas: XCTestCase {
                 tocar("Cerrar")
             }
         }
+        // Una venta sin respuesta: se guarda, el sistema la rechaza y, al insistir, entra.
+        if tocar("Agregar VIP"), tocar("Cobrar $") {
+            _ = app.buttons["Nueva venta"].waitForExistence(timeout: 15)
+            foto("taquilla-guardada")
+            tocar("Nueva venta")
+            _ = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Una venta cobrada")).firstMatch.waitForExistence(timeout: 30)
+            if tocar("Una venta cobrada") {
+                foto("taquilla-rechazada")
+                if tocar("Quitar de la lista") { foto("taquilla-quitar"); tocar("Conservar") }
+                if tocar("Enviar ahora") {
+                    _ = app.buttons["Imprimir boletos"].waitForExistence(timeout: 8)
+                    foto("taquilla-registrada")
+                    tocar("Listo")
+                }
+            }
+        }
         if !esTableta, tocar("Inicio") { foto("taquilla-inicio") }
     }
 

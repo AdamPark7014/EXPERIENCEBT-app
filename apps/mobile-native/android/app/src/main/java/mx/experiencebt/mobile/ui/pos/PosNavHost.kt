@@ -126,7 +126,7 @@ fun PosNavHost(eventId: String, directo: Boolean, onExit: () -> Unit, onLogout: 
             }
         },
         topExtra = {
-            if (state.ready) PosShiftBar(state = state, onRetrySync = shift::retrySync)
+            if (state.ready) PosShiftBar(state, shift)
         },
         pestanas = {
             if (state.ready) {
