@@ -8,12 +8,15 @@ import { EventStatus, Prisma, TicketStatus } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
 import { generateTicketCode } from '@boletera/crypto';
 import { sectionZoneKey } from '@boletera/shared';
+import { numberSeatsByZone } from '@boletera/venue-engine';
 import { AuditService } from '../../common/audit.service';
 import { TenantContextService } from '../../common/tenant-context.service';
 import { ChannelManagementService } from '../channel-management/channel-management.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { LayoutAccessService } from './layout-access.service';
 import { layoutToMapData } from './map-data.mapper';
+
+const SEAT_ORDER = new Intl.Collator('es', { numeric: true });
 
 /** Aforo de una zona de pie: solo cuenta si la sección no tiene butacas. */
 export function standingCapacity(section: { seats: unknown[]; metadata?: unknown }): number {
@@ -99,6 +102,11 @@ export class EventPublishService {
     }
 
     const snapshotData = layoutToMapData(layout);
+    // Mapas guardados antes del 30-12-2026 repiten «VIP A-9» en varios bloques: se numeran de corrido al sacar los boletos.
+    for (const section of snapshotData.sections) section.seats.sort((a, b) => SEAT_ORDER.compare(a.label, b.label));
+    const renumbered = numberSeatsByZone(snapshotData.sections);
+    if (renumbered) this.logger.log(`Evento ${eventId}: ${renumbered} lugares numerados de nuevo para no repetir nombre`);
+    const labelOf = new Map(snapshotData.sections.flatMap((s) => s.seats.map((seat) => [seat.id, seat.label] as const)));
     // Butacas más el aforo de las zonas de pie (sin butacas, con `metadata.capacity`).
     const totalSeats = layout.sections.reduce((n, s) => n + sectionPlaces(s), 0);
     if (totalSeats === 0) {
@@ -204,16 +212,15 @@ export class EventPublishService {
         offersBySection[section.id] = offer.id;
 
         for (const seat of section.seats) {
+          const label = labelOf.get(seat.id) ?? seat.label;
           ticketRows.push({
             code: generateTicketCode(),
             eventId,
             offerId: offer.id,
             status: TicketStatus.AVAILABLE,
             seatId: seat.id,
-            seatNumber: seat.label.includes('-')
-              ? seat.label.split('-').pop()
-              : seat.label,
-            row: seat.row?.label ?? (seat.label.includes('-') ? seat.label.split('-')[0] : 'GA'),
+            seatNumber: label.includes('-') ? label.split('-').pop() : label,
+            row: seat.row?.label ?? (label.includes('-') ? label.split('-')[0] : 'GA'),
             section: section.name,
           });
         }

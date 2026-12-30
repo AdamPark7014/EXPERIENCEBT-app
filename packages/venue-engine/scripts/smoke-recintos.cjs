@@ -22,6 +22,10 @@ for (const [shape, id] of Object.entries(PLANTILLA_DE)) {
     for (const z of zones) assert.equal(m.sections.filter((s) => base(s) === z.zone).reduce((n, s) => n + s.capacity, 0), z.capacity, `${caso} ${z.zone}`);
     const ids = m.sections.flatMap((s) => s.seats.map((a) => a.id));
     assert.equal(new Set(ids).size, ids.length, caso);
+    // El boleto dice zona, fila y número: no puede haber dos iguales.
+    const nombres = m.sections.flatMap((s) => s.seats.map((a) => `${s.name} ${a.label}`));
+    assert.equal(new Set(nombres).size, nombres.length, `${caso}: lugares con el mismo nombre`);
+    for (const s of m.sections) for (const a of s.seats) assert.ok(a.label.startsWith(`${a.row}-`), `${caso} ${a.label}`);
   }
 }
 console.log('recintos ok');

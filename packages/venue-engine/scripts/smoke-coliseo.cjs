@@ -22,6 +22,8 @@ for (const [caso, zones] of Object.entries(casos)) {
   }
   const ids = uno.sections.flatMap((s) => s.seats.map((a) => a.id));
   assert.equal(new Set(ids).size, ids.length);
+  const nombres = uno.sections.flatMap((s) => s.seats.map((a) => `${s.name} ${a.label}`));
+  assert.equal(new Set(nombres).size, nombres.length, `${centro}: lugares con el mismo nombre`);
   const cuadros = new Map();
   for (const s of uno.sections) for (const a of s.seats) {
     const k = `${Math.round(a.x / 11)},${Math.round(a.y / 11)}`;

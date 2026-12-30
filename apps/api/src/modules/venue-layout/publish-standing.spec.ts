@@ -102,6 +102,25 @@ describe('publicar zonas de pie', () => {
     expect(tickets.filter((t) => !t.seatId)).toHaveLength(10);
   });
 
+  it('una zona en varios bloques no vende dos lugares con el mismo nombre', async () => {
+    const block = (id: string) =>
+      [2, 1, 10].map((n) => ({ id: `${id}-${n}`, label: `A-${n}`, x: 0, y: 0, tier: 'standard', coord3d: null, row: { label: 'A' } }));
+    const { service, tickets } = setup([
+      { id: 's1', name: 'VIP', slug: 'vip', seats: block('uno') },
+      { id: 's2', name: 'VIP', slug: 'vip~2', seats: block('dos') },
+    ]);
+    await service.publishToEvent('ev1', 'org1');
+    const names = Object.fromEntries(tickets.map((t) => [t.seatId, `${t.section} ${t.row}-${t.seatNumber}`]));
+    expect(names).toEqual({
+      'uno-1': 'VIP A-1',
+      'uno-2': 'VIP A-2',
+      'uno-10': 'VIP A-3',
+      'dos-1': 'VIP A-4',
+      'dos-2': 'VIP A-5',
+      'dos-10': 'VIP A-6',
+    });
+  });
+
   it('sin butacas ni aforo explica qué falta', async () => {
     const { service } = setup([{ id: 's1', name: 'General', slug: 'general', seats: [] }]);
     await expect(service.publishToEvent('ev1', 'org1')).rejects.toThrow('ni zonas de pie con aforo');

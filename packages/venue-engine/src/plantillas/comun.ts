@@ -1,5 +1,6 @@
 import type { FichaRecinto, SeatMapData, SeatMapSeat, SeatMapSection } from '@boletera/shared';
 import type { EventZoneInput } from '../event-zone-plan';
+import { numberSeatsByZone } from '../seat-numbers';
 
 /** Lo que comparten todas las plantillas de recinto: butacas en metros, reparto de zonas y armado del mapa que se vende. */
 
@@ -114,10 +115,21 @@ export interface ArmadoMapa {
   aireLibre?: boolean;
 }
 
+/** Cada nivel vuelve a empezar en la fila A: si una zona ocupa dos, sus filas se nombran de corrido para no repetirse. */
+function letrasPorFila(butacas: ButacaRecinto[]): Map<number, string> {
+  const filas = new Map<number, string>();
+  for (const b of butacas) if (b.fila >= 0) filas.set(b.fila, b.letra);
+  if (new Set(filas.values()).size === filas.size || [...filas.values()].some((l) => l.startsWith('Mesa'))) return new Map();
+  return new Map([...filas.keys()].sort((a, b) => a - b).map((fila, i) => [fila, letra(i)]));
+}
+
 /** Mapa vendible: una sección por tramo, con `slug` = llave del boleto. */
 export function armarMapa({ ficha, lugares, suyas, colorDe, idPrefix, medio, yCentro = 0, niveles, centro, aireLibre }: ArmadoMapa): SeatMapData {
   const K = ESCALA_RECINTO;
   const sections: SeatMapSection[] = [];
+  const numeradas = new Map<string, ButacaRecinto[]>();
+  for (const l of lugares) if (!l.piso || l.zona.seated) numeradas.set(l.zona.zone, [...(numeradas.get(l.zona.zone) ?? []), ...suyas(l)]);
+  const letrasDe = new Map([...numeradas].map(([zona, butacas]) => [zona, letrasPorFila(butacas)]));
   for (const l of lugares) {
     const { zona } = l;
     const color = colorDe(zona.zone);
@@ -158,19 +170,23 @@ export function armarMapa({ ficha, lugares, suyas, colorDe, idPrefix, medio, yCe
         levelId: nivel.id,
         priceRank: zona.priceRank,
         seats: lista.map(
-          (b): SeatMapSeat => ({
-            id: `${idPrefix}.${b.key}`,
-            label: `${b.letra}-${b.numero}`,
-            row: b.letra,
-            x: red(b.x * K),
-            y: red(b.y * K),
-            rotation: red((b.giro * 180) / Math.PI),
-            elevation: red(b.z * K),
-          }),
+          (b): SeatMapSeat => {
+            const fila = letrasDe.get(zona.zone)?.get(b.fila) ?? b.letra;
+            return {
+              id: `${idPrefix}.${b.key}`,
+              label: `${fila}-${b.numero}`,
+              row: fila,
+              x: red(b.x * K),
+              y: red(b.y * K),
+              rotation: red((b.giro * 180) / Math.PI),
+              elevation: red(b.z * K),
+            };
+          },
         ),
       });
     }
   }
+  numberSeatsByZone(sections);
   const [W, H] = [medio[0] * K, medio[1] * K];
   return {
     version: 3,
