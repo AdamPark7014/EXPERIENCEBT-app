@@ -197,6 +197,9 @@ export default function CortePage() {
         `Ventas efectivo: ${printable.cashSales != null ? formatMxn(printable.cashSales) : '—'}`,
         `Ventas tarjeta: ${printable.cardSales != null ? formatMxn(printable.cardSales) : '—'}`,
         `Cortesías: ${printable.compCount ?? 0}`,
+        (printable.voidCount ?? 0) > 0
+          ? `Ventas anuladas: ${printable.voidCount} por ${formatMxn(printable.voidTotal ?? 0)}`
+          : '',
         `Retiros: ${formatMxn(printable.dropsTotal ?? 0)}`,
         ...(printable.cashDrops ?? []).map(
           (drop) => `  ${formatDateTimeMx(drop.at)}  ${formatMxn(drop.amount)}${drop.note && drop.note !== 'Retiro de efectivo' ? `  ${drop.note}` : ''}`,
@@ -254,6 +257,8 @@ export default function CortePage() {
         ['Ventas en efectivo', printable.cashSales != null ? String(printable.cashSales) : ''],
         ['Ventas con tarjeta', printable.cardSales != null ? String(printable.cardSales) : ''],
         ['Cortesías', String(printable.compCount ?? 0)],
+        ['Ventas anuladas', String(printable.voidCount ?? 0)],
+        ['Total anulado', String(printable.voidTotal ?? 0)],
         ['Retiros', String(printable.dropsTotal ?? 0)],
         ['Devoluciones de turnos anteriores', String(printable.cashRefunds ?? 0)],
         ['Efectivo esperado', printable.expectedCash != null ? String(printable.expectedCash) : ''],
@@ -683,6 +688,12 @@ export default function CortePage() {
                 <dt>Cortesías</dt>
                 <dd>{report.compCount ?? 0}</dd>
               </div>
+              {(report.voidCount ?? 0) > 0 && (
+                <div>
+                  <dt>{report.voidCount === 1 ? '1 venta anulada' : `${report.voidCount} ventas anuladas`}</dt>
+                  <dd>{formatMxn(report.voidTotal ?? 0)}</dd>
+                </div>
+              )}
             </dl>
           </section>
 

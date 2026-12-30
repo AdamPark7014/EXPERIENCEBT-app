@@ -185,8 +185,8 @@ export class SessionService {
         _sum: { amount: true },
       }),
       this.prisma.order.findMany({
-        where: { ...soldInShift, status: 'REFUNDED', paymentMethod: 'CASH' },
-        select: { totalAmount: true, posOps: true },
+        where: { ...soldInShift, status: 'REFUNDED' },
+        select: { totalAmount: true, paymentMethod: true, posOps: true },
       }),
     ]);
     const cashRefunds = Number(lateRefunds._sum.amount ?? 0);
@@ -200,6 +200,7 @@ export class SessionService {
     // adentro.
     let keptFromOthers = 0;
     for (const order of voided) {
+      if (order.paymentMethod !== 'CASH') continue;
       const { voidedBy, voidedAt } = asPosOps(order.posOps) as { voidedBy?: unknown; voidedAt?: unknown };
       if (typeof voidedBy !== 'string') continue;
       const later = session.endedAt && typeof voidedAt === 'string' && new Date(voidedAt) > session.endedAt;
@@ -236,6 +237,9 @@ export class SessionService {
       cashDrops,
       dropsTotal,
       cashRefunds,
+      // Salen de las ventas del turno, pero se dicen: quien revisa el corte debe saber que existieron.
+      voidCount: voided.length,
+      voidTotal: voided.reduce((sum, order) => sum + Number(order.totalAmount), 0),
       expectedCash,
       startTime: session.startedAt,
       endTime: session.endedAt ?? new Date(),
@@ -290,6 +294,8 @@ export class SessionService {
       openingCash: summary.openingCash,
       dropsTotal: summary.dropsTotal,
       cashRefunds: summary.cashRefunds,
+      voidCount: summary.voidCount,
+      voidTotal: summary.voidTotal,
       expectedCash: summary.expectedCash,
       closingCashCounted: counted,
       variance,

@@ -74,19 +74,7 @@ export function kpiDeltaRatio(deltaPercent: number | null | undefined): number |
   return deltaPercent / 100;
 }
 
-export function formatDateTime(value: string | Date | null | undefined): string {
-  if (!value) return '—';
-  const date = typeof value === 'string' ? new Date(value) : value;
-  if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleString('es-MX', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
+export { formatDateTime } from '../../orders/_lib/format';
 export { channelLabel } from '@/lib/event-art';
 
 export function paceRiskLabel(
@@ -161,12 +149,14 @@ export function tenantExportFilename(
 }
 
 /** Lo que contó el cajero al cerrar, la diferencia con lo esperado y lo que dejó dicho. */
-export function zReportCount(report: unknown): { counted: number | null; variance: number | null; note: string } {
+export function zReportCount(report: unknown): { counted: number | null; variance: number | null; note: string; voidCount: number; voidTotal: number } {
   const r = (report && typeof report === 'object' ? report : {}) as Record<string, unknown>;
   const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : null);
   return {
     counted: num(r.closingCashCounted),
     variance: num(r.variance),
     note: typeof r.closingNote === 'string' ? r.closingNote : '',
+    voidCount: num(r.voidCount) ?? 0,
+    voidTotal: num(r.voidTotal) ?? 0,
   };
 }

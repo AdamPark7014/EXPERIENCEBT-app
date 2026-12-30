@@ -32,6 +32,7 @@ export type ZReport = {
   sessionId: string;
   terminalName?: string;
   cashierId: string;
+  cashierName?: string | null;
   endedAt?: string;
   report?: unknown;
 };

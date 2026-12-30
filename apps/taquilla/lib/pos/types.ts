@@ -61,6 +61,9 @@ export type SessionSummary = {
   dropsTotal?: number;
   /** Efectivo devuelto en este turno por ventas de turnos anteriores. */
   cashRefunds?: number;
+  /** Ventas de este turno que se anularon. */
+  voidCount?: number;
+  voidTotal?: number;
   expectedCash: number;
   startTime: string;
   endTime: string;

@@ -41,6 +41,9 @@ export type SessionMetadata = {
   dropsTotal?: number;
   /** Efectivo devuelto en el turno por ventas de turnos anteriores. */
   cashRefunds?: number;
+  /** Ventas de este turno que se anularon. */
+  voidCount?: number;
+  voidTotal?: number;
   expectedCash?: number;
   closingCashCounted?: number;
   variance?: number;

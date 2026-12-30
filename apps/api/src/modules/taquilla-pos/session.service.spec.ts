@@ -72,14 +72,16 @@ describe('Corte de caja', () => {
     const { s, prisma } = svc({
       orders: 1,
       voided: [
-        { totalAmount: 80, posOps: { voidedBy: 'luis' } },
-        { totalAmount: 30, posOps: { voidedBy: 'ana' } },
+        { totalAmount: 80, paymentMethod: 'CASH', posOps: { voidedBy: 'luis' } },
+        { totalAmount: 30, paymentMethod: 'CASH', posOps: { voidedBy: 'ana' } },
+        { totalAmount: 900, paymentMethod: 'CARD', posOps: { voidedBy: 'luis' } },
       ],
     });
     const r = await s.getSessionSummary('s1');
     expect(r.cashSales).toBe(130);
     expect(r.totalRevenue).toBe(130);
     expect(r.expectedCash).toBe(500 + 130 - 100);
+    expect([r.voidCount, r.voidTotal]).toEqual([3, 1010]);
     // Y al revés: lo que este cajero devolvió de una venta de otro sale de su caja.
     expect(prisma.refund.aggregate.mock.calls[0][0].where.order.OR).toContainEqual({ cashierId: { not: 'ana' } });
   });
@@ -88,7 +90,7 @@ describe('Corte de caja', () => {
     const { s } = svc({
       orders: 1,
       endedAt: new Date('2027-04-22T18:00:00Z'),
-      voided: [{ totalAmount: 50, posOps: { voidedBy: 'ana', voidedAt: '2027-04-23T10:00:00Z' } }],
+      voided: [{ totalAmount: 50, paymentMethod: 'CASH', posOps: { voidedBy: 'ana', voidedAt: '2027-04-23T10:00:00Z' } }],
     });
     expect((await s.getSessionSummary('s1')).cashSales).toBe(100);
   });

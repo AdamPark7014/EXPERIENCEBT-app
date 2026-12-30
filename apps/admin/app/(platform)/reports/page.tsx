@@ -173,12 +173,23 @@ export default function ReportsPage() {
     ...moneyColumns<SalesBucket & { terminalId: string; terminalName: string }>(),
   ];
 
+  const varianceText = (variance: number | null) =>
+    variance == null || Math.abs(variance) < 0.005
+      ? 'Cuadra'
+      : `${variance < 0 ? 'Faltan' : 'Sobran'} ${money(Math.abs(variance))}`;
+
   const zColumns: DataTableColumn<ZReport>[] = [
     {
       key: 'terminalName',
       header: 'Taquilla',
       width: 180,
       render: (r) => r.terminalName ?? 'Terminal',
+    },
+    {
+      key: 'cashierName',
+      header: 'Cajero',
+      width: 160,
+      render: (r) => r.cashierName || '—',
     },
     {
       key: 'endedAt',
@@ -206,6 +217,17 @@ export default function ReportsPage() {
       },
     },
     {
+      key: 'voided',
+      header: 'Ventas anuladas',
+      align: 'right',
+      width: 150,
+      sortValue: (r) => zReportCount(r.report).voidTotal,
+      render: (r) => {
+        const { voidCount, voidTotal } = zReportCount(r.report);
+        return voidCount ? `${voidCount} · ${money(voidTotal)}` : '—';
+      },
+    },
+    {
       key: 'variance',
       header: 'Diferencia',
       align: 'right',
@@ -214,9 +236,7 @@ export default function ReportsPage() {
         const { variance, note } = zReportCount(r.report);
         return (
           <>
-            {variance == null || Math.abs(variance) < 0.005
-              ? 'Cuadra'
-              : `${variance < 0 ? 'Faltan' : 'Sobran'} ${money(Math.abs(variance))}`}
+            {varianceText(variance)}
             {note ? <small className={styles.zNote}>{note}</small> : null}
           </>
         );
@@ -446,19 +466,27 @@ export default function ReportsPage() {
               defaultSort={{ key: 'endedAt', direction: 'desc' }}
             />
           </div>
-          {/* Teléfono: cada corte en dos renglones (la tabla de 4 columnas medía 450 px en 310). */}
+          {/* Teléfono: cada corte en dos renglones (la tabla no cabe). */}
           <ul className={styles.breakdownList}>
             {[...zReports.data]
               .sort((a, b) => String(b.endedAt ?? '').localeCompare(String(a.endedAt ?? '')))
-              .map((r) => (
-                <li key={r.sessionId}>
-                  <span className={styles.breakdownName}>{r.terminalName ?? 'Terminal'}</span>
-                  <strong className={styles.breakdownValue}>{money(zReportTotal(r.report))}</strong>
-                  <span className={styles.breakdownMeta}>
-                    Cierre {formatDateTime(r.endedAt)} · efectivo esperado
-                  </span>
-                </li>
-              ))}
+              .map((r) => {
+                const { counted, variance, note, voidCount, voidTotal } = zReportCount(r.report);
+                return (
+                  <li key={r.sessionId}>
+                    <span className={styles.breakdownName}>
+                      {[r.terminalName ?? 'Terminal', r.cashierName].filter(Boolean).join(' · ')}
+                    </span>
+                    <strong className={styles.breakdownValue}>{varianceText(variance)}</strong>
+                    <span className={styles.breakdownMeta}>
+                      {formatDateTime(r.endedAt)} · esperado {money(zReportTotal(r.report))}
+                      {counted == null ? '' : `, contado ${money(counted)}`}
+                      {voidCount ? ` · ${voidCount === 1 ? '1 venta anulada' : `${voidCount} ventas anuladas`} por ${money(voidTotal)}` : ''}
+                      {note ? ` · ${note}` : ''}
+                    </span>
+                  </li>
+                );
+              })}
           </ul>
         </Section>
       ) : null}

@@ -200,7 +200,7 @@ export default function BuscarPage() {
             ...scan,
             buyerEmail: realEmail(scan.buyerEmail),
             // Se entrega la compra completa, no solo el boleto que se escaneó.
-            seatInfo: waitsPickup(scan) && scan.tickets?.length ? groupSeats(scan.tickets) : scan.seatInfo,
+            seatInfo: scan.seatInfo === 'ORDER' || (waitsPickup(scan) && scan.tickets?.length) ? groupSeats(scan.tickets ?? []) : scan.seatInfo,
           });
           return;
         } catch {
@@ -394,7 +394,7 @@ export default function BuscarPage() {
               </div>
             ) : null}
             <div>
-              <dt>Acceso</dt>
+              <dt>{(result.tickets?.length ?? 1) > 1 ? 'Boletos' : 'Acceso'}</dt>
               <dd>{result.seatInfo}</dd>
             </div>
             {result.publicId && (
