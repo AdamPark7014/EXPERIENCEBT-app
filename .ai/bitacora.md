@@ -15,6 +15,14 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 ---
 
+## 30-12-2026 05:04–05:30 UTC (claude, nube + PC de Adam) · 7e020b0d en producción
+
+- **Adam (05:04:59 UTC):** «Sí, sube API, panel, taquilla y tienda, versión 7e020b0d, y quita las copias de regreso anteriores.»
+- **Cambios:** API 05:26:50, panel 05:27:12, taquilla 05:27:28, tienda 05:27:45 UTC. Regreso: 8dd40552; las 1ecb6d00 se quitaron.
+- **Respaldo:** `C:\dev\datos\respaldos-experiencebt\20261230-7e020b0d.dump` (57 tablas, legible).
+- **Espacio:** el primer intento se detuvo solo porque no alcanzaba el mínimo de 8.4 GB. Se cargaron las imágenes por flujo desde la PC, sin dejar los archivos en el servidor, y las cuatro antes de cambiar nada. Quedan 8.49 GB.
+- **Revisado en vivo:** Feria (inicio, boletos, cuenta), panel y taquilla abren sin errores a 390 px; CentumPay registró sus avisos al primer intento.
+
 ## 30-12-2026 · Taquilla: turno completo ensayado y corte con ventas anuladas
 
 - **Ensayo local** con la pantalla real: abrir con fondo, efectivo con dos tipos de boleto, tarjeta, retiro, anular con PIN y cerrar con faltante. El dinero cuadró en cada paso.
@@ -78,15 +86,6 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 - Commits 69210a61 y 06aa2db2. Pantallas revisadas en Android, iPhone y iPad con datos de muestra. Rapidez en Android (emulador) contra 933d87ac: sin retroceso.
 - No probado con cuentas reales: mandar correos de boletos, encender la fila, cambiar una contraseña.
 
-## 30-12-2026 01:16–01:29 UTC (claude, nube + PC de Adam) · 1ecb6d00 en producción
-
-- **Adam (01:14 y 01:16:56 UTC):** «Sí, sube API, panel, taquilla y tienda, versión 1ecb6d00, y quita las copias de regreso anteriores.»
-- API y panel sanos a las 01:24, taquilla y tienda a las 01:26 UTC. Sin migraciones, reinicios ni errores en los registros. Avisos de CentumPay registrados a la primera.
-- Regreso por parte: 3c0c4c24; se quitaron las 8ef5aa2e. Libres: 12 GB antes, 11 GB después.
-- Respaldo: `C:\dev\datos\respaldos-experiencebt\20261230-1ecb6d00.dump` (57 tablas).
-- En vivo: Feria (inicio, boletos, entrar), panel y taquilla abren sin errores en tamaño de teléfono; las rutas de dos pasos y de correos restantes ya existen y piden sesión. No probado con sesión real.
-- Trae: verificación en dos pasos, aviso de correos restantes en Inicio y la tienda 24795339. En main queda sin subir: 8670420b (mapa), 0a0145c5 y 8fc14e77 (taquilla y panel) y 255b0f54 (asientos).
-
 ## Contexto fijo
 
 - **Repo:** GitHub `AdamPark7014/EXPERIENCEBT-app` (local `C:\dev\apps\EXPERIENCEBT-app`).
@@ -106,16 +105,17 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 ## Pendientes vivos
 
-Actualizado: 29-12-2026, 21:26. En producción 8dd40552 en API, panel, taquilla y tienda (regreso: 1ecb6d00).
+Actualizado: 29-12-2026, 23:30. En producción 7e020b0d en API, panel, taquilla y tienda (regreso: 8dd40552).
 
 - **(30-12) Gasto de tokens:** al terminar la ronda actual de apps, panel y tienda, el coordinador abre un hilo nuevo por ronda (elección suya, Adam puede cambiarla); lo programado o a medias se cierra en su hilo. Falta que Adam cambie el párrafo «Bitácora» de las instrucciones del proyecto.
 
 - **(29-12) Respaldo diario de la base:** instalado (cron 09:17 UTC, 7 copias) y probado: la copia local y la de `respaldo-offsite` se restauran completas (30-12 03:00 UTC). Falta: ver en `/var/log/ebt-respaldo.log` que corrió solo; confirmar si la corrida de fuera de las 16:00 UTC está activa; decidir con Adam respaldar cada hora antes del 15 de enero.
 - **(29-12) Revisión general (dependencias, marcos, 413, tipos):** en producción desde las 18:53 UTC con 3c0c4c24; `sharp` 0.35.5 probado dentro del contenedor de la API y `frame-ancestors 'self'` visto en vivo en panel y taquilla. Quedan como están, por ahora: `nodemailer` 10, `zod` 4 y el registro de FICTI (Next 14).
 - **(30-12) Taquilla sin internet, panel con la conexión cortada y contraseña nueva para el equipo ExperienceBT:** en producción con 8dd40552. Probar una venta sin internet con la impresora real.
-- **(30-12) Pagos sin avisos de CentumPay, corte con ventas anuladas (API, panel, taquilla):** preparado como 7e020b0d (con la fila de la tienda) en `C:\dev\datos\imagenes-7e020b0d`, pruebas en verde; falta el permiso de Adam. CentumPay ya registró sus avisos solo, a las 03:39 UTC. Debe estar en vivo antes del 15-01-2027.
+- **(30-12) Pagos sin avisos de CentumPay, corte con ventas anuladas:** en vivo con 7e020b0d desde las 05:27 UTC. CentumPay registró sus avisos al primer intento.
+- **(30-12) Espacio del servidor justo:** 8.49 GB libres (mínimo 8.4); una versión completa ocupa cerca de 1.1 GB. Antes de la siguiente, quitar las copias de regreso y cargar las imágenes por flujo desde la PC.
 - **(30-12) Asientos con el mismo nombre en una zona:** corregido y en producción con 8dd40552. Un mapa hecho antes se corrige al volver a crear sus boletos; prueba-noche ya tiene ventas y se queda como está.
-- **(30-12) Fila virtual que no se detiene y apertura más ligera (tienda):** en main, sin desplegar. **Debe estar en vivo antes del 15-01-2027, 10:00.**
+- **(30-12) Fila virtual que no se detiene y apertura más ligera (tienda):** en vivo con 7e020b0d desde las 05:27 UTC.
 - **(30-12) Mapa de asientos nuevo y cambios en vivo:** en vivo con 8dd40552 desde las 03:17 UTC. Falta verlo en Noche con un teléfono real (pellizco) y una compra.
 - **(29-12) Cuenta que no se cierra sola, comprar recién entrado y regreso del banco:** en vivo con 1ecb6d00 desde el 30-12 01:26 UTC. Revisadas las páginas públicas de la Feria; falta probarlo con una cuenta real.
 - **(29-12) Sin doble cobro al volver del banco, señal lenta y hora mal puesta (013d7949):** en vivo con 3c0c4c24; en producción no había apartados repetidos entre órdenes. En la Feria se revisaron las páginas públicas y que se guarde de qué enlace llegó la visita. Falta verlo con una compra real, cuando abra la venta.
