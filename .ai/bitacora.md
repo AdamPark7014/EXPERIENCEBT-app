@@ -15,6 +15,15 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 ---
 
+## 30-12-2026 03:45–07:40 UTC (claude, nube) · Apps: equipo 1.8.8 y público 1.9.8 en TestFlight y Play interna
+
+- **Adam (03:45 UTC):** seguir con todo y gastar menos tokens sin perder calidad.
+- **Falla grave de Android (equipo), arreglada en fcf0b2bd:** ventas guardadas sin red, reembolsos, asignar boletos, crear y editar roles y zonas de acceso no salían del teléfono. `Map<String, Any?>` sin `@JvmSuppressWildcards` hace que Retrofit truene al usar la llamada. iPhone no la tenía. `LlamadasApiTest` arma todas las llamadas y el recorrido de capturas falla si una venta guardada no llega.
+- **Taquilla (b00dbed6):** un cobro sin respuesta se reintenta con el mismo folio; lista «Ventas guardadas» para resolver las rechazadas e imprimir las registradas; no se cierra turno con ventas guardadas.
+- **Cortesías (b00dbed6):** mandan `batchId`; la API en producción (7e020b0d) ya lo acepta.
+- **Público (ad730cce):** apartado con señal lenta, un pago fallido no suelta los lugares, aviso local cuando toca en la fila, errores en español.
+- **Pruebas:** Android, iPhone y iPad en verde con datos de prueba. Sin probar con cuentas reales.
+
 ## 30-12-2026 07:34 UTC · Decisión de Adam: dejar los respaldos por ahora
 
 - **Adam (07:34 UTC):** no al respaldo cada hora y no dedicar más trabajo a respaldos: «No existe un solo dato real en la aplicación». La base todavía no opera ningún evento real; lo que hay son datos de prueba mientras se construye el sistema.
@@ -72,26 +81,6 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 - En vivo: Feria (inicio, boletos, entrar), panel y taquilla abren sin errores en tamaño de teléfono. No probado con sesión real.
 - **CentumPay no confirmó el registro de sus avisos de pago** a las 03:17, 03:18 y 03:24 UTC: contesta sin el estado esperado. A la 01:24 sí lo aceptó y el código de pagos es idéntico (sin cambios entre 1ecb6d00 y 8dd40552), por eso no se regresó. Reintenta solo cada hora; la conciliación revisa los pagos mientras tanto. Volver a revisarlo de día.
 
-## 30-12-2026 02:54–03:05 UTC (claude, nube + PC de Adam) · Los dos respaldos de la base sí se restauran
-
-- **Sí de Adam:** tarjeta «Sí, probar las dos copias» (02:54 UTC). Base temporal en memoria (`postgres:16-alpine`, sin red, tmpfs), borrada al terminar; en producción solo consultas de lectura.
-- **Copia local** (29-12 19:44 UTC, 7.0 MB): restaura en 3.4 s, 57 de 57 tablas, 118,202 filas de 118,242.
-- **Copia de fuera** (`respaldo-offsite`, instantánea a5910dbb del 29-12 10:30 UTC, 62.6 MB sin comprimir): baja en 8 s, restaura en 3.7 s, 57 de 57 tablas, 118,124 filas.
-- Órdenes 10,209, boletos 30,212, escaneos 11,046, usuarios 10, eventos 7: iguales a producción salvo lo ocurrido después de cada copia (auditoría, apartados, dispositivos y 1 orden pendiente sin boletos). Sin boletos huérfanos ni órdenes sin partida.
-- **Ojo:** a las 02:54 UTC la última instantánea de fuera era la de las 10:30; la de las 16:00 no apareció. Falta ver si esa corrida está activa o si la retención de 1 por etiqueta la reemplaza.
-- **Para la venta:** las dos copias son diarias; en el peor caso se pierde cerca de un día. Antes del 15 de enero conviene respaldar más seguido (cada hora cuesta unos 7 MB por copia).
-- En `/dev/shm` del servidor hay archivos chicos del 18 y 25-12 (`antes`, `despues`, `err`, `testigo`) que no son de esta prueba; no se tocaron.
-
-## 30-12-2026 00:22–02:28 UTC (claude, nube) · Apps: público 1.9.7 y equipo 1.8.7 en TestFlight y Play interna
-
-- **Adam (29-12 18:15 UTC):** «Si continúa con todo porfa». Otra ronda en las apps; servidor sin cambios.
-- Equipo, en una orden (consola y evento): reenviar boletos, corregir o agregar el correo del comprador y cancelar la que quedó sin pagar, con las reglas del panel (`OrdenSoporte.kt/.swift`). Si ya entró al evento, el reenvío se pide aparte.
-- Equipo, Ventas: con 3 letras busca en todas las compras. Dentro de un evento, el servidor filtra sus compras; antes la app recorría las de todo el cliente.
-- Equipo, Configuración del evento: encender, apagar y ajustar la fila virtual (`FilaCard`). En Tu cuenta: cambiar contraseña.
-- La app del público no tenía pendientes frente a la tienda; 1.9.7 trae estos cambios por la app del equipo que lleva dentro.
-- Commits 69210a61 y 06aa2db2. Pantallas revisadas en Android, iPhone y iPad con datos de muestra. Rapidez en Android (emulador) contra 933d87ac: sin retroceso.
-- No probado con cuentas reales: mandar correos de boletos, encender la fila, cambiar una contraseña.
-
 ## Contexto fijo
 
 - **Repo:** GitHub `AdamPark7014/EXPERIENCEBT-app` (local `C:\dev\apps\EXPERIENCEBT-app`).
@@ -146,7 +135,7 @@ Actualizado: 29-12-2026, 23:30. En producción 7e020b0d en API, panel, taquilla 
 - **(27-12) API, panel y taquilla bf169762:** en producción. Liberar espacio antes de otra carga (8.73 GB; Nexara falla bajo 8.03).
 - **(27-12, 03:46 UTC) Panel y taquilla nuevos en vivo (87e9d30e):** falta verlos en vivo con sesión. Decidir si la cuenta de plataforma cobra eventos de cualquier cliente. Liberar espacio antes de la próxima subida (8.8 GB libres).
 - **(27-12) Tienda:** en producción e5aa5dbd (revisada en vivo 28-12 07:29 UTC: cuenta regresiva y apertura del 15 de enero, 8 enlaces sin errores). Por subir, sin prisa: en /boletos, «deja esta página abierta» solo el día de la apertura. Por hacer: foto de Noche desde el panel y contacto visible (correo o teléfono) cuando Adam lo confirme. Falta: volver a medir con el capataz, fotos propias para Payasos y Noche (se repiten; una de Noche trae «MARSIN16») y probar un cobro real.
-- **(30-12) Apps (en TestFlight y Play interna van público 1.9.7 y equipo 1.8.7):** ver «De dónde llegan las compras» con una cuenta real; ver el widget en un teléfono; probar el login con código (el servidor ya lo pide desde 1ecb6d00) y, con cuentas reales, reenviar boletos y la fila virtual; mandar `batchId` en las cortesías cuando se despliegue la API que lo acepta (antes la rechaza). Para cuando Adam quiera, no pedírselo ahora: ensayar la apertura sola con fila, impresora con papel real, y probar puerta y compra completa en teléfonos reales.
+- **(30-12) Apps (en TestFlight y Play interna van público 1.9.8 y equipo 1.8.8):** ver «De dónde llegan las compras» con una cuenta real; ver el widget en un teléfono; probar el login con código (el servidor ya lo pide desde 1ecb6d00) y, con cuentas reales, reenviar boletos y la fila virtual; probar en un Android real un reembolso y una venta de taquilla sin red (antes de 1.8.8 no se enviaban). Para cuando Adam quiera, no pedírselo ahora: ensayar la apertura sola con fila, impresora con papel real, y probar puerta y compra completa en teléfonos reales.
 - **(26-12, 22:00 UTC) Panel, taquilla y tienda nuevos en producción (aaba1ca):** falta medir con el capataz, probar en taquilla un cobro con tarjeta y un evento con mapa, y decidir si se borran `ebt-copia-db` y `ebt-copia-redis`.
 - **(26-12, 21:05 UTC) Después de 8819322:** poner las cinco fotos desde el panel, rearmar Payasos y Noche con la IA, publicar y medir. Antes de la próxima subida, quitar del servidor las `antes-8819322` y `ab24e766` con el sí de Adam (9.09 GB libres). Decidir qué hacer con los 68 archivos sin commitear de la PC.
 - **(as) App del comprador a tiendas (20-12):** subidas automáticas por API a TestFlight y a prueba interna de Play
