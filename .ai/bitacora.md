@@ -22,7 +22,7 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 - **Bitácora:** de 601 KB a unos 37 KB; las entradas completas están en `.ai/bitacora/2026-12.md`. Comprobado: las 375 secciones siguen, sin cambios. `scripts/bitacora.mjs` agrega, archiva y busca.
 - **RELEVO.md:** de 38 KB a 1 KB; copia íntegra en `.ai/bitacora/relevo-hasta-2026-12-30.md`. Conserva las líneas que usa `relevo.ps1`.
 - **AGENTS.md y CLAUDE.md:** reglas cortas de ahorro y qué conservar siempre al resumir una conversación larga.
-- **Pendiente de Adam:** texto nuevo de las instrucciones del proyecto y si se abre un hilo nuevo por ronda.
+- **Hilo nuevo por ronda:** lo eligió el coordinador, no Adam. **Pendiente de Adam:** texto nuevo de las instrucciones del proyecto.
 
 ## 30-12-2026 03:06–03:26 UTC (claude, nube + PC de Adam) · 8dd40552 en producción
 
@@ -113,7 +113,7 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 Actualizado: 29-12-2026, 21:26. En producción 8dd40552 en API, panel, taquilla y tienda (regreso: 1ecb6d00).
 
-- **(30-12) Gasto de tokens:** Adam decide si se abre un hilo nuevo por ronda y si cambia el texto de las instrucciones del proyecto.
+- **(30-12) Gasto de tokens:** al terminar la ronda actual de apps, panel y tienda, el coordinador abre un hilo nuevo por ronda (elección suya, Adam puede cambiarla); lo programado o a medias se cierra en su hilo. Falta que Adam cambie el párrafo «Bitácora» de las instrucciones del proyecto.
 
 - **(30-12) CentumPay no confirma el registro de sus avisos de pago** desde las 03:17 UTC; el sistema reintenta cada hora. Si sigue de día, preguntarle a CentumPay.
 
