@@ -4922,7 +4922,7 @@ Actualizado: 29-12-2026, 19:29. En producción 1ecb6d00 en API, panel, taquilla 
 - **(30-12) Taquilla sin internet, panel con la conexión cortada y contraseña nueva para el equipo ExperienceBT:** en main, sin desplegar; API, panel y taquilla van juntos. Probar una venta sin internet con la impresora real.
 - **(30-12) Asientos con el mismo nombre en una zona:** corregido en main, sin desplegar (API). Un mapa hecho antes se corrige al volver a crear sus boletos; prueba-noche ya tiene ventas y se queda como está.
 - **(30-12) Mapa de asientos nuevo y cambios en vivo:** en main, sin desplegar; probar el pellizco en un teléfono real.
-- **(29-12) Cuenta que no se cierra sola, comprar recién entrado y regreso del banco:** en producción con 1ecb6d00. Probar con una cuenta real.
+- **(29-12) Cuenta que no se cierra sola, comprar recién entrado y regreso del banco:** en vivo con 1ecb6d00 desde el 30-12 01:26 UTC. Revisadas las páginas públicas de la Feria; falta probarlo con una cuenta real.
 - **(29-12) Sin doble cobro al volver del banco, señal lenta y hora mal puesta (013d7949):** en vivo con 3c0c4c24; en producción no había apartados repetidos entre órdenes. En la Feria se revisaron las páginas públicas y que se guarde de qué enlace llegó la visita. Falta verlo con una compra real, cuando abra la venta.
 - **(29-12) Verificación en dos pasos y aviso de correos (d44776a6), tienda 24795339:** en producción desde las 01:26 UTC del 30-12 (1ecb6d00). Falta activarla y entrar con una cuenta real.
 - **(29-12) Descargas completas, Auditoría, aviso a compradores y errores claros:** en producción desde las 06:45 UTC (651ace0d); falta verlo con sesión. Después: que las apps manden `notify`, y ver el tope diario de Brevo.
