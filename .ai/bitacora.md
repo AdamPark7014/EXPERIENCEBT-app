@@ -10,6 +10,14 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 30-12-2026 03:06–03:26 UTC (claude, nube + PC de Adam) · 8dd40552 en producción
+
+- **Adam (03:06:42 UTC):** «Sí, sube API, panel, taquilla y tienda, versión 8dd40552, y quita las copias de regreso anteriores.»
+- API y panel sanos a las 03:16, taquilla y tienda a las 03:17 UTC. Sin migraciones, reinicios ni respuestas 5xx. Regreso por parte: 1ecb6d00; se quitaron las 3c0c4c24. Libres: 11 GB antes, 10 GB después.
+- Respaldo: `C:\dev\datos\respaldos-experiencebt\20261230-8dd40552.dump` (57 tablas, legible).
+- En vivo: Feria (inicio, boletos, entrar), panel y taquilla abren sin errores en tamaño de teléfono. No probado con sesión real.
+- **CentumPay no confirmó el registro de sus avisos de pago** a las 03:17, 03:18 y 03:24 UTC: contesta sin el estado esperado. A la 01:24 sí lo aceptó y el código de pagos es idéntico (sin cambios entre 1ecb6d00 y 8dd40552), por eso no se regresó. Reintenta solo cada hora; la conciliación revisa los pagos mientras tanto. Volver a revisarlo de día.
+
 ## 30-12-2026 02:54–03:05 UTC (claude, nube + PC de Adam) · Los dos respaldos de la base sí se restauran
 
 - **Sí de Adam:** tarjeta «Sí, probar las dos copias» (02:54 UTC). Base temporal en memoria (`postgres:16-alpine`, sin red, tmpfs), borrada al terminar; en producción solo consultas de lectura.
@@ -4935,13 +4943,15 @@ Claude Code en la PC de Adam (Remote Control). Commits en `main`: ed3c01a (GoDad
 
 ## Pendientes vivos
 
-Actualizado: 29-12-2026, 19:29. En producción 1ecb6d00 en API, panel, taquilla y tienda (regreso: 3c0c4c24).
+Actualizado: 29-12-2026, 21:26. En producción 8dd40552 en API, panel, taquilla y tienda (regreso: 1ecb6d00).
+
+- **(30-12) CentumPay no confirma el registro de sus avisos de pago** desde las 03:17 UTC; el sistema reintenta cada hora. Si sigue de día, preguntarle a CentumPay.
 
 - **(29-12) Respaldo diario de la base:** instalado (cron 09:17 UTC, 7 copias) y probado: la copia local y la de `respaldo-offsite` se restauran completas (30-12 03:00 UTC). Falta: ver en `/var/log/ebt-respaldo.log` que corrió solo; confirmar si la corrida de fuera de las 16:00 UTC está activa; decidir con Adam respaldar cada hora antes del 15 de enero.
 - **(29-12) Revisión general (dependencias, marcos, 413, tipos):** en producción desde las 18:53 UTC con 3c0c4c24; `sharp` 0.35.5 probado dentro del contenedor de la API y `frame-ancestors 'self'` visto en vivo en panel y taquilla. Quedan como están, por ahora: `nodemailer` 10, `zod` 4 y el registro de FICTI (Next 14).
-- **(30-12) Taquilla sin internet, panel con la conexión cortada y contraseña nueva para el equipo ExperienceBT:** en main, sin desplegar; API, panel y taquilla van juntos. Probar una venta sin internet con la impresora real.
-- **(30-12) Asientos con el mismo nombre en una zona:** corregido en main, sin desplegar (API). Un mapa hecho antes se corrige al volver a crear sus boletos; prueba-noche ya tiene ventas y se queda como está.
-- **(30-12) Mapa de asientos nuevo y cambios en vivo:** en main, sin desplegar; probar el pellizco en un teléfono real.
+- **(30-12) Taquilla sin internet, panel con la conexión cortada y contraseña nueva para el equipo ExperienceBT:** en producción con 8dd40552. Probar una venta sin internet con la impresora real.
+- **(30-12) Asientos con el mismo nombre en una zona:** corregido y en producción con 8dd40552. Un mapa hecho antes se corrige al volver a crear sus boletos; prueba-noche ya tiene ventas y se queda como está.
+- **(30-12) Mapa de asientos nuevo y cambios en vivo:** en producción con 8dd40552; probar el pellizco en un teléfono real.
 - **(29-12) Cuenta que no se cierra sola, comprar recién entrado y regreso del banco:** en vivo con 1ecb6d00 desde el 30-12 01:26 UTC. Revisadas las páginas públicas de la Feria; falta probarlo con una cuenta real.
 - **(29-12) Sin doble cobro al volver del banco, señal lenta y hora mal puesta (013d7949):** en vivo con 3c0c4c24; en producción no había apartados repetidos entre órdenes. En la Feria se revisaron las páginas públicas y que se guarde de qué enlace llegó la visita. Falta verlo con una compra real, cuando abra la venta.
 - **(29-12) Verificación en dos pasos y aviso de correos (d44776a6), tienda 24795339:** en producción desde las 01:26 UTC del 30-12 (1ecb6d00). Falta activarla y entrar con una cuenta real.
