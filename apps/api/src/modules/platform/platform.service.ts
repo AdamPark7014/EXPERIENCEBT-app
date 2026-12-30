@@ -30,6 +30,7 @@ const ACCOUNT_SELECT = {
   active: true,
   lastLogin: true,
   createdAt: true,
+  twoFactorEnabled: true,
 } satisfies Prisma.UserSelect;
 
 /** Cuentas que se ven en la ficha del cliente (no compradores). */
@@ -168,6 +169,23 @@ export class PlatformService {
       select: { id: true, active: true },
     });
     if (!user) throw new NotFoundException('Cuenta no encontrada en este cliente');
+    return this.renewAccess(user, orgId, actorId);
+  }
+
+  /** Para alguien del equipo de ExperienceBT que perdió su contraseña o el teléfono con sus dos pasos. */
+  async resetInternalMemberPassword(userId: string, actorId?: string) {
+    // La propia se cambia desde «Mi cuenta», con la contraseña actual y el código.
+    if (userId === actorId) throw new ForbiddenException('Tu contraseña se cambia desde tu cuenta.');
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, role: UserRole.SUPER_ADMIN },
+      select: { id: true, active: true },
+    });
+    if (!user) throw new NotFoundException('Miembro no encontrado');
+    return this.renewAccess(user, null, actorId);
+  }
+
+  private async renewAccess(user: { id: string; active: boolean }, orgId: string | null, actorId?: string) {
+    const userId = user.id;
     if (!user.active) throw new BadRequestException('Reactiva la cuenta antes de darle una contraseña nueva.');
     const secrets = await newAccountSecrets();
     const account = await this.prisma.$transaction(async (tx) => {
@@ -192,7 +210,7 @@ export class PlatformService {
       action: 'PLATFORM_ACCOUNT_PASSWORD_RESET',
       entityType: 'User',
       entityId: userId,
-      organizationId: orgId,
+      organizationId: orgId ?? undefined,
       userId: actorId,
     });
     return {

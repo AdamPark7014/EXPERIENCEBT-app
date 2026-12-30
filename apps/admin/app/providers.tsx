@@ -19,8 +19,10 @@ function createQueryClient(): QueryClient {
         refetchOnWindowFocus: false,
       },
       mutations: {
-        retry: (failureCount, error) => failureCount < 1 && isRetryableError(error),
-        retryDelay: 1_000,
+        // Un cambio no se repite solo: si se perdió la respuesta, la segunda vez podría crear otro evento u otro reembolso.
+        retry: false,
+        // Sin red falla en el momento; en pausa se ejecutaría minutos después, cuando ya nadie lo espera.
+        networkMode: 'always',
       },
     },
   });

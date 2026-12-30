@@ -1,4 +1,4 @@
-import { IsBoolean, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
 export class SendCompsDto {
   @IsString()
@@ -17,6 +17,12 @@ export class SendCompsDto {
   @IsString()
   @MaxLength(80)
   reason?: string;
+
+  /** Folio del envío: repetirlo con el mismo folio termina lo que faltó sin mandar boletos dos veces. */
+  @IsOptional()
+  @IsString()
+  @Matches(/^[\w-]{8,64}$/, { message: 'El folio del envío no es válido.' })
+  batchId?: string;
 
   /** true = solo revisar y contar, sin emitir. */
   @IsOptional()

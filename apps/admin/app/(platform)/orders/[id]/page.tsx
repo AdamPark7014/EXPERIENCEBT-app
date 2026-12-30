@@ -11,7 +11,7 @@ import { Section } from '@boletera/ui/src/components/Section';
 import { StatusDot } from '@boletera/ui/src/components/StatusDot';
 import { Timeline } from '@boletera/ui/src/components/Timeline';
 import { useToast } from '@/components/Toast/ToastProvider';
-import { http } from '@/lib/http';
+import { http, isUncertainError } from '@/lib/http';
 import { queryKeys } from '@/lib/query-keys';
 import { useAuditLog } from '@/lib/queries/audit';
 import { useFraudFlags } from '@/lib/queries/fraud';
@@ -239,6 +239,11 @@ export default function OrderDetailPage() {
       setBanorteRef('');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo completar la acción');
+      // Pudo quedar hecho: se cierra la ventana y la compra se vuelve a leer para ver cómo quedó.
+      if (isUncertainError(error)) {
+        setIntent(null);
+        void orderQuery.refetch();
+      }
     }
   }
 

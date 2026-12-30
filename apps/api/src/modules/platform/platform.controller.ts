@@ -125,4 +125,10 @@ export class PlatformController {
   setMemberActive(@Param() params: PlatformUserParamDto, @Body() body: SetActiveDto, @Req() req: AuthedRequest) {
     return this.platform.setInternalMemberActive(params.userId, body.active, req.user?.sub);
   }
+
+  @Post('team/:userId/password')
+  @ApiOperation({ summary: 'Contraseña nueva para alguien del equipo interno; apaga sus dos pasos y cierra sus sesiones' })
+  resetMemberPassword(@Param() params: PlatformUserParamDto, @Req() req: AuthedRequest) {
+    return this.platform.resetInternalMemberPassword(params.userId, req.user?.sub);
+  }
 }

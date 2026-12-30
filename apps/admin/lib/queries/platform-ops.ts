@@ -43,6 +43,8 @@ export type PlatformAccount = {
   active: boolean;
   lastLogin: string | null;
   createdAt: string;
+  /** Falta en la API anterior a los dos pasos. */
+  twoFactorEnabled?: boolean;
 };
 
 export type NewAccountInput = { email: string; firstName: string; lastName: string; role?: string };

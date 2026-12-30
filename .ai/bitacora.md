@@ -10,6 +10,16 @@ protocolo de relevo (`C:\dev\scripts\relevo\relevo.ps1 estado | salvar | cerrar`
 
 ---
 
+## 30-12-2026 00:22–00:45 UTC (claude, nube) · Taquilla sin internet y panel con la conexión cortada (SIN desplegar)
+
+- **Pedido de Adam (29-12 18:15):** «Si continúa con todo porfa». No va en 1ecb6d00, que sigue esperando su permiso.
+- **Falla seria corregida, taquilla:** una venta guardada sin conexión que el sistema rechazaba se borraba y salía como «enviada» (dinero cobrado sin registro). Ahora se queda en pantalla, en rojo, hasta reenviarla o confirmar que se devolvió el dinero.
+- **Taquilla:** detecta que no hay internet aunque el wifi siga encendido; un solo aviso en todas las pantallas; las guardadas se envían desde cualquiera y se imprimen con un botón. Sin respuesta del cobro reintenta con el mismo folio (una sola venta) y dice si la anterior quedó. API: `GET /taquilla/sale-status`, `orders` en `offline/sync`.
+- **Panel:** ningún cambio se repite solo si se corta la conexión (antes sí: podía duplicar altas). Dice «no sabemos si el cambio quedó» y vuelve a leer la compra. Cortesías por lista: «Terminar el envío» con el mismo folio, sin boletos dobles, aunque se recargue la página.
+- **Equipo ExperienceBT:** «Contraseña nueva» para otra persona del equipo; apaga sus dos pasos, cierra sus sesiones y queda en el historial (`POST /admin/platform/team/:userId/password`). Con una sola cuenta de ExperienceBT no hay quién la recupere: conviene tener dos.
+- Probado en navegador (venta sin red, rechazo, respuesta perdida, reembolso y cortesías cortadas). API 795 pruebas, panel 16, taquilla 12. No probado con impresora ni terminal reales.
+- Trampa: la API y la taquilla de esta ronda se suben juntas.
+
 ## 30-12-2026 — Tienda, séptima ronda: elegir asiento numerado (sin desplegar; lleva API y tienda)
 
 - **Pedido de Adam (29-12 18:15):** «Si continúa con todo porfa».
@@ -4893,6 +4903,7 @@ Actualizado: 29-12-2026, 13:05. En producción 3c0c4c24 en API, panel, taquilla 
 
 - **(29-12) Respaldo diario de la base:** instalado en el servidor a las 19:44 UTC (cron 09:17 UTC, 7 copias en `/opt/experiencebt/respaldos`). Falta: ver mañana en `/var/log/ebt-respaldo.log` que corrió solo; probar que se restauran esta copia y la de `respaldo-offsite` en una base temporal.
 - **(29-12) Revisión general (dependencias, marcos, 413, tipos):** en producción desde las 18:53 UTC con 3c0c4c24; `sharp` 0.35.5 probado dentro del contenedor de la API y `frame-ancestors 'self'` visto en vivo en panel y taquilla. Quedan como están, por ahora: `nodemailer` 10, `zod` 4 y el registro de FICTI (Next 14).
+- **(30-12) Taquilla sin internet, panel con la conexión cortada y contraseña nueva para el equipo ExperienceBT:** en main, sin desplegar; API, panel y taquilla van juntos. Probar una venta sin internet con la impresora real.
 - **(30-12) Asientos con el mismo nombre en una zona:** la plantilla del recinto numera cada bloque desde 1 (8 «VIP A-9» en prueba-noche). Resolver antes de vender asientos numerados.
 - **(30-12) Mapa de asientos nuevo y cambios en vivo:** en main, sin desplegar; probar el pellizco en un teléfono real.
 - **(29-12) Cuenta que no se cierra sola, comprar recién entrado y regreso del banco:** en main, sin desplegar. Probar con una cuenta real.

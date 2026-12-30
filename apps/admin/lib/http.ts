@@ -52,6 +52,13 @@ export class NetworkError extends HttpError {
   }
 }
 
+/** Sin red el cambio nunca salió; con red pudo llegar y perderse solo la respuesta. */
+function lostChangeMessage(): string {
+  return typeof navigator !== 'undefined' && navigator.onLine === false
+    ? 'Sin conexión: el cambio no se hizo. Inténtalo cuando vuelva el internet.'
+    : 'Se cortó la conexión y no sabemos si el cambio quedó hecho. Revísalo antes de repetirlo.';
+}
+
 export class RequestAbortedError extends HttpError {
   constructor() {
     super('La solicitud fue cancelada.', null, 'ABORTED');
@@ -296,7 +303,7 @@ export async function http<T>(path: string, options: HttpOptions = {}): Promise<
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw new RequestAbortedError();
     }
-    throw new NetworkError();
+    throw new NetworkError(isStateChanging(options.method) ? lostChangeMessage() : undefined);
   }
 }
 
@@ -314,6 +321,11 @@ export async function revokeAllSessions(): Promise<void> {
   } finally {
     clearSession();
   }
+}
+
+/** El servidor pudo haber hecho el cambio aunque aquí se vea como error. */
+export function isUncertainError(error: unknown): boolean {
+  return error instanceof HttpError && (error.status === null || error.status >= 502);
 }
 
 export function isRetryableError(error: unknown): boolean {

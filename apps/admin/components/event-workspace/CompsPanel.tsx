@@ -1,10 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { COMP_LIST_LIMITS, parseCompList } from '@boletera/shared';
 import { Button, Input, Section } from '@boletera/ui';
 import { useToast } from '@/components/Toast/ToastProvider';
-import { http } from '@/lib/http';
+import { http, isUncertainError } from '@/lib/http';
 import { useSession } from '@/lib/use-session';
 import styles from './SaleSettingsPanel.module.scss';
 import comps from './CompsPanel.module.scss';
@@ -19,7 +19,18 @@ type CompResult = {
   publicId?: string;
   error?: string;
 };
+/** Envío del que no llegó respuesta: se guarda para terminarlo con el mismo folio, aunque se recargue la página. */
+type OpenBatch = { batchId: string; offerId: string; list: string; reason: string };
 type SendResult = { sent: number; tickets: number; failed: number; results: CompResult[] };
+
+function readBatch(key: string): OpenBatch | null {
+  try {
+    const raw = sessionStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as OpenBatch) : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Cortesías por lista. Se pega la lista como venga (Excel, WhatsApp, correo); la vista previa
@@ -35,6 +46,18 @@ export function CompsPanel({ eventId, offers }: { eventId: string; offers: Offer
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<SendResult | null>(null);
+
+  const [unsure, setUnsure] = useState(false);
+  const batchKey = `ebt-cortesias:${eventId}`;
+
+  useEffect(() => {
+    const open = readBatch(batchKey);
+    if (!open) return;
+    setOfferId(open.offerId);
+    setList(open.list);
+    setReason(open.reason);
+    setUnsure(true);
+  }, [batchKey]);
 
   const parsed = useMemo(() => parseCompList(list), [list]);
   const offer = offers.find((o) => o.id === offerId);
@@ -57,11 +80,18 @@ export function CompsPanel({ eventId, offers }: { eventId: string; offers: Offer
 
   async function send() {
     setBusy(true);
+    const batch = readBatch(batchKey) ?? { batchId: crypto.randomUUID(), offerId, list, reason };
+    try {
+      sessionStorage.setItem(batchKey, JSON.stringify(batch));
+    } catch {
+      // Sin almacenamiento solo se pierde la ayuda de retomar el envío.
+    }
     try {
       const r = await http<SendResult>(`/events/manage/${encodeURIComponent(eventId)}/comps`, {
         method: 'POST',
-        body: { offerId, list, reason: reason.trim() || undefined },
+        body: { offerId, list, reason: reason.trim() || undefined, batchId: batch.batchId },
       });
+      closeBatch();
       setResult(r);
       setConfirming(false);
       if (r.failed) {
@@ -79,12 +109,28 @@ export function CompsPanel({ eventId, offers }: { eventId: string; offers: Offer
         setList('');
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'No se pudieron enviar');
+      if (isUncertainError(e)) {
+        setUnsure(true);
+        setConfirming(false);
+      } else {
+        closeBatch();
+        toast.error(e instanceof Error ? e.message : 'No se pudieron enviar');
+      }
     } finally {
       setBusy(false);
     }
   }
 
+  function closeBatch() {
+    setUnsure(false);
+    try {
+      sessionStorage.removeItem(batchKey);
+    } catch {
+      // Nada que limpiar.
+    }
+  }
+
+  const locked = busy || unsure;
   const ready = parsed.recipients.length > 0 && !overStock && Boolean(offerId);
 
   return (
@@ -93,7 +139,7 @@ export function CompsPanel({ eventId, offers }: { eventId: string; offers: Offer
         <div className={styles.row}>
           <label className={comps.selectField}>
             <span>Zona</span>
-            <select value={offerId} onChange={(e) => setOfferId(e.target.value)} disabled={busy}>
+            <select value={offerId} onChange={(e) => setOfferId(e.target.value)} disabled={locked}>
               {offers.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.name}
@@ -109,7 +155,7 @@ export function CompsPanel({ eventId, offers }: { eventId: string; offers: Offer
             value={reason}
             maxLength={80}
             onChange={(e) => setReason(e.target.value)}
-            disabled={busy}
+            disabled={locked}
           />
         </div>
 
@@ -126,7 +172,7 @@ export function CompsPanel({ eventId, offers }: { eventId: string; offers: Offer
               setConfirming(false);
               setResult(null);
             }}
-            disabled={busy}
+            disabled={locked}
             placeholder={'Ana López, ana@correo.com, 2\nluis@prensa.com, Luis Aguilar\nMarta\tmarta@radio.mx\t4'}
           />
         </label>
@@ -167,7 +213,16 @@ export function CompsPanel({ eventId, offers }: { eventId: string; offers: Offer
         )}
 
         <div className={styles.actions}>
-          {confirming ? (
+          {unsure ? (
+            <>
+              <span className={styles.hint} role="status">
+                Se cortó la conexión a medio envío. Termínalo: quien ya recibió sus boletos no los recibe otra vez.
+              </span>
+              <Button type="button" onClick={() => void send()} disabled={busy}>
+                {busy ? 'Enviando…' : 'Terminar el envío'}
+              </Button>
+            </>
+          ) : confirming ? (
             <>
               <span className={styles.hint}>
                 Se mandarán {parsed.totalTickets} boletos por correo a {parsed.recipients.length} personas. Los correos

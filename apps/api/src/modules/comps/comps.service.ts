@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { SalesChannel } from '@prisma/client';
+import { OrderStatus, SalesChannel } from '@prisma/client';
 import { compDisplayName, parseCompList } from '@boletera/shared';
 import { AuditService } from '../../common/audit.service';
 import { TenantContextService } from '../../common/tenant-context.service';
@@ -54,9 +55,14 @@ export class CompsService {
     if (!parsed.recipients.length) {
       throw new BadRequestException('La lista no trae ningún correo válido.');
     }
-    if (parsed.totalTickets > offer.remainingQuantity) {
+    // El folio amarra cada persona a una sola cortesía aunque el envío se repita por un corte de conexión.
+    const batch = dto.batchId ?? randomUUID();
+    const keyOf = (email: string) => `comp:${event.id}:${batch}:${email}`;
+    const already = dto.batchId ? await this.alreadySent(parsed.recipients.map((r) => keyOf(r.email))) : new Map<string, string>();
+    const missing = parsed.recipients.reduce((sum, r) => (already.has(keyOf(r.email)) ? sum : sum + r.quantity), 0);
+    if (missing > offer.remainingQuantity) {
       throw new BadRequestException(
-        `La lista pide ${parsed.totalTickets} boletos y en «${offer.name}» quedan ${offer.remainingQuantity}.`,
+        `La lista pide ${missing} boletos y en «${offer.name}» quedan ${offer.remainingQuantity}.`,
       );
     }
     const reason = dto.reason?.trim() || 'cortesía';
@@ -75,6 +81,11 @@ export class CompsService {
     // Uno por uno a propósito: cada cortesía aparta y emite su propio inventario.
     for (const r of parsed.recipients) {
       const name = compDisplayName(r);
+      const done = already.get(keyOf(r.email));
+      if (done) {
+        results.push({ line: r.line, email: r.email, name, quantity: r.quantity, ok: true, publicId: done });
+        continue;
+      }
       try {
         const hold = await this.inventory.createBestAvailableHold({
           eventId: event.id,
@@ -90,7 +101,7 @@ export class CompsService {
           channel: SalesChannel.ADMIN,
           isComp: true,
           compReason: reason,
-          idempotencyKey: `comp:${event.id}:${offer.id}:${r.email}:${Date.now()}`,
+          idempotencyKey: keyOf(r.email),
         });
         results.push({ line: r.line, email: r.email, name, quantity: r.quantity, ok: true, publicId: order.publicId });
       } catch (e) {
@@ -101,6 +112,7 @@ export class CompsService {
     }
 
     const sent = results.filter((r) => r.ok);
+    const fresh = sent.filter((r) => !already.has(keyOf(r.email)));
     await this.audit.log({
       action: 'EVENT_COMPS_SENT',
       entityType: 'Event',
@@ -110,8 +122,8 @@ export class CompsService {
       metadata: {
         offerId: offer.id,
         reason,
-        people: sent.length,
-        tickets: sent.reduce((s, r) => s + r.quantity, 0),
+        people: fresh.length,
+        tickets: fresh.reduce((s, r) => s + r.quantity, 0),
         failed: results.length - sent.length,
       },
     });
@@ -125,5 +137,24 @@ export class CompsService {
       results,
       errors: parsed.errors,
     };
+  }
+
+  /** Cortesías de este mismo envío que ya salieron, por su llave. */
+  private async alreadySent(keys: string[]): Promise<Map<string, string>> {
+    const intents = await this.prisma.paymentIntent.findMany({
+      where: { idempotencyKey: { in: keys }, orderId: { not: null } },
+      select: { idempotencyKey: true, orderId: true },
+    });
+    const orders = await this.prisma.order.findMany({
+      where: { id: { in: intents.map((i) => i.orderId as string) }, status: OrderStatus.COMPLETED },
+      select: { id: true, publicId: true },
+    });
+    const publicIds = new Map(orders.map((o) => [o.id, o.publicId]));
+    const sent = new Map<string, string>();
+    for (const intent of intents) {
+      const publicId = publicIds.get(intent.orderId ?? '');
+      if (intent.idempotencyKey && publicId) sent.set(intent.idempotencyKey, publicId);
+    }
+    return sent;
   }
 }

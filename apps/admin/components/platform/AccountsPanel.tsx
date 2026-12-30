@@ -116,14 +116,15 @@ export function AccountsPanel({ orgId, clientName }: Props) {
                     {self ? <small> (tú)</small> : null}
                   </b>
                   <EmailText value={account.email} />
-                  <small>{account.active ? lastSeen(account.lastLogin) : 'Desactivada'}</small>
+                  <small>{account.active ? lastSeen(account.lastLogin) : 'Desactivada'}
+                    {account.twoFactorEnabled ? ' · Con verificación en dos pasos' : ''}</small>
                 </span>
                 <Badge tone={account.active ? 'neutral' : 'warning'} variant="soft">
                   {accountRoleLabel(account.role)}
                 </Badge>
                 {self ? null : (
                   <span className={styles.rowActions}>
-                    {!internal && account.active ? (
+                    {account.active ? (
                       <Button
                         type="button"
                         variant="ghost"
@@ -178,7 +179,7 @@ export function AccountsPanel({ orgId, clientName }: Props) {
       <ConfirmActionModal
         open={forgot !== null}
         title={`¿Dar contraseña nueva a ${forgot?.name ?? ''}?`}
-        description="La actual deja de servir y se cierran sus sesiones. Te damos un mensaje con la liga para que elija otra."
+        description="La actual deja de servir y se cierran sus sesiones. También se apaga su verificación en dos pasos, si la tenía. Te damos un mensaje con la liga para que elija otra."
         confirmLabel="Dar contraseña nueva"
         busy={resetPassword.isPending}
         onClose={() => setForgot(null)}
