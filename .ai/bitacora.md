@@ -15,6 +15,14 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 ---
 
+## 30-12-2026 17:28–17:45 UTC (claude, nube + PC de Adam) · 7db20f67 en producción (API, panel y tienda)
+
+- **Adam (17:28:38 UTC):** «Sí, sube API, panel y tienda, versión 7db20f67, y quita sus copias de regreso anteriores.»
+- **Cambios:** API 17:31:28, panel 17:31:50, tienda 17:32:07 UTC. Lleva las correcciones del ensayo de apertura (afa4d523). La taquilla sigue en 7e020b0d y conserva su copia 8dd40552.
+- **Sin respaldo**, como pidió Adam; no hay migraciones.
+- **Revisado en vivo:** Feria, panel y taquilla abren sin errores; la fila de la Feria responde «waiting» con turno 0; CentumPay registró sus avisos al primer intento.
+- **Por revisar:** llegaron 4 avisos de CentumPay que no son de esta plataforma. La cuenta es la misma de Black Ticket: hay que confirmar si nuestro registro le quita sus avisos.
+
 ## 30-12-2026 07:40–08:25 UTC (claude, nube) · Ensayo completo de la apertura de la Feria (afa4d52, SIN desplegar)
 
 - **Adam (tarjeta):** «Sí, ensayar todo junto» y corregir lo que falle, sin tocar el sitio en vivo.
@@ -74,15 +82,6 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 - Probado con fila simulada: apertura, corte de señal, sin respuesta al formarse, cerrar y volver. 59 pruebas de la tienda.
 - **Error mío:** la primera prueba de carga local dejó pasar unas 1,950 lecturas de la ficha del evento a producción en 16 s. Solo lecturas; el sitio respondió 200 justo después. El simulador ya guarda copia y no se repite.
 
-## 30-12-2026 03:45–04:15 UTC (claude, nube) · Menos gasto de tokens sin perder historia
-
-- **Adam (03:45 UTC):** «mitigar el gasto de tokens lo más posible sin perder ni un solo gramo de eficiencia […] que todo sea igual o mejor».
-- **Medido:** los tres hilos largos (apps, panel y tienda) suman US$821 estimados de los US$861 de los cinco hilos revisados. En apps y panel, 82 % del gasto con Opus 5.6 es guardar y volver a leer la conversación; 18 % es lo que Claude escribe.
-- **Bitácora:** de 601 KB a unos 37 KB; las entradas completas están en `.ai/bitacora/2026-12.md`. Comprobado: las 375 secciones siguen, sin cambios. `scripts/bitacora.mjs` agrega, archiva y busca.
-- **RELEVO.md:** de 38 KB a 1 KB; copia íntegra en `.ai/bitacora/relevo-hasta-2026-12-30.md`. Conserva las líneas que usa `relevo.ps1`.
-- **AGENTS.md y CLAUDE.md:** reglas cortas de ahorro y qué conservar siempre al resumir una conversación larga.
-- **Hilo nuevo por ronda:** lo eligió el coordinador, no Adam. **Pendiente de Adam:** texto nuevo de las instrucciones del proyecto.
-
 ## Contexto fijo
 
 - **Repo:** GitHub `AdamPark7014/EXPERIENCEBT-app` (local `C:\dev\apps\EXPERIENCEBT-app`).
@@ -102,7 +101,7 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 ## Pendientes vivos
 
-Actualizado: 29-12-2026, 23:30. En producción 7e020b0d en API, panel, taquilla y tienda (regreso: 8dd40552).
+Actualizado: 30-12-2026, 11:45. En producción 7db20f67 en API, panel y tienda (regreso: 7e020b0d) y 7e020b0d en taquilla (regreso: 8dd40552).
 
 - **(30-12) Ensayo de la apertura (afa4d52), listo en main y SIN desplegar:** API, panel y tienda; sin migraciones. Conviene subirlo antes del 15 de enero: sin él, quien compre ese día puede no abrir sus boletos en abril y un programa puede saltarse la fila. Falta permiso de Adam para la versión.
 - **(30-12) Gasto de tokens:** al terminar la ronda actual de apps, panel y tienda, el coordinador abre un hilo nuevo por ronda (elección suya, Adam puede cambiarla); lo programado o a medias se cierra en su hilo. Falta que Adam cambie el párrafo «Bitácora» de las instrucciones del proyecto.
@@ -111,7 +110,7 @@ Actualizado: 29-12-2026, 23:30. En producción 7e020b0d en API, panel, taquilla 
 - **(29-12) Revisión general (dependencias, marcos, 413, tipos):** en producción desde las 18:53 UTC con 3c0c4c24; `sharp` 0.35.5 probado dentro del contenedor de la API y `frame-ancestors 'self'` visto en vivo en panel y taquilla. Quedan como están, por ahora: `nodemailer` 10, `zod` 4 y el registro de FICTI (Next 14).
 - **(30-12) Taquilla sin internet, panel con la conexión cortada y contraseña nueva para el equipo ExperienceBT:** en producción con 8dd40552. Probar una venta sin internet con la impresora real.
 - **(30-12) Pagos sin avisos de CentumPay, corte con ventas anuladas:** en vivo con 7e020b0d desde las 05:27 UTC. CentumPay registró sus avisos al primer intento.
-- **(30-12) Espacio del servidor justo:** 8.49 GB libres (mínimo 8.4); una versión completa ocupa cerca de 1.1 GB. Antes de la siguiente, quitar las copias de regreso y cargar las imágenes por flujo desde la PC.
+- **(30-12) Espacio del servidor:** 9.4 GB libres (mínimo 8.4). Las imágenes se cargan por flujo desde la PC.
 - **(30-12) Asientos con el mismo nombre en una zona:** corregido y en producción con 8dd40552. Un mapa hecho antes se corrige al volver a crear sus boletos; prueba-noche ya tiene ventas y se queda como está.
 - **(30-12) Fila virtual que no se detiene y apertura más ligera (tienda):** en vivo con 7e020b0d desde las 05:27 UTC.
 - **(30-12) Mapa de asientos nuevo y cambios en vivo:** en vivo con 8dd40552 desde las 03:17 UTC. Falta verlo en Noche con un teléfono real (pellizco) y una compra.
