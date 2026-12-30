@@ -120,6 +120,10 @@ export class TaquillaPosService {
     return this.terminals.enableOfflineMode(terminalId);
   }
 
+  saleStatus(terminalId: string, clientSaleId: string) {
+    return this.checkout.saleStatus(terminalId, clientSaleId);
+  }
+
   syncOfflineTransactions(
     terminalId: string,
     transactions: Array<{

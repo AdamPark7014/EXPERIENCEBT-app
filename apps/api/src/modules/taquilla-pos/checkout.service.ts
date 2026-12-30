@@ -278,17 +278,19 @@ export class CheckoutService {
     const terminal = await this.access.requireTerminal(terminalId);
     let synced = 0;
     const errors: string[] = [];
+    const orders: Array<{ clientSaleId?: string; orderId: string; publicId: string }> = [];
 
     for (const txn of transactions) {
       try {
         const clientSaleId = txn.clientSaleId || txn.checkoutData.clientSaleId;
-        await this.quickCheckout(terminal.id, txn.sessionId, {
+        const sale = await this.quickCheckout(terminal.id, txn.sessionId, {
           ...txn.checkoutData,
           // Venta hecha sin señal: ya se cobró, se registra aunque el precio haya cambiado después.
           expectedTotal: undefined,
           clientSaleId,
         });
         synced += 1;
+        orders.push({ clientSaleId, orderId: sale.orderId, publicId: sale.publicId });
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Unknown sync error';
         errors.push(message);
@@ -314,7 +316,19 @@ export class CheckoutService {
       synced,
       failed: errors.length,
       errors,
+      orders,
       mode: 'ONLINE' as const,
+    };
+  }
+
+  /** ¿Quedó registrada una venta cuya respuesta se perdió? La caja lo pregunta antes de volver a cobrar. */
+  async saleStatus(terminalId: string, clientSaleId: string) {
+    const terminal = await this.access.requireTerminal(terminalId);
+    const order = await this.idempotency.findSaleByClientId(terminal.organizationId, clientSaleId);
+    return {
+      sale: order
+        ? { orderId: order.id, publicId: order.publicId, total: Number(order.totalAmount), status: order.status }
+        : null,
     };
   }
 

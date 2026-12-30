@@ -53,12 +53,6 @@ export function markSaleConfirmed(orderId: string, publicId: string): void {
   savePendingSale({ ...cur, status: 'confirmed', orderId, publicId });
 }
 
-export function markSaleQueuedOffline(): void {
-  const cur = getPendingSale();
-  if (!cur) return;
-  savePendingSale({ ...cur, status: 'queued_offline' });
-}
-
 export function markSaleFailed(error: string): void {
   const cur = getPendingSale();
   if (!cur) return;

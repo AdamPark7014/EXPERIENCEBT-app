@@ -12,14 +12,17 @@ import {
   type FormEvent,
 } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { apiFetch, getTaquillaToken } from '@/lib/auth';
+import { apiFetch, getTaquillaToken, NetworkDownError } from '@/lib/auth';
 import { PosSeatMap } from '@/components/PosSeatMap';
 import { PosHeader, PosShell } from '@/components/PosShell';
 import { ActionGlyph } from '@/components/ActionIcon';
 import { useMostrador } from '@/components/Mostrador';
 import { RecentSales } from '@/components/OperatorBoard';
 import { ShiftFooter } from '@/components/ShiftStatus';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { enqueueSale } from '@/lib/offline-queue';
+import { clearPendingSale } from '@/lib/pos/idempotency';
+import { findRegisteredSale } from '@/lib/pos/sync-sales';
 import {
   createPosHold,
   ensurePosSession,
@@ -150,7 +153,7 @@ function VentaForm() {
   // Voucher de la terminal bancaria física. El cobro CARD no procede sin esto.
   const [cardLast4, setCardLast4] = useState('');
   const [cardAuthCode, setCardAuthCode] = useState('');
-  const [online, setOnline] = useState(true);
+  const { online } = useOnlineStatus();
   /** Por qué no pasó el último cobro: se queda junto al botón hasta el siguiente intento (el aviso de arriba se va solo). */
   const [saleError, setSaleError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; kind: ToastKind } | null>(null);
@@ -166,6 +169,8 @@ function VentaForm() {
   const selectionVersionRef = useRef(0);
   const paymentAttemptRef = useRef(0);
   const clientSaleIdRef = useRef<string | null>(null);
+  /** Qué se quiso cobrar con ese folio: si el pedido cambia, el folio ya no sirve. */
+  const saleContentRef = useRef('');
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cashInputRef = useRef<HTMLInputElement>(null);
   const cardLast4Ref = useRef<HTMLInputElement>(null);
@@ -181,23 +186,14 @@ function VentaForm() {
     if (!getTaquillaToken()) router.replace('/login');
   }, [router]);
 
+  // Cuenta la respuesta del servidor, no solo el wifi: con el módem encendido y sin internet también se vende en efectivo.
+  const wasOnline = useRef(true);
   useEffect(() => {
-    setOnline(navigator.onLine);
-    const on = () => {
-      setOnline(true);
-      showToast('Conexión restaurada', 'ok');
-    };
-    const off = () => {
-      setOnline(false);
-      showToast('Sin conexión: cobra solo en efectivo', 'warn');
-    };
-    window.addEventListener('online', on);
-    window.addEventListener('offline', off);
-    return () => {
-      window.removeEventListener('online', on);
-      window.removeEventListener('offline', off);
-    };
-  }, [showToast]);
+    if (wasOnline.current === online) return;
+    wasOnline.current = online;
+    if (online) showToast('Conexión restaurada', 'ok');
+    else showToast('Sin conexión: cobra solo en efectivo', 'warn');
+  }, [online, showToast]);
 
   useEffect(() => {
     if (eventIdParam) setEventId(eventIdParam);
@@ -681,8 +677,8 @@ function VentaForm() {
       showToast('PIN de gerente requerido para cortesía', 'warn');
       return;
     }
-    if (!online && activeMethod === 'CARD') {
-      showToast('Sin conexión no se puede cobrar con tarjeta', 'err');
+    if (!online && activeMethod !== 'CASH') {
+      showToast(activeMethod === 'CARD' ? 'Sin conexión no se puede cobrar con tarjeta' : 'Sin conexión no se pueden dar cortesías', 'err');
       return;
     }
     if (activeMethod === 'CARD' && !cardOk) {
@@ -705,12 +701,29 @@ function VentaForm() {
         ? { offerId: cartLines[0]!.offerId, items: cartLines.map(({ offerId: id, quantity }) => ({ offerId: id, quantity })) }
         : { offerId: cartLines[0]!.offerId, quantity: cartLines[0]!.quantity };
 
-    const clientSaleId = clientSaleIdRef.current ?? crypto.randomUUID();
-    clientSaleIdRef.current = clientSaleId;
+    const content = JSON.stringify([eventId, what, activeMethod, promoCode]);
+    const previousSaleId = saleContentRef.current === content ? null : clientSaleIdRef.current;
+    const clientSaleId = (previousSaleId ? null : clientSaleIdRef.current) ?? crypto.randomUUID();
 
     try {
       const orgId = resolveOrgId();
       const { terminalId, sessionId } = await ensurePosSession(orgId, getCashierId());
+      if (previousSaleId) {
+        // El cobro anterior se quedó sin respuesta y el pedido ya es otro: primero se aclara si aquel sí entró.
+        const earlier = await findRegisteredSale(terminalId, previousSaleId);
+        if (earlier) {
+          clientSaleIdRef.current = null;
+          clearPendingSale();
+          const rec = await fetchReceipt(earlier.orderId, terminalId);
+          setReceipt(rec);
+          saveLastReceipt(rec);
+          setSaleError(`La venta anterior sí quedó registrada (${rec.receiptNumber}, ${money(Number(rec.total))}). No la cobres otra vez; imprímela con Reimprimir.`);
+          afterSale();
+          return;
+        }
+      }
+      clientSaleIdRef.current = clientSaleId;
+      saleContentRef.current = content;
       let holds = holdRef.current;
       if (seatMode && !holds.length) {
         try {
@@ -789,7 +802,13 @@ function VentaForm() {
         setCardLast4('');
         setCardAuthCode('');
         await refreshPrices();
-      } else if (!navigator.onLine && activeMethod !== 'CARD') {
+      } else if (activeMethod === 'COMP' && (e instanceof NetworkDownError || !navigator.onLine)) {
+        const why = 'Las cortesías necesitan conexión: el PIN del gerente se revisa en el sistema.';
+        setSaleError(why);
+        showToast(why, 'warn');
+      } else if (activeMethod === 'CASH' && clientSaleIdRef.current === clientSaleId && (e instanceof NetworkDownError || !navigator.onLine)) {
+        // El folio va con la venta guardada: si el cobro sí llegó, el sistema no la registra dos veces.
+        const eventTitle = events.find((ev) => ev.id === eventId)?.title;
         const qtyNeeded = seatMode ? selectedSeats.length : cartCount;
         if (!reserveLocalQuota(eventId, qtyNeeded || 1)) {
           showToast('Sin conexión ya no quedan boletos para esta zona en esta caja', 'err');
@@ -803,23 +822,25 @@ function VentaForm() {
             terminalId,
             sessionId,
             clientSaleId,
+            label: `${qtyNeeded || 1} ${(qtyNeeded || 1) === 1 ? 'boleto' : 'boletos'}${eventTitle ? ` · ${eventTitle}` : ''}`,
+            total: due,
             checkoutData: {
               eventId,
               ...what,
-              paymentMethod: activeMethod === 'COMP' ? 'CASH' : activeMethod,
+              paymentMethod: 'CASH',
               cashierId: getCashierId(),
               buyerName: buyerName.trim() || undefined,
               buyerEmail: buyerEmail.trim() || undefined,
               buyerPhone: buyerPhone.trim() || undefined,
               clientSaleId,
-              isComp: activeMethod === 'COMP',
-              compReason: activeMethod === 'COMP' ? compReason : undefined,
+              discountCode: promoCode || undefined,
             },
           };
           await enqueueSale(payload);
+          clearPendingSale();
+          const change = Math.max(0, Math.round((receivedNum - due) * 100) / 100);
           resetAfterSale();
-          showToast('Venta guardada: se envía sola al volver la conexión', 'warn');
-          router.push('/');
+          showToast(`Venta guardada${change > 0 ? `. Cambio: ${money(change)}` : ''}. Los boletos se imprimen al volver la conexión.`, 'warn');
         } catch (offlineErr: unknown) {
           showToast(errMessage(offlineErr, 'No se pudo guardar la venta'), 'err');
         }
@@ -839,6 +860,7 @@ function VentaForm() {
     }
   }, [
     loading,
+    events,
     eventId,
     offerId,
     seatMode,
@@ -863,7 +885,7 @@ function VentaForm() {
     promoCode,
     ensureHolds,
     resetAfterSale,
-    router,
+    afterSale,
     showToast,
   ]);
 
@@ -1019,12 +1041,6 @@ function VentaForm() {
         >
           {toast.msg}
         </p>
-      )}
-
-      {!online && (
-        <div className={styles.offlineBanner} role="status">
-          Sin conexión: cobra solo en efectivo. Las ventas se guardan aquí y se envían solas al volver la red.
-        </div>
       )}
 
       {loadError && (
@@ -1257,7 +1273,7 @@ function VentaForm() {
               <button
                 key={m.id}
                 type="button"
-                disabled={loading || (!online && m.id === 'CARD')}
+                disabled={loading || (!online && m.id !== 'CASH')}
                 aria-pressed={method === m.id}
                 className={method === m.id ? styles.methodActive : styles.method}
                 onClick={() => pickMethod(m.id)}

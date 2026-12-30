@@ -14,7 +14,6 @@ export {
   OPENING_CASH_KEY,
   LAST_RECEIPT_KEY,
   LOCAL_QUOTA_KEY,
-  FAILED_SYNC_KEY,
   PENDING_SALE_KEY,
   CLOSE_INTENT_KEY,
 } from './keys';
@@ -39,7 +38,6 @@ export {
   clearPendingSale,
   beginSaleAttempt,
   markSaleConfirmed,
-  markSaleQueuedOffline,
   markSaleFailed,
 } from './idempotency';
 
@@ -84,13 +82,9 @@ export {
 export { saveLastReceipt, getLastReceipt, fetchReceipt, printReceipt, printReceiptFace5x8 } from './receipt';
 
 export {
-  syncOfflineSales,
   syncInventoryCache,
   getLocalQuotas,
   reserveLocalQuota,
-  pushFailedSync,
-  getFailedSync,
-  clearFailedSync,
 } from './offline';
 
 export {

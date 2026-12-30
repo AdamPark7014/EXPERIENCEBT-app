@@ -23,6 +23,7 @@ import {
 } from '@/lib/pos';
 import type { SummaryStatus } from './ShiftStatus';
 import { EventRail } from './EventRail';
+import { PendingSales } from './PendingSales';
 import { TopBar } from './TopBar';
 import styles from './Mostrador.module.scss';
 
@@ -171,6 +172,7 @@ export function Mostrador({ children }: { children: ReactNode }) {
       {inside ? (
         <>
           <TopBar />
+          <PendingSales onChange={afterSale} />
           {notice ? (
             <p className={notice.bad ? styles.noticeBad : styles.notice} role="status">
               {notice.text}

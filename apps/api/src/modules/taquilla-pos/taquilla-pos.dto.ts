@@ -13,6 +13,7 @@ import {
   Matches,
   Max,
   MaxLength,
+  MinLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -291,6 +292,18 @@ export class OfflineTransactionDto {
   @IsString()
   @MaxLength(128)
   clientSaleId?: string;
+}
+
+export class SaleStatusQueryDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  terminalId!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(128)
+  clientSaleId!: string;
 }
 
 export class SyncOfflineDto {

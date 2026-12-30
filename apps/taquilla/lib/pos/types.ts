@@ -25,6 +25,9 @@ export type PosReceipt = {
 
 export type OfflinePosPayload = {
   type: 'pos';
+  /** Para enseñarla en la caja: «2 boletos · Feria de Puebla». No se manda. */
+  label?: string;
+  total?: number;
   terminalId: string;
   sessionId: string;
   clientSaleId: string;
@@ -42,6 +45,7 @@ export type OfflinePosPayload = {
     clientSaleId?: string;
     isComp?: boolean;
     compReason?: string;
+    discountCode?: string;
   };
 };
 
@@ -78,7 +82,7 @@ export type PendingSaleState = {
   clientSaleId: string;
   terminalId: string;
   sessionId: string;
-  status: 'submitting' | 'queued_offline' | 'confirmed' | 'failed';
+  status: 'submitting' | 'confirmed' | 'failed';
   createdAt: string;
   orderId?: string;
   publicId?: string;

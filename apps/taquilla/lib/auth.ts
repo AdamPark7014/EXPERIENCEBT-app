@@ -127,6 +127,9 @@ export function refreshTaquillaSession(): Promise<boolean> {
   return refreshing;
 }
 
+/** El servidor no contestó: no se sabe si la petición llegó. Distinto de una respuesta que dice que no. */
+export class NetworkDownError extends Error {}
+
 export async function apiFetch(path: string, init: RequestInit = {}, retried = false): Promise<Response> {
   const token = getTaquillaToken();
   const headers = new Headers(init.headers);
@@ -151,12 +154,9 @@ export async function apiFetch(path: string, init: RequestInit = {}, retried = f
   } catch (err) {
     // Si el servidor no responde, el aviso de arriba pasa a «Sin conexión» en ese momento.
     if (err instanceof TypeError) setOnlineStatus(false, 'probe');
-    const msg =
-      err instanceof TypeError
-        ? 'Sin conexión con el servidor. Revisa el internet e intenta de nuevo.'
-        : err instanceof Error
-          ? err.message
-          : 'Network error';
-    throw new Error(msg);
+    if (err instanceof TypeError || (err as Error | null)?.name === 'TimeoutError') {
+      throw new NetworkDownError('Sin conexión con el servidor. Revisa el internet e intenta de nuevo.');
+    }
+    throw new Error(err instanceof Error ? err.message : 'Network error');
   }
 }

@@ -45,6 +45,8 @@ export interface HeartbeatOptions extends ProbeOptions {
 const DEFAULT_PROBE_PATH = '/health';
 const DEFAULT_TIMEOUT_MS = 4_000;
 const DEFAULT_INTERVAL_MS = 20_000;
+/** Sin conexión se pregunta más seguido: cada segundo cuenta con ventas guardadas y clientes en la fila. */
+const OFFLINE_INTERVAL_MS = 5_000;
 
 type Listener = (status: ConnectivityStatus) => void;
 
@@ -218,7 +220,12 @@ export function startConnectivityHeartbeat(options: HeartbeatOptions = {}): () =
   if (heartbeatRefCount === 0) {
     heartbeatOptions = options;
     const intervalMs = options.intervalMs ?? DEFAULT_INTERVAL_MS;
-    heartbeatTimer = setInterval(runHeartbeatTick, intervalMs);
+    let last = Date.now();
+    heartbeatTimer = setInterval(() => {
+      if (status.online && Date.now() - last < intervalMs) return;
+      last = Date.now();
+      runHeartbeatTick();
+    }, Math.min(intervalMs, OFFLINE_INTERVAL_MS));
     runHeartbeatTick();
   }
   heartbeatRefCount += 1;

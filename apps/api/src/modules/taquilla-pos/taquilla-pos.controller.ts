@@ -35,6 +35,7 @@ import {
   SessionSummaryQueryDto,
   StartSessionDto,
   SyncInventoryDto,
+  SaleStatusQueryDto,
   SyncOfflineDto,
   TerminalIdParamDto,
   UpdateBuyerEmailDto,
@@ -289,6 +290,13 @@ export class TaquillaPosController {
   @ApiOperation({ summary: 'Sync inventory with terminal' })
   syncInventory(@Body() data: SyncInventoryDto) {
     return this.posService.syncInventory(data.terminalId, data.eventId);
+  }
+
+  @Get('sale-status')
+  @Permissions('order:write')
+  @ApiOperation({ summary: 'Si una venta cuya respuesta se perdió quedó registrada' })
+  saleStatus(@Query() query: SaleStatusQueryDto) {
+    return this.posService.saleStatus(query.terminalId, query.clientSaleId);
   }
 
   @Post('offline/enable/:terminalId')

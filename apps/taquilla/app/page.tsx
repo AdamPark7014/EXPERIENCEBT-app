@@ -7,23 +7,15 @@ import {
   getTaquillaToken,
   getTaquillaUser,
 } from '@/lib/auth';
-import { flushQueue, getQueueSize } from '@/lib/offline-queue';
 import {
-  getFailedSync,
-  clearFailedSync,
-  pushFailedSync,
   getOpeningCash,
   findOpenShift,
   openShift,
   resumeShift,
-  syncOfflineSales,
-  type OfflinePosPayload,
   type OpenShift,
 } from '@/lib/pos';
-import { clearPendingSale, getPendingSale } from '@/lib/pos/idempotency';
-import type { PendingSaleState } from '@/lib/pos/types';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { formatMxn } from '@/lib/pos/money';
-import { folioOf } from '@/lib/folio';
 import { RecentSales, SellPanel } from '@/components/OperatorBoard';
 import { canSell, ventaHref } from '@/lib/event-row';
 import { ShiftStatus } from '@/components/ShiftStatus';
@@ -34,68 +26,16 @@ import { apiErrorMessage } from '@/lib/api-error';
 
 type ToastTone = 'info' | 'danger';
 
-function pendingSaleCopy(state: PendingSaleState): {
-  tone: 'warn' | 'danger' | 'info';
-  title: string;
-  detail: string;
-  showRetry: boolean;
-  showDismiss: boolean;
-} {
-  switch (state.status) {
-    case 'submitting':
-      return {
-        tone: 'warn',
-        title: 'Venta en proceso',
-        detail: 'Hay una venta sin confirmar. Termínala antes de empezar otra para no cobrar dos veces.',
-        showRetry: true,
-        showDismiss: false,
-      };
-    case 'queued_offline':
-      return {
-        tone: 'warn',
-        title: 'Una venta por enviar',
-        detail: 'Quedó guardada en esta caja y se envía sola al volver la conexión.',
-        showRetry: true,
-        showDismiss: false,
-      };
-    case 'failed':
-      return {
-        tone: 'danger',
-        title: 'Venta fallida',
-        detail: state.error
-          ? `La última venta no se completó: ${state.error}`
-          : 'La última venta no se completó. Vuelve a enviarla.',
-        showRetry: true,
-        showDismiss: true,
-      };
-    case 'confirmed':
-      return {
-        tone: 'info',
-        title: 'Venta confirmada',
-        detail: state.publicId
-          ? `La venta ${folioOf(state.publicId)} ya quedó confirmada.`
-          : 'La venta pendiente ya quedó confirmada.',
-        showRetry: false,
-        showDismiss: true,
-      };
-  }
-}
-
 export default function TaquillaHome() {
   const router = useRouter();
   const mainRef = useRef<HTMLElement>(null);
   const { events, eventsStatus, loadEvents, sessionId, sessionRead, summary, summaryStatus, refreshSummary, lastReceipt, reprint } =
     useMostrador();
-  const [synced, setSynced] = useState(0);
-  const [pending, setPending] = useState(0);
-  const [online, setOnline] = useState(true);
+  const { online } = useOnlineStatus();
   // Fondo guardado en este navegador: se lee después de pintar para no romper la hidratación.
   const [storedOpeningCash, setStoredOpeningCash] = useState(0);
   const [cashierName, setCashierName] = useState('');
   const [toast, setToast] = useState<{ message: string; tone: ToastTone } | null>(null);
-  const [failedSync, setFailedSync] = useState<Array<{ clientSaleId: string; error: string; at: string }>>([]);
-  const [pendingSale, setPendingSale] = useState<PendingSaleState | null>(null);
-  const [syncing, setSyncing] = useState(false);
   /** Turno que dejó abierto en otro equipo; undefined = aún se busca. */
   const [leftOpen, setLeftOpen] = useState<OpenShift | null | undefined>(undefined);
 
@@ -103,57 +43,6 @@ export default function TaquillaHome() {
     setToast({ message, tone });
     window.setTimeout(() => setToast(null), 3800);
   }, []);
-
-  const refreshFailed = useCallback(() => {
-    setFailedSync(getFailedSync());
-  }, []);
-
-  const recoverPendingSale = useCallback(() => {
-    const state = getPendingSale();
-    if (!state) {
-      setPendingSale(null);
-      return;
-    }
-    if (state.status === 'confirmed') {
-      clearPendingSale();
-      setPendingSale(null);
-      return;
-    }
-    setPendingSale(state);
-  }, []);
-
-  const retryOffline = useCallback(() => {
-    if (!navigator.onLine) {
-      showToast('Todavía no hay conexión', 'danger');
-      return;
-    }
-    setSyncing(true);
-    void flushQueue(
-      async (payload) => {
-        if ((payload as OfflinePosPayload).type === 'pos') {
-          await syncOfflineSales([payload as OfflinePosPayload]);
-        }
-      },
-      { onFailure: pushFailedSync, force: true },
-    )
-      .then((n) => {
-        if (n > 0) {
-          setSynced((s) => s + n);
-          clearFailedSync();
-          showToast(`${n} venta${n === 1 ? '' : 's'} enviada${n === 1 ? '' : 's'}`);
-        } else {
-          showToast('No había ventas pendientes');
-        }
-        return getQueueSize();
-      })
-      .then((size) => {
-        setPending(size);
-        refreshFailed();
-        recoverPendingSale();
-        refreshSummary();
-      })
-      .finally(() => setSyncing(false));
-  }, [recoverPendingSale, refreshFailed, refreshSummary, showToast]);
 
   useEffect(() => {
     if (!getTaquillaToken()) {
@@ -165,48 +54,7 @@ export default function TaquillaHome() {
     setCashierName(
       user ? [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email : 'Cajero',
     );
-    refreshFailed();
-    recoverPendingSale();
-  }, [router, refreshFailed, recoverPendingSale]);
-
-  useEffect(() => {
-    setOnline(navigator.onLine);
-    const refresh = () => {
-      setOnline(navigator.onLine);
-      void getQueueSize().then(setPending);
-    };
-    window.addEventListener('online', refresh);
-    window.addEventListener('offline', refresh);
-    refresh();
-
-    const syncOnOnline = () => {
-      if (!navigator.onLine) return;
-      void flushQueue(
-        async (payload) => {
-          if ((payload as OfflinePosPayload).type === 'pos') {
-            await syncOfflineSales([payload as OfflinePosPayload]);
-          }
-        },
-        { onFailure: pushFailedSync },
-      ).then((n) => {
-        if (n > 0) {
-          setSynced((s) => s + n);
-          clearFailedSync();
-        }
-        void getQueueSize().then(setPending);
-        setFailedSync(getFailedSync());
-        recoverPendingSale();
-      });
-    };
-    window.addEventListener('online', syncOnOnline);
-    syncOnOnline();
-
-    return () => {
-      window.removeEventListener('online', refresh);
-      window.removeEventListener('online', syncOnOnline);
-      window.removeEventListener('offline', refresh);
-    };
-  }, [recoverPendingSale]);
+  }, [router]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -268,23 +116,15 @@ export default function TaquillaHome() {
   }
 
   // Con turno abierto y nada por atender, en escritorio se entra directo a cobrar el siguiente evento.
-  const calm = online && pending === 0 && failedSync.length === 0 && !pendingSale && summaryStatus === 'ready';
+  const calm = online && summaryStatus === 'ready';
   const next = events.find((event) => canSell(event));
   useEffect(() => {
     if (!calm || !next || !window.matchMedia('(min-width: 1200px)').matches) return;
     router.replace(ventaHref(next.id));
   }, [calm, next, router]);
 
-  function dismissPendingSale() {
-    clearPendingSale();
-    setPendingSale(null);
-    showToast('Registro de venta pendiente descartado');
-  }
-
   const sessionOpen = Boolean(sessionId);
   const openingCash = summary?.openingCash ?? storedOpeningCash;
-  const pendingSaleUi = pendingSale ? pendingSaleCopy(pendingSale) : null;
-  const showBanner = pending > 0 || synced > 0 || !online || failedSync.length > 0;
 
   return (
     <main ref={mainRef} className={styles.home} tabIndex={-1}>
@@ -294,74 +134,6 @@ export default function TaquillaHome() {
         </p>
       )}
 
-      {showBanner && (
-        <div
-          className={`${styles.banner} ${!online ? styles.bannerOffline : ''}`}
-          role="status"
-          aria-live="polite"
-        >
-          {!online && (
-            <span className={styles.bannerDanger}>
-              <strong>Sin conexión</strong>
-              <em>Cobra solo en efectivo: las ventas se guardan aquí y se envían solas al volver la red.</em>
-            </span>
-          )}
-          {synced > 0 && (
-            <span className={styles.bannerSuccess}>
-              <strong>{synced}</strong> ventas enviadas.
-            </span>
-          )}
-          {pending > 0 && (
-            <span className={styles.bannerInfo}>
-              <strong>{pending}</strong> pendientes de enviar.
-              <button type="button" className={styles.bannerBtn} onClick={retryOffline} disabled={syncing || !online}>
-                {syncing ? 'Enviando…' : 'Enviar ahora'}
-              </button>
-            </span>
-          )}
-          {failedSync.length > 0 && (
-            <span className={styles.bannerWarn}>
-              <strong>{failedSync.length}</strong> sin enviar.
-              <button type="button" className={styles.bannerBtn} onClick={retryOffline} disabled={syncing || !online}>
-                Reintentar
-              </button>
-            </span>
-          )}
-        </div>
-      )}
-
-      {pendingSaleUi && pendingSale && (
-        <div
-          className={
-            pendingSaleUi.tone === 'danger'
-              ? styles.recoveryDanger
-              : pendingSaleUi.tone === 'info'
-                ? styles.recoveryInfo
-                : styles.recoveryWarn
-          }
-          role="alert"
-        >
-          <div>
-            <strong>{pendingSaleUi.title}</strong>
-            <p>{pendingSaleUi.detail}</p>
-          </div>
-          <div className={styles.recoveryActions}>
-            {pendingSaleUi.showRetry && (
-              <button type="button" onClick={retryOffline} disabled={syncing || !online}>
-                {syncing ? 'Enviando…' : 'Reintentar envío'}
-              </button>
-            )}
-            {pendingSale.status === 'submitting' && (
-              <Link href="/venta">Ir a cobrar</Link>
-            )}
-            {pendingSaleUi.showDismiss && (
-              <button type="button" className={styles.recoveryDismiss} onClick={dismissPendingSale}>
-                Descartar alerta
-              </button>
-            )}
-          </div>
-        </div>
-      )}
 
       <div className={styles.workspace} data-shift={sessionRead && !sessionOpen ? 'closed' : 'open'}>
         <div className={styles.sell}>

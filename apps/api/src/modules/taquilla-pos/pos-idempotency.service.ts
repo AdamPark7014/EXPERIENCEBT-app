@@ -109,7 +109,7 @@ export class PosIdempotencyService {
     if (!locked && this.redis.isReady) {
       const raced = await this.findSaleByClientId(organizationId, clientSaleId);
       if (raced) return { key, alreadyExists: raced };
-      throw new ConflictException('Sale already in progress for this clientSaleId');
+      throw new ConflictException({ message: 'Sale already in progress for this clientSaleId', code: 'SALE_IN_PROGRESS' });
     }
 
     try {
@@ -139,7 +139,7 @@ export class PosIdempotencyService {
           (await this.findSaleByIdempotencyKey(key)) ??
           (await this.findSaleByClientId(organizationId, clientSaleId));
         if (raced) return { key, alreadyExists: raced };
-        throw new ConflictException('Duplicate sale claim');
+        throw new ConflictException({ message: 'Duplicate sale claim', code: 'SALE_IN_PROGRESS' });
       }
       throw error;
     }

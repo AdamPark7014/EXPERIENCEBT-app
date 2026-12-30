@@ -13,7 +13,7 @@ import {
 import { CashCountPad } from '@/components/CashCountPad';
 import { PosShell } from '@/components/PosShell';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { getQueueSize } from '@/lib/offline-queue';
+import { getQueueSize, QUEUE_EVENT } from '@/lib/offline-queue';
 import {
   addCashDrop,
   cashVarianceCentavos,
@@ -171,9 +171,11 @@ export default function CortePage() {
       void getQueueSize().then(setPendingSales);
     };
     refreshQueue();
+    window.addEventListener(QUEUE_EVENT, refreshQueue);
     window.addEventListener('online', refreshQueue);
     window.addEventListener('offline', refreshQueue);
     return () => {
+      window.removeEventListener(QUEUE_EVENT, refreshQueue);
       window.removeEventListener('online', refreshQueue);
       window.removeEventListener('offline', refreshQueue);
     };
@@ -596,12 +598,12 @@ export default function CortePage() {
         </div>
       )}
 
-      {syncBlocked && (
+      {syncBlocked && (online || reportStatus !== 'error') && (
         <div className={styles.degradedBanner} role="status">
           <strong>{online ? 'Ventas por enviar' : 'Sin conexión'}</strong>
           <span>
             {online
-              ? 'Hay ventas que aún no llegan al servidor. El corte se habilita en cuanto se envíen.'
+              ? 'Hay ventas que aún no llegan al servidor. El corte se habilita en cuanto se envíen o las resuelvas arriba.'
               : 'Puedes revisar el arqueo; cerrar o entregar el turno necesita conexión.'}
           </span>
         </div>
@@ -615,7 +617,7 @@ export default function CortePage() {
 
       {reportStatus === 'error' && (
         <div className={styles.empty}>
-          <p>No se pudo cargar el resumen del turno.</p>
+          <p>{online ? 'No se pudo cargar el resumen del turno.' : 'El resumen del turno y el cierre necesitan conexión.'}</p>
           <button type="button" className={styles.secondaryBtn} onClick={loadReport}>
             Reintentar
           </button>

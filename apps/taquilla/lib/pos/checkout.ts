@@ -1,4 +1,5 @@
-import { apiFetch } from '../auth';
+import { apiFetch, NetworkDownError } from '../auth';
+import { probeConnectivity } from '../connectivity';
 import {
   beginSaleAttempt,
   clearPendingSale,
@@ -58,6 +59,31 @@ export async function releasePosHolds(holdIds: string[], init?: Pick<RequestInit
   });
 }
 
+const CHECKOUT_TIMEOUT_MS = 12_000;
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Manda el cobro y, si la respuesta se pierde pero hay internet, vuelve a preguntar con el mismo folio: el API
+ * contesta con la venta ya hecha en vez de hacer otra.
+ */
+async function sendCheckout(body: string): Promise<Response> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      const res = await apiFetch('/taquilla/checkout', {
+        method: 'POST',
+        body,
+        signal: AbortSignal.timeout(CHECKOUT_TIMEOUT_MS),
+      });
+      if (res.status !== 409 || attempt >= 5) return res;
+      const { code } = (await res.clone().json().catch(() => ({}))) as { code?: string };
+      if (code !== 'SALE_IN_PROGRESS') return res;
+    } catch (error) {
+      if (!(error instanceof NetworkDownError) || attempt >= 3 || !(await probeConnectivity())) throw error;
+    }
+    await pause(1_500);
+  }
+}
+
 export async function posCheckout(params: {
   terminalId: string;
   sessionId: string;
@@ -93,9 +119,7 @@ export async function posCheckout(params: {
 
   let rejected = false;
   try {
-    const res = await apiFetch('/taquilla/checkout', {
-      method: 'POST',
-      body: JSON.stringify({
+const body = JSON.stringify({
         terminalId: params.terminalId,
         sessionId: params.sessionId,
         checkoutData: {
@@ -119,8 +143,8 @@ export async function posCheckout(params: {
           cardAuthCode: params.cardAuthCode,
           clientSaleId,
         },
-      }),
-    });
+      });
+    const res = await sendCheckout(body);
     if (!res.ok) {
       // Rechazo claro del servidor (PIN, cupo, datos): no se vendió nada, así que no queda alerta de venta a medias.
       // Con tarjeta sí queda: el cobro ya pudo pasar en la terminal del banco.

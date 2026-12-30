@@ -17,6 +17,12 @@ const DB_VERSION = 3;
 const MAX_BACKOFF_MS = 5 * 60_000;
 const BASE_BACKOFF_MS = 2_000;
 
+/** Avisa a la pantalla que cambió lo que hay guardado en esta caja. */
+export const QUEUE_EVENT = 'ebt-taquilla-cola';
+export function notifyQueue(): void {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(QUEUE_EVENT));
+}
+
 /** Mutex en memoria: un solo flush a la vez por pestaña (evita carreras de doble envío). */
 let flushInFlight: Promise<number> | null = null;
 
@@ -30,12 +36,13 @@ export interface QueuedSale {
   nextRetryAt?: string;
   /** Último error de sync (diagnóstico UI / recovery). */
   lastError?: string;
+  /** El sistema contestó que no la acepta (agotado, turno cerrado). Falta que alguien la resuelva. */
+  rejected?: boolean;
 }
 
 export interface FlushQueueOptions {
   /**
-   * Invocado cuando un ítem falla. Preferido sobre `pushFailedSync` del barrel pos
-   * para evitar el ciclo de imports. El caller típico inyecta `pushFailedSync`.
+   * Invocado cuando un ítem falla. Lo inyecta quien llama para no importar de `@/lib/pos`.
    */
   onFailure?: (info: { clientSaleId: string; error: string; attempts: number }) => void;
   /** Si es `true`, ignora `nextRetryAt` y reintenta todo. Default `false`. */
@@ -121,6 +128,7 @@ function normalizeSale(raw: QueuedSale): QueuedSale {
     attempts: typeof raw.attempts === 'number' && raw.attempts >= 0 ? raw.attempts : 0,
     nextRetryAt: raw.nextRetryAt,
     lastError: raw.lastError,
+    rejected: raw.rejected === true,
   };
 }
 
@@ -197,6 +205,13 @@ export async function enqueueSale(payload: OfflinePosPayload | Record<string, un
     };
     await idbPut(db, sale);
   });
+  notifyQueue();
+}
+
+/** Quita una venta que ya no se va a registrar (el dinero se devolvió). */
+export async function removeQueuedSale(id: string): Promise<void> {
+  await withDb((db) => idbDelete(db, id));
+  notifyQueue();
 }
 
 export async function getQueueSize(): Promise<number> {
@@ -316,6 +331,7 @@ async function runFlush(
         attempts,
         nextRetryAt,
         lastError: error,
+        rejected: (e as { rejected?: unknown } | null)?.rejected === true,
       };
       try {
         await withDb((db) => idbPut(db, updated));

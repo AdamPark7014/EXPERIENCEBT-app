@@ -21,7 +21,6 @@ export {
   OPENING_CASH_KEY,
   LAST_RECEIPT_KEY,
   LOCAL_QUOTA_KEY,
-  FAILED_SYNC_KEY,
   PENDING_SALE_KEY,
   CLOSE_INTENT_KEY,
 } from './pos/keys';
@@ -46,7 +45,6 @@ export {
   clearPendingSale,
   beginSaleAttempt,
   markSaleConfirmed,
-  markSaleQueuedOffline,
   markSaleFailed,
 } from './pos/idempotency';
 
@@ -97,13 +95,9 @@ export {
 } from './pos/receipt';
 
 export {
-  syncOfflineSales,
   syncInventoryCache,
   getLocalQuotas,
   reserveLocalQuota,
-  pushFailedSync,
-  getFailedSync,
-  clearFailedSync,
 } from './pos/offline';
 
 export {

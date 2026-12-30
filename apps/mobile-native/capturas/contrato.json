@@ -184,6 +184,7 @@
 "GET taquilla/printing/printers": {"consulta":{"organizationId":{"max":64,"tipo":"texto"}},"puestos":["TAQUILLA","VENUE_MANAGER","PROMOTER","ADMIN","SUPER_ADMIN"]},
 "GET taquilla/printing/profiles": {"puestos":["TAQUILLA","VENUE_MANAGER","PROMOTER","ADMIN","SUPER_ADMIN"]},
 "GET taquilla/receipt/:orderId": {"consulta":{"terminalId":{"max":64,"tipo":"texto"}},"puestos":["TAQUILLA","PROMOTER","ADMIN","SUPER_ADMIN"]},
+"GET taquilla/sale-status": {"consulta":{"clientSaleId":{"pide":true,"max":128,"tipo":"texto"},"terminalId":{"pide":true,"max":64,"tipo":"texto"}},"puestos":["TAQUILLA","ADMIN","SUPER_ADMIN"]},
 "GET taquilla/session/mine": {"puestos":["TAQUILLA","ADMIN","SUPER_ADMIN"]},
 "GET taquilla/session/summary": {"consulta":{"sessionId":{"pide":true,"max":64,"tipo":"texto"}},"puestos":["TAQUILLA","PROMOTER","ADMIN","SUPER_ADMIN"]},
 "GET taquilla/z-reports": {"consulta":{"organizationId":{"pide":true,"max":64,"tipo":"texto"},"skip":{"desde":0,"tipo":"numero"},"take":{"hasta":100,"desde":1,"tipo":"numero"}},"puestos":["TAQUILLA","PROMOTER","ADMIN","SUPER_ADMIN"]},
