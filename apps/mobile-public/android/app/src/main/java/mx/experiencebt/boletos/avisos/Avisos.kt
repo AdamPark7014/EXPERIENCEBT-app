@@ -19,6 +19,7 @@ import mx.experiencebt.boletos.data.Apertura
 import mx.experiencebt.boletos.data.AvisoApertura
 import mx.experiencebt.boletos.data.AvisosEvento
 import mx.experiencebt.boletos.data.Cartera
+import mx.experiencebt.boletos.data.Catalogo
 import mx.experiencebt.boletos.data.OrdenGuardada
 import java.time.Instant
 
@@ -139,6 +140,35 @@ object AvisosApertura {
 
     /** Ids lejos de los de la apertura (1–3) y de los eventos con boleto (desde 2,000,000): tres por evento guardado. */
     private fun idGuardado(llave: String, aviso: Int): Int = 10_000 + ((llave.hashCode() and 0x3FFFFFFF) % 160_000) * 3 + aviso
+
+    // --- Turno en la fila virtual ---
+
+    private const val ID_TURNO = 5
+    const val DESTINO_FILA = "fila"
+
+    /** `host|slug` del aviso, si es de una tienda permitida. */
+    fun eventoDe(i: Intent?): Pair<String, String>? =
+        i?.getStringExtra(EXTRA_EVENTO)?.split('|', limit = 2)?.takeIf { it.size == 2 && Catalogo.permitido(it[0]) && it[1].isNotBlank() }?.let { it[0] to it[1] }
+
+    /** Avisa antes de lo estimado: la fila puede ir más rápido, y un turno perdido vuelve al final. */
+    fun programarTurno(ctx: Context, evento: String, etaSegundos: Long) {
+        val alarmas = ctx.getSystemService(AlarmManager::class.java) ?: return
+        val pi = pendiente(ctx, ID_TURNO, "Tu turno se acerca", "Abre la app para no perder tu lugar en la fila.", DESTINO_FILA, evento)
+        alarmas.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + esperaTurno(etaSegundos) * 1000, pi)
+    }
+
+    internal fun esperaTurno(etaSegundos: Long): Long = (etaSegundos * 3 / 4).coerceAtLeast(15)
+
+    fun cancelarTurno(ctx: Context) {
+        ctx.getSystemService(AlarmManager::class.java)?.cancel(pendiente(ctx, ID_TURNO, "", ""))
+        NotificationManagerCompat.from(ctx).cancel(ID_TURNO)
+    }
+
+    /** El turno llegó con la app atrás pero viva: se dice en el momento. */
+    fun avisarTurno(ctx: Context, evento: String, titulo: String, texto: String) {
+        cancelarTurno(ctx)
+        mostrar(ctx, ID_TURNO, titulo, texto, DESTINO_FILA, evento)
+    }
 
     private fun cancelar(ctx: Context) {
         val alarmas = ctx.getSystemService(AlarmManager::class.java) ?: return

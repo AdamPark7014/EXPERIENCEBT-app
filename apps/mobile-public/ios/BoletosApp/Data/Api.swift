@@ -9,6 +9,10 @@ struct ApiError: LocalizedError {
     /// `ORDER_PENDING`: la compra sin pagar que ya tiene estos boletos.
     var pendiente: (publicId: String, token: String)? = nil
     var sinRed: Bool { status == 0 }
+    /// Los lugares apartados ya no son de esta compra: hay que volver a elegir.
+    var sinApartado: Bool { status == 409 || status == 410 || codigo == Self.apartadoVencido }
+    /// La API lo dice sin `code`; se le pone al leer el error.
+    static let apartadoVencido = "HOLDS_EXPIRED"
     /// La llave de la orden ya no sirve (vencida o sin llave): 401/403 en lecturas con `?token=`.
     var llaveVencida: Bool { status == 401 || status == 403 }
     var errorDescription: String? { mensaje }
@@ -449,6 +453,14 @@ struct Api {
         return URLSession(configuration: c)
     }()
 
+    /// Para apartar: la apertura puede tardar, y la respuesta tardía hay que oírla para soltar lo apartado.
+    private static let paciente: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.timeoutIntervalForRequest = 90
+        c.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: c)
+    }()
+
     private static let agente: String = {
         let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1"
         return "ExperienceBT-Boletos/\(v) (ios)"
@@ -493,13 +505,12 @@ struct Api {
     /// `codigo`: el código de preventa (`saleCode`) si la venta lo pide. Devuelve los apartados y su `expiresAt`.
     func apartar(eventId: String, ofertaId: String, cantidad: Int, sesion: String, paseFila: String? = nil,
                  codigo: String? = nil) async throws -> ApartadoApi {
-        struct Respuesta: Decodable { struct H: Decodable { let id: String }; let holds: [H]?; let expiresAt: Date? }
         var cabeceras: [String: String] = [:]
         if let paseFila, !paseFila.isEmpty { cabeceras["x-queue-pass"] = paseFila }
         var cuerpo: [String: Any] = ["eventId": eventId, "offerId": ofertaId, "quantity": cantidad, "sessionId": sesion]
         if let codigo, !codigo.isEmpty { cuerpo["saleCode"] = codigo }
-        let r: Respuesta = try await pedir("/inventory/holds", metodo: "POST", cuerpo: cuerpo, cabeceras: cabeceras)
-        let ids = (r.holds ?? []).map(\.id)
+        let r = try await pedirApartado("/inventory/holds", cuerpo: cuerpo, cabeceras: cabeceras, sesion: sesion)
+        let ids = r.ids
         if ids.count < cantidad {
             // Lo que sí se apartó no se queda colgado.
             await liberar(ids, sesion: sesion)
@@ -508,23 +519,59 @@ struct Api {
         return ApartadoApi(ids: ids, vence: RelojServidor.enTelefono(r.expiresAt))
     }
 
+    private struct RespuestaApartado: Decodable, @unchecked Sendable {
+        struct H: Decodable, Sendable { let id: String }
+        let holds: [H]?
+        let expiresAt: Date?
+        let seats: [ApartadoApi.Lugar]?
+        var ids: [String] { (holds ?? []).map(\.id) }
+    }
+
+    /// Aparta y, si la respuesta tarda más de 20 s, avisa sin dejar de escuchar: lo que llegue después se suelta, para
+    /// que el siguiente intento no encuentre esos lugares ocupados por la misma persona.
+    private func pedirApartado(_ ruta: String, cuerpo: [String: Any], cabeceras: [String: String], sesion: String) async throws -> RespuestaApartado {
+        let datos = try JSONSerialization.data(withJSONObject: cuerpo)
+        let pedido = Task<RespuestaApartado, Error> { try await self.pedir(ruta, metodo: "POST", crudo: datos, cabeceras: cabeceras, sesion: Self.paciente) }
+        if let r = try await Self.conTope(20, pedido) { return r }
+        Task { if let tarde = try? await pedido.value { await self.liberar(tarde.ids, sesion: sesion) } }
+        throw ApiError(status: 0, mensaje: "La conexión está muy lenta y no hubo respuesta. Inténtalo de nuevo.")
+    }
+
+    @MainActor private final class UnaVez { var hecho = false }
+
+    /// El resultado del pedido, o `nil` si no llegó a tiempo. El pedido sigue corriendo.
+    @MainActor private static func conTope<T: Sendable>(_ segundos: Double, _ pedido: Task<T, Error>) async throws -> T? {
+        let una = UnaVez()
+        return try await withCheckedThrowingContinuation { (c: CheckedContinuation<T?, Error>) in
+            Task { @MainActor in
+                let r = await pedido.result
+                guard !una.hecho else { return }
+                una.hecho = true
+                switch r {
+                case let .success(v): c.resume(returning: v)
+                case let .failure(e): c.resume(throwing: e)
+                }
+            }
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(segundos))
+                guard !una.hecho else { return }
+                una.hecho = true
+                c.resume(returning: nil)
+            }
+        }
+    }
+
     /// «Mejores lugares disponibles» de una zona de butacas (`POST /inventory/holds/best-available`, juntos si se
     /// puede). En una zona sin butacas la API aparta por cantidad, igual que `apartar`.
     func apartarMejores(eventId: String, ofertaId: String, cantidad: Int, sesion: String, paseFila: String? = nil,
                         codigo: String? = nil) async throws -> ApartadoApi {
-        struct Respuesta: Decodable {
-            struct H: Decodable { let id: String }
-            let holds: [H]?
-            let expiresAt: Date?
-            let seats: [ApartadoApi.Lugar]?
-        }
         var cabeceras: [String: String] = [:]
         if let paseFila, !paseFila.isEmpty { cabeceras["x-queue-pass"] = paseFila }
         var cuerpo: [String: Any] = ["eventId": eventId, "offerId": ofertaId, "quantity": cantidad, "sessionId": sesion,
                                      "contiguous": true]
         if let codigo, !codigo.isEmpty { cuerpo["saleCode"] = codigo }
-        let r: Respuesta = try await pedir("/inventory/holds/best-available", metodo: "POST", cuerpo: cuerpo, cabeceras: cabeceras)
-        let ids = (r.holds ?? []).map(\.id)
+        let r = try await pedirApartado("/inventory/holds/best-available", cuerpo: cuerpo, cabeceras: cabeceras, sesion: sesion)
+        let ids = r.ids
         if ids.count < cantidad {
             await liberar(ids, sesion: sesion)
             throw ApiError(status: 409, mensaje: "Solo quedan \(ids.count) lugares. Ajusta la cantidad.")
@@ -535,17 +582,12 @@ struct Api {
     /// Lugares exactos (`seatIds`). La respuesta no trae fila ni número: ya los sabemos.
     func apartarLugares(eventId: String, butacas: [Butaca], seccion: String?, sesion: String, paseFila: String? = nil,
                         codigo: String? = nil) async throws -> ApartadoApi {
-        struct Respuesta: Decodable {
-            struct H: Decodable { let id: String }
-            let holds: [H]?
-            let expiresAt: Date?
-        }
         var cabeceras: [String: String] = [:]
         if let paseFila, !paseFila.isEmpty { cabeceras["x-queue-pass"] = paseFila }
         var cuerpo: [String: Any] = ["eventId": eventId, "sessionId": sesion, "seatIds": butacas.map(\.id)]
         if let codigo, !codigo.isEmpty { cuerpo["saleCode"] = codigo }
-        let r: Respuesta = try await pedir("/inventory/holds", metodo: "POST", cuerpo: cuerpo, cabeceras: cabeceras)
-        let ids = (r.holds ?? []).map(\.id)
+        let r = try await pedirApartado("/inventory/holds", cuerpo: cuerpo, cabeceras: cabeceras, sesion: sesion)
+        let ids = r.ids
         if ids.count < butacas.count {
             await liberar(ids, sesion: sesion)
             throw ApiError(status: 409, mensaje: Modelo.lugarOcupado)
@@ -798,8 +840,9 @@ struct Api {
 
     // MARK: HTTP
 
-    private func pedir<T: Decodable>(_ ruta: String, metodo: String = "GET", cuerpo: [String: Any]? = nil, cabeceras: [String: String] = [:]) async throws -> T {
-        let datos = try await enviar(ruta, metodo: metodo, cuerpo: cuerpo, cabeceras: cabeceras)
+    private func pedir<T: Decodable>(_ ruta: String, metodo: String = "GET", cuerpo: [String: Any]? = nil, crudo: Data? = nil,
+                                     cabeceras: [String: String] = [:], sesion: URLSession = Api.sesion) async throws -> T {
+        let datos = try await enviar(ruta, metodo: metodo, cuerpo: cuerpo, crudo: crudo, cabeceras: cabeceras, sesion: sesion)
         do {
             return try JsonApi.decodificador.decode(T.self, from: datos)
         } catch {
@@ -807,7 +850,8 @@ struct Api {
         }
     }
 
-    private func enviar(_ ruta: String, metodo: String, cuerpo: [String: Any]?, cabeceras: [String: String]) async throws -> Data {
+    private func enviar(_ ruta: String, metodo: String, cuerpo: [String: Any]?, crudo: Data? = nil, cabeceras: [String: String],
+                        sesion: URLSession = Api.sesion) async throws -> Data {
         #if DEBUG
         // Capturas del capataz: `-sinRed YES` simula el teléfono sin señal.
         if UserDefaults.standard.bool(forKey: "sinRed") { throw ApiError(status: 0, mensaje: "Sin conexión. Revisa tu señal e inténtalo de nuevo.") }
@@ -820,14 +864,14 @@ struct Api {
         r.setValue("es-MX", forHTTPHeaderField: "Accept-Language")
         r.setValue(Self.agente, forHTTPHeaderField: "User-Agent")
         cabeceras.forEach { r.setValue($0.value, forHTTPHeaderField: $0.key) }
-        if let cuerpo {
+        if let json = try crudo ?? cuerpo.map({ try JSONSerialization.data(withJSONObject: $0) }) {
             r.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            r.httpBody = try JSONSerialization.data(withJSONObject: cuerpo)
+            r.httpBody = json
         }
         let datos: Data
         let respuesta: URLResponse
         do {
-            (datos, respuesta) = try await Self.sesion.data(for: r)
+            (datos, respuesta) = try await sesion.data(for: r)
         } catch {
             throw ApiError(status: 0, mensaje: "Sin conexión. Revisa tu señal e inténtalo de nuevo.")
         }
@@ -836,6 +880,7 @@ struct Api {
         guard (200..<300).contains(codigo) else {
             let cuerpoError = (try? JSONSerialization.jsonObject(with: datos)) as? [String: Any]
             var error = ApiError(status: codigo, mensaje: Self.mensaje(codigo, datos), codigo: cuerpoError?["code"] as? String)
+            if error.codigo == nil, let texto = cuerpoError?["message"] as? String, Self.apartadoYaNo(texto) { error.codigo = ApiError.apartadoVencido }
             if error.codigo == "ORDER_PENDING", let id = cuerpoError?["publicId"] as? String, let token = cuerpoError?["capabilityToken"] as? String {
                 error.pendiente = (id, token)
             }
@@ -849,6 +894,17 @@ struct Api {
         valor.addingPercentEncoding(withAllowedCharacters: CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")) ?? valor
     }
 
+    private static func apartadoYaNo(_ texto: String) -> Bool { texto.contains("Invalid or expired holds") || texto.contains("Hold expired") }
+
+    /// Los avisos que la API manda en inglés y que un comprador sí puede ver el día de la apertura.
+    static func traducir(_ texto: String) -> String? {
+        if texto.contains("Not enough tickets") { return "Ya no quedan suficientes boletos de este tipo. Elige menos o prueba con otro." }
+        if apartadoYaNo(texto) { return "Tus boletos se liberaron antes de pagar. Vuelve a elegirlos." }
+        if texto.contains("fraud") { return "No pudimos completar esta compra. Inténtalo más tarde o compra en taquilla." }
+        if texto.hasPrefix("Offer ") { return "Estos boletos ya no están a la venta. Elige otros." }
+        return nil
+    }
+
     private static func mensaje(_ codigo: Int, _ datos: Data) -> String {
         let api = (try? JSONSerialization.jsonObject(with: datos) as? [String: Any]).flatMap { o -> String? in
             if let arr = o["message"] as? [String] { return arr.joined(separator: ". ") }
@@ -857,6 +913,7 @@ struct Api {
         if codigo >= 500 { return "El servicio no respondió. Inténtalo en un momento." }
         if codigo == 429 { return "Hay mucha demanda. Espera unos segundos e inténtalo otra vez." }
         if let api, api.rangeOfCharacter(from: CharacterSet(charactersIn: "áéíóúñ¿")) != nil { return api }
+        if let api, let claro = traducir(api) { return claro }
         if codigo == 409 || codigo == 410 { return "Los accesos cambiaron mientras comprabas. Vuelve a elegir." }
         return "No pudimos completar la operación (\(codigo))."
     }

@@ -688,8 +688,9 @@ final class Modelo {
                 compra = .totalCambio(publicId: otra.publicId, url: liga, total: total, apartados: apartados, sesion: sesion)
                 return
             }
-            if e?.sinRed == true, vigente != nil {
-                // Sin señal no se sabe si la orden se creó: los boletos siguen apartados para intentarlo otra vez.
+            if vigente != nil, e?.sinApartado != true {
+                // Un tropiezo (sin señal, servidor ocupado, un dato mal escrito) no quita los lugares: siguen apartados
+                // para intentarlo otra vez. El reloj de la hoja los suelta si se acaba el tiempo.
                 apartado = vigente
             } else if !apartados.isEmpty {
                 await api.liberar(apartados, sesion: sesion)

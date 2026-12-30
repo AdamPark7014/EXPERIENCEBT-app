@@ -189,6 +189,8 @@ extension Modelo {
                 errorCodigo = mensaje
                 return .codigo(mensaje)
             }
+            // Se acabaron mientras elegía: la lista enseña lo que de verdad queda.
+            if let e = error as? ApiError, e.status == 400 || e.status == 409 { await refrescarOfertas() }
             return .error(mensaje)
         }
         apartado = Apartado(eventId: evento.id, host: host, sesion: sesion, clave: clave, lineas: lineas,

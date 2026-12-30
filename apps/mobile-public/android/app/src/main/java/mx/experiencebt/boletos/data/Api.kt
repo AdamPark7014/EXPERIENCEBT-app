@@ -1,7 +1,12 @@
 package mx.experiencebt.boletos.data
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -26,8 +31,16 @@ class ApiError(
 ) : Exception(message) {
     val sinRed: Boolean get() = status == 0
 
+    /** Los lugares apartados ya no son de esta compra: hay que volver a elegir. */
+    val sinApartado: Boolean get() = status == 409 || status == 410 || codigo == APARTADO_VENCIDO
+
     /** La llave de la orden venció o no vale: hay que reabrir el enlace del correo. */
     val llaveVencida: Boolean get() = status == 401
+
+    companion object {
+        /** La API lo dice sin `code`; se le pone al leer el error. */
+        const val APARTADO_VENCIDO = "HOLDS_EXPIRED"
+    }
 }
 
 data class Oferta(
@@ -303,8 +316,7 @@ class Api(val host: String) {
                 .put("quantity", cantidad)
                 .put("sessionId", sesion)
             if (!codigoVenta.isNullOrBlank()) body.put("saleCode", codigoVenta)
-            val o = JSONObject(post("/inventory/holds", body, encabezadoFila(pasoFila)))
-            apartadoDe(o, cantidad)
+            apartadoDe(pedirApartado("/inventory/holds", body, pasoFila, sesion), cantidad)
         }
 
     /**
@@ -326,8 +338,7 @@ class Api(val host: String) {
             .put("sessionId", sesion)
             .put("contiguous", true)
         if (!codigoVenta.isNullOrBlank()) body.put("saleCode", codigoVenta)
-        val o = JSONObject(post("/inventory/holds/best-available", body, encabezadoFila(pasoFila)))
-        apartadoDe(o, cantidad)
+        apartadoDe(pedirApartado("/inventory/holds/best-available", body, pasoFila, sesion), cantidad)
     }
 
     /** `POST /campaigns/validate-code`: valida un código de promoción antes de aplicarlo al total. */
@@ -342,8 +353,7 @@ class Api(val host: String) {
     ): ApartadoOferta = withContext(Dispatchers.IO) {
         val body = JSONObject().put("eventId", eventId).put("sessionId", sesion).put("seatIds", JSONArray(butacas.map { it.id }))
         if (!codigoVenta.isNullOrBlank()) body.put("saleCode", codigoVenta)
-        val o = JSONObject(post("/inventory/holds", body, encabezadoFila(pasoFila)))
-        apartadoDe(o, butacas.size).copy(lugares = butacas.map { Lugar(seccion, it.fila, it.numero) })
+        apartadoDe(pedirApartado("/inventory/holds", body, pasoFila, sesion), butacas.size).copy(lugares = butacas.map { Lugar(seccion, it.fila, it.numero) })
     }
 
     /** `GET /inventory/:eventId/availability`: qué lugares siguen libres. */
@@ -596,6 +606,24 @@ class Api(val host: String) {
         PasesOrden.deApi(JSONObject(texto), System.currentTimeMillis())
     }
 
+    /**
+     * Aparta y, si la respuesta tarda más de 20 s, avisa sin dejar de escuchar: lo que llegue después se suelta, para que
+     * el siguiente intento no encuentre esos lugares ocupados por la misma persona.
+     */
+    private suspend fun pedirApartado(ruta: String, cuerpo: JSONObject, pase: String?, sesion: String): JSONObject {
+        val pedido = SEGUNDO_PLANO.async { JSONObject(post(ruta, cuerpo, encabezadoFila(pase), paciente)) }
+        var recibido = false
+        try {
+            val o = withTimeoutOrNull(20_000L) { pedido.await() }
+            recibido = o != null
+            return o ?: throw ApiError(0, "La conexión está muy lenta y no hubo respuesta. Inténtalo de nuevo.")
+        } finally {
+            if (!recibido) {
+                SEGUNDO_PLANO.launch { runCatching { pedido.await() }.getOrNull()?.let { liberar(idsDe(it), sesion) } }
+            }
+        }
+    }
+
     suspend fun liberar(apartados: List<String>, sesion: String) = withContext(Dispatchers.IO) {
         apartados.forEach { id ->
             runCatching {
@@ -616,13 +644,13 @@ class Api(val host: String) {
 
     private fun get(path: String): String = ejecutar(Request.Builder().url(apiBase + path).get())
 
-    private fun post(path: String, body: JSONObject, headers: Map<String, String>): String {
+    private fun post(path: String, body: JSONObject, headers: Map<String, String>, cliente: OkHttpClient = client): String {
         val b = Request.Builder().url(apiBase + path).post(body.toString().toRequestBody(json))
         headers.forEach { (k, v) -> b.header(k, v) }
-        return ejecutar(b)
+        return ejecutar(b, cliente)
     }
 
-    private fun ejecutar(builder: Request.Builder): String {
+    private fun ejecutar(builder: Request.Builder, cliente: OkHttpClient = client): String {
         val req = builder
             .header("Accept", "application/json")
             .header("Accept-Language", "es-MX")
@@ -630,7 +658,7 @@ class Api(val host: String) {
             .header("User-Agent", AGENTE)
             .build()
         val res = try {
-            client.newCall(req).execute()
+            cliente.newCall(req).execute()
         } catch (e: IOException) {
             throw ApiError(0, "Revisa tu señal e inténtalo de nuevo. Tus boletos guardados siguen abriendo.")
         }
@@ -653,6 +681,7 @@ class Api(val host: String) {
 
     private fun codigoDe(text: String): String? =
         runCatching { JSONObject(text).optStringOrNull("code") }.getOrNull()?.takeIf { it.matches(Regex("[A-Z][A-Z0-9_]{2,47}")) }
+            ?: ApiError.APARTADO_VENCIDO.takeIf { APARTADO_YA_NO.containsMatchIn(text) }
 
     private fun mensaje(code: Int, text: String): String {
         val desdeApi = runCatching {
@@ -664,6 +693,7 @@ class Api(val host: String) {
             code == 429 -> "Hay mucha demanda. Espera unos segundos e inténtalo otra vez."
             code == 401 -> "Abre el enlace de tu correo para reactivar este boleto."
             !desdeApi.isNullOrBlank() && desdeApi.any { it in "áéíóúñ¿" } -> desdeApi
+            desdeApi != null && traducir(desdeApi) != null -> traducir(desdeApi)!!
             code == 409 || code == 410 -> "Los accesos cambiaron mientras comprabas. Vuelve a elegir."
             else -> "No pudimos completar la operación ($code)."
         }
@@ -676,13 +706,31 @@ class Api(val host: String) {
             .retryOnConnectionFailure(true)
             .build()
 
+        /** Para apartar: la apertura puede tardar, y la respuesta tardía hay que oírla para soltar lo apartado. */
+        private val paciente: OkHttpClient by lazy { client.newBuilder().readTimeout(90, TimeUnit.SECONDS).build() }
+        private val SEGUNDO_PLANO = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+        private val APARTADO_YA_NO = Regex("Invalid or expired holds|Hold expired")
+
+        /** Los avisos que la API manda en inglés y que un comprador sí puede ver el día de la apertura. */
+        internal fun traducir(mensaje: String): String? = when {
+            "Not enough tickets" in mensaje -> "Ya no quedan suficientes boletos de este tipo. Elige menos o prueba con otro."
+            APARTADO_YA_NO.containsMatchIn(mensaje) -> "Tus boletos se liberaron antes de pagar. Vuelve a elegirlos."
+            "fraud" in mensaje -> "No pudimos completar esta compra. Inténtalo más tarde o compra en taquilla."
+            mensaje.startsWith("Offer ") -> "Estos boletos ya no están a la venta. Elige otros."
+            else -> null
+        }
+
+        private fun idsDe(o: JSONObject): List<String> =
+            o.optJSONArray("holds")?.let { arr -> (0 until arr.length()).map { arr.getJSONObject(it).getString("id") } }.orEmpty()
+
         private val SLUG = Regex("[a-z0-9-]{1,120}")
 
         fun nuevaLlave(): String = UUID.randomUUID().toString()
 
         /** Respuesta de `POST /inventory/holds` (`{ holds: [{ id }], expiresAt }`). Menos ids que [cantidad] = 409. */
         internal fun leerApartado(o: JSONObject, cantidad: Int): ApartadoOferta {
-            val ids = o.optJSONArray("holds")?.let { arr -> (0 until arr.length()).map { arr.getJSONObject(it).getString("id") } }.orEmpty()
+            val ids = idsDe(o)
             if (ids.size < cantidad) throw ApiError(409, "Solo quedan ${ids.size} accesos. Ajusta la cantidad.")
             val asientos = o.optJSONArray("seats") ?: JSONArray()
             val lugares = (0 until asientos.length()).mapNotNull { i ->

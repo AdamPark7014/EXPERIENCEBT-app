@@ -1024,7 +1024,11 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                         codigoRechazado = true
                         _compra.value = Compra.Fallo(Codigo.PREVENTA_INVALIDO)
                     }
-                    else -> _compra.value = Compra.Fallo(e.message ?: "No pudimos apartar tus accesos.")
+                    else -> {
+                        _compra.value = Compra.Fallo(e.message ?: "No pudimos apartar tus accesos.")
+                        // Se acabaron mientras elegía: la lista enseña lo que de verdad queda.
+                        if (e.status == 400 || e.status == 409) refrescarDisponibilidad()
+                    }
                 }
             } catch (e: org.json.JSONException) {
                 val ids = lineas.values.flatten()
@@ -1194,8 +1198,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
                 }
                 _compra.value = Compra.Quieta
                 // 409/410: los apartados ya no valen (vencieron o se tomaron). Se sueltan y se vuelve a elegir.
-                val perdido = e.status == 409 || e.status == 410
-                if (perdido) soltarApartado()
+                if (e.sinApartado) soltarApartado()
                 when {
                     e.codigo == EstadoFila.REQUERIDA -> {
                         soltarApartado()
@@ -1478,6 +1481,7 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
             }
             is EstadoFila.Admitida -> {
                 guardarLugar(LugarFila(e.ticket, e.pase, e.expira))
+                if (filaDetras) AvisosApertura.avisarTurno(getApplication(), llaveFavorito(eventoHost, eventoSlug), titulo = "Es tu turno", texto = "Abre la app para elegir tus boletos.")
                 _fila.value = PasoFila.Turno(e)
             }
             is EstadoFila.Vencida -> {
@@ -1486,6 +1490,9 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    /** La app está en segundo plano mientras se espera el turno. */
+    private var filaDetras = false
 
     /** Sondeo cada 5 s ± 1 s mientras se espera; con 429, 15 s. Sin señal sigue intentando en silencio. */
     private suspend fun sondear(eventId: String) {
@@ -1511,8 +1518,18 @@ class AppModelo(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** La app se fue atrás con un lugar en la fila: queda un aviso para antes de que toque. */
+    fun filaSegundoPlano() {
+        val e = (_fila.value as? PasoFila.Esperando)?.e ?: return
+        if (BuildConfig.DEMO && Demo.pantalla != null) return
+        filaDetras = true
+        AvisosApertura.programarTurno(getApplication(), llaveFavorito(eventoHost, eventoSlug), e.etaSegundos)
+    }
+
     /** Al volver a primer plano: en segundo plano no hay sondeo garantizado, se pregunta de inmediato. */
     fun filaPrimerPlano() {
+        filaDetras = false
+        AvisosApertura.cancelarTurno(getApplication())
         val actual = _fila.value as? PasoFila.Esperando ?: return
         if (BuildConfig.DEMO && Demo.pantalla != null) return
         val eventId = (_carga.value as? Carga.Listo)?.evento?.id ?: return

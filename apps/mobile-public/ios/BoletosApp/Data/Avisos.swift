@@ -86,6 +86,30 @@ enum Avisos {
         }
     }
 
+    // MARK: Turno en la fila virtual
+
+    private static let turno = "fila-turno"
+
+    /// Avisa antes de lo estimado: la fila puede ir más rápido, y un turno perdido vuelve al final.
+    static func programarTurno(segundos: Double) {
+        let contenido = UNMutableNotificationContent()
+        contenido.title = "Tu turno se acerca"
+        contenido.body = "Abre la app para no perder tu lugar en la fila."
+        contenido.sound = .default
+        let disparo = UNTimeIntervalNotificationTrigger(timeInterval: max(15, segundos * 0.75), repeats: false)
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: turno, content: contenido, trigger: disparo))
+    }
+
+    static func cancelarTurno() {
+        let centro = UNUserNotificationCenter.current()
+        centro.removePendingNotificationRequests(withIdentifiers: [turno])
+        centro.removeDeliveredNotifications(withIdentifiers: [turno])
+    }
+
+    static func permiso() async -> UNAuthorizationStatus { await UNUserNotificationCenter.current().notificationSettings().authorizationStatus }
+
+    static func pedirPermiso() async { _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) }
+
     static func cancelar() {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
     }

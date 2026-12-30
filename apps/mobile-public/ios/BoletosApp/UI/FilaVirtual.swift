@@ -1,9 +1,10 @@
 import SwiftUI
 import UIKit
+import UserNotifications
 
 /// Fila virtual a pantalla completa (sin barra inferior): esperando → es tu turno → (vencido).
 /// Pantalla encendida mientras espera; al volver a primer plano consulta el lugar de inmediato. En iOS no se promete
-/// aviso con la app cerrada.
+/// aviso exacto con la app cerrada: al salir queda uno local para antes del turno estimado.
 struct FilaVirtual: View {
     @Environment(Modelo.self) private var modelo
     /// La foto manda: esta pantalla es oscura en los dos temas, como el boleto.
@@ -12,6 +13,7 @@ struct FilaVirtual: View {
     @Environment(\.accessibilityReduceMotion) private var quieto
     /// El lector de pantalla oye el cambio de lugar como mucho cada 30 s.
     @State private var ultimoAnuncio = Date.distantPast
+    @State private var avisos: UNAuthorizationStatus?
 
     private var p: Paleta { modelo.paleta(de: modelo.hostCompra, oscuro: true) }
     private var esTurno: Bool { if case .turno = modelo.fila { return true }; return false }
@@ -52,8 +54,10 @@ struct FilaVirtual: View {
         // Sondeo mientras esté a la vista: cada 5 s ±1 s (15 s tras un 429).
         .task { await modelo.sondearFila() }
         .onChange(of: fase) { _, nueva in
-            if nueva == .active { Task { await modelo.consultarFila() } }
+            if nueva == .active { Task { await modelo.filaPrimerPlano() } }
+            if nueva == .background { modelo.filaSegundoPlano() }
         }
+        .task { avisos = await Avisos.permiso() }
         .onChange(of: modelo.fila) { anterior, nuevo in anunciar(anterior, nuevo) }
         // Es tu turno: vuelve sola a Comprar con la hoja de datos (con lector de pantalla espera el toque).
         // Si el turno vence aquí, se dice.
@@ -178,7 +182,18 @@ struct FilaVirtual: View {
         }
         .padding(.top, Medida.xl)
 
-        nota("No cierres la app: te pasamos solo cuando sea tu turno. No hace falta recargar.")
+        nota(avisos == .authorized
+            ? "Te pasamos solo cuando sea tu turno. Si sales de la app, te avisamos cuando se acerque."
+            : "No cierres la app: te pasamos solo cuando sea tu turno. No hace falta recargar.")
+        if avisos == .notDetermined {
+            BotonTonal(texto: "Avisarme si salgo de la app", icono: "bell") {
+                Task {
+                    await Avisos.pedirPermiso()
+                    avisos = await Avisos.permiso()
+                }
+            }
+            .padding(.top, Medida.m)
+        }
     }
 
     @ViewBuilder

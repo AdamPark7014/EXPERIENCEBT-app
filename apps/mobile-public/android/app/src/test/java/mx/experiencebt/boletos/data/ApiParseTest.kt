@@ -18,6 +18,18 @@ class ApiParseTest {
          "queueEnabled":false}
     """.trimIndent()
 
+    @Test fun losAvisosDeLaAperturaSeLeenEnEspanol() {
+        assertTrue(Api.traducir("Not enough tickets available")!!.startsWith("Ya no quedan"))
+        assertTrue(Api.traducir("Invalid or expired holds")!!.contains("se liberaron"))
+        assertEquals(null, Api.traducir("Request failed"))
+        assertTrue(ApiError(400, "", ApiError.APARTADO_VENCIDO).sinApartado)
+    }
+
+    @Test fun elAvisoDelTurnoLlegaAntesDeLoEstimado() {
+        assertEquals(450L, mx.experiencebt.boletos.avisos.AvisosApertura.esperaTurno(600))
+        assertEquals(15L, mx.experiencebt.boletos.avisos.AvisosApertura.esperaTurno(5))
+    }
+
     @Test fun leeEventoYOferta() {
         val e = Api.parseEvento(JSONObject(muestra))
         assertEquals("Feria de Puebla 2027", e.titulo)

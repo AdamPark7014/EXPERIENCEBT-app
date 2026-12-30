@@ -70,6 +70,10 @@ extension Modelo {
             aplicar(try await api.estadoFila(eventId, ticket: ticket), eventId: eventId)
         } catch let e as ApiError where e.status == 429 {
             filaFrenoHasta = .now.addingTimeInterval(15)
+        } catch let e as ApiError where (400...404).contains(e.status) {
+            // La API ya no reconoce ese lugar: quedarse esperando sería para siempre.
+            olvidarTurno(eventId)
+            fila = .vencida
         } catch {
             // Sin red mientras espera: se conserva el lugar y se sigue intentando.
             if case .esperando = fila { return }
@@ -118,6 +122,17 @@ extension Modelo {
             olvidarTurno(eventId)
             fila = .vencida
         }
+    }
+
+    /// La app se fue atrás con un lugar en la fila: queda un aviso para antes de que toque.
+    func filaSegundoPlano() {
+        guard !filaDemo, filaVisible, case let .esperando(_, _, segundos) = fila else { return }
+        Avisos.programarTurno(segundos: segundos ?? 60)
+    }
+
+    func filaPrimerPlano() async {
+        Avisos.cancelarTurno()
+        await consultarFila()
     }
 
     /// «Es tu turno»: cierra la fila y abre la hoja de datos en Comprar.

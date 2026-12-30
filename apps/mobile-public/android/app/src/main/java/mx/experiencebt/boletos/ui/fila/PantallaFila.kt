@@ -3,7 +3,13 @@ package mx.experiencebt.boletos.ui.fila
 import mx.experiencebt.boletos.ui.Carga
 import mx.experiencebt.boletos.ui.components.QueEvento
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.Manifest
 import android.app.Activity
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import mx.experiencebt.boletos.avisos.AvisosApertura
+import mx.experiencebt.boletos.ui.components.BotonTonal
 import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -102,6 +108,7 @@ private fun Fila(modelo: AppModelo, alUsarTurno: () -> Unit) {
         onDispose { w?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { modelo.filaPrimerPlano() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { modelo.filaSegundoPlano() }
 
     val carga by modelo.carga.collectAsStateWithLifecycle()
     val columna = Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = Medidas.margen)
@@ -211,10 +218,18 @@ private fun Esperando(e: EstadoFila.Esperando) {
         }
     }
     Spacer(Modifier.height(Medidas.xl))
+    val ctx = LocalContext.current
+    var avisa by remember { mutableStateOf(AvisosApertura.permitidas(ctx)) }
+    val permiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { avisa = AvisosApertura.permitidas(ctx) }
     Text(
-        "No cierres la app: te pasamos solo cuando sea tu turno. No hace falta recargar.",
+        if (avisa) "Te pasamos solo cuando sea tu turno. Si sales de la app, te avisamos cuando se acerque."
+        else "No cierres la app: te pasamos solo cuando sea tu turno. No hace falta recargar.",
         style = MaterialTheme.typography.bodyMedium, color = p.apagado,
     )
+    if (!avisa && Build.VERSION.SDK_INT >= 33) {
+        Spacer(Modifier.height(Medidas.m))
+        BotonTonal("Avisarme si salgo de la app", { permiso.launch(Manifest.permission.POST_NOTIFICATIONS) })
+    }
 }
 
 @Composable

@@ -22,6 +22,7 @@ import mx.experiencebt.boletos.avisos.AvisosApertura
 import mx.experiencebt.boletos.avisos.AvisosPush
 import mx.experiencebt.boletos.data.Cartera
 import mx.experiencebt.boletos.data.Catalogo
+import mx.experiencebt.boletos.ui.PasoFila
 import mx.experiencebt.boletos.ui.AppBoletos
 import mx.experiencebt.boletos.ui.AppModelo
 import mx.experiencebt.boletos.ui.Pestana
@@ -143,6 +144,8 @@ class MainActivity : ComponentActivity() {
         }
         // Avisos: los locales traen `abrir`; los push tocados en segundo plano traen los datos de FCM (`tipo`).
         when (intent?.getStringExtra(AvisosApertura.EXTRA_ABRIR) ?: intent?.getStringExtra("tipo")) {
+            // Con la fila a la vista basta volver a la app; si se cerró, se abre el evento y «Pagar» retoma el lugar.
+            AvisosApertura.DESTINO_FILA -> if (modelo.fila.value == PasoFila.Fuera) eventoPorAbrir = AvisosApertura.eventoDe(intent)
             "comprar", "venta" -> {
                 val evento = intent?.getStringExtra(AvisosApertura.EXTRA_EVENTO) ?: AvisosPush.de(intent?.getStringExtra("host"), intent?.getStringExtra("slug"))
                 val (host, slug) = evento?.split('|', limit = 2)?.takeIf { it.size == 2 } ?: listOf("", "")
