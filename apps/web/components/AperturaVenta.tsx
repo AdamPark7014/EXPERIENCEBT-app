@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { API_BASE } from '@/lib/api';
 import { esperaTrasApertura, faltaPara } from '@/lib/apertura';
+import { formaAlAbrir } from '@/lib/queue';
 import type { CambioDeVenta } from '@/lib/sales';
 
 /**
@@ -21,7 +22,7 @@ const TRAMO_MS = 60_000;
  * (respuesta chica) y solo si ya abrió vuelve a pedir la página: sin red o con el servidor lleno, el comprador se
  * queda donde estaba. Cada teléfono espera unos segundos distintos para no llegar todos juntos.
  */
-export function AbreSola({ cambio }: { cambio: CambioDeVenta | null | undefined }) {
+export function AbreSola({ cambio, conFila = false }: { cambio: CambioDeVenta | null | undefined; /** Página de compra de un evento con fila virtual: el lugar se toma antes de pedir la página. */ conFila?: boolean }) {
   const router = useRouter();
   const intentos = useRef(0);
   const { evento, cuando, ahora } = cambio ?? { evento: '', cuando: '', ahora: 0 };
@@ -61,6 +62,12 @@ export function AbreSola({ cambio }: { cambio: CambioDeVenta | null | undefined 
         if (vivo && venta?.canPurchase) {
           // Las fechas dicen abierta, pero el promotor la cerró a mano (agotado, solo taquilla): no se insiste.
           if (++refrescos > 4) return void (vivo = false);
+          if (conFila) {
+            // Ya formado no hay prisa por la página: quien espera más la pide después y el servidor respira.
+            const falta = await formaAlAbrir(evento, API_BASE);
+            if (falta > 0) await new Promise((r) => setTimeout(r, Math.random() * Math.min(falta * 500, 10_000)));
+            if (!vivo) return;
+          }
           router.refresh();
           siguiente = 15_000 + espera; // con el servidor lleno la página tarda: no se pide dos veces
         }
@@ -85,7 +92,7 @@ export function AbreSola({ cambio }: { cambio: CambioDeVenta | null | undefined 
       document.removeEventListener('visibilitychange', alVolver);
       window.removeEventListener('online', alVolver);
     };
-  }, [evento, cuando, router]);
+  }, [evento, cuando, router, conFila]);
 
   return null;
 }

@@ -8,7 +8,7 @@ function carga(nombre) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const modulo = { exports: {} };
-  new Function('module', 'exports', 'require', js)(modulo, modulo.exports, require);
+  new Function('module', 'exports', 'require', js)(modulo, modulo.exports, (id) => (id === './copia-corta' ? carga('copia-corta.ts') : require(id)));
   return modulo.exports;
 }
 

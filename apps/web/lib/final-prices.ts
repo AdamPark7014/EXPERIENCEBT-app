@@ -1,4 +1,4 @@
-import { apiSafe } from '@/lib/api';
+import { compartida } from '@/lib/api';
 
 type PricedLine = { offerId: string; quantity: number; fees: string; taxes: string; total: string };
 
@@ -9,11 +9,10 @@ export async function finalUnitPrices(
 ): Promise<Map<string, { total: number; fees: number }>> {
   const out = new Map<string, { total: number; fees: number }>();
   if (!eventId || offerIds.length === 0) return out;
-  const res = await apiSafe<{ lines?: PricedLine[] }>('/pricing/calculate-cart', {
+  const res = await compartida<{ lines?: PricedLine[] }>('/pricing/calculate-cart', {
     method: 'POST',
     body: JSON.stringify({ eventId, items: offerIds.map((offerId) => ({ offerId, quantity: 1 })) }),
-    cache: 'no-store',
-  });
+  }).catch(() => null);
   for (const line of res?.lines ?? []) {
     const total = Number(line.total);
     const fees = Number(line.fees) + Number(line.taxes);

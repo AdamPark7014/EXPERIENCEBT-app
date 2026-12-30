@@ -297,7 +297,7 @@ export default async function BoletosPage({
 
       <div className={styles.shell}>
         <CartNotice />
-        {salesOpen ? <AbreSola cambio={cambio} /> : null}
+        {salesOpen ? <AbreSola cambio={cambio} conFila={Boolean(event?.queueEnabled)} /> : null}
         {/* Aún no abre su venta: se dice cuándo, no solo «muy pronto» en el botón. */}
         {salesOpen && !showSlots && cambio && (
           <div className={styles.notice} role="status">

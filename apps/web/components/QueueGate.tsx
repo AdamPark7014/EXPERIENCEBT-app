@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { API_BASE } from '@/lib/api';
 import { timeOfDay } from '@/lib/format';
-import { alRechazarFila, readQueue, writeQueue } from '@/lib/queue';
+import { alRechazarFila, esperaEnFila, esperaTrasFallo, readQueue, writeQueue } from '@/lib/queue';
 import styles from './QueueGate.module.scss';
 
 type Status =
@@ -39,6 +39,11 @@ export function QueueGate({ eventId, enabled = true, children }: { eventId: stri
   const [round, setRound] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const firstAhead = useRef<number | null>(null);
+  const espera = useRef(5_000);
+  const llegando = useRef(true);
+  const fallos = useRef(0);
+  /** Sin respuesta varias veces seguidas estando formado: se dice, para que nadie recargue por desesperación. */
+  const [sinSenal, setSinSenal] = useState(false);
 
   const apply = useCallback(
     (s: Status) => {
@@ -54,6 +59,7 @@ export function QueueGate({ eventId, enabled = true, children }: { eventId: stri
       if (s.state === 'waiting') {
         writeQueue(eventId, { ticket: s.ticket });
         if (firstAhead.current === null) firstAhead.current = Math.max(1, s.ahead + 1);
+        espera.current = esperaEnFila(s.etaSeconds, Math.random());
         setView({ kind: 'waiting', ahead: s.ahead, etaSeconds: s.etaSeconds });
         return;
       }
@@ -70,19 +76,29 @@ export function QueueGate({ eventId, enabled = true, children }: { eventId: stri
           ? `${API_BASE}/queue/${encodeURIComponent(eventId)}/join`
           : `${API_BASE}/queue/${encodeURIComponent(eventId)}/status?ticket=${encodeURIComponent(ticket)}`;
       try {
-        const res = await fetch(url, { method: join || !ticket ? 'POST' : 'GET', cache: 'no-store' });
+        const res = await fetch(url, { method: join || !ticket ? 'POST' : 'GET', cache: 'no-store', signal: AbortSignal.timeout(15_000) });
         if (res.status === 429) {
           setView((v) => (v.kind === 'checking' ? { kind: 'joining' } : v));
           return 'retry' as const;
         }
         if (!res.ok) throw new Error(String(res.status));
         const s = (await res.json()) as Status;
+        fallos.current = 0;
+        setSinSenal(false);
+        // Un turno viejo que ya venció, visto al llegar a la página: se forma de nuevo sin pedírselo a nadie.
+        if (s.state === 'expired' && llegando.current) {
+          llegando.current = false;
+          writeQueue(eventId, {});
+          return 'otra-vez' as const;
+        }
+        llegando.current = false;
         apply(s);
         return s.state;
       } catch {
-        // Sin respuesta de la fila: se deja comprar; el servidor sigue validando.
-        setView((v) => (v.kind === 'checking' ? { kind: 'open' } : v));
-        return 'open' as const;
+        // Sin respuesta se sigue preguntando. Antes un solo corte de señal dejaba la fila detenida para siempre.
+        fallos.current += 1;
+        if (fallos.current >= 2) setSinSenal(true);
+        return 'fallo' as const;
       }
     },
     [apply, eventId],
@@ -103,8 +119,17 @@ export function QueueGate({ eventId, enabled = true, children }: { eventId: stri
       busy = false;
       if (cancelled || state === 'open' || state === 'expired') return;
       // Ya con turno se sigue preguntando, más despacio, para avisar cuando vence.
-      const espera = state === 'waiting' ? 5_000 : state === 'admitted' ? 45_000 : 10_000 + Math.random() * 10_000;
-      timer.current = setTimeout(() => void loop(), espera);
+      const ms =
+        state === 'waiting'
+          ? espera.current
+          : state === 'admitted'
+            ? 45_000
+            : state === 'otra-vez'
+              ? 0
+              : state === 'fallo'
+                ? esperaTrasFallo(fallos.current - 1, Math.random())
+                : 10_000 + Math.random() * 10_000;
+      timer.current = setTimeout(() => void loop(), ms);
     };
     // El teléfono casi detiene los temporizadores de una pestaña de fondo: al volver se pregunta de inmediato.
     const alVolver = () => {
@@ -112,6 +137,7 @@ export function QueueGate({ eventId, enabled = true, children }: { eventId: stri
     };
     void loop();
     document.addEventListener('visibilitychange', alVolver);
+    window.addEventListener('online', alVolver);
     const dejaDeOir = alRechazarFila(eventId, (code) => {
       writeQueue(eventId, {});
       if (code === 'QUEUE_REQUIRED') setRound((r) => r + 1);
@@ -122,6 +148,7 @@ export function QueueGate({ eventId, enabled = true, children }: { eventId: stri
       if (timer.current) clearTimeout(timer.current);
       timer.current = null;
       document.removeEventListener('visibilitychange', alVolver);
+      window.removeEventListener('online', alVolver);
       dejaDeOir();
     };
   }, [enabled, eventId, poll, round]);
@@ -199,7 +226,9 @@ export function QueueGate({ eventId, enabled = true, children }: { eventId: stri
         </div>
         <p className={styles.muted}>Tiempo estimado: {etaLabel(view.etaSeconds)}.</p>
         <p className={styles.note}>
-          No cierres ni recargues esta pestaña: tu lugar se guarda aquí. Cuando te toque, se abre la compra.
+          {sinSenal
+            ? 'Se fue la señal un momento. Tu lugar sigue guardado y volvemos a preguntar solos.'
+            : 'Tu lugar se guarda en este teléfono o computadora. Deja la página abierta: cuando te toque, se abre la compra.'}
         </p>
       </div>
     );

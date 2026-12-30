@@ -6,6 +6,8 @@
  * cacheado, lectura tolerante a fallos y errores tipados con mensaje legible.
  */
 
+import { copiaCorta } from './copia-corta';
+
 /** Browser: same-origin `/api/v1` via Traefik. Server: env or local Nest. */
 export const API_BASE =
   typeof window !== 'undefined' &&
@@ -197,6 +199,10 @@ async function request<T>(path: string, { espera = ESPERA_MS, ...init }: ApiInit
  * Es la única variante válida para inventario, holds, órdenes y pagos.
  */
 export async function api<T>(path: string, init?: ApiInit): Promise<T> {
+  // Ficha del evento y pasarela, pedidas por el servidor: son iguales para todos los que visitan la misma tienda.
+  if (!init && typeof window === 'undefined' && /^\/(discovery\/|payments\/config$)/.test(path)) {
+    return compartida<T>(path, {});
+  }
   return request<T>(path, {
     ...init,
     headers: {
@@ -205,6 +211,17 @@ export async function api<T>(path: string, init?: ApiInit): Promise<T> {
     },
     cache: 'no-store',
   });
+}
+
+/** Lectura pública del servidor, compartida un instante entre visitas a la misma tienda. */
+export async function compartida<T>(path: string, init: ApiInit): Promise<T> {
+  const pide = () => request<T>(path, { ...init, headers: { 'Content-Type': 'application/json' }, cache: 'no-store' });
+  if (typeof window !== 'undefined') return pide();
+  const quien = new Headers();
+  await forwardHostHeaders(quien);
+  // Sin tienda conocida no se comparte nada: podría ser la respuesta de otro cliente.
+  const host = quien.get('x-forwarded-host');
+  return host ? copiaCorta(`${host} ${path} ${typeof init.body === 'string' ? init.body : ''}`, pide) : pide();
 }
 
 /**
@@ -216,6 +233,7 @@ export async function apiCached<T>(
   revalidateSeconds: number,
   tags?: readonly string[],
 ): Promise<T> {
+  if (revalidateSeconds === 0) return api<T>(path);
   return request<T>(path, {
     headers: { 'Content-Type': 'application/json' },
     next: { revalidate: revalidateSeconds, tags: tags ? [...tags] : undefined },
@@ -269,7 +287,7 @@ export function errorMessage(error: unknown, fallback = 'Algo salió mal. Intén
 /** Ventanas de revalidación estándar del catálogo, en segundos. */
 export const REVALIDATE = {
   /**
-   * Todo lo que lleva precio se lee al momento (0 = sin caché). Con caché, Next sirve primero la copia vieja y
+   * Todo lo que lleva precio se lee al momento (0 = sin la caché de Next; se comparte 1.5 s, ver `copia-corta`). Con caché, Next sirve primero la copia vieja y
    * la renueva después: el primer visitante tras un cambio en el panel veía el precio anterior.
    */
   event: 0,

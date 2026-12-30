@@ -309,7 +309,7 @@ export default async function EventPage({
         <div className={styles.shell}>
           <div className={styles.layout}>
             <div className={styles.mainCol}>
-              <AbreSola cambio={cambio} />
+              <AbreSola cambio={cambio} conFila={Boolean(event.queueEnabled)} />
               {saleMessage && !canPurchase && (
                 <div className={styles.saleBanner} role="status">
                   <strong>{saleMessage}</strong>
