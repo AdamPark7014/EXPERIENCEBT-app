@@ -15,6 +15,14 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 ---
 
+## 30-12-2026 · Pagos sin avisos de CentumPay: cada comprador se revisa al volver
+
+- **Por qué:** desde el despliegue de 8dd40552, CentumPay no confirma el registro de la dirección de avisos. La conciliación general cubre, pero revisa de 5 en 5 y mezcla a quien ya pagó con los carritos abandonados.
+- **Hecho:** cuando la pantalla del comprador pregunta por su compra (`GET orders/:publicId/status`), esa compra entra a una fila propia (`centumpay-reconcile.service.ts`): 20 consultas a la vez (5 durante un minuto si CentumPay falla), con pausas de 8, 8, 15 y 30 s para quien aún no paga.
+- **Ensayo** con un CentumPay simulado que tarda 1.5 s: 400 compras en 15 s, la mitad paga. Antes, 60 de 200 con boletos a los 45 s; ahora, las 200 en 21 s o menos.
+- **Panel:** Inicio de plataforma avisa en «Por resolver» si los avisos llevan más de 10 min sin confirmarse (`GET admin/platform/payment-notices`).
+- **Pruebas:** API 799 pasan, panel sin errores de tipos, contrato regenerado. Sin desplegar todavía.
+
 ## 30-12-2026 03:45–04:30 UTC (claude, nube) · Tienda, octava ronda: la apertura de la Feria (sin desplegar; solo tienda)
 
 - **Adam (30-12 03:45):** «Y pues continúa con todo, porfa». El coordinador pidió empezar por lo que más importe para el 15 de enero.
@@ -77,16 +85,6 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 - Plantillas de recinto: cada fila se numera de corrido por toda la zona; si la zona ocupa dos niveles, sus filas tampoco repiten letra (`packages/venue-engine/src/seat-numbers.ts`, `plantillas/comun.ts`). Las pruebas del paquete fallan si algo se repite.
 - Mapas guardados antes: se corrigen solos al dar «Crear boletos del mapa» (`event-publish.service.ts`). Con boletos ya vendidos el sistema no deja volver a crearlos: prueba-noche conserva sus nombres. La Feria no usa asientos numerados.
 - Vista 3D del panel con las 3,692 butacas: abre en 3 s y las dibuja todas (sin tarjeta gráfica, vista compatible). API 796 pruebas.
-
-## 30-12-2026 00:22–00:45 UTC (claude, nube) · Taquilla sin internet y panel con la conexión cortada (SIN desplegar)
-
-- **Pedido de Adam (29-12 18:15):** «Si continúa con todo porfa». No va en 1ecb6d00, que sigue esperando su permiso.
-- **Falla seria corregida, taquilla:** una venta guardada sin conexión que el sistema rechazaba se borraba y salía como «enviada» (dinero cobrado sin registro). Ahora se queda en pantalla, en rojo, hasta reenviarla o confirmar que se devolvió el dinero.
-- **Taquilla:** detecta que no hay internet aunque el wifi siga encendido; un solo aviso en todas las pantallas; las guardadas se envían desde cualquiera y se imprimen con un botón. Sin respuesta del cobro reintenta con el mismo folio (una sola venta) y dice si la anterior quedó. API: `GET /taquilla/sale-status`, `orders` en `offline/sync`.
-- **Panel:** ningún cambio se repite solo si se corta la conexión (antes sí: podía duplicar altas). Dice «no sabemos si el cambio quedó» y vuelve a leer la compra. Cortesías por lista: «Terminar el envío» con el mismo folio, sin boletos dobles, aunque se recargue la página.
-- **Equipo ExperienceBT:** «Contraseña nueva» para otra persona del equipo; apaga sus dos pasos, cierra sus sesiones y queda en el historial (`POST /admin/platform/team/:userId/password`). Con una sola cuenta de ExperienceBT no hay quién la recupere: conviene tener dos.
-- Probado en navegador (venta sin red, rechazo, respuesta perdida, reembolso y cortesías cortadas). API 795 pruebas, panel 16, taquilla 12. No probado con impresora ni terminal reales.
-- Trampa: la API y la taquilla de esta ronda se suben juntas.
 
 ## Contexto fijo
 
