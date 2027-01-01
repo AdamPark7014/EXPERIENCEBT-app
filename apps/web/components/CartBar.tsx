@@ -38,7 +38,8 @@ export function CartBar() {
   // En el carrito y el pago ya está el resumen con su reloj: la barra flotante tapaba el formulario.
   // En la elección de boletos va como aviso arriba (CartNotice): flotando tapaba el botón de comprar.
   // En una compra tapaba los boletos y sus botones.
-  const oculta = ['/checkout', '/cart', '/boletos', '/orders'].some((p) => pathname?.startsWith(p));
+  // La compra de un abono ya avisa arriba del pago sin terminar.
+  const oculta = ['/checkout', '/cart', '/boletos', '/orders', '/abonos/'].some((p) => pathname?.startsWith(p));
   // CentumPay no regresa al comprador a la tienda: quien pagaba y volvía a la portada no veía rastro de su compra.
   const pago = usePagoPendiente(!oculta && !items.length);
   if (oculta) return null;

@@ -97,6 +97,7 @@ export type EventAccessZonesPayload = {
     name: string;
     slug: string;
     capacity: number | null;
+    restricted: boolean;
     createdAt: Date;
   }>;
 };
@@ -110,6 +111,13 @@ const ticketSelection = {
   section: true,
   row: true,
   seatNumber: true,
+  offerId: true,
+  offer: {
+    select: {
+      name: true,
+      accessZones: { where: { restricted: true }, select: { id: true, name: true, gateLabels: true }, orderBy: { name: 'asc' } },
+    },
+  },
   event: {
     select: { id: true, title: true, organizationId: true, venueId: true, startsAt: true, doorsAt: true },
   },
@@ -395,8 +403,9 @@ export class AccessService {
         'Este boleto se compró en línea: muestra el QR que cambia desde «Ver mis boletos», o recógelo impreso en taquilla.',
       );
     }
-    const zoneId = await this.resolveZone(ticket, command.zoneId);
-    await this.assertZoneRequiredWhenCapacityExists(ticket, command, zoneId, direction, startedAt);
+    const zone = await this.resolveZone(ticket, command.zoneId);
+    const zoneId = zone?.id;
+    await this.assertZoneRequired(ticket, command, zoneId, direction, startedAt);
 
     if (command.idempotencyKey) {
       const alreadyHandled = await this.hasAdmissionWithKey(ticket.id, command.idempotencyKey);
@@ -406,6 +415,13 @@ export class AccessService {
     // Una lectura vieja no puede deshacer lo que la puerta registró después de ella.
     if (command.provenReadAt && (await this.hasLaterMovement(ticket.id, command.provenReadAt))) {
       await this.rejectScan(ticket, command, zoneId, direction, 'Later movement recorded', LATER_MOVEMENT_ES, startedAt);
+    }
+
+    // Solo al entrar: a nadie se le impide salir por la puerta que tenga más cerca.
+    if (direction === 'ENTRY' && zone?.restricted && !ticket.offer.accessZones.some((z) => z.id === zone.id)) {
+      await this.rejectScan(
+        ticket, command, zoneId, direction, 'Ticket type not admitted in zone', wrongZoneMessage(ticket, zone.name), startedAt,
+      );
     }
 
     if (direction === 'EXIT') {
@@ -835,29 +851,30 @@ export class AccessService {
   private async resolveZone(
     ticket: ScannableTicket,
     zoneId: string | undefined,
-  ): Promise<string | undefined> {
+  ): Promise<{ id: string; name: string; restricted: boolean } | undefined> {
+    const select = { id: true, name: true, restricted: true } as const;
     if (!zoneId) {
       // Recinto con una sola zona: no hay nada que elegir en la puerta.
       const zones = await this.prisma.accessZone.findMany({
         where: { venueId: ticket.event.venueId },
-        select: { id: true },
+        select,
         take: 2,
       });
-      return zones.length === 1 ? zones[0]!.id : undefined;
+      return zones.length === 1 ? zones[0]! : undefined;
     }
     const zone = await this.prisma.accessZone.findFirst({
       where: { id: zoneId, venueId: ticket.event.venueId },
-      select: { id: true },
+      select,
     });
     if (!zone) throw new BadRequestException('La zona de esta puerta es de otro recinto. Elige la del evento.');
-    return zone.id;
+    return zone;
   }
 
   /**
-   * Ops path: when the venue has any capacity-limited zone, zoneId is required
-   * on every scan so aforo is attributable. Enforced in POST /access/scan.
+   * Con cupo o con boletos limitados en alguna zona, la puerta tiene que decir cuál es: si no, el cupo no se
+   * cuenta y un boleto General entraría por una puerta VIP con solo no elegirla.
    */
-  private async assertZoneRequiredWhenCapacityExists(
+  private async assertZoneRequired(
     ticket: ScannableTicket,
     command: ScanTicketCommand,
     zoneId: string | undefined,
@@ -865,17 +882,17 @@ export class AccessService {
     startedAt: number,
   ): Promise<void> {
     if (zoneId) return;
-    const capped = await this.prisma.accessZone.count({
-      where: { venueId: ticket.event.venueId, capacity: { not: null } },
+    const ruled = await this.prisma.accessZone.count({
+      where: { venueId: ticket.event.venueId, OR: [{ capacity: { not: null } }, { restricted: true }] },
     });
-    if (capped === 0) return;
+    if (ruled === 0) return;
 
     await this.rejectScan(
       ticket,
       command,
       undefined,
       direction,
-      'Zone required when venue has capacity-limited zones',
+      'Zone required when venue has capacity-limited or restricted zones',
       'Elige la zona de esta puerta antes de leer boletos.',
       startedAt,
     );
@@ -1078,6 +1095,7 @@ export class AccessService {
         name: true,
         slug: true,
         capacity: true,
+        restricted: true,
         createdAt: true,
       },
     });
@@ -1090,6 +1108,13 @@ export class AccessService {
       zones,
     };
   }
+}
+
+/** «Entrada denegada: …» es como las apps instaladas reconocen que el servidor dijo que no. */
+function wrongZoneMessage(ticket: ScannableTicket, zoneName: string): string {
+  const own = ticket.offer.accessZones.map((z) => (z.gateLabels.length ? `${z.name} (${z.gateLabels.join(', ')})` : z.name));
+  const where = own.length ? ` Su entrada es por ${own.join(' o ')}.` : '';
+  return `Entrada denegada: el boleto «${ticket.offer.name}» no entra por «${zoneName}».${where}`;
 }
 
 const ENTRY_RACE_ES =

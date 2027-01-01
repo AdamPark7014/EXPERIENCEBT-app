@@ -643,3 +643,37 @@
     --shell-narrow: 84rem;
   }
 }
+
+.fechasAbono {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 56px;
+    padding: 0.5rem 0;
+    border-top: 1px solid color-mix(in srgb, var(--ink-950, #f5efe6) 12%, transparent);
+  }
+
+  div {
+    min-width: 0;
+  }
+
+  strong,
+  span {
+    display: block;
+  }
+
+  span {
+    color: var(--ink-500, #b3a89e);
+    font-size: 0.875rem;
+  }
+
+  a {
+    flex: none;
+  }
+}

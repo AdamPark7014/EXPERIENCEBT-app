@@ -350,6 +350,19 @@ export type OrderDetail = {
     } | null;
   } | null;
   items: OrderItem[];
+  /** Esta compra es una de las fechas de un abono: todas se pagaron juntas. */
+  seasonPass?: {
+    name: string;
+    slug: string;
+    quantity: number;
+    totalAmount: string;
+    orders: {
+      publicId: string;
+      status: string;
+      event: { title: string; startsAt: string; endsAt: string | null; status: string };
+      capabilityToken?: string;
+    }[];
+  } | null;
   pendingPayment?: {
     reference?: string | null;
     metadata?: {

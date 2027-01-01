@@ -52,7 +52,7 @@ export function roleHomeHref(role: string | null | undefined): string {
 /** Consola de ExperienceBT: ningún cliente la abre. La ficha del equipo del cliente vive en Configuración. */
 const PLATFORM_PATHS = ['/clients', '/accounting', '/recintos', '/team', '/themes', '/domains', '/tenants'] as const;
 /** Ventas y dinero. */
-const SALES_PATHS = ['/dashboard', '/orders', '/sales', '/reports', '/payouts', '/billing', '/accounting'] as const;
+const SALES_PATHS = ['/dashboard', '/orders', '/sales', '/reports', '/season', '/payouts', '/billing', '/accounting'] as const;
 /** Configurar la organización, sus cuentas y su marca: administración. */
 const ADMIN_PATHS = ['/settings', '/staff', '/audit', '/reports/egress'] as const;
 

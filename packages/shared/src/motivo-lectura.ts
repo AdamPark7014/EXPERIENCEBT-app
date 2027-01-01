@@ -9,6 +9,8 @@ const MOTIVOS: Record<string, string> = {
   'Later movement recorded': 'Lectura más vieja que la última',
   'Concurrent scan lost the admission race': 'Lo leyó otra puerta al mismo tiempo',
   'Zone required when venue has capacity-limited zones': 'Faltó elegir la zona en el escáner',
+  'Zone required when venue has capacity-limited or restricted zones': 'Faltó elegir la zona en el escáner',
+  'Ticket type not admitted in zone': 'Ese boleto no entra por esta zona',
 };
 
 export function motivoLectura(reason: string | null | undefined): string {

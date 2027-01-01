@@ -6,7 +6,7 @@ import { getMenu, getModules, getModulesByArea } from '../../../components/shell
 const labels = (mode: 'platform' | 'manager' | 'access', role: string) => getModules(mode, role).map((m) => m.label);
 
 const EXPECTED = {
-  PROMOTER: ['Resumen', 'Eventos', 'Ventas', 'Reportes', 'Aforo', 'Liquidaciones'],
+  PROMOTER: ['Resumen', 'Eventos', 'Ventas', 'Abonos', 'Reportes', 'Aforo', 'Liquidaciones'],
   VENUE_MANAGER: ['Eventos', 'Aforo', 'Puerta en vivo', 'Escáner', 'Zonas', 'Dispositivos'],
   SCANNER: ['Escáner'],
   TAQUILLA: ['Escáner'],
@@ -14,7 +14,7 @@ const EXPECTED = {
 
 test('cada perfil del cliente ve sus módulos, ni uno más ni uno menos', () => {
   for (const [role, expected] of Object.entries(EXPECTED)) assert.deepEqual(labels('manager', role), expected, role);
-  assert.equal(getModules('manager', 'ADMIN').length, 16);
+  assert.equal(getModules('manager', 'ADMIN').length, 17);
 });
 
 test('ExperienceBT no ve lo que es de cada cliente, y el cliente no ve la consola', () => {

@@ -15,6 +15,8 @@ import { AccountsPanel } from '@/components/platform/AccountsPanel';
 import { LogoPanel } from '@/components/platform/LogoPanel';
 import { LaunchPanel } from '@/components/platform/LaunchPanel';
 import { ServicePlanPanel } from '@/components/platform/ServicePlanPanel';
+import { EmailReports } from '@/components/sales/EmailReports';
+import { SeasonManager } from '@/components/sales/SeasonManager';
 import { AssistantPanel } from '@/components/platform/AssistantPanel';
 import { useEvents } from '@/lib/queries/events';
 import { usePlatformClient, useSetMarketplaceListed, useSetStorefrontOnline, useUpdatePlatformClient } from '@/lib/queries/platform-clients';
@@ -36,6 +38,7 @@ type Colors = { primaryColor: string; secondaryColor: string; accentColor: strin
  */
 const TABS = [
   { id: 'resumen', label: 'Resumen' },
+  { id: 'ventas', label: 'Ventas' },
   { id: 'pagina', label: 'Página' },
   { id: 'marca', label: 'Marca' },
   { id: 'contrato', label: 'Plan' },
@@ -48,6 +51,7 @@ function tabFromHash(hash: string): TabId | null {
   const h = hash.replace(/^#/, '');
   if (!h) return null;
   if (h.startsWith('pagina')) return 'pagina';
+  if (h === 'ventas' || h === 'abonos' || h === 'reportes') return 'ventas';
   if (h === 'marca' || h === 'dominios') return 'marca';
   if (h === 'modalidad' || h === 'contrato' || h === 'asistente') return 'contrato';
   if (h === 'equipo') return 'equipo';
@@ -75,6 +79,9 @@ export default function ClientDetailPage() {
     [eventsQuery.data, orgId],
   );
   const [tab, setTab] = useState<TabId>('resumen');
+  // Abonos y reportes se piden hasta que se abre su apartado; después siguen montados como los demás.
+  const [salesOpened, setSalesOpened] = useState(false);
+  if (tab === 'ventas' && !salesOpened) setSalesOpened(true);
   // Confirmación en su lugar para sacar o volver a publicar la página (sin ventana del navegador).
   const [confirming, setConfirming] = useState(false);
   const ready = Boolean(row && theme);
@@ -246,6 +253,15 @@ export default function ClientDetailPage() {
           />
         )}
       </section>
+      </div>
+
+      <div id="panel-ventas" role="tabpanel" aria-labelledby="tab-ventas" hidden={tab !== 'ventas'} className={styles.tabPanel}>
+        {salesOpened ? (
+          <>
+            <SeasonManager organizationId={orgId} />
+            <EmailReports organizationId={orgId} />
+          </>
+        ) : null}
       </div>
 
       <div id="panel-pagina" role="tabpanel" aria-labelledby="tab-pagina" hidden={tab !== 'pagina'} className={styles.tabPanel}>

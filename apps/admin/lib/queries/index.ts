@@ -105,6 +105,7 @@ export {
   type ReleaseHoldResult,
   type ReservationRangeParams,
 } from './reservations';
+export * from './report-schedules';
 export * from './season';
 export * from './sponsorships';
 export * from './terminals';

@@ -1,5 +1,5 @@
 .field {
-  composes: field from '../access/devices/devices.module.scss';
+  composes: field from '../../app/(platform)/access/devices/devices.module.scss';
 
   small {
     color: var(--bl-text-secondary);
@@ -9,19 +9,19 @@
 }
 
 .list {
-  composes: list from '../access/devices/devices.module.scss';
+  composes: list from '../../app/(platform)/access/devices/devices.module.scss';
 }
 
 .skeletons {
-  composes: skeletons from '../access/devices/devices.module.scss';
+  composes: skeletons from '../../app/(platform)/access/devices/devices.module.scss';
 }
 
 .actions {
-  composes: actions from '../access/devices/devices.module.scss';
+  composes: actions from '../../app/(platform)/access/devices/devices.module.scss';
 }
 
 .who {
-  composes: who from '../access/devices/devices.module.scss';
+  composes: who from '../../app/(platform)/access/devices/devices.module.scss';
 }
 
 .venue {
@@ -90,4 +90,59 @@
     color: var(--bl-text-secondary);
     font-size: 0.8125rem;
   }
+}
+
+.tickets {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 4px;
+    padding: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  font-size: 0.875rem;
+  cursor: pointer;
+
+  input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--ebt-data);
+  }
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}
+
+.event {
+  display: grid;
+  gap: 0 8px;
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--bl-border);
+  font-size: 0.875rem;
+
+  small {
+    color: var(--bl-text-secondary);
+    font-size: 0.8125rem;
+  }
+}
+
+.note {
+  margin: 8px 0 0;
+  color: var(--bl-text-secondary);
+  font-size: 0.8125rem;
 }

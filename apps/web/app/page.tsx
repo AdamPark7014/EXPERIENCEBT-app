@@ -7,6 +7,7 @@ import { HeroVideo } from '@/components/HeroVideo';
 import { Portada, type EventoDePortada } from '@/components/auto/Portada';
 import { JsonLd } from '@/components/storefront/JsonLd';
 import { SinFicha } from '@/components/auto/SinFicha';
+import { abonosALaVenta } from '@/lib/abonos';
 import { ApiError, api, apiCachedSafe, REVALIDATE } from '@/lib/api';
 import { FeriaHome } from '@/components/feria/FeriaHome';
 import { separarEventos } from '@/lib/boletos-eventos';
@@ -133,6 +134,7 @@ export default async function Home({
           seatEvent={priced.seatEvent}
           preview={preview}
           otros={otros}
+          abonos={sf.preview ? [] : await abonosALaVenta()}
         />
         </>
       );

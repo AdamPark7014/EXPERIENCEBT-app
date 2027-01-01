@@ -5,8 +5,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { createHash } from 'crypto';
-import { Prisma, SeasonPassPurchaseStatus } from '@prisma/client';
+import { EventStatus, Prisma, SeasonPassPurchaseStatus } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
+import { checkoutBuyerFields, needsAttendeeData, saleSettingsFromMetadata } from '@boletera/shared';
 import { AuditService } from '../../common/audit.service';
 import { RedisService } from '../../common/redis.service';
 import { TenantContextService } from '../../common/tenant-context.service';
@@ -15,12 +16,17 @@ import {
   CreateSeasonPassDto,
   ListSeasonPassesQueryDto,
   PurchaseSeasonPassDto,
+  SeasonPassDateDto,
+  UpdateSeasonPassDto,
 } from './season.dto';
 
-const ACTIVE_PURCHASE_STATUSES: SeasonPassPurchaseStatus[] = [
-  SeasonPassPurchaseStatus.PENDING,
-  SeasonPassPurchaseStatus.COMPLETED,
-];
+/** Las pagadas y las que se están pagando en línea; una que dejó vencer su pago ya no cuenta. */
+const activePurchase = (): Prisma.SeasonPassPurchaseWhereInput => ({
+  OR: [
+    { status: SeasonPassPurchaseStatus.COMPLETED },
+    { status: SeasonPassPurchaseStatus.PENDING, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
+  ],
+});
 
 const IDEMPOTENCY_TTL_SECONDS = 60 * 60 * 24;
 const DEFAULT_LIST_LIMIT = 200;
@@ -77,6 +83,8 @@ export class SeasonService {
     if (data.eventIds?.length) {
       await this.assertEventsInOrganization(orgId, data.eventIds, data.venueId);
     }
+    if (data.dates) await this.assertDates(orgId, data.dates);
+    if (data.onlineSale) await this.assertSellableOnline(data.dates ?? []);
 
     const actor = this.tenant.current();
     try {
@@ -93,9 +101,12 @@ export class SeasonService {
             endsAt,
             price: data.price,
             maxQuantity: data.maxQuantity ?? 100,
-            events: data.eventIds?.length
-              ? { create: data.eventIds.map((eventId) => ({ eventId })) }
-              : undefined,
+            onlineSale: data.onlineSale ?? false,
+            events: data.dates
+              ? { create: data.dates.map(({ eventId, offerId }) => ({ eventId, offerId })) }
+              : data.eventIds?.length
+                ? { create: data.eventIds.map((eventId) => ({ eventId })) }
+                : undefined,
           },
           include: {
             events: {
@@ -117,7 +128,8 @@ export class SeasonService {
           slug: pass.slug,
           seasonLabel: pass.seasonLabel,
           venueId: pass.venueId,
-          eventIds: data.eventIds ?? [],
+          eventIds: data.dates?.map((d) => d.eventId) ?? data.eventIds ?? [],
+          onlineSale: pass.onlineSale,
           maxQuantity: pass.maxQuantity,
           price: Number(pass.price),
         },
@@ -133,6 +145,130 @@ export class SeasonService {
       }
       throw error;
     }
+  }
+
+  async update(orgId: string, seasonPassId: string, data: UpdateSeasonPassDto) {
+    this.tenant.assertOrganization(orgId);
+    if (data.dates) await this.assertDates(orgId, data.dates);
+
+    const pass = await this.prisma.$transaction(async (tx) => {
+      // Con el abono bloqueado no entra una compra a la mitad del cambio.
+      await tx.$queryRaw`SELECT id FROM "SeasonPass" WHERE id = ${seasonPassId} FOR UPDATE`;
+      const current = await tx.seasonPass.findFirst({
+        where: { id: seasonPassId, organizationId: orgId },
+        select: {
+          soldQuantity: true,
+          startsAt: true,
+          endsAt: true,
+          onlineSale: true,
+          events: { select: { eventId: true, offerId: true } },
+          purchases: { where: activePurchase(), select: { id: true }, take: 1 },
+        },
+      });
+      if (!current) throw new NotFoundException('Season pass not found');
+
+      const key = (d: { eventId: string; offerId?: string | null }) => `${d.eventId}:${d.offerId ?? ''}`;
+      const datesChanged =
+        data.dates !== undefined &&
+        (data.dates.length !== current.events.length ||
+          data.dates.some((d) => !current.events.some((e) => key(e) === key(d))));
+      if (datesChanged && current.purchases.length) {
+        throw new ConflictException('Este abono ya se vendió: sus fechas y boletos no se pueden cambiar.');
+      }
+      if (data.maxQuantity !== undefined && data.maxQuantity < current.soldQuantity) {
+        throw new BadRequestException(`Ya se vendieron ${current.soldQuantity}: el cupo no puede ser menor.`);
+      }
+      const startsAt = data.startsAt ? new Date(data.startsAt) : current.startsAt;
+      const endsAt = data.endsAt ? new Date(data.endsAt) : current.endsAt;
+      if (endsAt < startsAt) throw new BadRequestException('endsAt must be after startsAt');
+      if (data.onlineSale ?? current.onlineSale) {
+        await this.assertSellableOnline(data.dates ?? current.events, tx);
+      }
+
+      return tx.seasonPass.update({
+        where: { id: seasonPassId },
+        data: {
+          name: data.name?.trim(),
+          description: data.description?.trim(),
+          seasonLabel: data.seasonLabel?.trim(),
+          startsAt,
+          endsAt,
+          price: data.price,
+          maxQuantity: data.maxQuantity,
+          active: data.active,
+          onlineSale: data.onlineSale,
+          ...(datesChanged
+            ? { events: { deleteMany: {}, create: data.dates!.map(({ eventId, offerId }) => ({ eventId, offerId })) } }
+            : {}),
+        },
+      });
+    });
+
+    await this.audit.log({
+      action: 'SEASON_PASS_UPDATED',
+      entityType: 'SeasonPass',
+      entityId: seasonPassId,
+      organizationId: orgId,
+      userId: this.tenant.current().userId,
+      metadata: { ...data, dates: data.dates?.map(({ eventId, offerId }) => ({ eventId, offerId })) } as Prisma.InputJsonObject,
+    });
+    return pass;
+  }
+
+  private async assertDates(organizationId: string, dates: SeasonPassDateDto[]) {
+    const offers = await this.prisma.offer.findMany({
+      where: { id: { in: dates.map((d) => d.offerId) }, event: { organizationId } },
+      select: { id: true, eventId: true },
+    });
+    if (dates.some((d) => !offers.some((o) => o.id === d.offerId && o.eventId === d.eventId))) {
+      throw new BadRequestException('Elige un boleto de cada fecha del abono.');
+    }
+  }
+
+  /** En la tienda se compra sin ayuda: cada fecha tiene que traer su boleto y no pedir datos que ahí no se preguntan. */
+  private async assertSellableOnline(
+    dates: Array<{ eventId: string; offerId?: string | null }>,
+    db: Prisma.TransactionClient | PrismaService = this.prisma,
+  ) {
+    if (!dates.length || dates.some((d) => !d.offerId)) {
+      throw new BadRequestException('Para venderlo en línea, elige las fechas y el boleto de cada una.');
+    }
+    const events = await db.event.findMany({
+      where: { id: { in: dates.map((d) => d.eventId) } },
+      select: { title: true, currency: true, metadata: true },
+    });
+    const asks = events.find((e) => needsAttendeeData(checkoutBuyerFields(saleSettingsFromMetadata(e.metadata))));
+    if (asks) {
+      throw new BadRequestException(
+        `«${asks.title}» pide datos de cada asistente y el abono en línea no los pregunta. Quita esa opción en el evento o deja el abono fuera de la tienda.`,
+      );
+    }
+  }
+
+  /** Fechas por venir con sus boletos: de ahí se arma un abono. */
+  async ticketTypes(orgId: string) {
+    this.tenant.assertOrganization(orgId);
+    return this.prisma.event.findMany({
+      where: {
+        organizationId: orgId,
+        startsAt: { gt: new Date() },
+        status: { notIn: [EventStatus.CANCELLED, EventStatus.COMPLETED] },
+        offers: { some: {} },
+      },
+      orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+      take: 200,
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        startsAt: true,
+        endsAt: true,
+        offers: {
+          select: { id: true, name: true, basePrice: true },
+          orderBy: [{ basePrice: 'asc' }, { name: 'asc' }],
+        },
+      },
+    });
   }
 
   async list(orgId: string, query: ListSeasonPassesQueryDto = {}) {
@@ -160,12 +296,16 @@ export class SeasonService {
         soldQuantity: true,
         benefits: true,
         active: true,
+        onlineSale: true,
         createdAt: true,
         updatedAt: true,
         events: {
+          orderBy: { event: { startsAt: 'asc' } },
           select: {
             id: true,
             eventId: true,
+            offerId: true,
+            offer: { select: { id: true, name: true } },
             event: { select: { id: true, title: true, startsAt: true } },
           },
         },
@@ -255,7 +395,11 @@ export class SeasonService {
           seatSection,
         });
 
-        if (pass.soldQuantity + quantity > pass.maxQuantity) {
+        const paying = await tx.seasonPassPurchase.aggregate({
+          where: { seasonPassId: pass.id, status: SeasonPassPurchaseStatus.PENDING, expiresAt: { gt: now } },
+          _sum: { quantity: true },
+        });
+        if (pass.soldQuantity + (paying._sum.quantity ?? 0) + quantity > pass.maxQuantity) {
           throw new BadRequestException('Season pass sold out');
         }
 
@@ -376,7 +520,7 @@ export class SeasonService {
       where: {
         seasonPassId: params.seasonPassId,
         buyerEmail: params.buyerEmail,
-        status: { in: ACTIVE_PURCHASE_STATUSES },
+        ...activePurchase(),
       },
       select: { id: true, status: true, seatSection: true, quantity: true },
       orderBy: { createdAt: 'desc' },
@@ -431,7 +575,7 @@ export class SeasonService {
         where: {
           seasonPassId: params.seasonPassId,
           seatSection: { equals: params.seatSection, mode: 'insensitive' },
-          status: { in: ACTIVE_PURCHASE_STATUSES },
+          ...activePurchase(),
         },
         _sum: { quantity: true },
       });

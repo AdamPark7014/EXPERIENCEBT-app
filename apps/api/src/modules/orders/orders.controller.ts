@@ -225,6 +225,7 @@ export class OrdersController {
       user: req.user,
     });
     const order = await this.orders.getByPublicId(params.publicId);
-    return this.orders.withCapabilityToken(order);
+    const seasonPass = await this.orders.seasonPassOf(order.seasonPassPurchaseId);
+    return { ...this.orders.withCapabilityToken(order), ...(seasonPass ? { seasonPass } : {}) };
   }
 }

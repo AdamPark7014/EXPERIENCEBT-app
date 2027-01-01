@@ -25,7 +25,7 @@ type DayBucketRow = {
   orders: number | bigint;
 };
 
-const CHANNEL_NAMES: Record<SalesChannel, string> = {
+export const CHANNEL_NAMES: Record<SalesChannel, string> = {
   WEB: 'En línea',
   TAQUILLA: 'Taquilla',
   API: 'Socios',
@@ -262,7 +262,7 @@ export class ReportingService {
       >(Prisma.sql`
         SELECT p."gateway"::text AS gateway,
                COUNT(*) FILTER (WHERE o."status" <> 'REFUNDED')::bigint AS count,
-               COALESCE(SUM(p."amount" - CASE WHEN o."status" = 'COMPLETED' THEN 0 ELSE back."amount" END), 0) AS amount
+               COALESCE(SUM(o."totalAmount" - CASE WHEN o."status" = 'COMPLETED' THEN 0 ELSE back."amount" END), 0) AS amount
         FROM "Order" o
         INNER JOIN "Payment" p ON p."id" = o."paymentId"
         CROSS JOIN LATERAL (

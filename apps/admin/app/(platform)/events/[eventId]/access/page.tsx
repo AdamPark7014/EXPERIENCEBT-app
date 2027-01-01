@@ -11,13 +11,16 @@ import {
   type FilterDefinition,
   type FilterSelection,
 } from '@boletera/ui';
+import { motivoLectura } from '@boletera/shared';
 import { useEventWorkspace } from '@/components/event-workspace/EventWorkspaceContext';
 import {
   ModuleErrorState,
   ModuleTableSkeleton,
 } from '@/components/event-workspace/modules';
 import moduleStyles from '@/components/event-workspace/modules/modules.module.scss';
+import { ZonesManager } from '@/components/access/ZonesManager';
 import { useAccessScans } from '@/lib/queries';
+import { useSession } from '@/lib/use-session';
 import styles from '@/components/event-workspace/event-workspace.module.scss';
 
 const LIMIT_OPTIONS = [50, 100, 200] as const;
@@ -41,7 +44,8 @@ function channelLabel(channel: string | null | undefined): string {
 }
 
 export default function EventAccessPage() {
-  const { eventId } = useEventWorkspace();
+  const { eventId, event } = useEventWorkspace();
+  const { can } = useSession();
   const [limit, setLimit] = useState<(typeof LIMIT_OPTIONS)[number]>(50);
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search);
@@ -69,7 +73,7 @@ export default function EventAccessPage() {
         scan.ticketCode.toLowerCase().includes(q) ||
         scan.scannedBy.toLowerCase().includes(q) ||
         (scan.zoneName?.toLowerCase().includes(q) ?? false) ||
-        (scan.reason?.toLowerCase().includes(q) ?? false)
+        (!scan.success && motivoLectura(scan.reason).toLowerCase().includes(q))
       );
     });
   }, [deferredSearch, directionFilter, resultFilter, scans]);
@@ -215,7 +219,7 @@ export default function EventAccessPage() {
                           variant="soft"
                           size="sm"
                         >
-                          {scan.success ? 'Admitido' : scan.reason || 'Rechazado'}
+                          {scan.success ? 'Admitido' : motivoLectura(scan.reason)}
                         </Badge>
                       </td>
                       <td>{directionLabel(scan.direction)}</td>
@@ -231,6 +235,13 @@ export default function EventAccessPage() {
           )}
         </>
       )}
+
+      {/* Aquí se cambian también desde la consola, que no tiene un recinto activo. */}
+      {can('access:manage') && event?.venueId ? (
+        <section className={styles.zonas} aria-label="Zonas de acceso">
+          <ZonesManager venueId={event.venueId} title="Zonas de acceso" />
+        </section>
+      ) : null}
     </div>
   );
 }

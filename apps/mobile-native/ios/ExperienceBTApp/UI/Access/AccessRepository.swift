@@ -5,6 +5,8 @@ struct ZoneOption: Identifiable, Equatable, Hashable, Sendable {
     let id: String
     let name: String
     let capacity: Int?
+    /// Por ahí solo entran ciertos boletos; sin decir la zona, la API no deja pasar a nadie.
+    var restricted = false
 }
 
 /// Zonas del recinto del evento.
@@ -222,10 +224,11 @@ struct AccessRepository: Sendable {
             return ZoneOption(
                 id: id,
                 name: name.isEmpty ? "Zona sin nombre" : name,
-                capacity: JsonMaps.int(row, "capacity")
+                capacity: JsonMaps.int(row, "capacity"),
+                restricted: JsonMaps.bool(row, "restricted") == true
             )
         }
-        return ZonesSnapshot(zones: zones, zoneRequired: zones.contains { $0.capacity != nil })
+        return ZonesSnapshot(zones: zones, zoneRequired: zones.contains { $0.capacity != nil || $0.restricted })
     }
 
     private func parseZoneRows(_ data: Data) -> [JsonObject] {

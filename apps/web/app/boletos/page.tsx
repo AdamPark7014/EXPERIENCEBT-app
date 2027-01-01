@@ -10,10 +10,11 @@ import { TicketPicker } from '@/components/TicketPicker';
 import { WaitlistSignup } from '@/components/WaitlistSignup';
 import { resolveEventConfigForTenant, scheduleLabel } from '@/lib/tenant-page';
 import { formatPrice, type TicketTier } from '@/lib/event-config';
+import { abonosALaVenta, cuantasFechas } from '@/lib/abonos';
 import { ApiError, api } from '@/lib/api';
 import { finalUnitPrices } from '@/lib/final-prices';
 import { separarEventos } from '@/lib/boletos-eventos';
-import { longDateTime } from '@/lib/format';
+import { longDateTime, moneyExact } from '@/lib/format';
 import { cambioDeVenta, fetchPaymentConfig, onlineSalesOpen, type PaymentConfig, type VentaDeEvento } from '@/lib/sales';
 import { isHauntTimedEntry } from '@/lib/slots';
 import type { EventDetail, EventListItem } from '@/lib/storefront-types';
@@ -154,7 +155,8 @@ export default async function BoletosPage({
     loadError = true;
     sinPublicar = e instanceof ApiError && e.status === 404;
   }
-  payConfig = await fetchPaymentConfig();
+  const [cfg, abonos] = await Promise.all([fetchPaymentConfig(), abonosALaVenta()]);
+  payConfig = cfg;
 
   // Liga a un evento que ya no se vende: se dice, no se cambia por otro en silencio.
   const pedidoSinVenta = Boolean(pedido) && event?.slug !== pedido;
@@ -407,6 +409,23 @@ export default async function BoletosPage({
             }))}
           />
           </QueueGate>
+        )}
+        {abonos.length > 0 && (
+          <nav className={styles.otros} aria-label="Abonos">
+            <p>¿Vienes a varias fechas?</p>
+            <ul>
+              {abonos.slice(0, 4).map((a) => (
+                <li key={a.id}>
+                  <Link href={`/abonos/${a.slug}`}>
+                    <strong>{a.name}</strong>
+                    <span>
+                      {cuantasFechas(a)} · {a.soldOut ? 'Agotado' : moneyExact(a.total, a.currency)}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         )}
         {/* Al final: quien ya está aquí viene por este evento. */}
         {otros.length > 0 && (

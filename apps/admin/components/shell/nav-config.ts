@@ -89,6 +89,18 @@ const REPORTS: NavItemDef = {
   audience: 'sales',
 };
 
+const SEASON: NavItemDef = {
+  id: 'season',
+  href: '/season',
+  label: 'Abonos',
+  icon: 'season',
+  area: 'main',
+  blurb: 'Varias fechas en una sola compra.',
+  keywords: ['abono', 'temporada', 'paquete', 'pase', 'fechas'],
+  match: 'prefix',
+  audience: 'sales',
+};
+
 const ATTENDANCE: NavItemDef = {
   id: 'access-reports',
   href: '/access/reports',
@@ -227,6 +239,7 @@ export const MANAGER_MODULES: readonly NavItemDef[] = [
     match: 'prefix',
     audience: 'sales',
   },
+  SEASON,
   REPORTS,
   ATTENDANCE,
   ...DOOR_MODULES.map((item) => (item.id === 'scanner' ? { ...item, menu: true } : item)),

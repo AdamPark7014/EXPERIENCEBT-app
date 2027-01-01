@@ -15,6 +15,17 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 ---
 
+## 01-01-2027 11:31–12:15 UTC (claude, nube) · Zonas por boleto, abonos en línea y reportes por correo (SIN desplegar)
+
+- **Adam (tarjeta, 11:31 UTC):** «Sí, las tres»: zonas de acceso, abonos en línea y reportes por correo, en ese orden. Solo construir; subir a producción no se ha preguntado.
+- **Zonas:** cada zona acepta cualquier boleto o solo los tipos elegidos (`AccessZone.restricted` + `offers`; ver `docs/ACCESS-ZONES.md`). Se revisa al entrar; la salida es libre. Se edita en Zonas y en Evento → Accesos (también ExperienceBT). Las zonas existentes siguen aceptando todo hasta marcarlas.
+- **Abonos:** `/abonos` en la tienda y «Abonos» en el panel. Una orden por fecha y un solo cobro; se entregan todas las fechas o ninguna (queda «pagado sin boletos» para devolver). Cada fecha se reembolsa por separado, a mano en el portal de CentumPay. Código: `season-online.service.ts`, `payment.service.ts`.
+- **Reportes:** diario o semanal, hasta 10 correos, hora de México, «Enviar ahora». Salen del reloj de la API (`REPORT_SCHEDULES=0` lo apaga) y si fallan reintentan a los 15 min. El promotor los ve y los recibe, no los programa (regla de solo lectura del 13-12-2026).
+- **También corregido:** error 500 cuando un comprador nuevo tocaba dos veces «Pagar»; motivos de rechazo en inglés en Evento → Accesos.
+- **Ensayo local** con pagos y correos simulados: compra de 3 fechas, doble toque, último abono disputado, pago tardío, rechazo por zona, reembolso de una fecha, envío automático una sola vez. **Pruebas:** API, tienda, panel y taquilla pasan (las dos que fallaron se actualizaron y repitieron solas). `pnpm lint` de la API no corre: le falta configuración.
+- **Incidente:** en el primer ensayo el simulador mandó 2 avisos de pago falsos (claves `SIM…`, sin datos personales) a `admin.experiencebt.com.mx`. Según el código no cambian nada, solo dejan una advertencia en el registro; no se revisó en el servidor. El simulador ya bloquea toda salida.
+- **Pendiente:** sí de Adam para aplicar la migración `20270101120000_zone_tickets_online_passes_report_schedules` (solo agrega) y subir API, panel y tienda. Las apps traen el aviso nuevo de rechazo en la siguiente versión.
+
 ## 01-01-2027 11:29–11:45 UTC (claude, nube) · Revisión de qué le falta al sistema (sin cambios de código)
 
 - **Adam (11:29 UTC):** «Lo de la feria no me preguntes ahorita nada, solo dime qué falta del sistema.»
@@ -74,14 +85,6 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 - **Buscar por folio** decía «Acceso ORDER»; ahora dice los boletos («General × 2»).
 - **Pruebas:** API 799, panel 16 y taquilla 12 pasan. Sin desplegar todavía; va junto con la fila de la tienda (84346e81).
 
-## 30-12-2026 · Pagos sin avisos de CentumPay: cada comprador se revisa al volver
-
-- **Por qué:** desde el despliegue de 8dd40552, CentumPay no confirma el registro de la dirección de avisos. La conciliación general cubre, pero revisa de 5 en 5 y mezcla a quien ya pagó con los carritos abandonados.
-- **Hecho:** cuando la pantalla del comprador pregunta por su compra (`GET orders/:publicId/status`), esa compra entra a una fila propia (`centumpay-reconcile.service.ts`): 20 consultas a la vez (5 durante un minuto si CentumPay falla), con pausas de 8, 8, 15 y 30 s para quien aún no paga.
-- **Ensayo** con un CentumPay simulado que tarda 1.5 s: 400 compras en 15 s, la mitad paga. Antes, 60 de 200 con boletos a los 45 s; ahora, las 200 en 21 s o menos.
-- **Panel:** Inicio de plataforma avisa en «Por resolver» si los avisos llevan más de 10 min sin confirmarse (`GET admin/platform/payment-notices`).
-- **Pruebas:** API 799 pasan, panel sin errores de tipos, contrato regenerado. Sin desplegar todavía.
-
 ## Contexto fijo
 
 - **Repo:** GitHub `AdamPark7014/EXPERIENCEBT-app` (local `C:\dev\apps\EXPERIENCEBT-app`).
@@ -101,9 +104,10 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 ## Pendientes vivos
 
-Actualizado: 30-12-2026, 11:45. En producción 7db20f67 en API, panel y tienda (regreso: 7e020b0d) y 7e020b0d en taquilla (regreso: 8dd40552).
+Actualizado: 01-01-2027, 12:15 UTC. En producción 7db20f67 en API, panel y tienda (regreso: 7e020b0d) y 7e020b0d en taquilla (regreso: 8dd40552).
 
-- **(01-01) Faltantes del sistema:** ligar boletos a zonas (propuesto como siguiente), PAC para facturas, abonos en línea, reportes por correo, Wallet; ver la entrada del 01-01-2027.
+- **(01-01) Zonas por boleto, abonos en línea y reportes por correo:** en main y ensayados en local, sin desplegar. Falta el sí de Adam para la migración `20270101120000_…` y subir API, panel y tienda. Después: marcar en cada recinto qué boletos entran por cada zona. El abono que registra el personal (`POST season/purchase`) sigue sin emitir boletos y las apps no venden abonos.
+- **(01-01) Siguen faltando:** PAC para facturas, devolución por API de CentumPay y Wallet (fuera de esta ronda).
 - **(30-12) Ensayo de la apertura (afa4d52):** en vivo con 7db20f67 desde las 17:32 UTC.
 - **(30-12) Gasto de tokens:** al terminar la ronda actual de apps, panel y tienda, el coordinador abre un hilo nuevo por ronda (elección suya, Adam puede cambiarla); lo programado o a medias se cierra en su hilo. Falta que Adam cambie el párrafo «Bitácora» de las instrucciones del proyecto.
 

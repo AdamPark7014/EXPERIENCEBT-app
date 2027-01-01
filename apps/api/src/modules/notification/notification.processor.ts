@@ -67,6 +67,13 @@ export class NotificationProcessor {
     switch (payload.type) {
       case 'order.confirmation':
         return this.sendOrderConfirmation(payload);
+      case 'season.confirmation':
+        return this.sendSeasonConfirmation(payload);
+      case 'sales.report': {
+        const { to, subject, html, marca, avance } = payload;
+        await this.mail.send({ to, subject, html, marca, avance });
+        return;
+      }
       case 'order.recovery':
         return this.sendOrderRecovery(payload);
       case 'ticket.pdf':
@@ -191,6 +198,67 @@ export class NotificationProcessor {
       } satisfies NotificationJob,
       { delay: 3000, attempts: 3, removeOnComplete: true },
     );
+  }
+
+  private async sendSeasonConfirmation(payload: Extract<NotificationJob, { type: 'season.confirmation' }>) {
+    const purchase = await this.prisma.seasonPassPurchase.findUnique({
+      where: { id: payload.purchaseId },
+      select: {
+        buyerEmail: true,
+        buyerName: true,
+        quantity: true,
+        totalAmount: true,
+        seasonPass: { select: { name: true, organization: { select: { tenantTheme: TIENDA } } } },
+        orders: {
+          where: { status: { in: [OrderStatus.COMPLETED, OrderStatus.PARTIALLY_REFUNDED] } },
+          orderBy: { event: { startsAt: 'asc' } },
+          select: {
+            id: true,
+            publicId: true,
+            event: {
+              select: {
+                title: true,
+                startsAt: true,
+                endsAt: true,
+                timezone: true,
+                venue: { select: { name: true, city: true } },
+                organization: { select: { tenantTheme: TIENDA } },
+              },
+            },
+            items: { select: { tickets: { select: { section: true, row: true, seatNumber: true } } } },
+          },
+        },
+      },
+    });
+    if (!purchase?.orders.length) return;
+    const { seasonPass, orders } = purchase;
+    const tienda = seasonPass.organization.tenantTheme;
+    await this.mail.send({
+      to: purchase.buyerEmail,
+      subject: `Tu abono · ${seasonPass.name}`,
+      marca: tienda?.displayName,
+      avance: 'Tu compra está confirmada. Aquí están los boletos de cada fecha.',
+      html: [
+        titulo('Tu abono está listo'),
+        parrafo(
+          `Hola, ${esc(purchase.buyerName)}. Compraste <strong>${esc(seasonPass.name)}</strong>${purchase.quantity > 1 ? ` para ${purchase.quantity} personas` : ''}. Cada fecha tiene sus propios boletos.`,
+        ),
+        datos([['Total', pesos(purchase.totalAmount)]]),
+        ...orders.map((order) =>
+          [
+            datos([
+              ['Evento', order.event.title],
+              ['Cuándo', fechaEvento(order.event.startsAt, order.event.endsAt, order.event.timezone)],
+              ['Dónde', [order.event.venue?.name, order.event.venue?.city].filter(Boolean).join(', ')],
+              ['Boletos', resumenBoletos(order.items.flatMap((i) => i.tickets)).join(', ')],
+            ]),
+            boton('Ver mis boletos', orderPassesUrl(order), colorDe(tienda)),
+          ].join(''),
+        ),
+        nota(COMO_ENTRAR),
+        nota('No reenvíes este correo: los enlaces dan acceso a tus boletos.'),
+      ].join(''),
+    });
   }
 
   /**

@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 
 import { headers } from 'next/headers';
 import { siteUrlForHost } from '@/lib/seo';
+import { abonosALaVenta } from '@/lib/abonos';
 import { hasBuiltInHome } from '@/lib/tenant-page';
 import { tenantSlug } from '@/lib/tenant-server';
 
@@ -27,7 +28,8 @@ const DEL_EVENTO: typeof ROUTES = [
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const h = await headers();
   const base = siteUrlForHost(h.get('x-forwarded-host') || h.get('host'));
-  const rutas = hasBuiltInHome(await tenantSlug()) ? ROUTES : [...ROUTES, ...DEL_EVENTO];
+  const abonos = (await abonosALaVenta()).map((a) => [`/abonos/${a.slug}`, 'daily', 0.8] as const);
+  const rutas = [...ROUTES, ...(hasBuiltInHome(await tenantSlug()) ? [] : DEL_EVENTO), ...abonos];
   const lastModified = new Date();
   return rutas.map(([path, changeFrequency, priority]) => ({
     url: `${base}${path}`,

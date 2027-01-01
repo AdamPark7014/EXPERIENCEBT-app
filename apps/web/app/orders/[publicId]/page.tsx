@@ -208,6 +208,12 @@ export default async function OrderPage({
       (!order.event.endsAt || Date.parse(order.event.endsAt) < Date.now()),
   );
   const pending = order.status === "PENDING";
+  // Abono: cada fecha es una orden, pero se pagó todo junto.
+  const abono = order.seasonPass ?? null;
+  // Mientras se paga, o si el cobro no dejó boletos, el monto es el de todo el abono; después, el de esta fecha.
+  const juntas = Boolean(abono) && (pending || (isFailedStatus(order.status) && !reembolsada));
+  const pagado = juntas ? abono!.totalAmount : order.totalAmount;
+  const otrasFechas = abono?.orders.filter((o) => o.publicId !== order.publicId) ?? [];
   // Hay eventos que no dejan transferir: el botón llevaba a un «no» del servidor.
   const transfiere =
     completed && !terminado && (await seTransfiere(order.event?.slug));
@@ -215,7 +221,10 @@ export default async function OrderPage({
   // Pagó, pero el lugar ya no existía (apartado vencido o agotado): no es «falló», es «te devolvemos tu dinero».
   const paidNoSeat = failed && Boolean(order.posOps?.paidUnfulfilled);
   const isDemoFlow = gatewayDemo || pendingMeta?.demo === true;
-  const recoverEventHref = eventTicketsHref(order.event?.slug);
+  const recoverEventHref =
+    juntas
+      ? `/abonos/${abono!.slug}`
+      : eventTicketsHref(order.event?.slug);
   // Pasarelas con liga de pago (Mercado Pago, CentumPay): retomar el pago es
   // volver a su liga; Banorte: la página /pago.
   const tieneLiga =
@@ -438,16 +447,21 @@ export default async function OrderPage({
                   )}
                 </div>
                 <div className={styles.eventSide}>
-                  <strong>
-                    {moneyExact(order.totalAmount, order.currency)}
-                  </strong>
+                  <strong>{moneyExact(pagado, order.currency)}</strong>
                   {order.paymentMethod && (
                     <span className={styles.methodChip}>
                       {paymentMethodLabel(order.paymentMethod)}
                     </span>
                   )}
                 </div>
-                {(Number(order.fees) > 0 || (devuelto > 0 && !reembolsada)) && (
+                {abono && (
+                  <p className={styles.cargo}>
+                    {completed
+                      ? `Parte de ${abono.name}: pagaste ${moneyExact(abono.totalAmount, order.currency)} por ${abono.orders.length} fechas.`
+                      : `${abono.name}, ${abono.orders.length} fechas.`}
+                  </p>
+                )}
+                {!juntas && (Number(order.fees) > 0 || (devuelto > 0 && !reembolsada)) && (
                   <p className={styles.cargo}>
                     {Number(order.fees) > 0
                       ? `Incluye ${moneyExact(Number(order.fees), order.currency)} de cargo por servicio. `
@@ -457,6 +471,40 @@ export default async function OrderPage({
                       : ""}
                   </p>
                 )}
+              </section>
+            )}
+
+            {otrasFechas.length > 0 && (
+              <section className={styles.section} aria-labelledby="otras-fechas">
+                <h2 id="otras-fechas">
+                  {completed ? "Tus otras fechas" : "También incluye"}
+                </h2>
+                <ul className={styles.fechasAbono}>
+                  {otrasFechas.map((o) => (
+                    <li key={o.publicId}>
+                      <div>
+                        <strong>{o.event.title}</strong>
+                        <span>
+                          {o.event.status === "CANCELLED"
+                            ? "Cancelado"
+                            : fechaDelEvento(o.event.startsAt, o.event.endsAt)}
+                        </span>
+                      </div>
+                      {conBoletos(o.status) ? (
+                        <Link
+                          href={withOrderToken(
+                            `/orders/${o.publicId}`,
+                            o.capabilityToken,
+                          )}
+                          className={styles.ghost}
+                          aria-label={`Ver boletos de ${o.event.title}`}
+                        >
+                          Ver boletos
+                        </Link>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
               </section>
             )}
 
@@ -485,7 +533,7 @@ export default async function OrderPage({
                       <p>
                         Monto exacto:{" "}
                         <strong>
-                          {moneyExact(order.totalAmount, order.currency)}
+                          {moneyExact(pagado, order.currency)}
                         </strong>
                       </p>
                     </div>
@@ -503,7 +551,7 @@ export default async function OrderPage({
                       <p>
                         Monto exacto:{" "}
                         <strong>
-                          {moneyExact(order.totalAmount, order.currency)}
+                          {moneyExact(pagado, order.currency)}
                         </strong>
                       </p>
                     </div>
@@ -550,7 +598,7 @@ export default async function OrderPage({
                 </h2>
                 <p className={styles.mutedBlock}>
                   {paidNoSeat
-                    ? `Recibimos ${moneyExact(order.totalAmount, order.currency)}, pero tu apartado ya había vencido y esos boletos se vendieron. No pierdes tu dinero: lo reembolsamos al mismo medio de pago. Guarda tu número de orden: ${order.publicId.slice(0, 8).toUpperCase()}.`
+                    ? `Recibimos ${moneyExact(pagado, order.currency)}, pero tu apartado ya había vencido y esos boletos se vendieron. No pierdes tu dinero: lo reembolsamos al mismo medio de pago. Guarda tu número de orden: ${order.publicId.slice(0, 8).toUpperCase()}.`
                     : order.status === "REFUNDED"
                       ? `Te devolvimos ${devuelto > 0 ? moneyExact(devuelto, order.currency) : "el dinero"}${order.channel === "TAQUILLA" ? "." : " al mismo medio de pago. El banco puede tardar unos días en mostrarlo."}${Number(order.fees) > 0 && !(devuelto >= Number(order.totalAmount)) ? " El cargo por servicio se devuelve solo si el evento se canceló o no recibiste tu boleto." : ""}`
                       : "Esta orden ya no se puede pagar. Elige tus boletos de nuevo."}

@@ -32,7 +32,8 @@ const val DIRECTION_EXIT = "EXIT"
 const val QUEUE_KIND_SCAN = "scan"
 
 /** Zona de acceso tal como la pinta el selector de puerta. */
-data class ZoneOption(val id: String, val name: String, val capacity: Int?)
+/** `restricted`: por ahí solo entran ciertos boletos; sin decir la zona, la API no deja pasar a nadie. */
+data class ZoneOption(val id: String, val name: String, val capacity: Int?, val restricted: Boolean = false)
 
 /**
  * Zonas del venue del evento.
@@ -147,11 +148,11 @@ class AccessRepository {
 
     suspend fun zones(eventId: String): ZonesSnapshot = withContext(Dispatchers.IO) {
         val zones = try {
-            api.zones(eventId).map { ZoneOption(it.id, it.name, it.capacity) }
+            api.zones(eventId).map { ZoneOption(it.id, it.name, it.capacity, it.restricted == true) }
         } catch (_: JsonDataException) {
             parseZonesEnvelope(raw.zones(eventId))
         }
-        ZonesSnapshot(zones = zones, zoneRequired = zones.any { it.capacity != null })
+        ZonesSnapshot(zones = zones, zoneRequired = zones.any { it.capacity != null || it.restricted })
     }
 
     /**
@@ -296,6 +297,7 @@ private fun parseZonesEnvelope(body: ResponseBody): List<ZoneOption> {
             id = id,
             name = JsonMaps.str(row, "name", "zoneName").ifBlank { "Zona sin nombre" },
             capacity = JsonMaps.int(row, "capacity"),
+            restricted = JsonMaps.bool(row, "restricted") == true,
         )
     }
 }

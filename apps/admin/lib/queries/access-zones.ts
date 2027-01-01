@@ -11,6 +11,9 @@ export type AccessZoneRow = {
   slug: string;
   capacity: number | null;
   gateLabels: string[];
+  /** true: solo entran los boletos de `offers`. */
+  restricted: boolean;
+  offers: { id: string; name: string; eventId: string }[];
   createdAt: string;
   updatedAt: string;
   _count?: { scans: number };
@@ -29,7 +32,25 @@ export type AccessZoneInput = {
   slug?: string;
   capacity?: number | null;
   gateLabels?: string[];
+  restricted?: boolean;
+  offerIds?: string[];
 };
+
+/** Un evento vigente del recinto con sus tipos de boleto. */
+export type ZoneTicketTypes = {
+  id: string;
+  title: string;
+  startsAt: string;
+  offers: { id: string; name: string }[];
+};
+
+export function useZoneTicketTypes(venueId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...queryKeys.venues.accessZones(venueId), 'ticket-types'],
+    queryFn: ({ signal }) => http<ZoneTicketTypes[]>(`/venues/${venueId}/access-zones/ticket-types`, { signal }),
+    enabled: enabled && Boolean(venueId),
+  });
+}
 
 export function useVenueAccessZones(venueId: string) {
   return useQuery({

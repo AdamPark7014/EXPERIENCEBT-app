@@ -149,10 +149,10 @@ export class OrdersService {
    * venta en línea y topes por compra y por correo. Taquilla y admin no se cierran
    * por el estado, pero sí respetan los topes.
    */
-  private async assertSaleSettingsAllow(
+  async assertSaleSettingsAllow(
     eventId: string,
     metadata: unknown,
-    dto: CreateOrderInput,
+    dto: Pick<CreateOrderInput, 'buyerEmail' | 'channel' | 'isComp' | 'attendees'>,
     requested: number,
     /** La compra a medias de estos mismos boletos: contarla en el tope no dejaba terminarla. */
     resumingOrderId?: string,
@@ -859,7 +859,7 @@ export class OrdersService {
     return this.withCapabilityToken(completed);
   }
 
-  private async findByIdempotencyKey(idempotencyKey: string) {
+  async findByIdempotencyKey(idempotencyKey: string) {
     const existing = await this.prisma.paymentIntent.findUnique({
       where: { idempotencyKey },
       select: { orderId: true },
@@ -872,7 +872,7 @@ export class OrdersService {
   }
 
   /** Repetición de la misma compra: si sigue sin pagarse, con la liga que ya tenía, para no dar una vuelta de más. */
-  private async replay(order: NonNullable<Awaited<ReturnType<OrdersService['findByIdempotencyKey']>>>) {
+  async replay(order: NonNullable<Awaited<ReturnType<OrdersService['findByIdempotencyKey']>>>) {
     if (order.status !== OrderStatus.PENDING) return this.withCapabilityToken(order);
     const intent = await this.prisma.paymentIntent.findFirst({
       where: { orderId: order.id, status: PaymentStatus.PENDING },
@@ -989,7 +989,7 @@ export class OrdersService {
     ]);
   }
 
-  private async resolveBuyerUserId(dto: CreateOrderInput): Promise<string> {
+  async resolveBuyerUserId(dto: Pick<CreateOrderInput, 'userId' | 'buyerEmail' | 'buyerName'>): Promise<string> {
     if (dto.userId) {
       const linked = await this.prisma.user.findFirst({
         where: { id: dto.userId },
@@ -998,20 +998,21 @@ export class OrdersService {
       if (linked) return linked.id;
     }
     const email = dto.buyerEmail.toLowerCase().trim();
-    const existing = await this.prisma.user.findFirst({
-      where: { email },
-      select: { id: true },
-    });
+    const find = () => this.prisma.user.findFirst({ where: { email }, select: { id: true } });
+    const existing = await find();
     if (existing) return existing.id;
-    const created = await this.prisma.user.create({
-      data: {
-        email,
-        firstName: dto.buyerName.split(' ')[0] ?? 'Guest',
-        lastName: dto.buyerName.split(' ').slice(1).join(' ') || 'Buyer',
-      },
-      select: { id: true },
+    // Doble clic de alguien nuevo: las dos peticiones lo daban de alta y la segunda tronaba con un 500.
+    await this.prisma.user.createMany({
+      data: [
+        {
+          email,
+          firstName: dto.buyerName.split(' ')[0] ?? 'Guest',
+          lastName: dto.buyerName.split(' ').slice(1).join(' ') || 'Buyer',
+        },
+      ],
+      skipDuplicates: true,
     });
-    return created.id;
+    return (await find())!.id;
   }
 
   private async priceLines(
@@ -1306,7 +1307,19 @@ export class OrdersService {
     for (const item of order.items) item.tickets.sort(bySeat);
 
     const pendingIntent = await this.prisma.paymentIntent.findFirst({
-      where: { orderId: order.id },
+      // El cobro de un abono cuelga de una sola de sus órdenes.
+      where: order.seasonPassPurchaseId
+        ? {
+            orderId: {
+              in: (
+                await this.prisma.order.findMany({
+                  where: { seasonPassPurchaseId: order.seasonPassPurchaseId },
+                  select: { id: true },
+                })
+              ).map((o) => o.id),
+            },
+          }
+        : { orderId: order.id },
       orderBy: { createdAt: 'desc' },
       select: {
         externalId: true,
@@ -1325,6 +1338,44 @@ export class OrdersService {
             metadata: pendingIntent.metadata,
           }
         : null,
+    };
+  }
+
+  /**
+   * Las demás fechas del abono al que pertenece esta orden, cada una con su llave. Solo para quien ya probó que la
+   * compra es suya (`assertSensitiveOrderAccess`): todas se pagaron juntas.
+   */
+  async seasonPassOf(purchaseId: string | null) {
+    if (!purchaseId) return null;
+    const purchase = await this.prisma.seasonPassPurchase.findUnique({
+      where: { id: purchaseId },
+      select: {
+        quantity: true,
+        totalAmount: true,
+        seasonPass: { select: { name: true, slug: true } },
+        orders: {
+          orderBy: { event: { startsAt: 'asc' } },
+          select: {
+            id: true,
+            publicId: true,
+            status: true,
+            event: { select: { title: true, startsAt: true, endsAt: true, status: true } },
+          },
+        },
+      },
+    });
+    if (!purchase) return null;
+    return {
+      name: purchase.seasonPass.name,
+      slug: purchase.seasonPass.slug,
+      quantity: purchase.quantity,
+      totalAmount: purchase.totalAmount,
+      orders: purchase.orders.map((order) => ({
+        publicId: order.publicId,
+        status: order.status,
+        event: order.event,
+        capabilityToken: this.issueCapabilityToken(order),
+      })),
     };
   }
 

@@ -15,6 +15,8 @@ export type NotificationJob =
       /** Manager force-resend after entry block. */
       forceOverride?: boolean;
     }
+  | { type: 'season.confirmation'; purchaseId: string }
+  | { type: 'sales.report'; to: string; subject: string; html: string; marca: string; avance: string }
   | {
       /** «Recuperar mis boletos»: un solo correo con el enlace de cada compra. */
       type: 'order.recovery';
@@ -79,6 +81,17 @@ export class NotificationService {
     this.logger.log(
       `Queued order confirmation for ${orderId}${opts?.forceOverride ? ' (force)' : ''}`,
     );
+  }
+
+  /** Un abono trae una orden por fecha: un solo correo con los boletos de todas. */
+  async enqueueSeasonConfirmation(purchaseId: string) {
+    await this.queue.add('dispatch', { type: 'season.confirmation', purchaseId } satisfies NotificationJob, MUST_ARRIVE);
+    this.logger.log(`Queued season pass confirmation ${purchaseId}`);
+  }
+
+  /** Reporte de ventas para el organizador; ya viene armado con las cifras de su periodo. */
+  async enqueueSalesReport(mail: Omit<Extract<NotificationJob, { type: 'sales.report' }>, 'type'>) {
+    await this.queue.add('dispatch', { type: 'sales.report', ...mail } satisfies NotificationJob, MUST_ARRIVE);
   }
 
   /**

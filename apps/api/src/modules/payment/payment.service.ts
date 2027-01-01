@@ -14,6 +14,7 @@ import {
   Prisma,
   RefundReason,
   RefundStatus,
+  SeasonPassPurchaseStatus,
   TicketStatus,
 } from '@prisma/client';
 import {
@@ -55,6 +56,8 @@ type IntentMeta = {
   holdIds?: string[];
   items?: Array<{ offerId: string; holdIds: string[] }>;
   intentId?: string;
+  /** Abono: las órdenes de las demás fechas que paga este mismo cobro. */
+  seasonOrders?: Array<{ orderId: string; offerId: string; holdIds: string[] }>;
 };
 
 /** Lo más que se hace esperar a la pasarela antes de acusar su aviso. */
@@ -149,10 +152,15 @@ export class PaymentService {
         paymentMethod: true,
         organizationId: true,
         buyerEmail: true,
+        seasonPassPurchaseId: true,
       },
     });
     if (!order) throw new NotFoundException('Order not found');
     this.assertTenantIfPresent(order.organizationId);
+    if (order.seasonPassPurchaseId) {
+      // Cada orden de un abono trae solo su parte: el cobro es uno, por todo, y ya existe.
+      throw new BadRequestException('Esta compra es de un abono y se paga completa en su liga de pago.');
+    }
     if (order.status !== OrderStatus.PENDING) {
       throw new BadRequestException('Order must be PENDING');
     }
@@ -379,7 +387,8 @@ export class PaymentService {
               gateway,
               externalId,
               status: PaymentStatus.COMPLETED,
-              amount: order.totalAmount,
+              // En un abono el cobro es por todas las fechas, no solo por esta orden.
+              amount: order.seasonPassPurchaseId && pendingIntent ? pendingIntent.amount : order.totalAmount,
               currency: order.currency,
               method: order.paymentMethod,
               processedAt: new Date(),
@@ -400,6 +409,9 @@ export class PaymentService {
           holdIds,
           metaItems: Array.isArray(intentMeta.items) ? intentMeta.items : [],
         });
+        if (order.seasonPassPurchaseId) {
+          await this.completeSeasonPass(tx, order.seasonPassPurchaseId, order.id, payment.id, intentMeta.seasonOrders ?? []);
+        }
 
         if (pendingIntent && pendingIntent.status === PaymentStatus.PENDING) {
           await tx.paymentIntent.update({
@@ -430,11 +442,15 @@ export class PaymentService {
     }
 
     if (!result.alreadyCompleted && result.order) {
-      await this.notifications.enqueueOrderConfirmation(
-        result.order.id,
-        result.order.buyerEmail,
-        result.order.buyerName,
-      );
+      if (result.order.seasonPassPurchaseId) {
+        await this.notifications.enqueueSeasonConfirmation(result.order.seasonPassPurchaseId);
+      } else {
+        await this.notifications.enqueueOrderConfirmation(
+          result.order.id,
+          result.order.buyerEmail,
+          result.order.buyerName,
+        );
+      }
       if (result.order.promotionId) {
         const promo = await this.prisma.promotion.findFirst({
           where: { id: result.order.promotionId },
@@ -455,6 +471,56 @@ export class PaymentService {
     }
 
     return result;
+  }
+
+  /**
+   * Un abono es una orden por fecha con un solo cobro. Se entregan todas o ninguna: si falta una fecha, la
+   * transacción se deshace y el cobro completo queda como «pagado sin boletos» para devolverlo.
+   */
+  private async completeSeasonPass(
+    tx: TxClient,
+    purchaseId: string,
+    paidOrderId: string,
+    paymentId: string,
+    lines: NonNullable<IntentMeta['seasonOrders']>,
+  ): Promise<void> {
+    const others = await tx.order.findMany({
+      where: { seasonPassPurchaseId: purchaseId, id: { not: paidOrderId } },
+      include: { items: true },
+      orderBy: { id: 'asc' },
+    });
+    for (const order of others) {
+      const claimed = await tx.order.updateMany({
+        where: { id: order.id, ...UNPAID_ORDER },
+        data: { status: OrderStatus.COMPLETED, completedAt: new Date(), paymentId },
+      });
+      const line = lines.find((l) => l.orderId === order.id);
+      if (claimed.count === 0 || !line) throw new ConflictException('Una fecha del abono ya no se puede entregar');
+      await this.fulfillFromHolds(tx, { order, holdIds: line.holdIds, metaItems: [line] });
+    }
+    const purchase = await tx.seasonPassPurchase.update({
+      where: { id: purchaseId },
+      data: { status: SeasonPassPurchaseStatus.COMPLETED, expiresAt: null },
+      select: { seasonPassId: true, quantity: true },
+    });
+    await tx.seasonPass.update({
+      where: { id: purchase.seasonPassId },
+      data: { soldQuantity: { increment: purchase.quantity } },
+    });
+  }
+
+  /** La orden y, si es de un abono, las de sus otras fechas: comparten el mismo cobro. */
+  private async ordersOfSamePayment(orderId: string): Promise<string[]> {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: { seasonPassPurchaseId: true },
+    });
+    if (!order?.seasonPassPurchaseId) return [orderId];
+    const all = await this.prisma.order.findMany({
+      where: { seasonPassPurchaseId: order.seasonPassPurchaseId },
+      select: { id: true },
+    });
+    return all.map((o) => o.id);
   }
 
   /**
@@ -479,6 +545,7 @@ export class PaymentService {
         totalAmount: true,
         currency: true,
         paymentMethod: true,
+        seasonPassPurchaseId: true,
       },
     });
     if (!current || !isUnpaidOrder(current)) {
@@ -501,7 +568,7 @@ export class PaymentService {
             gateway,
             externalId,
             status: PaymentStatus.COMPLETED,
-            amount: current.totalAmount,
+            amount: current.seasonPassPurchaseId && intent ? intent.amount : current.totalAmount,
             currency: current.currency,
             method: current.paymentMethod,
             processedAt: at,
@@ -519,6 +586,21 @@ export class PaymentService {
           } as Prisma.InputJsonValue,
         },
       });
+      if (current.seasonPassPurchaseId) {
+        // Las demás fechas del abono se cobraron en el mismo pago: también se deben.
+        await tx.order.updateMany({
+          where: { seasonPassPurchaseId: current.seasonPassPurchaseId, ...UNPAID_ORDER },
+          data: {
+            status: OrderStatus.FAILED,
+            paymentId: payment.id,
+            posOps: { paidUnfulfilled: { externalId, gateway, reason, at: at.toISOString() } } as Prisma.InputJsonValue,
+          },
+        });
+        await tx.seasonPassPurchase.update({
+          where: { id: current.seasonPassPurchaseId },
+          data: { status: SeasonPassPurchaseStatus.CANCELLED, expiresAt: null },
+        });
+      }
       if (intent) {
         await tx.paymentIntent.update({
           where: { id: intent.id },
@@ -930,6 +1012,28 @@ export class PaymentService {
     }
   }
 
+  /** Devueltas todas las fechas, el abono vuelve a tener ese lugar en su cupo. */
+  private async closeRefundedSeasonPass(tx: TxClient, purchaseId: string | null): Promise<void> {
+    if (!purchaseId) return;
+    const open = await tx.order.count({
+      where: { seasonPassPurchaseId: purchaseId, status: { not: OrderStatus.REFUNDED } },
+    });
+    if (open > 0) return;
+    const closed = await tx.seasonPassPurchase.updateMany({
+      where: { id: purchaseId, status: SeasonPassPurchaseStatus.COMPLETED },
+      data: { status: SeasonPassPurchaseStatus.REFUNDED },
+    });
+    if (closed.count === 0) return;
+    const purchase = await tx.seasonPassPurchase.findUniqueOrThrow({
+      where: { id: purchaseId },
+      select: { seasonPassId: true, quantity: true },
+    });
+    await tx.seasonPass.update({
+      where: { id: purchase.seasonPassId },
+      data: { soldQuantity: { decrement: purchase.quantity } },
+    });
+  }
+
   private async applyRefundInventory(
     orderId: string,
     organizationId: string,
@@ -938,7 +1042,7 @@ export class PaymentService {
     await this.prisma.$transaction(async (tx) => {
       const order = await tx.order.findFirst({
         where: { id: orderId, organizationId },
-        select: { id: true, status: true, eventId: true, posOps: true },
+        select: { id: true, status: true, eventId: true, posOps: true, seasonPassPurchaseId: true },
       });
       if (!order) throw new NotFoundException('Order not found');
       if (order.status === OrderStatus.REFUNDED) return;
@@ -958,6 +1062,7 @@ export class PaymentService {
       });
 
       if (!fullRefund) return;
+      await this.closeRefundedSeasonPass(tx, order.seasonPassPurchaseId);
 
       const items = await tx.orderItem.findMany({
         where: { orderId },
@@ -1028,7 +1133,7 @@ export class PaymentService {
     organizationId: string,
   ): Promise<GatewayAccount | null> {
     const intents = await this.prisma.paymentIntent.findMany({
-      where: { orderId },
+      where: { orderId: { in: await this.ordersOfSamePayment(orderId) } },
       orderBy: { createdAt: 'desc' },
       select: { metadata: true },
     });
@@ -1278,7 +1383,7 @@ export class PaymentService {
     } else if (result.status === 'failed') {
       const failed = await this.prisma.order.updateMany({
         where: {
-          id: order.id,
+          id: { in: await this.ordersOfSamePayment(order.id) },
           organizationId: order.organizationId,
           status: OrderStatus.PENDING,
         },
@@ -1310,14 +1415,21 @@ export class PaymentService {
     source: string,
     externalId?: string,
   ) {
+    const orderIds = await this.ordersOfSamePayment(orderId);
     const changed = await this.prisma.$transaction(async (tx) => {
+      const paid = await tx.order.findMany({
+        where: { id: { in: orderIds }, organizationId, status: OrderStatus.COMPLETED },
+        select: { id: true, seasonPassPurchaseId: true },
+      });
+      const ids = paid.map((o) => o.id);
       const flipped = await tx.order.updateMany({
-        where: { id: orderId, organizationId, status: OrderStatus.COMPLETED },
+        where: { id: { in: ids }, organizationId, status: OrderStatus.COMPLETED },
         data: { status: OrderStatus.REFUNDED, refundedAt: new Date() },
       });
       if (flipped.count === 0) return 0;
+      await this.closeRefundedSeasonPass(tx, paid[0]?.seasonPassPurchaseId ?? null);
       const voided = await tx.ticket.updateMany({
-        where: { orderItem: { orderId }, status: TicketStatus.SOLD },
+        where: { orderItem: { orderId: { in: ids } }, status: TicketStatus.SOLD },
         data: { status: TicketStatus.REFUNDED, currentlyInside: false },
       });
       return voided.count;

@@ -2,7 +2,9 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayUnique,
   IsArray,
+  IsBoolean,
   IsInt,
   IsOptional,
   IsString,
@@ -86,6 +88,20 @@ export class CreateAccessZoneDto {
   @IsString({ each: true })
   @MaxLength(80, { each: true })
   gateLabels?: string[];
+
+  @ApiPropertyOptional({ description: 'true: only the ticket types in offerIds may enter; false: any ticket of the event.' })
+  @IsOptional()
+  @IsBoolean()
+  restricted?: boolean;
+
+  @ApiPropertyOptional({ type: [String], description: 'Ticket types admitted when the zone is restricted (current events only).' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(500)
+  @ArrayUnique()
+  @IsString({ each: true })
+  @MaxLength(64, { each: true })
+  offerIds?: string[];
 }
 
 export class UpdateAccessZoneDto {
@@ -124,4 +140,18 @@ export class UpdateAccessZoneDto {
   @IsString({ each: true })
   @MaxLength(80, { each: true })
   gateLabels?: string[];
+
+  @ApiPropertyOptional({ description: 'true: only the ticket types in offerIds may enter; false: any ticket of the event.' })
+  @IsOptional()
+  @IsBoolean()
+  restricted?: boolean;
+
+  @ApiPropertyOptional({ type: [String], description: 'Ticket types admitted when the zone is restricted (current events only).' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(500)
+  @ArrayUnique()
+  @IsString({ each: true })
+  @MaxLength(64, { each: true })
+  offerIds?: string[];
 }

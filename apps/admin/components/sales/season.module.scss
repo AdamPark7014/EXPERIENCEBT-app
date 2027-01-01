@@ -1,0 +1,90 @@
+.field {
+  composes: field from '../access/zones.module.scss';
+}
+
+.list {
+  composes: list from '../access/zones.module.scss';
+}
+
+.skeletons {
+  composes: skeletons from '../access/zones.module.scss';
+}
+
+.actions {
+  composes: actions from '../access/zones.module.scss';
+}
+
+.who {
+  composes: who from '../access/zones.module.scss';
+}
+
+.row {
+  composes: row from '../access/zones.module.scss';
+}
+
+.figures {
+  composes: figures from '../access/zones.module.scss';
+}
+
+.form {
+  composes: form from '../access/zones.module.scss';
+}
+
+.side {
+  composes: side from '../access/zones.module.scss';
+}
+
+.choice {
+  composes: choice from '../access/zones.module.scss';
+}
+
+.note {
+  composes: note from '../access/zones.module.scss';
+}
+
+.grid {
+  display: grid;
+  gap: 32px 40px;
+
+  @media (min-width: 960px) {
+    &[data-form] {
+      grid-template-columns: minmax(0, 1fr) 380px;
+      align-items: start;
+    }
+  }
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.dates {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 4px;
+    padding: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+}
+
+.date {
+  padding: 8px 0;
+  border-top: 1px solid var(--bl-border);
+
+  small {
+    display: block;
+    color: var(--bl-text-secondary);
+    font-size: 0.8125rem;
+  }
+
+  .field {
+    margin: 4px 0 4px 28px;
+  }
+}

@@ -38,10 +38,19 @@ export class AccessZonesController {
     summary: 'List access zones for a venue (scanner staff; PROMOTER denied)',
   })
   list(
-    @CurrentUser('organizationId') orgId: string | undefined,
     @Param() params: VenueAccessZonesParamDto,
   ) {
-    return this.zones.listForVenue(orgId, params.venueId);
+    return this.zones.listForVenue(params.venueId);
+  }
+
+  @Get('venues/:venueId/access-zones/ticket-types')
+  @Roles(...ACCESS_OPERATE_ROLES)
+  @Permissions('access:manage')
+  @ApiOperation({ summary: 'Ticket types of current events, to choose which ones each zone admits' })
+  ticketTypes(
+    @Param() params: VenueAccessZonesParamDto,
+  ) {
+    return this.zones.ticketTypesForVenue(params.venueId);
   }
 
   @Get('access/events/:eventId/zones')
@@ -51,10 +60,9 @@ export class AccessZonesController {
     summary: 'List access zones for the venue of an event (scanner context)',
   })
   listForEvent(
-    @CurrentUser('organizationId') orgId: string | undefined,
     @Param() params: EventAccessZonesParamDto,
   ) {
-    return this.zones.listForEvent(orgId, params.eventId);
+    return this.zones.listForEvent(params.eventId);
   }
 
   @Get('venues/:venueId/access-zones/:zoneId')
@@ -62,10 +70,9 @@ export class AccessZonesController {
   @Permissions('ticket:scan')
   @ApiOperation({ summary: 'Get one access zone' })
   get(
-    @CurrentUser('organizationId') orgId: string | undefined,
     @Param() params: AccessZoneParamsDto,
   ) {
-    return this.zones.get(orgId, params.venueId, params.zoneId);
+    return this.zones.get(params.venueId, params.zoneId);
   }
 
   @Post('venues/:venueId/access-zones')
@@ -75,12 +82,11 @@ export class AccessZonesController {
     summary: 'Create access zone — ADMIN/SUPER_ADMIN only (PROMOTER denied)',
   })
   create(
-    @CurrentUser('organizationId') orgId: string | undefined,
     @CurrentUser('sub') userId: string | undefined,
     @Param() params: VenueAccessZonesParamDto,
     @Body() body: CreateAccessZoneDto,
   ) {
-    return this.zones.create(orgId, params.venueId, body, userId);
+    return this.zones.create(params.venueId, body, userId);
   }
 
   @Patch('venues/:venueId/access-zones/:zoneId')
@@ -88,12 +94,11 @@ export class AccessZonesController {
   @Permissions('access:manage')
   @ApiOperation({ summary: 'Update access zone — ADMIN/SUPER_ADMIN only' })
   update(
-    @CurrentUser('organizationId') orgId: string | undefined,
     @CurrentUser('sub') userId: string | undefined,
     @Param() params: AccessZoneParamsDto,
     @Body() body: UpdateAccessZoneDto,
   ) {
-    return this.zones.update(orgId, params.venueId, params.zoneId, body, userId);
+    return this.zones.update(params.venueId, params.zoneId, body, userId);
   }
 
   @Delete('venues/:venueId/access-zones/:zoneId')
@@ -101,10 +106,9 @@ export class AccessZonesController {
   @Permissions('access:manage')
   @ApiOperation({ summary: 'Delete access zone — ADMIN/SUPER_ADMIN only' })
   remove(
-    @CurrentUser('organizationId') orgId: string | undefined,
     @CurrentUser('sub') userId: string | undefined,
     @Param() params: AccessZoneParamsDto,
   ) {
-    return this.zones.remove(orgId, params.venueId, params.zoneId, userId);
+    return this.zones.remove(params.venueId, params.zoneId, userId);
   }
 }

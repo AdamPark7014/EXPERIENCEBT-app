@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { EventStatus, Prisma } from '@prisma/client';
 import { AuditService } from '../../common/audit.service';
 import { TenantContextService } from '../../common/tenant-context.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -17,12 +17,24 @@ const ZONE_SELECT = {
   slug: true,
   capacity: true,
   gateLabels: true,
+  restricted: true,
+  offers: { select: { id: true, name: true, eventId: true }, orderBy: [{ name: 'asc' }, { id: 'asc' }] },
   createdAt: true,
   updatedAt: true,
   _count: { select: { scans: true } },
 } satisfies Prisma.AccessZoneSelect;
 
 export type AccessZoneRow = Prisma.AccessZoneGetPayload<{ select: typeof ZONE_SELECT }>;
+
+/** Eventos cuyos boletos todavía se pueden asignar a una puerta. */
+function currentEvents(venueId: string): Prisma.EventWhereInput {
+  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  return {
+    venueId,
+    status: { notIn: [EventStatus.CANCELLED, EventStatus.COMPLETED] },
+    OR: [{ startsAt: { gte: yesterday } }, { endsAt: { gte: yesterday } }],
+  };
+}
 
 @Injectable()
 export class AccessZonesService {
@@ -32,17 +44,12 @@ export class AccessZonesService {
     private readonly audit: AuditService,
   ) {}
 
-  private scopedOrganizationId(fallbackOrgId?: string): string {
-    const ctx = this.tenant.current();
-    if (ctx.privileged) {
-      const organizationId = fallbackOrgId ?? ctx.organizationId;
-      if (!organizationId) {
-        throw new BadRequestException(
-          'Se requiere una organización en el contexto del inquilino',
-        );
-      }
-      return organizationId;
-    }
+  /**
+   * El cliente de quien pide. ExperienceBT no tiene uno fijo: el recinto o el evento dicen de quién es, y ahí se
+   * administran las zonas de todos.
+   */
+  private scopedOrganizationId(): string | undefined {
+    if (this.tenant.current().privileged) return undefined;
     return this.tenant.requireOrganization();
   }
 
@@ -58,8 +65,8 @@ export class AccessZonesService {
     );
   }
 
-  private async assertVenue(orgId: string | undefined, venueId: string) {
-    const organizationId = this.scopedOrganizationId(orgId);
+  private async assertVenue(venueId: string) {
+    const organizationId = this.scopedOrganizationId();
     const venue = await this.prisma.venue.findFirst({
       where: { id: venueId, organizationId },
       select: { id: true, name: true, organizationId: true, totalCapacity: true },
@@ -71,8 +78,8 @@ export class AccessZonesService {
     return venue;
   }
 
-  private async assertEventVenue(orgId: string | undefined, eventId: string) {
-    const organizationId = this.scopedOrganizationId(orgId);
+  private async assertEventVenue(eventId: string) {
+    const organizationId = this.scopedOrganizationId();
     const event = await this.prisma.event.findFirst({
       where: { id: eventId, organizationId },
       select: {
@@ -107,8 +114,8 @@ export class AccessZonesService {
     throw new ConflictException('No se pudo generar un slug único para la zona');
   }
 
-  async listForVenue(orgId: string | undefined, venueId: string): Promise<AccessZoneRow[]> {
-    await this.assertVenue(orgId, venueId);
+  async listForVenue(venueId: string): Promise<AccessZoneRow[]> {
+    await this.assertVenue(venueId);
     return this.prisma.accessZone.findMany({
       where: { venueId },
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
@@ -116,8 +123,8 @@ export class AccessZonesService {
     });
   }
 
-  async listForEvent(orgId: string | undefined, eventId: string) {
-    const event = await this.assertEventVenue(orgId, eventId);
+  async listForEvent(eventId: string) {
+    const event = await this.assertEventVenue(eventId);
     const zones = await this.prisma.accessZone.findMany({
       where: { venueId: event.venueId },
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
@@ -132,8 +139,32 @@ export class AccessZonesService {
     };
   }
 
-  async get(orgId: string | undefined, venueId: string, zoneId: string): Promise<AccessZoneRow> {
-    await this.assertVenue(orgId, venueId);
+  /** Tipos de boleto de los eventos vigentes del recinto, para elegir cuáles entran por cada zona. */
+  async ticketTypesForVenue(venueId: string) {
+    await this.assertVenue(venueId);
+    return this.prisma.event.findMany({
+      where: { ...currentEvents(venueId), offers: { some: {} } },
+      orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+      take: 200,
+      select: {
+        id: true,
+        title: true,
+        startsAt: true,
+        offers: { select: { id: true, name: true }, orderBy: [{ basePrice: 'asc' }, { name: 'asc' }] },
+      },
+    });
+  }
+
+  private async assertOffersInVenue(venueId: string, offerIds: string[]) {
+    if (!offerIds.length) return;
+    const found = await this.prisma.offer.count({ where: { id: { in: offerIds }, event: { venueId } } });
+    if (found !== offerIds.length) {
+      throw new BadRequestException('Uno de los boletos elegidos no es de un evento de este recinto.');
+    }
+  }
+
+  async get(venueId: string, zoneId: string): Promise<AccessZoneRow> {
+    await this.assertVenue(venueId);
     const zone = await this.prisma.accessZone.findFirst({
       where: { id: zoneId, venueId },
       select: ZONE_SELECT,
@@ -143,18 +174,19 @@ export class AccessZonesService {
   }
 
   async create(
-    orgId: string | undefined,
     venueId: string,
     dto: CreateAccessZoneDto,
     actorUserId?: string,
   ): Promise<AccessZoneRow> {
-    const venue = await this.assertVenue(orgId, venueId);
+    const venue = await this.assertVenue(venueId);
     const name = dto.name.trim();
     if (!name) throw new BadRequestException('El nombre de la zona es obligatorio');
 
     const baseSlug = this.slugify(dto.slug?.trim() || name);
     const slug = await this.uniqueSlug(venueId, baseSlug);
     const gateLabels = dto.gateLabels ?? [];
+    const offerIds = dto.offerIds ?? [];
+    await this.assertOffersInVenue(venueId, offerIds);
 
     const zone = await this.prisma.accessZone.create({
       data: {
@@ -163,6 +195,8 @@ export class AccessZonesService {
         slug,
         capacity: dto.capacity ?? null,
         gateLabels,
+        restricted: dto.restricted ?? false,
+        offers: { connect: offerIds.map((id) => ({ id })) },
       },
       select: ZONE_SELECT,
     });
@@ -173,23 +207,22 @@ export class AccessZonesService {
       entityId: zone.id,
       organizationId: venue.organizationId,
       userId: actorUserId ?? this.tenant.current().userId,
-      metadata: { venueId, name, slug, capacity: zone.capacity, gateLabels },
+      metadata: { venueId, name, slug, capacity: zone.capacity, gateLabels, restricted: zone.restricted, offerIds },
     });
 
     return zone;
   }
 
   async update(
-    orgId: string | undefined,
     venueId: string,
     zoneId: string,
     dto: UpdateAccessZoneDto,
     actorUserId?: string,
   ): Promise<AccessZoneRow> {
-    const venue = await this.assertVenue(orgId, venueId);
+    const venue = await this.assertVenue(venueId);
     const existing = await this.prisma.accessZone.findFirst({
       where: { id: zoneId, venueId },
-      select: { id: true, name: true, slug: true },
+      select: { id: true, name: true, slug: true, restricted: true, offers: { select: { id: true } } },
     });
     if (!existing) throw new NotFoundException('Zona de acceso no encontrada');
 
@@ -209,6 +242,18 @@ export class AccessZonesService {
     if (dto.gateLabels !== undefined) {
       data.gateLabels = dto.gateLabels;
     }
+    if (dto.restricted !== undefined) {
+      data.restricted = dto.restricted;
+    }
+    if (dto.offerIds !== undefined) {
+      await this.assertOffersInVenue(venueId, dto.offerIds);
+      // La pantalla solo enseña los eventos vigentes: lo asignado en los que ya pasaron se conserva.
+      const replaceable = await this.prisma.offer.findMany({
+        where: { accessZones: { some: { id: zoneId } }, event: currentEvents(venueId), id: { notIn: dto.offerIds } },
+        select: { id: true },
+      });
+      data.offers = { disconnect: replaceable, connect: dto.offerIds.map((id) => ({ id })) };
+    }
 
     const zone = await this.prisma.accessZone.update({
       where: { id: zoneId },
@@ -222,19 +267,18 @@ export class AccessZonesService {
       entityId: zone.id,
       organizationId: venue.organizationId,
       userId: actorUserId ?? this.tenant.current().userId,
-      metadata: { venueId, before: existing, after: { name: zone.name, slug: zone.slug } },
+      metadata: { venueId, before: existing, after: { name: zone.name, slug: zone.slug, restricted: zone.restricted, offers: zone.offers.map((o) => o.id) } },
     });
 
     return zone;
   }
 
   async remove(
-    orgId: string | undefined,
     venueId: string,
     zoneId: string,
     actorUserId?: string,
   ): Promise<{ deleted: true; id: string }> {
-    const venue = await this.assertVenue(orgId, venueId);
+    const venue = await this.assertVenue(venueId);
     const existing = await this.prisma.accessZone.findFirst({
       where: { id: zoneId, venueId },
       select: { id: true, name: true, slug: true },

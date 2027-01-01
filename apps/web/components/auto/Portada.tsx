@@ -17,7 +17,9 @@ import {
   type StorefrontPage,
   type ZonaDelMapa,
 } from '@boletera/shared';
+import { cuantasFechas, type Abono } from '@/lib/abonos';
 import { formatPrice } from '@/lib/event-config';
+import { moneyExact } from '@/lib/format';
 import type { EventListItem } from '@/lib/storefront-types';
 import { scheduleLabel, showtimesLabel, type PublicStorefront } from '@/lib/tenant-page';
 import { aLas, aTodoLoAncho, ajusta, detallesDeZona, diaLargo, esDeNoche, esFoto, horaDeInicio, renglones, preguntasDeDatos, textoDelEvento } from './arte';
@@ -83,6 +85,7 @@ export function Portada({
   seatEvent = null,
   preview = null,
   otros = [],
+  abonos = [],
 }: {
   sf: PublicStorefront;
   page: StorefrontPage;
@@ -93,6 +96,7 @@ export function Portada({
   preview?: string | null;
   /** Los demás eventos que vende el mismo cliente, cada uno con su próxima fecha. */
   otros?: readonly EventListItem[];
+  abonos?: readonly Abono[];
 }) {
   const { facts } = sf;
   const offers = facts.offers.filter((o) => o.available);
@@ -252,6 +256,7 @@ export function Portada({
       </div>
     </section>,
   );
+  if (abonos.length) bloques.push(<Abonos key="abonos" abonos={abonos} />);
   if (otros.length) bloques.push(<Otros key="otros" eventos={otros} />);
   const final = seccion(page, 'final');
   bloques.push(
@@ -752,6 +757,29 @@ function Recorrido({ sf, page }: { sf: PublicStorefront; page: StorefrontPage })
           ))}
         </ol>
       ) : null}
+    </section>
+  );
+}
+
+function Abonos({ abonos }: { abonos: readonly Abono[] }) {
+  return (
+    <section id="abonos" className={s.otros} aria-labelledby="abonos-h">
+      <Titulo id="abonos-h">{abonos.length > 1 ? 'Abonos' : 'Abono'}</Titulo>
+      <ul>
+        {abonos.slice(0, 4).map((a) => (
+          <li key={a.id}>
+            <Link href={`/abonos/${a.slug}`}>
+              <h3>{a.name}</h3>
+              <p>
+                {a.soldOut ? 'Agotado' : moneyExact(a.total, a.currency)}
+                <span>{cuantasFechas(a)} en una sola compra</span>
+              </p>
+              <span className={s.boton}>Ver abono</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {abonos.length > 4 ? <Link href="/abonos" className={s.liga}>Ver todos los abonos</Link> : null}
     </section>
   );
 }

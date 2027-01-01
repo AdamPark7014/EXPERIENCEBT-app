@@ -42,6 +42,7 @@ data class AccessZone(
     val capacity: Int? = null,
     val occupancy: Int? = null,
     val venueId: String? = null,
+    val restricted: Boolean? = null,
 )
 
 @JsonClass(generateAdapter = false)

@@ -6,9 +6,12 @@ describe('reembolso o contracargo avisado por la pasarela', () => {
     const orderUpdate = jest.fn().mockResolvedValue({ count: 1 });
     const ticketUpdate = jest.fn().mockResolvedValue({ count: 2 });
     const prisma = {
-      order: { findFirst: jest.fn().mockResolvedValue({ id: 'o1', organizationId: 'org', status: OrderStatus.COMPLETED }) },
+      order: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'o1', organizationId: 'org', status: OrderStatus.COMPLETED }),
+        findUnique: jest.fn().mockResolvedValue({ seasonPassPurchaseId: null }),
+      },
       $transaction: async (fn: (tx: unknown) => unknown) =>
-        fn({ order: { updateMany: orderUpdate }, ticket: { updateMany: ticketUpdate } }),
+        fn({ order: { findMany: jest.fn().mockResolvedValue([{ id: 'o1', seasonPassPurchaseId: null }]), updateMany: orderUpdate }, ticket: { updateMany: ticketUpdate } }),
     };
     const audit = { log: jest.fn() };
     const svc = new PaymentService(prisma as never, {} as never, {} as never, { current: () => ({}) } as never, audit as never, {} as never);

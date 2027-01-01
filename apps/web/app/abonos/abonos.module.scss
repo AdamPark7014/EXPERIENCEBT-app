@@ -1,0 +1,136 @@
+.lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  a {
+    display: block;
+    height: 100%;
+    padding: 20px;
+    border: 1px solid color-mix(in srgb, var(--ink-950, #f5efe6) 14%, transparent);
+    border-radius: 16px;
+    background: var(--paper-0, #1c1417);
+    color: var(--ink-950, #f5efe6);
+    text-decoration: none;
+
+    &:hover {
+      border-color: var(--ink-950, #f5efe6);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ink-950, #f5efe6);
+      outline-offset: 2px;
+    }
+  }
+
+  h2 {
+    margin: 0 0 0.25rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0 0 0.75rem;
+    color: var(--ink-500, #b3a89e);
+    font-size: 0.875rem;
+  }
+
+  strong {
+    font-size: 1.125rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  margin-top: 1rem;
+  padding: 0 1.25rem;
+  border-radius: 10px;
+  background: var(--accent, #ff6a13);
+  color: var(--pz-on-accent, #1a0d05);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.fechas {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--ink-950, #f5efe6) 10%, transparent);
+  list-style: none;
+
+  li {
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--ink-500, #b3a89e);
+  }
+
+  strong {
+    display: block;
+    color: var(--ink-950, #f5efe6);
+  }
+}
+
+.ahorro {
+  margin: 0 0 1rem;
+  color: var(--ink-950, #f5efe6);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.cantidad {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0 1.25rem;
+
+  > span {
+    font-weight: 600;
+  }
+
+  div {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  output {
+    min-width: 2.5rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  button {
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--ink-500, #b3a89e);
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 1.25rem;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ink-950, #f5efe6);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.campos {
+  margin-bottom: 1rem;
+}

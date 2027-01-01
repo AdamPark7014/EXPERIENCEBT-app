@@ -18,6 +18,7 @@ import {
   type ZReport,
 } from '@/lib/queries/reports';
 import { useSession } from '@/lib/use-session';
+import { isPlatformRole } from '@boletera/shared';
 import { downloadBlob, downloadCsv } from '@/lib/download';
 import {
   RANGE_OPTIONS,
@@ -31,6 +32,7 @@ import {
   zReportTotal,
 } from './_lib/format';
 import type { MetricsRangeKey } from './_lib/types';
+import { EmailReports } from '@/components/sales/EmailReports';
 import styles from './reports.module.scss';
 
 /**
@@ -83,7 +85,7 @@ function BreakdownList<T extends SalesBucket>({
 }
 
 export default function ReportsPage() {
-  const { organizationId } = useSession();
+  const { organizationId, role } = useSession();
   const [range, setRange] = useState<MetricsRangeKey>('all');
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
@@ -490,6 +492,9 @@ export default function ReportsPage() {
           </ul>
         </Section>
       ) : null}
+
+      {/* Al final y con el reporte ya pintado, para no empujar lo de arriba. */}
+      {organizationId && !isPlatformRole(role) && (report || sales.isError) ? <EmailReports organizationId={organizationId} /> : null}
     </div>
   );
 }
