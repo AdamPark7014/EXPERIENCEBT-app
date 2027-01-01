@@ -15,6 +15,16 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 ---
 
+## 01-01-2027 11:29–11:45 UTC (claude, nube) · Revisión de qué le falta al sistema (sin cambios de código)
+
+- **Adam (11:29 UTC):** «Lo de la feria no me preguntes ahorita nada, solo dime qué falta del sistema.»
+- Se leyeron pendientes, hilos y código. La tienda, el panel y la taquilla respondieron 200; el vigía está en verde.
+- **Funciones que faltan, comprobado en el código:** los boletos no se ligan a zonas de acceso (`AccessZone` no tiene relación con tipos de boleto); factura CFDI sin PAC (`billing.service.ts` la rechaza a propósito); CentumPay no devuelve por API (`centumpay.provider.ts`); abonos sin cobro en línea (`season.controller.ts`); no hay reportes programados por correo ni Apple/Google Wallet.
+- **Sin publicar:** apps solo en TestFlight y Play interna; instaladores de Windows en el borrador `escritorio-borrador`.
+- **Sin probar en real:** cobro de CentumPay, impresora, terminal bancaria y apps en teléfonos.
+- **Ya hecho aunque «Pendientes vivos» lo liste abierto:** verificación en dos pasos, llaves de avisos push y preguntas sin respuesta del asistente en el panel.
+- **Siguiente propuesto:** ligar boletos a zonas.
+
 ## 30-12-2026 17:28–17:45 UTC (claude, nube + PC de Adam) · 7db20f67 en producción (API, panel y tienda)
 
 - **Adam (17:28:38 UTC):** «Sí, sube API, panel y tienda, versión 7db20f67, y quita sus copias de regreso anteriores.»
@@ -72,16 +82,6 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 - **Panel:** Inicio de plataforma avisa en «Por resolver» si los avisos llevan más de 10 min sin confirmarse (`GET admin/platform/payment-notices`).
 - **Pruebas:** API 799 pasan, panel sin errores de tipos, contrato regenerado. Sin desplegar todavía.
 
-## 30-12-2026 03:45–04:30 UTC (claude, nube) · Tienda, octava ronda: la apertura de la Feria (sin desplegar; solo tienda)
-
-- **Adam (30-12 03:45):** «Y pues continúa con todo, porfa». El coordinador pidió empezar por lo que más importe para el 15 de enero.
-- **Falla grave corregida:** con la fila virtual, un solo corte de señal dejaba de preguntar por el turno y no llegaba nunca. Ahora reintenta siempre (2 a 20 s) y lo dice en pantalla (`components/QueueGate.tsx`).
-- El lugar se guarda en el teléfono (`localStorage`, 6 h): cerrar la pestaña ya no lo pierde. Un turno viejo vencido se vuelve a formar solo.
-- Quien espera la apertura en la página de compra toma lugar antes de recargar la página. Se pregunta cada 4 a 30 s según lo que falte, no siempre cada 5.
-- `lib/copia-corta.ts`: las visitas comparten 1.5 s la ficha, la pasarela y los precios; la copia caduca a la hora exacta de apertura. En local, 1,187 visitas a /boletos pasaron de 3,561 consultas a la API a unas 15; la página atendió de 148 a unas 250 por segundo. Son números de un contenedor de 4 núcleos, no de producción.
-- Probado con fila simulada: apertura, corte de señal, sin respuesta al formarse, cerrar y volver. 59 pruebas de la tienda.
-- **Error mío:** la primera prueba de carga local dejó pasar unas 1,950 lecturas de la ficha del evento a producción en 16 s. Solo lecturas; el sitio respondió 200 justo después. El simulador ya guarda copia y no se repite.
-
 ## Contexto fijo
 
 - **Repo:** GitHub `AdamPark7014/EXPERIENCEBT-app` (local `C:\dev\apps\EXPERIENCEBT-app`).
@@ -103,6 +103,7 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 Actualizado: 30-12-2026, 11:45. En producción 7db20f67 en API, panel y tienda (regreso: 7e020b0d) y 7e020b0d en taquilla (regreso: 8dd40552).
 
+- **(01-01) Faltantes del sistema:** ligar boletos a zonas (propuesto como siguiente), PAC para facturas, abonos en línea, reportes por correo, Wallet; ver la entrada del 01-01-2027.
 - **(30-12) Ensayo de la apertura (afa4d52):** en vivo con 7db20f67 desde las 17:32 UTC.
 - **(30-12) Gasto de tokens:** al terminar la ronda actual de apps, panel y tienda, el coordinador abre un hilo nuevo por ronda (elección suya, Adam puede cambiarla); lo programado o a medias se cierra en su hilo. Falta que Adam cambie el párrafo «Bitácora» de las instrucciones del proyecto.
 
