@@ -3,10 +3,12 @@ const GAP = 8;
 /** Lo mínimo para que «Reportes» o «Recintos» quepan en un renglón y el dedo no falle. */
 const MIN_SLOT = 58;
 
-/** Cuántos destinos caben en la barra a este ancho de pantalla: 5 en un teléfono normal, 6 en uno grande. */
+/** Cuántos destinos caben en la barra a este ancho de pantalla: nunca más de 5 en un teléfono, más en tableta. */
 export function bottomBarSlots(width: number): number {
   const padding = width <= 400 ? 16 : 8;
-  return Math.max(2, Math.floor((width - padding * 2 + GAP) / (MIN_SLOT + GAP)));
+  const fit = Math.max(2, Math.floor((width - padding * 2 + GAP) / (MIN_SLOT + GAP)));
+  // Con seis en un teléfono grande los letreros quedaban a menos de 16 px de la orilla (capataz, 01-01-2027).
+  return width < 600 ? Math.min(5, fit) : fit;
 }
 
 /**

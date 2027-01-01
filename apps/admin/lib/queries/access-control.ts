@@ -27,6 +27,8 @@ export type AccessScanRow = {
   direction: 'ENTRY' | 'EXIT' | null;
   reason: string | null;
   scannedBy: string;
+  /** Nombre de la cuenta que escaneó; falta en lecturas de importación. */
+  scannedByName?: string | null;
   channel: string;
   scannedAt: string;
   zoneId: string | null;

@@ -18,7 +18,7 @@ export default async function AbonosPage() {
   return (
     <div className={checkout.shell} data-fondo-liso="">
       <SiteHeader theme="dark" />
-      <main className={checkout.page}>
+      <main className={`${checkout.page} ${styles.portada}`}>
         <header className={checkout.hero}>
           <h1>Abonos</h1>
           <p>

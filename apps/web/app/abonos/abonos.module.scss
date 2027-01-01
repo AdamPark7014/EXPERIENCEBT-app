@@ -1,3 +1,10 @@
+.portada {
+  // Monitor alto: la lista corta quedaba pegada arriba, con casi una pantalla vacía debajo.
+  @media (min-width: 1600px) and (min-height: 1200px) {
+    padding-top: 28vh;
+  }
+}
+
 .lista {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
@@ -5,6 +12,13 @@
   margin: 1.25rem 0 0;
   padding: 0;
   list-style: none;
+
+  // En dos columnas, el último que queda solo ocupa todo el renglón.
+  @media (min-width: 700px) and (max-width: 1040px) {
+    li:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
 
   a {
     display: block;

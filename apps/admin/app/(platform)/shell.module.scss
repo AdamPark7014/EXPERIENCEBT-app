@@ -1746,6 +1746,23 @@
   .active {
     min-height: 44px;
   }
+
+  .sideTools.sideTools {
+    gap: 8px;
+
+    .searchTrigger {
+      min-height: 44px;
+    }
+
+    .iconBtn {
+      width: 44px;
+      height: 44px;
+    }
+
+    .sidebarCompact & .searchTrigger {
+      width: 44px;
+    }
+  }
 }
 
 .bottomItem[data-active],

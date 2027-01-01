@@ -394,9 +394,42 @@
   margin-top: 16px;
 }
 
-/* En teléfono la tabla cortaba el motivo del rechazo: cada lectura es una ficha con el motivo completo. */
-@media (max-width: 640px) {
-  .lecturas {
+/* Si la tabla no cabía se cortaba el motivo del rechazo: en tableta el texto baja de renglón y en teléfono cada lectura es una ficha. */
+.lecturasMarco {
+  container-type: inline-size;
+}
+
+@container (max-width: 1060px) {
+  .lecturas.lecturas {
+    min-width: 0;
+
+    th,
+    td {
+      padding: 4px 8px;
+      line-height: 1.25;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    /* Un nombre o identificador largo sí puede partirse; las palabras cortas no. */
+    td:nth-child(6) {
+      min-width: 90px;
+      overflow-wrap: anywhere;
+    }
+
+    td:nth-child(5) {
+      white-space: nowrap;
+    }
+
+    td:nth-child(2) > * {
+      height: auto;
+      white-space: normal;
+    }
+  }
+}
+
+@container (max-width: 640px) {
+  .lecturas.lecturas {
     min-width: 0;
 
     thead {

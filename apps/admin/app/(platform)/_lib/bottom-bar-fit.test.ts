@@ -22,7 +22,7 @@ test('si no caben, los primeros del menú y «Módulos»; la barra nunca se desb
   }
 });
 
-test('el teléfono grande enseña seis y la tableta todos', () => {
-  assert.equal(bottomBarSlots(430), 6);
+test('el teléfono grande enseña cinco y la tableta todos', () => {
+  assert.equal(bottomBarSlots(430), 5);
   assert.ok(bottomBarSlots(820) >= 9);
 });

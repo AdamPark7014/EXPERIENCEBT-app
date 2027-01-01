@@ -310,6 +310,16 @@ export class AccessService {
       },
     });
 
+    // `scannedBy` guarda el id de la cuenta: quien lee la lista necesita el nombre.
+    const userIds = [...new Set(scans.map((s) => s.scannedBy).filter(Boolean))];
+    const users = userIds.length
+      ? await this.prisma.user.findMany({
+          where: { id: { in: userIds } },
+          select: { id: true, firstName: true, lastName: true },
+        })
+      : [];
+    const names = new Map(users.map((u) => [u.id, `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim()]));
+
     return {
       organizationId: orgId,
       scans: scans.map((s) => {
@@ -325,6 +335,7 @@ export class AccessService {
           direction,
           reason: s.reason,
           scannedBy: s.scannedBy,
+          scannedByName: names.get(s.scannedBy) || null,
           channel: s.channel,
           scannedAt: s.scannedAt.toISOString(),
           zoneId: s.zone?.id ?? null,

@@ -66,7 +66,8 @@ const SEGMENT_LABELS: Record<string, string> = {
   map: 'Vista planta',
   // EVENT MODE segments (EN canon + ES aliases while Agent 4 migrates)
   sales: 'Ventas',
-  ventas: 'Ventas',
+  // Solo queda en /clients/:id/ventas; dentro de un evento manda EVENT_MODULE_LABELS.
+  ventas: 'Abonos y reportes',
   'box-office': 'Taquillas',
   taquillas: 'Taquillas',
   accesos: 'Accesos',

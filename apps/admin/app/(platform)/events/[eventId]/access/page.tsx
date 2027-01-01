@@ -71,7 +71,7 @@ export default function EventAccessPage() {
       if (!q) return true;
       return (
         scan.ticketCode.toLowerCase().includes(q) ||
-        scan.scannedBy.toLowerCase().includes(q) ||
+        (scan.scannedByName || scan.scannedBy).toLowerCase().includes(q) ||
         (scan.zoneName?.toLowerCase().includes(q) ?? false) ||
         (!scan.success && motivoLectura(scan.reason).toLowerCase().includes(q))
       );
@@ -146,7 +146,7 @@ export default function EventAccessPage() {
       ) : scans.length === 0 ? (
         <EmptyState
           title="La puerta todavía no registra lecturas"
-          description="Cada boleto escaneado aparece aquí al momento, con su estación, zona y resultado."
+          description="Cada boleto escaneado aparece aquí al momento, con quién lo escaneó, su zona y el resultado."
           illustration="inbox"
         />
       ) : (
@@ -160,7 +160,7 @@ export default function EventAccessPage() {
               search={{
                 value: search,
                 onChange: setSearch,
-                placeholder: 'Buscar boleto, estación, zona…',
+                placeholder: 'Buscar boleto, persona, zona…',
               }}
             />
             <div className={styles.actionsRow}>
@@ -190,7 +190,7 @@ export default function EventAccessPage() {
               illustration="inbox"
             />
           ) : (
-            <div className={styles.tableWrap}>
+            <div className={`${styles.tableWrap} ${styles.lecturasMarco}`}>
               <table className={`${moduleStyles.tableDense} ${styles.lecturas}`}>
                 <thead>
                   <tr>
@@ -199,7 +199,7 @@ export default function EventAccessPage() {
                     <th>Sentido</th>
                     <th>Zona</th>
                     <th>Boleto</th>
-                    <th>Estación</th>
+                    <th>Quién escaneó</th>
                     <th>Origen</th>
                   </tr>
                 </thead>
@@ -225,7 +225,7 @@ export default function EventAccessPage() {
                       <td>{directionLabel(scan.direction)}</td>
                       <td>{scan.zoneName ?? '—'}</td>
                       <td className={moduleStyles.mono}>{scan.ticketCode}</td>
-                      <td>{scan.scannedBy}</td>
+                      <td>{scan.scannedByName || scan.scannedBy}</td>
                       <td>{channelLabel(scan.channel)}</td>
                     </tr>
                   ))}
