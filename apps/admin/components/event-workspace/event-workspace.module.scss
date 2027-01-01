@@ -387,3 +387,68 @@
 .zonas {
   margin-top: 40px;
 }
+
+.filtros {
+  margin-top: 16px;
+}
+
+/* En teléfono la tabla cortaba el motivo del rechazo: cada lectura es una ficha con el motivo completo. */
+@media (max-width: 640px) {
+  .lecturas {
+    min-width: 0;
+
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: block;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px 12px;
+      padding: 12px;
+
+      & + tr {
+        border-top: 1px solid var(--bl-border);
+      }
+    }
+
+    td {
+      padding: 0;
+      border: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    td:nth-child(1) {
+      order: 1;
+    }
+
+    td:nth-child(3) {
+      order: 2;
+      text-align: right;
+    }
+
+    td:nth-child(2) {
+      order: 3;
+      grid-column: 1 / -1;
+    }
+
+    td:nth-child(5) {
+      order: 4;
+    }
+
+    td:nth-child(4) {
+      order: 5;
+      text-align: right;
+    }
+
+    /* Estación y origen se ven en pantallas anchas. */
+    td:nth-child(n + 6) {
+      display: none;
+    }
+  }
+}

@@ -151,7 +151,7 @@ export default function EventAccessPage() {
         />
       ) : (
         <>
-          <div className={moduleStyles.toolbar}>
+          <div className={`${moduleStyles.toolbar} ${styles.filtros}`}>
             <FilterBar
               className={moduleStyles.toolbarGrow}
               filters={filterDefs}
@@ -191,7 +191,7 @@ export default function EventAccessPage() {
             />
           ) : (
             <div className={styles.tableWrap}>
-              <table className={moduleStyles.tableDense}>
+              <table className={`${moduleStyles.tableDense} ${styles.lecturas}`}>
                 <thead>
                   <tr>
                     <th>Fecha y hora</th>

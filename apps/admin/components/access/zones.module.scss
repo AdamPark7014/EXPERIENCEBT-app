@@ -123,7 +123,7 @@
     accent-color: var(--ebt-data);
   }
 
-  @media (pointer: coarse) {
+  @media (pointer: coarse), (max-width: 640px) {
     min-height: 44px;
   }
 }
