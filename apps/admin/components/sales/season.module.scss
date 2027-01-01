@@ -81,10 +81,14 @@
   small {
     display: block;
     color: var(--bl-text-secondary);
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
   }
 
   .field {
     margin: 4px 0 4px 28px;
+
+    @media (pointer: coarse), (max-width: 640px) {
+      margin-left: 34px;
+    }
   }
 }

@@ -21,7 +21,7 @@ export default function SeasonPage() {
       ) : (
         <EmptyState
           title="Los abonos son de cada cliente"
-          description="Entra a su ficha y abre Ventas."
+          description="Entra a su ficha y abre «Abonos y reportes»."
           illustration="inbox"
           action={
             <Link href="/clients" className={page.ghostButton}>

@@ -238,9 +238,9 @@ export default function EventAccessPage() {
 
       {/* Aquí se cambian también desde la consola, que no tiene un recinto activo. */}
       {can('access:manage') && event?.venueId ? (
-        <section className={styles.zonas} aria-label="Zonas de acceso">
+        <div className={styles.zonas}>
           <ZonesManager venueId={event.venueId} title="Zonas de acceso" />
-        </section>
+        </div>
       ) : null}
     </div>
   );

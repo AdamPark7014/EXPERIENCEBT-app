@@ -239,7 +239,7 @@ export function CompraAbono({ abono }: { abono: Abono }) {
               ? 'Comprobando pago…'
               : 'Pago en línea no disponible'}
         </Button>
-        <p className={checkout.fine}>
+        <p className={`${checkout.fine} ${styles.legales}`}>
           {lista && !pasarela?.demo
             ? `El pago se hace en la página segura de ${pasarela?.gatewayName || 'nuestro proveedor de pagos'}. `
             : ''}

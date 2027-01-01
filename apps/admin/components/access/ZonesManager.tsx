@@ -203,15 +203,17 @@ export function ZonesManager({ venueId, title }: { venueId: string; title: strin
         )}
       </section>
 
-      {canManage ? (
+      {/* Con la lista ya puesta: en teléfono va debajo y brincaba al cargar. */}
+      {canManage && !zonesQuery.isPending ? (
         <section className={styles.side} aria-labelledby="zona-form">
           <div className={page.panelHead}>
             <h2 id="zona-form">{editingZone ? `Editar ${editingZone.name}` : 'Nueva zona'}</h2>
           </div>
-          <form className={styles.form} onSubmit={(e) => void onSubmit(e)}>
+          <form className={styles.form} autoComplete="off" onSubmit={(e) => void onSubmit(e)}>
             <label className={styles.field}>
               <span>Nombre</span>
               <input
+                autoComplete="off"
                 value={form.name}
                 onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
                 placeholder="General"
@@ -224,6 +226,7 @@ export function ZonesManager({ venueId, title }: { venueId: string; title: strin
                 Cupo <small>opcional</small>
               </span>
               <input
+                autoComplete="off"
                 type="number"
                 min={0}
                 inputMode="numeric"
@@ -237,6 +240,7 @@ export function ZonesManager({ venueId, title }: { venueId: string; title: strin
                 Puertas <small>separadas por coma</small>
               </span>
               <input
+                autoComplete="off"
                 value={form.gateLabels}
                 onChange={(e) => setForm((prev) => ({ ...prev, gateLabels: e.target.value }))}
                 placeholder="Puerta A, Puerta B"

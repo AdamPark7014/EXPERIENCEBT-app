@@ -48,9 +48,10 @@ COPY --from=pruner /app/out/full/ .
 COPY turbo.json tsconfig.json tsconfig.packages.json ./
 RUN pnpm turbo run build --filter=@boletera/web...
 
-# La salida única no trae `static` ni `public`: van a su lado.
+# La salida única no trae `static` ni `public`: van a su lado. Se copia el contenido (`/.`): si Next ya
+# dejó ahí un archivo suelto, copiar la carpeta la anidaba en `public/public` y el panel perdía sus imágenes.
 RUN cp -a apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static \
-  && cp -a apps/web/public apps/web/.next/standalone/apps/web/public \
+  && mkdir -p apps/web/.next/standalone/apps/web/public && cp -a apps/web/public/. apps/web/.next/standalone/apps/web/public/ \
   && mkdir -p apps/web/.next/standalone/apps/web/.next/cache
 
 FROM node:${NODE_VERSION}-alpine AS runner

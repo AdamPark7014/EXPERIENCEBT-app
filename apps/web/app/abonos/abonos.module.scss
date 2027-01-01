@@ -119,6 +119,11 @@
     font-size: 1.25rem;
     cursor: pointer;
 
+    &:hover:not(:disabled) {
+      border-color: currentColor;
+      background: color-mix(in srgb, currentColor 8%, transparent);
+    }
+
     &:disabled {
       opacity: 0.4;
       cursor: not-allowed;
@@ -133,4 +138,9 @@
 
 .campos {
   margin-bottom: 1rem;
+}
+
+/* El enlace no se parte en dos renglones: su zona de toque quedaba encima del otro. */
+.legales a {
+  white-space: nowrap;
 }

@@ -73,6 +73,13 @@ jobs:
               sleep 2
             done
             curl -fsS -o /dev/null "http://127.0.0.1:8099${{ matrix.ruta }}" || { docker logs prueba; exit 1; }
+            # Los archivos públicos deben estar en su lugar: sin ellos la app contesta una página en vez del archivo.
+            case "${{ matrix.app }}" in
+              admin|taquilla) archivo=/login/escena.jpg; esperado=image/jpeg ;;
+              web) archivo=/favicon.ico; esperado=image/x-icon ;;
+            esac
+            tipo=$(curl -fsS -o /dev/null -w '%{content_type}' "http://127.0.0.1:8099$archivo") || { docker logs prueba; exit 1; }
+            [ "$tipo" = "$esperado" ] || { echo "$archivo no está en la imagen: $tipo"; exit 1; }
             # La tienda achica las fotos al servirlas: se prueba que la imagen traiga con qué hacerlo.
             if [ "${{ matrix.app }}" = web ]; then
               tipo=$(curl -fsS -o /tmp/foto -w '%{content_type}' -H 'Accept: image/webp' "http://127.0.0.1:8099/_next/image?url=%2Fauto-banco%2Fescena-4.webp&w=640&q=75") || { docker logs prueba; exit 1; }

@@ -65,7 +65,7 @@ function WorkspaceChrome({ children }: { children: ReactNode }) {
     <div className={styles.workspace}>
       <EventHeader />
 
-      <nav ref={navRef} className={styles.subnav} aria-label="Secciones del evento">
+      <nav ref={navRef} className={styles.subnav} data-scroll-x aria-label="Secciones del evento">
         {nav.map((item) => {
           const href = eventWorkspaceHref(eventId, item.segment);
           const isActive = item.id === active;

@@ -3,7 +3,7 @@
 
   small {
     color: var(--bl-text-secondary);
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
     font-weight: 400;
   }
 }
@@ -88,7 +88,7 @@
   small {
     display: block;
     color: var(--bl-text-secondary);
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -125,6 +125,11 @@
 
   @media (pointer: coarse), (max-width: 640px) {
     min-height: 44px;
+
+    input {
+      width: 24px;
+      height: 24px;
+    }
   }
 }
 
@@ -137,12 +142,12 @@
 
   small {
     color: var(--bl-text-secondary);
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
   }
 }
 
 .note {
   margin: 8px 0 0;
   color: var(--bl-text-secondary);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
 }

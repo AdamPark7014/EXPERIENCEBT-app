@@ -178,7 +178,7 @@ function ShellSidebarComponent({
       </div>
 
       <div className={styles.sideTools}>
-        <button type="button" className={styles.searchTrigger} onClick={onOpenCommand} aria-label="Buscar">
+        <button type="button" className={styles.searchTrigger} onClick={onOpenCommand} aria-label={prefs.compact ? 'Buscar' : undefined}>
           <ShellIcon name="search" size={16} />
           {prefs.compact ? null : (
             <>

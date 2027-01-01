@@ -43,9 +43,10 @@ COPY --from=pruner /app/out/full/ .
 COPY turbo.json tsconfig.json tsconfig.packages.json ./
 RUN pnpm turbo run build --filter=@boletera/taquilla...
 
-# La salida única no trae `static` ni `public`: van a su lado.
+# La salida única no trae `static` ni `public`: van a su lado. Se copia el contenido (`/.`): si Next ya
+# dejó ahí un archivo suelto, copiar la carpeta la anidaba en `public/public` y el panel perdía sus imágenes.
 RUN cp -a apps/taquilla/.next/static apps/taquilla/.next/standalone/apps/taquilla/.next/static \
-  && if [ -d apps/taquilla/public ]; then cp -a apps/taquilla/public apps/taquilla/.next/standalone/apps/taquilla/public; fi \
+  && mkdir -p apps/taquilla/.next/standalone/apps/taquilla/public && cp -a apps/taquilla/public/. apps/taquilla/.next/standalone/apps/taquilla/public/ \
   && mkdir -p apps/taquilla/.next/standalone/apps/taquilla/.next/cache
 
 FROM node:${NODE_VERSION}-alpine AS runner

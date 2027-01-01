@@ -200,7 +200,8 @@ export function SeasonManager({ organizationId }: { organizationId: string }) {
         )}
       </section>
 
-      {canManage ? (
+      {/* Con la lista y las fechas ya puestas: en teléfono va debajo y brincaba al cargar. */}
+      {canManage && !passes.isPending && !upcoming.isPending ? (
         <section className={styles.side} aria-labelledby="abono-form">
           <div className={page.panelHead}>
             <h2 id="abono-form">{editing ? `Editar ${editing.name}` : 'Nuevo abono'}</h2>
@@ -209,6 +210,7 @@ export function SeasonManager({ organizationId }: { organizationId: string }) {
             <label className={styles.field}>
               <span>Nombre</span>
               <input
+                autoComplete="off"
                 value={form.name}
                 maxLength={100}
                 placeholder="Abono de temporada"
@@ -274,6 +276,7 @@ export function SeasonManager({ organizationId }: { organizationId: string }) {
               <label className={styles.field}>
                 <span>Precio por persona</span>
                 <input
+                  autoComplete="off"
                   type="number"
                   min={0.01}
                   step={0.01}
@@ -286,6 +289,7 @@ export function SeasonManager({ organizationId }: { organizationId: string }) {
               <label className={styles.field}>
                 <span>Cuántos hay</span>
                 <input
+                  autoComplete="off"
                   type="number"
                   min={Math.max(1, editing?.soldQuantity ?? 1)}
                   inputMode="numeric"
@@ -302,6 +306,7 @@ export function SeasonManager({ organizationId }: { organizationId: string }) {
                 Temporada <small>opcional</small>
               </span>
               <input
+                autoComplete="off"
                 value={form.seasonLabel}
                 maxLength={80}
                 placeholder="Primavera 2027"
