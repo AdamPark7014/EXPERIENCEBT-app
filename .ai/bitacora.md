@@ -15,6 +15,17 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 ---
 
+## 01-01-2027 13:01–17:45 UTC (claude, nube + PC de Adam) · ebdf5a25 en producción (API, panel y tienda)
+
+- **Adam:** «Sí, súbelo» (13:01 UTC) y «Sí, súbelo a producción» (17:38 UTC): respaldo, migración y subida, sin borrar copias de regreso.
+- **Respaldo:** `C:\dev\datos\respaldos-experiencebt\20270101-ebdf5a25.dump` (7 MB, legible).
+- **Cambios (UTC):** migración `20270101120000_zone_tickets_online_passes_report_schedules` 17:41:06; API `8132eb35d71d` 17:41:23; panel `3be6d9fa5ca6` 17:41:31; tienda `ee0f2bc091d0` 17:41:38. Código igual a 915c107 más el cliente de Prisma generado. Taquilla y worker sin cambios.
+- **Regreso:** `antes-ebdf5a25` (7db20f67) en las tres; siguen también las 7e020b0d. Si regresa la API, regresa también el panel; la migración se queda.
+- **Revisado en vivo:** Feria (inicio, /boletos, /abonos), panel y taquilla responden 200; CentumPay registró sus avisos; Nexara sana; 14.1 GB libres.
+- **Avisos falsos del ensayo (11:49:59 y 11:50:04 UTC):** solo dejaron una advertencia cada uno en el registro; no se revisó la base.
+- **Sin probar en vivo:** compra de un abono, zona restringida en la puerta y envío de un reporte. Falta el capataz de diseño en las tres pantallas nuevas.
+- **Quedó en el servidor:** `/opt/experiencebt/migra-20270101` y la imagen `node:22-alpine`, de la migración.
+
 ## 01-01-2027 11:31–12:15 UTC (claude, nube) · Zonas por boleto, abonos en línea y reportes por correo (SIN desplegar)
 
 - **Adam (tarjeta, 11:31 UTC):** «Sí, las tres»: zonas de acceso, abonos en línea y reportes por correo, en ese orden. Solo construir; subir a producción no se ha preguntado.
@@ -77,14 +88,6 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 - **Espacio:** el primer intento se detuvo solo porque no alcanzaba el mínimo de 8.4 GB. Se cargaron las imágenes por flujo desde la PC, sin dejar los archivos en el servidor, y las cuatro antes de cambiar nada. Quedan 8.49 GB.
 - **Revisado en vivo:** Feria (inicio, boletos, cuenta), panel y taquilla abren sin errores a 390 px; CentumPay registró sus avisos al primer intento.
 
-## 30-12-2026 · Taquilla: turno completo ensayado y corte con ventas anuladas
-
-- **Ensayo local** con la pantalla real: abrir con fondo, efectivo con dos tipos de boleto, tarjeta, retiro, anular con PIN y cerrar con faltante. El dinero cuadró en cada paso.
-- **Corte:** una venta anulada desaparecía del turno sin rastro. Ahora el corte dice cuántas y por cuánto en pantalla, impresión y Excel (`voidCount`, `voidTotal` en `session.service.ts`); los cortes cerrados antes no traen ese dato.
-- **Panel, Reportes → Cortes de caja:** columnas de cajero y ventas anuladas; en el teléfono salen lo contado, la diferencia y la nota, que antes no salían. Fechas siempre en hora de México.
-- **Buscar por folio** decía «Acceso ORDER»; ahora dice los boletos («General × 2»).
-- **Pruebas:** API 799, panel 16 y taquilla 12 pasan. Sin desplegar todavía; va junto con la fila de la tienda (84346e81).
-
 ## Contexto fijo
 
 - **Repo:** GitHub `AdamPark7014/EXPERIENCEBT-app` (local `C:\dev\apps\EXPERIENCEBT-app`).
@@ -104,9 +107,10 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 ## Pendientes vivos
 
-Actualizado: 01-01-2027, 12:15 UTC. En producción 7db20f67 en API, panel y tienda (regreso: 7e020b0d) y 7e020b0d en taquilla (regreso: 8dd40552).
+Actualizado: 01-01-2027, 17:45 UTC. En producción ebdf5a25 en API, panel y tienda (regreso: `antes-ebdf5a25`, que es 7db20f67) y 7e020b0d en taquilla (regreso: 8dd40552).
 
-- **(01-01) Zonas por boleto, abonos en línea y reportes por correo:** en main y ensayados en local, sin desplegar. Falta el sí de Adam para la migración `20270101120000_…` y subir API, panel y tienda. Después: marcar en cada recinto qué boletos entran por cada zona. El abono que registra el personal (`POST season/purchase`) sigue sin emitir boletos y las apps no venden abonos.
+- **(01-01) Zonas por boleto, abonos en línea y reportes por correo:** en vivo con ebdf5a25 desde las 17:41 UTC. Falta marcar en cada recinto qué boletos entran por cada zona, publicar un abono y programar un reporte; probar los tres en vivo; capataz de diseño de las pantallas nuevas. El abono que registra el personal (`POST season/purchase`) sigue sin emitir boletos y las apps no venden abonos.
+- **(01-01) Limpieza del servidor:** en la próxima subida, quitar las copias 7e020b0d de API, panel y tienda (regla de una por parte; no se borraron en esta) y `/opt/experiencebt/migra-20270101`.
 - **(01-01) Siguen faltando:** PAC para facturas, devolución por API de CentumPay y Wallet (fuera de esta ronda).
 - **(30-12) Ensayo de la apertura (afa4d52):** en vivo con 7db20f67 desde las 17:32 UTC.
 - **(30-12) Gasto de tokens:** al terminar la ronda actual de apps, panel y tienda, el coordinador abre un hilo nuevo por ronda (elección suya, Adam puede cambiarla); lo programado o a medias se cierra en su hilo. Falta que Adam cambie el párrafo «Bitácora» de las instrucciones del proyecto.
