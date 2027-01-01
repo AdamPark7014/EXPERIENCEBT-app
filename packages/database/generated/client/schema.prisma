@@ -75,6 +75,7 @@ model Organization {
   fiscalProfile          FiscalProfile?
   cfdiInvoices           CfdiInvoice[]
   seasonPasses           SeasonPass[]
+  reportSchedules        ReportSchedule[]
 
   // Audit
   createdAt DateTime @default(now())
@@ -303,6 +304,9 @@ model AccessZone {
   capacity   Int?
   /// Human labels for doors/gates that feed this zone (scanner station pickers).
   gateLabels String[]     @default([])
+  /// true = solo entran los tipos de boleto de `offers`; false = entra cualquier boleto del evento.
+  restricted Boolean      @default(false)
+  offers     Offer[]
   scans      TicketScan[]
   createdAt  DateTime     @default(now())
   updatedAt  DateTime     @updatedAt
@@ -520,6 +524,9 @@ model Event {
   seasonPassEvents       SeasonPassEvent[]
   salePhases             SalePhase[]
   staffAssignments       EventAssignment[]
+  conversationThreads    EventThread[]
+  stationCredentials     StationCredential[]
+  reportSchedules        ReportSchedule[]
 
   // Audit
   createdAt DateTime @default(now())
@@ -642,7 +649,10 @@ model Offer {
   description String?
 
   // Pricing
+  /// Precio normal: tarjeta y venta en línea.
   basePrice Decimal  @db.Decimal(12, 2)
+  /// Precio en efectivo en taquilla (null = el normal).
+  cashPrice Decimal? @db.Decimal(12, 2)
   fees      Decimal  @default(0) @db.Decimal(12, 2)
   currency  Currency @default(MXN)
 
@@ -664,9 +674,12 @@ model Offer {
   isAvailable Boolean  @default(true)
 
   // Relations
-  tickets       Ticket[]
-  orderItems    OrderItem[]
-  dynamicPrices DynamicPrice[]
+  tickets          Ticket[]
+  orderItems       OrderItem[]
+  dynamicPrices    DynamicPrice[]
+  /// Zonas restringidas por las que entra este tipo de boleto.
+  accessZones      AccessZone[]
+  seasonPassEvents SeasonPassEvent[]
 
   // Audit
   createdAt DateTime @default(now())
@@ -789,7 +802,9 @@ model Order {
   cashierId String?
 
   /// POS ops: will-call, comps, clientSaleId, exchange refs
-  posOps Json?
+  posOps    Json?
+  /// Datos por boleto que pidió el evento (nombre, identificación, respuestas), en el orden de los boletos.
+  attendees Json?
 
   // Expiration
   expiresAt   DateTime
@@ -801,6 +816,10 @@ model Order {
   emailDeliveryBlockedAt DateTime?
   /// Rotated on ENTRY so prior email download tokens/links are useless.
   ticketsEmailToken      String?   @unique
+
+  /// Abono en línea: una orden por fecha, todas con el mismo cobro.
+  seasonPassPurchaseId String?
+  seasonPassPurchase   SeasonPassPurchase? @relation(fields: [seasonPassPurchaseId], references: [id], onDelete: SetNull)
 
   // Relations
   items        OrderItem[]
@@ -837,6 +856,7 @@ model Order {
   @@index([paymentId])
   /// promo attribution
   @@index([promotionId])
+  @@index([seasonPassPurchaseId])
   /// ops: orders with inbox delivery revoked after entry
   @@index([organizationId, emailDeliveryBlocked])
 }
@@ -977,15 +997,19 @@ model User {
   accessRole   AccessRole? @relation(fields: [accessRoleId], references: [id], onDelete: SetNull)
 
   // Relations
-  orders           Order[]
-  reviews          Review[]
-  fraudFlags       FraudFlag[]       @relation("UserFraudFlags")
-  cart             Cart?
-  wishlist         Wishlist[]
-  sessions         Session[]
-  accessPolicy     UserAccessPolicy?
-  eventAssignments EventAssignment[] @relation("AssignedUser")
-  assignmentsMade  EventAssignment[] @relation("AssignmentAuthor")
+  orders            Order[]
+  reviews           Review[]
+  fraudFlags        FraudFlag[]        @relation("UserFraudFlags")
+  cart              Cart?
+  wishlist          Wishlist[]
+  sessions          Session[]
+  accessPolicy      UserAccessPolicy?
+  eventAssignments  EventAssignment[]  @relation("AssignedUser")
+  assignmentsMade   EventAssignment[]  @relation("AssignmentAuthor")
+  stationThreads    EventThread[]      @relation("ThreadStation")
+  eventMessages     EventMessage[]
+  threadReads       EventThreadRead[]
+  stationCredential StationCredential?
 
   // Audit
   createdAt DateTime @default(now())
@@ -1101,6 +1125,71 @@ model EventAssignment {
   @@unique([userId, eventId])
   @@index([eventId])
   @@index([organizationId])
+  @@index([userId])
+}
+
+/// Conversacion por evento (16-12-2026). Un evento tiene UNA conversacion con
+/// cuatro carriles; cada hilo vive en un carril y eso decide quien lo lee.
+/// La matriz de permisos esta en `conversations/conversation-access.ts`.
+model EventThread {
+  id String @id @default(cuid())
+
+  eventId        String
+  event          Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  /// Denormalizado desde el evento, igual que en `EventAssignment`.
+  organizationId String
+
+  lane  ConversationLane
+  kind  ConversationThreadKind @default(TOPIC)
+  title String                 @db.VarChar(120)
+
+  /// Solo en hilos STATION: la taquilla o la puerta duena del hilo.
+  stationUserId String?
+  stationUser   User?   @relation("ThreadStation", fields: [stationUserId], references: [id], onDelete: SetNull)
+
+  createdById   String?
+  closedAt      DateTime?
+  lastMessageAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  messages EventMessage[]
+  reads    EventThreadRead[]
+
+  @@unique([eventId, stationUserId])
+  @@index([eventId, lane])
+  @@index([organizationId])
+}
+
+model EventMessage {
+  id String @id @default(cuid())
+
+  threadId String
+  thread   EventThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  authorKind ConversationAuthor @default(USER)
+  authorId   String?
+  author     User?              @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  body         String  @db.Text
+  /// Nota interna de ExperienceBT: nadie mas la ve, ni en hilos que si puede leer.
+  internalNote Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  @@index([threadId, createdAt])
+}
+
+/// Hasta donde leyo cada quien, para contar pendientes sin marcar mensaje por mensaje.
+model EventThreadRead {
+  threadId   String
+  thread     EventThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadAt DateTime    @default(now())
+
+  @@id([threadId, userId])
   @@index([userId])
 }
 
@@ -1719,6 +1808,26 @@ enum Currency {
   NZD
 }
 
+enum ConversationLane {
+  INTERNAL
+  TABLE
+  FIELD
+  PUBLIC
+}
+
+enum ConversationThreadKind {
+  TOPIC
+  STATION
+  BROADCAST
+  CASE
+}
+
+enum ConversationAuthor {
+  USER
+  AI
+  SYSTEM
+}
+
 enum UserRole {
   CUSTOMER
   PROMOTER
@@ -1883,6 +1992,8 @@ model SeasonPass {
   soldQuantity Int      @default(0)
   benefits     Json?
   active       Boolean  @default(true)
+  /// El organizador lo puso a la venta en la tienda.
+  onlineSale   Boolean  @default(false)
 
   events    SeasonPassEvent[]
   purchases SeasonPassPurchase[]
@@ -1901,9 +2012,13 @@ model SeasonPassEvent {
   seasonPass   SeasonPass @relation(fields: [seasonPassId], references: [id], onDelete: Cascade)
   eventId      String
   event        Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  /// Tipo de boleto que da el abono en esta fecha. Sin él, el abono no se vende en línea.
+  offerId      String?
+  offer        Offer?     @relation(fields: [offerId], references: [id], onDelete: SetNull)
 
   @@unique([seasonPassId, eventId])
   @@index([eventId])
+  @@index([offerId])
 }
 
 model SeasonPassPurchase {
@@ -1917,9 +2032,100 @@ model SeasonPassPurchase {
   totalAmount  Decimal                  @db.Decimal(12, 2)
   status       SeasonPassPurchaseStatus @default(PENDING)
   seatSection  String?
+  /// Solo PENDING: hasta cuándo aparta su lugar en el cupo del abono.
+  expiresAt    DateTime?
+  orders       Order[]
   createdAt    DateTime                 @default(now())
 
   @@index([seasonPassId])
   @@index([buyerEmail])
   @@index([seasonPassId, status])
+}
+
+/// Bóveda de accesos (16-12-2026, fase 2 del panel del promotor). Guarda cifrada
+/// la contraseña de cada ESTACIÓN (taquilla o puerta) creada por el alta exprés,
+/// para que ExperienceBT y el cliente puedan verla después con su contraseña y
+/// quede registro. Las contraseñas personales nunca se guardan aquí (decisión de
+/// Adam): a una persona se le restablece. `sealed` usa AES-256-GCM con
+/// ACCESS_VAULT_KEY (o PAYMENT_CREDENTIALS_KEY) atado al usuario de la estación.
+model StationCredential {
+  id String @id @default(cuid())
+
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  eventId String
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  organizationId String
+  sealed         String
+  rotatedAt      DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([eventId])
+  @@index([organizationId])
+}
+
+/// Teléfono de la app del comprador que acepta avisos push (ronda 9 §3.3). Sin cuenta: lo registra el teléfono
+/// con su token de FCM (Android) o de APNs (iOS). `eventIds`: eventos guardados que avisan al abrir la venta.
+/// `publicIds`: compras (verificadas con su llave al registrar) que avisan «Hoy es tu evento».
+model PushDevice {
+  id             String   @id @default(cuid())
+  token          String   @unique @db.VarChar(512)
+  platform       String   @db.VarChar(16) // android | ios
+  organizationId String
+  eventIds       String[] @default([])
+  publicIds      String[] @default([])
+  lastSeenAt     DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId])
+  @@index([eventIds], type: Gin)
+  @@index([publicIds], type: Gin)
+}
+
+/// Impresora térmica de red de una organización: la da de alta un teléfono de taquilla y la ven los demás.
+/// El servidor nunca se conecta a ella; solo guarda dónde está y qué lenguaje habla (`profileId`, ver
+/// apps/api/src/modules/printing). `settings`: ajustes que pisan al perfil (columnas, QR, corte, acentos).
+model Printer {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String   @db.VarChar(80)
+  host           String   @db.VarChar(120)
+  port           Int      @default(9100)
+  profileId      String   @db.VarChar(40)
+  settings       Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([organizationId, host, port])
+}
+
+/// Reporte de ventas que se manda solo por correo al organizador.
+model ReportSchedule {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  /// null = todos los eventos del cliente.
+  eventId        String?
+  event          Event?       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  /// DAILY o WEEKLY.
+  frequency      String       @db.VarChar(10)
+  /// Solo WEEKLY: 0 = domingo … 6 = sábado.
+  weekday        Int?
+  /// Hora de envío en el centro de México, 0 a 23.
+  hour           Int
+  recipients     String[]
+  active         Boolean      @default(true)
+  nextRunAt      DateTime
+  lastSentAt     DateTime?
+  createdBy      String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([organizationId])
+  @@index([active, nextRunAt])
 }

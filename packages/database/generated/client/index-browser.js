@@ -298,6 +298,7 @@ exports.Prisma.AccessZoneScalarFieldEnum = {
   slug: 'slug',
   capacity: 'capacity',
   gateLabels: 'gateLabels',
+  restricted: 'restricted',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -477,6 +478,7 @@ exports.Prisma.OfferScalarFieldEnum = {
   zone: 'zone',
   description: 'description',
   basePrice: 'basePrice',
+  cashPrice: 'cashPrice',
   fees: 'fees',
   currency: 'currency',
   totalQuantity: 'totalQuantity',
@@ -542,12 +544,14 @@ exports.Prisma.OrderScalarFieldEnum = {
   channel: 'channel',
   cashierId: 'cashierId',
   posOps: 'posOps',
+  attendees: 'attendees',
   expiresAt: 'expiresAt',
   completedAt: 'completedAt',
   refundedAt: 'refundedAt',
   emailDeliveryBlocked: 'emailDeliveryBlocked',
   emailDeliveryBlockedAt: 'emailDeliveryBlockedAt',
   ticketsEmailToken: 'ticketsEmailToken',
+  seasonPassPurchaseId: 'seasonPassPurchaseId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -663,6 +667,37 @@ exports.Prisma.EventAssignmentScalarFieldEnum = {
   createdById: 'createdById',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
+};
+
+exports.Prisma.EventThreadScalarFieldEnum = {
+  id: 'id',
+  eventId: 'eventId',
+  organizationId: 'organizationId',
+  lane: 'lane',
+  kind: 'kind',
+  title: 'title',
+  stationUserId: 'stationUserId',
+  createdById: 'createdById',
+  closedAt: 'closedAt',
+  lastMessageAt: 'lastMessageAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.EventMessageScalarFieldEnum = {
+  id: 'id',
+  threadId: 'threadId',
+  authorKind: 'authorKind',
+  authorId: 'authorId',
+  body: 'body',
+  internalNote: 'internalNote',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.EventThreadReadScalarFieldEnum = {
+  threadId: 'threadId',
+  userId: 'userId',
+  lastReadAt: 'lastReadAt'
 };
 
 exports.Prisma.PosTerminalScalarFieldEnum = {
@@ -928,6 +963,7 @@ exports.Prisma.SeasonPassScalarFieldEnum = {
   soldQuantity: 'soldQuantity',
   benefits: 'benefits',
   active: 'active',
+  onlineSale: 'onlineSale',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -935,7 +971,8 @@ exports.Prisma.SeasonPassScalarFieldEnum = {
 exports.Prisma.SeasonPassEventScalarFieldEnum = {
   id: 'id',
   seasonPassId: 'seasonPassId',
-  eventId: 'eventId'
+  eventId: 'eventId',
+  offerId: 'offerId'
 };
 
 exports.Prisma.SeasonPassPurchaseScalarFieldEnum = {
@@ -948,7 +985,59 @@ exports.Prisma.SeasonPassPurchaseScalarFieldEnum = {
   totalAmount: 'totalAmount',
   status: 'status',
   seatSection: 'seatSection',
+  expiresAt: 'expiresAt',
   createdAt: 'createdAt'
+};
+
+exports.Prisma.StationCredentialScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  eventId: 'eventId',
+  organizationId: 'organizationId',
+  sealed: 'sealed',
+  rotatedAt: 'rotatedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.PushDeviceScalarFieldEnum = {
+  id: 'id',
+  token: 'token',
+  platform: 'platform',
+  organizationId: 'organizationId',
+  eventIds: 'eventIds',
+  publicIds: 'publicIds',
+  lastSeenAt: 'lastSeenAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.PrinterScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  name: 'name',
+  host: 'host',
+  port: 'port',
+  profileId: 'profileId',
+  settings: 'settings',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.ReportScheduleScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  eventId: 'eventId',
+  frequency: 'frequency',
+  weekday: 'weekday',
+  hour: 'hour',
+  recipients: 'recipients',
+  active: 'active',
+  nextRunAt: 'nextRunAt',
+  lastSentAt: 'lastSentAt',
+  createdBy: 'createdBy',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
 };
 
 exports.Prisma.SortOrder = {
@@ -1179,6 +1268,26 @@ exports.UserRole = exports.$Enums.UserRole = {
   SCANNER: 'SCANNER'
 };
 
+exports.ConversationLane = exports.$Enums.ConversationLane = {
+  INTERNAL: 'INTERNAL',
+  TABLE: 'TABLE',
+  FIELD: 'FIELD',
+  PUBLIC: 'PUBLIC'
+};
+
+exports.ConversationThreadKind = exports.$Enums.ConversationThreadKind = {
+  TOPIC: 'TOPIC',
+  STATION: 'STATION',
+  BROADCAST: 'BROADCAST',
+  CASE: 'CASE'
+};
+
+exports.ConversationAuthor = exports.$Enums.ConversationAuthor = {
+  USER: 'USER',
+  AI: 'AI',
+  SYSTEM: 'SYSTEM'
+};
+
 exports.PosTerminalStatus = exports.$Enums.PosTerminalStatus = {
   READY: 'READY',
   OFFLINE: 'OFFLINE',
@@ -1309,6 +1418,9 @@ exports.Prisma.ModelName = {
   UserAccessPolicy: 'UserAccessPolicy',
   AccessRole: 'AccessRole',
   EventAssignment: 'EventAssignment',
+  EventThread: 'EventThread',
+  EventMessage: 'EventMessage',
+  EventThreadRead: 'EventThreadRead',
   PosTerminal: 'PosTerminal',
   PosCashierSession: 'PosCashierSession',
   ResaleListing: 'ResaleListing',
@@ -1328,7 +1440,11 @@ exports.Prisma.ModelName = {
   CfdiInvoice: 'CfdiInvoice',
   SeasonPass: 'SeasonPass',
   SeasonPassEvent: 'SeasonPassEvent',
-  SeasonPassPurchase: 'SeasonPassPurchase'
+  SeasonPassPurchase: 'SeasonPassPurchase',
+  StationCredential: 'StationCredential',
+  PushDevice: 'PushDevice',
+  Printer: 'Printer',
+  ReportSchedule: 'ReportSchedule'
 };
 
 /**

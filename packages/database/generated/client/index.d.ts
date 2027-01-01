@@ -190,6 +190,23 @@ export type AccessRole = $Result.DefaultSelection<Prisma.$AccessRolePayload>
  */
 export type EventAssignment = $Result.DefaultSelection<Prisma.$EventAssignmentPayload>
 /**
+ * Model EventThread
+ * Conversacion por evento (16-12-2026). Un evento tiene UNA conversacion con
+ * cuatro carriles; cada hilo vive en un carril y eso decide quien lo lee.
+ * La matriz de permisos esta en `conversations/conversation-access.ts`.
+ */
+export type EventThread = $Result.DefaultSelection<Prisma.$EventThreadPayload>
+/**
+ * Model EventMessage
+ * 
+ */
+export type EventMessage = $Result.DefaultSelection<Prisma.$EventMessagePayload>
+/**
+ * Model EventThreadRead
+ * Hasta donde leyo cada quien, para contar pendientes sin marcar mensaje por mensaje.
+ */
+export type EventThreadRead = $Result.DefaultSelection<Prisma.$EventThreadReadPayload>
+/**
  * Model PosTerminal
  * 
  */
@@ -289,6 +306,35 @@ export type SeasonPassEvent = $Result.DefaultSelection<Prisma.$SeasonPassEventPa
  * 
  */
 export type SeasonPassPurchase = $Result.DefaultSelection<Prisma.$SeasonPassPurchasePayload>
+/**
+ * Model StationCredential
+ * Bóveda de accesos (16-12-2026, fase 2 del panel del promotor). Guarda cifrada
+ * la contraseña de cada ESTACIÓN (taquilla o puerta) creada por el alta exprés,
+ * para que ExperienceBT y el cliente puedan verla después con su contraseña y
+ * quede registro. Las contraseñas personales nunca se guardan aquí (decisión de
+ * Adam): a una persona se le restablece. `sealed` usa AES-256-GCM con
+ * ACCESS_VAULT_KEY (o PAYMENT_CREDENTIALS_KEY) atado al usuario de la estación.
+ */
+export type StationCredential = $Result.DefaultSelection<Prisma.$StationCredentialPayload>
+/**
+ * Model PushDevice
+ * Teléfono de la app del comprador que acepta avisos push (ronda 9 §3.3). Sin cuenta: lo registra el teléfono
+ * con su token de FCM (Android) o de APNs (iOS). `eventIds`: eventos guardados que avisan al abrir la venta.
+ * `publicIds`: compras (verificadas con su llave al registrar) que avisan «Hoy es tu evento».
+ */
+export type PushDevice = $Result.DefaultSelection<Prisma.$PushDevicePayload>
+/**
+ * Model Printer
+ * Impresora térmica de red de una organización: la da de alta un teléfono de taquilla y la ven los demás.
+ * El servidor nunca se conecta a ella; solo guarda dónde está y qué lenguaje habla (`profileId`, ver
+ * apps/api/src/modules/printing). `settings`: ajustes que pisan al perfil (columnas, QR, corte, acentos).
+ */
+export type Printer = $Result.DefaultSelection<Prisma.$PrinterPayload>
+/**
+ * Model ReportSchedule
+ * Reporte de ventas que se manda solo por correo al organizador.
+ */
+export type ReportSchedule = $Result.DefaultSelection<Prisma.$ReportSchedulePayload>
 
 /**
  * Enums
@@ -497,6 +543,35 @@ export const Currency: {
 };
 
 export type Currency = (typeof Currency)[keyof typeof Currency]
+
+
+export const ConversationLane: {
+  INTERNAL: 'INTERNAL',
+  TABLE: 'TABLE',
+  FIELD: 'FIELD',
+  PUBLIC: 'PUBLIC'
+};
+
+export type ConversationLane = (typeof ConversationLane)[keyof typeof ConversationLane]
+
+
+export const ConversationThreadKind: {
+  TOPIC: 'TOPIC',
+  STATION: 'STATION',
+  BROADCAST: 'BROADCAST',
+  CASE: 'CASE'
+};
+
+export type ConversationThreadKind = (typeof ConversationThreadKind)[keyof typeof ConversationThreadKind]
+
+
+export const ConversationAuthor: {
+  USER: 'USER',
+  AI: 'AI',
+  SYSTEM: 'SYSTEM'
+};
+
+export type ConversationAuthor = (typeof ConversationAuthor)[keyof typeof ConversationAuthor]
 
 
 export const UserRole: {
@@ -758,6 +833,18 @@ export const PaymentStatus: typeof $Enums.PaymentStatus
 export type Currency = $Enums.Currency
 
 export const Currency: typeof $Enums.Currency
+
+export type ConversationLane = $Enums.ConversationLane
+
+export const ConversationLane: typeof $Enums.ConversationLane
+
+export type ConversationThreadKind = $Enums.ConversationThreadKind
+
+export const ConversationThreadKind: typeof $Enums.ConversationThreadKind
+
+export type ConversationAuthor = $Enums.ConversationAuthor
+
+export const ConversationAuthor: typeof $Enums.ConversationAuthor
 
 export type UserRole = $Enums.UserRole
 
@@ -1250,6 +1337,36 @@ export class PrismaClient<
   get eventAssignment(): Prisma.EventAssignmentDelegate<ExtArgs, ClientOptions>;
 
   /**
+   * `prisma.eventThread`: Exposes CRUD operations for the **EventThread** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more EventThreads
+    * const eventThreads = await prisma.eventThread.findMany()
+    * ```
+    */
+  get eventThread(): Prisma.EventThreadDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.eventMessage`: Exposes CRUD operations for the **EventMessage** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more EventMessages
+    * const eventMessages = await prisma.eventMessage.findMany()
+    * ```
+    */
+  get eventMessage(): Prisma.EventMessageDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.eventThreadRead`: Exposes CRUD operations for the **EventThreadRead** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more EventThreadReads
+    * const eventThreadReads = await prisma.eventThreadRead.findMany()
+    * ```
+    */
+  get eventThreadRead(): Prisma.EventThreadReadDelegate<ExtArgs, ClientOptions>;
+
+  /**
    * `prisma.posTerminal`: Exposes CRUD operations for the **PosTerminal** model.
     * Example usage:
     * ```ts
@@ -1448,6 +1565,46 @@ export class PrismaClient<
     * ```
     */
   get seasonPassPurchase(): Prisma.SeasonPassPurchaseDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.stationCredential`: Exposes CRUD operations for the **StationCredential** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more StationCredentials
+    * const stationCredentials = await prisma.stationCredential.findMany()
+    * ```
+    */
+  get stationCredential(): Prisma.StationCredentialDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.pushDevice`: Exposes CRUD operations for the **PushDevice** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more PushDevices
+    * const pushDevices = await prisma.pushDevice.findMany()
+    * ```
+    */
+  get pushDevice(): Prisma.PushDeviceDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.printer`: Exposes CRUD operations for the **Printer** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more Printers
+    * const printers = await prisma.printer.findMany()
+    * ```
+    */
+  get printer(): Prisma.PrinterDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.reportSchedule`: Exposes CRUD operations for the **ReportSchedule** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more ReportSchedules
+    * const reportSchedules = await prisma.reportSchedule.findMany()
+    * ```
+    */
+  get reportSchedule(): Prisma.ReportScheduleDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -1919,6 +2076,9 @@ export namespace Prisma {
     UserAccessPolicy: 'UserAccessPolicy',
     AccessRole: 'AccessRole',
     EventAssignment: 'EventAssignment',
+    EventThread: 'EventThread',
+    EventMessage: 'EventMessage',
+    EventThreadRead: 'EventThreadRead',
     PosTerminal: 'PosTerminal',
     PosCashierSession: 'PosCashierSession',
     ResaleListing: 'ResaleListing',
@@ -1938,7 +2098,11 @@ export namespace Prisma {
     CfdiInvoice: 'CfdiInvoice',
     SeasonPass: 'SeasonPass',
     SeasonPassEvent: 'SeasonPassEvent',
-    SeasonPassPurchase: 'SeasonPassPurchase'
+    SeasonPassPurchase: 'SeasonPassPurchase',
+    StationCredential: 'StationCredential',
+    PushDevice: 'PushDevice',
+    Printer: 'Printer',
+    ReportSchedule: 'ReportSchedule'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -1957,7 +2121,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "organization" | "venue" | "venueLayout" | "section" | "seatRow" | "seat" | "eventSeatMap" | "seatHold" | "tenantTheme" | "accessZone" | "ticketScan" | "paymentIntent" | "paymentGatewayAccount" | "auditEvent" | "cashierShift" | "event" | "eventSeries" | "salePhase" | "venueBlackout" | "offer" | "ticket" | "order" | "orderItem" | "payment" | "refund" | "user" | "session" | "userAccessPolicy" | "accessRole" | "eventAssignment" | "posTerminal" | "posCashierSession" | "resaleListing" | "resaleOffer" | "dynamicPrice" | "promotion" | "fraudFlag" | "eventAnalytics" | "promoterPayout" | "cart" | "wishlist" | "review" | "waitlistEntry" | "ticketTransfer" | "apiKey" | "fiscalProfile" | "cfdiInvoice" | "seasonPass" | "seasonPassEvent" | "seasonPassPurchase"
+      modelProps: "organization" | "venue" | "venueLayout" | "section" | "seatRow" | "seat" | "eventSeatMap" | "seatHold" | "tenantTheme" | "accessZone" | "ticketScan" | "paymentIntent" | "paymentGatewayAccount" | "auditEvent" | "cashierShift" | "event" | "eventSeries" | "salePhase" | "venueBlackout" | "offer" | "ticket" | "order" | "orderItem" | "payment" | "refund" | "user" | "session" | "userAccessPolicy" | "accessRole" | "eventAssignment" | "eventThread" | "eventMessage" | "eventThreadRead" | "posTerminal" | "posCashierSession" | "resaleListing" | "resaleOffer" | "dynamicPrice" | "promotion" | "fraudFlag" | "eventAnalytics" | "promoterPayout" | "cart" | "wishlist" | "review" | "waitlistEntry" | "ticketTransfer" | "apiKey" | "fiscalProfile" | "cfdiInvoice" | "seasonPass" | "seasonPassEvent" | "seasonPassPurchase" | "stationCredential" | "pushDevice" | "printer" | "reportSchedule"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -4181,6 +4345,228 @@ export namespace Prisma {
           }
         }
       }
+      EventThread: {
+        payload: Prisma.$EventThreadPayload<ExtArgs>
+        fields: Prisma.EventThreadFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.EventThreadFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventThreadPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.EventThreadFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventThreadPayload>
+          }
+          findFirst: {
+            args: Prisma.EventThreadFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventThreadPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.EventThreadFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventThreadPayload>
+          }
+          findMany: {
+            args: Prisma.EventThreadFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventThreadPayload>[]
+          }
+          create: {
+            args: Prisma.EventThreadCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventThreadPayload>
+          }
+          createMany: {
+            args: Prisma.EventThreadCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.EventThreadCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventThreadPayload>[]
+          }
+          delete: {
+            args: Prisma.EventThreadDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventThreadPayload>
+          }
+          update: {
+            args: Prisma.EventThreadUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventThreadPayload>
+          }
+          deleteMany: {
+            args: Prisma.EventThreadDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.EventThreadUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.EventThreadUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventThreadPayload>[]
+          }
+          upsert: {
+            args: Prisma.EventThreadUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventThreadPayload>
+          }
+          aggregate: {
+            args: Prisma.EventThreadAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateEventThread>
+          }
+          groupBy: {
+            args: Prisma.EventThreadGroupByArgs<ExtArgs>
+            result: $Utils.Optional<EventThreadGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.EventThreadCountArgs<ExtArgs>
+            result: $Utils.Optional<EventThreadCountAggregateOutputType> | number
+          }
+        }
+      }
+      EventMessage: {
+        payload: Prisma.$EventMessagePayload<ExtArgs>
+        fields: Prisma.EventMessageFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.EventMessageFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventMessagePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.EventMessageFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventMessagePayload>
+          }
+          findFirst: {
+            args: Prisma.EventMessageFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventMessagePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.EventMessageFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventMessagePayload>
+          }
+          findMany: {
+            args: Prisma.EventMessageFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventMessagePayload>[]
+          }
+          create: {
+            args: Prisma.EventMessageCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventMessagePayload>
+          }
+          createMany: {
+            args: Prisma.EventMessageCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.EventMessageCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventMessagePayload>[]
+          }
+          delete: {
+            args: Prisma.EventMessageDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventMessagePayload>
+          }
+          update: {
+            args: Prisma.EventMessageUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventMessagePayload>
+          }
+          deleteMany: {
+            args: Prisma.EventMessageDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.EventMessageUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.EventMessageUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventMessagePayload>[]
+          }
+          upsert: {
+            args: Prisma.EventMessageUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventMessagePayload>
+          }
+          aggregate: {
+            args: Prisma.EventMessageAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateEventMessage>
+          }
+          groupBy: {
+            args: Prisma.EventMessageGroupByArgs<ExtArgs>
+            result: $Utils.Optional<EventMessageGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.EventMessageCountArgs<ExtArgs>
+            result: $Utils.Optional<EventMessageCountAggregateOutputType> | number
+          }
+        }
+      }
+      EventThreadRead: {
+        payload: Prisma.$EventThreadReadPayload<ExtArgs>
+        fields: Prisma.EventThreadReadFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.EventThreadReadFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventThreadReadPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.EventThreadReadFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventThreadReadPayload>
+          }
+          findFirst: {
+            args: Prisma.EventThreadReadFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventThreadReadPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.EventThreadReadFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventThreadReadPayload>
+          }
+          findMany: {
+            args: Prisma.EventThreadReadFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventThreadReadPayload>[]
+          }
+          create: {
+            args: Prisma.EventThreadReadCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventThreadReadPayload>
+          }
+          createMany: {
+            args: Prisma.EventThreadReadCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.EventThreadReadCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventThreadReadPayload>[]
+          }
+          delete: {
+            args: Prisma.EventThreadReadDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventThreadReadPayload>
+          }
+          update: {
+            args: Prisma.EventThreadReadUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventThreadReadPayload>
+          }
+          deleteMany: {
+            args: Prisma.EventThreadReadDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.EventThreadReadUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.EventThreadReadUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventThreadReadPayload>[]
+          }
+          upsert: {
+            args: Prisma.EventThreadReadUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EventThreadReadPayload>
+          }
+          aggregate: {
+            args: Prisma.EventThreadReadAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateEventThreadRead>
+          }
+          groupBy: {
+            args: Prisma.EventThreadReadGroupByArgs<ExtArgs>
+            result: $Utils.Optional<EventThreadReadGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.EventThreadReadCountArgs<ExtArgs>
+            result: $Utils.Optional<EventThreadReadCountAggregateOutputType> | number
+          }
+        }
+      }
       PosTerminal: {
         payload: Prisma.$PosTerminalPayload<ExtArgs>
         fields: Prisma.PosTerminalFieldRefs
@@ -5661,6 +6047,302 @@ export namespace Prisma {
           }
         }
       }
+      StationCredential: {
+        payload: Prisma.$StationCredentialPayload<ExtArgs>
+        fields: Prisma.StationCredentialFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.StationCredentialFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StationCredentialPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.StationCredentialFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StationCredentialPayload>
+          }
+          findFirst: {
+            args: Prisma.StationCredentialFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StationCredentialPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.StationCredentialFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StationCredentialPayload>
+          }
+          findMany: {
+            args: Prisma.StationCredentialFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StationCredentialPayload>[]
+          }
+          create: {
+            args: Prisma.StationCredentialCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StationCredentialPayload>
+          }
+          createMany: {
+            args: Prisma.StationCredentialCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.StationCredentialCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StationCredentialPayload>[]
+          }
+          delete: {
+            args: Prisma.StationCredentialDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StationCredentialPayload>
+          }
+          update: {
+            args: Prisma.StationCredentialUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StationCredentialPayload>
+          }
+          deleteMany: {
+            args: Prisma.StationCredentialDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.StationCredentialUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.StationCredentialUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StationCredentialPayload>[]
+          }
+          upsert: {
+            args: Prisma.StationCredentialUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StationCredentialPayload>
+          }
+          aggregate: {
+            args: Prisma.StationCredentialAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateStationCredential>
+          }
+          groupBy: {
+            args: Prisma.StationCredentialGroupByArgs<ExtArgs>
+            result: $Utils.Optional<StationCredentialGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.StationCredentialCountArgs<ExtArgs>
+            result: $Utils.Optional<StationCredentialCountAggregateOutputType> | number
+          }
+        }
+      }
+      PushDevice: {
+        payload: Prisma.$PushDevicePayload<ExtArgs>
+        fields: Prisma.PushDeviceFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.PushDeviceFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PushDevicePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.PushDeviceFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PushDevicePayload>
+          }
+          findFirst: {
+            args: Prisma.PushDeviceFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PushDevicePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.PushDeviceFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PushDevicePayload>
+          }
+          findMany: {
+            args: Prisma.PushDeviceFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PushDevicePayload>[]
+          }
+          create: {
+            args: Prisma.PushDeviceCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PushDevicePayload>
+          }
+          createMany: {
+            args: Prisma.PushDeviceCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.PushDeviceCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PushDevicePayload>[]
+          }
+          delete: {
+            args: Prisma.PushDeviceDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PushDevicePayload>
+          }
+          update: {
+            args: Prisma.PushDeviceUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PushDevicePayload>
+          }
+          deleteMany: {
+            args: Prisma.PushDeviceDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.PushDeviceUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.PushDeviceUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PushDevicePayload>[]
+          }
+          upsert: {
+            args: Prisma.PushDeviceUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PushDevicePayload>
+          }
+          aggregate: {
+            args: Prisma.PushDeviceAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregatePushDevice>
+          }
+          groupBy: {
+            args: Prisma.PushDeviceGroupByArgs<ExtArgs>
+            result: $Utils.Optional<PushDeviceGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.PushDeviceCountArgs<ExtArgs>
+            result: $Utils.Optional<PushDeviceCountAggregateOutputType> | number
+          }
+        }
+      }
+      Printer: {
+        payload: Prisma.$PrinterPayload<ExtArgs>
+        fields: Prisma.PrinterFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.PrinterFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PrinterPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.PrinterFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PrinterPayload>
+          }
+          findFirst: {
+            args: Prisma.PrinterFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PrinterPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.PrinterFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PrinterPayload>
+          }
+          findMany: {
+            args: Prisma.PrinterFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PrinterPayload>[]
+          }
+          create: {
+            args: Prisma.PrinterCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PrinterPayload>
+          }
+          createMany: {
+            args: Prisma.PrinterCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.PrinterCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PrinterPayload>[]
+          }
+          delete: {
+            args: Prisma.PrinterDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PrinterPayload>
+          }
+          update: {
+            args: Prisma.PrinterUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PrinterPayload>
+          }
+          deleteMany: {
+            args: Prisma.PrinterDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.PrinterUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.PrinterUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PrinterPayload>[]
+          }
+          upsert: {
+            args: Prisma.PrinterUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PrinterPayload>
+          }
+          aggregate: {
+            args: Prisma.PrinterAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregatePrinter>
+          }
+          groupBy: {
+            args: Prisma.PrinterGroupByArgs<ExtArgs>
+            result: $Utils.Optional<PrinterGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.PrinterCountArgs<ExtArgs>
+            result: $Utils.Optional<PrinterCountAggregateOutputType> | number
+          }
+        }
+      }
+      ReportSchedule: {
+        payload: Prisma.$ReportSchedulePayload<ExtArgs>
+        fields: Prisma.ReportScheduleFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.ReportScheduleFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReportSchedulePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.ReportScheduleFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReportSchedulePayload>
+          }
+          findFirst: {
+            args: Prisma.ReportScheduleFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReportSchedulePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.ReportScheduleFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReportSchedulePayload>
+          }
+          findMany: {
+            args: Prisma.ReportScheduleFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReportSchedulePayload>[]
+          }
+          create: {
+            args: Prisma.ReportScheduleCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReportSchedulePayload>
+          }
+          createMany: {
+            args: Prisma.ReportScheduleCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.ReportScheduleCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReportSchedulePayload>[]
+          }
+          delete: {
+            args: Prisma.ReportScheduleDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReportSchedulePayload>
+          }
+          update: {
+            args: Prisma.ReportScheduleUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReportSchedulePayload>
+          }
+          deleteMany: {
+            args: Prisma.ReportScheduleDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.ReportScheduleUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.ReportScheduleUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReportSchedulePayload>[]
+          }
+          upsert: {
+            args: Prisma.ReportScheduleUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ReportSchedulePayload>
+          }
+          aggregate: {
+            args: Prisma.ReportScheduleAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateReportSchedule>
+          }
+          groupBy: {
+            args: Prisma.ReportScheduleGroupByArgs<ExtArgs>
+            result: $Utils.Optional<ReportScheduleGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.ReportScheduleCountArgs<ExtArgs>
+            result: $Utils.Optional<ReportScheduleCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -5787,6 +6469,9 @@ export namespace Prisma {
     userAccessPolicy?: UserAccessPolicyOmit
     accessRole?: AccessRoleOmit
     eventAssignment?: EventAssignmentOmit
+    eventThread?: EventThreadOmit
+    eventMessage?: EventMessageOmit
+    eventThreadRead?: EventThreadReadOmit
     posTerminal?: PosTerminalOmit
     posCashierSession?: PosCashierSessionOmit
     resaleListing?: ResaleListingOmit
@@ -5807,6 +6492,10 @@ export namespace Prisma {
     seasonPass?: SeasonPassOmit
     seasonPassEvent?: SeasonPassEventOmit
     seasonPassPurchase?: SeasonPassPurchaseOmit
+    stationCredential?: StationCredentialOmit
+    pushDevice?: PushDeviceOmit
+    printer?: PrinterOmit
+    reportSchedule?: ReportScheduleOmit
   }
 
   /* Types for Logging */
@@ -5899,6 +6588,7 @@ export namespace Prisma {
     apiKeys: number
     cfdiInvoices: number
     seasonPasses: number
+    reportSchedules: number
   }
 
   export type OrganizationCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -5914,6 +6604,7 @@ export namespace Prisma {
     apiKeys?: boolean | OrganizationCountOutputTypeCountApiKeysArgs
     cfdiInvoices?: boolean | OrganizationCountOutputTypeCountCfdiInvoicesArgs
     seasonPasses?: boolean | OrganizationCountOutputTypeCountSeasonPassesArgs
+    reportSchedules?: boolean | OrganizationCountOutputTypeCountReportSchedulesArgs
   }
 
   // Custom InputTypes
@@ -6009,6 +6700,13 @@ export namespace Prisma {
    */
   export type OrganizationCountOutputTypeCountSeasonPassesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: SeasonPassWhereInput
+  }
+
+  /**
+   * OrganizationCountOutputType without action
+   */
+  export type OrganizationCountOutputTypeCountReportSchedulesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ReportScheduleWhereInput
   }
 
 
@@ -6244,10 +6942,12 @@ export namespace Prisma {
    */
 
   export type AccessZoneCountOutputType = {
+    offers: number
     scans: number
   }
 
   export type AccessZoneCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    offers?: boolean | AccessZoneCountOutputTypeCountOffersArgs
     scans?: boolean | AccessZoneCountOutputTypeCountScansArgs
   }
 
@@ -6260,6 +6960,13 @@ export namespace Prisma {
      * Select specific fields to fetch from the AccessZoneCountOutputType
      */
     select?: AccessZoneCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * AccessZoneCountOutputType without action
+   */
+  export type AccessZoneCountOutputTypeCountOffersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: OfferWhereInput
   }
 
   /**
@@ -6287,6 +6994,9 @@ export namespace Prisma {
     seasonPassEvents: number
     salePhases: number
     staffAssignments: number
+    conversationThreads: number
+    stationCredentials: number
+    reportSchedules: number
   }
 
   export type EventCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -6302,6 +7012,9 @@ export namespace Prisma {
     seasonPassEvents?: boolean | EventCountOutputTypeCountSeasonPassEventsArgs
     salePhases?: boolean | EventCountOutputTypeCountSalePhasesArgs
     staffAssignments?: boolean | EventCountOutputTypeCountStaffAssignmentsArgs
+    conversationThreads?: boolean | EventCountOutputTypeCountConversationThreadsArgs
+    stationCredentials?: boolean | EventCountOutputTypeCountStationCredentialsArgs
+    reportSchedules?: boolean | EventCountOutputTypeCountReportSchedulesArgs
   }
 
   // Custom InputTypes
@@ -6399,6 +7112,27 @@ export namespace Prisma {
     where?: EventAssignmentWhereInput
   }
 
+  /**
+   * EventCountOutputType without action
+   */
+  export type EventCountOutputTypeCountConversationThreadsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EventThreadWhereInput
+  }
+
+  /**
+   * EventCountOutputType without action
+   */
+  export type EventCountOutputTypeCountStationCredentialsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StationCredentialWhereInput
+  }
+
+  /**
+   * EventCountOutputType without action
+   */
+  export type EventCountOutputTypeCountReportSchedulesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ReportScheduleWhereInput
+  }
+
 
   /**
    * Count Type EventSeriesCountOutputType
@@ -6439,12 +7173,16 @@ export namespace Prisma {
     tickets: number
     orderItems: number
     dynamicPrices: number
+    accessZones: number
+    seasonPassEvents: number
   }
 
   export type OfferCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     tickets?: boolean | OfferCountOutputTypeCountTicketsArgs
     orderItems?: boolean | OfferCountOutputTypeCountOrderItemsArgs
     dynamicPrices?: boolean | OfferCountOutputTypeCountDynamicPricesArgs
+    accessZones?: boolean | OfferCountOutputTypeCountAccessZonesArgs
+    seasonPassEvents?: boolean | OfferCountOutputTypeCountSeasonPassEventsArgs
   }
 
   // Custom InputTypes
@@ -6477,6 +7215,20 @@ export namespace Prisma {
    */
   export type OfferCountOutputTypeCountDynamicPricesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: DynamicPriceWhereInput
+  }
+
+  /**
+   * OfferCountOutputType without action
+   */
+  export type OfferCountOutputTypeCountAccessZonesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: AccessZoneWhereInput
+  }
+
+  /**
+   * OfferCountOutputType without action
+   */
+  export type OfferCountOutputTypeCountSeasonPassEventsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: SeasonPassEventWhereInput
   }
 
 
@@ -6661,6 +7413,9 @@ export namespace Prisma {
     sessions: number
     eventAssignments: number
     assignmentsMade: number
+    stationThreads: number
+    eventMessages: number
+    threadReads: number
   }
 
   export type UserCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -6671,6 +7426,9 @@ export namespace Prisma {
     sessions?: boolean | UserCountOutputTypeCountSessionsArgs
     eventAssignments?: boolean | UserCountOutputTypeCountEventAssignmentsArgs
     assignmentsMade?: boolean | UserCountOutputTypeCountAssignmentsMadeArgs
+    stationThreads?: boolean | UserCountOutputTypeCountStationThreadsArgs
+    eventMessages?: boolean | UserCountOutputTypeCountEventMessagesArgs
+    threadReads?: boolean | UserCountOutputTypeCountThreadReadsArgs
   }
 
   // Custom InputTypes
@@ -6733,6 +7491,27 @@ export namespace Prisma {
     where?: EventAssignmentWhereInput
   }
 
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountStationThreadsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EventThreadWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountEventMessagesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EventMessageWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountThreadReadsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EventThreadReadWhereInput
+  }
+
 
   /**
    * Count Type AccessRoleCountOutputType
@@ -6762,6 +7541,46 @@ export namespace Prisma {
    */
   export type AccessRoleCountOutputTypeCountUsersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: UserWhereInput
+  }
+
+
+  /**
+   * Count Type EventThreadCountOutputType
+   */
+
+  export type EventThreadCountOutputType = {
+    messages: number
+    reads: number
+  }
+
+  export type EventThreadCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    messages?: boolean | EventThreadCountOutputTypeCountMessagesArgs
+    reads?: boolean | EventThreadCountOutputTypeCountReadsArgs
+  }
+
+  // Custom InputTypes
+  /**
+   * EventThreadCountOutputType without action
+   */
+  export type EventThreadCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThreadCountOutputType
+     */
+    select?: EventThreadCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * EventThreadCountOutputType without action
+   */
+  export type EventThreadCountOutputTypeCountMessagesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EventMessageWhereInput
+  }
+
+  /**
+   * EventThreadCountOutputType without action
+   */
+  export type EventThreadCountOutputTypeCountReadsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EventThreadReadWhereInput
   }
 
 
@@ -6895,6 +7714,37 @@ export namespace Prisma {
    */
   export type SeasonPassCountOutputTypeCountPurchasesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: SeasonPassPurchaseWhereInput
+  }
+
+
+  /**
+   * Count Type SeasonPassPurchaseCountOutputType
+   */
+
+  export type SeasonPassPurchaseCountOutputType = {
+    orders: number
+  }
+
+  export type SeasonPassPurchaseCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    orders?: boolean | SeasonPassPurchaseCountOutputTypeCountOrdersArgs
+  }
+
+  // Custom InputTypes
+  /**
+   * SeasonPassPurchaseCountOutputType without action
+   */
+  export type SeasonPassPurchaseCountOutputTypeDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SeasonPassPurchaseCountOutputType
+     */
+    select?: SeasonPassPurchaseCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * SeasonPassPurchaseCountOutputType without action
+   */
+  export type SeasonPassPurchaseCountOutputTypeCountOrdersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: OrderWhereInput
   }
 
 
@@ -7354,6 +8204,7 @@ export namespace Prisma {
     fiscalProfile?: boolean | Organization$fiscalProfileArgs<ExtArgs>
     cfdiInvoices?: boolean | Organization$cfdiInvoicesArgs<ExtArgs>
     seasonPasses?: boolean | Organization$seasonPassesArgs<ExtArgs>
+    reportSchedules?: boolean | Organization$reportSchedulesArgs<ExtArgs>
     _count?: boolean | OrganizationCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["organization"]>
 
@@ -7487,6 +8338,7 @@ export namespace Prisma {
     fiscalProfile?: boolean | Organization$fiscalProfileArgs<ExtArgs>
     cfdiInvoices?: boolean | Organization$cfdiInvoicesArgs<ExtArgs>
     seasonPasses?: boolean | Organization$seasonPassesArgs<ExtArgs>
+    reportSchedules?: boolean | Organization$reportSchedulesArgs<ExtArgs>
     _count?: boolean | OrganizationCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type OrganizationIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -7509,6 +8361,7 @@ export namespace Prisma {
       fiscalProfile: Prisma.$FiscalProfilePayload<ExtArgs> | null
       cfdiInvoices: Prisma.$CfdiInvoicePayload<ExtArgs>[]
       seasonPasses: Prisma.$SeasonPassPayload<ExtArgs>[]
+      reportSchedules: Prisma.$ReportSchedulePayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -7960,6 +8813,7 @@ export namespace Prisma {
     fiscalProfile<T extends Organization$fiscalProfileArgs<ExtArgs> = {}>(args?: Subset<T, Organization$fiscalProfileArgs<ExtArgs>>): Prisma__FiscalProfileClient<$Result.GetResult<Prisma.$FiscalProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     cfdiInvoices<T extends Organization$cfdiInvoicesArgs<ExtArgs> = {}>(args?: Subset<T, Organization$cfdiInvoicesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$CfdiInvoicePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     seasonPasses<T extends Organization$seasonPassesArgs<ExtArgs> = {}>(args?: Subset<T, Organization$seasonPassesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SeasonPassPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    reportSchedules<T extends Organization$reportSchedulesArgs<ExtArgs> = {}>(args?: Subset<T, Organization$reportSchedulesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ReportSchedulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -8735,6 +9589,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: SeasonPassScalarFieldEnum | SeasonPassScalarFieldEnum[]
+  }
+
+  /**
+   * Organization.reportSchedules
+   */
+  export type Organization$reportSchedulesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSchedule
+     */
+    select?: ReportScheduleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSchedule
+     */
+    omit?: ReportScheduleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportScheduleInclude<ExtArgs> | null
+    where?: ReportScheduleWhereInput
+    orderBy?: ReportScheduleOrderByWithRelationInput | ReportScheduleOrderByWithRelationInput[]
+    cursor?: ReportScheduleWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ReportScheduleScalarFieldEnum | ReportScheduleScalarFieldEnum[]
   }
 
   /**
@@ -18811,6 +19689,7 @@ export namespace Prisma {
     name: string | null
     slug: string | null
     capacity: number | null
+    restricted: boolean | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -18821,6 +19700,7 @@ export namespace Prisma {
     name: string | null
     slug: string | null
     capacity: number | null
+    restricted: boolean | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -18832,6 +19712,7 @@ export namespace Prisma {
     slug: number
     capacity: number
     gateLabels: number
+    restricted: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -18852,6 +19733,7 @@ export namespace Prisma {
     name?: true
     slug?: true
     capacity?: true
+    restricted?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -18862,6 +19744,7 @@ export namespace Prisma {
     name?: true
     slug?: true
     capacity?: true
+    restricted?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -18873,6 +19756,7 @@ export namespace Prisma {
     slug?: true
     capacity?: true
     gateLabels?: true
+    restricted?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -18971,6 +19855,7 @@ export namespace Prisma {
     slug: string
     capacity: number | null
     gateLabels: string[]
+    restricted: boolean
     createdAt: Date
     updatedAt: Date
     _count: AccessZoneCountAggregateOutputType | null
@@ -19001,9 +19886,11 @@ export namespace Prisma {
     slug?: boolean
     capacity?: boolean
     gateLabels?: boolean
+    restricted?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     venue?: boolean | VenueDefaultArgs<ExtArgs>
+    offers?: boolean | AccessZone$offersArgs<ExtArgs>
     scans?: boolean | AccessZone$scansArgs<ExtArgs>
     _count?: boolean | AccessZoneCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["accessZone"]>
@@ -19015,6 +19902,7 @@ export namespace Prisma {
     slug?: boolean
     capacity?: boolean
     gateLabels?: boolean
+    restricted?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     venue?: boolean | VenueDefaultArgs<ExtArgs>
@@ -19027,6 +19915,7 @@ export namespace Prisma {
     slug?: boolean
     capacity?: boolean
     gateLabels?: boolean
+    restricted?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     venue?: boolean | VenueDefaultArgs<ExtArgs>
@@ -19039,13 +19928,15 @@ export namespace Prisma {
     slug?: boolean
     capacity?: boolean
     gateLabels?: boolean
+    restricted?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type AccessZoneOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "venueId" | "name" | "slug" | "capacity" | "gateLabels" | "createdAt" | "updatedAt", ExtArgs["result"]["accessZone"]>
+  export type AccessZoneOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "venueId" | "name" | "slug" | "capacity" | "gateLabels" | "restricted" | "createdAt" | "updatedAt", ExtArgs["result"]["accessZone"]>
   export type AccessZoneInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     venue?: boolean | VenueDefaultArgs<ExtArgs>
+    offers?: boolean | AccessZone$offersArgs<ExtArgs>
     scans?: boolean | AccessZone$scansArgs<ExtArgs>
     _count?: boolean | AccessZoneCountOutputTypeDefaultArgs<ExtArgs>
   }
@@ -19060,6 +19951,7 @@ export namespace Prisma {
     name: "AccessZone"
     objects: {
       venue: Prisma.$VenuePayload<ExtArgs>
+      offers: Prisma.$OfferPayload<ExtArgs>[]
       scans: Prisma.$TicketScanPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
@@ -19072,6 +19964,10 @@ export namespace Prisma {
        * Human labels for doors/gates that feed this zone (scanner station pickers).
        */
       gateLabels: string[]
+      /**
+       * true = solo entran los tipos de boleto de `offers`; false = entra cualquier boleto del evento.
+       */
+      restricted: boolean
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["accessZone"]>
@@ -19469,6 +20365,7 @@ export namespace Prisma {
   export interface Prisma__AccessZoneClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     venue<T extends VenueDefaultArgs<ExtArgs> = {}>(args?: Subset<T, VenueDefaultArgs<ExtArgs>>): Prisma__VenueClient<$Result.GetResult<Prisma.$VenuePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    offers<T extends AccessZone$offersArgs<ExtArgs> = {}>(args?: Subset<T, AccessZone$offersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OfferPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     scans<T extends AccessZone$scansArgs<ExtArgs> = {}>(args?: Subset<T, AccessZone$scansArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TicketScanPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -19505,6 +20402,7 @@ export namespace Prisma {
     readonly slug: FieldRef<"AccessZone", 'String'>
     readonly capacity: FieldRef<"AccessZone", 'Int'>
     readonly gateLabels: FieldRef<"AccessZone", 'String[]'>
+    readonly restricted: FieldRef<"AccessZone", 'Boolean'>
     readonly createdAt: FieldRef<"AccessZone", 'DateTime'>
     readonly updatedAt: FieldRef<"AccessZone", 'DateTime'>
   }
@@ -19900,6 +20798,30 @@ export namespace Prisma {
      * Limit how many AccessZones to delete.
      */
     limit?: number
+  }
+
+  /**
+   * AccessZone.offers
+   */
+  export type AccessZone$offersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Offer
+     */
+    select?: OfferSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Offer
+     */
+    omit?: OfferOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OfferInclude<ExtArgs> | null
+    where?: OfferWhereInput
+    orderBy?: OfferOrderByWithRelationInput | OfferOrderByWithRelationInput[]
+    cursor?: OfferWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: OfferScalarFieldEnum | OfferScalarFieldEnum[]
   }
 
   /**
@@ -26218,6 +27140,9 @@ export namespace Prisma {
     seasonPassEvents?: boolean | Event$seasonPassEventsArgs<ExtArgs>
     salePhases?: boolean | Event$salePhasesArgs<ExtArgs>
     staffAssignments?: boolean | Event$staffAssignmentsArgs<ExtArgs>
+    conversationThreads?: boolean | Event$conversationThreadsArgs<ExtArgs>
+    stationCredentials?: boolean | Event$stationCredentialsArgs<ExtArgs>
+    reportSchedules?: boolean | Event$reportSchedulesArgs<ExtArgs>
     _count?: boolean | EventCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["event"]>
 
@@ -26386,6 +27311,9 @@ export namespace Prisma {
     seasonPassEvents?: boolean | Event$seasonPassEventsArgs<ExtArgs>
     salePhases?: boolean | Event$salePhasesArgs<ExtArgs>
     staffAssignments?: boolean | Event$staffAssignmentsArgs<ExtArgs>
+    conversationThreads?: boolean | Event$conversationThreadsArgs<ExtArgs>
+    stationCredentials?: boolean | Event$stationCredentialsArgs<ExtArgs>
+    reportSchedules?: boolean | Event$reportSchedulesArgs<ExtArgs>
     _count?: boolean | EventCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type EventIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -26418,6 +27346,9 @@ export namespace Prisma {
       seasonPassEvents: Prisma.$SeasonPassEventPayload<ExtArgs>[]
       salePhases: Prisma.$SalePhasePayload<ExtArgs>[]
       staffAssignments: Prisma.$EventAssignmentPayload<ExtArgs>[]
+      conversationThreads: Prisma.$EventThreadPayload<ExtArgs>[]
+      stationCredentials: Prisma.$StationCredentialPayload<ExtArgs>[]
+      reportSchedules: Prisma.$ReportSchedulePayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -26892,6 +27823,9 @@ export namespace Prisma {
     seasonPassEvents<T extends Event$seasonPassEventsArgs<ExtArgs> = {}>(args?: Subset<T, Event$seasonPassEventsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SeasonPassEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     salePhases<T extends Event$salePhasesArgs<ExtArgs> = {}>(args?: Subset<T, Event$salePhasesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SalePhasePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     staffAssignments<T extends Event$staffAssignmentsArgs<ExtArgs> = {}>(args?: Subset<T, Event$staffAssignmentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventAssignmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    conversationThreads<T extends Event$conversationThreadsArgs<ExtArgs> = {}>(args?: Subset<T, Event$conversationThreadsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventThreadPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    stationCredentials<T extends Event$stationCredentialsArgs<ExtArgs> = {}>(args?: Subset<T, Event$stationCredentialsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StationCredentialPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    reportSchedules<T extends Event$reportSchedulesArgs<ExtArgs> = {}>(args?: Subset<T, Event$reportSchedulesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ReportSchedulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -27684,6 +28618,78 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: EventAssignmentScalarFieldEnum | EventAssignmentScalarFieldEnum[]
+  }
+
+  /**
+   * Event.conversationThreads
+   */
+  export type Event$conversationThreadsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThread
+     */
+    select?: EventThreadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThread
+     */
+    omit?: EventThreadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadInclude<ExtArgs> | null
+    where?: EventThreadWhereInput
+    orderBy?: EventThreadOrderByWithRelationInput | EventThreadOrderByWithRelationInput[]
+    cursor?: EventThreadWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: EventThreadScalarFieldEnum | EventThreadScalarFieldEnum[]
+  }
+
+  /**
+   * Event.stationCredentials
+   */
+  export type Event$stationCredentialsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StationCredential
+     */
+    select?: StationCredentialSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StationCredential
+     */
+    omit?: StationCredentialOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StationCredentialInclude<ExtArgs> | null
+    where?: StationCredentialWhereInput
+    orderBy?: StationCredentialOrderByWithRelationInput | StationCredentialOrderByWithRelationInput[]
+    cursor?: StationCredentialWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: StationCredentialScalarFieldEnum | StationCredentialScalarFieldEnum[]
+  }
+
+  /**
+   * Event.reportSchedules
+   */
+  export type Event$reportSchedulesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSchedule
+     */
+    select?: ReportScheduleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSchedule
+     */
+    omit?: ReportScheduleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportScheduleInclude<ExtArgs> | null
+    where?: ReportScheduleWhereInput
+    orderBy?: ReportScheduleOrderByWithRelationInput | ReportScheduleOrderByWithRelationInput[]
+    cursor?: ReportScheduleWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ReportScheduleScalarFieldEnum | ReportScheduleScalarFieldEnum[]
   }
 
   /**
@@ -31317,6 +32323,7 @@ export namespace Prisma {
 
   export type OfferAvgAggregateOutputType = {
     basePrice: Decimal | null
+    cashPrice: Decimal | null
     fees: Decimal | null
     totalQuantity: number | null
     remainingQuantity: number | null
@@ -31329,6 +32336,7 @@ export namespace Prisma {
 
   export type OfferSumAggregateOutputType = {
     basePrice: Decimal | null
+    cashPrice: Decimal | null
     fees: Decimal | null
     totalQuantity: number | null
     remainingQuantity: number | null
@@ -31346,6 +32354,7 @@ export namespace Prisma {
     zone: string | null
     description: string | null
     basePrice: Decimal | null
+    cashPrice: Decimal | null
     fees: Decimal | null
     currency: $Enums.Currency | null
     totalQuantity: number | null
@@ -31369,6 +32378,7 @@ export namespace Prisma {
     zone: string | null
     description: string | null
     basePrice: Decimal | null
+    cashPrice: Decimal | null
     fees: Decimal | null
     currency: $Enums.Currency | null
     totalQuantity: number | null
@@ -31392,6 +32402,7 @@ export namespace Prisma {
     zone: number
     description: number
     basePrice: number
+    cashPrice: number
     fees: number
     currency: number
     totalQuantity: number
@@ -31413,6 +32424,7 @@ export namespace Prisma {
 
   export type OfferAvgAggregateInputType = {
     basePrice?: true
+    cashPrice?: true
     fees?: true
     totalQuantity?: true
     remainingQuantity?: true
@@ -31425,6 +32437,7 @@ export namespace Prisma {
 
   export type OfferSumAggregateInputType = {
     basePrice?: true
+    cashPrice?: true
     fees?: true
     totalQuantity?: true
     remainingQuantity?: true
@@ -31442,6 +32455,7 @@ export namespace Prisma {
     zone?: true
     description?: true
     basePrice?: true
+    cashPrice?: true
     fees?: true
     currency?: true
     totalQuantity?: true
@@ -31465,6 +32479,7 @@ export namespace Prisma {
     zone?: true
     description?: true
     basePrice?: true
+    cashPrice?: true
     fees?: true
     currency?: true
     totalQuantity?: true
@@ -31488,6 +32503,7 @@ export namespace Prisma {
     zone?: true
     description?: true
     basePrice?: true
+    cashPrice?: true
     fees?: true
     currency?: true
     totalQuantity?: true
@@ -31599,6 +32615,7 @@ export namespace Prisma {
     zone: string
     description: string | null
     basePrice: Decimal
+    cashPrice: Decimal | null
     fees: Decimal
     currency: $Enums.Currency
     totalQuantity: number
@@ -31642,6 +32659,7 @@ export namespace Prisma {
     zone?: boolean
     description?: boolean
     basePrice?: boolean
+    cashPrice?: boolean
     fees?: boolean
     currency?: boolean
     totalQuantity?: boolean
@@ -31661,6 +32679,8 @@ export namespace Prisma {
     tickets?: boolean | Offer$ticketsArgs<ExtArgs>
     orderItems?: boolean | Offer$orderItemsArgs<ExtArgs>
     dynamicPrices?: boolean | Offer$dynamicPricesArgs<ExtArgs>
+    accessZones?: boolean | Offer$accessZonesArgs<ExtArgs>
+    seasonPassEvents?: boolean | Offer$seasonPassEventsArgs<ExtArgs>
     _count?: boolean | OfferCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["offer"]>
 
@@ -31671,6 +32691,7 @@ export namespace Prisma {
     zone?: boolean
     description?: boolean
     basePrice?: boolean
+    cashPrice?: boolean
     fees?: boolean
     currency?: boolean
     totalQuantity?: boolean
@@ -31696,6 +32717,7 @@ export namespace Prisma {
     zone?: boolean
     description?: boolean
     basePrice?: boolean
+    cashPrice?: boolean
     fees?: boolean
     currency?: boolean
     totalQuantity?: boolean
@@ -31721,6 +32743,7 @@ export namespace Prisma {
     zone?: boolean
     description?: boolean
     basePrice?: boolean
+    cashPrice?: boolean
     fees?: boolean
     currency?: boolean
     totalQuantity?: boolean
@@ -31738,12 +32761,14 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type OfferOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "eventId" | "name" | "zone" | "description" | "basePrice" | "fees" | "currency" | "totalQuantity" | "remainingQuantity" | "soldQuantity" | "holdQuantity" | "minPerOrder" | "maxPerOrder" | "minAge" | "restrictedCards" | "startDate" | "endDate" | "isAvailable" | "createdAt" | "updatedAt", ExtArgs["result"]["offer"]>
+  export type OfferOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "eventId" | "name" | "zone" | "description" | "basePrice" | "cashPrice" | "fees" | "currency" | "totalQuantity" | "remainingQuantity" | "soldQuantity" | "holdQuantity" | "minPerOrder" | "maxPerOrder" | "minAge" | "restrictedCards" | "startDate" | "endDate" | "isAvailable" | "createdAt" | "updatedAt", ExtArgs["result"]["offer"]>
   export type OfferInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     event?: boolean | EventDefaultArgs<ExtArgs>
     tickets?: boolean | Offer$ticketsArgs<ExtArgs>
     orderItems?: boolean | Offer$orderItemsArgs<ExtArgs>
     dynamicPrices?: boolean | Offer$dynamicPricesArgs<ExtArgs>
+    accessZones?: boolean | Offer$accessZonesArgs<ExtArgs>
+    seasonPassEvents?: boolean | Offer$seasonPassEventsArgs<ExtArgs>
     _count?: boolean | OfferCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type OfferIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -31760,6 +32785,11 @@ export namespace Prisma {
       tickets: Prisma.$TicketPayload<ExtArgs>[]
       orderItems: Prisma.$OrderItemPayload<ExtArgs>[]
       dynamicPrices: Prisma.$DynamicPricePayload<ExtArgs>[]
+      /**
+       * Zonas restringidas por las que entra este tipo de boleto.
+       */
+      accessZones: Prisma.$AccessZonePayload<ExtArgs>[]
+      seasonPassEvents: Prisma.$SeasonPassEventPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -31767,7 +32797,14 @@ export namespace Prisma {
       name: string
       zone: string
       description: string | null
+      /**
+       * Precio normal: tarjeta y venta en línea.
+       */
       basePrice: Prisma.Decimal
+      /**
+       * Precio en efectivo en taquilla (null = el normal).
+       */
+      cashPrice: Prisma.Decimal | null
       fees: Prisma.Decimal
       currency: $Enums.Currency
       totalQuantity: number
@@ -32181,6 +33218,8 @@ export namespace Prisma {
     tickets<T extends Offer$ticketsArgs<ExtArgs> = {}>(args?: Subset<T, Offer$ticketsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TicketPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     orderItems<T extends Offer$orderItemsArgs<ExtArgs> = {}>(args?: Subset<T, Offer$orderItemsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     dynamicPrices<T extends Offer$dynamicPricesArgs<ExtArgs> = {}>(args?: Subset<T, Offer$dynamicPricesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$DynamicPricePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    accessZones<T extends Offer$accessZonesArgs<ExtArgs> = {}>(args?: Subset<T, Offer$accessZonesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AccessZonePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    seasonPassEvents<T extends Offer$seasonPassEventsArgs<ExtArgs> = {}>(args?: Subset<T, Offer$seasonPassEventsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SeasonPassEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -32216,6 +33255,7 @@ export namespace Prisma {
     readonly zone: FieldRef<"Offer", 'String'>
     readonly description: FieldRef<"Offer", 'String'>
     readonly basePrice: FieldRef<"Offer", 'Decimal'>
+    readonly cashPrice: FieldRef<"Offer", 'Decimal'>
     readonly fees: FieldRef<"Offer", 'Decimal'>
     readonly currency: FieldRef<"Offer", 'Currency'>
     readonly totalQuantity: FieldRef<"Offer", 'Int'>
@@ -32696,6 +33736,54 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: DynamicPriceScalarFieldEnum | DynamicPriceScalarFieldEnum[]
+  }
+
+  /**
+   * Offer.accessZones
+   */
+  export type Offer$accessZonesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the AccessZone
+     */
+    select?: AccessZoneSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the AccessZone
+     */
+    omit?: AccessZoneOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AccessZoneInclude<ExtArgs> | null
+    where?: AccessZoneWhereInput
+    orderBy?: AccessZoneOrderByWithRelationInput | AccessZoneOrderByWithRelationInput[]
+    cursor?: AccessZoneWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: AccessZoneScalarFieldEnum | AccessZoneScalarFieldEnum[]
+  }
+
+  /**
+   * Offer.seasonPassEvents
+   */
+  export type Offer$seasonPassEventsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SeasonPassEvent
+     */
+    select?: SeasonPassEventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SeasonPassEvent
+     */
+    omit?: SeasonPassEventOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SeasonPassEventInclude<ExtArgs> | null
+    where?: SeasonPassEventWhereInput
+    orderBy?: SeasonPassEventOrderByWithRelationInput | SeasonPassEventOrderByWithRelationInput[]
+    cursor?: SeasonPassEventWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: SeasonPassEventScalarFieldEnum | SeasonPassEventScalarFieldEnum[]
   }
 
   /**
@@ -34254,6 +35342,7 @@ export namespace Prisma {
     emailDeliveryBlocked: boolean | null
     emailDeliveryBlockedAt: Date | null
     ticketsEmailToken: string | null
+    seasonPassPurchaseId: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -34287,6 +35376,7 @@ export namespace Prisma {
     emailDeliveryBlocked: boolean | null
     emailDeliveryBlockedAt: Date | null
     ticketsEmailToken: string | null
+    seasonPassPurchaseId: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -34315,12 +35405,14 @@ export namespace Prisma {
     channel: number
     cashierId: number
     posOps: number
+    attendees: number
     expiresAt: number
     completedAt: number
     refundedAt: number
     emailDeliveryBlocked: number
     emailDeliveryBlockedAt: number
     ticketsEmailToken: number
+    seasonPassPurchaseId: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -34374,6 +35466,7 @@ export namespace Prisma {
     emailDeliveryBlocked?: true
     emailDeliveryBlockedAt?: true
     ticketsEmailToken?: true
+    seasonPassPurchaseId?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -34407,6 +35500,7 @@ export namespace Prisma {
     emailDeliveryBlocked?: true
     emailDeliveryBlockedAt?: true
     ticketsEmailToken?: true
+    seasonPassPurchaseId?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -34435,12 +35529,14 @@ export namespace Prisma {
     channel?: true
     cashierId?: true
     posOps?: true
+    attendees?: true
     expiresAt?: true
     completedAt?: true
     refundedAt?: true
     emailDeliveryBlocked?: true
     emailDeliveryBlockedAt?: true
     ticketsEmailToken?: true
+    seasonPassPurchaseId?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -34556,12 +35652,14 @@ export namespace Prisma {
     channel: $Enums.SalesChannel
     cashierId: string | null
     posOps: JsonValue | null
+    attendees: JsonValue | null
     expiresAt: Date
     completedAt: Date | null
     refundedAt: Date | null
     emailDeliveryBlocked: boolean
     emailDeliveryBlockedAt: Date | null
     ticketsEmailToken: string | null
+    seasonPassPurchaseId: string | null
     createdAt: Date
     updatedAt: Date
     _count: OrderCountAggregateOutputType | null
@@ -34609,12 +35707,14 @@ export namespace Prisma {
     channel?: boolean
     cashierId?: boolean
     posOps?: boolean
+    attendees?: boolean
     expiresAt?: boolean
     completedAt?: boolean
     refundedAt?: boolean
     emailDeliveryBlocked?: boolean
     emailDeliveryBlockedAt?: boolean
     ticketsEmailToken?: boolean
+    seasonPassPurchaseId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
@@ -34622,6 +35722,7 @@ export namespace Prisma {
     user?: boolean | UserDefaultArgs<ExtArgs>
     promotion?: boolean | Order$promotionArgs<ExtArgs>
     payment?: boolean | Order$paymentArgs<ExtArgs>
+    seasonPassPurchase?: boolean | Order$seasonPassPurchaseArgs<ExtArgs>
     items?: boolean | Order$itemsArgs<ExtArgs>
     refunds?: boolean | Order$refundsArgs<ExtArgs>
     fraudFlags?: boolean | Order$fraudFlagsArgs<ExtArgs>
@@ -34653,12 +35754,14 @@ export namespace Prisma {
     channel?: boolean
     cashierId?: boolean
     posOps?: boolean
+    attendees?: boolean
     expiresAt?: boolean
     completedAt?: boolean
     refundedAt?: boolean
     emailDeliveryBlocked?: boolean
     emailDeliveryBlockedAt?: boolean
     ticketsEmailToken?: boolean
+    seasonPassPurchaseId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
@@ -34666,6 +35769,7 @@ export namespace Prisma {
     user?: boolean | UserDefaultArgs<ExtArgs>
     promotion?: boolean | Order$promotionArgs<ExtArgs>
     payment?: boolean | Order$paymentArgs<ExtArgs>
+    seasonPassPurchase?: boolean | Order$seasonPassPurchaseArgs<ExtArgs>
   }, ExtArgs["result"]["order"]>
 
   export type OrderSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -34692,12 +35796,14 @@ export namespace Prisma {
     channel?: boolean
     cashierId?: boolean
     posOps?: boolean
+    attendees?: boolean
     expiresAt?: boolean
     completedAt?: boolean
     refundedAt?: boolean
     emailDeliveryBlocked?: boolean
     emailDeliveryBlockedAt?: boolean
     ticketsEmailToken?: boolean
+    seasonPassPurchaseId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
@@ -34705,6 +35811,7 @@ export namespace Prisma {
     user?: boolean | UserDefaultArgs<ExtArgs>
     promotion?: boolean | Order$promotionArgs<ExtArgs>
     payment?: boolean | Order$paymentArgs<ExtArgs>
+    seasonPassPurchase?: boolean | Order$seasonPassPurchaseArgs<ExtArgs>
   }, ExtArgs["result"]["order"]>
 
   export type OrderSelectScalar = {
@@ -34731,23 +35838,26 @@ export namespace Prisma {
     channel?: boolean
     cashierId?: boolean
     posOps?: boolean
+    attendees?: boolean
     expiresAt?: boolean
     completedAt?: boolean
     refundedAt?: boolean
     emailDeliveryBlocked?: boolean
     emailDeliveryBlockedAt?: boolean
     ticketsEmailToken?: boolean
+    seasonPassPurchaseId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type OrderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "publicId" | "organizationId" | "eventId" | "userId" | "status" | "buyerEmail" | "buyerName" | "buyerPhone" | "billingAddress" | "subtotal" | "fees" | "discountAmount" | "taxAmount" | "totalAmount" | "currency" | "promotionId" | "commissionAmount" | "paymentId" | "paymentMethod" | "channel" | "cashierId" | "posOps" | "expiresAt" | "completedAt" | "refundedAt" | "emailDeliveryBlocked" | "emailDeliveryBlockedAt" | "ticketsEmailToken" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
+  export type OrderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "publicId" | "organizationId" | "eventId" | "userId" | "status" | "buyerEmail" | "buyerName" | "buyerPhone" | "billingAddress" | "subtotal" | "fees" | "discountAmount" | "taxAmount" | "totalAmount" | "currency" | "promotionId" | "commissionAmount" | "paymentId" | "paymentMethod" | "channel" | "cashierId" | "posOps" | "attendees" | "expiresAt" | "completedAt" | "refundedAt" | "emailDeliveryBlocked" | "emailDeliveryBlockedAt" | "ticketsEmailToken" | "seasonPassPurchaseId" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
   export type OrderInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
     event?: boolean | EventDefaultArgs<ExtArgs>
     user?: boolean | UserDefaultArgs<ExtArgs>
     promotion?: boolean | Order$promotionArgs<ExtArgs>
     payment?: boolean | Order$paymentArgs<ExtArgs>
+    seasonPassPurchase?: boolean | Order$seasonPassPurchaseArgs<ExtArgs>
     items?: boolean | Order$itemsArgs<ExtArgs>
     refunds?: boolean | Order$refundsArgs<ExtArgs>
     fraudFlags?: boolean | Order$fraudFlagsArgs<ExtArgs>
@@ -34760,6 +35870,7 @@ export namespace Prisma {
     user?: boolean | UserDefaultArgs<ExtArgs>
     promotion?: boolean | Order$promotionArgs<ExtArgs>
     payment?: boolean | Order$paymentArgs<ExtArgs>
+    seasonPassPurchase?: boolean | Order$seasonPassPurchaseArgs<ExtArgs>
   }
   export type OrderIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
@@ -34767,6 +35878,7 @@ export namespace Prisma {
     user?: boolean | UserDefaultArgs<ExtArgs>
     promotion?: boolean | Order$promotionArgs<ExtArgs>
     payment?: boolean | Order$paymentArgs<ExtArgs>
+    seasonPassPurchase?: boolean | Order$seasonPassPurchaseArgs<ExtArgs>
   }
 
   export type $OrderPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -34777,6 +35889,7 @@ export namespace Prisma {
       user: Prisma.$UserPayload<ExtArgs>
       promotion: Prisma.$PromotionPayload<ExtArgs> | null
       payment: Prisma.$PaymentPayload<ExtArgs> | null
+      seasonPassPurchase: Prisma.$SeasonPassPurchasePayload<ExtArgs> | null
       items: Prisma.$OrderItemPayload<ExtArgs>[]
       refunds: Prisma.$RefundPayload<ExtArgs>[]
       fraudFlags: Prisma.$FraudFlagPayload<ExtArgs>[]
@@ -34809,6 +35922,10 @@ export namespace Prisma {
        * POS ops: will-call, comps, clientSaleId, exchange refs
        */
       posOps: Prisma.JsonValue | null
+      /**
+       * Datos por boleto que pidió el evento (nombre, identificación, respuestas), en el orden de los boletos.
+       */
+      attendees: Prisma.JsonValue | null
       expiresAt: Date
       completedAt: Date | null
       refundedAt: Date | null
@@ -34821,6 +35938,10 @@ export namespace Prisma {
        * Rotated on ENTRY so prior email download tokens/links are useless.
        */
       ticketsEmailToken: string | null
+      /**
+       * Abono en línea: una orden por fecha, todas con el mismo cobro.
+       */
+      seasonPassPurchaseId: string | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["order"]>
@@ -35222,6 +36343,7 @@ export namespace Prisma {
     user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     promotion<T extends Order$promotionArgs<ExtArgs> = {}>(args?: Subset<T, Order$promotionArgs<ExtArgs>>): Prisma__PromotionClient<$Result.GetResult<Prisma.$PromotionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     payment<T extends Order$paymentArgs<ExtArgs> = {}>(args?: Subset<T, Order$paymentArgs<ExtArgs>>): Prisma__PaymentClient<$Result.GetResult<Prisma.$PaymentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    seasonPassPurchase<T extends Order$seasonPassPurchaseArgs<ExtArgs> = {}>(args?: Subset<T, Order$seasonPassPurchaseArgs<ExtArgs>>): Prisma__SeasonPassPurchaseClient<$Result.GetResult<Prisma.$SeasonPassPurchasePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     items<T extends Order$itemsArgs<ExtArgs> = {}>(args?: Subset<T, Order$itemsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     refunds<T extends Order$refundsArgs<ExtArgs> = {}>(args?: Subset<T, Order$refundsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RefundPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     fraudFlags<T extends Order$fraudFlagsArgs<ExtArgs> = {}>(args?: Subset<T, Order$fraudFlagsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$FraudFlagPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -35278,12 +36400,14 @@ export namespace Prisma {
     readonly channel: FieldRef<"Order", 'SalesChannel'>
     readonly cashierId: FieldRef<"Order", 'String'>
     readonly posOps: FieldRef<"Order", 'Json'>
+    readonly attendees: FieldRef<"Order", 'Json'>
     readonly expiresAt: FieldRef<"Order", 'DateTime'>
     readonly completedAt: FieldRef<"Order", 'DateTime'>
     readonly refundedAt: FieldRef<"Order", 'DateTime'>
     readonly emailDeliveryBlocked: FieldRef<"Order", 'Boolean'>
     readonly emailDeliveryBlockedAt: FieldRef<"Order", 'DateTime'>
     readonly ticketsEmailToken: FieldRef<"Order", 'String'>
+    readonly seasonPassPurchaseId: FieldRef<"Order", 'String'>
     readonly createdAt: FieldRef<"Order", 'DateTime'>
     readonly updatedAt: FieldRef<"Order", 'DateTime'>
   }
@@ -35717,6 +36841,25 @@ export namespace Prisma {
      */
     include?: PaymentInclude<ExtArgs> | null
     where?: PaymentWhereInput
+  }
+
+  /**
+   * Order.seasonPassPurchase
+   */
+  export type Order$seasonPassPurchaseArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SeasonPassPurchase
+     */
+    select?: SeasonPassPurchaseSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SeasonPassPurchase
+     */
+    omit?: SeasonPassPurchaseOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SeasonPassPurchaseInclude<ExtArgs> | null
+    where?: SeasonPassPurchaseWhereInput
   }
 
   /**
@@ -39734,6 +40877,10 @@ export namespace Prisma {
     accessPolicy?: boolean | User$accessPolicyArgs<ExtArgs>
     eventAssignments?: boolean | User$eventAssignmentsArgs<ExtArgs>
     assignmentsMade?: boolean | User$assignmentsMadeArgs<ExtArgs>
+    stationThreads?: boolean | User$stationThreadsArgs<ExtArgs>
+    eventMessages?: boolean | User$eventMessagesArgs<ExtArgs>
+    threadReads?: boolean | User$threadReadsArgs<ExtArgs>
+    stationCredential?: boolean | User$stationCredentialArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["user"]>
 
@@ -39832,6 +40979,10 @@ export namespace Prisma {
     accessPolicy?: boolean | User$accessPolicyArgs<ExtArgs>
     eventAssignments?: boolean | User$eventAssignmentsArgs<ExtArgs>
     assignmentsMade?: boolean | User$assignmentsMadeArgs<ExtArgs>
+    stationThreads?: boolean | User$stationThreadsArgs<ExtArgs>
+    eventMessages?: boolean | User$eventMessagesArgs<ExtArgs>
+    threadReads?: boolean | User$threadReadsArgs<ExtArgs>
+    stationCredential?: boolean | User$stationCredentialArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type UserIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -39857,6 +41008,10 @@ export namespace Prisma {
       accessPolicy: Prisma.$UserAccessPolicyPayload<ExtArgs> | null
       eventAssignments: Prisma.$EventAssignmentPayload<ExtArgs>[]
       assignmentsMade: Prisma.$EventAssignmentPayload<ExtArgs>[]
+      stationThreads: Prisma.$EventThreadPayload<ExtArgs>[]
+      eventMessages: Prisma.$EventMessagePayload<ExtArgs>[]
+      threadReads: Prisma.$EventThreadReadPayload<ExtArgs>[]
+      stationCredential: Prisma.$StationCredentialPayload<ExtArgs> | null
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -40299,6 +41454,10 @@ export namespace Prisma {
     accessPolicy<T extends User$accessPolicyArgs<ExtArgs> = {}>(args?: Subset<T, User$accessPolicyArgs<ExtArgs>>): Prisma__UserAccessPolicyClient<$Result.GetResult<Prisma.$UserAccessPolicyPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     eventAssignments<T extends User$eventAssignmentsArgs<ExtArgs> = {}>(args?: Subset<T, User$eventAssignmentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventAssignmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     assignmentsMade<T extends User$assignmentsMadeArgs<ExtArgs> = {}>(args?: Subset<T, User$assignmentsMadeArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventAssignmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    stationThreads<T extends User$stationThreadsArgs<ExtArgs> = {}>(args?: Subset<T, User$stationThreadsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventThreadPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    eventMessages<T extends User$eventMessagesArgs<ExtArgs> = {}>(args?: Subset<T, User$eventMessagesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventMessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    threadReads<T extends User$threadReadsArgs<ExtArgs> = {}>(args?: Subset<T, User$threadReadsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventThreadReadPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    stationCredential<T extends User$stationCredentialArgs<ExtArgs> = {}>(args?: Subset<T, User$stationCredentialArgs<ExtArgs>>): Prisma__StationCredentialClient<$Result.GetResult<Prisma.$StationCredentialPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -40988,6 +42147,97 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: EventAssignmentScalarFieldEnum | EventAssignmentScalarFieldEnum[]
+  }
+
+  /**
+   * User.stationThreads
+   */
+  export type User$stationThreadsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThread
+     */
+    select?: EventThreadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThread
+     */
+    omit?: EventThreadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadInclude<ExtArgs> | null
+    where?: EventThreadWhereInput
+    orderBy?: EventThreadOrderByWithRelationInput | EventThreadOrderByWithRelationInput[]
+    cursor?: EventThreadWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: EventThreadScalarFieldEnum | EventThreadScalarFieldEnum[]
+  }
+
+  /**
+   * User.eventMessages
+   */
+  export type User$eventMessagesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventMessage
+     */
+    select?: EventMessageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventMessage
+     */
+    omit?: EventMessageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventMessageInclude<ExtArgs> | null
+    where?: EventMessageWhereInput
+    orderBy?: EventMessageOrderByWithRelationInput | EventMessageOrderByWithRelationInput[]
+    cursor?: EventMessageWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: EventMessageScalarFieldEnum | EventMessageScalarFieldEnum[]
+  }
+
+  /**
+   * User.threadReads
+   */
+  export type User$threadReadsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThreadRead
+     */
+    select?: EventThreadReadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThreadRead
+     */
+    omit?: EventThreadReadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadReadInclude<ExtArgs> | null
+    where?: EventThreadReadWhereInput
+    orderBy?: EventThreadReadOrderByWithRelationInput | EventThreadReadOrderByWithRelationInput[]
+    cursor?: EventThreadReadWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: EventThreadReadScalarFieldEnum | EventThreadReadScalarFieldEnum[]
+  }
+
+  /**
+   * User.stationCredential
+   */
+  export type User$stationCredentialArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StationCredential
+     */
+    select?: StationCredentialSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StationCredential
+     */
+    omit?: StationCredentialOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StationCredentialInclude<ExtArgs> | null
+    where?: StationCredentialWhereInput
   }
 
   /**
@@ -45455,6 +46705,3400 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: EventAssignmentInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model EventThread
+   */
+
+  export type AggregateEventThread = {
+    _count: EventThreadCountAggregateOutputType | null
+    _min: EventThreadMinAggregateOutputType | null
+    _max: EventThreadMaxAggregateOutputType | null
+  }
+
+  export type EventThreadMinAggregateOutputType = {
+    id: string | null
+    eventId: string | null
+    organizationId: string | null
+    lane: $Enums.ConversationLane | null
+    kind: $Enums.ConversationThreadKind | null
+    title: string | null
+    stationUserId: string | null
+    createdById: string | null
+    closedAt: Date | null
+    lastMessageAt: Date | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type EventThreadMaxAggregateOutputType = {
+    id: string | null
+    eventId: string | null
+    organizationId: string | null
+    lane: $Enums.ConversationLane | null
+    kind: $Enums.ConversationThreadKind | null
+    title: string | null
+    stationUserId: string | null
+    createdById: string | null
+    closedAt: Date | null
+    lastMessageAt: Date | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type EventThreadCountAggregateOutputType = {
+    id: number
+    eventId: number
+    organizationId: number
+    lane: number
+    kind: number
+    title: number
+    stationUserId: number
+    createdById: number
+    closedAt: number
+    lastMessageAt: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type EventThreadMinAggregateInputType = {
+    id?: true
+    eventId?: true
+    organizationId?: true
+    lane?: true
+    kind?: true
+    title?: true
+    stationUserId?: true
+    createdById?: true
+    closedAt?: true
+    lastMessageAt?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type EventThreadMaxAggregateInputType = {
+    id?: true
+    eventId?: true
+    organizationId?: true
+    lane?: true
+    kind?: true
+    title?: true
+    stationUserId?: true
+    createdById?: true
+    closedAt?: true
+    lastMessageAt?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type EventThreadCountAggregateInputType = {
+    id?: true
+    eventId?: true
+    organizationId?: true
+    lane?: true
+    kind?: true
+    title?: true
+    stationUserId?: true
+    createdById?: true
+    closedAt?: true
+    lastMessageAt?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type EventThreadAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EventThread to aggregate.
+     */
+    where?: EventThreadWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EventThreads to fetch.
+     */
+    orderBy?: EventThreadOrderByWithRelationInput | EventThreadOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: EventThreadWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EventThreads from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EventThreads.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned EventThreads
+    **/
+    _count?: true | EventThreadCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: EventThreadMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: EventThreadMaxAggregateInputType
+  }
+
+  export type GetEventThreadAggregateType<T extends EventThreadAggregateArgs> = {
+        [P in keyof T & keyof AggregateEventThread]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateEventThread[P]>
+      : GetScalarType<T[P], AggregateEventThread[P]>
+  }
+
+
+
+
+  export type EventThreadGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EventThreadWhereInput
+    orderBy?: EventThreadOrderByWithAggregationInput | EventThreadOrderByWithAggregationInput[]
+    by: EventThreadScalarFieldEnum[] | EventThreadScalarFieldEnum
+    having?: EventThreadScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: EventThreadCountAggregateInputType | true
+    _min?: EventThreadMinAggregateInputType
+    _max?: EventThreadMaxAggregateInputType
+  }
+
+  export type EventThreadGroupByOutputType = {
+    id: string
+    eventId: string
+    organizationId: string
+    lane: $Enums.ConversationLane
+    kind: $Enums.ConversationThreadKind
+    title: string
+    stationUserId: string | null
+    createdById: string | null
+    closedAt: Date | null
+    lastMessageAt: Date | null
+    createdAt: Date
+    updatedAt: Date
+    _count: EventThreadCountAggregateOutputType | null
+    _min: EventThreadMinAggregateOutputType | null
+    _max: EventThreadMaxAggregateOutputType | null
+  }
+
+  type GetEventThreadGroupByPayload<T extends EventThreadGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<EventThreadGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof EventThreadGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], EventThreadGroupByOutputType[P]>
+            : GetScalarType<T[P], EventThreadGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type EventThreadSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    eventId?: boolean
+    organizationId?: boolean
+    lane?: boolean
+    kind?: boolean
+    title?: boolean
+    stationUserId?: boolean
+    createdById?: boolean
+    closedAt?: boolean
+    lastMessageAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    event?: boolean | EventDefaultArgs<ExtArgs>
+    stationUser?: boolean | EventThread$stationUserArgs<ExtArgs>
+    messages?: boolean | EventThread$messagesArgs<ExtArgs>
+    reads?: boolean | EventThread$readsArgs<ExtArgs>
+    _count?: boolean | EventThreadCountOutputTypeDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["eventThread"]>
+
+  export type EventThreadSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    eventId?: boolean
+    organizationId?: boolean
+    lane?: boolean
+    kind?: boolean
+    title?: boolean
+    stationUserId?: boolean
+    createdById?: boolean
+    closedAt?: boolean
+    lastMessageAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    event?: boolean | EventDefaultArgs<ExtArgs>
+    stationUser?: boolean | EventThread$stationUserArgs<ExtArgs>
+  }, ExtArgs["result"]["eventThread"]>
+
+  export type EventThreadSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    eventId?: boolean
+    organizationId?: boolean
+    lane?: boolean
+    kind?: boolean
+    title?: boolean
+    stationUserId?: boolean
+    createdById?: boolean
+    closedAt?: boolean
+    lastMessageAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    event?: boolean | EventDefaultArgs<ExtArgs>
+    stationUser?: boolean | EventThread$stationUserArgs<ExtArgs>
+  }, ExtArgs["result"]["eventThread"]>
+
+  export type EventThreadSelectScalar = {
+    id?: boolean
+    eventId?: boolean
+    organizationId?: boolean
+    lane?: boolean
+    kind?: boolean
+    title?: boolean
+    stationUserId?: boolean
+    createdById?: boolean
+    closedAt?: boolean
+    lastMessageAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type EventThreadOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "eventId" | "organizationId" | "lane" | "kind" | "title" | "stationUserId" | "createdById" | "closedAt" | "lastMessageAt" | "createdAt" | "updatedAt", ExtArgs["result"]["eventThread"]>
+  export type EventThreadInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    event?: boolean | EventDefaultArgs<ExtArgs>
+    stationUser?: boolean | EventThread$stationUserArgs<ExtArgs>
+    messages?: boolean | EventThread$messagesArgs<ExtArgs>
+    reads?: boolean | EventThread$readsArgs<ExtArgs>
+    _count?: boolean | EventThreadCountOutputTypeDefaultArgs<ExtArgs>
+  }
+  export type EventThreadIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    event?: boolean | EventDefaultArgs<ExtArgs>
+    stationUser?: boolean | EventThread$stationUserArgs<ExtArgs>
+  }
+  export type EventThreadIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    event?: boolean | EventDefaultArgs<ExtArgs>
+    stationUser?: boolean | EventThread$stationUserArgs<ExtArgs>
+  }
+
+  export type $EventThreadPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "EventThread"
+    objects: {
+      event: Prisma.$EventPayload<ExtArgs>
+      stationUser: Prisma.$UserPayload<ExtArgs> | null
+      messages: Prisma.$EventMessagePayload<ExtArgs>[]
+      reads: Prisma.$EventThreadReadPayload<ExtArgs>[]
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      eventId: string
+      /**
+       * Denormalizado desde el evento, igual que en `EventAssignment`.
+       */
+      organizationId: string
+      lane: $Enums.ConversationLane
+      kind: $Enums.ConversationThreadKind
+      title: string
+      /**
+       * Solo en hilos STATION: la taquilla o la puerta duena del hilo.
+       */
+      stationUserId: string | null
+      createdById: string | null
+      closedAt: Date | null
+      lastMessageAt: Date | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["eventThread"]>
+    composites: {}
+  }
+
+  type EventThreadGetPayload<S extends boolean | null | undefined | EventThreadDefaultArgs> = $Result.GetResult<Prisma.$EventThreadPayload, S>
+
+  type EventThreadCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<EventThreadFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: EventThreadCountAggregateInputType | true
+    }
+
+  export interface EventThreadDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['EventThread'], meta: { name: 'EventThread' } }
+    /**
+     * Find zero or one EventThread that matches the filter.
+     * @param {EventThreadFindUniqueArgs} args - Arguments to find a EventThread
+     * @example
+     * // Get one EventThread
+     * const eventThread = await prisma.eventThread.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends EventThreadFindUniqueArgs>(args: SelectSubset<T, EventThreadFindUniqueArgs<ExtArgs>>): Prisma__EventThreadClient<$Result.GetResult<Prisma.$EventThreadPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one EventThread that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {EventThreadFindUniqueOrThrowArgs} args - Arguments to find a EventThread
+     * @example
+     * // Get one EventThread
+     * const eventThread = await prisma.eventThread.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends EventThreadFindUniqueOrThrowArgs>(args: SelectSubset<T, EventThreadFindUniqueOrThrowArgs<ExtArgs>>): Prisma__EventThreadClient<$Result.GetResult<Prisma.$EventThreadPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EventThread that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventThreadFindFirstArgs} args - Arguments to find a EventThread
+     * @example
+     * // Get one EventThread
+     * const eventThread = await prisma.eventThread.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends EventThreadFindFirstArgs>(args?: SelectSubset<T, EventThreadFindFirstArgs<ExtArgs>>): Prisma__EventThreadClient<$Result.GetResult<Prisma.$EventThreadPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EventThread that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventThreadFindFirstOrThrowArgs} args - Arguments to find a EventThread
+     * @example
+     * // Get one EventThread
+     * const eventThread = await prisma.eventThread.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends EventThreadFindFirstOrThrowArgs>(args?: SelectSubset<T, EventThreadFindFirstOrThrowArgs<ExtArgs>>): Prisma__EventThreadClient<$Result.GetResult<Prisma.$EventThreadPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more EventThreads that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventThreadFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all EventThreads
+     * const eventThreads = await prisma.eventThread.findMany()
+     * 
+     * // Get first 10 EventThreads
+     * const eventThreads = await prisma.eventThread.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const eventThreadWithIdOnly = await prisma.eventThread.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends EventThreadFindManyArgs>(args?: SelectSubset<T, EventThreadFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventThreadPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a EventThread.
+     * @param {EventThreadCreateArgs} args - Arguments to create a EventThread.
+     * @example
+     * // Create one EventThread
+     * const EventThread = await prisma.eventThread.create({
+     *   data: {
+     *     // ... data to create a EventThread
+     *   }
+     * })
+     * 
+     */
+    create<T extends EventThreadCreateArgs>(args: SelectSubset<T, EventThreadCreateArgs<ExtArgs>>): Prisma__EventThreadClient<$Result.GetResult<Prisma.$EventThreadPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many EventThreads.
+     * @param {EventThreadCreateManyArgs} args - Arguments to create many EventThreads.
+     * @example
+     * // Create many EventThreads
+     * const eventThread = await prisma.eventThread.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends EventThreadCreateManyArgs>(args?: SelectSubset<T, EventThreadCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many EventThreads and returns the data saved in the database.
+     * @param {EventThreadCreateManyAndReturnArgs} args - Arguments to create many EventThreads.
+     * @example
+     * // Create many EventThreads
+     * const eventThread = await prisma.eventThread.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many EventThreads and only return the `id`
+     * const eventThreadWithIdOnly = await prisma.eventThread.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends EventThreadCreateManyAndReturnArgs>(args?: SelectSubset<T, EventThreadCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventThreadPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a EventThread.
+     * @param {EventThreadDeleteArgs} args - Arguments to delete one EventThread.
+     * @example
+     * // Delete one EventThread
+     * const EventThread = await prisma.eventThread.delete({
+     *   where: {
+     *     // ... filter to delete one EventThread
+     *   }
+     * })
+     * 
+     */
+    delete<T extends EventThreadDeleteArgs>(args: SelectSubset<T, EventThreadDeleteArgs<ExtArgs>>): Prisma__EventThreadClient<$Result.GetResult<Prisma.$EventThreadPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one EventThread.
+     * @param {EventThreadUpdateArgs} args - Arguments to update one EventThread.
+     * @example
+     * // Update one EventThread
+     * const eventThread = await prisma.eventThread.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends EventThreadUpdateArgs>(args: SelectSubset<T, EventThreadUpdateArgs<ExtArgs>>): Prisma__EventThreadClient<$Result.GetResult<Prisma.$EventThreadPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more EventThreads.
+     * @param {EventThreadDeleteManyArgs} args - Arguments to filter EventThreads to delete.
+     * @example
+     * // Delete a few EventThreads
+     * const { count } = await prisma.eventThread.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends EventThreadDeleteManyArgs>(args?: SelectSubset<T, EventThreadDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EventThreads.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventThreadUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many EventThreads
+     * const eventThread = await prisma.eventThread.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends EventThreadUpdateManyArgs>(args: SelectSubset<T, EventThreadUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EventThreads and returns the data updated in the database.
+     * @param {EventThreadUpdateManyAndReturnArgs} args - Arguments to update many EventThreads.
+     * @example
+     * // Update many EventThreads
+     * const eventThread = await prisma.eventThread.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more EventThreads and only return the `id`
+     * const eventThreadWithIdOnly = await prisma.eventThread.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends EventThreadUpdateManyAndReturnArgs>(args: SelectSubset<T, EventThreadUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventThreadPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one EventThread.
+     * @param {EventThreadUpsertArgs} args - Arguments to update or create a EventThread.
+     * @example
+     * // Update or create a EventThread
+     * const eventThread = await prisma.eventThread.upsert({
+     *   create: {
+     *     // ... data to create a EventThread
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the EventThread we want to update
+     *   }
+     * })
+     */
+    upsert<T extends EventThreadUpsertArgs>(args: SelectSubset<T, EventThreadUpsertArgs<ExtArgs>>): Prisma__EventThreadClient<$Result.GetResult<Prisma.$EventThreadPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of EventThreads.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventThreadCountArgs} args - Arguments to filter EventThreads to count.
+     * @example
+     * // Count the number of EventThreads
+     * const count = await prisma.eventThread.count({
+     *   where: {
+     *     // ... the filter for the EventThreads we want to count
+     *   }
+     * })
+    **/
+    count<T extends EventThreadCountArgs>(
+      args?: Subset<T, EventThreadCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], EventThreadCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a EventThread.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventThreadAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends EventThreadAggregateArgs>(args: Subset<T, EventThreadAggregateArgs>): Prisma.PrismaPromise<GetEventThreadAggregateType<T>>
+
+    /**
+     * Group by EventThread.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventThreadGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends EventThreadGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: EventThreadGroupByArgs['orderBy'] }
+        : { orderBy?: EventThreadGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, EventThreadGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetEventThreadGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the EventThread model
+   */
+  readonly fields: EventThreadFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for EventThread.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__EventThreadClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    event<T extends EventDefaultArgs<ExtArgs> = {}>(args?: Subset<T, EventDefaultArgs<ExtArgs>>): Prisma__EventClient<$Result.GetResult<Prisma.$EventPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    stationUser<T extends EventThread$stationUserArgs<ExtArgs> = {}>(args?: Subset<T, EventThread$stationUserArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    messages<T extends EventThread$messagesArgs<ExtArgs> = {}>(args?: Subset<T, EventThread$messagesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventMessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    reads<T extends EventThread$readsArgs<ExtArgs> = {}>(args?: Subset<T, EventThread$readsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventThreadReadPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the EventThread model
+   */
+  interface EventThreadFieldRefs {
+    readonly id: FieldRef<"EventThread", 'String'>
+    readonly eventId: FieldRef<"EventThread", 'String'>
+    readonly organizationId: FieldRef<"EventThread", 'String'>
+    readonly lane: FieldRef<"EventThread", 'ConversationLane'>
+    readonly kind: FieldRef<"EventThread", 'ConversationThreadKind'>
+    readonly title: FieldRef<"EventThread", 'String'>
+    readonly stationUserId: FieldRef<"EventThread", 'String'>
+    readonly createdById: FieldRef<"EventThread", 'String'>
+    readonly closedAt: FieldRef<"EventThread", 'DateTime'>
+    readonly lastMessageAt: FieldRef<"EventThread", 'DateTime'>
+    readonly createdAt: FieldRef<"EventThread", 'DateTime'>
+    readonly updatedAt: FieldRef<"EventThread", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * EventThread findUnique
+   */
+  export type EventThreadFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThread
+     */
+    select?: EventThreadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThread
+     */
+    omit?: EventThreadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadInclude<ExtArgs> | null
+    /**
+     * Filter, which EventThread to fetch.
+     */
+    where: EventThreadWhereUniqueInput
+  }
+
+  /**
+   * EventThread findUniqueOrThrow
+   */
+  export type EventThreadFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThread
+     */
+    select?: EventThreadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThread
+     */
+    omit?: EventThreadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadInclude<ExtArgs> | null
+    /**
+     * Filter, which EventThread to fetch.
+     */
+    where: EventThreadWhereUniqueInput
+  }
+
+  /**
+   * EventThread findFirst
+   */
+  export type EventThreadFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThread
+     */
+    select?: EventThreadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThread
+     */
+    omit?: EventThreadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadInclude<ExtArgs> | null
+    /**
+     * Filter, which EventThread to fetch.
+     */
+    where?: EventThreadWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EventThreads to fetch.
+     */
+    orderBy?: EventThreadOrderByWithRelationInput | EventThreadOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EventThreads.
+     */
+    cursor?: EventThreadWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EventThreads from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EventThreads.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EventThreads.
+     */
+    distinct?: EventThreadScalarFieldEnum | EventThreadScalarFieldEnum[]
+  }
+
+  /**
+   * EventThread findFirstOrThrow
+   */
+  export type EventThreadFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThread
+     */
+    select?: EventThreadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThread
+     */
+    omit?: EventThreadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadInclude<ExtArgs> | null
+    /**
+     * Filter, which EventThread to fetch.
+     */
+    where?: EventThreadWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EventThreads to fetch.
+     */
+    orderBy?: EventThreadOrderByWithRelationInput | EventThreadOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EventThreads.
+     */
+    cursor?: EventThreadWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EventThreads from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EventThreads.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EventThreads.
+     */
+    distinct?: EventThreadScalarFieldEnum | EventThreadScalarFieldEnum[]
+  }
+
+  /**
+   * EventThread findMany
+   */
+  export type EventThreadFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThread
+     */
+    select?: EventThreadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThread
+     */
+    omit?: EventThreadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadInclude<ExtArgs> | null
+    /**
+     * Filter, which EventThreads to fetch.
+     */
+    where?: EventThreadWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EventThreads to fetch.
+     */
+    orderBy?: EventThreadOrderByWithRelationInput | EventThreadOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing EventThreads.
+     */
+    cursor?: EventThreadWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EventThreads from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EventThreads.
+     */
+    skip?: number
+    distinct?: EventThreadScalarFieldEnum | EventThreadScalarFieldEnum[]
+  }
+
+  /**
+   * EventThread create
+   */
+  export type EventThreadCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThread
+     */
+    select?: EventThreadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThread
+     */
+    omit?: EventThreadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadInclude<ExtArgs> | null
+    /**
+     * The data needed to create a EventThread.
+     */
+    data: XOR<EventThreadCreateInput, EventThreadUncheckedCreateInput>
+  }
+
+  /**
+   * EventThread createMany
+   */
+  export type EventThreadCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many EventThreads.
+     */
+    data: EventThreadCreateManyInput | EventThreadCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * EventThread createManyAndReturn
+   */
+  export type EventThreadCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThread
+     */
+    select?: EventThreadSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThread
+     */
+    omit?: EventThreadOmit<ExtArgs> | null
+    /**
+     * The data used to create many EventThreads.
+     */
+    data: EventThreadCreateManyInput | EventThreadCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * EventThread update
+   */
+  export type EventThreadUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThread
+     */
+    select?: EventThreadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThread
+     */
+    omit?: EventThreadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadInclude<ExtArgs> | null
+    /**
+     * The data needed to update a EventThread.
+     */
+    data: XOR<EventThreadUpdateInput, EventThreadUncheckedUpdateInput>
+    /**
+     * Choose, which EventThread to update.
+     */
+    where: EventThreadWhereUniqueInput
+  }
+
+  /**
+   * EventThread updateMany
+   */
+  export type EventThreadUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update EventThreads.
+     */
+    data: XOR<EventThreadUpdateManyMutationInput, EventThreadUncheckedUpdateManyInput>
+    /**
+     * Filter which EventThreads to update
+     */
+    where?: EventThreadWhereInput
+    /**
+     * Limit how many EventThreads to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * EventThread updateManyAndReturn
+   */
+  export type EventThreadUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThread
+     */
+    select?: EventThreadSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThread
+     */
+    omit?: EventThreadOmit<ExtArgs> | null
+    /**
+     * The data used to update EventThreads.
+     */
+    data: XOR<EventThreadUpdateManyMutationInput, EventThreadUncheckedUpdateManyInput>
+    /**
+     * Filter which EventThreads to update
+     */
+    where?: EventThreadWhereInput
+    /**
+     * Limit how many EventThreads to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * EventThread upsert
+   */
+  export type EventThreadUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThread
+     */
+    select?: EventThreadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThread
+     */
+    omit?: EventThreadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadInclude<ExtArgs> | null
+    /**
+     * The filter to search for the EventThread to update in case it exists.
+     */
+    where: EventThreadWhereUniqueInput
+    /**
+     * In case the EventThread found by the `where` argument doesn't exist, create a new EventThread with this data.
+     */
+    create: XOR<EventThreadCreateInput, EventThreadUncheckedCreateInput>
+    /**
+     * In case the EventThread was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<EventThreadUpdateInput, EventThreadUncheckedUpdateInput>
+  }
+
+  /**
+   * EventThread delete
+   */
+  export type EventThreadDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThread
+     */
+    select?: EventThreadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThread
+     */
+    omit?: EventThreadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadInclude<ExtArgs> | null
+    /**
+     * Filter which EventThread to delete.
+     */
+    where: EventThreadWhereUniqueInput
+  }
+
+  /**
+   * EventThread deleteMany
+   */
+  export type EventThreadDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EventThreads to delete
+     */
+    where?: EventThreadWhereInput
+    /**
+     * Limit how many EventThreads to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * EventThread.stationUser
+   */
+  export type EventThread$stationUserArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the User
+     */
+    select?: UserSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the User
+     */
+    omit?: UserOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserInclude<ExtArgs> | null
+    where?: UserWhereInput
+  }
+
+  /**
+   * EventThread.messages
+   */
+  export type EventThread$messagesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventMessage
+     */
+    select?: EventMessageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventMessage
+     */
+    omit?: EventMessageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventMessageInclude<ExtArgs> | null
+    where?: EventMessageWhereInput
+    orderBy?: EventMessageOrderByWithRelationInput | EventMessageOrderByWithRelationInput[]
+    cursor?: EventMessageWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: EventMessageScalarFieldEnum | EventMessageScalarFieldEnum[]
+  }
+
+  /**
+   * EventThread.reads
+   */
+  export type EventThread$readsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThreadRead
+     */
+    select?: EventThreadReadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThreadRead
+     */
+    omit?: EventThreadReadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadReadInclude<ExtArgs> | null
+    where?: EventThreadReadWhereInput
+    orderBy?: EventThreadReadOrderByWithRelationInput | EventThreadReadOrderByWithRelationInput[]
+    cursor?: EventThreadReadWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: EventThreadReadScalarFieldEnum | EventThreadReadScalarFieldEnum[]
+  }
+
+  /**
+   * EventThread without action
+   */
+  export type EventThreadDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThread
+     */
+    select?: EventThreadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThread
+     */
+    omit?: EventThreadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model EventMessage
+   */
+
+  export type AggregateEventMessage = {
+    _count: EventMessageCountAggregateOutputType | null
+    _min: EventMessageMinAggregateOutputType | null
+    _max: EventMessageMaxAggregateOutputType | null
+  }
+
+  export type EventMessageMinAggregateOutputType = {
+    id: string | null
+    threadId: string | null
+    authorKind: $Enums.ConversationAuthor | null
+    authorId: string | null
+    body: string | null
+    internalNote: boolean | null
+    createdAt: Date | null
+  }
+
+  export type EventMessageMaxAggregateOutputType = {
+    id: string | null
+    threadId: string | null
+    authorKind: $Enums.ConversationAuthor | null
+    authorId: string | null
+    body: string | null
+    internalNote: boolean | null
+    createdAt: Date | null
+  }
+
+  export type EventMessageCountAggregateOutputType = {
+    id: number
+    threadId: number
+    authorKind: number
+    authorId: number
+    body: number
+    internalNote: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type EventMessageMinAggregateInputType = {
+    id?: true
+    threadId?: true
+    authorKind?: true
+    authorId?: true
+    body?: true
+    internalNote?: true
+    createdAt?: true
+  }
+
+  export type EventMessageMaxAggregateInputType = {
+    id?: true
+    threadId?: true
+    authorKind?: true
+    authorId?: true
+    body?: true
+    internalNote?: true
+    createdAt?: true
+  }
+
+  export type EventMessageCountAggregateInputType = {
+    id?: true
+    threadId?: true
+    authorKind?: true
+    authorId?: true
+    body?: true
+    internalNote?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type EventMessageAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EventMessage to aggregate.
+     */
+    where?: EventMessageWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EventMessages to fetch.
+     */
+    orderBy?: EventMessageOrderByWithRelationInput | EventMessageOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: EventMessageWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EventMessages from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EventMessages.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned EventMessages
+    **/
+    _count?: true | EventMessageCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: EventMessageMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: EventMessageMaxAggregateInputType
+  }
+
+  export type GetEventMessageAggregateType<T extends EventMessageAggregateArgs> = {
+        [P in keyof T & keyof AggregateEventMessage]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateEventMessage[P]>
+      : GetScalarType<T[P], AggregateEventMessage[P]>
+  }
+
+
+
+
+  export type EventMessageGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EventMessageWhereInput
+    orderBy?: EventMessageOrderByWithAggregationInput | EventMessageOrderByWithAggregationInput[]
+    by: EventMessageScalarFieldEnum[] | EventMessageScalarFieldEnum
+    having?: EventMessageScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: EventMessageCountAggregateInputType | true
+    _min?: EventMessageMinAggregateInputType
+    _max?: EventMessageMaxAggregateInputType
+  }
+
+  export type EventMessageGroupByOutputType = {
+    id: string
+    threadId: string
+    authorKind: $Enums.ConversationAuthor
+    authorId: string | null
+    body: string
+    internalNote: boolean
+    createdAt: Date
+    _count: EventMessageCountAggregateOutputType | null
+    _min: EventMessageMinAggregateOutputType | null
+    _max: EventMessageMaxAggregateOutputType | null
+  }
+
+  type GetEventMessageGroupByPayload<T extends EventMessageGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<EventMessageGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof EventMessageGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], EventMessageGroupByOutputType[P]>
+            : GetScalarType<T[P], EventMessageGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type EventMessageSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    threadId?: boolean
+    authorKind?: boolean
+    authorId?: boolean
+    body?: boolean
+    internalNote?: boolean
+    createdAt?: boolean
+    thread?: boolean | EventThreadDefaultArgs<ExtArgs>
+    author?: boolean | EventMessage$authorArgs<ExtArgs>
+  }, ExtArgs["result"]["eventMessage"]>
+
+  export type EventMessageSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    threadId?: boolean
+    authorKind?: boolean
+    authorId?: boolean
+    body?: boolean
+    internalNote?: boolean
+    createdAt?: boolean
+    thread?: boolean | EventThreadDefaultArgs<ExtArgs>
+    author?: boolean | EventMessage$authorArgs<ExtArgs>
+  }, ExtArgs["result"]["eventMessage"]>
+
+  export type EventMessageSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    threadId?: boolean
+    authorKind?: boolean
+    authorId?: boolean
+    body?: boolean
+    internalNote?: boolean
+    createdAt?: boolean
+    thread?: boolean | EventThreadDefaultArgs<ExtArgs>
+    author?: boolean | EventMessage$authorArgs<ExtArgs>
+  }, ExtArgs["result"]["eventMessage"]>
+
+  export type EventMessageSelectScalar = {
+    id?: boolean
+    threadId?: boolean
+    authorKind?: boolean
+    authorId?: boolean
+    body?: boolean
+    internalNote?: boolean
+    createdAt?: boolean
+  }
+
+  export type EventMessageOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "threadId" | "authorKind" | "authorId" | "body" | "internalNote" | "createdAt", ExtArgs["result"]["eventMessage"]>
+  export type EventMessageInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    thread?: boolean | EventThreadDefaultArgs<ExtArgs>
+    author?: boolean | EventMessage$authorArgs<ExtArgs>
+  }
+  export type EventMessageIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    thread?: boolean | EventThreadDefaultArgs<ExtArgs>
+    author?: boolean | EventMessage$authorArgs<ExtArgs>
+  }
+  export type EventMessageIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    thread?: boolean | EventThreadDefaultArgs<ExtArgs>
+    author?: boolean | EventMessage$authorArgs<ExtArgs>
+  }
+
+  export type $EventMessagePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "EventMessage"
+    objects: {
+      thread: Prisma.$EventThreadPayload<ExtArgs>
+      author: Prisma.$UserPayload<ExtArgs> | null
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      threadId: string
+      authorKind: $Enums.ConversationAuthor
+      authorId: string | null
+      body: string
+      /**
+       * Nota interna de ExperienceBT: nadie mas la ve, ni en hilos que si puede leer.
+       */
+      internalNote: boolean
+      createdAt: Date
+    }, ExtArgs["result"]["eventMessage"]>
+    composites: {}
+  }
+
+  type EventMessageGetPayload<S extends boolean | null | undefined | EventMessageDefaultArgs> = $Result.GetResult<Prisma.$EventMessagePayload, S>
+
+  type EventMessageCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<EventMessageFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: EventMessageCountAggregateInputType | true
+    }
+
+  export interface EventMessageDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['EventMessage'], meta: { name: 'EventMessage' } }
+    /**
+     * Find zero or one EventMessage that matches the filter.
+     * @param {EventMessageFindUniqueArgs} args - Arguments to find a EventMessage
+     * @example
+     * // Get one EventMessage
+     * const eventMessage = await prisma.eventMessage.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends EventMessageFindUniqueArgs>(args: SelectSubset<T, EventMessageFindUniqueArgs<ExtArgs>>): Prisma__EventMessageClient<$Result.GetResult<Prisma.$EventMessagePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one EventMessage that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {EventMessageFindUniqueOrThrowArgs} args - Arguments to find a EventMessage
+     * @example
+     * // Get one EventMessage
+     * const eventMessage = await prisma.eventMessage.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends EventMessageFindUniqueOrThrowArgs>(args: SelectSubset<T, EventMessageFindUniqueOrThrowArgs<ExtArgs>>): Prisma__EventMessageClient<$Result.GetResult<Prisma.$EventMessagePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EventMessage that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventMessageFindFirstArgs} args - Arguments to find a EventMessage
+     * @example
+     * // Get one EventMessage
+     * const eventMessage = await prisma.eventMessage.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends EventMessageFindFirstArgs>(args?: SelectSubset<T, EventMessageFindFirstArgs<ExtArgs>>): Prisma__EventMessageClient<$Result.GetResult<Prisma.$EventMessagePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EventMessage that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventMessageFindFirstOrThrowArgs} args - Arguments to find a EventMessage
+     * @example
+     * // Get one EventMessage
+     * const eventMessage = await prisma.eventMessage.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends EventMessageFindFirstOrThrowArgs>(args?: SelectSubset<T, EventMessageFindFirstOrThrowArgs<ExtArgs>>): Prisma__EventMessageClient<$Result.GetResult<Prisma.$EventMessagePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more EventMessages that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventMessageFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all EventMessages
+     * const eventMessages = await prisma.eventMessage.findMany()
+     * 
+     * // Get first 10 EventMessages
+     * const eventMessages = await prisma.eventMessage.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const eventMessageWithIdOnly = await prisma.eventMessage.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends EventMessageFindManyArgs>(args?: SelectSubset<T, EventMessageFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventMessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a EventMessage.
+     * @param {EventMessageCreateArgs} args - Arguments to create a EventMessage.
+     * @example
+     * // Create one EventMessage
+     * const EventMessage = await prisma.eventMessage.create({
+     *   data: {
+     *     // ... data to create a EventMessage
+     *   }
+     * })
+     * 
+     */
+    create<T extends EventMessageCreateArgs>(args: SelectSubset<T, EventMessageCreateArgs<ExtArgs>>): Prisma__EventMessageClient<$Result.GetResult<Prisma.$EventMessagePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many EventMessages.
+     * @param {EventMessageCreateManyArgs} args - Arguments to create many EventMessages.
+     * @example
+     * // Create many EventMessages
+     * const eventMessage = await prisma.eventMessage.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends EventMessageCreateManyArgs>(args?: SelectSubset<T, EventMessageCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many EventMessages and returns the data saved in the database.
+     * @param {EventMessageCreateManyAndReturnArgs} args - Arguments to create many EventMessages.
+     * @example
+     * // Create many EventMessages
+     * const eventMessage = await prisma.eventMessage.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many EventMessages and only return the `id`
+     * const eventMessageWithIdOnly = await prisma.eventMessage.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends EventMessageCreateManyAndReturnArgs>(args?: SelectSubset<T, EventMessageCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventMessagePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a EventMessage.
+     * @param {EventMessageDeleteArgs} args - Arguments to delete one EventMessage.
+     * @example
+     * // Delete one EventMessage
+     * const EventMessage = await prisma.eventMessage.delete({
+     *   where: {
+     *     // ... filter to delete one EventMessage
+     *   }
+     * })
+     * 
+     */
+    delete<T extends EventMessageDeleteArgs>(args: SelectSubset<T, EventMessageDeleteArgs<ExtArgs>>): Prisma__EventMessageClient<$Result.GetResult<Prisma.$EventMessagePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one EventMessage.
+     * @param {EventMessageUpdateArgs} args - Arguments to update one EventMessage.
+     * @example
+     * // Update one EventMessage
+     * const eventMessage = await prisma.eventMessage.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends EventMessageUpdateArgs>(args: SelectSubset<T, EventMessageUpdateArgs<ExtArgs>>): Prisma__EventMessageClient<$Result.GetResult<Prisma.$EventMessagePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more EventMessages.
+     * @param {EventMessageDeleteManyArgs} args - Arguments to filter EventMessages to delete.
+     * @example
+     * // Delete a few EventMessages
+     * const { count } = await prisma.eventMessage.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends EventMessageDeleteManyArgs>(args?: SelectSubset<T, EventMessageDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EventMessages.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventMessageUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many EventMessages
+     * const eventMessage = await prisma.eventMessage.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends EventMessageUpdateManyArgs>(args: SelectSubset<T, EventMessageUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EventMessages and returns the data updated in the database.
+     * @param {EventMessageUpdateManyAndReturnArgs} args - Arguments to update many EventMessages.
+     * @example
+     * // Update many EventMessages
+     * const eventMessage = await prisma.eventMessage.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more EventMessages and only return the `id`
+     * const eventMessageWithIdOnly = await prisma.eventMessage.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends EventMessageUpdateManyAndReturnArgs>(args: SelectSubset<T, EventMessageUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventMessagePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one EventMessage.
+     * @param {EventMessageUpsertArgs} args - Arguments to update or create a EventMessage.
+     * @example
+     * // Update or create a EventMessage
+     * const eventMessage = await prisma.eventMessage.upsert({
+     *   create: {
+     *     // ... data to create a EventMessage
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the EventMessage we want to update
+     *   }
+     * })
+     */
+    upsert<T extends EventMessageUpsertArgs>(args: SelectSubset<T, EventMessageUpsertArgs<ExtArgs>>): Prisma__EventMessageClient<$Result.GetResult<Prisma.$EventMessagePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of EventMessages.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventMessageCountArgs} args - Arguments to filter EventMessages to count.
+     * @example
+     * // Count the number of EventMessages
+     * const count = await prisma.eventMessage.count({
+     *   where: {
+     *     // ... the filter for the EventMessages we want to count
+     *   }
+     * })
+    **/
+    count<T extends EventMessageCountArgs>(
+      args?: Subset<T, EventMessageCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], EventMessageCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a EventMessage.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventMessageAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends EventMessageAggregateArgs>(args: Subset<T, EventMessageAggregateArgs>): Prisma.PrismaPromise<GetEventMessageAggregateType<T>>
+
+    /**
+     * Group by EventMessage.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventMessageGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends EventMessageGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: EventMessageGroupByArgs['orderBy'] }
+        : { orderBy?: EventMessageGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, EventMessageGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetEventMessageGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the EventMessage model
+   */
+  readonly fields: EventMessageFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for EventMessage.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__EventMessageClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    thread<T extends EventThreadDefaultArgs<ExtArgs> = {}>(args?: Subset<T, EventThreadDefaultArgs<ExtArgs>>): Prisma__EventThreadClient<$Result.GetResult<Prisma.$EventThreadPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    author<T extends EventMessage$authorArgs<ExtArgs> = {}>(args?: Subset<T, EventMessage$authorArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the EventMessage model
+   */
+  interface EventMessageFieldRefs {
+    readonly id: FieldRef<"EventMessage", 'String'>
+    readonly threadId: FieldRef<"EventMessage", 'String'>
+    readonly authorKind: FieldRef<"EventMessage", 'ConversationAuthor'>
+    readonly authorId: FieldRef<"EventMessage", 'String'>
+    readonly body: FieldRef<"EventMessage", 'String'>
+    readonly internalNote: FieldRef<"EventMessage", 'Boolean'>
+    readonly createdAt: FieldRef<"EventMessage", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * EventMessage findUnique
+   */
+  export type EventMessageFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventMessage
+     */
+    select?: EventMessageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventMessage
+     */
+    omit?: EventMessageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventMessageInclude<ExtArgs> | null
+    /**
+     * Filter, which EventMessage to fetch.
+     */
+    where: EventMessageWhereUniqueInput
+  }
+
+  /**
+   * EventMessage findUniqueOrThrow
+   */
+  export type EventMessageFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventMessage
+     */
+    select?: EventMessageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventMessage
+     */
+    omit?: EventMessageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventMessageInclude<ExtArgs> | null
+    /**
+     * Filter, which EventMessage to fetch.
+     */
+    where: EventMessageWhereUniqueInput
+  }
+
+  /**
+   * EventMessage findFirst
+   */
+  export type EventMessageFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventMessage
+     */
+    select?: EventMessageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventMessage
+     */
+    omit?: EventMessageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventMessageInclude<ExtArgs> | null
+    /**
+     * Filter, which EventMessage to fetch.
+     */
+    where?: EventMessageWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EventMessages to fetch.
+     */
+    orderBy?: EventMessageOrderByWithRelationInput | EventMessageOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EventMessages.
+     */
+    cursor?: EventMessageWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EventMessages from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EventMessages.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EventMessages.
+     */
+    distinct?: EventMessageScalarFieldEnum | EventMessageScalarFieldEnum[]
+  }
+
+  /**
+   * EventMessage findFirstOrThrow
+   */
+  export type EventMessageFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventMessage
+     */
+    select?: EventMessageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventMessage
+     */
+    omit?: EventMessageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventMessageInclude<ExtArgs> | null
+    /**
+     * Filter, which EventMessage to fetch.
+     */
+    where?: EventMessageWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EventMessages to fetch.
+     */
+    orderBy?: EventMessageOrderByWithRelationInput | EventMessageOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EventMessages.
+     */
+    cursor?: EventMessageWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EventMessages from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EventMessages.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EventMessages.
+     */
+    distinct?: EventMessageScalarFieldEnum | EventMessageScalarFieldEnum[]
+  }
+
+  /**
+   * EventMessage findMany
+   */
+  export type EventMessageFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventMessage
+     */
+    select?: EventMessageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventMessage
+     */
+    omit?: EventMessageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventMessageInclude<ExtArgs> | null
+    /**
+     * Filter, which EventMessages to fetch.
+     */
+    where?: EventMessageWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EventMessages to fetch.
+     */
+    orderBy?: EventMessageOrderByWithRelationInput | EventMessageOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing EventMessages.
+     */
+    cursor?: EventMessageWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EventMessages from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EventMessages.
+     */
+    skip?: number
+    distinct?: EventMessageScalarFieldEnum | EventMessageScalarFieldEnum[]
+  }
+
+  /**
+   * EventMessage create
+   */
+  export type EventMessageCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventMessage
+     */
+    select?: EventMessageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventMessage
+     */
+    omit?: EventMessageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventMessageInclude<ExtArgs> | null
+    /**
+     * The data needed to create a EventMessage.
+     */
+    data: XOR<EventMessageCreateInput, EventMessageUncheckedCreateInput>
+  }
+
+  /**
+   * EventMessage createMany
+   */
+  export type EventMessageCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many EventMessages.
+     */
+    data: EventMessageCreateManyInput | EventMessageCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * EventMessage createManyAndReturn
+   */
+  export type EventMessageCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventMessage
+     */
+    select?: EventMessageSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventMessage
+     */
+    omit?: EventMessageOmit<ExtArgs> | null
+    /**
+     * The data used to create many EventMessages.
+     */
+    data: EventMessageCreateManyInput | EventMessageCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventMessageIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * EventMessage update
+   */
+  export type EventMessageUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventMessage
+     */
+    select?: EventMessageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventMessage
+     */
+    omit?: EventMessageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventMessageInclude<ExtArgs> | null
+    /**
+     * The data needed to update a EventMessage.
+     */
+    data: XOR<EventMessageUpdateInput, EventMessageUncheckedUpdateInput>
+    /**
+     * Choose, which EventMessage to update.
+     */
+    where: EventMessageWhereUniqueInput
+  }
+
+  /**
+   * EventMessage updateMany
+   */
+  export type EventMessageUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update EventMessages.
+     */
+    data: XOR<EventMessageUpdateManyMutationInput, EventMessageUncheckedUpdateManyInput>
+    /**
+     * Filter which EventMessages to update
+     */
+    where?: EventMessageWhereInput
+    /**
+     * Limit how many EventMessages to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * EventMessage updateManyAndReturn
+   */
+  export type EventMessageUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventMessage
+     */
+    select?: EventMessageSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventMessage
+     */
+    omit?: EventMessageOmit<ExtArgs> | null
+    /**
+     * The data used to update EventMessages.
+     */
+    data: XOR<EventMessageUpdateManyMutationInput, EventMessageUncheckedUpdateManyInput>
+    /**
+     * Filter which EventMessages to update
+     */
+    where?: EventMessageWhereInput
+    /**
+     * Limit how many EventMessages to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventMessageIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * EventMessage upsert
+   */
+  export type EventMessageUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventMessage
+     */
+    select?: EventMessageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventMessage
+     */
+    omit?: EventMessageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventMessageInclude<ExtArgs> | null
+    /**
+     * The filter to search for the EventMessage to update in case it exists.
+     */
+    where: EventMessageWhereUniqueInput
+    /**
+     * In case the EventMessage found by the `where` argument doesn't exist, create a new EventMessage with this data.
+     */
+    create: XOR<EventMessageCreateInput, EventMessageUncheckedCreateInput>
+    /**
+     * In case the EventMessage was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<EventMessageUpdateInput, EventMessageUncheckedUpdateInput>
+  }
+
+  /**
+   * EventMessage delete
+   */
+  export type EventMessageDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventMessage
+     */
+    select?: EventMessageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventMessage
+     */
+    omit?: EventMessageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventMessageInclude<ExtArgs> | null
+    /**
+     * Filter which EventMessage to delete.
+     */
+    where: EventMessageWhereUniqueInput
+  }
+
+  /**
+   * EventMessage deleteMany
+   */
+  export type EventMessageDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EventMessages to delete
+     */
+    where?: EventMessageWhereInput
+    /**
+     * Limit how many EventMessages to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * EventMessage.author
+   */
+  export type EventMessage$authorArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the User
+     */
+    select?: UserSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the User
+     */
+    omit?: UserOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UserInclude<ExtArgs> | null
+    where?: UserWhereInput
+  }
+
+  /**
+   * EventMessage without action
+   */
+  export type EventMessageDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventMessage
+     */
+    select?: EventMessageSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventMessage
+     */
+    omit?: EventMessageOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventMessageInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model EventThreadRead
+   */
+
+  export type AggregateEventThreadRead = {
+    _count: EventThreadReadCountAggregateOutputType | null
+    _min: EventThreadReadMinAggregateOutputType | null
+    _max: EventThreadReadMaxAggregateOutputType | null
+  }
+
+  export type EventThreadReadMinAggregateOutputType = {
+    threadId: string | null
+    userId: string | null
+    lastReadAt: Date | null
+  }
+
+  export type EventThreadReadMaxAggregateOutputType = {
+    threadId: string | null
+    userId: string | null
+    lastReadAt: Date | null
+  }
+
+  export type EventThreadReadCountAggregateOutputType = {
+    threadId: number
+    userId: number
+    lastReadAt: number
+    _all: number
+  }
+
+
+  export type EventThreadReadMinAggregateInputType = {
+    threadId?: true
+    userId?: true
+    lastReadAt?: true
+  }
+
+  export type EventThreadReadMaxAggregateInputType = {
+    threadId?: true
+    userId?: true
+    lastReadAt?: true
+  }
+
+  export type EventThreadReadCountAggregateInputType = {
+    threadId?: true
+    userId?: true
+    lastReadAt?: true
+    _all?: true
+  }
+
+  export type EventThreadReadAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EventThreadRead to aggregate.
+     */
+    where?: EventThreadReadWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EventThreadReads to fetch.
+     */
+    orderBy?: EventThreadReadOrderByWithRelationInput | EventThreadReadOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: EventThreadReadWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EventThreadReads from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EventThreadReads.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned EventThreadReads
+    **/
+    _count?: true | EventThreadReadCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: EventThreadReadMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: EventThreadReadMaxAggregateInputType
+  }
+
+  export type GetEventThreadReadAggregateType<T extends EventThreadReadAggregateArgs> = {
+        [P in keyof T & keyof AggregateEventThreadRead]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateEventThreadRead[P]>
+      : GetScalarType<T[P], AggregateEventThreadRead[P]>
+  }
+
+
+
+
+  export type EventThreadReadGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EventThreadReadWhereInput
+    orderBy?: EventThreadReadOrderByWithAggregationInput | EventThreadReadOrderByWithAggregationInput[]
+    by: EventThreadReadScalarFieldEnum[] | EventThreadReadScalarFieldEnum
+    having?: EventThreadReadScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: EventThreadReadCountAggregateInputType | true
+    _min?: EventThreadReadMinAggregateInputType
+    _max?: EventThreadReadMaxAggregateInputType
+  }
+
+  export type EventThreadReadGroupByOutputType = {
+    threadId: string
+    userId: string
+    lastReadAt: Date
+    _count: EventThreadReadCountAggregateOutputType | null
+    _min: EventThreadReadMinAggregateOutputType | null
+    _max: EventThreadReadMaxAggregateOutputType | null
+  }
+
+  type GetEventThreadReadGroupByPayload<T extends EventThreadReadGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<EventThreadReadGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof EventThreadReadGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], EventThreadReadGroupByOutputType[P]>
+            : GetScalarType<T[P], EventThreadReadGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type EventThreadReadSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    threadId?: boolean
+    userId?: boolean
+    lastReadAt?: boolean
+    thread?: boolean | EventThreadDefaultArgs<ExtArgs>
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["eventThreadRead"]>
+
+  export type EventThreadReadSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    threadId?: boolean
+    userId?: boolean
+    lastReadAt?: boolean
+    thread?: boolean | EventThreadDefaultArgs<ExtArgs>
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["eventThreadRead"]>
+
+  export type EventThreadReadSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    threadId?: boolean
+    userId?: boolean
+    lastReadAt?: boolean
+    thread?: boolean | EventThreadDefaultArgs<ExtArgs>
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["eventThreadRead"]>
+
+  export type EventThreadReadSelectScalar = {
+    threadId?: boolean
+    userId?: boolean
+    lastReadAt?: boolean
+  }
+
+  export type EventThreadReadOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"threadId" | "userId" | "lastReadAt", ExtArgs["result"]["eventThreadRead"]>
+  export type EventThreadReadInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    thread?: boolean | EventThreadDefaultArgs<ExtArgs>
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type EventThreadReadIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    thread?: boolean | EventThreadDefaultArgs<ExtArgs>
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type EventThreadReadIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    thread?: boolean | EventThreadDefaultArgs<ExtArgs>
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+
+  export type $EventThreadReadPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "EventThreadRead"
+    objects: {
+      thread: Prisma.$EventThreadPayload<ExtArgs>
+      user: Prisma.$UserPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      threadId: string
+      userId: string
+      lastReadAt: Date
+    }, ExtArgs["result"]["eventThreadRead"]>
+    composites: {}
+  }
+
+  type EventThreadReadGetPayload<S extends boolean | null | undefined | EventThreadReadDefaultArgs> = $Result.GetResult<Prisma.$EventThreadReadPayload, S>
+
+  type EventThreadReadCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<EventThreadReadFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: EventThreadReadCountAggregateInputType | true
+    }
+
+  export interface EventThreadReadDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['EventThreadRead'], meta: { name: 'EventThreadRead' } }
+    /**
+     * Find zero or one EventThreadRead that matches the filter.
+     * @param {EventThreadReadFindUniqueArgs} args - Arguments to find a EventThreadRead
+     * @example
+     * // Get one EventThreadRead
+     * const eventThreadRead = await prisma.eventThreadRead.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends EventThreadReadFindUniqueArgs>(args: SelectSubset<T, EventThreadReadFindUniqueArgs<ExtArgs>>): Prisma__EventThreadReadClient<$Result.GetResult<Prisma.$EventThreadReadPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one EventThreadRead that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {EventThreadReadFindUniqueOrThrowArgs} args - Arguments to find a EventThreadRead
+     * @example
+     * // Get one EventThreadRead
+     * const eventThreadRead = await prisma.eventThreadRead.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends EventThreadReadFindUniqueOrThrowArgs>(args: SelectSubset<T, EventThreadReadFindUniqueOrThrowArgs<ExtArgs>>): Prisma__EventThreadReadClient<$Result.GetResult<Prisma.$EventThreadReadPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EventThreadRead that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventThreadReadFindFirstArgs} args - Arguments to find a EventThreadRead
+     * @example
+     * // Get one EventThreadRead
+     * const eventThreadRead = await prisma.eventThreadRead.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends EventThreadReadFindFirstArgs>(args?: SelectSubset<T, EventThreadReadFindFirstArgs<ExtArgs>>): Prisma__EventThreadReadClient<$Result.GetResult<Prisma.$EventThreadReadPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EventThreadRead that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventThreadReadFindFirstOrThrowArgs} args - Arguments to find a EventThreadRead
+     * @example
+     * // Get one EventThreadRead
+     * const eventThreadRead = await prisma.eventThreadRead.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends EventThreadReadFindFirstOrThrowArgs>(args?: SelectSubset<T, EventThreadReadFindFirstOrThrowArgs<ExtArgs>>): Prisma__EventThreadReadClient<$Result.GetResult<Prisma.$EventThreadReadPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more EventThreadReads that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventThreadReadFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all EventThreadReads
+     * const eventThreadReads = await prisma.eventThreadRead.findMany()
+     * 
+     * // Get first 10 EventThreadReads
+     * const eventThreadReads = await prisma.eventThreadRead.findMany({ take: 10 })
+     * 
+     * // Only select the `threadId`
+     * const eventThreadReadWithThreadIdOnly = await prisma.eventThreadRead.findMany({ select: { threadId: true } })
+     * 
+     */
+    findMany<T extends EventThreadReadFindManyArgs>(args?: SelectSubset<T, EventThreadReadFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventThreadReadPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a EventThreadRead.
+     * @param {EventThreadReadCreateArgs} args - Arguments to create a EventThreadRead.
+     * @example
+     * // Create one EventThreadRead
+     * const EventThreadRead = await prisma.eventThreadRead.create({
+     *   data: {
+     *     // ... data to create a EventThreadRead
+     *   }
+     * })
+     * 
+     */
+    create<T extends EventThreadReadCreateArgs>(args: SelectSubset<T, EventThreadReadCreateArgs<ExtArgs>>): Prisma__EventThreadReadClient<$Result.GetResult<Prisma.$EventThreadReadPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many EventThreadReads.
+     * @param {EventThreadReadCreateManyArgs} args - Arguments to create many EventThreadReads.
+     * @example
+     * // Create many EventThreadReads
+     * const eventThreadRead = await prisma.eventThreadRead.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends EventThreadReadCreateManyArgs>(args?: SelectSubset<T, EventThreadReadCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many EventThreadReads and returns the data saved in the database.
+     * @param {EventThreadReadCreateManyAndReturnArgs} args - Arguments to create many EventThreadReads.
+     * @example
+     * // Create many EventThreadReads
+     * const eventThreadRead = await prisma.eventThreadRead.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many EventThreadReads and only return the `threadId`
+     * const eventThreadReadWithThreadIdOnly = await prisma.eventThreadRead.createManyAndReturn({
+     *   select: { threadId: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends EventThreadReadCreateManyAndReturnArgs>(args?: SelectSubset<T, EventThreadReadCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventThreadReadPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a EventThreadRead.
+     * @param {EventThreadReadDeleteArgs} args - Arguments to delete one EventThreadRead.
+     * @example
+     * // Delete one EventThreadRead
+     * const EventThreadRead = await prisma.eventThreadRead.delete({
+     *   where: {
+     *     // ... filter to delete one EventThreadRead
+     *   }
+     * })
+     * 
+     */
+    delete<T extends EventThreadReadDeleteArgs>(args: SelectSubset<T, EventThreadReadDeleteArgs<ExtArgs>>): Prisma__EventThreadReadClient<$Result.GetResult<Prisma.$EventThreadReadPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one EventThreadRead.
+     * @param {EventThreadReadUpdateArgs} args - Arguments to update one EventThreadRead.
+     * @example
+     * // Update one EventThreadRead
+     * const eventThreadRead = await prisma.eventThreadRead.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends EventThreadReadUpdateArgs>(args: SelectSubset<T, EventThreadReadUpdateArgs<ExtArgs>>): Prisma__EventThreadReadClient<$Result.GetResult<Prisma.$EventThreadReadPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more EventThreadReads.
+     * @param {EventThreadReadDeleteManyArgs} args - Arguments to filter EventThreadReads to delete.
+     * @example
+     * // Delete a few EventThreadReads
+     * const { count } = await prisma.eventThreadRead.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends EventThreadReadDeleteManyArgs>(args?: SelectSubset<T, EventThreadReadDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EventThreadReads.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventThreadReadUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many EventThreadReads
+     * const eventThreadRead = await prisma.eventThreadRead.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends EventThreadReadUpdateManyArgs>(args: SelectSubset<T, EventThreadReadUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EventThreadReads and returns the data updated in the database.
+     * @param {EventThreadReadUpdateManyAndReturnArgs} args - Arguments to update many EventThreadReads.
+     * @example
+     * // Update many EventThreadReads
+     * const eventThreadRead = await prisma.eventThreadRead.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more EventThreadReads and only return the `threadId`
+     * const eventThreadReadWithThreadIdOnly = await prisma.eventThreadRead.updateManyAndReturn({
+     *   select: { threadId: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends EventThreadReadUpdateManyAndReturnArgs>(args: SelectSubset<T, EventThreadReadUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EventThreadReadPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one EventThreadRead.
+     * @param {EventThreadReadUpsertArgs} args - Arguments to update or create a EventThreadRead.
+     * @example
+     * // Update or create a EventThreadRead
+     * const eventThreadRead = await prisma.eventThreadRead.upsert({
+     *   create: {
+     *     // ... data to create a EventThreadRead
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the EventThreadRead we want to update
+     *   }
+     * })
+     */
+    upsert<T extends EventThreadReadUpsertArgs>(args: SelectSubset<T, EventThreadReadUpsertArgs<ExtArgs>>): Prisma__EventThreadReadClient<$Result.GetResult<Prisma.$EventThreadReadPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of EventThreadReads.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventThreadReadCountArgs} args - Arguments to filter EventThreadReads to count.
+     * @example
+     * // Count the number of EventThreadReads
+     * const count = await prisma.eventThreadRead.count({
+     *   where: {
+     *     // ... the filter for the EventThreadReads we want to count
+     *   }
+     * })
+    **/
+    count<T extends EventThreadReadCountArgs>(
+      args?: Subset<T, EventThreadReadCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], EventThreadReadCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a EventThreadRead.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventThreadReadAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends EventThreadReadAggregateArgs>(args: Subset<T, EventThreadReadAggregateArgs>): Prisma.PrismaPromise<GetEventThreadReadAggregateType<T>>
+
+    /**
+     * Group by EventThreadRead.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EventThreadReadGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends EventThreadReadGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: EventThreadReadGroupByArgs['orderBy'] }
+        : { orderBy?: EventThreadReadGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, EventThreadReadGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetEventThreadReadGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the EventThreadRead model
+   */
+  readonly fields: EventThreadReadFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for EventThreadRead.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__EventThreadReadClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    thread<T extends EventThreadDefaultArgs<ExtArgs> = {}>(args?: Subset<T, EventThreadDefaultArgs<ExtArgs>>): Prisma__EventThreadClient<$Result.GetResult<Prisma.$EventThreadPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the EventThreadRead model
+   */
+  interface EventThreadReadFieldRefs {
+    readonly threadId: FieldRef<"EventThreadRead", 'String'>
+    readonly userId: FieldRef<"EventThreadRead", 'String'>
+    readonly lastReadAt: FieldRef<"EventThreadRead", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * EventThreadRead findUnique
+   */
+  export type EventThreadReadFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThreadRead
+     */
+    select?: EventThreadReadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThreadRead
+     */
+    omit?: EventThreadReadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadReadInclude<ExtArgs> | null
+    /**
+     * Filter, which EventThreadRead to fetch.
+     */
+    where: EventThreadReadWhereUniqueInput
+  }
+
+  /**
+   * EventThreadRead findUniqueOrThrow
+   */
+  export type EventThreadReadFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThreadRead
+     */
+    select?: EventThreadReadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThreadRead
+     */
+    omit?: EventThreadReadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadReadInclude<ExtArgs> | null
+    /**
+     * Filter, which EventThreadRead to fetch.
+     */
+    where: EventThreadReadWhereUniqueInput
+  }
+
+  /**
+   * EventThreadRead findFirst
+   */
+  export type EventThreadReadFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThreadRead
+     */
+    select?: EventThreadReadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThreadRead
+     */
+    omit?: EventThreadReadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadReadInclude<ExtArgs> | null
+    /**
+     * Filter, which EventThreadRead to fetch.
+     */
+    where?: EventThreadReadWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EventThreadReads to fetch.
+     */
+    orderBy?: EventThreadReadOrderByWithRelationInput | EventThreadReadOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EventThreadReads.
+     */
+    cursor?: EventThreadReadWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EventThreadReads from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EventThreadReads.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EventThreadReads.
+     */
+    distinct?: EventThreadReadScalarFieldEnum | EventThreadReadScalarFieldEnum[]
+  }
+
+  /**
+   * EventThreadRead findFirstOrThrow
+   */
+  export type EventThreadReadFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThreadRead
+     */
+    select?: EventThreadReadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThreadRead
+     */
+    omit?: EventThreadReadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadReadInclude<ExtArgs> | null
+    /**
+     * Filter, which EventThreadRead to fetch.
+     */
+    where?: EventThreadReadWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EventThreadReads to fetch.
+     */
+    orderBy?: EventThreadReadOrderByWithRelationInput | EventThreadReadOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EventThreadReads.
+     */
+    cursor?: EventThreadReadWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EventThreadReads from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EventThreadReads.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EventThreadReads.
+     */
+    distinct?: EventThreadReadScalarFieldEnum | EventThreadReadScalarFieldEnum[]
+  }
+
+  /**
+   * EventThreadRead findMany
+   */
+  export type EventThreadReadFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThreadRead
+     */
+    select?: EventThreadReadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThreadRead
+     */
+    omit?: EventThreadReadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadReadInclude<ExtArgs> | null
+    /**
+     * Filter, which EventThreadReads to fetch.
+     */
+    where?: EventThreadReadWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EventThreadReads to fetch.
+     */
+    orderBy?: EventThreadReadOrderByWithRelationInput | EventThreadReadOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing EventThreadReads.
+     */
+    cursor?: EventThreadReadWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EventThreadReads from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EventThreadReads.
+     */
+    skip?: number
+    distinct?: EventThreadReadScalarFieldEnum | EventThreadReadScalarFieldEnum[]
+  }
+
+  /**
+   * EventThreadRead create
+   */
+  export type EventThreadReadCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThreadRead
+     */
+    select?: EventThreadReadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThreadRead
+     */
+    omit?: EventThreadReadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadReadInclude<ExtArgs> | null
+    /**
+     * The data needed to create a EventThreadRead.
+     */
+    data: XOR<EventThreadReadCreateInput, EventThreadReadUncheckedCreateInput>
+  }
+
+  /**
+   * EventThreadRead createMany
+   */
+  export type EventThreadReadCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many EventThreadReads.
+     */
+    data: EventThreadReadCreateManyInput | EventThreadReadCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * EventThreadRead createManyAndReturn
+   */
+  export type EventThreadReadCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThreadRead
+     */
+    select?: EventThreadReadSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThreadRead
+     */
+    omit?: EventThreadReadOmit<ExtArgs> | null
+    /**
+     * The data used to create many EventThreadReads.
+     */
+    data: EventThreadReadCreateManyInput | EventThreadReadCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadReadIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * EventThreadRead update
+   */
+  export type EventThreadReadUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThreadRead
+     */
+    select?: EventThreadReadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThreadRead
+     */
+    omit?: EventThreadReadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadReadInclude<ExtArgs> | null
+    /**
+     * The data needed to update a EventThreadRead.
+     */
+    data: XOR<EventThreadReadUpdateInput, EventThreadReadUncheckedUpdateInput>
+    /**
+     * Choose, which EventThreadRead to update.
+     */
+    where: EventThreadReadWhereUniqueInput
+  }
+
+  /**
+   * EventThreadRead updateMany
+   */
+  export type EventThreadReadUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update EventThreadReads.
+     */
+    data: XOR<EventThreadReadUpdateManyMutationInput, EventThreadReadUncheckedUpdateManyInput>
+    /**
+     * Filter which EventThreadReads to update
+     */
+    where?: EventThreadReadWhereInput
+    /**
+     * Limit how many EventThreadReads to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * EventThreadRead updateManyAndReturn
+   */
+  export type EventThreadReadUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThreadRead
+     */
+    select?: EventThreadReadSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThreadRead
+     */
+    omit?: EventThreadReadOmit<ExtArgs> | null
+    /**
+     * The data used to update EventThreadReads.
+     */
+    data: XOR<EventThreadReadUpdateManyMutationInput, EventThreadReadUncheckedUpdateManyInput>
+    /**
+     * Filter which EventThreadReads to update
+     */
+    where?: EventThreadReadWhereInput
+    /**
+     * Limit how many EventThreadReads to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadReadIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * EventThreadRead upsert
+   */
+  export type EventThreadReadUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThreadRead
+     */
+    select?: EventThreadReadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThreadRead
+     */
+    omit?: EventThreadReadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadReadInclude<ExtArgs> | null
+    /**
+     * The filter to search for the EventThreadRead to update in case it exists.
+     */
+    where: EventThreadReadWhereUniqueInput
+    /**
+     * In case the EventThreadRead found by the `where` argument doesn't exist, create a new EventThreadRead with this data.
+     */
+    create: XOR<EventThreadReadCreateInput, EventThreadReadUncheckedCreateInput>
+    /**
+     * In case the EventThreadRead was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<EventThreadReadUpdateInput, EventThreadReadUncheckedUpdateInput>
+  }
+
+  /**
+   * EventThreadRead delete
+   */
+  export type EventThreadReadDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThreadRead
+     */
+    select?: EventThreadReadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThreadRead
+     */
+    omit?: EventThreadReadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadReadInclude<ExtArgs> | null
+    /**
+     * Filter which EventThreadRead to delete.
+     */
+    where: EventThreadReadWhereUniqueInput
+  }
+
+  /**
+   * EventThreadRead deleteMany
+   */
+  export type EventThreadReadDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EventThreadReads to delete
+     */
+    where?: EventThreadReadWhereInput
+    /**
+     * Limit how many EventThreadReads to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * EventThreadRead without action
+   */
+  export type EventThreadReadDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EventThreadRead
+     */
+    select?: EventThreadReadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EventThreadRead
+     */
+    omit?: EventThreadReadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventThreadReadInclude<ExtArgs> | null
   }
 
 
@@ -65529,6 +70173,7 @@ export namespace Prisma {
     maxQuantity: number | null
     soldQuantity: number | null
     active: boolean | null
+    onlineSale: boolean | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -65548,6 +70193,7 @@ export namespace Prisma {
     maxQuantity: number | null
     soldQuantity: number | null
     active: boolean | null
+    onlineSale: boolean | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -65568,6 +70214,7 @@ export namespace Prisma {
     soldQuantity: number
     benefits: number
     active: number
+    onlineSale: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -65601,6 +70248,7 @@ export namespace Prisma {
     maxQuantity?: true
     soldQuantity?: true
     active?: true
+    onlineSale?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -65620,6 +70268,7 @@ export namespace Prisma {
     maxQuantity?: true
     soldQuantity?: true
     active?: true
+    onlineSale?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -65640,6 +70289,7 @@ export namespace Prisma {
     soldQuantity?: true
     benefits?: true
     active?: true
+    onlineSale?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -65747,6 +70397,7 @@ export namespace Prisma {
     soldQuantity: number
     benefits: JsonValue | null
     active: boolean
+    onlineSale: boolean
     createdAt: Date
     updatedAt: Date
     _count: SeasonPassCountAggregateOutputType | null
@@ -65786,6 +70437,7 @@ export namespace Prisma {
     soldQuantity?: boolean
     benefits?: boolean
     active?: boolean
+    onlineSale?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
@@ -65811,6 +70463,7 @@ export namespace Prisma {
     soldQuantity?: boolean
     benefits?: boolean
     active?: boolean
+    onlineSale?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
@@ -65833,6 +70486,7 @@ export namespace Prisma {
     soldQuantity?: boolean
     benefits?: boolean
     active?: boolean
+    onlineSale?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
@@ -65855,11 +70509,12 @@ export namespace Prisma {
     soldQuantity?: boolean
     benefits?: boolean
     active?: boolean
+    onlineSale?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type SeasonPassOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "organizationId" | "venueId" | "name" | "slug" | "description" | "seasonLabel" | "startsAt" | "endsAt" | "price" | "currency" | "maxQuantity" | "soldQuantity" | "benefits" | "active" | "createdAt" | "updatedAt", ExtArgs["result"]["seasonPass"]>
+  export type SeasonPassOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "organizationId" | "venueId" | "name" | "slug" | "description" | "seasonLabel" | "startsAt" | "endsAt" | "price" | "currency" | "maxQuantity" | "soldQuantity" | "benefits" | "active" | "onlineSale" | "createdAt" | "updatedAt", ExtArgs["result"]["seasonPass"]>
   export type SeasonPassInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     organization?: boolean | OrganizationDefaultArgs<ExtArgs>
     venue?: boolean | SeasonPass$venueArgs<ExtArgs>
@@ -65900,6 +70555,10 @@ export namespace Prisma {
       soldQuantity: number
       benefits: Prisma.JsonValue | null
       active: boolean
+      /**
+       * El organizador lo puso a la venta en la tienda.
+       */
+      onlineSale: boolean
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["seasonPass"]>
@@ -66344,6 +71003,7 @@ export namespace Prisma {
     readonly soldQuantity: FieldRef<"SeasonPass", 'Int'>
     readonly benefits: FieldRef<"SeasonPass", 'Json'>
     readonly active: FieldRef<"SeasonPass", 'Boolean'>
+    readonly onlineSale: FieldRef<"SeasonPass", 'Boolean'>
     readonly createdAt: FieldRef<"SeasonPass", 'DateTime'>
     readonly updatedAt: FieldRef<"SeasonPass", 'DateTime'>
   }
@@ -66841,18 +71501,21 @@ export namespace Prisma {
     id: string | null
     seasonPassId: string | null
     eventId: string | null
+    offerId: string | null
   }
 
   export type SeasonPassEventMaxAggregateOutputType = {
     id: string | null
     seasonPassId: string | null
     eventId: string | null
+    offerId: string | null
   }
 
   export type SeasonPassEventCountAggregateOutputType = {
     id: number
     seasonPassId: number
     eventId: number
+    offerId: number
     _all: number
   }
 
@@ -66861,18 +71524,21 @@ export namespace Prisma {
     id?: true
     seasonPassId?: true
     eventId?: true
+    offerId?: true
   }
 
   export type SeasonPassEventMaxAggregateInputType = {
     id?: true
     seasonPassId?: true
     eventId?: true
+    offerId?: true
   }
 
   export type SeasonPassEventCountAggregateInputType = {
     id?: true
     seasonPassId?: true
     eventId?: true
+    offerId?: true
     _all?: true
   }
 
@@ -66952,6 +71618,7 @@ export namespace Prisma {
     id: string
     seasonPassId: string
     eventId: string
+    offerId: string | null
     _count: SeasonPassEventCountAggregateOutputType | null
     _min: SeasonPassEventMinAggregateOutputType | null
     _max: SeasonPassEventMaxAggregateOutputType | null
@@ -66975,44 +71642,54 @@ export namespace Prisma {
     id?: boolean
     seasonPassId?: boolean
     eventId?: boolean
+    offerId?: boolean
     seasonPass?: boolean | SeasonPassDefaultArgs<ExtArgs>
     event?: boolean | EventDefaultArgs<ExtArgs>
+    offer?: boolean | SeasonPassEvent$offerArgs<ExtArgs>
   }, ExtArgs["result"]["seasonPassEvent"]>
 
   export type SeasonPassEventSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     seasonPassId?: boolean
     eventId?: boolean
+    offerId?: boolean
     seasonPass?: boolean | SeasonPassDefaultArgs<ExtArgs>
     event?: boolean | EventDefaultArgs<ExtArgs>
+    offer?: boolean | SeasonPassEvent$offerArgs<ExtArgs>
   }, ExtArgs["result"]["seasonPassEvent"]>
 
   export type SeasonPassEventSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     seasonPassId?: boolean
     eventId?: boolean
+    offerId?: boolean
     seasonPass?: boolean | SeasonPassDefaultArgs<ExtArgs>
     event?: boolean | EventDefaultArgs<ExtArgs>
+    offer?: boolean | SeasonPassEvent$offerArgs<ExtArgs>
   }, ExtArgs["result"]["seasonPassEvent"]>
 
   export type SeasonPassEventSelectScalar = {
     id?: boolean
     seasonPassId?: boolean
     eventId?: boolean
+    offerId?: boolean
   }
 
-  export type SeasonPassEventOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "seasonPassId" | "eventId", ExtArgs["result"]["seasonPassEvent"]>
+  export type SeasonPassEventOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "seasonPassId" | "eventId" | "offerId", ExtArgs["result"]["seasonPassEvent"]>
   export type SeasonPassEventInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     seasonPass?: boolean | SeasonPassDefaultArgs<ExtArgs>
     event?: boolean | EventDefaultArgs<ExtArgs>
+    offer?: boolean | SeasonPassEvent$offerArgs<ExtArgs>
   }
   export type SeasonPassEventIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     seasonPass?: boolean | SeasonPassDefaultArgs<ExtArgs>
     event?: boolean | EventDefaultArgs<ExtArgs>
+    offer?: boolean | SeasonPassEvent$offerArgs<ExtArgs>
   }
   export type SeasonPassEventIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     seasonPass?: boolean | SeasonPassDefaultArgs<ExtArgs>
     event?: boolean | EventDefaultArgs<ExtArgs>
+    offer?: boolean | SeasonPassEvent$offerArgs<ExtArgs>
   }
 
   export type $SeasonPassEventPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -67020,11 +71697,16 @@ export namespace Prisma {
     objects: {
       seasonPass: Prisma.$SeasonPassPayload<ExtArgs>
       event: Prisma.$EventPayload<ExtArgs>
+      offer: Prisma.$OfferPayload<ExtArgs> | null
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
       seasonPassId: string
       eventId: string
+      /**
+       * Tipo de boleto que da el abono en esta fecha. Sin él, el abono no se vende en línea.
+       */
+      offerId: string | null
     }, ExtArgs["result"]["seasonPassEvent"]>
     composites: {}
   }
@@ -67421,6 +72103,7 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     seasonPass<T extends SeasonPassDefaultArgs<ExtArgs> = {}>(args?: Subset<T, SeasonPassDefaultArgs<ExtArgs>>): Prisma__SeasonPassClient<$Result.GetResult<Prisma.$SeasonPassPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     event<T extends EventDefaultArgs<ExtArgs> = {}>(args?: Subset<T, EventDefaultArgs<ExtArgs>>): Prisma__EventClient<$Result.GetResult<Prisma.$EventPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    offer<T extends SeasonPassEvent$offerArgs<ExtArgs> = {}>(args?: Subset<T, SeasonPassEvent$offerArgs<ExtArgs>>): Prisma__OfferClient<$Result.GetResult<Prisma.$OfferPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -67453,6 +72136,7 @@ export namespace Prisma {
     readonly id: FieldRef<"SeasonPassEvent", 'String'>
     readonly seasonPassId: FieldRef<"SeasonPassEvent", 'String'>
     readonly eventId: FieldRef<"SeasonPassEvent", 'String'>
+    readonly offerId: FieldRef<"SeasonPassEvent", 'String'>
   }
     
 
@@ -67849,6 +72533,25 @@ export namespace Prisma {
   }
 
   /**
+   * SeasonPassEvent.offer
+   */
+  export type SeasonPassEvent$offerArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Offer
+     */
+    select?: OfferSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Offer
+     */
+    omit?: OfferOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OfferInclude<ExtArgs> | null
+    where?: OfferWhereInput
+  }
+
+  /**
    * SeasonPassEvent without action
    */
   export type SeasonPassEventDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -67899,6 +72602,7 @@ export namespace Prisma {
     totalAmount: Decimal | null
     status: $Enums.SeasonPassPurchaseStatus | null
     seatSection: string | null
+    expiresAt: Date | null
     createdAt: Date | null
   }
 
@@ -67912,6 +72616,7 @@ export namespace Prisma {
     totalAmount: Decimal | null
     status: $Enums.SeasonPassPurchaseStatus | null
     seatSection: string | null
+    expiresAt: Date | null
     createdAt: Date | null
   }
 
@@ -67925,6 +72630,7 @@ export namespace Prisma {
     totalAmount: number
     status: number
     seatSection: number
+    expiresAt: number
     createdAt: number
     _all: number
   }
@@ -67950,6 +72656,7 @@ export namespace Prisma {
     totalAmount?: true
     status?: true
     seatSection?: true
+    expiresAt?: true
     createdAt?: true
   }
 
@@ -67963,6 +72670,7 @@ export namespace Prisma {
     totalAmount?: true
     status?: true
     seatSection?: true
+    expiresAt?: true
     createdAt?: true
   }
 
@@ -67976,6 +72684,7 @@ export namespace Prisma {
     totalAmount?: true
     status?: true
     seatSection?: true
+    expiresAt?: true
     createdAt?: true
     _all?: true
   }
@@ -68076,6 +72785,7 @@ export namespace Prisma {
     totalAmount: Decimal
     status: $Enums.SeasonPassPurchaseStatus
     seatSection: string | null
+    expiresAt: Date | null
     createdAt: Date
     _count: SeasonPassPurchaseCountAggregateOutputType | null
     _avg: SeasonPassPurchaseAvgAggregateOutputType | null
@@ -68108,8 +72818,11 @@ export namespace Prisma {
     totalAmount?: boolean
     status?: boolean
     seatSection?: boolean
+    expiresAt?: boolean
     createdAt?: boolean
     seasonPass?: boolean | SeasonPassDefaultArgs<ExtArgs>
+    orders?: boolean | SeasonPassPurchase$ordersArgs<ExtArgs>
+    _count?: boolean | SeasonPassPurchaseCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["seasonPassPurchase"]>
 
   export type SeasonPassPurchaseSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -68122,6 +72835,7 @@ export namespace Prisma {
     totalAmount?: boolean
     status?: boolean
     seatSection?: boolean
+    expiresAt?: boolean
     createdAt?: boolean
     seasonPass?: boolean | SeasonPassDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["seasonPassPurchase"]>
@@ -68136,6 +72850,7 @@ export namespace Prisma {
     totalAmount?: boolean
     status?: boolean
     seatSection?: boolean
+    expiresAt?: boolean
     createdAt?: boolean
     seasonPass?: boolean | SeasonPassDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["seasonPassPurchase"]>
@@ -68150,12 +72865,15 @@ export namespace Prisma {
     totalAmount?: boolean
     status?: boolean
     seatSection?: boolean
+    expiresAt?: boolean
     createdAt?: boolean
   }
 
-  export type SeasonPassPurchaseOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "seasonPassId" | "userId" | "buyerEmail" | "buyerName" | "quantity" | "totalAmount" | "status" | "seatSection" | "createdAt", ExtArgs["result"]["seasonPassPurchase"]>
+  export type SeasonPassPurchaseOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "seasonPassId" | "userId" | "buyerEmail" | "buyerName" | "quantity" | "totalAmount" | "status" | "seatSection" | "expiresAt" | "createdAt", ExtArgs["result"]["seasonPassPurchase"]>
   export type SeasonPassPurchaseInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     seasonPass?: boolean | SeasonPassDefaultArgs<ExtArgs>
+    orders?: boolean | SeasonPassPurchase$ordersArgs<ExtArgs>
+    _count?: boolean | SeasonPassPurchaseCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type SeasonPassPurchaseIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     seasonPass?: boolean | SeasonPassDefaultArgs<ExtArgs>
@@ -68168,6 +72886,7 @@ export namespace Prisma {
     name: "SeasonPassPurchase"
     objects: {
       seasonPass: Prisma.$SeasonPassPayload<ExtArgs>
+      orders: Prisma.$OrderPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -68179,6 +72898,10 @@ export namespace Prisma {
       totalAmount: Prisma.Decimal
       status: $Enums.SeasonPassPurchaseStatus
       seatSection: string | null
+      /**
+       * Solo PENDING: hasta cuándo aparta su lugar en el cupo del abono.
+       */
+      expiresAt: Date | null
       createdAt: Date
     }, ExtArgs["result"]["seasonPassPurchase"]>
     composites: {}
@@ -68575,6 +73298,7 @@ export namespace Prisma {
   export interface Prisma__SeasonPassPurchaseClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     seasonPass<T extends SeasonPassDefaultArgs<ExtArgs> = {}>(args?: Subset<T, SeasonPassDefaultArgs<ExtArgs>>): Prisma__SeasonPassClient<$Result.GetResult<Prisma.$SeasonPassPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    orders<T extends SeasonPassPurchase$ordersArgs<ExtArgs> = {}>(args?: Subset<T, SeasonPassPurchase$ordersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -68613,6 +73337,7 @@ export namespace Prisma {
     readonly totalAmount: FieldRef<"SeasonPassPurchase", 'Decimal'>
     readonly status: FieldRef<"SeasonPassPurchase", 'SeasonPassPurchaseStatus'>
     readonly seatSection: FieldRef<"SeasonPassPurchase", 'String'>
+    readonly expiresAt: FieldRef<"SeasonPassPurchase", 'DateTime'>
     readonly createdAt: FieldRef<"SeasonPassPurchase", 'DateTime'>
   }
     
@@ -69010,6 +73735,30 @@ export namespace Prisma {
   }
 
   /**
+   * SeasonPassPurchase.orders
+   */
+  export type SeasonPassPurchase$ordersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Order
+     */
+    select?: OrderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Order
+     */
+    omit?: OrderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: OrderInclude<ExtArgs> | null
+    where?: OrderWhereInput
+    orderBy?: OrderOrderByWithRelationInput | OrderOrderByWithRelationInput[]
+    cursor?: OrderWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: OrderScalarFieldEnum | OrderScalarFieldEnum[]
+  }
+
+  /**
    * SeasonPassPurchase without action
    */
   export type SeasonPassPurchaseDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -69025,6 +73774,4462 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: SeasonPassPurchaseInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model StationCredential
+   */
+
+  export type AggregateStationCredential = {
+    _count: StationCredentialCountAggregateOutputType | null
+    _min: StationCredentialMinAggregateOutputType | null
+    _max: StationCredentialMaxAggregateOutputType | null
+  }
+
+  export type StationCredentialMinAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    eventId: string | null
+    organizationId: string | null
+    sealed: string | null
+    rotatedAt: Date | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type StationCredentialMaxAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    eventId: string | null
+    organizationId: string | null
+    sealed: string | null
+    rotatedAt: Date | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type StationCredentialCountAggregateOutputType = {
+    id: number
+    userId: number
+    eventId: number
+    organizationId: number
+    sealed: number
+    rotatedAt: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type StationCredentialMinAggregateInputType = {
+    id?: true
+    userId?: true
+    eventId?: true
+    organizationId?: true
+    sealed?: true
+    rotatedAt?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type StationCredentialMaxAggregateInputType = {
+    id?: true
+    userId?: true
+    eventId?: true
+    organizationId?: true
+    sealed?: true
+    rotatedAt?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type StationCredentialCountAggregateInputType = {
+    id?: true
+    userId?: true
+    eventId?: true
+    organizationId?: true
+    sealed?: true
+    rotatedAt?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type StationCredentialAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StationCredential to aggregate.
+     */
+    where?: StationCredentialWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StationCredentials to fetch.
+     */
+    orderBy?: StationCredentialOrderByWithRelationInput | StationCredentialOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: StationCredentialWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StationCredentials from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StationCredentials.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned StationCredentials
+    **/
+    _count?: true | StationCredentialCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: StationCredentialMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: StationCredentialMaxAggregateInputType
+  }
+
+  export type GetStationCredentialAggregateType<T extends StationCredentialAggregateArgs> = {
+        [P in keyof T & keyof AggregateStationCredential]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateStationCredential[P]>
+      : GetScalarType<T[P], AggregateStationCredential[P]>
+  }
+
+
+
+
+  export type StationCredentialGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StationCredentialWhereInput
+    orderBy?: StationCredentialOrderByWithAggregationInput | StationCredentialOrderByWithAggregationInput[]
+    by: StationCredentialScalarFieldEnum[] | StationCredentialScalarFieldEnum
+    having?: StationCredentialScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: StationCredentialCountAggregateInputType | true
+    _min?: StationCredentialMinAggregateInputType
+    _max?: StationCredentialMaxAggregateInputType
+  }
+
+  export type StationCredentialGroupByOutputType = {
+    id: string
+    userId: string
+    eventId: string
+    organizationId: string
+    sealed: string
+    rotatedAt: Date | null
+    createdAt: Date
+    updatedAt: Date
+    _count: StationCredentialCountAggregateOutputType | null
+    _min: StationCredentialMinAggregateOutputType | null
+    _max: StationCredentialMaxAggregateOutputType | null
+  }
+
+  type GetStationCredentialGroupByPayload<T extends StationCredentialGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<StationCredentialGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof StationCredentialGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], StationCredentialGroupByOutputType[P]>
+            : GetScalarType<T[P], StationCredentialGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type StationCredentialSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    eventId?: boolean
+    organizationId?: boolean
+    sealed?: boolean
+    rotatedAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    event?: boolean | EventDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["stationCredential"]>
+
+  export type StationCredentialSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    eventId?: boolean
+    organizationId?: boolean
+    sealed?: boolean
+    rotatedAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    event?: boolean | EventDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["stationCredential"]>
+
+  export type StationCredentialSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    eventId?: boolean
+    organizationId?: boolean
+    sealed?: boolean
+    rotatedAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    event?: boolean | EventDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["stationCredential"]>
+
+  export type StationCredentialSelectScalar = {
+    id?: boolean
+    userId?: boolean
+    eventId?: boolean
+    organizationId?: boolean
+    sealed?: boolean
+    rotatedAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type StationCredentialOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "eventId" | "organizationId" | "sealed" | "rotatedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["stationCredential"]>
+  export type StationCredentialInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    event?: boolean | EventDefaultArgs<ExtArgs>
+  }
+  export type StationCredentialIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    event?: boolean | EventDefaultArgs<ExtArgs>
+  }
+  export type StationCredentialIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    event?: boolean | EventDefaultArgs<ExtArgs>
+  }
+
+  export type $StationCredentialPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "StationCredential"
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs>
+      event: Prisma.$EventPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      userId: string
+      eventId: string
+      organizationId: string
+      sealed: string
+      rotatedAt: Date | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["stationCredential"]>
+    composites: {}
+  }
+
+  type StationCredentialGetPayload<S extends boolean | null | undefined | StationCredentialDefaultArgs> = $Result.GetResult<Prisma.$StationCredentialPayload, S>
+
+  type StationCredentialCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<StationCredentialFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: StationCredentialCountAggregateInputType | true
+    }
+
+  export interface StationCredentialDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['StationCredential'], meta: { name: 'StationCredential' } }
+    /**
+     * Find zero or one StationCredential that matches the filter.
+     * @param {StationCredentialFindUniqueArgs} args - Arguments to find a StationCredential
+     * @example
+     * // Get one StationCredential
+     * const stationCredential = await prisma.stationCredential.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends StationCredentialFindUniqueArgs>(args: SelectSubset<T, StationCredentialFindUniqueArgs<ExtArgs>>): Prisma__StationCredentialClient<$Result.GetResult<Prisma.$StationCredentialPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one StationCredential that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {StationCredentialFindUniqueOrThrowArgs} args - Arguments to find a StationCredential
+     * @example
+     * // Get one StationCredential
+     * const stationCredential = await prisma.stationCredential.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends StationCredentialFindUniqueOrThrowArgs>(args: SelectSubset<T, StationCredentialFindUniqueOrThrowArgs<ExtArgs>>): Prisma__StationCredentialClient<$Result.GetResult<Prisma.$StationCredentialPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StationCredential that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StationCredentialFindFirstArgs} args - Arguments to find a StationCredential
+     * @example
+     * // Get one StationCredential
+     * const stationCredential = await prisma.stationCredential.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends StationCredentialFindFirstArgs>(args?: SelectSubset<T, StationCredentialFindFirstArgs<ExtArgs>>): Prisma__StationCredentialClient<$Result.GetResult<Prisma.$StationCredentialPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StationCredential that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StationCredentialFindFirstOrThrowArgs} args - Arguments to find a StationCredential
+     * @example
+     * // Get one StationCredential
+     * const stationCredential = await prisma.stationCredential.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends StationCredentialFindFirstOrThrowArgs>(args?: SelectSubset<T, StationCredentialFindFirstOrThrowArgs<ExtArgs>>): Prisma__StationCredentialClient<$Result.GetResult<Prisma.$StationCredentialPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more StationCredentials that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StationCredentialFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all StationCredentials
+     * const stationCredentials = await prisma.stationCredential.findMany()
+     * 
+     * // Get first 10 StationCredentials
+     * const stationCredentials = await prisma.stationCredential.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const stationCredentialWithIdOnly = await prisma.stationCredential.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends StationCredentialFindManyArgs>(args?: SelectSubset<T, StationCredentialFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StationCredentialPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a StationCredential.
+     * @param {StationCredentialCreateArgs} args - Arguments to create a StationCredential.
+     * @example
+     * // Create one StationCredential
+     * const StationCredential = await prisma.stationCredential.create({
+     *   data: {
+     *     // ... data to create a StationCredential
+     *   }
+     * })
+     * 
+     */
+    create<T extends StationCredentialCreateArgs>(args: SelectSubset<T, StationCredentialCreateArgs<ExtArgs>>): Prisma__StationCredentialClient<$Result.GetResult<Prisma.$StationCredentialPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many StationCredentials.
+     * @param {StationCredentialCreateManyArgs} args - Arguments to create many StationCredentials.
+     * @example
+     * // Create many StationCredentials
+     * const stationCredential = await prisma.stationCredential.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends StationCredentialCreateManyArgs>(args?: SelectSubset<T, StationCredentialCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many StationCredentials and returns the data saved in the database.
+     * @param {StationCredentialCreateManyAndReturnArgs} args - Arguments to create many StationCredentials.
+     * @example
+     * // Create many StationCredentials
+     * const stationCredential = await prisma.stationCredential.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many StationCredentials and only return the `id`
+     * const stationCredentialWithIdOnly = await prisma.stationCredential.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends StationCredentialCreateManyAndReturnArgs>(args?: SelectSubset<T, StationCredentialCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StationCredentialPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a StationCredential.
+     * @param {StationCredentialDeleteArgs} args - Arguments to delete one StationCredential.
+     * @example
+     * // Delete one StationCredential
+     * const StationCredential = await prisma.stationCredential.delete({
+     *   where: {
+     *     // ... filter to delete one StationCredential
+     *   }
+     * })
+     * 
+     */
+    delete<T extends StationCredentialDeleteArgs>(args: SelectSubset<T, StationCredentialDeleteArgs<ExtArgs>>): Prisma__StationCredentialClient<$Result.GetResult<Prisma.$StationCredentialPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one StationCredential.
+     * @param {StationCredentialUpdateArgs} args - Arguments to update one StationCredential.
+     * @example
+     * // Update one StationCredential
+     * const stationCredential = await prisma.stationCredential.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends StationCredentialUpdateArgs>(args: SelectSubset<T, StationCredentialUpdateArgs<ExtArgs>>): Prisma__StationCredentialClient<$Result.GetResult<Prisma.$StationCredentialPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more StationCredentials.
+     * @param {StationCredentialDeleteManyArgs} args - Arguments to filter StationCredentials to delete.
+     * @example
+     * // Delete a few StationCredentials
+     * const { count } = await prisma.stationCredential.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends StationCredentialDeleteManyArgs>(args?: SelectSubset<T, StationCredentialDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StationCredentials.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StationCredentialUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many StationCredentials
+     * const stationCredential = await prisma.stationCredential.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends StationCredentialUpdateManyArgs>(args: SelectSubset<T, StationCredentialUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StationCredentials and returns the data updated in the database.
+     * @param {StationCredentialUpdateManyAndReturnArgs} args - Arguments to update many StationCredentials.
+     * @example
+     * // Update many StationCredentials
+     * const stationCredential = await prisma.stationCredential.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more StationCredentials and only return the `id`
+     * const stationCredentialWithIdOnly = await prisma.stationCredential.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends StationCredentialUpdateManyAndReturnArgs>(args: SelectSubset<T, StationCredentialUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StationCredentialPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one StationCredential.
+     * @param {StationCredentialUpsertArgs} args - Arguments to update or create a StationCredential.
+     * @example
+     * // Update or create a StationCredential
+     * const stationCredential = await prisma.stationCredential.upsert({
+     *   create: {
+     *     // ... data to create a StationCredential
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the StationCredential we want to update
+     *   }
+     * })
+     */
+    upsert<T extends StationCredentialUpsertArgs>(args: SelectSubset<T, StationCredentialUpsertArgs<ExtArgs>>): Prisma__StationCredentialClient<$Result.GetResult<Prisma.$StationCredentialPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of StationCredentials.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StationCredentialCountArgs} args - Arguments to filter StationCredentials to count.
+     * @example
+     * // Count the number of StationCredentials
+     * const count = await prisma.stationCredential.count({
+     *   where: {
+     *     // ... the filter for the StationCredentials we want to count
+     *   }
+     * })
+    **/
+    count<T extends StationCredentialCountArgs>(
+      args?: Subset<T, StationCredentialCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], StationCredentialCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a StationCredential.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StationCredentialAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends StationCredentialAggregateArgs>(args: Subset<T, StationCredentialAggregateArgs>): Prisma.PrismaPromise<GetStationCredentialAggregateType<T>>
+
+    /**
+     * Group by StationCredential.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StationCredentialGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends StationCredentialGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: StationCredentialGroupByArgs['orderBy'] }
+        : { orderBy?: StationCredentialGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, StationCredentialGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetStationCredentialGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the StationCredential model
+   */
+  readonly fields: StationCredentialFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for StationCredential.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__StationCredentialClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    event<T extends EventDefaultArgs<ExtArgs> = {}>(args?: Subset<T, EventDefaultArgs<ExtArgs>>): Prisma__EventClient<$Result.GetResult<Prisma.$EventPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the StationCredential model
+   */
+  interface StationCredentialFieldRefs {
+    readonly id: FieldRef<"StationCredential", 'String'>
+    readonly userId: FieldRef<"StationCredential", 'String'>
+    readonly eventId: FieldRef<"StationCredential", 'String'>
+    readonly organizationId: FieldRef<"StationCredential", 'String'>
+    readonly sealed: FieldRef<"StationCredential", 'String'>
+    readonly rotatedAt: FieldRef<"StationCredential", 'DateTime'>
+    readonly createdAt: FieldRef<"StationCredential", 'DateTime'>
+    readonly updatedAt: FieldRef<"StationCredential", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * StationCredential findUnique
+   */
+  export type StationCredentialFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StationCredential
+     */
+    select?: StationCredentialSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StationCredential
+     */
+    omit?: StationCredentialOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StationCredentialInclude<ExtArgs> | null
+    /**
+     * Filter, which StationCredential to fetch.
+     */
+    where: StationCredentialWhereUniqueInput
+  }
+
+  /**
+   * StationCredential findUniqueOrThrow
+   */
+  export type StationCredentialFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StationCredential
+     */
+    select?: StationCredentialSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StationCredential
+     */
+    omit?: StationCredentialOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StationCredentialInclude<ExtArgs> | null
+    /**
+     * Filter, which StationCredential to fetch.
+     */
+    where: StationCredentialWhereUniqueInput
+  }
+
+  /**
+   * StationCredential findFirst
+   */
+  export type StationCredentialFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StationCredential
+     */
+    select?: StationCredentialSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StationCredential
+     */
+    omit?: StationCredentialOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StationCredentialInclude<ExtArgs> | null
+    /**
+     * Filter, which StationCredential to fetch.
+     */
+    where?: StationCredentialWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StationCredentials to fetch.
+     */
+    orderBy?: StationCredentialOrderByWithRelationInput | StationCredentialOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StationCredentials.
+     */
+    cursor?: StationCredentialWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StationCredentials from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StationCredentials.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StationCredentials.
+     */
+    distinct?: StationCredentialScalarFieldEnum | StationCredentialScalarFieldEnum[]
+  }
+
+  /**
+   * StationCredential findFirstOrThrow
+   */
+  export type StationCredentialFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StationCredential
+     */
+    select?: StationCredentialSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StationCredential
+     */
+    omit?: StationCredentialOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StationCredentialInclude<ExtArgs> | null
+    /**
+     * Filter, which StationCredential to fetch.
+     */
+    where?: StationCredentialWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StationCredentials to fetch.
+     */
+    orderBy?: StationCredentialOrderByWithRelationInput | StationCredentialOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StationCredentials.
+     */
+    cursor?: StationCredentialWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StationCredentials from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StationCredentials.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StationCredentials.
+     */
+    distinct?: StationCredentialScalarFieldEnum | StationCredentialScalarFieldEnum[]
+  }
+
+  /**
+   * StationCredential findMany
+   */
+  export type StationCredentialFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StationCredential
+     */
+    select?: StationCredentialSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StationCredential
+     */
+    omit?: StationCredentialOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StationCredentialInclude<ExtArgs> | null
+    /**
+     * Filter, which StationCredentials to fetch.
+     */
+    where?: StationCredentialWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StationCredentials to fetch.
+     */
+    orderBy?: StationCredentialOrderByWithRelationInput | StationCredentialOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing StationCredentials.
+     */
+    cursor?: StationCredentialWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StationCredentials from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StationCredentials.
+     */
+    skip?: number
+    distinct?: StationCredentialScalarFieldEnum | StationCredentialScalarFieldEnum[]
+  }
+
+  /**
+   * StationCredential create
+   */
+  export type StationCredentialCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StationCredential
+     */
+    select?: StationCredentialSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StationCredential
+     */
+    omit?: StationCredentialOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StationCredentialInclude<ExtArgs> | null
+    /**
+     * The data needed to create a StationCredential.
+     */
+    data: XOR<StationCredentialCreateInput, StationCredentialUncheckedCreateInput>
+  }
+
+  /**
+   * StationCredential createMany
+   */
+  export type StationCredentialCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many StationCredentials.
+     */
+    data: StationCredentialCreateManyInput | StationCredentialCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StationCredential createManyAndReturn
+   */
+  export type StationCredentialCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StationCredential
+     */
+    select?: StationCredentialSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StationCredential
+     */
+    omit?: StationCredentialOmit<ExtArgs> | null
+    /**
+     * The data used to create many StationCredentials.
+     */
+    data: StationCredentialCreateManyInput | StationCredentialCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StationCredentialIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * StationCredential update
+   */
+  export type StationCredentialUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StationCredential
+     */
+    select?: StationCredentialSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StationCredential
+     */
+    omit?: StationCredentialOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StationCredentialInclude<ExtArgs> | null
+    /**
+     * The data needed to update a StationCredential.
+     */
+    data: XOR<StationCredentialUpdateInput, StationCredentialUncheckedUpdateInput>
+    /**
+     * Choose, which StationCredential to update.
+     */
+    where: StationCredentialWhereUniqueInput
+  }
+
+  /**
+   * StationCredential updateMany
+   */
+  export type StationCredentialUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update StationCredentials.
+     */
+    data: XOR<StationCredentialUpdateManyMutationInput, StationCredentialUncheckedUpdateManyInput>
+    /**
+     * Filter which StationCredentials to update
+     */
+    where?: StationCredentialWhereInput
+    /**
+     * Limit how many StationCredentials to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StationCredential updateManyAndReturn
+   */
+  export type StationCredentialUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StationCredential
+     */
+    select?: StationCredentialSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StationCredential
+     */
+    omit?: StationCredentialOmit<ExtArgs> | null
+    /**
+     * The data used to update StationCredentials.
+     */
+    data: XOR<StationCredentialUpdateManyMutationInput, StationCredentialUncheckedUpdateManyInput>
+    /**
+     * Filter which StationCredentials to update
+     */
+    where?: StationCredentialWhereInput
+    /**
+     * Limit how many StationCredentials to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StationCredentialIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * StationCredential upsert
+   */
+  export type StationCredentialUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StationCredential
+     */
+    select?: StationCredentialSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StationCredential
+     */
+    omit?: StationCredentialOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StationCredentialInclude<ExtArgs> | null
+    /**
+     * The filter to search for the StationCredential to update in case it exists.
+     */
+    where: StationCredentialWhereUniqueInput
+    /**
+     * In case the StationCredential found by the `where` argument doesn't exist, create a new StationCredential with this data.
+     */
+    create: XOR<StationCredentialCreateInput, StationCredentialUncheckedCreateInput>
+    /**
+     * In case the StationCredential was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<StationCredentialUpdateInput, StationCredentialUncheckedUpdateInput>
+  }
+
+  /**
+   * StationCredential delete
+   */
+  export type StationCredentialDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StationCredential
+     */
+    select?: StationCredentialSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StationCredential
+     */
+    omit?: StationCredentialOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StationCredentialInclude<ExtArgs> | null
+    /**
+     * Filter which StationCredential to delete.
+     */
+    where: StationCredentialWhereUniqueInput
+  }
+
+  /**
+   * StationCredential deleteMany
+   */
+  export type StationCredentialDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StationCredentials to delete
+     */
+    where?: StationCredentialWhereInput
+    /**
+     * Limit how many StationCredentials to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * StationCredential without action
+   */
+  export type StationCredentialDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StationCredential
+     */
+    select?: StationCredentialSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StationCredential
+     */
+    omit?: StationCredentialOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StationCredentialInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model PushDevice
+   */
+
+  export type AggregatePushDevice = {
+    _count: PushDeviceCountAggregateOutputType | null
+    _min: PushDeviceMinAggregateOutputType | null
+    _max: PushDeviceMaxAggregateOutputType | null
+  }
+
+  export type PushDeviceMinAggregateOutputType = {
+    id: string | null
+    token: string | null
+    platform: string | null
+    organizationId: string | null
+    lastSeenAt: Date | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type PushDeviceMaxAggregateOutputType = {
+    id: string | null
+    token: string | null
+    platform: string | null
+    organizationId: string | null
+    lastSeenAt: Date | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type PushDeviceCountAggregateOutputType = {
+    id: number
+    token: number
+    platform: number
+    organizationId: number
+    eventIds: number
+    publicIds: number
+    lastSeenAt: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type PushDeviceMinAggregateInputType = {
+    id?: true
+    token?: true
+    platform?: true
+    organizationId?: true
+    lastSeenAt?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type PushDeviceMaxAggregateInputType = {
+    id?: true
+    token?: true
+    platform?: true
+    organizationId?: true
+    lastSeenAt?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type PushDeviceCountAggregateInputType = {
+    id?: true
+    token?: true
+    platform?: true
+    organizationId?: true
+    eventIds?: true
+    publicIds?: true
+    lastSeenAt?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type PushDeviceAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PushDevice to aggregate.
+     */
+    where?: PushDeviceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PushDevices to fetch.
+     */
+    orderBy?: PushDeviceOrderByWithRelationInput | PushDeviceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: PushDeviceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PushDevices from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PushDevices.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned PushDevices
+    **/
+    _count?: true | PushDeviceCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: PushDeviceMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: PushDeviceMaxAggregateInputType
+  }
+
+  export type GetPushDeviceAggregateType<T extends PushDeviceAggregateArgs> = {
+        [P in keyof T & keyof AggregatePushDevice]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregatePushDevice[P]>
+      : GetScalarType<T[P], AggregatePushDevice[P]>
+  }
+
+
+
+
+  export type PushDeviceGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PushDeviceWhereInput
+    orderBy?: PushDeviceOrderByWithAggregationInput | PushDeviceOrderByWithAggregationInput[]
+    by: PushDeviceScalarFieldEnum[] | PushDeviceScalarFieldEnum
+    having?: PushDeviceScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: PushDeviceCountAggregateInputType | true
+    _min?: PushDeviceMinAggregateInputType
+    _max?: PushDeviceMaxAggregateInputType
+  }
+
+  export type PushDeviceGroupByOutputType = {
+    id: string
+    token: string
+    platform: string
+    organizationId: string
+    eventIds: string[]
+    publicIds: string[]
+    lastSeenAt: Date
+    createdAt: Date
+    updatedAt: Date
+    _count: PushDeviceCountAggregateOutputType | null
+    _min: PushDeviceMinAggregateOutputType | null
+    _max: PushDeviceMaxAggregateOutputType | null
+  }
+
+  type GetPushDeviceGroupByPayload<T extends PushDeviceGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<PushDeviceGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof PushDeviceGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], PushDeviceGroupByOutputType[P]>
+            : GetScalarType<T[P], PushDeviceGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type PushDeviceSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    token?: boolean
+    platform?: boolean
+    organizationId?: boolean
+    eventIds?: boolean
+    publicIds?: boolean
+    lastSeenAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["pushDevice"]>
+
+  export type PushDeviceSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    token?: boolean
+    platform?: boolean
+    organizationId?: boolean
+    eventIds?: boolean
+    publicIds?: boolean
+    lastSeenAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["pushDevice"]>
+
+  export type PushDeviceSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    token?: boolean
+    platform?: boolean
+    organizationId?: boolean
+    eventIds?: boolean
+    publicIds?: boolean
+    lastSeenAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["pushDevice"]>
+
+  export type PushDeviceSelectScalar = {
+    id?: boolean
+    token?: boolean
+    platform?: boolean
+    organizationId?: boolean
+    eventIds?: boolean
+    publicIds?: boolean
+    lastSeenAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type PushDeviceOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "token" | "platform" | "organizationId" | "eventIds" | "publicIds" | "lastSeenAt" | "createdAt" | "updatedAt", ExtArgs["result"]["pushDevice"]>
+
+  export type $PushDevicePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "PushDevice"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      token: string
+      platform: string
+      organizationId: string
+      eventIds: string[]
+      publicIds: string[]
+      lastSeenAt: Date
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["pushDevice"]>
+    composites: {}
+  }
+
+  type PushDeviceGetPayload<S extends boolean | null | undefined | PushDeviceDefaultArgs> = $Result.GetResult<Prisma.$PushDevicePayload, S>
+
+  type PushDeviceCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<PushDeviceFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: PushDeviceCountAggregateInputType | true
+    }
+
+  export interface PushDeviceDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['PushDevice'], meta: { name: 'PushDevice' } }
+    /**
+     * Find zero or one PushDevice that matches the filter.
+     * @param {PushDeviceFindUniqueArgs} args - Arguments to find a PushDevice
+     * @example
+     * // Get one PushDevice
+     * const pushDevice = await prisma.pushDevice.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends PushDeviceFindUniqueArgs>(args: SelectSubset<T, PushDeviceFindUniqueArgs<ExtArgs>>): Prisma__PushDeviceClient<$Result.GetResult<Prisma.$PushDevicePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one PushDevice that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {PushDeviceFindUniqueOrThrowArgs} args - Arguments to find a PushDevice
+     * @example
+     * // Get one PushDevice
+     * const pushDevice = await prisma.pushDevice.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends PushDeviceFindUniqueOrThrowArgs>(args: SelectSubset<T, PushDeviceFindUniqueOrThrowArgs<ExtArgs>>): Prisma__PushDeviceClient<$Result.GetResult<Prisma.$PushDevicePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PushDevice that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PushDeviceFindFirstArgs} args - Arguments to find a PushDevice
+     * @example
+     * // Get one PushDevice
+     * const pushDevice = await prisma.pushDevice.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends PushDeviceFindFirstArgs>(args?: SelectSubset<T, PushDeviceFindFirstArgs<ExtArgs>>): Prisma__PushDeviceClient<$Result.GetResult<Prisma.$PushDevicePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first PushDevice that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PushDeviceFindFirstOrThrowArgs} args - Arguments to find a PushDevice
+     * @example
+     * // Get one PushDevice
+     * const pushDevice = await prisma.pushDevice.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends PushDeviceFindFirstOrThrowArgs>(args?: SelectSubset<T, PushDeviceFindFirstOrThrowArgs<ExtArgs>>): Prisma__PushDeviceClient<$Result.GetResult<Prisma.$PushDevicePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more PushDevices that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PushDeviceFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all PushDevices
+     * const pushDevices = await prisma.pushDevice.findMany()
+     * 
+     * // Get first 10 PushDevices
+     * const pushDevices = await prisma.pushDevice.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const pushDeviceWithIdOnly = await prisma.pushDevice.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends PushDeviceFindManyArgs>(args?: SelectSubset<T, PushDeviceFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PushDevicePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a PushDevice.
+     * @param {PushDeviceCreateArgs} args - Arguments to create a PushDevice.
+     * @example
+     * // Create one PushDevice
+     * const PushDevice = await prisma.pushDevice.create({
+     *   data: {
+     *     // ... data to create a PushDevice
+     *   }
+     * })
+     * 
+     */
+    create<T extends PushDeviceCreateArgs>(args: SelectSubset<T, PushDeviceCreateArgs<ExtArgs>>): Prisma__PushDeviceClient<$Result.GetResult<Prisma.$PushDevicePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many PushDevices.
+     * @param {PushDeviceCreateManyArgs} args - Arguments to create many PushDevices.
+     * @example
+     * // Create many PushDevices
+     * const pushDevice = await prisma.pushDevice.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends PushDeviceCreateManyArgs>(args?: SelectSubset<T, PushDeviceCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many PushDevices and returns the data saved in the database.
+     * @param {PushDeviceCreateManyAndReturnArgs} args - Arguments to create many PushDevices.
+     * @example
+     * // Create many PushDevices
+     * const pushDevice = await prisma.pushDevice.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many PushDevices and only return the `id`
+     * const pushDeviceWithIdOnly = await prisma.pushDevice.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends PushDeviceCreateManyAndReturnArgs>(args?: SelectSubset<T, PushDeviceCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PushDevicePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a PushDevice.
+     * @param {PushDeviceDeleteArgs} args - Arguments to delete one PushDevice.
+     * @example
+     * // Delete one PushDevice
+     * const PushDevice = await prisma.pushDevice.delete({
+     *   where: {
+     *     // ... filter to delete one PushDevice
+     *   }
+     * })
+     * 
+     */
+    delete<T extends PushDeviceDeleteArgs>(args: SelectSubset<T, PushDeviceDeleteArgs<ExtArgs>>): Prisma__PushDeviceClient<$Result.GetResult<Prisma.$PushDevicePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one PushDevice.
+     * @param {PushDeviceUpdateArgs} args - Arguments to update one PushDevice.
+     * @example
+     * // Update one PushDevice
+     * const pushDevice = await prisma.pushDevice.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends PushDeviceUpdateArgs>(args: SelectSubset<T, PushDeviceUpdateArgs<ExtArgs>>): Prisma__PushDeviceClient<$Result.GetResult<Prisma.$PushDevicePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more PushDevices.
+     * @param {PushDeviceDeleteManyArgs} args - Arguments to filter PushDevices to delete.
+     * @example
+     * // Delete a few PushDevices
+     * const { count } = await prisma.pushDevice.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends PushDeviceDeleteManyArgs>(args?: SelectSubset<T, PushDeviceDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PushDevices.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PushDeviceUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many PushDevices
+     * const pushDevice = await prisma.pushDevice.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends PushDeviceUpdateManyArgs>(args: SelectSubset<T, PushDeviceUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PushDevices and returns the data updated in the database.
+     * @param {PushDeviceUpdateManyAndReturnArgs} args - Arguments to update many PushDevices.
+     * @example
+     * // Update many PushDevices
+     * const pushDevice = await prisma.pushDevice.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more PushDevices and only return the `id`
+     * const pushDeviceWithIdOnly = await prisma.pushDevice.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends PushDeviceUpdateManyAndReturnArgs>(args: SelectSubset<T, PushDeviceUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PushDevicePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one PushDevice.
+     * @param {PushDeviceUpsertArgs} args - Arguments to update or create a PushDevice.
+     * @example
+     * // Update or create a PushDevice
+     * const pushDevice = await prisma.pushDevice.upsert({
+     *   create: {
+     *     // ... data to create a PushDevice
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the PushDevice we want to update
+     *   }
+     * })
+     */
+    upsert<T extends PushDeviceUpsertArgs>(args: SelectSubset<T, PushDeviceUpsertArgs<ExtArgs>>): Prisma__PushDeviceClient<$Result.GetResult<Prisma.$PushDevicePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of PushDevices.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PushDeviceCountArgs} args - Arguments to filter PushDevices to count.
+     * @example
+     * // Count the number of PushDevices
+     * const count = await prisma.pushDevice.count({
+     *   where: {
+     *     // ... the filter for the PushDevices we want to count
+     *   }
+     * })
+    **/
+    count<T extends PushDeviceCountArgs>(
+      args?: Subset<T, PushDeviceCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], PushDeviceCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a PushDevice.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PushDeviceAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends PushDeviceAggregateArgs>(args: Subset<T, PushDeviceAggregateArgs>): Prisma.PrismaPromise<GetPushDeviceAggregateType<T>>
+
+    /**
+     * Group by PushDevice.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PushDeviceGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends PushDeviceGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: PushDeviceGroupByArgs['orderBy'] }
+        : { orderBy?: PushDeviceGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, PushDeviceGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetPushDeviceGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the PushDevice model
+   */
+  readonly fields: PushDeviceFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for PushDevice.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__PushDeviceClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the PushDevice model
+   */
+  interface PushDeviceFieldRefs {
+    readonly id: FieldRef<"PushDevice", 'String'>
+    readonly token: FieldRef<"PushDevice", 'String'>
+    readonly platform: FieldRef<"PushDevice", 'String'>
+    readonly organizationId: FieldRef<"PushDevice", 'String'>
+    readonly eventIds: FieldRef<"PushDevice", 'String[]'>
+    readonly publicIds: FieldRef<"PushDevice", 'String[]'>
+    readonly lastSeenAt: FieldRef<"PushDevice", 'DateTime'>
+    readonly createdAt: FieldRef<"PushDevice", 'DateTime'>
+    readonly updatedAt: FieldRef<"PushDevice", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * PushDevice findUnique
+   */
+  export type PushDeviceFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PushDevice
+     */
+    select?: PushDeviceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PushDevice
+     */
+    omit?: PushDeviceOmit<ExtArgs> | null
+    /**
+     * Filter, which PushDevice to fetch.
+     */
+    where: PushDeviceWhereUniqueInput
+  }
+
+  /**
+   * PushDevice findUniqueOrThrow
+   */
+  export type PushDeviceFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PushDevice
+     */
+    select?: PushDeviceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PushDevice
+     */
+    omit?: PushDeviceOmit<ExtArgs> | null
+    /**
+     * Filter, which PushDevice to fetch.
+     */
+    where: PushDeviceWhereUniqueInput
+  }
+
+  /**
+   * PushDevice findFirst
+   */
+  export type PushDeviceFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PushDevice
+     */
+    select?: PushDeviceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PushDevice
+     */
+    omit?: PushDeviceOmit<ExtArgs> | null
+    /**
+     * Filter, which PushDevice to fetch.
+     */
+    where?: PushDeviceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PushDevices to fetch.
+     */
+    orderBy?: PushDeviceOrderByWithRelationInput | PushDeviceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PushDevices.
+     */
+    cursor?: PushDeviceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PushDevices from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PushDevices.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PushDevices.
+     */
+    distinct?: PushDeviceScalarFieldEnum | PushDeviceScalarFieldEnum[]
+  }
+
+  /**
+   * PushDevice findFirstOrThrow
+   */
+  export type PushDeviceFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PushDevice
+     */
+    select?: PushDeviceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PushDevice
+     */
+    omit?: PushDeviceOmit<ExtArgs> | null
+    /**
+     * Filter, which PushDevice to fetch.
+     */
+    where?: PushDeviceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PushDevices to fetch.
+     */
+    orderBy?: PushDeviceOrderByWithRelationInput | PushDeviceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PushDevices.
+     */
+    cursor?: PushDeviceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PushDevices from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PushDevices.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PushDevices.
+     */
+    distinct?: PushDeviceScalarFieldEnum | PushDeviceScalarFieldEnum[]
+  }
+
+  /**
+   * PushDevice findMany
+   */
+  export type PushDeviceFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PushDevice
+     */
+    select?: PushDeviceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PushDevice
+     */
+    omit?: PushDeviceOmit<ExtArgs> | null
+    /**
+     * Filter, which PushDevices to fetch.
+     */
+    where?: PushDeviceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PushDevices to fetch.
+     */
+    orderBy?: PushDeviceOrderByWithRelationInput | PushDeviceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing PushDevices.
+     */
+    cursor?: PushDeviceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PushDevices from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PushDevices.
+     */
+    skip?: number
+    distinct?: PushDeviceScalarFieldEnum | PushDeviceScalarFieldEnum[]
+  }
+
+  /**
+   * PushDevice create
+   */
+  export type PushDeviceCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PushDevice
+     */
+    select?: PushDeviceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PushDevice
+     */
+    omit?: PushDeviceOmit<ExtArgs> | null
+    /**
+     * The data needed to create a PushDevice.
+     */
+    data: XOR<PushDeviceCreateInput, PushDeviceUncheckedCreateInput>
+  }
+
+  /**
+   * PushDevice createMany
+   */
+  export type PushDeviceCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many PushDevices.
+     */
+    data: PushDeviceCreateManyInput | PushDeviceCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PushDevice createManyAndReturn
+   */
+  export type PushDeviceCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PushDevice
+     */
+    select?: PushDeviceSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PushDevice
+     */
+    omit?: PushDeviceOmit<ExtArgs> | null
+    /**
+     * The data used to create many PushDevices.
+     */
+    data: PushDeviceCreateManyInput | PushDeviceCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PushDevice update
+   */
+  export type PushDeviceUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PushDevice
+     */
+    select?: PushDeviceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PushDevice
+     */
+    omit?: PushDeviceOmit<ExtArgs> | null
+    /**
+     * The data needed to update a PushDevice.
+     */
+    data: XOR<PushDeviceUpdateInput, PushDeviceUncheckedUpdateInput>
+    /**
+     * Choose, which PushDevice to update.
+     */
+    where: PushDeviceWhereUniqueInput
+  }
+
+  /**
+   * PushDevice updateMany
+   */
+  export type PushDeviceUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update PushDevices.
+     */
+    data: XOR<PushDeviceUpdateManyMutationInput, PushDeviceUncheckedUpdateManyInput>
+    /**
+     * Filter which PushDevices to update
+     */
+    where?: PushDeviceWhereInput
+    /**
+     * Limit how many PushDevices to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * PushDevice updateManyAndReturn
+   */
+  export type PushDeviceUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PushDevice
+     */
+    select?: PushDeviceSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the PushDevice
+     */
+    omit?: PushDeviceOmit<ExtArgs> | null
+    /**
+     * The data used to update PushDevices.
+     */
+    data: XOR<PushDeviceUpdateManyMutationInput, PushDeviceUncheckedUpdateManyInput>
+    /**
+     * Filter which PushDevices to update
+     */
+    where?: PushDeviceWhereInput
+    /**
+     * Limit how many PushDevices to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * PushDevice upsert
+   */
+  export type PushDeviceUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PushDevice
+     */
+    select?: PushDeviceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PushDevice
+     */
+    omit?: PushDeviceOmit<ExtArgs> | null
+    /**
+     * The filter to search for the PushDevice to update in case it exists.
+     */
+    where: PushDeviceWhereUniqueInput
+    /**
+     * In case the PushDevice found by the `where` argument doesn't exist, create a new PushDevice with this data.
+     */
+    create: XOR<PushDeviceCreateInput, PushDeviceUncheckedCreateInput>
+    /**
+     * In case the PushDevice was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<PushDeviceUpdateInput, PushDeviceUncheckedUpdateInput>
+  }
+
+  /**
+   * PushDevice delete
+   */
+  export type PushDeviceDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PushDevice
+     */
+    select?: PushDeviceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PushDevice
+     */
+    omit?: PushDeviceOmit<ExtArgs> | null
+    /**
+     * Filter which PushDevice to delete.
+     */
+    where: PushDeviceWhereUniqueInput
+  }
+
+  /**
+   * PushDevice deleteMany
+   */
+  export type PushDeviceDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PushDevices to delete
+     */
+    where?: PushDeviceWhereInput
+    /**
+     * Limit how many PushDevices to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * PushDevice without action
+   */
+  export type PushDeviceDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PushDevice
+     */
+    select?: PushDeviceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the PushDevice
+     */
+    omit?: PushDeviceOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model Printer
+   */
+
+  export type AggregatePrinter = {
+    _count: PrinterCountAggregateOutputType | null
+    _avg: PrinterAvgAggregateOutputType | null
+    _sum: PrinterSumAggregateOutputType | null
+    _min: PrinterMinAggregateOutputType | null
+    _max: PrinterMaxAggregateOutputType | null
+  }
+
+  export type PrinterAvgAggregateOutputType = {
+    port: number | null
+  }
+
+  export type PrinterSumAggregateOutputType = {
+    port: number | null
+  }
+
+  export type PrinterMinAggregateOutputType = {
+    id: string | null
+    organizationId: string | null
+    name: string | null
+    host: string | null
+    port: number | null
+    profileId: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type PrinterMaxAggregateOutputType = {
+    id: string | null
+    organizationId: string | null
+    name: string | null
+    host: string | null
+    port: number | null
+    profileId: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type PrinterCountAggregateOutputType = {
+    id: number
+    organizationId: number
+    name: number
+    host: number
+    port: number
+    profileId: number
+    settings: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type PrinterAvgAggregateInputType = {
+    port?: true
+  }
+
+  export type PrinterSumAggregateInputType = {
+    port?: true
+  }
+
+  export type PrinterMinAggregateInputType = {
+    id?: true
+    organizationId?: true
+    name?: true
+    host?: true
+    port?: true
+    profileId?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type PrinterMaxAggregateInputType = {
+    id?: true
+    organizationId?: true
+    name?: true
+    host?: true
+    port?: true
+    profileId?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type PrinterCountAggregateInputType = {
+    id?: true
+    organizationId?: true
+    name?: true
+    host?: true
+    port?: true
+    profileId?: true
+    settings?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type PrinterAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Printer to aggregate.
+     */
+    where?: PrinterWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Printers to fetch.
+     */
+    orderBy?: PrinterOrderByWithRelationInput | PrinterOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: PrinterWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Printers from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Printers.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned Printers
+    **/
+    _count?: true | PrinterCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: PrinterAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: PrinterSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: PrinterMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: PrinterMaxAggregateInputType
+  }
+
+  export type GetPrinterAggregateType<T extends PrinterAggregateArgs> = {
+        [P in keyof T & keyof AggregatePrinter]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregatePrinter[P]>
+      : GetScalarType<T[P], AggregatePrinter[P]>
+  }
+
+
+
+
+  export type PrinterGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PrinterWhereInput
+    orderBy?: PrinterOrderByWithAggregationInput | PrinterOrderByWithAggregationInput[]
+    by: PrinterScalarFieldEnum[] | PrinterScalarFieldEnum
+    having?: PrinterScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: PrinterCountAggregateInputType | true
+    _avg?: PrinterAvgAggregateInputType
+    _sum?: PrinterSumAggregateInputType
+    _min?: PrinterMinAggregateInputType
+    _max?: PrinterMaxAggregateInputType
+  }
+
+  export type PrinterGroupByOutputType = {
+    id: string
+    organizationId: string
+    name: string
+    host: string
+    port: number
+    profileId: string
+    settings: JsonValue | null
+    createdAt: Date
+    updatedAt: Date
+    _count: PrinterCountAggregateOutputType | null
+    _avg: PrinterAvgAggregateOutputType | null
+    _sum: PrinterSumAggregateOutputType | null
+    _min: PrinterMinAggregateOutputType | null
+    _max: PrinterMaxAggregateOutputType | null
+  }
+
+  type GetPrinterGroupByPayload<T extends PrinterGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<PrinterGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof PrinterGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], PrinterGroupByOutputType[P]>
+            : GetScalarType<T[P], PrinterGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type PrinterSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    organizationId?: boolean
+    name?: boolean
+    host?: boolean
+    port?: boolean
+    profileId?: boolean
+    settings?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["printer"]>
+
+  export type PrinterSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    organizationId?: boolean
+    name?: boolean
+    host?: boolean
+    port?: boolean
+    profileId?: boolean
+    settings?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["printer"]>
+
+  export type PrinterSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    organizationId?: boolean
+    name?: boolean
+    host?: boolean
+    port?: boolean
+    profileId?: boolean
+    settings?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["printer"]>
+
+  export type PrinterSelectScalar = {
+    id?: boolean
+    organizationId?: boolean
+    name?: boolean
+    host?: boolean
+    port?: boolean
+    profileId?: boolean
+    settings?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type PrinterOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "organizationId" | "name" | "host" | "port" | "profileId" | "settings" | "createdAt" | "updatedAt", ExtArgs["result"]["printer"]>
+
+  export type $PrinterPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "Printer"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      organizationId: string
+      name: string
+      host: string
+      port: number
+      profileId: string
+      settings: Prisma.JsonValue | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["printer"]>
+    composites: {}
+  }
+
+  type PrinterGetPayload<S extends boolean | null | undefined | PrinterDefaultArgs> = $Result.GetResult<Prisma.$PrinterPayload, S>
+
+  type PrinterCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<PrinterFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: PrinterCountAggregateInputType | true
+    }
+
+  export interface PrinterDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['Printer'], meta: { name: 'Printer' } }
+    /**
+     * Find zero or one Printer that matches the filter.
+     * @param {PrinterFindUniqueArgs} args - Arguments to find a Printer
+     * @example
+     * // Get one Printer
+     * const printer = await prisma.printer.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends PrinterFindUniqueArgs>(args: SelectSubset<T, PrinterFindUniqueArgs<ExtArgs>>): Prisma__PrinterClient<$Result.GetResult<Prisma.$PrinterPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one Printer that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {PrinterFindUniqueOrThrowArgs} args - Arguments to find a Printer
+     * @example
+     * // Get one Printer
+     * const printer = await prisma.printer.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends PrinterFindUniqueOrThrowArgs>(args: SelectSubset<T, PrinterFindUniqueOrThrowArgs<ExtArgs>>): Prisma__PrinterClient<$Result.GetResult<Prisma.$PrinterPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Printer that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PrinterFindFirstArgs} args - Arguments to find a Printer
+     * @example
+     * // Get one Printer
+     * const printer = await prisma.printer.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends PrinterFindFirstArgs>(args?: SelectSubset<T, PrinterFindFirstArgs<ExtArgs>>): Prisma__PrinterClient<$Result.GetResult<Prisma.$PrinterPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Printer that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PrinterFindFirstOrThrowArgs} args - Arguments to find a Printer
+     * @example
+     * // Get one Printer
+     * const printer = await prisma.printer.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends PrinterFindFirstOrThrowArgs>(args?: SelectSubset<T, PrinterFindFirstOrThrowArgs<ExtArgs>>): Prisma__PrinterClient<$Result.GetResult<Prisma.$PrinterPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more Printers that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PrinterFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all Printers
+     * const printers = await prisma.printer.findMany()
+     * 
+     * // Get first 10 Printers
+     * const printers = await prisma.printer.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const printerWithIdOnly = await prisma.printer.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends PrinterFindManyArgs>(args?: SelectSubset<T, PrinterFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PrinterPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a Printer.
+     * @param {PrinterCreateArgs} args - Arguments to create a Printer.
+     * @example
+     * // Create one Printer
+     * const Printer = await prisma.printer.create({
+     *   data: {
+     *     // ... data to create a Printer
+     *   }
+     * })
+     * 
+     */
+    create<T extends PrinterCreateArgs>(args: SelectSubset<T, PrinterCreateArgs<ExtArgs>>): Prisma__PrinterClient<$Result.GetResult<Prisma.$PrinterPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many Printers.
+     * @param {PrinterCreateManyArgs} args - Arguments to create many Printers.
+     * @example
+     * // Create many Printers
+     * const printer = await prisma.printer.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends PrinterCreateManyArgs>(args?: SelectSubset<T, PrinterCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many Printers and returns the data saved in the database.
+     * @param {PrinterCreateManyAndReturnArgs} args - Arguments to create many Printers.
+     * @example
+     * // Create many Printers
+     * const printer = await prisma.printer.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many Printers and only return the `id`
+     * const printerWithIdOnly = await prisma.printer.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends PrinterCreateManyAndReturnArgs>(args?: SelectSubset<T, PrinterCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PrinterPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a Printer.
+     * @param {PrinterDeleteArgs} args - Arguments to delete one Printer.
+     * @example
+     * // Delete one Printer
+     * const Printer = await prisma.printer.delete({
+     *   where: {
+     *     // ... filter to delete one Printer
+     *   }
+     * })
+     * 
+     */
+    delete<T extends PrinterDeleteArgs>(args: SelectSubset<T, PrinterDeleteArgs<ExtArgs>>): Prisma__PrinterClient<$Result.GetResult<Prisma.$PrinterPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one Printer.
+     * @param {PrinterUpdateArgs} args - Arguments to update one Printer.
+     * @example
+     * // Update one Printer
+     * const printer = await prisma.printer.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends PrinterUpdateArgs>(args: SelectSubset<T, PrinterUpdateArgs<ExtArgs>>): Prisma__PrinterClient<$Result.GetResult<Prisma.$PrinterPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more Printers.
+     * @param {PrinterDeleteManyArgs} args - Arguments to filter Printers to delete.
+     * @example
+     * // Delete a few Printers
+     * const { count } = await prisma.printer.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends PrinterDeleteManyArgs>(args?: SelectSubset<T, PrinterDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Printers.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PrinterUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many Printers
+     * const printer = await prisma.printer.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends PrinterUpdateManyArgs>(args: SelectSubset<T, PrinterUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Printers and returns the data updated in the database.
+     * @param {PrinterUpdateManyAndReturnArgs} args - Arguments to update many Printers.
+     * @example
+     * // Update many Printers
+     * const printer = await prisma.printer.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more Printers and only return the `id`
+     * const printerWithIdOnly = await prisma.printer.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends PrinterUpdateManyAndReturnArgs>(args: SelectSubset<T, PrinterUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PrinterPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one Printer.
+     * @param {PrinterUpsertArgs} args - Arguments to update or create a Printer.
+     * @example
+     * // Update or create a Printer
+     * const printer = await prisma.printer.upsert({
+     *   create: {
+     *     // ... data to create a Printer
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the Printer we want to update
+     *   }
+     * })
+     */
+    upsert<T extends PrinterUpsertArgs>(args: SelectSubset<T, PrinterUpsertArgs<ExtArgs>>): Prisma__PrinterClient<$Result.GetResult<Prisma.$PrinterPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of Printers.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PrinterCountArgs} args - Arguments to filter Printers to count.
+     * @example
+     * // Count the number of Printers
+     * const count = await prisma.printer.count({
+     *   where: {
+     *     // ... the filter for the Printers we want to count
+     *   }
+     * })
+    **/
+    count<T extends PrinterCountArgs>(
+      args?: Subset<T, PrinterCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], PrinterCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a Printer.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PrinterAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends PrinterAggregateArgs>(args: Subset<T, PrinterAggregateArgs>): Prisma.PrismaPromise<GetPrinterAggregateType<T>>
+
+    /**
+     * Group by Printer.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PrinterGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends PrinterGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: PrinterGroupByArgs['orderBy'] }
+        : { orderBy?: PrinterGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, PrinterGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetPrinterGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the Printer model
+   */
+  readonly fields: PrinterFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for Printer.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__PrinterClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the Printer model
+   */
+  interface PrinterFieldRefs {
+    readonly id: FieldRef<"Printer", 'String'>
+    readonly organizationId: FieldRef<"Printer", 'String'>
+    readonly name: FieldRef<"Printer", 'String'>
+    readonly host: FieldRef<"Printer", 'String'>
+    readonly port: FieldRef<"Printer", 'Int'>
+    readonly profileId: FieldRef<"Printer", 'String'>
+    readonly settings: FieldRef<"Printer", 'Json'>
+    readonly createdAt: FieldRef<"Printer", 'DateTime'>
+    readonly updatedAt: FieldRef<"Printer", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * Printer findUnique
+   */
+  export type PrinterFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Printer
+     */
+    select?: PrinterSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Printer
+     */
+    omit?: PrinterOmit<ExtArgs> | null
+    /**
+     * Filter, which Printer to fetch.
+     */
+    where: PrinterWhereUniqueInput
+  }
+
+  /**
+   * Printer findUniqueOrThrow
+   */
+  export type PrinterFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Printer
+     */
+    select?: PrinterSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Printer
+     */
+    omit?: PrinterOmit<ExtArgs> | null
+    /**
+     * Filter, which Printer to fetch.
+     */
+    where: PrinterWhereUniqueInput
+  }
+
+  /**
+   * Printer findFirst
+   */
+  export type PrinterFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Printer
+     */
+    select?: PrinterSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Printer
+     */
+    omit?: PrinterOmit<ExtArgs> | null
+    /**
+     * Filter, which Printer to fetch.
+     */
+    where?: PrinterWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Printers to fetch.
+     */
+    orderBy?: PrinterOrderByWithRelationInput | PrinterOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Printers.
+     */
+    cursor?: PrinterWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Printers from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Printers.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Printers.
+     */
+    distinct?: PrinterScalarFieldEnum | PrinterScalarFieldEnum[]
+  }
+
+  /**
+   * Printer findFirstOrThrow
+   */
+  export type PrinterFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Printer
+     */
+    select?: PrinterSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Printer
+     */
+    omit?: PrinterOmit<ExtArgs> | null
+    /**
+     * Filter, which Printer to fetch.
+     */
+    where?: PrinterWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Printers to fetch.
+     */
+    orderBy?: PrinterOrderByWithRelationInput | PrinterOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Printers.
+     */
+    cursor?: PrinterWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Printers from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Printers.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Printers.
+     */
+    distinct?: PrinterScalarFieldEnum | PrinterScalarFieldEnum[]
+  }
+
+  /**
+   * Printer findMany
+   */
+  export type PrinterFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Printer
+     */
+    select?: PrinterSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Printer
+     */
+    omit?: PrinterOmit<ExtArgs> | null
+    /**
+     * Filter, which Printers to fetch.
+     */
+    where?: PrinterWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Printers to fetch.
+     */
+    orderBy?: PrinterOrderByWithRelationInput | PrinterOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing Printers.
+     */
+    cursor?: PrinterWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Printers from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Printers.
+     */
+    skip?: number
+    distinct?: PrinterScalarFieldEnum | PrinterScalarFieldEnum[]
+  }
+
+  /**
+   * Printer create
+   */
+  export type PrinterCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Printer
+     */
+    select?: PrinterSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Printer
+     */
+    omit?: PrinterOmit<ExtArgs> | null
+    /**
+     * The data needed to create a Printer.
+     */
+    data: XOR<PrinterCreateInput, PrinterUncheckedCreateInput>
+  }
+
+  /**
+   * Printer createMany
+   */
+  export type PrinterCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many Printers.
+     */
+    data: PrinterCreateManyInput | PrinterCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * Printer createManyAndReturn
+   */
+  export type PrinterCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Printer
+     */
+    select?: PrinterSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Printer
+     */
+    omit?: PrinterOmit<ExtArgs> | null
+    /**
+     * The data used to create many Printers.
+     */
+    data: PrinterCreateManyInput | PrinterCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * Printer update
+   */
+  export type PrinterUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Printer
+     */
+    select?: PrinterSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Printer
+     */
+    omit?: PrinterOmit<ExtArgs> | null
+    /**
+     * The data needed to update a Printer.
+     */
+    data: XOR<PrinterUpdateInput, PrinterUncheckedUpdateInput>
+    /**
+     * Choose, which Printer to update.
+     */
+    where: PrinterWhereUniqueInput
+  }
+
+  /**
+   * Printer updateMany
+   */
+  export type PrinterUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update Printers.
+     */
+    data: XOR<PrinterUpdateManyMutationInput, PrinterUncheckedUpdateManyInput>
+    /**
+     * Filter which Printers to update
+     */
+    where?: PrinterWhereInput
+    /**
+     * Limit how many Printers to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * Printer updateManyAndReturn
+   */
+  export type PrinterUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Printer
+     */
+    select?: PrinterSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Printer
+     */
+    omit?: PrinterOmit<ExtArgs> | null
+    /**
+     * The data used to update Printers.
+     */
+    data: XOR<PrinterUpdateManyMutationInput, PrinterUncheckedUpdateManyInput>
+    /**
+     * Filter which Printers to update
+     */
+    where?: PrinterWhereInput
+    /**
+     * Limit how many Printers to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * Printer upsert
+   */
+  export type PrinterUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Printer
+     */
+    select?: PrinterSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Printer
+     */
+    omit?: PrinterOmit<ExtArgs> | null
+    /**
+     * The filter to search for the Printer to update in case it exists.
+     */
+    where: PrinterWhereUniqueInput
+    /**
+     * In case the Printer found by the `where` argument doesn't exist, create a new Printer with this data.
+     */
+    create: XOR<PrinterCreateInput, PrinterUncheckedCreateInput>
+    /**
+     * In case the Printer was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<PrinterUpdateInput, PrinterUncheckedUpdateInput>
+  }
+
+  /**
+   * Printer delete
+   */
+  export type PrinterDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Printer
+     */
+    select?: PrinterSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Printer
+     */
+    omit?: PrinterOmit<ExtArgs> | null
+    /**
+     * Filter which Printer to delete.
+     */
+    where: PrinterWhereUniqueInput
+  }
+
+  /**
+   * Printer deleteMany
+   */
+  export type PrinterDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Printers to delete
+     */
+    where?: PrinterWhereInput
+    /**
+     * Limit how many Printers to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * Printer without action
+   */
+  export type PrinterDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Printer
+     */
+    select?: PrinterSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Printer
+     */
+    omit?: PrinterOmit<ExtArgs> | null
+  }
+
+
+  /**
+   * Model ReportSchedule
+   */
+
+  export type AggregateReportSchedule = {
+    _count: ReportScheduleCountAggregateOutputType | null
+    _avg: ReportScheduleAvgAggregateOutputType | null
+    _sum: ReportScheduleSumAggregateOutputType | null
+    _min: ReportScheduleMinAggregateOutputType | null
+    _max: ReportScheduleMaxAggregateOutputType | null
+  }
+
+  export type ReportScheduleAvgAggregateOutputType = {
+    weekday: number | null
+    hour: number | null
+  }
+
+  export type ReportScheduleSumAggregateOutputType = {
+    weekday: number | null
+    hour: number | null
+  }
+
+  export type ReportScheduleMinAggregateOutputType = {
+    id: string | null
+    organizationId: string | null
+    eventId: string | null
+    frequency: string | null
+    weekday: number | null
+    hour: number | null
+    active: boolean | null
+    nextRunAt: Date | null
+    lastSentAt: Date | null
+    createdBy: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type ReportScheduleMaxAggregateOutputType = {
+    id: string | null
+    organizationId: string | null
+    eventId: string | null
+    frequency: string | null
+    weekday: number | null
+    hour: number | null
+    active: boolean | null
+    nextRunAt: Date | null
+    lastSentAt: Date | null
+    createdBy: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type ReportScheduleCountAggregateOutputType = {
+    id: number
+    organizationId: number
+    eventId: number
+    frequency: number
+    weekday: number
+    hour: number
+    recipients: number
+    active: number
+    nextRunAt: number
+    lastSentAt: number
+    createdBy: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type ReportScheduleAvgAggregateInputType = {
+    weekday?: true
+    hour?: true
+  }
+
+  export type ReportScheduleSumAggregateInputType = {
+    weekday?: true
+    hour?: true
+  }
+
+  export type ReportScheduleMinAggregateInputType = {
+    id?: true
+    organizationId?: true
+    eventId?: true
+    frequency?: true
+    weekday?: true
+    hour?: true
+    active?: true
+    nextRunAt?: true
+    lastSentAt?: true
+    createdBy?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type ReportScheduleMaxAggregateInputType = {
+    id?: true
+    organizationId?: true
+    eventId?: true
+    frequency?: true
+    weekday?: true
+    hour?: true
+    active?: true
+    nextRunAt?: true
+    lastSentAt?: true
+    createdBy?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type ReportScheduleCountAggregateInputType = {
+    id?: true
+    organizationId?: true
+    eventId?: true
+    frequency?: true
+    weekday?: true
+    hour?: true
+    recipients?: true
+    active?: true
+    nextRunAt?: true
+    lastSentAt?: true
+    createdBy?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type ReportScheduleAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ReportSchedule to aggregate.
+     */
+    where?: ReportScheduleWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ReportSchedules to fetch.
+     */
+    orderBy?: ReportScheduleOrderByWithRelationInput | ReportScheduleOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: ReportScheduleWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ReportSchedules from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ReportSchedules.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned ReportSchedules
+    **/
+    _count?: true | ReportScheduleCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: ReportScheduleAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: ReportScheduleSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: ReportScheduleMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: ReportScheduleMaxAggregateInputType
+  }
+
+  export type GetReportScheduleAggregateType<T extends ReportScheduleAggregateArgs> = {
+        [P in keyof T & keyof AggregateReportSchedule]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateReportSchedule[P]>
+      : GetScalarType<T[P], AggregateReportSchedule[P]>
+  }
+
+
+
+
+  export type ReportScheduleGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ReportScheduleWhereInput
+    orderBy?: ReportScheduleOrderByWithAggregationInput | ReportScheduleOrderByWithAggregationInput[]
+    by: ReportScheduleScalarFieldEnum[] | ReportScheduleScalarFieldEnum
+    having?: ReportScheduleScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: ReportScheduleCountAggregateInputType | true
+    _avg?: ReportScheduleAvgAggregateInputType
+    _sum?: ReportScheduleSumAggregateInputType
+    _min?: ReportScheduleMinAggregateInputType
+    _max?: ReportScheduleMaxAggregateInputType
+  }
+
+  export type ReportScheduleGroupByOutputType = {
+    id: string
+    organizationId: string
+    eventId: string | null
+    frequency: string
+    weekday: number | null
+    hour: number
+    recipients: string[]
+    active: boolean
+    nextRunAt: Date
+    lastSentAt: Date | null
+    createdBy: string | null
+    createdAt: Date
+    updatedAt: Date
+    _count: ReportScheduleCountAggregateOutputType | null
+    _avg: ReportScheduleAvgAggregateOutputType | null
+    _sum: ReportScheduleSumAggregateOutputType | null
+    _min: ReportScheduleMinAggregateOutputType | null
+    _max: ReportScheduleMaxAggregateOutputType | null
+  }
+
+  type GetReportScheduleGroupByPayload<T extends ReportScheduleGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<ReportScheduleGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof ReportScheduleGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], ReportScheduleGroupByOutputType[P]>
+            : GetScalarType<T[P], ReportScheduleGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type ReportScheduleSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    organizationId?: boolean
+    eventId?: boolean
+    frequency?: boolean
+    weekday?: boolean
+    hour?: boolean
+    recipients?: boolean
+    active?: boolean
+    nextRunAt?: boolean
+    lastSentAt?: boolean
+    createdBy?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+    event?: boolean | ReportSchedule$eventArgs<ExtArgs>
+  }, ExtArgs["result"]["reportSchedule"]>
+
+  export type ReportScheduleSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    organizationId?: boolean
+    eventId?: boolean
+    frequency?: boolean
+    weekday?: boolean
+    hour?: boolean
+    recipients?: boolean
+    active?: boolean
+    nextRunAt?: boolean
+    lastSentAt?: boolean
+    createdBy?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+    event?: boolean | ReportSchedule$eventArgs<ExtArgs>
+  }, ExtArgs["result"]["reportSchedule"]>
+
+  export type ReportScheduleSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    organizationId?: boolean
+    eventId?: boolean
+    frequency?: boolean
+    weekday?: boolean
+    hour?: boolean
+    recipients?: boolean
+    active?: boolean
+    nextRunAt?: boolean
+    lastSentAt?: boolean
+    createdBy?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+    event?: boolean | ReportSchedule$eventArgs<ExtArgs>
+  }, ExtArgs["result"]["reportSchedule"]>
+
+  export type ReportScheduleSelectScalar = {
+    id?: boolean
+    organizationId?: boolean
+    eventId?: boolean
+    frequency?: boolean
+    weekday?: boolean
+    hour?: boolean
+    recipients?: boolean
+    active?: boolean
+    nextRunAt?: boolean
+    lastSentAt?: boolean
+    createdBy?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type ReportScheduleOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "organizationId" | "eventId" | "frequency" | "weekday" | "hour" | "recipients" | "active" | "nextRunAt" | "lastSentAt" | "createdBy" | "createdAt" | "updatedAt", ExtArgs["result"]["reportSchedule"]>
+  export type ReportScheduleInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+    event?: boolean | ReportSchedule$eventArgs<ExtArgs>
+  }
+  export type ReportScheduleIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+    event?: boolean | ReportSchedule$eventArgs<ExtArgs>
+  }
+  export type ReportScheduleIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    organization?: boolean | OrganizationDefaultArgs<ExtArgs>
+    event?: boolean | ReportSchedule$eventArgs<ExtArgs>
+  }
+
+  export type $ReportSchedulePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "ReportSchedule"
+    objects: {
+      organization: Prisma.$OrganizationPayload<ExtArgs>
+      event: Prisma.$EventPayload<ExtArgs> | null
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      organizationId: string
+      /**
+       * null = todos los eventos del cliente.
+       */
+      eventId: string | null
+      /**
+       * DAILY o WEEKLY.
+       */
+      frequency: string
+      /**
+       * Solo WEEKLY: 0 = domingo … 6 = sábado.
+       */
+      weekday: number | null
+      /**
+       * Hora de envío en el centro de México, 0 a 23.
+       */
+      hour: number
+      recipients: string[]
+      active: boolean
+      nextRunAt: Date
+      lastSentAt: Date | null
+      createdBy: string | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["reportSchedule"]>
+    composites: {}
+  }
+
+  type ReportScheduleGetPayload<S extends boolean | null | undefined | ReportScheduleDefaultArgs> = $Result.GetResult<Prisma.$ReportSchedulePayload, S>
+
+  type ReportScheduleCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<ReportScheduleFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: ReportScheduleCountAggregateInputType | true
+    }
+
+  export interface ReportScheduleDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['ReportSchedule'], meta: { name: 'ReportSchedule' } }
+    /**
+     * Find zero or one ReportSchedule that matches the filter.
+     * @param {ReportScheduleFindUniqueArgs} args - Arguments to find a ReportSchedule
+     * @example
+     * // Get one ReportSchedule
+     * const reportSchedule = await prisma.reportSchedule.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends ReportScheduleFindUniqueArgs>(args: SelectSubset<T, ReportScheduleFindUniqueArgs<ExtArgs>>): Prisma__ReportScheduleClient<$Result.GetResult<Prisma.$ReportSchedulePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one ReportSchedule that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {ReportScheduleFindUniqueOrThrowArgs} args - Arguments to find a ReportSchedule
+     * @example
+     * // Get one ReportSchedule
+     * const reportSchedule = await prisma.reportSchedule.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends ReportScheduleFindUniqueOrThrowArgs>(args: SelectSubset<T, ReportScheduleFindUniqueOrThrowArgs<ExtArgs>>): Prisma__ReportScheduleClient<$Result.GetResult<Prisma.$ReportSchedulePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ReportSchedule that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ReportScheduleFindFirstArgs} args - Arguments to find a ReportSchedule
+     * @example
+     * // Get one ReportSchedule
+     * const reportSchedule = await prisma.reportSchedule.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends ReportScheduleFindFirstArgs>(args?: SelectSubset<T, ReportScheduleFindFirstArgs<ExtArgs>>): Prisma__ReportScheduleClient<$Result.GetResult<Prisma.$ReportSchedulePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ReportSchedule that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ReportScheduleFindFirstOrThrowArgs} args - Arguments to find a ReportSchedule
+     * @example
+     * // Get one ReportSchedule
+     * const reportSchedule = await prisma.reportSchedule.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends ReportScheduleFindFirstOrThrowArgs>(args?: SelectSubset<T, ReportScheduleFindFirstOrThrowArgs<ExtArgs>>): Prisma__ReportScheduleClient<$Result.GetResult<Prisma.$ReportSchedulePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more ReportSchedules that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ReportScheduleFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all ReportSchedules
+     * const reportSchedules = await prisma.reportSchedule.findMany()
+     * 
+     * // Get first 10 ReportSchedules
+     * const reportSchedules = await prisma.reportSchedule.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const reportScheduleWithIdOnly = await prisma.reportSchedule.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends ReportScheduleFindManyArgs>(args?: SelectSubset<T, ReportScheduleFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ReportSchedulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a ReportSchedule.
+     * @param {ReportScheduleCreateArgs} args - Arguments to create a ReportSchedule.
+     * @example
+     * // Create one ReportSchedule
+     * const ReportSchedule = await prisma.reportSchedule.create({
+     *   data: {
+     *     // ... data to create a ReportSchedule
+     *   }
+     * })
+     * 
+     */
+    create<T extends ReportScheduleCreateArgs>(args: SelectSubset<T, ReportScheduleCreateArgs<ExtArgs>>): Prisma__ReportScheduleClient<$Result.GetResult<Prisma.$ReportSchedulePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many ReportSchedules.
+     * @param {ReportScheduleCreateManyArgs} args - Arguments to create many ReportSchedules.
+     * @example
+     * // Create many ReportSchedules
+     * const reportSchedule = await prisma.reportSchedule.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends ReportScheduleCreateManyArgs>(args?: SelectSubset<T, ReportScheduleCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many ReportSchedules and returns the data saved in the database.
+     * @param {ReportScheduleCreateManyAndReturnArgs} args - Arguments to create many ReportSchedules.
+     * @example
+     * // Create many ReportSchedules
+     * const reportSchedule = await prisma.reportSchedule.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many ReportSchedules and only return the `id`
+     * const reportScheduleWithIdOnly = await prisma.reportSchedule.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends ReportScheduleCreateManyAndReturnArgs>(args?: SelectSubset<T, ReportScheduleCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ReportSchedulePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a ReportSchedule.
+     * @param {ReportScheduleDeleteArgs} args - Arguments to delete one ReportSchedule.
+     * @example
+     * // Delete one ReportSchedule
+     * const ReportSchedule = await prisma.reportSchedule.delete({
+     *   where: {
+     *     // ... filter to delete one ReportSchedule
+     *   }
+     * })
+     * 
+     */
+    delete<T extends ReportScheduleDeleteArgs>(args: SelectSubset<T, ReportScheduleDeleteArgs<ExtArgs>>): Prisma__ReportScheduleClient<$Result.GetResult<Prisma.$ReportSchedulePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one ReportSchedule.
+     * @param {ReportScheduleUpdateArgs} args - Arguments to update one ReportSchedule.
+     * @example
+     * // Update one ReportSchedule
+     * const reportSchedule = await prisma.reportSchedule.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends ReportScheduleUpdateArgs>(args: SelectSubset<T, ReportScheduleUpdateArgs<ExtArgs>>): Prisma__ReportScheduleClient<$Result.GetResult<Prisma.$ReportSchedulePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more ReportSchedules.
+     * @param {ReportScheduleDeleteManyArgs} args - Arguments to filter ReportSchedules to delete.
+     * @example
+     * // Delete a few ReportSchedules
+     * const { count } = await prisma.reportSchedule.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends ReportScheduleDeleteManyArgs>(args?: SelectSubset<T, ReportScheduleDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ReportSchedules.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ReportScheduleUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many ReportSchedules
+     * const reportSchedule = await prisma.reportSchedule.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends ReportScheduleUpdateManyArgs>(args: SelectSubset<T, ReportScheduleUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ReportSchedules and returns the data updated in the database.
+     * @param {ReportScheduleUpdateManyAndReturnArgs} args - Arguments to update many ReportSchedules.
+     * @example
+     * // Update many ReportSchedules
+     * const reportSchedule = await prisma.reportSchedule.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more ReportSchedules and only return the `id`
+     * const reportScheduleWithIdOnly = await prisma.reportSchedule.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends ReportScheduleUpdateManyAndReturnArgs>(args: SelectSubset<T, ReportScheduleUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ReportSchedulePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one ReportSchedule.
+     * @param {ReportScheduleUpsertArgs} args - Arguments to update or create a ReportSchedule.
+     * @example
+     * // Update or create a ReportSchedule
+     * const reportSchedule = await prisma.reportSchedule.upsert({
+     *   create: {
+     *     // ... data to create a ReportSchedule
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the ReportSchedule we want to update
+     *   }
+     * })
+     */
+    upsert<T extends ReportScheduleUpsertArgs>(args: SelectSubset<T, ReportScheduleUpsertArgs<ExtArgs>>): Prisma__ReportScheduleClient<$Result.GetResult<Prisma.$ReportSchedulePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of ReportSchedules.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ReportScheduleCountArgs} args - Arguments to filter ReportSchedules to count.
+     * @example
+     * // Count the number of ReportSchedules
+     * const count = await prisma.reportSchedule.count({
+     *   where: {
+     *     // ... the filter for the ReportSchedules we want to count
+     *   }
+     * })
+    **/
+    count<T extends ReportScheduleCountArgs>(
+      args?: Subset<T, ReportScheduleCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], ReportScheduleCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a ReportSchedule.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ReportScheduleAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends ReportScheduleAggregateArgs>(args: Subset<T, ReportScheduleAggregateArgs>): Prisma.PrismaPromise<GetReportScheduleAggregateType<T>>
+
+    /**
+     * Group by ReportSchedule.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ReportScheduleGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends ReportScheduleGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: ReportScheduleGroupByArgs['orderBy'] }
+        : { orderBy?: ReportScheduleGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, ReportScheduleGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetReportScheduleGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the ReportSchedule model
+   */
+  readonly fields: ReportScheduleFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for ReportSchedule.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__ReportScheduleClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    organization<T extends OrganizationDefaultArgs<ExtArgs> = {}>(args?: Subset<T, OrganizationDefaultArgs<ExtArgs>>): Prisma__OrganizationClient<$Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    event<T extends ReportSchedule$eventArgs<ExtArgs> = {}>(args?: Subset<T, ReportSchedule$eventArgs<ExtArgs>>): Prisma__EventClient<$Result.GetResult<Prisma.$EventPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the ReportSchedule model
+   */
+  interface ReportScheduleFieldRefs {
+    readonly id: FieldRef<"ReportSchedule", 'String'>
+    readonly organizationId: FieldRef<"ReportSchedule", 'String'>
+    readonly eventId: FieldRef<"ReportSchedule", 'String'>
+    readonly frequency: FieldRef<"ReportSchedule", 'String'>
+    readonly weekday: FieldRef<"ReportSchedule", 'Int'>
+    readonly hour: FieldRef<"ReportSchedule", 'Int'>
+    readonly recipients: FieldRef<"ReportSchedule", 'String[]'>
+    readonly active: FieldRef<"ReportSchedule", 'Boolean'>
+    readonly nextRunAt: FieldRef<"ReportSchedule", 'DateTime'>
+    readonly lastSentAt: FieldRef<"ReportSchedule", 'DateTime'>
+    readonly createdBy: FieldRef<"ReportSchedule", 'String'>
+    readonly createdAt: FieldRef<"ReportSchedule", 'DateTime'>
+    readonly updatedAt: FieldRef<"ReportSchedule", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * ReportSchedule findUnique
+   */
+  export type ReportScheduleFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSchedule
+     */
+    select?: ReportScheduleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSchedule
+     */
+    omit?: ReportScheduleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportScheduleInclude<ExtArgs> | null
+    /**
+     * Filter, which ReportSchedule to fetch.
+     */
+    where: ReportScheduleWhereUniqueInput
+  }
+
+  /**
+   * ReportSchedule findUniqueOrThrow
+   */
+  export type ReportScheduleFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSchedule
+     */
+    select?: ReportScheduleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSchedule
+     */
+    omit?: ReportScheduleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportScheduleInclude<ExtArgs> | null
+    /**
+     * Filter, which ReportSchedule to fetch.
+     */
+    where: ReportScheduleWhereUniqueInput
+  }
+
+  /**
+   * ReportSchedule findFirst
+   */
+  export type ReportScheduleFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSchedule
+     */
+    select?: ReportScheduleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSchedule
+     */
+    omit?: ReportScheduleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportScheduleInclude<ExtArgs> | null
+    /**
+     * Filter, which ReportSchedule to fetch.
+     */
+    where?: ReportScheduleWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ReportSchedules to fetch.
+     */
+    orderBy?: ReportScheduleOrderByWithRelationInput | ReportScheduleOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ReportSchedules.
+     */
+    cursor?: ReportScheduleWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ReportSchedules from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ReportSchedules.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ReportSchedules.
+     */
+    distinct?: ReportScheduleScalarFieldEnum | ReportScheduleScalarFieldEnum[]
+  }
+
+  /**
+   * ReportSchedule findFirstOrThrow
+   */
+  export type ReportScheduleFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSchedule
+     */
+    select?: ReportScheduleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSchedule
+     */
+    omit?: ReportScheduleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportScheduleInclude<ExtArgs> | null
+    /**
+     * Filter, which ReportSchedule to fetch.
+     */
+    where?: ReportScheduleWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ReportSchedules to fetch.
+     */
+    orderBy?: ReportScheduleOrderByWithRelationInput | ReportScheduleOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ReportSchedules.
+     */
+    cursor?: ReportScheduleWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ReportSchedules from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ReportSchedules.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ReportSchedules.
+     */
+    distinct?: ReportScheduleScalarFieldEnum | ReportScheduleScalarFieldEnum[]
+  }
+
+  /**
+   * ReportSchedule findMany
+   */
+  export type ReportScheduleFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSchedule
+     */
+    select?: ReportScheduleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSchedule
+     */
+    omit?: ReportScheduleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportScheduleInclude<ExtArgs> | null
+    /**
+     * Filter, which ReportSchedules to fetch.
+     */
+    where?: ReportScheduleWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ReportSchedules to fetch.
+     */
+    orderBy?: ReportScheduleOrderByWithRelationInput | ReportScheduleOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing ReportSchedules.
+     */
+    cursor?: ReportScheduleWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ReportSchedules from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ReportSchedules.
+     */
+    skip?: number
+    distinct?: ReportScheduleScalarFieldEnum | ReportScheduleScalarFieldEnum[]
+  }
+
+  /**
+   * ReportSchedule create
+   */
+  export type ReportScheduleCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSchedule
+     */
+    select?: ReportScheduleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSchedule
+     */
+    omit?: ReportScheduleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportScheduleInclude<ExtArgs> | null
+    /**
+     * The data needed to create a ReportSchedule.
+     */
+    data: XOR<ReportScheduleCreateInput, ReportScheduleUncheckedCreateInput>
+  }
+
+  /**
+   * ReportSchedule createMany
+   */
+  export type ReportScheduleCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many ReportSchedules.
+     */
+    data: ReportScheduleCreateManyInput | ReportScheduleCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * ReportSchedule createManyAndReturn
+   */
+  export type ReportScheduleCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSchedule
+     */
+    select?: ReportScheduleSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSchedule
+     */
+    omit?: ReportScheduleOmit<ExtArgs> | null
+    /**
+     * The data used to create many ReportSchedules.
+     */
+    data: ReportScheduleCreateManyInput | ReportScheduleCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportScheduleIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ReportSchedule update
+   */
+  export type ReportScheduleUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSchedule
+     */
+    select?: ReportScheduleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSchedule
+     */
+    omit?: ReportScheduleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportScheduleInclude<ExtArgs> | null
+    /**
+     * The data needed to update a ReportSchedule.
+     */
+    data: XOR<ReportScheduleUpdateInput, ReportScheduleUncheckedUpdateInput>
+    /**
+     * Choose, which ReportSchedule to update.
+     */
+    where: ReportScheduleWhereUniqueInput
+  }
+
+  /**
+   * ReportSchedule updateMany
+   */
+  export type ReportScheduleUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update ReportSchedules.
+     */
+    data: XOR<ReportScheduleUpdateManyMutationInput, ReportScheduleUncheckedUpdateManyInput>
+    /**
+     * Filter which ReportSchedules to update
+     */
+    where?: ReportScheduleWhereInput
+    /**
+     * Limit how many ReportSchedules to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * ReportSchedule updateManyAndReturn
+   */
+  export type ReportScheduleUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSchedule
+     */
+    select?: ReportScheduleSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSchedule
+     */
+    omit?: ReportScheduleOmit<ExtArgs> | null
+    /**
+     * The data used to update ReportSchedules.
+     */
+    data: XOR<ReportScheduleUpdateManyMutationInput, ReportScheduleUncheckedUpdateManyInput>
+    /**
+     * Filter which ReportSchedules to update
+     */
+    where?: ReportScheduleWhereInput
+    /**
+     * Limit how many ReportSchedules to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportScheduleIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ReportSchedule upsert
+   */
+  export type ReportScheduleUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSchedule
+     */
+    select?: ReportScheduleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSchedule
+     */
+    omit?: ReportScheduleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportScheduleInclude<ExtArgs> | null
+    /**
+     * The filter to search for the ReportSchedule to update in case it exists.
+     */
+    where: ReportScheduleWhereUniqueInput
+    /**
+     * In case the ReportSchedule found by the `where` argument doesn't exist, create a new ReportSchedule with this data.
+     */
+    create: XOR<ReportScheduleCreateInput, ReportScheduleUncheckedCreateInput>
+    /**
+     * In case the ReportSchedule was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<ReportScheduleUpdateInput, ReportScheduleUncheckedUpdateInput>
+  }
+
+  /**
+   * ReportSchedule delete
+   */
+  export type ReportScheduleDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSchedule
+     */
+    select?: ReportScheduleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSchedule
+     */
+    omit?: ReportScheduleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportScheduleInclude<ExtArgs> | null
+    /**
+     * Filter which ReportSchedule to delete.
+     */
+    where: ReportScheduleWhereUniqueInput
+  }
+
+  /**
+   * ReportSchedule deleteMany
+   */
+  export type ReportScheduleDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ReportSchedules to delete
+     */
+    where?: ReportScheduleWhereInput
+    /**
+     * Limit how many ReportSchedules to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * ReportSchedule.event
+   */
+  export type ReportSchedule$eventArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Event
+     */
+    select?: EventSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Event
+     */
+    omit?: EventOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EventInclude<ExtArgs> | null
+    where?: EventWhereInput
+  }
+
+  /**
+   * ReportSchedule without action
+   */
+  export type ReportScheduleDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ReportSchedule
+     */
+    select?: ReportScheduleSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ReportSchedule
+     */
+    omit?: ReportScheduleOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ReportScheduleInclude<ExtArgs> | null
   }
 
 
@@ -69246,6 +78451,7 @@ export namespace Prisma {
     slug: 'slug',
     capacity: 'capacity',
     gateLabels: 'gateLabels',
+    restricted: 'restricted',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -69455,6 +78661,7 @@ export namespace Prisma {
     zone: 'zone',
     description: 'description',
     basePrice: 'basePrice',
+    cashPrice: 'cashPrice',
     fees: 'fees',
     currency: 'currency',
     totalQuantity: 'totalQuantity',
@@ -69526,12 +78733,14 @@ export namespace Prisma {
     channel: 'channel',
     cashierId: 'cashierId',
     posOps: 'posOps',
+    attendees: 'attendees',
     expiresAt: 'expiresAt',
     completedAt: 'completedAt',
     refundedAt: 'refundedAt',
     emailDeliveryBlocked: 'emailDeliveryBlocked',
     emailDeliveryBlockedAt: 'emailDeliveryBlockedAt',
     ticketsEmailToken: 'ticketsEmailToken',
+    seasonPassPurchaseId: 'seasonPassPurchaseId',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -69674,6 +78883,46 @@ export namespace Prisma {
   };
 
   export type EventAssignmentScalarFieldEnum = (typeof EventAssignmentScalarFieldEnum)[keyof typeof EventAssignmentScalarFieldEnum]
+
+
+  export const EventThreadScalarFieldEnum: {
+    id: 'id',
+    eventId: 'eventId',
+    organizationId: 'organizationId',
+    lane: 'lane',
+    kind: 'kind',
+    title: 'title',
+    stationUserId: 'stationUserId',
+    createdById: 'createdById',
+    closedAt: 'closedAt',
+    lastMessageAt: 'lastMessageAt',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type EventThreadScalarFieldEnum = (typeof EventThreadScalarFieldEnum)[keyof typeof EventThreadScalarFieldEnum]
+
+
+  export const EventMessageScalarFieldEnum: {
+    id: 'id',
+    threadId: 'threadId',
+    authorKind: 'authorKind',
+    authorId: 'authorId',
+    body: 'body',
+    internalNote: 'internalNote',
+    createdAt: 'createdAt'
+  };
+
+  export type EventMessageScalarFieldEnum = (typeof EventMessageScalarFieldEnum)[keyof typeof EventMessageScalarFieldEnum]
+
+
+  export const EventThreadReadScalarFieldEnum: {
+    threadId: 'threadId',
+    userId: 'userId',
+    lastReadAt: 'lastReadAt'
+  };
+
+  export type EventThreadReadScalarFieldEnum = (typeof EventThreadReadScalarFieldEnum)[keyof typeof EventThreadReadScalarFieldEnum]
 
 
   export const PosTerminalScalarFieldEnum: {
@@ -69990,6 +79239,7 @@ export namespace Prisma {
     soldQuantity: 'soldQuantity',
     benefits: 'benefits',
     active: 'active',
+    onlineSale: 'onlineSale',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -70000,7 +79250,8 @@ export namespace Prisma {
   export const SeasonPassEventScalarFieldEnum: {
     id: 'id',
     seasonPassId: 'seasonPassId',
-    eventId: 'eventId'
+    eventId: 'eventId',
+    offerId: 'offerId'
   };
 
   export type SeasonPassEventScalarFieldEnum = (typeof SeasonPassEventScalarFieldEnum)[keyof typeof SeasonPassEventScalarFieldEnum]
@@ -70016,10 +79267,74 @@ export namespace Prisma {
     totalAmount: 'totalAmount',
     status: 'status',
     seatSection: 'seatSection',
+    expiresAt: 'expiresAt',
     createdAt: 'createdAt'
   };
 
   export type SeasonPassPurchaseScalarFieldEnum = (typeof SeasonPassPurchaseScalarFieldEnum)[keyof typeof SeasonPassPurchaseScalarFieldEnum]
+
+
+  export const StationCredentialScalarFieldEnum: {
+    id: 'id',
+    userId: 'userId',
+    eventId: 'eventId',
+    organizationId: 'organizationId',
+    sealed: 'sealed',
+    rotatedAt: 'rotatedAt',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type StationCredentialScalarFieldEnum = (typeof StationCredentialScalarFieldEnum)[keyof typeof StationCredentialScalarFieldEnum]
+
+
+  export const PushDeviceScalarFieldEnum: {
+    id: 'id',
+    token: 'token',
+    platform: 'platform',
+    organizationId: 'organizationId',
+    eventIds: 'eventIds',
+    publicIds: 'publicIds',
+    lastSeenAt: 'lastSeenAt',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type PushDeviceScalarFieldEnum = (typeof PushDeviceScalarFieldEnum)[keyof typeof PushDeviceScalarFieldEnum]
+
+
+  export const PrinterScalarFieldEnum: {
+    id: 'id',
+    organizationId: 'organizationId',
+    name: 'name',
+    host: 'host',
+    port: 'port',
+    profileId: 'profileId',
+    settings: 'settings',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type PrinterScalarFieldEnum = (typeof PrinterScalarFieldEnum)[keyof typeof PrinterScalarFieldEnum]
+
+
+  export const ReportScheduleScalarFieldEnum: {
+    id: 'id',
+    organizationId: 'organizationId',
+    eventId: 'eventId',
+    frequency: 'frequency',
+    weekday: 'weekday',
+    hour: 'hour',
+    recipients: 'recipients',
+    active: 'active',
+    nextRunAt: 'nextRunAt',
+    lastSentAt: 'lastSentAt',
+    createdBy: 'createdBy',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type ReportScheduleScalarFieldEnum = (typeof ReportScheduleScalarFieldEnum)[keyof typeof ReportScheduleScalarFieldEnum]
 
 
   export const SortOrder: {
@@ -70461,6 +79776,48 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'ConversationLane'
+   */
+  export type EnumConversationLaneFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ConversationLane'>
+    
+
+
+  /**
+   * Reference to a field of type 'ConversationLane[]'
+   */
+  export type ListEnumConversationLaneFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ConversationLane[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'ConversationThreadKind'
+   */
+  export type EnumConversationThreadKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ConversationThreadKind'>
+    
+
+
+  /**
+   * Reference to a field of type 'ConversationThreadKind[]'
+   */
+  export type ListEnumConversationThreadKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ConversationThreadKind[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'ConversationAuthor'
+   */
+  export type EnumConversationAuthorFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ConversationAuthor'>
+    
+
+
+  /**
+   * Reference to a field of type 'ConversationAuthor[]'
+   */
+  export type ListEnumConversationAuthorFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ConversationAuthor[]'>
+    
+
+
+  /**
    * Reference to a field of type 'PosTerminalStatus'
    */
   export type EnumPosTerminalStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PosTerminalStatus'>
@@ -70698,6 +80055,7 @@ export namespace Prisma {
     fiscalProfile?: XOR<FiscalProfileNullableScalarRelationFilter, FiscalProfileWhereInput> | null
     cfdiInvoices?: CfdiInvoiceListRelationFilter
     seasonPasses?: SeasonPassListRelationFilter
+    reportSchedules?: ReportScheduleListRelationFilter
   }
 
   export type OrganizationOrderByWithRelationInput = {
@@ -70750,6 +80108,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileOrderByWithRelationInput
     cfdiInvoices?: CfdiInvoiceOrderByRelationAggregateInput
     seasonPasses?: SeasonPassOrderByRelationAggregateInput
+    reportSchedules?: ReportScheduleOrderByRelationAggregateInput
   }
 
   export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
@@ -70805,6 +80164,7 @@ export namespace Prisma {
     fiscalProfile?: XOR<FiscalProfileNullableScalarRelationFilter, FiscalProfileWhereInput> | null
     cfdiInvoices?: CfdiInvoiceListRelationFilter
     seasonPasses?: SeasonPassListRelationFilter
+    reportSchedules?: ReportScheduleListRelationFilter
   }, "id" | "slug">
 
   export type OrganizationOrderByWithAggregationInput = {
@@ -71744,9 +81104,11 @@ export namespace Prisma {
     slug?: StringFilter<"AccessZone"> | string
     capacity?: IntNullableFilter<"AccessZone"> | number | null
     gateLabels?: StringNullableListFilter<"AccessZone">
+    restricted?: BoolFilter<"AccessZone"> | boolean
     createdAt?: DateTimeFilter<"AccessZone"> | Date | string
     updatedAt?: DateTimeFilter<"AccessZone"> | Date | string
     venue?: XOR<VenueScalarRelationFilter, VenueWhereInput>
+    offers?: OfferListRelationFilter
     scans?: TicketScanListRelationFilter
   }
 
@@ -71757,9 +81119,11 @@ export namespace Prisma {
     slug?: SortOrder
     capacity?: SortOrderInput | SortOrder
     gateLabels?: SortOrder
+    restricted?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     venue?: VenueOrderByWithRelationInput
+    offers?: OfferOrderByRelationAggregateInput
     scans?: TicketScanOrderByRelationAggregateInput
   }
 
@@ -71774,9 +81138,11 @@ export namespace Prisma {
     slug?: StringFilter<"AccessZone"> | string
     capacity?: IntNullableFilter<"AccessZone"> | number | null
     gateLabels?: StringNullableListFilter<"AccessZone">
+    restricted?: BoolFilter<"AccessZone"> | boolean
     createdAt?: DateTimeFilter<"AccessZone"> | Date | string
     updatedAt?: DateTimeFilter<"AccessZone"> | Date | string
     venue?: XOR<VenueScalarRelationFilter, VenueWhereInput>
+    offers?: OfferListRelationFilter
     scans?: TicketScanListRelationFilter
   }, "id" | "venueId_slug">
 
@@ -71787,6 +81153,7 @@ export namespace Prisma {
     slug?: SortOrder
     capacity?: SortOrderInput | SortOrder
     gateLabels?: SortOrder
+    restricted?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: AccessZoneCountOrderByAggregateInput
@@ -71806,6 +81173,7 @@ export namespace Prisma {
     slug?: StringWithAggregatesFilter<"AccessZone"> | string
     capacity?: IntNullableWithAggregatesFilter<"AccessZone"> | number | null
     gateLabels?: StringNullableListFilter<"AccessZone">
+    restricted?: BoolWithAggregatesFilter<"AccessZone"> | boolean
     createdAt?: DateTimeWithAggregatesFilter<"AccessZone"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"AccessZone"> | Date | string
   }
@@ -72317,6 +81685,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventListRelationFilter
     salePhases?: SalePhaseListRelationFilter
     staffAssignments?: EventAssignmentListRelationFilter
+    conversationThreads?: EventThreadListRelationFilter
+    stationCredentials?: StationCredentialListRelationFilter
+    reportSchedules?: ReportScheduleListRelationFilter
   }
 
   export type EventOrderByWithRelationInput = {
@@ -72380,6 +81751,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventOrderByRelationAggregateInput
     salePhases?: SalePhaseOrderByRelationAggregateInput
     staffAssignments?: EventAssignmentOrderByRelationAggregateInput
+    conversationThreads?: EventThreadOrderByRelationAggregateInput
+    stationCredentials?: StationCredentialOrderByRelationAggregateInput
+    reportSchedules?: ReportScheduleOrderByRelationAggregateInput
   }
 
   export type EventWhereUniqueInput = Prisma.AtLeast<{
@@ -72446,6 +81820,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventListRelationFilter
     salePhases?: SalePhaseListRelationFilter
     staffAssignments?: EventAssignmentListRelationFilter
+    conversationThreads?: EventThreadListRelationFilter
+    stationCredentials?: StationCredentialListRelationFilter
+    reportSchedules?: ReportScheduleListRelationFilter
   }, "id" | "externalId" | "slug">
 
   export type EventOrderByWithAggregationInput = {
@@ -72854,6 +82231,7 @@ export namespace Prisma {
     zone?: StringFilter<"Offer"> | string
     description?: StringNullableFilter<"Offer"> | string | null
     basePrice?: DecimalFilter<"Offer"> | Decimal | DecimalJsLike | number | string
+    cashPrice?: DecimalNullableFilter<"Offer"> | Decimal | DecimalJsLike | number | string | null
     fees?: DecimalFilter<"Offer"> | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFilter<"Offer"> | $Enums.Currency
     totalQuantity?: IntFilter<"Offer"> | number
@@ -72873,6 +82251,8 @@ export namespace Prisma {
     tickets?: TicketListRelationFilter
     orderItems?: OrderItemListRelationFilter
     dynamicPrices?: DynamicPriceListRelationFilter
+    accessZones?: AccessZoneListRelationFilter
+    seasonPassEvents?: SeasonPassEventListRelationFilter
   }
 
   export type OfferOrderByWithRelationInput = {
@@ -72882,6 +82262,7 @@ export namespace Prisma {
     zone?: SortOrder
     description?: SortOrderInput | SortOrder
     basePrice?: SortOrder
+    cashPrice?: SortOrderInput | SortOrder
     fees?: SortOrder
     currency?: SortOrder
     totalQuantity?: SortOrder
@@ -72901,6 +82282,8 @@ export namespace Prisma {
     tickets?: TicketOrderByRelationAggregateInput
     orderItems?: OrderItemOrderByRelationAggregateInput
     dynamicPrices?: DynamicPriceOrderByRelationAggregateInput
+    accessZones?: AccessZoneOrderByRelationAggregateInput
+    seasonPassEvents?: SeasonPassEventOrderByRelationAggregateInput
   }
 
   export type OfferWhereUniqueInput = Prisma.AtLeast<{
@@ -72914,6 +82297,7 @@ export namespace Prisma {
     zone?: StringFilter<"Offer"> | string
     description?: StringNullableFilter<"Offer"> | string | null
     basePrice?: DecimalFilter<"Offer"> | Decimal | DecimalJsLike | number | string
+    cashPrice?: DecimalNullableFilter<"Offer"> | Decimal | DecimalJsLike | number | string | null
     fees?: DecimalFilter<"Offer"> | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFilter<"Offer"> | $Enums.Currency
     totalQuantity?: IntFilter<"Offer"> | number
@@ -72933,6 +82317,8 @@ export namespace Prisma {
     tickets?: TicketListRelationFilter
     orderItems?: OrderItemListRelationFilter
     dynamicPrices?: DynamicPriceListRelationFilter
+    accessZones?: AccessZoneListRelationFilter
+    seasonPassEvents?: SeasonPassEventListRelationFilter
   }, "id" | "eventId_zone">
 
   export type OfferOrderByWithAggregationInput = {
@@ -72942,6 +82328,7 @@ export namespace Prisma {
     zone?: SortOrder
     description?: SortOrderInput | SortOrder
     basePrice?: SortOrder
+    cashPrice?: SortOrderInput | SortOrder
     fees?: SortOrder
     currency?: SortOrder
     totalQuantity?: SortOrder
@@ -72974,6 +82361,7 @@ export namespace Prisma {
     zone?: StringWithAggregatesFilter<"Offer"> | string
     description?: StringNullableWithAggregatesFilter<"Offer"> | string | null
     basePrice?: DecimalWithAggregatesFilter<"Offer"> | Decimal | DecimalJsLike | number | string
+    cashPrice?: DecimalNullableWithAggregatesFilter<"Offer"> | Decimal | DecimalJsLike | number | string | null
     fees?: DecimalWithAggregatesFilter<"Offer"> | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyWithAggregatesFilter<"Offer"> | $Enums.Currency
     totalQuantity?: IntWithAggregatesFilter<"Offer"> | number
@@ -73177,12 +82565,14 @@ export namespace Prisma {
     channel?: EnumSalesChannelFilter<"Order"> | $Enums.SalesChannel
     cashierId?: StringNullableFilter<"Order"> | string | null
     posOps?: JsonNullableFilter<"Order">
+    attendees?: JsonNullableFilter<"Order">
     expiresAt?: DateTimeFilter<"Order"> | Date | string
     completedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
     refundedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
     emailDeliveryBlocked?: BoolFilter<"Order"> | boolean
     emailDeliveryBlockedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
     ticketsEmailToken?: StringNullableFilter<"Order"> | string | null
+    seasonPassPurchaseId?: StringNullableFilter<"Order"> | string | null
     createdAt?: DateTimeFilter<"Order"> | Date | string
     updatedAt?: DateTimeFilter<"Order"> | Date | string
     organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
@@ -73190,6 +82580,7 @@ export namespace Prisma {
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
     promotion?: XOR<PromotionNullableScalarRelationFilter, PromotionWhereInput> | null
     payment?: XOR<PaymentNullableScalarRelationFilter, PaymentWhereInput> | null
+    seasonPassPurchase?: XOR<SeasonPassPurchaseNullableScalarRelationFilter, SeasonPassPurchaseWhereInput> | null
     items?: OrderItemListRelationFilter
     refunds?: RefundListRelationFilter
     fraudFlags?: FraudFlagListRelationFilter
@@ -73220,12 +82611,14 @@ export namespace Prisma {
     channel?: SortOrder
     cashierId?: SortOrderInput | SortOrder
     posOps?: SortOrderInput | SortOrder
+    attendees?: SortOrderInput | SortOrder
     expiresAt?: SortOrder
     completedAt?: SortOrderInput | SortOrder
     refundedAt?: SortOrderInput | SortOrder
     emailDeliveryBlocked?: SortOrder
     emailDeliveryBlockedAt?: SortOrderInput | SortOrder
     ticketsEmailToken?: SortOrderInput | SortOrder
+    seasonPassPurchaseId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     organization?: OrganizationOrderByWithRelationInput
@@ -73233,6 +82626,7 @@ export namespace Prisma {
     user?: UserOrderByWithRelationInput
     promotion?: PromotionOrderByWithRelationInput
     payment?: PaymentOrderByWithRelationInput
+    seasonPassPurchase?: SeasonPassPurchaseOrderByWithRelationInput
     items?: OrderItemOrderByRelationAggregateInput
     refunds?: RefundOrderByRelationAggregateInput
     fraudFlags?: FraudFlagOrderByRelationAggregateInput
@@ -73267,11 +82661,13 @@ export namespace Prisma {
     channel?: EnumSalesChannelFilter<"Order"> | $Enums.SalesChannel
     cashierId?: StringNullableFilter<"Order"> | string | null
     posOps?: JsonNullableFilter<"Order">
+    attendees?: JsonNullableFilter<"Order">
     expiresAt?: DateTimeFilter<"Order"> | Date | string
     completedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
     refundedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
     emailDeliveryBlocked?: BoolFilter<"Order"> | boolean
     emailDeliveryBlockedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
+    seasonPassPurchaseId?: StringNullableFilter<"Order"> | string | null
     createdAt?: DateTimeFilter<"Order"> | Date | string
     updatedAt?: DateTimeFilter<"Order"> | Date | string
     organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
@@ -73279,6 +82675,7 @@ export namespace Prisma {
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
     promotion?: XOR<PromotionNullableScalarRelationFilter, PromotionWhereInput> | null
     payment?: XOR<PaymentNullableScalarRelationFilter, PaymentWhereInput> | null
+    seasonPassPurchase?: XOR<SeasonPassPurchaseNullableScalarRelationFilter, SeasonPassPurchaseWhereInput> | null
     items?: OrderItemListRelationFilter
     refunds?: RefundListRelationFilter
     fraudFlags?: FraudFlagListRelationFilter
@@ -73309,12 +82706,14 @@ export namespace Prisma {
     channel?: SortOrder
     cashierId?: SortOrderInput | SortOrder
     posOps?: SortOrderInput | SortOrder
+    attendees?: SortOrderInput | SortOrder
     expiresAt?: SortOrder
     completedAt?: SortOrderInput | SortOrder
     refundedAt?: SortOrderInput | SortOrder
     emailDeliveryBlocked?: SortOrder
     emailDeliveryBlockedAt?: SortOrderInput | SortOrder
     ticketsEmailToken?: SortOrderInput | SortOrder
+    seasonPassPurchaseId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: OrderCountOrderByAggregateInput
@@ -73351,12 +82750,14 @@ export namespace Prisma {
     channel?: EnumSalesChannelWithAggregatesFilter<"Order"> | $Enums.SalesChannel
     cashierId?: StringNullableWithAggregatesFilter<"Order"> | string | null
     posOps?: JsonNullableWithAggregatesFilter<"Order">
+    attendees?: JsonNullableWithAggregatesFilter<"Order">
     expiresAt?: DateTimeWithAggregatesFilter<"Order"> | Date | string
     completedAt?: DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
     refundedAt?: DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
     emailDeliveryBlocked?: BoolWithAggregatesFilter<"Order"> | boolean
     emailDeliveryBlockedAt?: DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
     ticketsEmailToken?: StringNullableWithAggregatesFilter<"Order"> | string | null
+    seasonPassPurchaseId?: StringNullableWithAggregatesFilter<"Order"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Order"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Order"> | Date | string
   }
@@ -73671,6 +83072,10 @@ export namespace Prisma {
     accessPolicy?: XOR<UserAccessPolicyNullableScalarRelationFilter, UserAccessPolicyWhereInput> | null
     eventAssignments?: EventAssignmentListRelationFilter
     assignmentsMade?: EventAssignmentListRelationFilter
+    stationThreads?: EventThreadListRelationFilter
+    eventMessages?: EventMessageListRelationFilter
+    threadReads?: EventThreadReadListRelationFilter
+    stationCredential?: XOR<StationCredentialNullableScalarRelationFilter, StationCredentialWhereInput> | null
   }
 
   export type UserOrderByWithRelationInput = {
@@ -73708,6 +83113,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyOrderByWithRelationInput
     eventAssignments?: EventAssignmentOrderByRelationAggregateInput
     assignmentsMade?: EventAssignmentOrderByRelationAggregateInput
+    stationThreads?: EventThreadOrderByRelationAggregateInput
+    eventMessages?: EventMessageOrderByRelationAggregateInput
+    threadReads?: EventThreadReadOrderByRelationAggregateInput
+    stationCredential?: StationCredentialOrderByWithRelationInput
   }
 
   export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -73748,6 +83157,10 @@ export namespace Prisma {
     accessPolicy?: XOR<UserAccessPolicyNullableScalarRelationFilter, UserAccessPolicyWhereInput> | null
     eventAssignments?: EventAssignmentListRelationFilter
     assignmentsMade?: EventAssignmentListRelationFilter
+    stationThreads?: EventThreadListRelationFilter
+    eventMessages?: EventMessageListRelationFilter
+    threadReads?: EventThreadReadListRelationFilter
+    stationCredential?: XOR<StationCredentialNullableScalarRelationFilter, StationCredentialWhereInput> | null
   }, "id" | "email">
 
   export type UserOrderByWithAggregationInput = {
@@ -74097,6 +83510,223 @@ export namespace Prisma {
     createdById?: StringNullableWithAggregatesFilter<"EventAssignment"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"EventAssignment"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"EventAssignment"> | Date | string
+  }
+
+  export type EventThreadWhereInput = {
+    AND?: EventThreadWhereInput | EventThreadWhereInput[]
+    OR?: EventThreadWhereInput[]
+    NOT?: EventThreadWhereInput | EventThreadWhereInput[]
+    id?: StringFilter<"EventThread"> | string
+    eventId?: StringFilter<"EventThread"> | string
+    organizationId?: StringFilter<"EventThread"> | string
+    lane?: EnumConversationLaneFilter<"EventThread"> | $Enums.ConversationLane
+    kind?: EnumConversationThreadKindFilter<"EventThread"> | $Enums.ConversationThreadKind
+    title?: StringFilter<"EventThread"> | string
+    stationUserId?: StringNullableFilter<"EventThread"> | string | null
+    createdById?: StringNullableFilter<"EventThread"> | string | null
+    closedAt?: DateTimeNullableFilter<"EventThread"> | Date | string | null
+    lastMessageAt?: DateTimeNullableFilter<"EventThread"> | Date | string | null
+    createdAt?: DateTimeFilter<"EventThread"> | Date | string
+    updatedAt?: DateTimeFilter<"EventThread"> | Date | string
+    event?: XOR<EventScalarRelationFilter, EventWhereInput>
+    stationUser?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+    messages?: EventMessageListRelationFilter
+    reads?: EventThreadReadListRelationFilter
+  }
+
+  export type EventThreadOrderByWithRelationInput = {
+    id?: SortOrder
+    eventId?: SortOrder
+    organizationId?: SortOrder
+    lane?: SortOrder
+    kind?: SortOrder
+    title?: SortOrder
+    stationUserId?: SortOrderInput | SortOrder
+    createdById?: SortOrderInput | SortOrder
+    closedAt?: SortOrderInput | SortOrder
+    lastMessageAt?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    event?: EventOrderByWithRelationInput
+    stationUser?: UserOrderByWithRelationInput
+    messages?: EventMessageOrderByRelationAggregateInput
+    reads?: EventThreadReadOrderByRelationAggregateInput
+  }
+
+  export type EventThreadWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    eventId_stationUserId?: EventThreadEventIdStationUserIdCompoundUniqueInput
+    AND?: EventThreadWhereInput | EventThreadWhereInput[]
+    OR?: EventThreadWhereInput[]
+    NOT?: EventThreadWhereInput | EventThreadWhereInput[]
+    eventId?: StringFilter<"EventThread"> | string
+    organizationId?: StringFilter<"EventThread"> | string
+    lane?: EnumConversationLaneFilter<"EventThread"> | $Enums.ConversationLane
+    kind?: EnumConversationThreadKindFilter<"EventThread"> | $Enums.ConversationThreadKind
+    title?: StringFilter<"EventThread"> | string
+    stationUserId?: StringNullableFilter<"EventThread"> | string | null
+    createdById?: StringNullableFilter<"EventThread"> | string | null
+    closedAt?: DateTimeNullableFilter<"EventThread"> | Date | string | null
+    lastMessageAt?: DateTimeNullableFilter<"EventThread"> | Date | string | null
+    createdAt?: DateTimeFilter<"EventThread"> | Date | string
+    updatedAt?: DateTimeFilter<"EventThread"> | Date | string
+    event?: XOR<EventScalarRelationFilter, EventWhereInput>
+    stationUser?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+    messages?: EventMessageListRelationFilter
+    reads?: EventThreadReadListRelationFilter
+  }, "id" | "eventId_stationUserId">
+
+  export type EventThreadOrderByWithAggregationInput = {
+    id?: SortOrder
+    eventId?: SortOrder
+    organizationId?: SortOrder
+    lane?: SortOrder
+    kind?: SortOrder
+    title?: SortOrder
+    stationUserId?: SortOrderInput | SortOrder
+    createdById?: SortOrderInput | SortOrder
+    closedAt?: SortOrderInput | SortOrder
+    lastMessageAt?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: EventThreadCountOrderByAggregateInput
+    _max?: EventThreadMaxOrderByAggregateInput
+    _min?: EventThreadMinOrderByAggregateInput
+  }
+
+  export type EventThreadScalarWhereWithAggregatesInput = {
+    AND?: EventThreadScalarWhereWithAggregatesInput | EventThreadScalarWhereWithAggregatesInput[]
+    OR?: EventThreadScalarWhereWithAggregatesInput[]
+    NOT?: EventThreadScalarWhereWithAggregatesInput | EventThreadScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"EventThread"> | string
+    eventId?: StringWithAggregatesFilter<"EventThread"> | string
+    organizationId?: StringWithAggregatesFilter<"EventThread"> | string
+    lane?: EnumConversationLaneWithAggregatesFilter<"EventThread"> | $Enums.ConversationLane
+    kind?: EnumConversationThreadKindWithAggregatesFilter<"EventThread"> | $Enums.ConversationThreadKind
+    title?: StringWithAggregatesFilter<"EventThread"> | string
+    stationUserId?: StringNullableWithAggregatesFilter<"EventThread"> | string | null
+    createdById?: StringNullableWithAggregatesFilter<"EventThread"> | string | null
+    closedAt?: DateTimeNullableWithAggregatesFilter<"EventThread"> | Date | string | null
+    lastMessageAt?: DateTimeNullableWithAggregatesFilter<"EventThread"> | Date | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"EventThread"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"EventThread"> | Date | string
+  }
+
+  export type EventMessageWhereInput = {
+    AND?: EventMessageWhereInput | EventMessageWhereInput[]
+    OR?: EventMessageWhereInput[]
+    NOT?: EventMessageWhereInput | EventMessageWhereInput[]
+    id?: StringFilter<"EventMessage"> | string
+    threadId?: StringFilter<"EventMessage"> | string
+    authorKind?: EnumConversationAuthorFilter<"EventMessage"> | $Enums.ConversationAuthor
+    authorId?: StringNullableFilter<"EventMessage"> | string | null
+    body?: StringFilter<"EventMessage"> | string
+    internalNote?: BoolFilter<"EventMessage"> | boolean
+    createdAt?: DateTimeFilter<"EventMessage"> | Date | string
+    thread?: XOR<EventThreadScalarRelationFilter, EventThreadWhereInput>
+    author?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+  }
+
+  export type EventMessageOrderByWithRelationInput = {
+    id?: SortOrder
+    threadId?: SortOrder
+    authorKind?: SortOrder
+    authorId?: SortOrderInput | SortOrder
+    body?: SortOrder
+    internalNote?: SortOrder
+    createdAt?: SortOrder
+    thread?: EventThreadOrderByWithRelationInput
+    author?: UserOrderByWithRelationInput
+  }
+
+  export type EventMessageWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: EventMessageWhereInput | EventMessageWhereInput[]
+    OR?: EventMessageWhereInput[]
+    NOT?: EventMessageWhereInput | EventMessageWhereInput[]
+    threadId?: StringFilter<"EventMessage"> | string
+    authorKind?: EnumConversationAuthorFilter<"EventMessage"> | $Enums.ConversationAuthor
+    authorId?: StringNullableFilter<"EventMessage"> | string | null
+    body?: StringFilter<"EventMessage"> | string
+    internalNote?: BoolFilter<"EventMessage"> | boolean
+    createdAt?: DateTimeFilter<"EventMessage"> | Date | string
+    thread?: XOR<EventThreadScalarRelationFilter, EventThreadWhereInput>
+    author?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
+  }, "id">
+
+  export type EventMessageOrderByWithAggregationInput = {
+    id?: SortOrder
+    threadId?: SortOrder
+    authorKind?: SortOrder
+    authorId?: SortOrderInput | SortOrder
+    body?: SortOrder
+    internalNote?: SortOrder
+    createdAt?: SortOrder
+    _count?: EventMessageCountOrderByAggregateInput
+    _max?: EventMessageMaxOrderByAggregateInput
+    _min?: EventMessageMinOrderByAggregateInput
+  }
+
+  export type EventMessageScalarWhereWithAggregatesInput = {
+    AND?: EventMessageScalarWhereWithAggregatesInput | EventMessageScalarWhereWithAggregatesInput[]
+    OR?: EventMessageScalarWhereWithAggregatesInput[]
+    NOT?: EventMessageScalarWhereWithAggregatesInput | EventMessageScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"EventMessage"> | string
+    threadId?: StringWithAggregatesFilter<"EventMessage"> | string
+    authorKind?: EnumConversationAuthorWithAggregatesFilter<"EventMessage"> | $Enums.ConversationAuthor
+    authorId?: StringNullableWithAggregatesFilter<"EventMessage"> | string | null
+    body?: StringWithAggregatesFilter<"EventMessage"> | string
+    internalNote?: BoolWithAggregatesFilter<"EventMessage"> | boolean
+    createdAt?: DateTimeWithAggregatesFilter<"EventMessage"> | Date | string
+  }
+
+  export type EventThreadReadWhereInput = {
+    AND?: EventThreadReadWhereInput | EventThreadReadWhereInput[]
+    OR?: EventThreadReadWhereInput[]
+    NOT?: EventThreadReadWhereInput | EventThreadReadWhereInput[]
+    threadId?: StringFilter<"EventThreadRead"> | string
+    userId?: StringFilter<"EventThreadRead"> | string
+    lastReadAt?: DateTimeFilter<"EventThreadRead"> | Date | string
+    thread?: XOR<EventThreadScalarRelationFilter, EventThreadWhereInput>
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }
+
+  export type EventThreadReadOrderByWithRelationInput = {
+    threadId?: SortOrder
+    userId?: SortOrder
+    lastReadAt?: SortOrder
+    thread?: EventThreadOrderByWithRelationInput
+    user?: UserOrderByWithRelationInput
+  }
+
+  export type EventThreadReadWhereUniqueInput = Prisma.AtLeast<{
+    threadId_userId?: EventThreadReadThreadIdUserIdCompoundUniqueInput
+    AND?: EventThreadReadWhereInput | EventThreadReadWhereInput[]
+    OR?: EventThreadReadWhereInput[]
+    NOT?: EventThreadReadWhereInput | EventThreadReadWhereInput[]
+    threadId?: StringFilter<"EventThreadRead"> | string
+    userId?: StringFilter<"EventThreadRead"> | string
+    lastReadAt?: DateTimeFilter<"EventThreadRead"> | Date | string
+    thread?: XOR<EventThreadScalarRelationFilter, EventThreadWhereInput>
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+  }, "threadId_userId">
+
+  export type EventThreadReadOrderByWithAggregationInput = {
+    threadId?: SortOrder
+    userId?: SortOrder
+    lastReadAt?: SortOrder
+    _count?: EventThreadReadCountOrderByAggregateInput
+    _max?: EventThreadReadMaxOrderByAggregateInput
+    _min?: EventThreadReadMinOrderByAggregateInput
+  }
+
+  export type EventThreadReadScalarWhereWithAggregatesInput = {
+    AND?: EventThreadReadScalarWhereWithAggregatesInput | EventThreadReadScalarWhereWithAggregatesInput[]
+    OR?: EventThreadReadScalarWhereWithAggregatesInput[]
+    NOT?: EventThreadReadScalarWhereWithAggregatesInput | EventThreadReadScalarWhereWithAggregatesInput[]
+    threadId?: StringWithAggregatesFilter<"EventThreadRead"> | string
+    userId?: StringWithAggregatesFilter<"EventThreadRead"> | string
+    lastReadAt?: DateTimeWithAggregatesFilter<"EventThreadRead"> | Date | string
   }
 
   export type PosTerminalWhereInput = {
@@ -75657,6 +85287,7 @@ export namespace Prisma {
     soldQuantity?: IntFilter<"SeasonPass"> | number
     benefits?: JsonNullableFilter<"SeasonPass">
     active?: BoolFilter<"SeasonPass"> | boolean
+    onlineSale?: BoolFilter<"SeasonPass"> | boolean
     createdAt?: DateTimeFilter<"SeasonPass"> | Date | string
     updatedAt?: DateTimeFilter<"SeasonPass"> | Date | string
     organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
@@ -75681,6 +85312,7 @@ export namespace Prisma {
     soldQuantity?: SortOrder
     benefits?: SortOrderInput | SortOrder
     active?: SortOrder
+    onlineSale?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     organization?: OrganizationOrderByWithRelationInput
@@ -75709,6 +85341,7 @@ export namespace Prisma {
     soldQuantity?: IntFilter<"SeasonPass"> | number
     benefits?: JsonNullableFilter<"SeasonPass">
     active?: BoolFilter<"SeasonPass"> | boolean
+    onlineSale?: BoolFilter<"SeasonPass"> | boolean
     createdAt?: DateTimeFilter<"SeasonPass"> | Date | string
     updatedAt?: DateTimeFilter<"SeasonPass"> | Date | string
     organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
@@ -75733,6 +85366,7 @@ export namespace Prisma {
     soldQuantity?: SortOrder
     benefits?: SortOrderInput | SortOrder
     active?: SortOrder
+    onlineSale?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: SeasonPassCountOrderByAggregateInput
@@ -75761,6 +85395,7 @@ export namespace Prisma {
     soldQuantity?: IntWithAggregatesFilter<"SeasonPass"> | number
     benefits?: JsonNullableWithAggregatesFilter<"SeasonPass">
     active?: BoolWithAggregatesFilter<"SeasonPass"> | boolean
+    onlineSale?: BoolWithAggregatesFilter<"SeasonPass"> | boolean
     createdAt?: DateTimeWithAggregatesFilter<"SeasonPass"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"SeasonPass"> | Date | string
   }
@@ -75772,16 +85407,20 @@ export namespace Prisma {
     id?: StringFilter<"SeasonPassEvent"> | string
     seasonPassId?: StringFilter<"SeasonPassEvent"> | string
     eventId?: StringFilter<"SeasonPassEvent"> | string
+    offerId?: StringNullableFilter<"SeasonPassEvent"> | string | null
     seasonPass?: XOR<SeasonPassScalarRelationFilter, SeasonPassWhereInput>
     event?: XOR<EventScalarRelationFilter, EventWhereInput>
+    offer?: XOR<OfferNullableScalarRelationFilter, OfferWhereInput> | null
   }
 
   export type SeasonPassEventOrderByWithRelationInput = {
     id?: SortOrder
     seasonPassId?: SortOrder
     eventId?: SortOrder
+    offerId?: SortOrderInput | SortOrder
     seasonPass?: SeasonPassOrderByWithRelationInput
     event?: EventOrderByWithRelationInput
+    offer?: OfferOrderByWithRelationInput
   }
 
   export type SeasonPassEventWhereUniqueInput = Prisma.AtLeast<{
@@ -75792,14 +85431,17 @@ export namespace Prisma {
     NOT?: SeasonPassEventWhereInput | SeasonPassEventWhereInput[]
     seasonPassId?: StringFilter<"SeasonPassEvent"> | string
     eventId?: StringFilter<"SeasonPassEvent"> | string
+    offerId?: StringNullableFilter<"SeasonPassEvent"> | string | null
     seasonPass?: XOR<SeasonPassScalarRelationFilter, SeasonPassWhereInput>
     event?: XOR<EventScalarRelationFilter, EventWhereInput>
+    offer?: XOR<OfferNullableScalarRelationFilter, OfferWhereInput> | null
   }, "id" | "seasonPassId_eventId">
 
   export type SeasonPassEventOrderByWithAggregationInput = {
     id?: SortOrder
     seasonPassId?: SortOrder
     eventId?: SortOrder
+    offerId?: SortOrderInput | SortOrder
     _count?: SeasonPassEventCountOrderByAggregateInput
     _max?: SeasonPassEventMaxOrderByAggregateInput
     _min?: SeasonPassEventMinOrderByAggregateInput
@@ -75812,6 +85454,7 @@ export namespace Prisma {
     id?: StringWithAggregatesFilter<"SeasonPassEvent"> | string
     seasonPassId?: StringWithAggregatesFilter<"SeasonPassEvent"> | string
     eventId?: StringWithAggregatesFilter<"SeasonPassEvent"> | string
+    offerId?: StringNullableWithAggregatesFilter<"SeasonPassEvent"> | string | null
   }
 
   export type SeasonPassPurchaseWhereInput = {
@@ -75827,8 +85470,10 @@ export namespace Prisma {
     totalAmount?: DecimalFilter<"SeasonPassPurchase"> | Decimal | DecimalJsLike | number | string
     status?: EnumSeasonPassPurchaseStatusFilter<"SeasonPassPurchase"> | $Enums.SeasonPassPurchaseStatus
     seatSection?: StringNullableFilter<"SeasonPassPurchase"> | string | null
+    expiresAt?: DateTimeNullableFilter<"SeasonPassPurchase"> | Date | string | null
     createdAt?: DateTimeFilter<"SeasonPassPurchase"> | Date | string
     seasonPass?: XOR<SeasonPassScalarRelationFilter, SeasonPassWhereInput>
+    orders?: OrderListRelationFilter
   }
 
   export type SeasonPassPurchaseOrderByWithRelationInput = {
@@ -75841,8 +85486,10 @@ export namespace Prisma {
     totalAmount?: SortOrder
     status?: SortOrder
     seatSection?: SortOrderInput | SortOrder
+    expiresAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     seasonPass?: SeasonPassOrderByWithRelationInput
+    orders?: OrderOrderByRelationAggregateInput
   }
 
   export type SeasonPassPurchaseWhereUniqueInput = Prisma.AtLeast<{
@@ -75858,8 +85505,10 @@ export namespace Prisma {
     totalAmount?: DecimalFilter<"SeasonPassPurchase"> | Decimal | DecimalJsLike | number | string
     status?: EnumSeasonPassPurchaseStatusFilter<"SeasonPassPurchase"> | $Enums.SeasonPassPurchaseStatus
     seatSection?: StringNullableFilter<"SeasonPassPurchase"> | string | null
+    expiresAt?: DateTimeNullableFilter<"SeasonPassPurchase"> | Date | string | null
     createdAt?: DateTimeFilter<"SeasonPassPurchase"> | Date | string
     seasonPass?: XOR<SeasonPassScalarRelationFilter, SeasonPassWhereInput>
+    orders?: OrderListRelationFilter
   }, "id">
 
   export type SeasonPassPurchaseOrderByWithAggregationInput = {
@@ -75872,6 +85521,7 @@ export namespace Prisma {
     totalAmount?: SortOrder
     status?: SortOrder
     seatSection?: SortOrderInput | SortOrder
+    expiresAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     _count?: SeasonPassPurchaseCountOrderByAggregateInput
     _avg?: SeasonPassPurchaseAvgOrderByAggregateInput
@@ -75893,7 +85543,328 @@ export namespace Prisma {
     totalAmount?: DecimalWithAggregatesFilter<"SeasonPassPurchase"> | Decimal | DecimalJsLike | number | string
     status?: EnumSeasonPassPurchaseStatusWithAggregatesFilter<"SeasonPassPurchase"> | $Enums.SeasonPassPurchaseStatus
     seatSection?: StringNullableWithAggregatesFilter<"SeasonPassPurchase"> | string | null
+    expiresAt?: DateTimeNullableWithAggregatesFilter<"SeasonPassPurchase"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"SeasonPassPurchase"> | Date | string
+  }
+
+  export type StationCredentialWhereInput = {
+    AND?: StationCredentialWhereInput | StationCredentialWhereInput[]
+    OR?: StationCredentialWhereInput[]
+    NOT?: StationCredentialWhereInput | StationCredentialWhereInput[]
+    id?: StringFilter<"StationCredential"> | string
+    userId?: StringFilter<"StationCredential"> | string
+    eventId?: StringFilter<"StationCredential"> | string
+    organizationId?: StringFilter<"StationCredential"> | string
+    sealed?: StringFilter<"StationCredential"> | string
+    rotatedAt?: DateTimeNullableFilter<"StationCredential"> | Date | string | null
+    createdAt?: DateTimeFilter<"StationCredential"> | Date | string
+    updatedAt?: DateTimeFilter<"StationCredential"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+    event?: XOR<EventScalarRelationFilter, EventWhereInput>
+  }
+
+  export type StationCredentialOrderByWithRelationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    eventId?: SortOrder
+    organizationId?: SortOrder
+    sealed?: SortOrder
+    rotatedAt?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    user?: UserOrderByWithRelationInput
+    event?: EventOrderByWithRelationInput
+  }
+
+  export type StationCredentialWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    userId?: string
+    AND?: StationCredentialWhereInput | StationCredentialWhereInput[]
+    OR?: StationCredentialWhereInput[]
+    NOT?: StationCredentialWhereInput | StationCredentialWhereInput[]
+    eventId?: StringFilter<"StationCredential"> | string
+    organizationId?: StringFilter<"StationCredential"> | string
+    sealed?: StringFilter<"StationCredential"> | string
+    rotatedAt?: DateTimeNullableFilter<"StationCredential"> | Date | string | null
+    createdAt?: DateTimeFilter<"StationCredential"> | Date | string
+    updatedAt?: DateTimeFilter<"StationCredential"> | Date | string
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+    event?: XOR<EventScalarRelationFilter, EventWhereInput>
+  }, "id" | "userId">
+
+  export type StationCredentialOrderByWithAggregationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    eventId?: SortOrder
+    organizationId?: SortOrder
+    sealed?: SortOrder
+    rotatedAt?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: StationCredentialCountOrderByAggregateInput
+    _max?: StationCredentialMaxOrderByAggregateInput
+    _min?: StationCredentialMinOrderByAggregateInput
+  }
+
+  export type StationCredentialScalarWhereWithAggregatesInput = {
+    AND?: StationCredentialScalarWhereWithAggregatesInput | StationCredentialScalarWhereWithAggregatesInput[]
+    OR?: StationCredentialScalarWhereWithAggregatesInput[]
+    NOT?: StationCredentialScalarWhereWithAggregatesInput | StationCredentialScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"StationCredential"> | string
+    userId?: StringWithAggregatesFilter<"StationCredential"> | string
+    eventId?: StringWithAggregatesFilter<"StationCredential"> | string
+    organizationId?: StringWithAggregatesFilter<"StationCredential"> | string
+    sealed?: StringWithAggregatesFilter<"StationCredential"> | string
+    rotatedAt?: DateTimeNullableWithAggregatesFilter<"StationCredential"> | Date | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"StationCredential"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"StationCredential"> | Date | string
+  }
+
+  export type PushDeviceWhereInput = {
+    AND?: PushDeviceWhereInput | PushDeviceWhereInput[]
+    OR?: PushDeviceWhereInput[]
+    NOT?: PushDeviceWhereInput | PushDeviceWhereInput[]
+    id?: StringFilter<"PushDevice"> | string
+    token?: StringFilter<"PushDevice"> | string
+    platform?: StringFilter<"PushDevice"> | string
+    organizationId?: StringFilter<"PushDevice"> | string
+    eventIds?: StringNullableListFilter<"PushDevice">
+    publicIds?: StringNullableListFilter<"PushDevice">
+    lastSeenAt?: DateTimeFilter<"PushDevice"> | Date | string
+    createdAt?: DateTimeFilter<"PushDevice"> | Date | string
+    updatedAt?: DateTimeFilter<"PushDevice"> | Date | string
+  }
+
+  export type PushDeviceOrderByWithRelationInput = {
+    id?: SortOrder
+    token?: SortOrder
+    platform?: SortOrder
+    organizationId?: SortOrder
+    eventIds?: SortOrder
+    publicIds?: SortOrder
+    lastSeenAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type PushDeviceWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    token?: string
+    AND?: PushDeviceWhereInput | PushDeviceWhereInput[]
+    OR?: PushDeviceWhereInput[]
+    NOT?: PushDeviceWhereInput | PushDeviceWhereInput[]
+    platform?: StringFilter<"PushDevice"> | string
+    organizationId?: StringFilter<"PushDevice"> | string
+    eventIds?: StringNullableListFilter<"PushDevice">
+    publicIds?: StringNullableListFilter<"PushDevice">
+    lastSeenAt?: DateTimeFilter<"PushDevice"> | Date | string
+    createdAt?: DateTimeFilter<"PushDevice"> | Date | string
+    updatedAt?: DateTimeFilter<"PushDevice"> | Date | string
+  }, "id" | "token">
+
+  export type PushDeviceOrderByWithAggregationInput = {
+    id?: SortOrder
+    token?: SortOrder
+    platform?: SortOrder
+    organizationId?: SortOrder
+    eventIds?: SortOrder
+    publicIds?: SortOrder
+    lastSeenAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: PushDeviceCountOrderByAggregateInput
+    _max?: PushDeviceMaxOrderByAggregateInput
+    _min?: PushDeviceMinOrderByAggregateInput
+  }
+
+  export type PushDeviceScalarWhereWithAggregatesInput = {
+    AND?: PushDeviceScalarWhereWithAggregatesInput | PushDeviceScalarWhereWithAggregatesInput[]
+    OR?: PushDeviceScalarWhereWithAggregatesInput[]
+    NOT?: PushDeviceScalarWhereWithAggregatesInput | PushDeviceScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"PushDevice"> | string
+    token?: StringWithAggregatesFilter<"PushDevice"> | string
+    platform?: StringWithAggregatesFilter<"PushDevice"> | string
+    organizationId?: StringWithAggregatesFilter<"PushDevice"> | string
+    eventIds?: StringNullableListFilter<"PushDevice">
+    publicIds?: StringNullableListFilter<"PushDevice">
+    lastSeenAt?: DateTimeWithAggregatesFilter<"PushDevice"> | Date | string
+    createdAt?: DateTimeWithAggregatesFilter<"PushDevice"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"PushDevice"> | Date | string
+  }
+
+  export type PrinterWhereInput = {
+    AND?: PrinterWhereInput | PrinterWhereInput[]
+    OR?: PrinterWhereInput[]
+    NOT?: PrinterWhereInput | PrinterWhereInput[]
+    id?: StringFilter<"Printer"> | string
+    organizationId?: StringFilter<"Printer"> | string
+    name?: StringFilter<"Printer"> | string
+    host?: StringFilter<"Printer"> | string
+    port?: IntFilter<"Printer"> | number
+    profileId?: StringFilter<"Printer"> | string
+    settings?: JsonNullableFilter<"Printer">
+    createdAt?: DateTimeFilter<"Printer"> | Date | string
+    updatedAt?: DateTimeFilter<"Printer"> | Date | string
+  }
+
+  export type PrinterOrderByWithRelationInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    name?: SortOrder
+    host?: SortOrder
+    port?: SortOrder
+    profileId?: SortOrder
+    settings?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type PrinterWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    organizationId_host_port?: PrinterOrganizationIdHostPortCompoundUniqueInput
+    AND?: PrinterWhereInput | PrinterWhereInput[]
+    OR?: PrinterWhereInput[]
+    NOT?: PrinterWhereInput | PrinterWhereInput[]
+    organizationId?: StringFilter<"Printer"> | string
+    name?: StringFilter<"Printer"> | string
+    host?: StringFilter<"Printer"> | string
+    port?: IntFilter<"Printer"> | number
+    profileId?: StringFilter<"Printer"> | string
+    settings?: JsonNullableFilter<"Printer">
+    createdAt?: DateTimeFilter<"Printer"> | Date | string
+    updatedAt?: DateTimeFilter<"Printer"> | Date | string
+  }, "id" | "organizationId_host_port">
+
+  export type PrinterOrderByWithAggregationInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    name?: SortOrder
+    host?: SortOrder
+    port?: SortOrder
+    profileId?: SortOrder
+    settings?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: PrinterCountOrderByAggregateInput
+    _avg?: PrinterAvgOrderByAggregateInput
+    _max?: PrinterMaxOrderByAggregateInput
+    _min?: PrinterMinOrderByAggregateInput
+    _sum?: PrinterSumOrderByAggregateInput
+  }
+
+  export type PrinterScalarWhereWithAggregatesInput = {
+    AND?: PrinterScalarWhereWithAggregatesInput | PrinterScalarWhereWithAggregatesInput[]
+    OR?: PrinterScalarWhereWithAggregatesInput[]
+    NOT?: PrinterScalarWhereWithAggregatesInput | PrinterScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"Printer"> | string
+    organizationId?: StringWithAggregatesFilter<"Printer"> | string
+    name?: StringWithAggregatesFilter<"Printer"> | string
+    host?: StringWithAggregatesFilter<"Printer"> | string
+    port?: IntWithAggregatesFilter<"Printer"> | number
+    profileId?: StringWithAggregatesFilter<"Printer"> | string
+    settings?: JsonNullableWithAggregatesFilter<"Printer">
+    createdAt?: DateTimeWithAggregatesFilter<"Printer"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"Printer"> | Date | string
+  }
+
+  export type ReportScheduleWhereInput = {
+    AND?: ReportScheduleWhereInput | ReportScheduleWhereInput[]
+    OR?: ReportScheduleWhereInput[]
+    NOT?: ReportScheduleWhereInput | ReportScheduleWhereInput[]
+    id?: StringFilter<"ReportSchedule"> | string
+    organizationId?: StringFilter<"ReportSchedule"> | string
+    eventId?: StringNullableFilter<"ReportSchedule"> | string | null
+    frequency?: StringFilter<"ReportSchedule"> | string
+    weekday?: IntNullableFilter<"ReportSchedule"> | number | null
+    hour?: IntFilter<"ReportSchedule"> | number
+    recipients?: StringNullableListFilter<"ReportSchedule">
+    active?: BoolFilter<"ReportSchedule"> | boolean
+    nextRunAt?: DateTimeFilter<"ReportSchedule"> | Date | string
+    lastSentAt?: DateTimeNullableFilter<"ReportSchedule"> | Date | string | null
+    createdBy?: StringNullableFilter<"ReportSchedule"> | string | null
+    createdAt?: DateTimeFilter<"ReportSchedule"> | Date | string
+    updatedAt?: DateTimeFilter<"ReportSchedule"> | Date | string
+    organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
+    event?: XOR<EventNullableScalarRelationFilter, EventWhereInput> | null
+  }
+
+  export type ReportScheduleOrderByWithRelationInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    eventId?: SortOrderInput | SortOrder
+    frequency?: SortOrder
+    weekday?: SortOrderInput | SortOrder
+    hour?: SortOrder
+    recipients?: SortOrder
+    active?: SortOrder
+    nextRunAt?: SortOrder
+    lastSentAt?: SortOrderInput | SortOrder
+    createdBy?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    organization?: OrganizationOrderByWithRelationInput
+    event?: EventOrderByWithRelationInput
+  }
+
+  export type ReportScheduleWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: ReportScheduleWhereInput | ReportScheduleWhereInput[]
+    OR?: ReportScheduleWhereInput[]
+    NOT?: ReportScheduleWhereInput | ReportScheduleWhereInput[]
+    organizationId?: StringFilter<"ReportSchedule"> | string
+    eventId?: StringNullableFilter<"ReportSchedule"> | string | null
+    frequency?: StringFilter<"ReportSchedule"> | string
+    weekday?: IntNullableFilter<"ReportSchedule"> | number | null
+    hour?: IntFilter<"ReportSchedule"> | number
+    recipients?: StringNullableListFilter<"ReportSchedule">
+    active?: BoolFilter<"ReportSchedule"> | boolean
+    nextRunAt?: DateTimeFilter<"ReportSchedule"> | Date | string
+    lastSentAt?: DateTimeNullableFilter<"ReportSchedule"> | Date | string | null
+    createdBy?: StringNullableFilter<"ReportSchedule"> | string | null
+    createdAt?: DateTimeFilter<"ReportSchedule"> | Date | string
+    updatedAt?: DateTimeFilter<"ReportSchedule"> | Date | string
+    organization?: XOR<OrganizationScalarRelationFilter, OrganizationWhereInput>
+    event?: XOR<EventNullableScalarRelationFilter, EventWhereInput> | null
+  }, "id">
+
+  export type ReportScheduleOrderByWithAggregationInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    eventId?: SortOrderInput | SortOrder
+    frequency?: SortOrder
+    weekday?: SortOrderInput | SortOrder
+    hour?: SortOrder
+    recipients?: SortOrder
+    active?: SortOrder
+    nextRunAt?: SortOrder
+    lastSentAt?: SortOrderInput | SortOrder
+    createdBy?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: ReportScheduleCountOrderByAggregateInput
+    _avg?: ReportScheduleAvgOrderByAggregateInput
+    _max?: ReportScheduleMaxOrderByAggregateInput
+    _min?: ReportScheduleMinOrderByAggregateInput
+    _sum?: ReportScheduleSumOrderByAggregateInput
+  }
+
+  export type ReportScheduleScalarWhereWithAggregatesInput = {
+    AND?: ReportScheduleScalarWhereWithAggregatesInput | ReportScheduleScalarWhereWithAggregatesInput[]
+    OR?: ReportScheduleScalarWhereWithAggregatesInput[]
+    NOT?: ReportScheduleScalarWhereWithAggregatesInput | ReportScheduleScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"ReportSchedule"> | string
+    organizationId?: StringWithAggregatesFilter<"ReportSchedule"> | string
+    eventId?: StringNullableWithAggregatesFilter<"ReportSchedule"> | string | null
+    frequency?: StringWithAggregatesFilter<"ReportSchedule"> | string
+    weekday?: IntNullableWithAggregatesFilter<"ReportSchedule"> | number | null
+    hour?: IntWithAggregatesFilter<"ReportSchedule"> | number
+    recipients?: StringNullableListFilter<"ReportSchedule">
+    active?: BoolWithAggregatesFilter<"ReportSchedule"> | boolean
+    nextRunAt?: DateTimeWithAggregatesFilter<"ReportSchedule"> | Date | string
+    lastSentAt?: DateTimeNullableWithAggregatesFilter<"ReportSchedule"> | Date | string | null
+    createdBy?: StringNullableWithAggregatesFilter<"ReportSchedule"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"ReportSchedule"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"ReportSchedule"> | Date | string
   }
 
   export type OrganizationCreateInput = {
@@ -75946,6 +85917,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateInput = {
@@ -75998,6 +85970,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassUncheckedCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUpdateInput = {
@@ -76050,6 +86023,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateInput = {
@@ -76102,6 +86076,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUncheckedUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationCreateManyInput = {
@@ -77189,9 +87164,11 @@ export namespace Prisma {
     slug: string
     capacity?: number | null
     gateLabels?: AccessZoneCreategateLabelsInput | string[]
+    restricted?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     venue: VenueCreateNestedOneWithoutAccessZonesInput
+    offers?: OfferCreateNestedManyWithoutAccessZonesInput
     scans?: TicketScanCreateNestedManyWithoutZoneInput
   }
 
@@ -77202,8 +87179,10 @@ export namespace Prisma {
     slug: string
     capacity?: number | null
     gateLabels?: AccessZoneCreategateLabelsInput | string[]
+    restricted?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
+    offers?: OfferUncheckedCreateNestedManyWithoutAccessZonesInput
     scans?: TicketScanUncheckedCreateNestedManyWithoutZoneInput
   }
 
@@ -77213,9 +87192,11 @@ export namespace Prisma {
     slug?: StringFieldUpdateOperationsInput | string
     capacity?: NullableIntFieldUpdateOperationsInput | number | null
     gateLabels?: AccessZoneUpdategateLabelsInput | string[]
+    restricted?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     venue?: VenueUpdateOneRequiredWithoutAccessZonesNestedInput
+    offers?: OfferUpdateManyWithoutAccessZonesNestedInput
     scans?: TicketScanUpdateManyWithoutZoneNestedInput
   }
 
@@ -77226,8 +87207,10 @@ export namespace Prisma {
     slug?: StringFieldUpdateOperationsInput | string
     capacity?: NullableIntFieldUpdateOperationsInput | number | null
     gateLabels?: AccessZoneUpdategateLabelsInput | string[]
+    restricted?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    offers?: OfferUncheckedUpdateManyWithoutAccessZonesNestedInput
     scans?: TicketScanUncheckedUpdateManyWithoutZoneNestedInput
   }
 
@@ -77238,6 +87221,7 @@ export namespace Prisma {
     slug: string
     capacity?: number | null
     gateLabels?: AccessZoneCreategateLabelsInput | string[]
+    restricted?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -77248,6 +87232,7 @@ export namespace Prisma {
     slug?: StringFieldUpdateOperationsInput | string
     capacity?: NullableIntFieldUpdateOperationsInput | number | null
     gateLabels?: AccessZoneUpdategateLabelsInput | string[]
+    restricted?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -77259,6 +87244,7 @@ export namespace Prisma {
     slug?: StringFieldUpdateOperationsInput | string
     capacity?: NullableIntFieldUpdateOperationsInput | number | null
     gateLabels?: AccessZoneUpdategateLabelsInput | string[]
+    restricted?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -77828,6 +87814,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateInput = {
@@ -77888,6 +87877,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadUncheckedCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialUncheckedCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventUpdateInput = {
@@ -77948,6 +87940,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateInput = {
@@ -78008,6 +88003,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUncheckedUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUncheckedUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type EventCreateManyInput = {
@@ -78490,6 +88488,7 @@ export namespace Prisma {
     zone: string
     description?: string | null
     basePrice: Decimal | DecimalJsLike | number | string
+    cashPrice?: Decimal | DecimalJsLike | number | string | null
     fees?: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     totalQuantity: number
@@ -78509,6 +88508,8 @@ export namespace Prisma {
     tickets?: TicketCreateNestedManyWithoutOfferInput
     orderItems?: OrderItemCreateNestedManyWithoutOfferInput
     dynamicPrices?: DynamicPriceCreateNestedManyWithoutOfferInput
+    accessZones?: AccessZoneCreateNestedManyWithoutOffersInput
+    seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutOfferInput
   }
 
   export type OfferUncheckedCreateInput = {
@@ -78518,6 +88519,7 @@ export namespace Prisma {
     zone: string
     description?: string | null
     basePrice: Decimal | DecimalJsLike | number | string
+    cashPrice?: Decimal | DecimalJsLike | number | string | null
     fees?: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     totalQuantity: number
@@ -78536,6 +88538,8 @@ export namespace Prisma {
     tickets?: TicketUncheckedCreateNestedManyWithoutOfferInput
     orderItems?: OrderItemUncheckedCreateNestedManyWithoutOfferInput
     dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutOfferInput
+    accessZones?: AccessZoneUncheckedCreateNestedManyWithoutOffersInput
+    seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutOfferInput
   }
 
   export type OfferUpdateInput = {
@@ -78544,6 +88548,7 @@ export namespace Prisma {
     zone?: StringFieldUpdateOperationsInput | string
     description?: NullableStringFieldUpdateOperationsInput | string | null
     basePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    cashPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     fees?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     totalQuantity?: IntFieldUpdateOperationsInput | number
@@ -78563,6 +88568,8 @@ export namespace Prisma {
     tickets?: TicketUpdateManyWithoutOfferNestedInput
     orderItems?: OrderItemUpdateManyWithoutOfferNestedInput
     dynamicPrices?: DynamicPriceUpdateManyWithoutOfferNestedInput
+    accessZones?: AccessZoneUpdateManyWithoutOffersNestedInput
+    seasonPassEvents?: SeasonPassEventUpdateManyWithoutOfferNestedInput
   }
 
   export type OfferUncheckedUpdateInput = {
@@ -78572,6 +88579,7 @@ export namespace Prisma {
     zone?: StringFieldUpdateOperationsInput | string
     description?: NullableStringFieldUpdateOperationsInput | string | null
     basePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    cashPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     fees?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     totalQuantity?: IntFieldUpdateOperationsInput | number
@@ -78590,6 +88598,8 @@ export namespace Prisma {
     tickets?: TicketUncheckedUpdateManyWithoutOfferNestedInput
     orderItems?: OrderItemUncheckedUpdateManyWithoutOfferNestedInput
     dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutOfferNestedInput
+    accessZones?: AccessZoneUncheckedUpdateManyWithoutOffersNestedInput
+    seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutOfferNestedInput
   }
 
   export type OfferCreateManyInput = {
@@ -78599,6 +88609,7 @@ export namespace Prisma {
     zone: string
     description?: string | null
     basePrice: Decimal | DecimalJsLike | number | string
+    cashPrice?: Decimal | DecimalJsLike | number | string | null
     fees?: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     totalQuantity: number
@@ -78622,6 +88633,7 @@ export namespace Prisma {
     zone?: StringFieldUpdateOperationsInput | string
     description?: NullableStringFieldUpdateOperationsInput | string | null
     basePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    cashPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     fees?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     totalQuantity?: IntFieldUpdateOperationsInput | number
@@ -78646,6 +88658,7 @@ export namespace Prisma {
     zone?: StringFieldUpdateOperationsInput | string
     description?: NullableStringFieldUpdateOperationsInput | string | null
     basePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    cashPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     fees?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     totalQuantity?: IntFieldUpdateOperationsInput | number
@@ -78862,6 +88875,7 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
@@ -78875,6 +88889,7 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutOrdersInput
     promotion?: PromotionCreateNestedOneWithoutOrdersInput
     payment?: PaymentCreateNestedOneWithoutOrdersInput
+    seasonPassPurchase?: SeasonPassPurchaseCreateNestedOneWithoutOrdersInput
     items?: OrderItemCreateNestedManyWithoutOrderInput
     refunds?: RefundCreateNestedManyWithoutOrderInput
     fraudFlags?: FraudFlagCreateNestedManyWithoutOrderInput
@@ -78905,12 +88920,14 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
     emailDeliveryBlocked?: boolean
     emailDeliveryBlockedAt?: Date | string | null
     ticketsEmailToken?: string | null
+    seasonPassPurchaseId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -78938,6 +88955,7 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -78951,6 +88969,7 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutOrdersNestedInput
     promotion?: PromotionUpdateOneWithoutOrdersNestedInput
     payment?: PaymentUpdateOneWithoutOrdersNestedInput
+    seasonPassPurchase?: SeasonPassPurchaseUpdateOneWithoutOrdersNestedInput
     items?: OrderItemUpdateManyWithoutOrderNestedInput
     refunds?: RefundUpdateManyWithoutOrderNestedInput
     fraudFlags?: FraudFlagUpdateManyWithoutOrderNestedInput
@@ -78981,12 +89000,14 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
+    seasonPassPurchaseId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -79019,12 +89040,14 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
     emailDeliveryBlocked?: boolean
     emailDeliveryBlockedAt?: Date | string | null
     ticketsEmailToken?: string | null
+    seasonPassPurchaseId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -79048,6 +89071,7 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -79082,12 +89106,14 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
+    seasonPassPurchaseId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -79431,6 +89457,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
     eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
     assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateInput = {
@@ -79466,6 +89496,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
     eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
     assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadUncheckedCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageUncheckedCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadUncheckedCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserUpdateInput = {
@@ -79501,6 +89535,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
     eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
     assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateInput = {
@@ -79536,6 +89574,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
     eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
     assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUncheckedUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUncheckedUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUncheckedUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type UserCreateManyInput = {
@@ -79918,6 +89960,225 @@ export namespace Prisma {
     createdById?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventThreadCreateInput = {
+    id?: string
+    organizationId: string
+    lane: $Enums.ConversationLane
+    kind?: $Enums.ConversationThreadKind
+    title: string
+    createdById?: string | null
+    closedAt?: Date | string | null
+    lastMessageAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    event: EventCreateNestedOneWithoutConversationThreadsInput
+    stationUser?: UserCreateNestedOneWithoutStationThreadsInput
+    messages?: EventMessageCreateNestedManyWithoutThreadInput
+    reads?: EventThreadReadCreateNestedManyWithoutThreadInput
+  }
+
+  export type EventThreadUncheckedCreateInput = {
+    id?: string
+    eventId: string
+    organizationId: string
+    lane: $Enums.ConversationLane
+    kind?: $Enums.ConversationThreadKind
+    title: string
+    stationUserId?: string | null
+    createdById?: string | null
+    closedAt?: Date | string | null
+    lastMessageAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    messages?: EventMessageUncheckedCreateNestedManyWithoutThreadInput
+    reads?: EventThreadReadUncheckedCreateNestedManyWithoutThreadInput
+  }
+
+  export type EventThreadUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    lane?: EnumConversationLaneFieldUpdateOperationsInput | $Enums.ConversationLane
+    kind?: EnumConversationThreadKindFieldUpdateOperationsInput | $Enums.ConversationThreadKind
+    title?: StringFieldUpdateOperationsInput | string
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    closedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMessageAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    event?: EventUpdateOneRequiredWithoutConversationThreadsNestedInput
+    stationUser?: UserUpdateOneWithoutStationThreadsNestedInput
+    messages?: EventMessageUpdateManyWithoutThreadNestedInput
+    reads?: EventThreadReadUpdateManyWithoutThreadNestedInput
+  }
+
+  export type EventThreadUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    eventId?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    lane?: EnumConversationLaneFieldUpdateOperationsInput | $Enums.ConversationLane
+    kind?: EnumConversationThreadKindFieldUpdateOperationsInput | $Enums.ConversationThreadKind
+    title?: StringFieldUpdateOperationsInput | string
+    stationUserId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    closedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMessageAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    messages?: EventMessageUncheckedUpdateManyWithoutThreadNestedInput
+    reads?: EventThreadReadUncheckedUpdateManyWithoutThreadNestedInput
+  }
+
+  export type EventThreadCreateManyInput = {
+    id?: string
+    eventId: string
+    organizationId: string
+    lane: $Enums.ConversationLane
+    kind?: $Enums.ConversationThreadKind
+    title: string
+    stationUserId?: string | null
+    createdById?: string | null
+    closedAt?: Date | string | null
+    lastMessageAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type EventThreadUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    lane?: EnumConversationLaneFieldUpdateOperationsInput | $Enums.ConversationLane
+    kind?: EnumConversationThreadKindFieldUpdateOperationsInput | $Enums.ConversationThreadKind
+    title?: StringFieldUpdateOperationsInput | string
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    closedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMessageAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventThreadUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    eventId?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    lane?: EnumConversationLaneFieldUpdateOperationsInput | $Enums.ConversationLane
+    kind?: EnumConversationThreadKindFieldUpdateOperationsInput | $Enums.ConversationThreadKind
+    title?: StringFieldUpdateOperationsInput | string
+    stationUserId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    closedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMessageAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventMessageCreateInput = {
+    id?: string
+    authorKind?: $Enums.ConversationAuthor
+    body: string
+    internalNote?: boolean
+    createdAt?: Date | string
+    thread: EventThreadCreateNestedOneWithoutMessagesInput
+    author?: UserCreateNestedOneWithoutEventMessagesInput
+  }
+
+  export type EventMessageUncheckedCreateInput = {
+    id?: string
+    threadId: string
+    authorKind?: $Enums.ConversationAuthor
+    authorId?: string | null
+    body: string
+    internalNote?: boolean
+    createdAt?: Date | string
+  }
+
+  export type EventMessageUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    authorKind?: EnumConversationAuthorFieldUpdateOperationsInput | $Enums.ConversationAuthor
+    body?: StringFieldUpdateOperationsInput | string
+    internalNote?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    thread?: EventThreadUpdateOneRequiredWithoutMessagesNestedInput
+    author?: UserUpdateOneWithoutEventMessagesNestedInput
+  }
+
+  export type EventMessageUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    threadId?: StringFieldUpdateOperationsInput | string
+    authorKind?: EnumConversationAuthorFieldUpdateOperationsInput | $Enums.ConversationAuthor
+    authorId?: NullableStringFieldUpdateOperationsInput | string | null
+    body?: StringFieldUpdateOperationsInput | string
+    internalNote?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventMessageCreateManyInput = {
+    id?: string
+    threadId: string
+    authorKind?: $Enums.ConversationAuthor
+    authorId?: string | null
+    body: string
+    internalNote?: boolean
+    createdAt?: Date | string
+  }
+
+  export type EventMessageUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    authorKind?: EnumConversationAuthorFieldUpdateOperationsInput | $Enums.ConversationAuthor
+    body?: StringFieldUpdateOperationsInput | string
+    internalNote?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventMessageUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    threadId?: StringFieldUpdateOperationsInput | string
+    authorKind?: EnumConversationAuthorFieldUpdateOperationsInput | $Enums.ConversationAuthor
+    authorId?: NullableStringFieldUpdateOperationsInput | string | null
+    body?: StringFieldUpdateOperationsInput | string
+    internalNote?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventThreadReadCreateInput = {
+    lastReadAt?: Date | string
+    thread: EventThreadCreateNestedOneWithoutReadsInput
+    user: UserCreateNestedOneWithoutThreadReadsInput
+  }
+
+  export type EventThreadReadUncheckedCreateInput = {
+    threadId: string
+    userId: string
+    lastReadAt?: Date | string
+  }
+
+  export type EventThreadReadUpdateInput = {
+    lastReadAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    thread?: EventThreadUpdateOneRequiredWithoutReadsNestedInput
+    user?: UserUpdateOneRequiredWithoutThreadReadsNestedInput
+  }
+
+  export type EventThreadReadUncheckedUpdateInput = {
+    threadId?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    lastReadAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventThreadReadCreateManyInput = {
+    threadId: string
+    userId: string
+    lastReadAt?: Date | string
+  }
+
+  export type EventThreadReadUpdateManyMutationInput = {
+    lastReadAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventThreadReadUncheckedUpdateManyInput = {
+    threadId?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    lastReadAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type PosTerminalCreateInput = {
@@ -81654,6 +91915,7 @@ export namespace Prisma {
     soldQuantity?: number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: boolean
+    onlineSale?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     organization: OrganizationCreateNestedOneWithoutSeasonPassesInput
@@ -81678,6 +91940,7 @@ export namespace Prisma {
     soldQuantity?: number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: boolean
+    onlineSale?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     events?: SeasonPassEventUncheckedCreateNestedManyWithoutSeasonPassInput
@@ -81698,6 +91961,7 @@ export namespace Prisma {
     soldQuantity?: IntFieldUpdateOperationsInput | number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: BoolFieldUpdateOperationsInput | boolean
+    onlineSale?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneRequiredWithoutSeasonPassesNestedInput
@@ -81722,6 +91986,7 @@ export namespace Prisma {
     soldQuantity?: IntFieldUpdateOperationsInput | number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: BoolFieldUpdateOperationsInput | boolean
+    onlineSale?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     events?: SeasonPassEventUncheckedUpdateManyWithoutSeasonPassNestedInput
@@ -81744,6 +92009,7 @@ export namespace Prisma {
     soldQuantity?: number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: boolean
+    onlineSale?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -81762,6 +92028,7 @@ export namespace Prisma {
     soldQuantity?: IntFieldUpdateOperationsInput | number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: BoolFieldUpdateOperationsInput | boolean
+    onlineSale?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -81782,6 +92049,7 @@ export namespace Prisma {
     soldQuantity?: IntFieldUpdateOperationsInput | number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: BoolFieldUpdateOperationsInput | boolean
+    onlineSale?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -81790,30 +92058,35 @@ export namespace Prisma {
     id?: string
     seasonPass: SeasonPassCreateNestedOneWithoutEventsInput
     event: EventCreateNestedOneWithoutSeasonPassEventsInput
+    offer?: OfferCreateNestedOneWithoutSeasonPassEventsInput
   }
 
   export type SeasonPassEventUncheckedCreateInput = {
     id?: string
     seasonPassId: string
     eventId: string
+    offerId?: string | null
   }
 
   export type SeasonPassEventUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     seasonPass?: SeasonPassUpdateOneRequiredWithoutEventsNestedInput
     event?: EventUpdateOneRequiredWithoutSeasonPassEventsNestedInput
+    offer?: OfferUpdateOneWithoutSeasonPassEventsNestedInput
   }
 
   export type SeasonPassEventUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     seasonPassId?: StringFieldUpdateOperationsInput | string
     eventId?: StringFieldUpdateOperationsInput | string
+    offerId?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type SeasonPassEventCreateManyInput = {
     id?: string
     seasonPassId: string
     eventId: string
+    offerId?: string | null
   }
 
   export type SeasonPassEventUpdateManyMutationInput = {
@@ -81824,6 +92097,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     seasonPassId?: StringFieldUpdateOperationsInput | string
     eventId?: StringFieldUpdateOperationsInput | string
+    offerId?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type SeasonPassPurchaseCreateInput = {
@@ -81835,8 +92109,10 @@ export namespace Prisma {
     totalAmount: Decimal | DecimalJsLike | number | string
     status?: $Enums.SeasonPassPurchaseStatus
     seatSection?: string | null
+    expiresAt?: Date | string | null
     createdAt?: Date | string
     seasonPass: SeasonPassCreateNestedOneWithoutPurchasesInput
+    orders?: OrderCreateNestedManyWithoutSeasonPassPurchaseInput
   }
 
   export type SeasonPassPurchaseUncheckedCreateInput = {
@@ -81849,7 +92125,9 @@ export namespace Prisma {
     totalAmount: Decimal | DecimalJsLike | number | string
     status?: $Enums.SeasonPassPurchaseStatus
     seatSection?: string | null
+    expiresAt?: Date | string | null
     createdAt?: Date | string
+    orders?: OrderUncheckedCreateNestedManyWithoutSeasonPassPurchaseInput
   }
 
   export type SeasonPassPurchaseUpdateInput = {
@@ -81861,8 +92139,10 @@ export namespace Prisma {
     totalAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     status?: EnumSeasonPassPurchaseStatusFieldUpdateOperationsInput | $Enums.SeasonPassPurchaseStatus
     seatSection?: NullableStringFieldUpdateOperationsInput | string | null
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     seasonPass?: SeasonPassUpdateOneRequiredWithoutPurchasesNestedInput
+    orders?: OrderUpdateManyWithoutSeasonPassPurchaseNestedInput
   }
 
   export type SeasonPassPurchaseUncheckedUpdateInput = {
@@ -81875,7 +92155,9 @@ export namespace Prisma {
     totalAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     status?: EnumSeasonPassPurchaseStatusFieldUpdateOperationsInput | $Enums.SeasonPassPurchaseStatus
     seatSection?: NullableStringFieldUpdateOperationsInput | string | null
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    orders?: OrderUncheckedUpdateManyWithoutSeasonPassPurchaseNestedInput
   }
 
   export type SeasonPassPurchaseCreateManyInput = {
@@ -81888,6 +92170,7 @@ export namespace Prisma {
     totalAmount: Decimal | DecimalJsLike | number | string
     status?: $Enums.SeasonPassPurchaseStatus
     seatSection?: string | null
+    expiresAt?: Date | string | null
     createdAt?: Date | string
   }
 
@@ -81900,6 +92183,7 @@ export namespace Prisma {
     totalAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     status?: EnumSeasonPassPurchaseStatusFieldUpdateOperationsInput | $Enums.SeasonPassPurchaseStatus
     seatSection?: NullableStringFieldUpdateOperationsInput | string | null
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -81913,7 +92197,361 @@ export namespace Prisma {
     totalAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     status?: EnumSeasonPassPurchaseStatusFieldUpdateOperationsInput | $Enums.SeasonPassPurchaseStatus
     seatSection?: NullableStringFieldUpdateOperationsInput | string | null
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StationCredentialCreateInput = {
+    id?: string
+    organizationId: string
+    sealed: string
+    rotatedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutStationCredentialInput
+    event: EventCreateNestedOneWithoutStationCredentialsInput
+  }
+
+  export type StationCredentialUncheckedCreateInput = {
+    id?: string
+    userId: string
+    eventId: string
+    organizationId: string
+    sealed: string
+    rotatedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StationCredentialUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    sealed?: StringFieldUpdateOperationsInput | string
+    rotatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutStationCredentialNestedInput
+    event?: EventUpdateOneRequiredWithoutStationCredentialsNestedInput
+  }
+
+  export type StationCredentialUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    eventId?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    sealed?: StringFieldUpdateOperationsInput | string
+    rotatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StationCredentialCreateManyInput = {
+    id?: string
+    userId: string
+    eventId: string
+    organizationId: string
+    sealed: string
+    rotatedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StationCredentialUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    sealed?: StringFieldUpdateOperationsInput | string
+    rotatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StationCredentialUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    eventId?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    sealed?: StringFieldUpdateOperationsInput | string
+    rotatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PushDeviceCreateInput = {
+    id?: string
+    token: string
+    platform: string
+    organizationId: string
+    eventIds?: PushDeviceCreateeventIdsInput | string[]
+    publicIds?: PushDeviceCreatepublicIdsInput | string[]
+    lastSeenAt?: Date | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type PushDeviceUncheckedCreateInput = {
+    id?: string
+    token: string
+    platform: string
+    organizationId: string
+    eventIds?: PushDeviceCreateeventIdsInput | string[]
+    publicIds?: PushDeviceCreatepublicIdsInput | string[]
+    lastSeenAt?: Date | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type PushDeviceUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    token?: StringFieldUpdateOperationsInput | string
+    platform?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    eventIds?: PushDeviceUpdateeventIdsInput | string[]
+    publicIds?: PushDeviceUpdatepublicIdsInput | string[]
+    lastSeenAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PushDeviceUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    token?: StringFieldUpdateOperationsInput | string
+    platform?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    eventIds?: PushDeviceUpdateeventIdsInput | string[]
+    publicIds?: PushDeviceUpdatepublicIdsInput | string[]
+    lastSeenAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PushDeviceCreateManyInput = {
+    id?: string
+    token: string
+    platform: string
+    organizationId: string
+    eventIds?: PushDeviceCreateeventIdsInput | string[]
+    publicIds?: PushDeviceCreatepublicIdsInput | string[]
+    lastSeenAt?: Date | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type PushDeviceUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    token?: StringFieldUpdateOperationsInput | string
+    platform?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    eventIds?: PushDeviceUpdateeventIdsInput | string[]
+    publicIds?: PushDeviceUpdatepublicIdsInput | string[]
+    lastSeenAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PushDeviceUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    token?: StringFieldUpdateOperationsInput | string
+    platform?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    eventIds?: PushDeviceUpdateeventIdsInput | string[]
+    publicIds?: PushDeviceUpdatepublicIdsInput | string[]
+    lastSeenAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PrinterCreateInput = {
+    id?: string
+    organizationId: string
+    name: string
+    host: string
+    port?: number
+    profileId: string
+    settings?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type PrinterUncheckedCreateInput = {
+    id?: string
+    organizationId: string
+    name: string
+    host: string
+    port?: number
+    profileId: string
+    settings?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type PrinterUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    host?: StringFieldUpdateOperationsInput | string
+    port?: IntFieldUpdateOperationsInput | number
+    profileId?: StringFieldUpdateOperationsInput | string
+    settings?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PrinterUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    host?: StringFieldUpdateOperationsInput | string
+    port?: IntFieldUpdateOperationsInput | number
+    profileId?: StringFieldUpdateOperationsInput | string
+    settings?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PrinterCreateManyInput = {
+    id?: string
+    organizationId: string
+    name: string
+    host: string
+    port?: number
+    profileId: string
+    settings?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type PrinterUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    host?: StringFieldUpdateOperationsInput | string
+    port?: IntFieldUpdateOperationsInput | number
+    profileId?: StringFieldUpdateOperationsInput | string
+    settings?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PrinterUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    host?: StringFieldUpdateOperationsInput | string
+    port?: IntFieldUpdateOperationsInput | number
+    profileId?: StringFieldUpdateOperationsInput | string
+    settings?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ReportScheduleCreateInput = {
+    id?: string
+    frequency: string
+    weekday?: number | null
+    hour: number
+    recipients?: ReportScheduleCreaterecipientsInput | string[]
+    active?: boolean
+    nextRunAt: Date | string
+    lastSentAt?: Date | string | null
+    createdBy?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    organization: OrganizationCreateNestedOneWithoutReportSchedulesInput
+    event?: EventCreateNestedOneWithoutReportSchedulesInput
+  }
+
+  export type ReportScheduleUncheckedCreateInput = {
+    id?: string
+    organizationId: string
+    eventId?: string | null
+    frequency: string
+    weekday?: number | null
+    hour: number
+    recipients?: ReportScheduleCreaterecipientsInput | string[]
+    active?: boolean
+    nextRunAt: Date | string
+    lastSentAt?: Date | string | null
+    createdBy?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ReportScheduleUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    frequency?: StringFieldUpdateOperationsInput | string
+    weekday?: NullableIntFieldUpdateOperationsInput | number | null
+    hour?: IntFieldUpdateOperationsInput | number
+    recipients?: ReportScheduleUpdaterecipientsInput | string[]
+    active?: BoolFieldUpdateOperationsInput | boolean
+    nextRunAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastSentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    organization?: OrganizationUpdateOneRequiredWithoutReportSchedulesNestedInput
+    event?: EventUpdateOneWithoutReportSchedulesNestedInput
+  }
+
+  export type ReportScheduleUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    eventId?: NullableStringFieldUpdateOperationsInput | string | null
+    frequency?: StringFieldUpdateOperationsInput | string
+    weekday?: NullableIntFieldUpdateOperationsInput | number | null
+    hour?: IntFieldUpdateOperationsInput | number
+    recipients?: ReportScheduleUpdaterecipientsInput | string[]
+    active?: BoolFieldUpdateOperationsInput | boolean
+    nextRunAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastSentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ReportScheduleCreateManyInput = {
+    id?: string
+    organizationId: string
+    eventId?: string | null
+    frequency: string
+    weekday?: number | null
+    hour: number
+    recipients?: ReportScheduleCreaterecipientsInput | string[]
+    active?: boolean
+    nextRunAt: Date | string
+    lastSentAt?: Date | string | null
+    createdBy?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ReportScheduleUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    frequency?: StringFieldUpdateOperationsInput | string
+    weekday?: NullableIntFieldUpdateOperationsInput | number | null
+    hour?: IntFieldUpdateOperationsInput | number
+    recipients?: ReportScheduleUpdaterecipientsInput | string[]
+    active?: BoolFieldUpdateOperationsInput | boolean
+    nextRunAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastSentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ReportScheduleUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    eventId?: NullableStringFieldUpdateOperationsInput | string | null
+    frequency?: StringFieldUpdateOperationsInput | string
+    weekday?: NullableIntFieldUpdateOperationsInput | number | null
+    hour?: IntFieldUpdateOperationsInput | number
+    recipients?: ReportScheduleUpdaterecipientsInput | string[]
+    active?: BoolFieldUpdateOperationsInput | boolean
+    nextRunAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastSentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type StringFilter<$PrismaModel = never> = {
@@ -82117,6 +92755,12 @@ export namespace Prisma {
     none?: SeasonPassWhereInput
   }
 
+  export type ReportScheduleListRelationFilter = {
+    every?: ReportScheduleWhereInput
+    some?: ReportScheduleWhereInput
+    none?: ReportScheduleWhereInput
+  }
+
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
@@ -82167,6 +92811,10 @@ export namespace Prisma {
   }
 
   export type SeasonPassOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type ReportScheduleOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -83190,10 +93838,20 @@ export namespace Prisma {
     isEmpty?: boolean
   }
 
+  export type OfferListRelationFilter = {
+    every?: OfferWhereInput
+    some?: OfferWhereInput
+    none?: OfferWhereInput
+  }
+
   export type TicketScanListRelationFilter = {
     every?: TicketScanWhereInput
     some?: TicketScanWhereInput
     none?: TicketScanWhereInput
+  }
+
+  export type OfferOrderByRelationAggregateInput = {
+    _count?: SortOrder
   }
 
   export type TicketScanOrderByRelationAggregateInput = {
@@ -83212,6 +93870,7 @@ export namespace Prisma {
     slug?: SortOrder
     capacity?: SortOrder
     gateLabels?: SortOrder
+    restricted?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -83226,6 +93885,7 @@ export namespace Prisma {
     name?: SortOrder
     slug?: SortOrder
     capacity?: SortOrder
+    restricted?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -83236,6 +93896,7 @@ export namespace Prisma {
     name?: SortOrder
     slug?: SortOrder
     capacity?: SortOrder
+    restricted?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -83645,12 +94306,6 @@ export namespace Prisma {
     isNot?: EventSeriesWhereInput | null
   }
 
-  export type OfferListRelationFilter = {
-    every?: OfferWhereInput
-    some?: OfferWhereInput
-    none?: OfferWhereInput
-  }
-
   export type DynamicPriceListRelationFilter = {
     every?: DynamicPriceWhereInput
     some?: DynamicPriceWhereInput
@@ -83698,8 +94353,16 @@ export namespace Prisma {
     none?: EventAssignmentWhereInput
   }
 
-  export type OfferOrderByRelationAggregateInput = {
-    _count?: SortOrder
+  export type EventThreadListRelationFilter = {
+    every?: EventThreadWhereInput
+    some?: EventThreadWhereInput
+    none?: EventThreadWhereInput
+  }
+
+  export type StationCredentialListRelationFilter = {
+    every?: StationCredentialWhereInput
+    some?: StationCredentialWhereInput
+    none?: StationCredentialWhereInput
   }
 
   export type DynamicPriceOrderByRelationAggregateInput = {
@@ -83727,6 +94390,14 @@ export namespace Prisma {
   }
 
   export type EventAssignmentOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type EventThreadOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type StationCredentialOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -84173,6 +94844,7 @@ export namespace Prisma {
     zone?: SortOrder
     description?: SortOrder
     basePrice?: SortOrder
+    cashPrice?: SortOrder
     fees?: SortOrder
     currency?: SortOrder
     totalQuantity?: SortOrder
@@ -84192,6 +94864,7 @@ export namespace Prisma {
 
   export type OfferAvgOrderByAggregateInput = {
     basePrice?: SortOrder
+    cashPrice?: SortOrder
     fees?: SortOrder
     totalQuantity?: SortOrder
     remainingQuantity?: SortOrder
@@ -84209,6 +94882,7 @@ export namespace Prisma {
     zone?: SortOrder
     description?: SortOrder
     basePrice?: SortOrder
+    cashPrice?: SortOrder
     fees?: SortOrder
     currency?: SortOrder
     totalQuantity?: SortOrder
@@ -84232,6 +94906,7 @@ export namespace Prisma {
     zone?: SortOrder
     description?: SortOrder
     basePrice?: SortOrder
+    cashPrice?: SortOrder
     fees?: SortOrder
     currency?: SortOrder
     totalQuantity?: SortOrder
@@ -84250,6 +94925,7 @@ export namespace Prisma {
 
   export type OfferSumOrderByAggregateInput = {
     basePrice?: SortOrder
+    cashPrice?: SortOrder
     fees?: SortOrder
     totalQuantity?: SortOrder
     remainingQuantity?: SortOrder
@@ -84418,6 +95094,11 @@ export namespace Prisma {
     isNot?: PaymentWhereInput | null
   }
 
+  export type SeasonPassPurchaseNullableScalarRelationFilter = {
+    is?: SeasonPassPurchaseWhereInput | null
+    isNot?: SeasonPassPurchaseWhereInput | null
+  }
+
   export type RefundListRelationFilter = {
     every?: RefundWhereInput
     some?: RefundWhereInput
@@ -84452,12 +95133,14 @@ export namespace Prisma {
     channel?: SortOrder
     cashierId?: SortOrder
     posOps?: SortOrder
+    attendees?: SortOrder
     expiresAt?: SortOrder
     completedAt?: SortOrder
     refundedAt?: SortOrder
     emailDeliveryBlocked?: SortOrder
     emailDeliveryBlockedAt?: SortOrder
     ticketsEmailToken?: SortOrder
+    seasonPassPurchaseId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -84500,6 +95183,7 @@ export namespace Prisma {
     emailDeliveryBlocked?: SortOrder
     emailDeliveryBlockedAt?: SortOrder
     ticketsEmailToken?: SortOrder
+    seasonPassPurchaseId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -84533,6 +95217,7 @@ export namespace Prisma {
     emailDeliveryBlocked?: SortOrder
     emailDeliveryBlockedAt?: SortOrder
     ticketsEmailToken?: SortOrder
+    seasonPassPurchaseId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -84796,11 +95481,36 @@ export namespace Prisma {
     isNot?: UserAccessPolicyWhereInput | null
   }
 
+  export type EventMessageListRelationFilter = {
+    every?: EventMessageWhereInput
+    some?: EventMessageWhereInput
+    none?: EventMessageWhereInput
+  }
+
+  export type EventThreadReadListRelationFilter = {
+    every?: EventThreadReadWhereInput
+    some?: EventThreadReadWhereInput
+    none?: EventThreadReadWhereInput
+  }
+
+  export type StationCredentialNullableScalarRelationFilter = {
+    is?: StationCredentialWhereInput | null
+    isNot?: StationCredentialWhereInput | null
+  }
+
   export type WishlistOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
   export type SessionOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type EventMessageOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type EventThreadReadOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -85027,6 +95737,165 @@ export namespace Prisma {
     createdById?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
+  }
+
+  export type EnumConversationLaneFilter<$PrismaModel = never> = {
+    equals?: $Enums.ConversationLane | EnumConversationLaneFieldRefInput<$PrismaModel>
+    in?: $Enums.ConversationLane[] | ListEnumConversationLaneFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ConversationLane[] | ListEnumConversationLaneFieldRefInput<$PrismaModel>
+    not?: NestedEnumConversationLaneFilter<$PrismaModel> | $Enums.ConversationLane
+  }
+
+  export type EnumConversationThreadKindFilter<$PrismaModel = never> = {
+    equals?: $Enums.ConversationThreadKind | EnumConversationThreadKindFieldRefInput<$PrismaModel>
+    in?: $Enums.ConversationThreadKind[] | ListEnumConversationThreadKindFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ConversationThreadKind[] | ListEnumConversationThreadKindFieldRefInput<$PrismaModel>
+    not?: NestedEnumConversationThreadKindFilter<$PrismaModel> | $Enums.ConversationThreadKind
+  }
+
+  export type EventThreadEventIdStationUserIdCompoundUniqueInput = {
+    eventId: string
+    stationUserId: string
+  }
+
+  export type EventThreadCountOrderByAggregateInput = {
+    id?: SortOrder
+    eventId?: SortOrder
+    organizationId?: SortOrder
+    lane?: SortOrder
+    kind?: SortOrder
+    title?: SortOrder
+    stationUserId?: SortOrder
+    createdById?: SortOrder
+    closedAt?: SortOrder
+    lastMessageAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type EventThreadMaxOrderByAggregateInput = {
+    id?: SortOrder
+    eventId?: SortOrder
+    organizationId?: SortOrder
+    lane?: SortOrder
+    kind?: SortOrder
+    title?: SortOrder
+    stationUserId?: SortOrder
+    createdById?: SortOrder
+    closedAt?: SortOrder
+    lastMessageAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type EventThreadMinOrderByAggregateInput = {
+    id?: SortOrder
+    eventId?: SortOrder
+    organizationId?: SortOrder
+    lane?: SortOrder
+    kind?: SortOrder
+    title?: SortOrder
+    stationUserId?: SortOrder
+    createdById?: SortOrder
+    closedAt?: SortOrder
+    lastMessageAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type EnumConversationLaneWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ConversationLane | EnumConversationLaneFieldRefInput<$PrismaModel>
+    in?: $Enums.ConversationLane[] | ListEnumConversationLaneFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ConversationLane[] | ListEnumConversationLaneFieldRefInput<$PrismaModel>
+    not?: NestedEnumConversationLaneWithAggregatesFilter<$PrismaModel> | $Enums.ConversationLane
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumConversationLaneFilter<$PrismaModel>
+    _max?: NestedEnumConversationLaneFilter<$PrismaModel>
+  }
+
+  export type EnumConversationThreadKindWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ConversationThreadKind | EnumConversationThreadKindFieldRefInput<$PrismaModel>
+    in?: $Enums.ConversationThreadKind[] | ListEnumConversationThreadKindFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ConversationThreadKind[] | ListEnumConversationThreadKindFieldRefInput<$PrismaModel>
+    not?: NestedEnumConversationThreadKindWithAggregatesFilter<$PrismaModel> | $Enums.ConversationThreadKind
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumConversationThreadKindFilter<$PrismaModel>
+    _max?: NestedEnumConversationThreadKindFilter<$PrismaModel>
+  }
+
+  export type EnumConversationAuthorFilter<$PrismaModel = never> = {
+    equals?: $Enums.ConversationAuthor | EnumConversationAuthorFieldRefInput<$PrismaModel>
+    in?: $Enums.ConversationAuthor[] | ListEnumConversationAuthorFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ConversationAuthor[] | ListEnumConversationAuthorFieldRefInput<$PrismaModel>
+    not?: NestedEnumConversationAuthorFilter<$PrismaModel> | $Enums.ConversationAuthor
+  }
+
+  export type EventThreadScalarRelationFilter = {
+    is?: EventThreadWhereInput
+    isNot?: EventThreadWhereInput
+  }
+
+  export type EventMessageCountOrderByAggregateInput = {
+    id?: SortOrder
+    threadId?: SortOrder
+    authorKind?: SortOrder
+    authorId?: SortOrder
+    body?: SortOrder
+    internalNote?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type EventMessageMaxOrderByAggregateInput = {
+    id?: SortOrder
+    threadId?: SortOrder
+    authorKind?: SortOrder
+    authorId?: SortOrder
+    body?: SortOrder
+    internalNote?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type EventMessageMinOrderByAggregateInput = {
+    id?: SortOrder
+    threadId?: SortOrder
+    authorKind?: SortOrder
+    authorId?: SortOrder
+    body?: SortOrder
+    internalNote?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type EnumConversationAuthorWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ConversationAuthor | EnumConversationAuthorFieldRefInput<$PrismaModel>
+    in?: $Enums.ConversationAuthor[] | ListEnumConversationAuthorFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ConversationAuthor[] | ListEnumConversationAuthorFieldRefInput<$PrismaModel>
+    not?: NestedEnumConversationAuthorWithAggregatesFilter<$PrismaModel> | $Enums.ConversationAuthor
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumConversationAuthorFilter<$PrismaModel>
+    _max?: NestedEnumConversationAuthorFilter<$PrismaModel>
+  }
+
+  export type EventThreadReadThreadIdUserIdCompoundUniqueInput = {
+    threadId: string
+    userId: string
+  }
+
+  export type EventThreadReadCountOrderByAggregateInput = {
+    threadId?: SortOrder
+    userId?: SortOrder
+    lastReadAt?: SortOrder
+  }
+
+  export type EventThreadReadMaxOrderByAggregateInput = {
+    threadId?: SortOrder
+    userId?: SortOrder
+    lastReadAt?: SortOrder
+  }
+
+  export type EventThreadReadMinOrderByAggregateInput = {
+    threadId?: SortOrder
+    userId?: SortOrder
+    lastReadAt?: SortOrder
   }
 
   export type EnumPosTerminalStatusFilter<$PrismaModel = never> = {
@@ -86182,6 +97051,7 @@ export namespace Prisma {
     soldQuantity?: SortOrder
     benefits?: SortOrder
     active?: SortOrder
+    onlineSale?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -86207,6 +97077,7 @@ export namespace Prisma {
     maxQuantity?: SortOrder
     soldQuantity?: SortOrder
     active?: SortOrder
+    onlineSale?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -86226,6 +97097,7 @@ export namespace Prisma {
     maxQuantity?: SortOrder
     soldQuantity?: SortOrder
     active?: SortOrder
+    onlineSale?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -86241,6 +97113,11 @@ export namespace Prisma {
     isNot?: SeasonPassWhereInput
   }
 
+  export type OfferNullableScalarRelationFilter = {
+    is?: OfferWhereInput | null
+    isNot?: OfferWhereInput | null
+  }
+
   export type SeasonPassEventSeasonPassIdEventIdCompoundUniqueInput = {
     seasonPassId: string
     eventId: string
@@ -86250,18 +97127,21 @@ export namespace Prisma {
     id?: SortOrder
     seasonPassId?: SortOrder
     eventId?: SortOrder
+    offerId?: SortOrder
   }
 
   export type SeasonPassEventMaxOrderByAggregateInput = {
     id?: SortOrder
     seasonPassId?: SortOrder
     eventId?: SortOrder
+    offerId?: SortOrder
   }
 
   export type SeasonPassEventMinOrderByAggregateInput = {
     id?: SortOrder
     seasonPassId?: SortOrder
     eventId?: SortOrder
+    offerId?: SortOrder
   }
 
   export type EnumSeasonPassPurchaseStatusFilter<$PrismaModel = never> = {
@@ -86281,6 +97161,7 @@ export namespace Prisma {
     totalAmount?: SortOrder
     status?: SortOrder
     seatSection?: SortOrder
+    expiresAt?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -86299,6 +97180,7 @@ export namespace Prisma {
     totalAmount?: SortOrder
     status?: SortOrder
     seatSection?: SortOrder
+    expiresAt?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -86312,6 +97194,7 @@ export namespace Prisma {
     totalAmount?: SortOrder
     status?: SortOrder
     seatSection?: SortOrder
+    expiresAt?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -86328,6 +97211,175 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumSeasonPassPurchaseStatusFilter<$PrismaModel>
     _max?: NestedEnumSeasonPassPurchaseStatusFilter<$PrismaModel>
+  }
+
+  export type StationCredentialCountOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    eventId?: SortOrder
+    organizationId?: SortOrder
+    sealed?: SortOrder
+    rotatedAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StationCredentialMaxOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    eventId?: SortOrder
+    organizationId?: SortOrder
+    sealed?: SortOrder
+    rotatedAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type StationCredentialMinOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    eventId?: SortOrder
+    organizationId?: SortOrder
+    sealed?: SortOrder
+    rotatedAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type PushDeviceCountOrderByAggregateInput = {
+    id?: SortOrder
+    token?: SortOrder
+    platform?: SortOrder
+    organizationId?: SortOrder
+    eventIds?: SortOrder
+    publicIds?: SortOrder
+    lastSeenAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type PushDeviceMaxOrderByAggregateInput = {
+    id?: SortOrder
+    token?: SortOrder
+    platform?: SortOrder
+    organizationId?: SortOrder
+    lastSeenAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type PushDeviceMinOrderByAggregateInput = {
+    id?: SortOrder
+    token?: SortOrder
+    platform?: SortOrder
+    organizationId?: SortOrder
+    lastSeenAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type PrinterOrganizationIdHostPortCompoundUniqueInput = {
+    organizationId: string
+    host: string
+    port: number
+  }
+
+  export type PrinterCountOrderByAggregateInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    name?: SortOrder
+    host?: SortOrder
+    port?: SortOrder
+    profileId?: SortOrder
+    settings?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type PrinterAvgOrderByAggregateInput = {
+    port?: SortOrder
+  }
+
+  export type PrinterMaxOrderByAggregateInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    name?: SortOrder
+    host?: SortOrder
+    port?: SortOrder
+    profileId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type PrinterMinOrderByAggregateInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    name?: SortOrder
+    host?: SortOrder
+    port?: SortOrder
+    profileId?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type PrinterSumOrderByAggregateInput = {
+    port?: SortOrder
+  }
+
+  export type ReportScheduleCountOrderByAggregateInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    eventId?: SortOrder
+    frequency?: SortOrder
+    weekday?: SortOrder
+    hour?: SortOrder
+    recipients?: SortOrder
+    active?: SortOrder
+    nextRunAt?: SortOrder
+    lastSentAt?: SortOrder
+    createdBy?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ReportScheduleAvgOrderByAggregateInput = {
+    weekday?: SortOrder
+    hour?: SortOrder
+  }
+
+  export type ReportScheduleMaxOrderByAggregateInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    eventId?: SortOrder
+    frequency?: SortOrder
+    weekday?: SortOrder
+    hour?: SortOrder
+    active?: SortOrder
+    nextRunAt?: SortOrder
+    lastSentAt?: SortOrder
+    createdBy?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ReportScheduleMinOrderByAggregateInput = {
+    id?: SortOrder
+    organizationId?: SortOrder
+    eventId?: SortOrder
+    frequency?: SortOrder
+    weekday?: SortOrder
+    hour?: SortOrder
+    active?: SortOrder
+    nextRunAt?: SortOrder
+    lastSentAt?: SortOrder
+    createdBy?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ReportScheduleSumOrderByAggregateInput = {
+    weekday?: SortOrder
+    hour?: SortOrder
   }
 
   export type VenueCreateNestedManyWithoutOrganizationInput = {
@@ -86426,6 +97478,13 @@ export namespace Prisma {
     connect?: SeasonPassWhereUniqueInput | SeasonPassWhereUniqueInput[]
   }
 
+  export type ReportScheduleCreateNestedManyWithoutOrganizationInput = {
+    create?: XOR<ReportScheduleCreateWithoutOrganizationInput, ReportScheduleUncheckedCreateWithoutOrganizationInput> | ReportScheduleCreateWithoutOrganizationInput[] | ReportScheduleUncheckedCreateWithoutOrganizationInput[]
+    connectOrCreate?: ReportScheduleCreateOrConnectWithoutOrganizationInput | ReportScheduleCreateOrConnectWithoutOrganizationInput[]
+    createMany?: ReportScheduleCreateManyOrganizationInputEnvelope
+    connect?: ReportScheduleWhereUniqueInput | ReportScheduleWhereUniqueInput[]
+  }
+
   export type VenueUncheckedCreateNestedManyWithoutOrganizationInput = {
     create?: XOR<VenueCreateWithoutOrganizationInput, VenueUncheckedCreateWithoutOrganizationInput> | VenueCreateWithoutOrganizationInput[] | VenueUncheckedCreateWithoutOrganizationInput[]
     connectOrCreate?: VenueCreateOrConnectWithoutOrganizationInput | VenueCreateOrConnectWithoutOrganizationInput[]
@@ -86520,6 +97579,13 @@ export namespace Prisma {
     connectOrCreate?: SeasonPassCreateOrConnectWithoutOrganizationInput | SeasonPassCreateOrConnectWithoutOrganizationInput[]
     createMany?: SeasonPassCreateManyOrganizationInputEnvelope
     connect?: SeasonPassWhereUniqueInput | SeasonPassWhereUniqueInput[]
+  }
+
+  export type ReportScheduleUncheckedCreateNestedManyWithoutOrganizationInput = {
+    create?: XOR<ReportScheduleCreateWithoutOrganizationInput, ReportScheduleUncheckedCreateWithoutOrganizationInput> | ReportScheduleCreateWithoutOrganizationInput[] | ReportScheduleUncheckedCreateWithoutOrganizationInput[]
+    connectOrCreate?: ReportScheduleCreateOrConnectWithoutOrganizationInput | ReportScheduleCreateOrConnectWithoutOrganizationInput[]
+    createMany?: ReportScheduleCreateManyOrganizationInputEnvelope
+    connect?: ReportScheduleWhereUniqueInput | ReportScheduleWhereUniqueInput[]
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -86754,6 +97820,20 @@ export namespace Prisma {
     deleteMany?: SeasonPassScalarWhereInput | SeasonPassScalarWhereInput[]
   }
 
+  export type ReportScheduleUpdateManyWithoutOrganizationNestedInput = {
+    create?: XOR<ReportScheduleCreateWithoutOrganizationInput, ReportScheduleUncheckedCreateWithoutOrganizationInput> | ReportScheduleCreateWithoutOrganizationInput[] | ReportScheduleUncheckedCreateWithoutOrganizationInput[]
+    connectOrCreate?: ReportScheduleCreateOrConnectWithoutOrganizationInput | ReportScheduleCreateOrConnectWithoutOrganizationInput[]
+    upsert?: ReportScheduleUpsertWithWhereUniqueWithoutOrganizationInput | ReportScheduleUpsertWithWhereUniqueWithoutOrganizationInput[]
+    createMany?: ReportScheduleCreateManyOrganizationInputEnvelope
+    set?: ReportScheduleWhereUniqueInput | ReportScheduleWhereUniqueInput[]
+    disconnect?: ReportScheduleWhereUniqueInput | ReportScheduleWhereUniqueInput[]
+    delete?: ReportScheduleWhereUniqueInput | ReportScheduleWhereUniqueInput[]
+    connect?: ReportScheduleWhereUniqueInput | ReportScheduleWhereUniqueInput[]
+    update?: ReportScheduleUpdateWithWhereUniqueWithoutOrganizationInput | ReportScheduleUpdateWithWhereUniqueWithoutOrganizationInput[]
+    updateMany?: ReportScheduleUpdateManyWithWhereWithoutOrganizationInput | ReportScheduleUpdateManyWithWhereWithoutOrganizationInput[]
+    deleteMany?: ReportScheduleScalarWhereInput | ReportScheduleScalarWhereInput[]
+  }
+
   export type VenueUncheckedUpdateManyWithoutOrganizationNestedInput = {
     create?: XOR<VenueCreateWithoutOrganizationInput, VenueUncheckedCreateWithoutOrganizationInput> | VenueCreateWithoutOrganizationInput[] | VenueUncheckedCreateWithoutOrganizationInput[]
     connectOrCreate?: VenueCreateOrConnectWithoutOrganizationInput | VenueCreateOrConnectWithoutOrganizationInput[]
@@ -86940,6 +98020,20 @@ export namespace Prisma {
     update?: SeasonPassUpdateWithWhereUniqueWithoutOrganizationInput | SeasonPassUpdateWithWhereUniqueWithoutOrganizationInput[]
     updateMany?: SeasonPassUpdateManyWithWhereWithoutOrganizationInput | SeasonPassUpdateManyWithWhereWithoutOrganizationInput[]
     deleteMany?: SeasonPassScalarWhereInput | SeasonPassScalarWhereInput[]
+  }
+
+  export type ReportScheduleUncheckedUpdateManyWithoutOrganizationNestedInput = {
+    create?: XOR<ReportScheduleCreateWithoutOrganizationInput, ReportScheduleUncheckedCreateWithoutOrganizationInput> | ReportScheduleCreateWithoutOrganizationInput[] | ReportScheduleUncheckedCreateWithoutOrganizationInput[]
+    connectOrCreate?: ReportScheduleCreateOrConnectWithoutOrganizationInput | ReportScheduleCreateOrConnectWithoutOrganizationInput[]
+    upsert?: ReportScheduleUpsertWithWhereUniqueWithoutOrganizationInput | ReportScheduleUpsertWithWhereUniqueWithoutOrganizationInput[]
+    createMany?: ReportScheduleCreateManyOrganizationInputEnvelope
+    set?: ReportScheduleWhereUniqueInput | ReportScheduleWhereUniqueInput[]
+    disconnect?: ReportScheduleWhereUniqueInput | ReportScheduleWhereUniqueInput[]
+    delete?: ReportScheduleWhereUniqueInput | ReportScheduleWhereUniqueInput[]
+    connect?: ReportScheduleWhereUniqueInput | ReportScheduleWhereUniqueInput[]
+    update?: ReportScheduleUpdateWithWhereUniqueWithoutOrganizationInput | ReportScheduleUpdateWithWhereUniqueWithoutOrganizationInput[]
+    updateMany?: ReportScheduleUpdateManyWithWhereWithoutOrganizationInput | ReportScheduleUpdateManyWithWhereWithoutOrganizationInput[]
+    deleteMany?: ReportScheduleScalarWhereInput | ReportScheduleScalarWhereInput[]
   }
 
   export type OrganizationCreateNestedOneWithoutVenuesInput = {
@@ -87680,11 +98774,23 @@ export namespace Prisma {
     connect?: VenueWhereUniqueInput
   }
 
+  export type OfferCreateNestedManyWithoutAccessZonesInput = {
+    create?: XOR<OfferCreateWithoutAccessZonesInput, OfferUncheckedCreateWithoutAccessZonesInput> | OfferCreateWithoutAccessZonesInput[] | OfferUncheckedCreateWithoutAccessZonesInput[]
+    connectOrCreate?: OfferCreateOrConnectWithoutAccessZonesInput | OfferCreateOrConnectWithoutAccessZonesInput[]
+    connect?: OfferWhereUniqueInput | OfferWhereUniqueInput[]
+  }
+
   export type TicketScanCreateNestedManyWithoutZoneInput = {
     create?: XOR<TicketScanCreateWithoutZoneInput, TicketScanUncheckedCreateWithoutZoneInput> | TicketScanCreateWithoutZoneInput[] | TicketScanUncheckedCreateWithoutZoneInput[]
     connectOrCreate?: TicketScanCreateOrConnectWithoutZoneInput | TicketScanCreateOrConnectWithoutZoneInput[]
     createMany?: TicketScanCreateManyZoneInputEnvelope
     connect?: TicketScanWhereUniqueInput | TicketScanWhereUniqueInput[]
+  }
+
+  export type OfferUncheckedCreateNestedManyWithoutAccessZonesInput = {
+    create?: XOR<OfferCreateWithoutAccessZonesInput, OfferUncheckedCreateWithoutAccessZonesInput> | OfferCreateWithoutAccessZonesInput[] | OfferUncheckedCreateWithoutAccessZonesInput[]
+    connectOrCreate?: OfferCreateOrConnectWithoutAccessZonesInput | OfferCreateOrConnectWithoutAccessZonesInput[]
+    connect?: OfferWhereUniqueInput | OfferWhereUniqueInput[]
   }
 
   export type TicketScanUncheckedCreateNestedManyWithoutZoneInput = {
@@ -87715,6 +98821,19 @@ export namespace Prisma {
     update?: XOR<XOR<VenueUpdateToOneWithWhereWithoutAccessZonesInput, VenueUpdateWithoutAccessZonesInput>, VenueUncheckedUpdateWithoutAccessZonesInput>
   }
 
+  export type OfferUpdateManyWithoutAccessZonesNestedInput = {
+    create?: XOR<OfferCreateWithoutAccessZonesInput, OfferUncheckedCreateWithoutAccessZonesInput> | OfferCreateWithoutAccessZonesInput[] | OfferUncheckedCreateWithoutAccessZonesInput[]
+    connectOrCreate?: OfferCreateOrConnectWithoutAccessZonesInput | OfferCreateOrConnectWithoutAccessZonesInput[]
+    upsert?: OfferUpsertWithWhereUniqueWithoutAccessZonesInput | OfferUpsertWithWhereUniqueWithoutAccessZonesInput[]
+    set?: OfferWhereUniqueInput | OfferWhereUniqueInput[]
+    disconnect?: OfferWhereUniqueInput | OfferWhereUniqueInput[]
+    delete?: OfferWhereUniqueInput | OfferWhereUniqueInput[]
+    connect?: OfferWhereUniqueInput | OfferWhereUniqueInput[]
+    update?: OfferUpdateWithWhereUniqueWithoutAccessZonesInput | OfferUpdateWithWhereUniqueWithoutAccessZonesInput[]
+    updateMany?: OfferUpdateManyWithWhereWithoutAccessZonesInput | OfferUpdateManyWithWhereWithoutAccessZonesInput[]
+    deleteMany?: OfferScalarWhereInput | OfferScalarWhereInput[]
+  }
+
   export type TicketScanUpdateManyWithoutZoneNestedInput = {
     create?: XOR<TicketScanCreateWithoutZoneInput, TicketScanUncheckedCreateWithoutZoneInput> | TicketScanCreateWithoutZoneInput[] | TicketScanUncheckedCreateWithoutZoneInput[]
     connectOrCreate?: TicketScanCreateOrConnectWithoutZoneInput | TicketScanCreateOrConnectWithoutZoneInput[]
@@ -87727,6 +98846,19 @@ export namespace Prisma {
     update?: TicketScanUpdateWithWhereUniqueWithoutZoneInput | TicketScanUpdateWithWhereUniqueWithoutZoneInput[]
     updateMany?: TicketScanUpdateManyWithWhereWithoutZoneInput | TicketScanUpdateManyWithWhereWithoutZoneInput[]
     deleteMany?: TicketScanScalarWhereInput | TicketScanScalarWhereInput[]
+  }
+
+  export type OfferUncheckedUpdateManyWithoutAccessZonesNestedInput = {
+    create?: XOR<OfferCreateWithoutAccessZonesInput, OfferUncheckedCreateWithoutAccessZonesInput> | OfferCreateWithoutAccessZonesInput[] | OfferUncheckedCreateWithoutAccessZonesInput[]
+    connectOrCreate?: OfferCreateOrConnectWithoutAccessZonesInput | OfferCreateOrConnectWithoutAccessZonesInput[]
+    upsert?: OfferUpsertWithWhereUniqueWithoutAccessZonesInput | OfferUpsertWithWhereUniqueWithoutAccessZonesInput[]
+    set?: OfferWhereUniqueInput | OfferWhereUniqueInput[]
+    disconnect?: OfferWhereUniqueInput | OfferWhereUniqueInput[]
+    delete?: OfferWhereUniqueInput | OfferWhereUniqueInput[]
+    connect?: OfferWhereUniqueInput | OfferWhereUniqueInput[]
+    update?: OfferUpdateWithWhereUniqueWithoutAccessZonesInput | OfferUpdateWithWhereUniqueWithoutAccessZonesInput[]
+    updateMany?: OfferUpdateManyWithWhereWithoutAccessZonesInput | OfferUpdateManyWithWhereWithoutAccessZonesInput[]
+    deleteMany?: OfferScalarWhereInput | OfferScalarWhereInput[]
   }
 
   export type TicketScanUncheckedUpdateManyWithoutZoneNestedInput = {
@@ -87941,6 +99073,27 @@ export namespace Prisma {
     connect?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
   }
 
+  export type EventThreadCreateNestedManyWithoutEventInput = {
+    create?: XOR<EventThreadCreateWithoutEventInput, EventThreadUncheckedCreateWithoutEventInput> | EventThreadCreateWithoutEventInput[] | EventThreadUncheckedCreateWithoutEventInput[]
+    connectOrCreate?: EventThreadCreateOrConnectWithoutEventInput | EventThreadCreateOrConnectWithoutEventInput[]
+    createMany?: EventThreadCreateManyEventInputEnvelope
+    connect?: EventThreadWhereUniqueInput | EventThreadWhereUniqueInput[]
+  }
+
+  export type StationCredentialCreateNestedManyWithoutEventInput = {
+    create?: XOR<StationCredentialCreateWithoutEventInput, StationCredentialUncheckedCreateWithoutEventInput> | StationCredentialCreateWithoutEventInput[] | StationCredentialUncheckedCreateWithoutEventInput[]
+    connectOrCreate?: StationCredentialCreateOrConnectWithoutEventInput | StationCredentialCreateOrConnectWithoutEventInput[]
+    createMany?: StationCredentialCreateManyEventInputEnvelope
+    connect?: StationCredentialWhereUniqueInput | StationCredentialWhereUniqueInput[]
+  }
+
+  export type ReportScheduleCreateNestedManyWithoutEventInput = {
+    create?: XOR<ReportScheduleCreateWithoutEventInput, ReportScheduleUncheckedCreateWithoutEventInput> | ReportScheduleCreateWithoutEventInput[] | ReportScheduleUncheckedCreateWithoutEventInput[]
+    connectOrCreate?: ReportScheduleCreateOrConnectWithoutEventInput | ReportScheduleCreateOrConnectWithoutEventInput[]
+    createMany?: ReportScheduleCreateManyEventInputEnvelope
+    connect?: ReportScheduleWhereUniqueInput | ReportScheduleWhereUniqueInput[]
+  }
+
   export type OfferUncheckedCreateNestedManyWithoutEventInput = {
     create?: XOR<OfferCreateWithoutEventInput, OfferUncheckedCreateWithoutEventInput> | OfferCreateWithoutEventInput[] | OfferUncheckedCreateWithoutEventInput[]
     connectOrCreate?: OfferCreateOrConnectWithoutEventInput | OfferCreateOrConnectWithoutEventInput[]
@@ -88029,6 +99182,27 @@ export namespace Prisma {
     connectOrCreate?: EventAssignmentCreateOrConnectWithoutEventInput | EventAssignmentCreateOrConnectWithoutEventInput[]
     createMany?: EventAssignmentCreateManyEventInputEnvelope
     connect?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+  }
+
+  export type EventThreadUncheckedCreateNestedManyWithoutEventInput = {
+    create?: XOR<EventThreadCreateWithoutEventInput, EventThreadUncheckedCreateWithoutEventInput> | EventThreadCreateWithoutEventInput[] | EventThreadUncheckedCreateWithoutEventInput[]
+    connectOrCreate?: EventThreadCreateOrConnectWithoutEventInput | EventThreadCreateOrConnectWithoutEventInput[]
+    createMany?: EventThreadCreateManyEventInputEnvelope
+    connect?: EventThreadWhereUniqueInput | EventThreadWhereUniqueInput[]
+  }
+
+  export type StationCredentialUncheckedCreateNestedManyWithoutEventInput = {
+    create?: XOR<StationCredentialCreateWithoutEventInput, StationCredentialUncheckedCreateWithoutEventInput> | StationCredentialCreateWithoutEventInput[] | StationCredentialUncheckedCreateWithoutEventInput[]
+    connectOrCreate?: StationCredentialCreateOrConnectWithoutEventInput | StationCredentialCreateOrConnectWithoutEventInput[]
+    createMany?: StationCredentialCreateManyEventInputEnvelope
+    connect?: StationCredentialWhereUniqueInput | StationCredentialWhereUniqueInput[]
+  }
+
+  export type ReportScheduleUncheckedCreateNestedManyWithoutEventInput = {
+    create?: XOR<ReportScheduleCreateWithoutEventInput, ReportScheduleUncheckedCreateWithoutEventInput> | ReportScheduleCreateWithoutEventInput[] | ReportScheduleUncheckedCreateWithoutEventInput[]
+    connectOrCreate?: ReportScheduleCreateOrConnectWithoutEventInput | ReportScheduleCreateOrConnectWithoutEventInput[]
+    createMany?: ReportScheduleCreateManyEventInputEnvelope
+    connect?: ReportScheduleWhereUniqueInput | ReportScheduleWhereUniqueInput[]
   }
 
   export type EnumEventCategoryFieldUpdateOperationsInput = {
@@ -88243,6 +99417,48 @@ export namespace Prisma {
     deleteMany?: EventAssignmentScalarWhereInput | EventAssignmentScalarWhereInput[]
   }
 
+  export type EventThreadUpdateManyWithoutEventNestedInput = {
+    create?: XOR<EventThreadCreateWithoutEventInput, EventThreadUncheckedCreateWithoutEventInput> | EventThreadCreateWithoutEventInput[] | EventThreadUncheckedCreateWithoutEventInput[]
+    connectOrCreate?: EventThreadCreateOrConnectWithoutEventInput | EventThreadCreateOrConnectWithoutEventInput[]
+    upsert?: EventThreadUpsertWithWhereUniqueWithoutEventInput | EventThreadUpsertWithWhereUniqueWithoutEventInput[]
+    createMany?: EventThreadCreateManyEventInputEnvelope
+    set?: EventThreadWhereUniqueInput | EventThreadWhereUniqueInput[]
+    disconnect?: EventThreadWhereUniqueInput | EventThreadWhereUniqueInput[]
+    delete?: EventThreadWhereUniqueInput | EventThreadWhereUniqueInput[]
+    connect?: EventThreadWhereUniqueInput | EventThreadWhereUniqueInput[]
+    update?: EventThreadUpdateWithWhereUniqueWithoutEventInput | EventThreadUpdateWithWhereUniqueWithoutEventInput[]
+    updateMany?: EventThreadUpdateManyWithWhereWithoutEventInput | EventThreadUpdateManyWithWhereWithoutEventInput[]
+    deleteMany?: EventThreadScalarWhereInput | EventThreadScalarWhereInput[]
+  }
+
+  export type StationCredentialUpdateManyWithoutEventNestedInput = {
+    create?: XOR<StationCredentialCreateWithoutEventInput, StationCredentialUncheckedCreateWithoutEventInput> | StationCredentialCreateWithoutEventInput[] | StationCredentialUncheckedCreateWithoutEventInput[]
+    connectOrCreate?: StationCredentialCreateOrConnectWithoutEventInput | StationCredentialCreateOrConnectWithoutEventInput[]
+    upsert?: StationCredentialUpsertWithWhereUniqueWithoutEventInput | StationCredentialUpsertWithWhereUniqueWithoutEventInput[]
+    createMany?: StationCredentialCreateManyEventInputEnvelope
+    set?: StationCredentialWhereUniqueInput | StationCredentialWhereUniqueInput[]
+    disconnect?: StationCredentialWhereUniqueInput | StationCredentialWhereUniqueInput[]
+    delete?: StationCredentialWhereUniqueInput | StationCredentialWhereUniqueInput[]
+    connect?: StationCredentialWhereUniqueInput | StationCredentialWhereUniqueInput[]
+    update?: StationCredentialUpdateWithWhereUniqueWithoutEventInput | StationCredentialUpdateWithWhereUniqueWithoutEventInput[]
+    updateMany?: StationCredentialUpdateManyWithWhereWithoutEventInput | StationCredentialUpdateManyWithWhereWithoutEventInput[]
+    deleteMany?: StationCredentialScalarWhereInput | StationCredentialScalarWhereInput[]
+  }
+
+  export type ReportScheduleUpdateManyWithoutEventNestedInput = {
+    create?: XOR<ReportScheduleCreateWithoutEventInput, ReportScheduleUncheckedCreateWithoutEventInput> | ReportScheduleCreateWithoutEventInput[] | ReportScheduleUncheckedCreateWithoutEventInput[]
+    connectOrCreate?: ReportScheduleCreateOrConnectWithoutEventInput | ReportScheduleCreateOrConnectWithoutEventInput[]
+    upsert?: ReportScheduleUpsertWithWhereUniqueWithoutEventInput | ReportScheduleUpsertWithWhereUniqueWithoutEventInput[]
+    createMany?: ReportScheduleCreateManyEventInputEnvelope
+    set?: ReportScheduleWhereUniqueInput | ReportScheduleWhereUniqueInput[]
+    disconnect?: ReportScheduleWhereUniqueInput | ReportScheduleWhereUniqueInput[]
+    delete?: ReportScheduleWhereUniqueInput | ReportScheduleWhereUniqueInput[]
+    connect?: ReportScheduleWhereUniqueInput | ReportScheduleWhereUniqueInput[]
+    update?: ReportScheduleUpdateWithWhereUniqueWithoutEventInput | ReportScheduleUpdateWithWhereUniqueWithoutEventInput[]
+    updateMany?: ReportScheduleUpdateManyWithWhereWithoutEventInput | ReportScheduleUpdateManyWithWhereWithoutEventInput[]
+    deleteMany?: ReportScheduleScalarWhereInput | ReportScheduleScalarWhereInput[]
+  }
+
   export type OfferUncheckedUpdateManyWithoutEventNestedInput = {
     create?: XOR<OfferCreateWithoutEventInput, OfferUncheckedCreateWithoutEventInput> | OfferCreateWithoutEventInput[] | OfferUncheckedCreateWithoutEventInput[]
     connectOrCreate?: OfferCreateOrConnectWithoutEventInput | OfferCreateOrConnectWithoutEventInput[]
@@ -88421,6 +99637,48 @@ export namespace Prisma {
     deleteMany?: EventAssignmentScalarWhereInput | EventAssignmentScalarWhereInput[]
   }
 
+  export type EventThreadUncheckedUpdateManyWithoutEventNestedInput = {
+    create?: XOR<EventThreadCreateWithoutEventInput, EventThreadUncheckedCreateWithoutEventInput> | EventThreadCreateWithoutEventInput[] | EventThreadUncheckedCreateWithoutEventInput[]
+    connectOrCreate?: EventThreadCreateOrConnectWithoutEventInput | EventThreadCreateOrConnectWithoutEventInput[]
+    upsert?: EventThreadUpsertWithWhereUniqueWithoutEventInput | EventThreadUpsertWithWhereUniqueWithoutEventInput[]
+    createMany?: EventThreadCreateManyEventInputEnvelope
+    set?: EventThreadWhereUniqueInput | EventThreadWhereUniqueInput[]
+    disconnect?: EventThreadWhereUniqueInput | EventThreadWhereUniqueInput[]
+    delete?: EventThreadWhereUniqueInput | EventThreadWhereUniqueInput[]
+    connect?: EventThreadWhereUniqueInput | EventThreadWhereUniqueInput[]
+    update?: EventThreadUpdateWithWhereUniqueWithoutEventInput | EventThreadUpdateWithWhereUniqueWithoutEventInput[]
+    updateMany?: EventThreadUpdateManyWithWhereWithoutEventInput | EventThreadUpdateManyWithWhereWithoutEventInput[]
+    deleteMany?: EventThreadScalarWhereInput | EventThreadScalarWhereInput[]
+  }
+
+  export type StationCredentialUncheckedUpdateManyWithoutEventNestedInput = {
+    create?: XOR<StationCredentialCreateWithoutEventInput, StationCredentialUncheckedCreateWithoutEventInput> | StationCredentialCreateWithoutEventInput[] | StationCredentialUncheckedCreateWithoutEventInput[]
+    connectOrCreate?: StationCredentialCreateOrConnectWithoutEventInput | StationCredentialCreateOrConnectWithoutEventInput[]
+    upsert?: StationCredentialUpsertWithWhereUniqueWithoutEventInput | StationCredentialUpsertWithWhereUniqueWithoutEventInput[]
+    createMany?: StationCredentialCreateManyEventInputEnvelope
+    set?: StationCredentialWhereUniqueInput | StationCredentialWhereUniqueInput[]
+    disconnect?: StationCredentialWhereUniqueInput | StationCredentialWhereUniqueInput[]
+    delete?: StationCredentialWhereUniqueInput | StationCredentialWhereUniqueInput[]
+    connect?: StationCredentialWhereUniqueInput | StationCredentialWhereUniqueInput[]
+    update?: StationCredentialUpdateWithWhereUniqueWithoutEventInput | StationCredentialUpdateWithWhereUniqueWithoutEventInput[]
+    updateMany?: StationCredentialUpdateManyWithWhereWithoutEventInput | StationCredentialUpdateManyWithWhereWithoutEventInput[]
+    deleteMany?: StationCredentialScalarWhereInput | StationCredentialScalarWhereInput[]
+  }
+
+  export type ReportScheduleUncheckedUpdateManyWithoutEventNestedInput = {
+    create?: XOR<ReportScheduleCreateWithoutEventInput, ReportScheduleUncheckedCreateWithoutEventInput> | ReportScheduleCreateWithoutEventInput[] | ReportScheduleUncheckedCreateWithoutEventInput[]
+    connectOrCreate?: ReportScheduleCreateOrConnectWithoutEventInput | ReportScheduleCreateOrConnectWithoutEventInput[]
+    upsert?: ReportScheduleUpsertWithWhereUniqueWithoutEventInput | ReportScheduleUpsertWithWhereUniqueWithoutEventInput[]
+    createMany?: ReportScheduleCreateManyEventInputEnvelope
+    set?: ReportScheduleWhereUniqueInput | ReportScheduleWhereUniqueInput[]
+    disconnect?: ReportScheduleWhereUniqueInput | ReportScheduleWhereUniqueInput[]
+    delete?: ReportScheduleWhereUniqueInput | ReportScheduleWhereUniqueInput[]
+    connect?: ReportScheduleWhereUniqueInput | ReportScheduleWhereUniqueInput[]
+    update?: ReportScheduleUpdateWithWhereUniqueWithoutEventInput | ReportScheduleUpdateWithWhereUniqueWithoutEventInput[]
+    updateMany?: ReportScheduleUpdateManyWithWhereWithoutEventInput | ReportScheduleUpdateManyWithWhereWithoutEventInput[]
+    deleteMany?: ReportScheduleScalarWhereInput | ReportScheduleScalarWhereInput[]
+  }
+
   export type OrganizationCreateNestedOneWithoutEventSeriesInput = {
     create?: XOR<OrganizationCreateWithoutEventSeriesInput, OrganizationUncheckedCreateWithoutEventSeriesInput>
     connectOrCreate?: OrganizationCreateOrConnectWithoutEventSeriesInput
@@ -88577,6 +99835,19 @@ export namespace Prisma {
     connect?: DynamicPriceWhereUniqueInput | DynamicPriceWhereUniqueInput[]
   }
 
+  export type AccessZoneCreateNestedManyWithoutOffersInput = {
+    create?: XOR<AccessZoneCreateWithoutOffersInput, AccessZoneUncheckedCreateWithoutOffersInput> | AccessZoneCreateWithoutOffersInput[] | AccessZoneUncheckedCreateWithoutOffersInput[]
+    connectOrCreate?: AccessZoneCreateOrConnectWithoutOffersInput | AccessZoneCreateOrConnectWithoutOffersInput[]
+    connect?: AccessZoneWhereUniqueInput | AccessZoneWhereUniqueInput[]
+  }
+
+  export type SeasonPassEventCreateNestedManyWithoutOfferInput = {
+    create?: XOR<SeasonPassEventCreateWithoutOfferInput, SeasonPassEventUncheckedCreateWithoutOfferInput> | SeasonPassEventCreateWithoutOfferInput[] | SeasonPassEventUncheckedCreateWithoutOfferInput[]
+    connectOrCreate?: SeasonPassEventCreateOrConnectWithoutOfferInput | SeasonPassEventCreateOrConnectWithoutOfferInput[]
+    createMany?: SeasonPassEventCreateManyOfferInputEnvelope
+    connect?: SeasonPassEventWhereUniqueInput | SeasonPassEventWhereUniqueInput[]
+  }
+
   export type TicketUncheckedCreateNestedManyWithoutOfferInput = {
     create?: XOR<TicketCreateWithoutOfferInput, TicketUncheckedCreateWithoutOfferInput> | TicketCreateWithoutOfferInput[] | TicketUncheckedCreateWithoutOfferInput[]
     connectOrCreate?: TicketCreateOrConnectWithoutOfferInput | TicketCreateOrConnectWithoutOfferInput[]
@@ -88596,6 +99867,19 @@ export namespace Prisma {
     connectOrCreate?: DynamicPriceCreateOrConnectWithoutOfferInput | DynamicPriceCreateOrConnectWithoutOfferInput[]
     createMany?: DynamicPriceCreateManyOfferInputEnvelope
     connect?: DynamicPriceWhereUniqueInput | DynamicPriceWhereUniqueInput[]
+  }
+
+  export type AccessZoneUncheckedCreateNestedManyWithoutOffersInput = {
+    create?: XOR<AccessZoneCreateWithoutOffersInput, AccessZoneUncheckedCreateWithoutOffersInput> | AccessZoneCreateWithoutOffersInput[] | AccessZoneUncheckedCreateWithoutOffersInput[]
+    connectOrCreate?: AccessZoneCreateOrConnectWithoutOffersInput | AccessZoneCreateOrConnectWithoutOffersInput[]
+    connect?: AccessZoneWhereUniqueInput | AccessZoneWhereUniqueInput[]
+  }
+
+  export type SeasonPassEventUncheckedCreateNestedManyWithoutOfferInput = {
+    create?: XOR<SeasonPassEventCreateWithoutOfferInput, SeasonPassEventUncheckedCreateWithoutOfferInput> | SeasonPassEventCreateWithoutOfferInput[] | SeasonPassEventUncheckedCreateWithoutOfferInput[]
+    connectOrCreate?: SeasonPassEventCreateOrConnectWithoutOfferInput | SeasonPassEventCreateOrConnectWithoutOfferInput[]
+    createMany?: SeasonPassEventCreateManyOfferInputEnvelope
+    connect?: SeasonPassEventWhereUniqueInput | SeasonPassEventWhereUniqueInput[]
   }
 
   export type OfferUpdaterestrictedCardsInput = {
@@ -88653,6 +99937,33 @@ export namespace Prisma {
     deleteMany?: DynamicPriceScalarWhereInput | DynamicPriceScalarWhereInput[]
   }
 
+  export type AccessZoneUpdateManyWithoutOffersNestedInput = {
+    create?: XOR<AccessZoneCreateWithoutOffersInput, AccessZoneUncheckedCreateWithoutOffersInput> | AccessZoneCreateWithoutOffersInput[] | AccessZoneUncheckedCreateWithoutOffersInput[]
+    connectOrCreate?: AccessZoneCreateOrConnectWithoutOffersInput | AccessZoneCreateOrConnectWithoutOffersInput[]
+    upsert?: AccessZoneUpsertWithWhereUniqueWithoutOffersInput | AccessZoneUpsertWithWhereUniqueWithoutOffersInput[]
+    set?: AccessZoneWhereUniqueInput | AccessZoneWhereUniqueInput[]
+    disconnect?: AccessZoneWhereUniqueInput | AccessZoneWhereUniqueInput[]
+    delete?: AccessZoneWhereUniqueInput | AccessZoneWhereUniqueInput[]
+    connect?: AccessZoneWhereUniqueInput | AccessZoneWhereUniqueInput[]
+    update?: AccessZoneUpdateWithWhereUniqueWithoutOffersInput | AccessZoneUpdateWithWhereUniqueWithoutOffersInput[]
+    updateMany?: AccessZoneUpdateManyWithWhereWithoutOffersInput | AccessZoneUpdateManyWithWhereWithoutOffersInput[]
+    deleteMany?: AccessZoneScalarWhereInput | AccessZoneScalarWhereInput[]
+  }
+
+  export type SeasonPassEventUpdateManyWithoutOfferNestedInput = {
+    create?: XOR<SeasonPassEventCreateWithoutOfferInput, SeasonPassEventUncheckedCreateWithoutOfferInput> | SeasonPassEventCreateWithoutOfferInput[] | SeasonPassEventUncheckedCreateWithoutOfferInput[]
+    connectOrCreate?: SeasonPassEventCreateOrConnectWithoutOfferInput | SeasonPassEventCreateOrConnectWithoutOfferInput[]
+    upsert?: SeasonPassEventUpsertWithWhereUniqueWithoutOfferInput | SeasonPassEventUpsertWithWhereUniqueWithoutOfferInput[]
+    createMany?: SeasonPassEventCreateManyOfferInputEnvelope
+    set?: SeasonPassEventWhereUniqueInput | SeasonPassEventWhereUniqueInput[]
+    disconnect?: SeasonPassEventWhereUniqueInput | SeasonPassEventWhereUniqueInput[]
+    delete?: SeasonPassEventWhereUniqueInput | SeasonPassEventWhereUniqueInput[]
+    connect?: SeasonPassEventWhereUniqueInput | SeasonPassEventWhereUniqueInput[]
+    update?: SeasonPassEventUpdateWithWhereUniqueWithoutOfferInput | SeasonPassEventUpdateWithWhereUniqueWithoutOfferInput[]
+    updateMany?: SeasonPassEventUpdateManyWithWhereWithoutOfferInput | SeasonPassEventUpdateManyWithWhereWithoutOfferInput[]
+    deleteMany?: SeasonPassEventScalarWhereInput | SeasonPassEventScalarWhereInput[]
+  }
+
   export type TicketUncheckedUpdateManyWithoutOfferNestedInput = {
     create?: XOR<TicketCreateWithoutOfferInput, TicketUncheckedCreateWithoutOfferInput> | TicketCreateWithoutOfferInput[] | TicketUncheckedCreateWithoutOfferInput[]
     connectOrCreate?: TicketCreateOrConnectWithoutOfferInput | TicketCreateOrConnectWithoutOfferInput[]
@@ -88693,6 +100004,33 @@ export namespace Prisma {
     update?: DynamicPriceUpdateWithWhereUniqueWithoutOfferInput | DynamicPriceUpdateWithWhereUniqueWithoutOfferInput[]
     updateMany?: DynamicPriceUpdateManyWithWhereWithoutOfferInput | DynamicPriceUpdateManyWithWhereWithoutOfferInput[]
     deleteMany?: DynamicPriceScalarWhereInput | DynamicPriceScalarWhereInput[]
+  }
+
+  export type AccessZoneUncheckedUpdateManyWithoutOffersNestedInput = {
+    create?: XOR<AccessZoneCreateWithoutOffersInput, AccessZoneUncheckedCreateWithoutOffersInput> | AccessZoneCreateWithoutOffersInput[] | AccessZoneUncheckedCreateWithoutOffersInput[]
+    connectOrCreate?: AccessZoneCreateOrConnectWithoutOffersInput | AccessZoneCreateOrConnectWithoutOffersInput[]
+    upsert?: AccessZoneUpsertWithWhereUniqueWithoutOffersInput | AccessZoneUpsertWithWhereUniqueWithoutOffersInput[]
+    set?: AccessZoneWhereUniqueInput | AccessZoneWhereUniqueInput[]
+    disconnect?: AccessZoneWhereUniqueInput | AccessZoneWhereUniqueInput[]
+    delete?: AccessZoneWhereUniqueInput | AccessZoneWhereUniqueInput[]
+    connect?: AccessZoneWhereUniqueInput | AccessZoneWhereUniqueInput[]
+    update?: AccessZoneUpdateWithWhereUniqueWithoutOffersInput | AccessZoneUpdateWithWhereUniqueWithoutOffersInput[]
+    updateMany?: AccessZoneUpdateManyWithWhereWithoutOffersInput | AccessZoneUpdateManyWithWhereWithoutOffersInput[]
+    deleteMany?: AccessZoneScalarWhereInput | AccessZoneScalarWhereInput[]
+  }
+
+  export type SeasonPassEventUncheckedUpdateManyWithoutOfferNestedInput = {
+    create?: XOR<SeasonPassEventCreateWithoutOfferInput, SeasonPassEventUncheckedCreateWithoutOfferInput> | SeasonPassEventCreateWithoutOfferInput[] | SeasonPassEventUncheckedCreateWithoutOfferInput[]
+    connectOrCreate?: SeasonPassEventCreateOrConnectWithoutOfferInput | SeasonPassEventCreateOrConnectWithoutOfferInput[]
+    upsert?: SeasonPassEventUpsertWithWhereUniqueWithoutOfferInput | SeasonPassEventUpsertWithWhereUniqueWithoutOfferInput[]
+    createMany?: SeasonPassEventCreateManyOfferInputEnvelope
+    set?: SeasonPassEventWhereUniqueInput | SeasonPassEventWhereUniqueInput[]
+    disconnect?: SeasonPassEventWhereUniqueInput | SeasonPassEventWhereUniqueInput[]
+    delete?: SeasonPassEventWhereUniqueInput | SeasonPassEventWhereUniqueInput[]
+    connect?: SeasonPassEventWhereUniqueInput | SeasonPassEventWhereUniqueInput[]
+    update?: SeasonPassEventUpdateWithWhereUniqueWithoutOfferInput | SeasonPassEventUpdateWithWhereUniqueWithoutOfferInput[]
+    updateMany?: SeasonPassEventUpdateManyWithWhereWithoutOfferInput | SeasonPassEventUpdateManyWithWhereWithoutOfferInput[]
+    deleteMany?: SeasonPassEventScalarWhereInput | SeasonPassEventScalarWhereInput[]
   }
 
   export type EventCreateNestedOneWithoutTicketsInput = {
@@ -88947,6 +100285,12 @@ export namespace Prisma {
     connect?: PaymentWhereUniqueInput
   }
 
+  export type SeasonPassPurchaseCreateNestedOneWithoutOrdersInput = {
+    create?: XOR<SeasonPassPurchaseCreateWithoutOrdersInput, SeasonPassPurchaseUncheckedCreateWithoutOrdersInput>
+    connectOrCreate?: SeasonPassPurchaseCreateOrConnectWithoutOrdersInput
+    connect?: SeasonPassPurchaseWhereUniqueInput
+  }
+
   export type OrderItemCreateNestedManyWithoutOrderInput = {
     create?: XOR<OrderItemCreateWithoutOrderInput, OrderItemUncheckedCreateWithoutOrderInput> | OrderItemCreateWithoutOrderInput[] | OrderItemUncheckedCreateWithoutOrderInput[]
     connectOrCreate?: OrderItemCreateOrConnectWithoutOrderInput | OrderItemCreateOrConnectWithoutOrderInput[]
@@ -89053,6 +100397,16 @@ export namespace Prisma {
     delete?: PaymentWhereInput | boolean
     connect?: PaymentWhereUniqueInput
     update?: XOR<XOR<PaymentUpdateToOneWithWhereWithoutOrdersInput, PaymentUpdateWithoutOrdersInput>, PaymentUncheckedUpdateWithoutOrdersInput>
+  }
+
+  export type SeasonPassPurchaseUpdateOneWithoutOrdersNestedInput = {
+    create?: XOR<SeasonPassPurchaseCreateWithoutOrdersInput, SeasonPassPurchaseUncheckedCreateWithoutOrdersInput>
+    connectOrCreate?: SeasonPassPurchaseCreateOrConnectWithoutOrdersInput
+    upsert?: SeasonPassPurchaseUpsertWithoutOrdersInput
+    disconnect?: SeasonPassPurchaseWhereInput | boolean
+    delete?: SeasonPassPurchaseWhereInput | boolean
+    connect?: SeasonPassPurchaseWhereUniqueInput
+    update?: XOR<XOR<SeasonPassPurchaseUpdateToOneWithWhereWithoutOrdersInput, SeasonPassPurchaseUpdateWithoutOrdersInput>, SeasonPassPurchaseUncheckedUpdateWithoutOrdersInput>
   }
 
   export type OrderItemUpdateManyWithoutOrderNestedInput = {
@@ -89374,6 +100728,33 @@ export namespace Prisma {
     connect?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
   }
 
+  export type EventThreadCreateNestedManyWithoutStationUserInput = {
+    create?: XOR<EventThreadCreateWithoutStationUserInput, EventThreadUncheckedCreateWithoutStationUserInput> | EventThreadCreateWithoutStationUserInput[] | EventThreadUncheckedCreateWithoutStationUserInput[]
+    connectOrCreate?: EventThreadCreateOrConnectWithoutStationUserInput | EventThreadCreateOrConnectWithoutStationUserInput[]
+    createMany?: EventThreadCreateManyStationUserInputEnvelope
+    connect?: EventThreadWhereUniqueInput | EventThreadWhereUniqueInput[]
+  }
+
+  export type EventMessageCreateNestedManyWithoutAuthorInput = {
+    create?: XOR<EventMessageCreateWithoutAuthorInput, EventMessageUncheckedCreateWithoutAuthorInput> | EventMessageCreateWithoutAuthorInput[] | EventMessageUncheckedCreateWithoutAuthorInput[]
+    connectOrCreate?: EventMessageCreateOrConnectWithoutAuthorInput | EventMessageCreateOrConnectWithoutAuthorInput[]
+    createMany?: EventMessageCreateManyAuthorInputEnvelope
+    connect?: EventMessageWhereUniqueInput | EventMessageWhereUniqueInput[]
+  }
+
+  export type EventThreadReadCreateNestedManyWithoutUserInput = {
+    create?: XOR<EventThreadReadCreateWithoutUserInput, EventThreadReadUncheckedCreateWithoutUserInput> | EventThreadReadCreateWithoutUserInput[] | EventThreadReadUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: EventThreadReadCreateOrConnectWithoutUserInput | EventThreadReadCreateOrConnectWithoutUserInput[]
+    createMany?: EventThreadReadCreateManyUserInputEnvelope
+    connect?: EventThreadReadWhereUniqueInput | EventThreadReadWhereUniqueInput[]
+  }
+
+  export type StationCredentialCreateNestedOneWithoutUserInput = {
+    create?: XOR<StationCredentialCreateWithoutUserInput, StationCredentialUncheckedCreateWithoutUserInput>
+    connectOrCreate?: StationCredentialCreateOrConnectWithoutUserInput
+    connect?: StationCredentialWhereUniqueInput
+  }
+
   export type OrderUncheckedCreateNestedManyWithoutUserInput = {
     create?: XOR<OrderCreateWithoutUserInput, OrderUncheckedCreateWithoutUserInput> | OrderCreateWithoutUserInput[] | OrderUncheckedCreateWithoutUserInput[]
     connectOrCreate?: OrderCreateOrConnectWithoutUserInput | OrderCreateOrConnectWithoutUserInput[]
@@ -89433,6 +100814,33 @@ export namespace Prisma {
     connectOrCreate?: EventAssignmentCreateOrConnectWithoutCreatedByInput | EventAssignmentCreateOrConnectWithoutCreatedByInput[]
     createMany?: EventAssignmentCreateManyCreatedByInputEnvelope
     connect?: EventAssignmentWhereUniqueInput | EventAssignmentWhereUniqueInput[]
+  }
+
+  export type EventThreadUncheckedCreateNestedManyWithoutStationUserInput = {
+    create?: XOR<EventThreadCreateWithoutStationUserInput, EventThreadUncheckedCreateWithoutStationUserInput> | EventThreadCreateWithoutStationUserInput[] | EventThreadUncheckedCreateWithoutStationUserInput[]
+    connectOrCreate?: EventThreadCreateOrConnectWithoutStationUserInput | EventThreadCreateOrConnectWithoutStationUserInput[]
+    createMany?: EventThreadCreateManyStationUserInputEnvelope
+    connect?: EventThreadWhereUniqueInput | EventThreadWhereUniqueInput[]
+  }
+
+  export type EventMessageUncheckedCreateNestedManyWithoutAuthorInput = {
+    create?: XOR<EventMessageCreateWithoutAuthorInput, EventMessageUncheckedCreateWithoutAuthorInput> | EventMessageCreateWithoutAuthorInput[] | EventMessageUncheckedCreateWithoutAuthorInput[]
+    connectOrCreate?: EventMessageCreateOrConnectWithoutAuthorInput | EventMessageCreateOrConnectWithoutAuthorInput[]
+    createMany?: EventMessageCreateManyAuthorInputEnvelope
+    connect?: EventMessageWhereUniqueInput | EventMessageWhereUniqueInput[]
+  }
+
+  export type EventThreadReadUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<EventThreadReadCreateWithoutUserInput, EventThreadReadUncheckedCreateWithoutUserInput> | EventThreadReadCreateWithoutUserInput[] | EventThreadReadUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: EventThreadReadCreateOrConnectWithoutUserInput | EventThreadReadCreateOrConnectWithoutUserInput[]
+    createMany?: EventThreadReadCreateManyUserInputEnvelope
+    connect?: EventThreadReadWhereUniqueInput | EventThreadReadWhereUniqueInput[]
+  }
+
+  export type StationCredentialUncheckedCreateNestedOneWithoutUserInput = {
+    create?: XOR<StationCredentialCreateWithoutUserInput, StationCredentialUncheckedCreateWithoutUserInput>
+    connectOrCreate?: StationCredentialCreateOrConnectWithoutUserInput
+    connect?: StationCredentialWhereUniqueInput
   }
 
   export type EnumUserRoleFieldUpdateOperationsInput = {
@@ -89577,6 +100985,58 @@ export namespace Prisma {
     deleteMany?: EventAssignmentScalarWhereInput | EventAssignmentScalarWhereInput[]
   }
 
+  export type EventThreadUpdateManyWithoutStationUserNestedInput = {
+    create?: XOR<EventThreadCreateWithoutStationUserInput, EventThreadUncheckedCreateWithoutStationUserInput> | EventThreadCreateWithoutStationUserInput[] | EventThreadUncheckedCreateWithoutStationUserInput[]
+    connectOrCreate?: EventThreadCreateOrConnectWithoutStationUserInput | EventThreadCreateOrConnectWithoutStationUserInput[]
+    upsert?: EventThreadUpsertWithWhereUniqueWithoutStationUserInput | EventThreadUpsertWithWhereUniqueWithoutStationUserInput[]
+    createMany?: EventThreadCreateManyStationUserInputEnvelope
+    set?: EventThreadWhereUniqueInput | EventThreadWhereUniqueInput[]
+    disconnect?: EventThreadWhereUniqueInput | EventThreadWhereUniqueInput[]
+    delete?: EventThreadWhereUniqueInput | EventThreadWhereUniqueInput[]
+    connect?: EventThreadWhereUniqueInput | EventThreadWhereUniqueInput[]
+    update?: EventThreadUpdateWithWhereUniqueWithoutStationUserInput | EventThreadUpdateWithWhereUniqueWithoutStationUserInput[]
+    updateMany?: EventThreadUpdateManyWithWhereWithoutStationUserInput | EventThreadUpdateManyWithWhereWithoutStationUserInput[]
+    deleteMany?: EventThreadScalarWhereInput | EventThreadScalarWhereInput[]
+  }
+
+  export type EventMessageUpdateManyWithoutAuthorNestedInput = {
+    create?: XOR<EventMessageCreateWithoutAuthorInput, EventMessageUncheckedCreateWithoutAuthorInput> | EventMessageCreateWithoutAuthorInput[] | EventMessageUncheckedCreateWithoutAuthorInput[]
+    connectOrCreate?: EventMessageCreateOrConnectWithoutAuthorInput | EventMessageCreateOrConnectWithoutAuthorInput[]
+    upsert?: EventMessageUpsertWithWhereUniqueWithoutAuthorInput | EventMessageUpsertWithWhereUniqueWithoutAuthorInput[]
+    createMany?: EventMessageCreateManyAuthorInputEnvelope
+    set?: EventMessageWhereUniqueInput | EventMessageWhereUniqueInput[]
+    disconnect?: EventMessageWhereUniqueInput | EventMessageWhereUniqueInput[]
+    delete?: EventMessageWhereUniqueInput | EventMessageWhereUniqueInput[]
+    connect?: EventMessageWhereUniqueInput | EventMessageWhereUniqueInput[]
+    update?: EventMessageUpdateWithWhereUniqueWithoutAuthorInput | EventMessageUpdateWithWhereUniqueWithoutAuthorInput[]
+    updateMany?: EventMessageUpdateManyWithWhereWithoutAuthorInput | EventMessageUpdateManyWithWhereWithoutAuthorInput[]
+    deleteMany?: EventMessageScalarWhereInput | EventMessageScalarWhereInput[]
+  }
+
+  export type EventThreadReadUpdateManyWithoutUserNestedInput = {
+    create?: XOR<EventThreadReadCreateWithoutUserInput, EventThreadReadUncheckedCreateWithoutUserInput> | EventThreadReadCreateWithoutUserInput[] | EventThreadReadUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: EventThreadReadCreateOrConnectWithoutUserInput | EventThreadReadCreateOrConnectWithoutUserInput[]
+    upsert?: EventThreadReadUpsertWithWhereUniqueWithoutUserInput | EventThreadReadUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: EventThreadReadCreateManyUserInputEnvelope
+    set?: EventThreadReadWhereUniqueInput | EventThreadReadWhereUniqueInput[]
+    disconnect?: EventThreadReadWhereUniqueInput | EventThreadReadWhereUniqueInput[]
+    delete?: EventThreadReadWhereUniqueInput | EventThreadReadWhereUniqueInput[]
+    connect?: EventThreadReadWhereUniqueInput | EventThreadReadWhereUniqueInput[]
+    update?: EventThreadReadUpdateWithWhereUniqueWithoutUserInput | EventThreadReadUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: EventThreadReadUpdateManyWithWhereWithoutUserInput | EventThreadReadUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: EventThreadReadScalarWhereInput | EventThreadReadScalarWhereInput[]
+  }
+
+  export type StationCredentialUpdateOneWithoutUserNestedInput = {
+    create?: XOR<StationCredentialCreateWithoutUserInput, StationCredentialUncheckedCreateWithoutUserInput>
+    connectOrCreate?: StationCredentialCreateOrConnectWithoutUserInput
+    upsert?: StationCredentialUpsertWithoutUserInput
+    disconnect?: StationCredentialWhereInput | boolean
+    delete?: StationCredentialWhereInput | boolean
+    connect?: StationCredentialWhereUniqueInput
+    update?: XOR<XOR<StationCredentialUpdateToOneWithWhereWithoutUserInput, StationCredentialUpdateWithoutUserInput>, StationCredentialUncheckedUpdateWithoutUserInput>
+  }
+
   export type OrderUncheckedUpdateManyWithoutUserNestedInput = {
     create?: XOR<OrderCreateWithoutUserInput, OrderUncheckedCreateWithoutUserInput> | OrderCreateWithoutUserInput[] | OrderUncheckedCreateWithoutUserInput[]
     connectOrCreate?: OrderCreateOrConnectWithoutUserInput | OrderCreateOrConnectWithoutUserInput[]
@@ -89693,6 +101153,58 @@ export namespace Prisma {
     update?: EventAssignmentUpdateWithWhereUniqueWithoutCreatedByInput | EventAssignmentUpdateWithWhereUniqueWithoutCreatedByInput[]
     updateMany?: EventAssignmentUpdateManyWithWhereWithoutCreatedByInput | EventAssignmentUpdateManyWithWhereWithoutCreatedByInput[]
     deleteMany?: EventAssignmentScalarWhereInput | EventAssignmentScalarWhereInput[]
+  }
+
+  export type EventThreadUncheckedUpdateManyWithoutStationUserNestedInput = {
+    create?: XOR<EventThreadCreateWithoutStationUserInput, EventThreadUncheckedCreateWithoutStationUserInput> | EventThreadCreateWithoutStationUserInput[] | EventThreadUncheckedCreateWithoutStationUserInput[]
+    connectOrCreate?: EventThreadCreateOrConnectWithoutStationUserInput | EventThreadCreateOrConnectWithoutStationUserInput[]
+    upsert?: EventThreadUpsertWithWhereUniqueWithoutStationUserInput | EventThreadUpsertWithWhereUniqueWithoutStationUserInput[]
+    createMany?: EventThreadCreateManyStationUserInputEnvelope
+    set?: EventThreadWhereUniqueInput | EventThreadWhereUniqueInput[]
+    disconnect?: EventThreadWhereUniqueInput | EventThreadWhereUniqueInput[]
+    delete?: EventThreadWhereUniqueInput | EventThreadWhereUniqueInput[]
+    connect?: EventThreadWhereUniqueInput | EventThreadWhereUniqueInput[]
+    update?: EventThreadUpdateWithWhereUniqueWithoutStationUserInput | EventThreadUpdateWithWhereUniqueWithoutStationUserInput[]
+    updateMany?: EventThreadUpdateManyWithWhereWithoutStationUserInput | EventThreadUpdateManyWithWhereWithoutStationUserInput[]
+    deleteMany?: EventThreadScalarWhereInput | EventThreadScalarWhereInput[]
+  }
+
+  export type EventMessageUncheckedUpdateManyWithoutAuthorNestedInput = {
+    create?: XOR<EventMessageCreateWithoutAuthorInput, EventMessageUncheckedCreateWithoutAuthorInput> | EventMessageCreateWithoutAuthorInput[] | EventMessageUncheckedCreateWithoutAuthorInput[]
+    connectOrCreate?: EventMessageCreateOrConnectWithoutAuthorInput | EventMessageCreateOrConnectWithoutAuthorInput[]
+    upsert?: EventMessageUpsertWithWhereUniqueWithoutAuthorInput | EventMessageUpsertWithWhereUniqueWithoutAuthorInput[]
+    createMany?: EventMessageCreateManyAuthorInputEnvelope
+    set?: EventMessageWhereUniqueInput | EventMessageWhereUniqueInput[]
+    disconnect?: EventMessageWhereUniqueInput | EventMessageWhereUniqueInput[]
+    delete?: EventMessageWhereUniqueInput | EventMessageWhereUniqueInput[]
+    connect?: EventMessageWhereUniqueInput | EventMessageWhereUniqueInput[]
+    update?: EventMessageUpdateWithWhereUniqueWithoutAuthorInput | EventMessageUpdateWithWhereUniqueWithoutAuthorInput[]
+    updateMany?: EventMessageUpdateManyWithWhereWithoutAuthorInput | EventMessageUpdateManyWithWhereWithoutAuthorInput[]
+    deleteMany?: EventMessageScalarWhereInput | EventMessageScalarWhereInput[]
+  }
+
+  export type EventThreadReadUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<EventThreadReadCreateWithoutUserInput, EventThreadReadUncheckedCreateWithoutUserInput> | EventThreadReadCreateWithoutUserInput[] | EventThreadReadUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: EventThreadReadCreateOrConnectWithoutUserInput | EventThreadReadCreateOrConnectWithoutUserInput[]
+    upsert?: EventThreadReadUpsertWithWhereUniqueWithoutUserInput | EventThreadReadUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: EventThreadReadCreateManyUserInputEnvelope
+    set?: EventThreadReadWhereUniqueInput | EventThreadReadWhereUniqueInput[]
+    disconnect?: EventThreadReadWhereUniqueInput | EventThreadReadWhereUniqueInput[]
+    delete?: EventThreadReadWhereUniqueInput | EventThreadReadWhereUniqueInput[]
+    connect?: EventThreadReadWhereUniqueInput | EventThreadReadWhereUniqueInput[]
+    update?: EventThreadReadUpdateWithWhereUniqueWithoutUserInput | EventThreadReadUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: EventThreadReadUpdateManyWithWhereWithoutUserInput | EventThreadReadUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: EventThreadReadScalarWhereInput | EventThreadReadScalarWhereInput[]
+  }
+
+  export type StationCredentialUncheckedUpdateOneWithoutUserNestedInput = {
+    create?: XOR<StationCredentialCreateWithoutUserInput, StationCredentialUncheckedCreateWithoutUserInput>
+    connectOrCreate?: StationCredentialCreateOrConnectWithoutUserInput
+    upsert?: StationCredentialUpsertWithoutUserInput
+    disconnect?: StationCredentialWhereInput | boolean
+    delete?: StationCredentialWhereInput | boolean
+    connect?: StationCredentialWhereUniqueInput
+    update?: XOR<XOR<StationCredentialUpdateToOneWithWhereWithoutUserInput, StationCredentialUpdateWithoutUserInput>, StationCredentialUncheckedUpdateWithoutUserInput>
   }
 
   export type UserCreateNestedOneWithoutSessionsInput = {
@@ -89866,6 +101378,190 @@ export namespace Prisma {
     delete?: UserWhereInput | boolean
     connect?: UserWhereUniqueInput
     update?: XOR<XOR<UserUpdateToOneWithWhereWithoutAssignmentsMadeInput, UserUpdateWithoutAssignmentsMadeInput>, UserUncheckedUpdateWithoutAssignmentsMadeInput>
+  }
+
+  export type EventCreateNestedOneWithoutConversationThreadsInput = {
+    create?: XOR<EventCreateWithoutConversationThreadsInput, EventUncheckedCreateWithoutConversationThreadsInput>
+    connectOrCreate?: EventCreateOrConnectWithoutConversationThreadsInput
+    connect?: EventWhereUniqueInput
+  }
+
+  export type UserCreateNestedOneWithoutStationThreadsInput = {
+    create?: XOR<UserCreateWithoutStationThreadsInput, UserUncheckedCreateWithoutStationThreadsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutStationThreadsInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type EventMessageCreateNestedManyWithoutThreadInput = {
+    create?: XOR<EventMessageCreateWithoutThreadInput, EventMessageUncheckedCreateWithoutThreadInput> | EventMessageCreateWithoutThreadInput[] | EventMessageUncheckedCreateWithoutThreadInput[]
+    connectOrCreate?: EventMessageCreateOrConnectWithoutThreadInput | EventMessageCreateOrConnectWithoutThreadInput[]
+    createMany?: EventMessageCreateManyThreadInputEnvelope
+    connect?: EventMessageWhereUniqueInput | EventMessageWhereUniqueInput[]
+  }
+
+  export type EventThreadReadCreateNestedManyWithoutThreadInput = {
+    create?: XOR<EventThreadReadCreateWithoutThreadInput, EventThreadReadUncheckedCreateWithoutThreadInput> | EventThreadReadCreateWithoutThreadInput[] | EventThreadReadUncheckedCreateWithoutThreadInput[]
+    connectOrCreate?: EventThreadReadCreateOrConnectWithoutThreadInput | EventThreadReadCreateOrConnectWithoutThreadInput[]
+    createMany?: EventThreadReadCreateManyThreadInputEnvelope
+    connect?: EventThreadReadWhereUniqueInput | EventThreadReadWhereUniqueInput[]
+  }
+
+  export type EventMessageUncheckedCreateNestedManyWithoutThreadInput = {
+    create?: XOR<EventMessageCreateWithoutThreadInput, EventMessageUncheckedCreateWithoutThreadInput> | EventMessageCreateWithoutThreadInput[] | EventMessageUncheckedCreateWithoutThreadInput[]
+    connectOrCreate?: EventMessageCreateOrConnectWithoutThreadInput | EventMessageCreateOrConnectWithoutThreadInput[]
+    createMany?: EventMessageCreateManyThreadInputEnvelope
+    connect?: EventMessageWhereUniqueInput | EventMessageWhereUniqueInput[]
+  }
+
+  export type EventThreadReadUncheckedCreateNestedManyWithoutThreadInput = {
+    create?: XOR<EventThreadReadCreateWithoutThreadInput, EventThreadReadUncheckedCreateWithoutThreadInput> | EventThreadReadCreateWithoutThreadInput[] | EventThreadReadUncheckedCreateWithoutThreadInput[]
+    connectOrCreate?: EventThreadReadCreateOrConnectWithoutThreadInput | EventThreadReadCreateOrConnectWithoutThreadInput[]
+    createMany?: EventThreadReadCreateManyThreadInputEnvelope
+    connect?: EventThreadReadWhereUniqueInput | EventThreadReadWhereUniqueInput[]
+  }
+
+  export type EnumConversationLaneFieldUpdateOperationsInput = {
+    set?: $Enums.ConversationLane
+  }
+
+  export type EnumConversationThreadKindFieldUpdateOperationsInput = {
+    set?: $Enums.ConversationThreadKind
+  }
+
+  export type EventUpdateOneRequiredWithoutConversationThreadsNestedInput = {
+    create?: XOR<EventCreateWithoutConversationThreadsInput, EventUncheckedCreateWithoutConversationThreadsInput>
+    connectOrCreate?: EventCreateOrConnectWithoutConversationThreadsInput
+    upsert?: EventUpsertWithoutConversationThreadsInput
+    connect?: EventWhereUniqueInput
+    update?: XOR<XOR<EventUpdateToOneWithWhereWithoutConversationThreadsInput, EventUpdateWithoutConversationThreadsInput>, EventUncheckedUpdateWithoutConversationThreadsInput>
+  }
+
+  export type UserUpdateOneWithoutStationThreadsNestedInput = {
+    create?: XOR<UserCreateWithoutStationThreadsInput, UserUncheckedCreateWithoutStationThreadsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutStationThreadsInput
+    upsert?: UserUpsertWithoutStationThreadsInput
+    disconnect?: UserWhereInput | boolean
+    delete?: UserWhereInput | boolean
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutStationThreadsInput, UserUpdateWithoutStationThreadsInput>, UserUncheckedUpdateWithoutStationThreadsInput>
+  }
+
+  export type EventMessageUpdateManyWithoutThreadNestedInput = {
+    create?: XOR<EventMessageCreateWithoutThreadInput, EventMessageUncheckedCreateWithoutThreadInput> | EventMessageCreateWithoutThreadInput[] | EventMessageUncheckedCreateWithoutThreadInput[]
+    connectOrCreate?: EventMessageCreateOrConnectWithoutThreadInput | EventMessageCreateOrConnectWithoutThreadInput[]
+    upsert?: EventMessageUpsertWithWhereUniqueWithoutThreadInput | EventMessageUpsertWithWhereUniqueWithoutThreadInput[]
+    createMany?: EventMessageCreateManyThreadInputEnvelope
+    set?: EventMessageWhereUniqueInput | EventMessageWhereUniqueInput[]
+    disconnect?: EventMessageWhereUniqueInput | EventMessageWhereUniqueInput[]
+    delete?: EventMessageWhereUniqueInput | EventMessageWhereUniqueInput[]
+    connect?: EventMessageWhereUniqueInput | EventMessageWhereUniqueInput[]
+    update?: EventMessageUpdateWithWhereUniqueWithoutThreadInput | EventMessageUpdateWithWhereUniqueWithoutThreadInput[]
+    updateMany?: EventMessageUpdateManyWithWhereWithoutThreadInput | EventMessageUpdateManyWithWhereWithoutThreadInput[]
+    deleteMany?: EventMessageScalarWhereInput | EventMessageScalarWhereInput[]
+  }
+
+  export type EventThreadReadUpdateManyWithoutThreadNestedInput = {
+    create?: XOR<EventThreadReadCreateWithoutThreadInput, EventThreadReadUncheckedCreateWithoutThreadInput> | EventThreadReadCreateWithoutThreadInput[] | EventThreadReadUncheckedCreateWithoutThreadInput[]
+    connectOrCreate?: EventThreadReadCreateOrConnectWithoutThreadInput | EventThreadReadCreateOrConnectWithoutThreadInput[]
+    upsert?: EventThreadReadUpsertWithWhereUniqueWithoutThreadInput | EventThreadReadUpsertWithWhereUniqueWithoutThreadInput[]
+    createMany?: EventThreadReadCreateManyThreadInputEnvelope
+    set?: EventThreadReadWhereUniqueInput | EventThreadReadWhereUniqueInput[]
+    disconnect?: EventThreadReadWhereUniqueInput | EventThreadReadWhereUniqueInput[]
+    delete?: EventThreadReadWhereUniqueInput | EventThreadReadWhereUniqueInput[]
+    connect?: EventThreadReadWhereUniqueInput | EventThreadReadWhereUniqueInput[]
+    update?: EventThreadReadUpdateWithWhereUniqueWithoutThreadInput | EventThreadReadUpdateWithWhereUniqueWithoutThreadInput[]
+    updateMany?: EventThreadReadUpdateManyWithWhereWithoutThreadInput | EventThreadReadUpdateManyWithWhereWithoutThreadInput[]
+    deleteMany?: EventThreadReadScalarWhereInput | EventThreadReadScalarWhereInput[]
+  }
+
+  export type EventMessageUncheckedUpdateManyWithoutThreadNestedInput = {
+    create?: XOR<EventMessageCreateWithoutThreadInput, EventMessageUncheckedCreateWithoutThreadInput> | EventMessageCreateWithoutThreadInput[] | EventMessageUncheckedCreateWithoutThreadInput[]
+    connectOrCreate?: EventMessageCreateOrConnectWithoutThreadInput | EventMessageCreateOrConnectWithoutThreadInput[]
+    upsert?: EventMessageUpsertWithWhereUniqueWithoutThreadInput | EventMessageUpsertWithWhereUniqueWithoutThreadInput[]
+    createMany?: EventMessageCreateManyThreadInputEnvelope
+    set?: EventMessageWhereUniqueInput | EventMessageWhereUniqueInput[]
+    disconnect?: EventMessageWhereUniqueInput | EventMessageWhereUniqueInput[]
+    delete?: EventMessageWhereUniqueInput | EventMessageWhereUniqueInput[]
+    connect?: EventMessageWhereUniqueInput | EventMessageWhereUniqueInput[]
+    update?: EventMessageUpdateWithWhereUniqueWithoutThreadInput | EventMessageUpdateWithWhereUniqueWithoutThreadInput[]
+    updateMany?: EventMessageUpdateManyWithWhereWithoutThreadInput | EventMessageUpdateManyWithWhereWithoutThreadInput[]
+    deleteMany?: EventMessageScalarWhereInput | EventMessageScalarWhereInput[]
+  }
+
+  export type EventThreadReadUncheckedUpdateManyWithoutThreadNestedInput = {
+    create?: XOR<EventThreadReadCreateWithoutThreadInput, EventThreadReadUncheckedCreateWithoutThreadInput> | EventThreadReadCreateWithoutThreadInput[] | EventThreadReadUncheckedCreateWithoutThreadInput[]
+    connectOrCreate?: EventThreadReadCreateOrConnectWithoutThreadInput | EventThreadReadCreateOrConnectWithoutThreadInput[]
+    upsert?: EventThreadReadUpsertWithWhereUniqueWithoutThreadInput | EventThreadReadUpsertWithWhereUniqueWithoutThreadInput[]
+    createMany?: EventThreadReadCreateManyThreadInputEnvelope
+    set?: EventThreadReadWhereUniqueInput | EventThreadReadWhereUniqueInput[]
+    disconnect?: EventThreadReadWhereUniqueInput | EventThreadReadWhereUniqueInput[]
+    delete?: EventThreadReadWhereUniqueInput | EventThreadReadWhereUniqueInput[]
+    connect?: EventThreadReadWhereUniqueInput | EventThreadReadWhereUniqueInput[]
+    update?: EventThreadReadUpdateWithWhereUniqueWithoutThreadInput | EventThreadReadUpdateWithWhereUniqueWithoutThreadInput[]
+    updateMany?: EventThreadReadUpdateManyWithWhereWithoutThreadInput | EventThreadReadUpdateManyWithWhereWithoutThreadInput[]
+    deleteMany?: EventThreadReadScalarWhereInput | EventThreadReadScalarWhereInput[]
+  }
+
+  export type EventThreadCreateNestedOneWithoutMessagesInput = {
+    create?: XOR<EventThreadCreateWithoutMessagesInput, EventThreadUncheckedCreateWithoutMessagesInput>
+    connectOrCreate?: EventThreadCreateOrConnectWithoutMessagesInput
+    connect?: EventThreadWhereUniqueInput
+  }
+
+  export type UserCreateNestedOneWithoutEventMessagesInput = {
+    create?: XOR<UserCreateWithoutEventMessagesInput, UserUncheckedCreateWithoutEventMessagesInput>
+    connectOrCreate?: UserCreateOrConnectWithoutEventMessagesInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type EnumConversationAuthorFieldUpdateOperationsInput = {
+    set?: $Enums.ConversationAuthor
+  }
+
+  export type EventThreadUpdateOneRequiredWithoutMessagesNestedInput = {
+    create?: XOR<EventThreadCreateWithoutMessagesInput, EventThreadUncheckedCreateWithoutMessagesInput>
+    connectOrCreate?: EventThreadCreateOrConnectWithoutMessagesInput
+    upsert?: EventThreadUpsertWithoutMessagesInput
+    connect?: EventThreadWhereUniqueInput
+    update?: XOR<XOR<EventThreadUpdateToOneWithWhereWithoutMessagesInput, EventThreadUpdateWithoutMessagesInput>, EventThreadUncheckedUpdateWithoutMessagesInput>
+  }
+
+  export type UserUpdateOneWithoutEventMessagesNestedInput = {
+    create?: XOR<UserCreateWithoutEventMessagesInput, UserUncheckedCreateWithoutEventMessagesInput>
+    connectOrCreate?: UserCreateOrConnectWithoutEventMessagesInput
+    upsert?: UserUpsertWithoutEventMessagesInput
+    disconnect?: UserWhereInput | boolean
+    delete?: UserWhereInput | boolean
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutEventMessagesInput, UserUpdateWithoutEventMessagesInput>, UserUncheckedUpdateWithoutEventMessagesInput>
+  }
+
+  export type EventThreadCreateNestedOneWithoutReadsInput = {
+    create?: XOR<EventThreadCreateWithoutReadsInput, EventThreadUncheckedCreateWithoutReadsInput>
+    connectOrCreate?: EventThreadCreateOrConnectWithoutReadsInput
+    connect?: EventThreadWhereUniqueInput
+  }
+
+  export type UserCreateNestedOneWithoutThreadReadsInput = {
+    create?: XOR<UserCreateWithoutThreadReadsInput, UserUncheckedCreateWithoutThreadReadsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutThreadReadsInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type EventThreadUpdateOneRequiredWithoutReadsNestedInput = {
+    create?: XOR<EventThreadCreateWithoutReadsInput, EventThreadUncheckedCreateWithoutReadsInput>
+    connectOrCreate?: EventThreadCreateOrConnectWithoutReadsInput
+    upsert?: EventThreadUpsertWithoutReadsInput
+    connect?: EventThreadWhereUniqueInput
+    update?: XOR<XOR<EventThreadUpdateToOneWithWhereWithoutReadsInput, EventThreadUpdateWithoutReadsInput>, EventThreadUncheckedUpdateWithoutReadsInput>
+  }
+
+  export type UserUpdateOneRequiredWithoutThreadReadsNestedInput = {
+    create?: XOR<UserCreateWithoutThreadReadsInput, UserUncheckedCreateWithoutThreadReadsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutThreadReadsInput
+    upsert?: UserUpsertWithoutThreadReadsInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutThreadReadsInput, UserUpdateWithoutThreadReadsInput>, UserUncheckedUpdateWithoutThreadReadsInput>
   }
 
   export type OrganizationCreateNestedOneWithoutPosTerminalsInput = {
@@ -90481,6 +102177,12 @@ export namespace Prisma {
     connect?: EventWhereUniqueInput
   }
 
+  export type OfferCreateNestedOneWithoutSeasonPassEventsInput = {
+    create?: XOR<OfferCreateWithoutSeasonPassEventsInput, OfferUncheckedCreateWithoutSeasonPassEventsInput>
+    connectOrCreate?: OfferCreateOrConnectWithoutSeasonPassEventsInput
+    connect?: OfferWhereUniqueInput
+  }
+
   export type SeasonPassUpdateOneRequiredWithoutEventsNestedInput = {
     create?: XOR<SeasonPassCreateWithoutEventsInput, SeasonPassUncheckedCreateWithoutEventsInput>
     connectOrCreate?: SeasonPassCreateOrConnectWithoutEventsInput
@@ -90497,10 +102199,34 @@ export namespace Prisma {
     update?: XOR<XOR<EventUpdateToOneWithWhereWithoutSeasonPassEventsInput, EventUpdateWithoutSeasonPassEventsInput>, EventUncheckedUpdateWithoutSeasonPassEventsInput>
   }
 
+  export type OfferUpdateOneWithoutSeasonPassEventsNestedInput = {
+    create?: XOR<OfferCreateWithoutSeasonPassEventsInput, OfferUncheckedCreateWithoutSeasonPassEventsInput>
+    connectOrCreate?: OfferCreateOrConnectWithoutSeasonPassEventsInput
+    upsert?: OfferUpsertWithoutSeasonPassEventsInput
+    disconnect?: OfferWhereInput | boolean
+    delete?: OfferWhereInput | boolean
+    connect?: OfferWhereUniqueInput
+    update?: XOR<XOR<OfferUpdateToOneWithWhereWithoutSeasonPassEventsInput, OfferUpdateWithoutSeasonPassEventsInput>, OfferUncheckedUpdateWithoutSeasonPassEventsInput>
+  }
+
   export type SeasonPassCreateNestedOneWithoutPurchasesInput = {
     create?: XOR<SeasonPassCreateWithoutPurchasesInput, SeasonPassUncheckedCreateWithoutPurchasesInput>
     connectOrCreate?: SeasonPassCreateOrConnectWithoutPurchasesInput
     connect?: SeasonPassWhereUniqueInput
+  }
+
+  export type OrderCreateNestedManyWithoutSeasonPassPurchaseInput = {
+    create?: XOR<OrderCreateWithoutSeasonPassPurchaseInput, OrderUncheckedCreateWithoutSeasonPassPurchaseInput> | OrderCreateWithoutSeasonPassPurchaseInput[] | OrderUncheckedCreateWithoutSeasonPassPurchaseInput[]
+    connectOrCreate?: OrderCreateOrConnectWithoutSeasonPassPurchaseInput | OrderCreateOrConnectWithoutSeasonPassPurchaseInput[]
+    createMany?: OrderCreateManySeasonPassPurchaseInputEnvelope
+    connect?: OrderWhereUniqueInput | OrderWhereUniqueInput[]
+  }
+
+  export type OrderUncheckedCreateNestedManyWithoutSeasonPassPurchaseInput = {
+    create?: XOR<OrderCreateWithoutSeasonPassPurchaseInput, OrderUncheckedCreateWithoutSeasonPassPurchaseInput> | OrderCreateWithoutSeasonPassPurchaseInput[] | OrderUncheckedCreateWithoutSeasonPassPurchaseInput[]
+    connectOrCreate?: OrderCreateOrConnectWithoutSeasonPassPurchaseInput | OrderCreateOrConnectWithoutSeasonPassPurchaseInput[]
+    createMany?: OrderCreateManySeasonPassPurchaseInputEnvelope
+    connect?: OrderWhereUniqueInput | OrderWhereUniqueInput[]
   }
 
   export type EnumSeasonPassPurchaseStatusFieldUpdateOperationsInput = {
@@ -90513,6 +102239,119 @@ export namespace Prisma {
     upsert?: SeasonPassUpsertWithoutPurchasesInput
     connect?: SeasonPassWhereUniqueInput
     update?: XOR<XOR<SeasonPassUpdateToOneWithWhereWithoutPurchasesInput, SeasonPassUpdateWithoutPurchasesInput>, SeasonPassUncheckedUpdateWithoutPurchasesInput>
+  }
+
+  export type OrderUpdateManyWithoutSeasonPassPurchaseNestedInput = {
+    create?: XOR<OrderCreateWithoutSeasonPassPurchaseInput, OrderUncheckedCreateWithoutSeasonPassPurchaseInput> | OrderCreateWithoutSeasonPassPurchaseInput[] | OrderUncheckedCreateWithoutSeasonPassPurchaseInput[]
+    connectOrCreate?: OrderCreateOrConnectWithoutSeasonPassPurchaseInput | OrderCreateOrConnectWithoutSeasonPassPurchaseInput[]
+    upsert?: OrderUpsertWithWhereUniqueWithoutSeasonPassPurchaseInput | OrderUpsertWithWhereUniqueWithoutSeasonPassPurchaseInput[]
+    createMany?: OrderCreateManySeasonPassPurchaseInputEnvelope
+    set?: OrderWhereUniqueInput | OrderWhereUniqueInput[]
+    disconnect?: OrderWhereUniqueInput | OrderWhereUniqueInput[]
+    delete?: OrderWhereUniqueInput | OrderWhereUniqueInput[]
+    connect?: OrderWhereUniqueInput | OrderWhereUniqueInput[]
+    update?: OrderUpdateWithWhereUniqueWithoutSeasonPassPurchaseInput | OrderUpdateWithWhereUniqueWithoutSeasonPassPurchaseInput[]
+    updateMany?: OrderUpdateManyWithWhereWithoutSeasonPassPurchaseInput | OrderUpdateManyWithWhereWithoutSeasonPassPurchaseInput[]
+    deleteMany?: OrderScalarWhereInput | OrderScalarWhereInput[]
+  }
+
+  export type OrderUncheckedUpdateManyWithoutSeasonPassPurchaseNestedInput = {
+    create?: XOR<OrderCreateWithoutSeasonPassPurchaseInput, OrderUncheckedCreateWithoutSeasonPassPurchaseInput> | OrderCreateWithoutSeasonPassPurchaseInput[] | OrderUncheckedCreateWithoutSeasonPassPurchaseInput[]
+    connectOrCreate?: OrderCreateOrConnectWithoutSeasonPassPurchaseInput | OrderCreateOrConnectWithoutSeasonPassPurchaseInput[]
+    upsert?: OrderUpsertWithWhereUniqueWithoutSeasonPassPurchaseInput | OrderUpsertWithWhereUniqueWithoutSeasonPassPurchaseInput[]
+    createMany?: OrderCreateManySeasonPassPurchaseInputEnvelope
+    set?: OrderWhereUniqueInput | OrderWhereUniqueInput[]
+    disconnect?: OrderWhereUniqueInput | OrderWhereUniqueInput[]
+    delete?: OrderWhereUniqueInput | OrderWhereUniqueInput[]
+    connect?: OrderWhereUniqueInput | OrderWhereUniqueInput[]
+    update?: OrderUpdateWithWhereUniqueWithoutSeasonPassPurchaseInput | OrderUpdateWithWhereUniqueWithoutSeasonPassPurchaseInput[]
+    updateMany?: OrderUpdateManyWithWhereWithoutSeasonPassPurchaseInput | OrderUpdateManyWithWhereWithoutSeasonPassPurchaseInput[]
+    deleteMany?: OrderScalarWhereInput | OrderScalarWhereInput[]
+  }
+
+  export type UserCreateNestedOneWithoutStationCredentialInput = {
+    create?: XOR<UserCreateWithoutStationCredentialInput, UserUncheckedCreateWithoutStationCredentialInput>
+    connectOrCreate?: UserCreateOrConnectWithoutStationCredentialInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type EventCreateNestedOneWithoutStationCredentialsInput = {
+    create?: XOR<EventCreateWithoutStationCredentialsInput, EventUncheckedCreateWithoutStationCredentialsInput>
+    connectOrCreate?: EventCreateOrConnectWithoutStationCredentialsInput
+    connect?: EventWhereUniqueInput
+  }
+
+  export type UserUpdateOneRequiredWithoutStationCredentialNestedInput = {
+    create?: XOR<UserCreateWithoutStationCredentialInput, UserUncheckedCreateWithoutStationCredentialInput>
+    connectOrCreate?: UserCreateOrConnectWithoutStationCredentialInput
+    upsert?: UserUpsertWithoutStationCredentialInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutStationCredentialInput, UserUpdateWithoutStationCredentialInput>, UserUncheckedUpdateWithoutStationCredentialInput>
+  }
+
+  export type EventUpdateOneRequiredWithoutStationCredentialsNestedInput = {
+    create?: XOR<EventCreateWithoutStationCredentialsInput, EventUncheckedCreateWithoutStationCredentialsInput>
+    connectOrCreate?: EventCreateOrConnectWithoutStationCredentialsInput
+    upsert?: EventUpsertWithoutStationCredentialsInput
+    connect?: EventWhereUniqueInput
+    update?: XOR<XOR<EventUpdateToOneWithWhereWithoutStationCredentialsInput, EventUpdateWithoutStationCredentialsInput>, EventUncheckedUpdateWithoutStationCredentialsInput>
+  }
+
+  export type PushDeviceCreateeventIdsInput = {
+    set: string[]
+  }
+
+  export type PushDeviceCreatepublicIdsInput = {
+    set: string[]
+  }
+
+  export type PushDeviceUpdateeventIdsInput = {
+    set?: string[]
+    push?: string | string[]
+  }
+
+  export type PushDeviceUpdatepublicIdsInput = {
+    set?: string[]
+    push?: string | string[]
+  }
+
+  export type ReportScheduleCreaterecipientsInput = {
+    set: string[]
+  }
+
+  export type OrganizationCreateNestedOneWithoutReportSchedulesInput = {
+    create?: XOR<OrganizationCreateWithoutReportSchedulesInput, OrganizationUncheckedCreateWithoutReportSchedulesInput>
+    connectOrCreate?: OrganizationCreateOrConnectWithoutReportSchedulesInput
+    connect?: OrganizationWhereUniqueInput
+  }
+
+  export type EventCreateNestedOneWithoutReportSchedulesInput = {
+    create?: XOR<EventCreateWithoutReportSchedulesInput, EventUncheckedCreateWithoutReportSchedulesInput>
+    connectOrCreate?: EventCreateOrConnectWithoutReportSchedulesInput
+    connect?: EventWhereUniqueInput
+  }
+
+  export type ReportScheduleUpdaterecipientsInput = {
+    set?: string[]
+    push?: string | string[]
+  }
+
+  export type OrganizationUpdateOneRequiredWithoutReportSchedulesNestedInput = {
+    create?: XOR<OrganizationCreateWithoutReportSchedulesInput, OrganizationUncheckedCreateWithoutReportSchedulesInput>
+    connectOrCreate?: OrganizationCreateOrConnectWithoutReportSchedulesInput
+    upsert?: OrganizationUpsertWithoutReportSchedulesInput
+    connect?: OrganizationWhereUniqueInput
+    update?: XOR<XOR<OrganizationUpdateToOneWithWhereWithoutReportSchedulesInput, OrganizationUpdateWithoutReportSchedulesInput>, OrganizationUncheckedUpdateWithoutReportSchedulesInput>
+  }
+
+  export type EventUpdateOneWithoutReportSchedulesNestedInput = {
+    create?: XOR<EventCreateWithoutReportSchedulesInput, EventUncheckedCreateWithoutReportSchedulesInput>
+    connectOrCreate?: EventCreateOrConnectWithoutReportSchedulesInput
+    upsert?: EventUpsertWithoutReportSchedulesInput
+    disconnect?: EventWhereInput | boolean
+    delete?: EventWhereInput | boolean
+    connect?: EventWhereUniqueInput
+    update?: XOR<XOR<EventUpdateToOneWithWhereWithoutReportSchedulesInput, EventUpdateWithoutReportSchedulesInput>, EventUncheckedUpdateWithoutReportSchedulesInput>
   }
 
   export type NestedStringFilter<$PrismaModel = never> = {
@@ -91205,6 +103044,57 @@ export namespace Prisma {
     _max?: NestedEnumUserRoleFilter<$PrismaModel>
   }
 
+  export type NestedEnumConversationLaneFilter<$PrismaModel = never> = {
+    equals?: $Enums.ConversationLane | EnumConversationLaneFieldRefInput<$PrismaModel>
+    in?: $Enums.ConversationLane[] | ListEnumConversationLaneFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ConversationLane[] | ListEnumConversationLaneFieldRefInput<$PrismaModel>
+    not?: NestedEnumConversationLaneFilter<$PrismaModel> | $Enums.ConversationLane
+  }
+
+  export type NestedEnumConversationThreadKindFilter<$PrismaModel = never> = {
+    equals?: $Enums.ConversationThreadKind | EnumConversationThreadKindFieldRefInput<$PrismaModel>
+    in?: $Enums.ConversationThreadKind[] | ListEnumConversationThreadKindFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ConversationThreadKind[] | ListEnumConversationThreadKindFieldRefInput<$PrismaModel>
+    not?: NestedEnumConversationThreadKindFilter<$PrismaModel> | $Enums.ConversationThreadKind
+  }
+
+  export type NestedEnumConversationLaneWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ConversationLane | EnumConversationLaneFieldRefInput<$PrismaModel>
+    in?: $Enums.ConversationLane[] | ListEnumConversationLaneFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ConversationLane[] | ListEnumConversationLaneFieldRefInput<$PrismaModel>
+    not?: NestedEnumConversationLaneWithAggregatesFilter<$PrismaModel> | $Enums.ConversationLane
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumConversationLaneFilter<$PrismaModel>
+    _max?: NestedEnumConversationLaneFilter<$PrismaModel>
+  }
+
+  export type NestedEnumConversationThreadKindWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ConversationThreadKind | EnumConversationThreadKindFieldRefInput<$PrismaModel>
+    in?: $Enums.ConversationThreadKind[] | ListEnumConversationThreadKindFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ConversationThreadKind[] | ListEnumConversationThreadKindFieldRefInput<$PrismaModel>
+    not?: NestedEnumConversationThreadKindWithAggregatesFilter<$PrismaModel> | $Enums.ConversationThreadKind
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumConversationThreadKindFilter<$PrismaModel>
+    _max?: NestedEnumConversationThreadKindFilter<$PrismaModel>
+  }
+
+  export type NestedEnumConversationAuthorFilter<$PrismaModel = never> = {
+    equals?: $Enums.ConversationAuthor | EnumConversationAuthorFieldRefInput<$PrismaModel>
+    in?: $Enums.ConversationAuthor[] | ListEnumConversationAuthorFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ConversationAuthor[] | ListEnumConversationAuthorFieldRefInput<$PrismaModel>
+    not?: NestedEnumConversationAuthorFilter<$PrismaModel> | $Enums.ConversationAuthor
+  }
+
+  export type NestedEnumConversationAuthorWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.ConversationAuthor | EnumConversationAuthorFieldRefInput<$PrismaModel>
+    in?: $Enums.ConversationAuthor[] | ListEnumConversationAuthorFieldRefInput<$PrismaModel>
+    notIn?: $Enums.ConversationAuthor[] | ListEnumConversationAuthorFieldRefInput<$PrismaModel>
+    not?: NestedEnumConversationAuthorWithAggregatesFilter<$PrismaModel> | $Enums.ConversationAuthor
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumConversationAuthorFilter<$PrismaModel>
+    _max?: NestedEnumConversationAuthorFilter<$PrismaModel>
+  }
+
   export type NestedEnumPosTerminalStatusFilter<$PrismaModel = never> = {
     equals?: $Enums.PosTerminalStatus | EnumPosTerminalStatusFieldRefInput<$PrismaModel>
     in?: $Enums.PosTerminalStatus[] | ListEnumPosTerminalStatusFieldRefInput<$PrismaModel>
@@ -91557,6 +103447,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutOrganizationInput = {
@@ -91616,6 +103509,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadUncheckedCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialUncheckedCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutOrganizationInput = {
@@ -91704,6 +103600,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
     eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
     assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutOrganizationInput = {
@@ -91738,6 +103638,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
     eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
     assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadUncheckedCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageUncheckedCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadUncheckedCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutOrganizationInput = {
@@ -91801,6 +103705,7 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
@@ -91813,6 +103718,7 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutOrdersInput
     promotion?: PromotionCreateNestedOneWithoutOrdersInput
     payment?: PaymentCreateNestedOneWithoutOrdersInput
+    seasonPassPurchase?: SeasonPassPurchaseCreateNestedOneWithoutOrdersInput
     items?: OrderItemCreateNestedManyWithoutOrderInput
     refunds?: RefundCreateNestedManyWithoutOrderInput
     fraudFlags?: FraudFlagCreateNestedManyWithoutOrderInput
@@ -91842,12 +103748,14 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
     emailDeliveryBlocked?: boolean
     emailDeliveryBlockedAt?: Date | string | null
     ticketsEmailToken?: string | null
+    seasonPassPurchaseId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -92204,6 +104112,7 @@ export namespace Prisma {
     soldQuantity?: number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: boolean
+    onlineSale?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     venue?: VenueCreateNestedOneWithoutSeasonPassesInput
@@ -92226,6 +104135,7 @@ export namespace Prisma {
     soldQuantity?: number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: boolean
+    onlineSale?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     events?: SeasonPassEventUncheckedCreateNestedManyWithoutSeasonPassInput
@@ -92239,6 +104149,46 @@ export namespace Prisma {
 
   export type SeasonPassCreateManyOrganizationInputEnvelope = {
     data: SeasonPassCreateManyOrganizationInput | SeasonPassCreateManyOrganizationInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type ReportScheduleCreateWithoutOrganizationInput = {
+    id?: string
+    frequency: string
+    weekday?: number | null
+    hour: number
+    recipients?: ReportScheduleCreaterecipientsInput | string[]
+    active?: boolean
+    nextRunAt: Date | string
+    lastSentAt?: Date | string | null
+    createdBy?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    event?: EventCreateNestedOneWithoutReportSchedulesInput
+  }
+
+  export type ReportScheduleUncheckedCreateWithoutOrganizationInput = {
+    id?: string
+    eventId?: string | null
+    frequency: string
+    weekday?: number | null
+    hour: number
+    recipients?: ReportScheduleCreaterecipientsInput | string[]
+    active?: boolean
+    nextRunAt: Date | string
+    lastSentAt?: Date | string | null
+    createdBy?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ReportScheduleCreateOrConnectWithoutOrganizationInput = {
+    where: ReportScheduleWhereUniqueInput
+    create: XOR<ReportScheduleCreateWithoutOrganizationInput, ReportScheduleUncheckedCreateWithoutOrganizationInput>
+  }
+
+  export type ReportScheduleCreateManyOrganizationInputEnvelope = {
+    data: ReportScheduleCreateManyOrganizationInput | ReportScheduleCreateManyOrganizationInput[]
     skipDuplicates?: boolean
   }
 
@@ -92508,12 +104458,14 @@ export namespace Prisma {
     channel?: EnumSalesChannelFilter<"Order"> | $Enums.SalesChannel
     cashierId?: StringNullableFilter<"Order"> | string | null
     posOps?: JsonNullableFilter<"Order">
+    attendees?: JsonNullableFilter<"Order">
     expiresAt?: DateTimeFilter<"Order"> | Date | string
     completedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
     refundedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
     emailDeliveryBlocked?: BoolFilter<"Order"> | boolean
     emailDeliveryBlockedAt?: DateTimeNullableFilter<"Order"> | Date | string | null
     ticketsEmailToken?: StringNullableFilter<"Order"> | string | null
+    seasonPassPurchaseId?: StringNullableFilter<"Order"> | string | null
     createdAt?: DateTimeFilter<"Order"> | Date | string
     updatedAt?: DateTimeFilter<"Order"> | Date | string
   }
@@ -92853,8 +104805,44 @@ export namespace Prisma {
     soldQuantity?: IntFilter<"SeasonPass"> | number
     benefits?: JsonNullableFilter<"SeasonPass">
     active?: BoolFilter<"SeasonPass"> | boolean
+    onlineSale?: BoolFilter<"SeasonPass"> | boolean
     createdAt?: DateTimeFilter<"SeasonPass"> | Date | string
     updatedAt?: DateTimeFilter<"SeasonPass"> | Date | string
+  }
+
+  export type ReportScheduleUpsertWithWhereUniqueWithoutOrganizationInput = {
+    where: ReportScheduleWhereUniqueInput
+    update: XOR<ReportScheduleUpdateWithoutOrganizationInput, ReportScheduleUncheckedUpdateWithoutOrganizationInput>
+    create: XOR<ReportScheduleCreateWithoutOrganizationInput, ReportScheduleUncheckedCreateWithoutOrganizationInput>
+  }
+
+  export type ReportScheduleUpdateWithWhereUniqueWithoutOrganizationInput = {
+    where: ReportScheduleWhereUniqueInput
+    data: XOR<ReportScheduleUpdateWithoutOrganizationInput, ReportScheduleUncheckedUpdateWithoutOrganizationInput>
+  }
+
+  export type ReportScheduleUpdateManyWithWhereWithoutOrganizationInput = {
+    where: ReportScheduleScalarWhereInput
+    data: XOR<ReportScheduleUpdateManyMutationInput, ReportScheduleUncheckedUpdateManyWithoutOrganizationInput>
+  }
+
+  export type ReportScheduleScalarWhereInput = {
+    AND?: ReportScheduleScalarWhereInput | ReportScheduleScalarWhereInput[]
+    OR?: ReportScheduleScalarWhereInput[]
+    NOT?: ReportScheduleScalarWhereInput | ReportScheduleScalarWhereInput[]
+    id?: StringFilter<"ReportSchedule"> | string
+    organizationId?: StringFilter<"ReportSchedule"> | string
+    eventId?: StringNullableFilter<"ReportSchedule"> | string | null
+    frequency?: StringFilter<"ReportSchedule"> | string
+    weekday?: IntNullableFilter<"ReportSchedule"> | number | null
+    hour?: IntFilter<"ReportSchedule"> | number
+    recipients?: StringNullableListFilter<"ReportSchedule">
+    active?: BoolFilter<"ReportSchedule"> | boolean
+    nextRunAt?: DateTimeFilter<"ReportSchedule"> | Date | string
+    lastSentAt?: DateTimeNullableFilter<"ReportSchedule"> | Date | string | null
+    createdBy?: StringNullableFilter<"ReportSchedule"> | string | null
+    createdAt?: DateTimeFilter<"ReportSchedule"> | Date | string
+    updatedAt?: DateTimeFilter<"ReportSchedule"> | Date | string
   }
 
   export type OrganizationCreateWithoutVenuesInput = {
@@ -92906,6 +104894,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutVenuesInput = {
@@ -92957,6 +104946,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassUncheckedCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutVenuesInput = {
@@ -93021,6 +105011,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutVenueInput = {
@@ -93080,6 +105073,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadUncheckedCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialUncheckedCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutVenueInput = {
@@ -93142,6 +105138,7 @@ export namespace Prisma {
     soldQuantity?: number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: boolean
+    onlineSale?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     organization: OrganizationCreateNestedOneWithoutSeasonPassesInput
@@ -93164,6 +105161,7 @@ export namespace Prisma {
     soldQuantity?: number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: boolean
+    onlineSale?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     events?: SeasonPassEventUncheckedCreateNestedManyWithoutSeasonPassInput
@@ -93262,8 +105260,10 @@ export namespace Prisma {
     slug: string
     capacity?: number | null
     gateLabels?: AccessZoneCreategateLabelsInput | string[]
+    restricted?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
+    offers?: OfferCreateNestedManyWithoutAccessZonesInput
     scans?: TicketScanCreateNestedManyWithoutZoneInput
   }
 
@@ -93273,8 +105273,10 @@ export namespace Prisma {
     slug: string
     capacity?: number | null
     gateLabels?: AccessZoneCreategateLabelsInput | string[]
+    restricted?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
+    offers?: OfferUncheckedCreateNestedManyWithoutAccessZonesInput
     scans?: TicketScanUncheckedCreateNestedManyWithoutZoneInput
   }
 
@@ -93348,6 +105350,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutVenuesInput = {
@@ -93399,6 +105402,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUncheckedUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type EventUpsertWithWhereUniqueWithoutVenueInput = {
@@ -93537,6 +105541,7 @@ export namespace Prisma {
     slug?: StringFilter<"AccessZone"> | string
     capacity?: IntNullableFilter<"AccessZone"> | number | null
     gateLabels?: StringNullableListFilter<"AccessZone">
+    restricted?: BoolFilter<"AccessZone"> | boolean
     createdAt?: DateTimeFilter<"AccessZone"> | Date | string
     updatedAt?: DateTimeFilter<"AccessZone"> | Date | string
   }
@@ -94489,6 +106494,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutSeatMapInput = {
@@ -94548,6 +106556,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadUncheckedCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialUncheckedCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutSeatMapInput = {
@@ -94654,6 +106665,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutSeatMapInput = {
@@ -94713,6 +106727,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUncheckedUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUncheckedUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type VenueLayoutUpsertWithoutEventMapsInput = {
@@ -94809,6 +106826,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutHoldsInput = {
@@ -94868,6 +106888,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadUncheckedCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialUncheckedCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutHoldsInput = {
@@ -94982,6 +107005,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutHoldsInput = {
@@ -95041,6 +107067,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUncheckedUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUncheckedUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type SeatUpsertWithoutHoldsInput = {
@@ -95137,6 +107166,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutTenantThemeInput = {
@@ -95188,6 +107218,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassUncheckedCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutTenantThemeInput = {
@@ -95255,6 +107286,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutTenantThemeInput = {
@@ -95306,6 +107338,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUncheckedUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type VenueCreateWithoutAccessZonesInput = {
@@ -95375,6 +107408,69 @@ export namespace Prisma {
   export type VenueCreateOrConnectWithoutAccessZonesInput = {
     where: VenueWhereUniqueInput
     create: XOR<VenueCreateWithoutAccessZonesInput, VenueUncheckedCreateWithoutAccessZonesInput>
+  }
+
+  export type OfferCreateWithoutAccessZonesInput = {
+    id?: string
+    name: string
+    zone: string
+    description?: string | null
+    basePrice: Decimal | DecimalJsLike | number | string
+    cashPrice?: Decimal | DecimalJsLike | number | string | null
+    fees?: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    totalQuantity: number
+    remainingQuantity: number
+    soldQuantity?: number
+    holdQuantity?: number
+    minPerOrder?: number
+    maxPerOrder?: number
+    minAge?: number | null
+    restrictedCards?: OfferCreaterestrictedCardsInput | string[]
+    startDate: Date | string
+    endDate: Date | string
+    isAvailable?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    event: EventCreateNestedOneWithoutOffersInput
+    tickets?: TicketCreateNestedManyWithoutOfferInput
+    orderItems?: OrderItemCreateNestedManyWithoutOfferInput
+    dynamicPrices?: DynamicPriceCreateNestedManyWithoutOfferInput
+    seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutOfferInput
+  }
+
+  export type OfferUncheckedCreateWithoutAccessZonesInput = {
+    id?: string
+    eventId: string
+    name: string
+    zone: string
+    description?: string | null
+    basePrice: Decimal | DecimalJsLike | number | string
+    cashPrice?: Decimal | DecimalJsLike | number | string | null
+    fees?: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    totalQuantity: number
+    remainingQuantity: number
+    soldQuantity?: number
+    holdQuantity?: number
+    minPerOrder?: number
+    maxPerOrder?: number
+    minAge?: number | null
+    restrictedCards?: OfferCreaterestrictedCardsInput | string[]
+    startDate: Date | string
+    endDate: Date | string
+    isAvailable?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    tickets?: TicketUncheckedCreateNestedManyWithoutOfferInput
+    orderItems?: OrderItemUncheckedCreateNestedManyWithoutOfferInput
+    dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutOfferInput
+    seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutOfferInput
+  }
+
+  export type OfferCreateOrConnectWithoutAccessZonesInput = {
+    where: OfferWhereUniqueInput
+    create: XOR<OfferCreateWithoutAccessZonesInput, OfferUncheckedCreateWithoutAccessZonesInput>
   }
 
   export type TicketScanCreateWithoutZoneInput = {
@@ -95490,6 +107586,50 @@ export namespace Prisma {
     blackouts?: VenueBlackoutUncheckedUpdateManyWithoutVenueNestedInput
   }
 
+  export type OfferUpsertWithWhereUniqueWithoutAccessZonesInput = {
+    where: OfferWhereUniqueInput
+    update: XOR<OfferUpdateWithoutAccessZonesInput, OfferUncheckedUpdateWithoutAccessZonesInput>
+    create: XOR<OfferCreateWithoutAccessZonesInput, OfferUncheckedCreateWithoutAccessZonesInput>
+  }
+
+  export type OfferUpdateWithWhereUniqueWithoutAccessZonesInput = {
+    where: OfferWhereUniqueInput
+    data: XOR<OfferUpdateWithoutAccessZonesInput, OfferUncheckedUpdateWithoutAccessZonesInput>
+  }
+
+  export type OfferUpdateManyWithWhereWithoutAccessZonesInput = {
+    where: OfferScalarWhereInput
+    data: XOR<OfferUpdateManyMutationInput, OfferUncheckedUpdateManyWithoutAccessZonesInput>
+  }
+
+  export type OfferScalarWhereInput = {
+    AND?: OfferScalarWhereInput | OfferScalarWhereInput[]
+    OR?: OfferScalarWhereInput[]
+    NOT?: OfferScalarWhereInput | OfferScalarWhereInput[]
+    id?: StringFilter<"Offer"> | string
+    eventId?: StringFilter<"Offer"> | string
+    name?: StringFilter<"Offer"> | string
+    zone?: StringFilter<"Offer"> | string
+    description?: StringNullableFilter<"Offer"> | string | null
+    basePrice?: DecimalFilter<"Offer"> | Decimal | DecimalJsLike | number | string
+    cashPrice?: DecimalNullableFilter<"Offer"> | Decimal | DecimalJsLike | number | string | null
+    fees?: DecimalFilter<"Offer"> | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFilter<"Offer"> | $Enums.Currency
+    totalQuantity?: IntFilter<"Offer"> | number
+    remainingQuantity?: IntFilter<"Offer"> | number
+    soldQuantity?: IntFilter<"Offer"> | number
+    holdQuantity?: IntFilter<"Offer"> | number
+    minPerOrder?: IntFilter<"Offer"> | number
+    maxPerOrder?: IntFilter<"Offer"> | number
+    minAge?: IntNullableFilter<"Offer"> | number | null
+    restrictedCards?: StringNullableListFilter<"Offer">
+    startDate?: DateTimeFilter<"Offer"> | Date | string
+    endDate?: DateTimeFilter<"Offer"> | Date | string
+    isAvailable?: BoolFilter<"Offer"> | boolean
+    createdAt?: DateTimeFilter<"Offer"> | Date | string
+    updatedAt?: DateTimeFilter<"Offer"> | Date | string
+  }
+
   export type TicketScanUpsertWithWhereUniqueWithoutZoneInput = {
     where: TicketScanWhereUniqueInput
     update: XOR<TicketScanUpdateWithoutZoneInput, TicketScanUncheckedUpdateWithoutZoneInput>
@@ -95589,9 +107729,11 @@ export namespace Prisma {
     slug: string
     capacity?: number | null
     gateLabels?: AccessZoneCreategateLabelsInput | string[]
+    restricted?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     venue: VenueCreateNestedOneWithoutAccessZonesInput
+    offers?: OfferCreateNestedManyWithoutAccessZonesInput
   }
 
   export type AccessZoneUncheckedCreateWithoutScansInput = {
@@ -95601,8 +107743,10 @@ export namespace Prisma {
     slug: string
     capacity?: number | null
     gateLabels?: AccessZoneCreategateLabelsInput | string[]
+    restricted?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
+    offers?: OfferUncheckedCreateNestedManyWithoutAccessZonesInput
   }
 
   export type AccessZoneCreateOrConnectWithoutScansInput = {
@@ -95692,9 +107836,11 @@ export namespace Prisma {
     slug?: StringFieldUpdateOperationsInput | string
     capacity?: NullableIntFieldUpdateOperationsInput | number | null
     gateLabels?: AccessZoneUpdategateLabelsInput | string[]
+    restricted?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     venue?: VenueUpdateOneRequiredWithoutAccessZonesNestedInput
+    offers?: OfferUpdateManyWithoutAccessZonesNestedInput
   }
 
   export type AccessZoneUncheckedUpdateWithoutScansInput = {
@@ -95704,8 +107850,10 @@ export namespace Prisma {
     slug?: StringFieldUpdateOperationsInput | string
     capacity?: NullableIntFieldUpdateOperationsInput | number | null
     gateLabels?: AccessZoneUpdategateLabelsInput | string[]
+    restricted?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    offers?: OfferUncheckedUpdateManyWithoutAccessZonesNestedInput
   }
 
   export type OrganizationCreateWithoutPaymentGatewayAccountsInput = {
@@ -95757,6 +107905,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutPaymentGatewayAccountsInput = {
@@ -95808,6 +107957,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassUncheckedCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutPaymentGatewayAccountsInput = {
@@ -95872,6 +108022,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutPaymentGatewayAccountsInput = {
@@ -95931,6 +108084,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadUncheckedCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialUncheckedCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutPaymentGatewayAccountsInput = {
@@ -95998,6 +108154,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutPaymentGatewayAccountsInput = {
@@ -96049,6 +108206,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUncheckedUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type EventUpsertWithoutPaymentGatewayAccountsInput = {
@@ -96119,6 +108277,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutPaymentGatewayAccountsInput = {
@@ -96178,6 +108339,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUncheckedUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUncheckedUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type OrganizationCreateWithoutEventsInput = {
@@ -96229,6 +108393,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutEventsInput = {
@@ -96280,6 +108445,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassUncheckedCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutEventsInput = {
@@ -96401,6 +108567,7 @@ export namespace Prisma {
     zone: string
     description?: string | null
     basePrice: Decimal | DecimalJsLike | number | string
+    cashPrice?: Decimal | DecimalJsLike | number | string | null
     fees?: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     totalQuantity: number
@@ -96419,6 +108586,8 @@ export namespace Prisma {
     tickets?: TicketCreateNestedManyWithoutOfferInput
     orderItems?: OrderItemCreateNestedManyWithoutOfferInput
     dynamicPrices?: DynamicPriceCreateNestedManyWithoutOfferInput
+    accessZones?: AccessZoneCreateNestedManyWithoutOffersInput
+    seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutOfferInput
   }
 
   export type OfferUncheckedCreateWithoutEventInput = {
@@ -96427,6 +108596,7 @@ export namespace Prisma {
     zone: string
     description?: string | null
     basePrice: Decimal | DecimalJsLike | number | string
+    cashPrice?: Decimal | DecimalJsLike | number | string | null
     fees?: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     totalQuantity: number
@@ -96445,6 +108615,8 @@ export namespace Prisma {
     tickets?: TicketUncheckedCreateNestedManyWithoutOfferInput
     orderItems?: OrderItemUncheckedCreateNestedManyWithoutOfferInput
     dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutOfferInput
+    accessZones?: AccessZoneUncheckedCreateNestedManyWithoutOffersInput
+    seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutOfferInput
   }
 
   export type OfferCreateOrConnectWithoutEventInput = {
@@ -96584,6 +108756,7 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
@@ -96596,6 +108769,7 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutOrdersInput
     promotion?: PromotionCreateNestedOneWithoutOrdersInput
     payment?: PaymentCreateNestedOneWithoutOrdersInput
+    seasonPassPurchase?: SeasonPassPurchaseCreateNestedOneWithoutOrdersInput
     items?: OrderItemCreateNestedManyWithoutOrderInput
     refunds?: RefundCreateNestedManyWithoutOrderInput
     fraudFlags?: FraudFlagCreateNestedManyWithoutOrderInput
@@ -96625,12 +108799,14 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
     emailDeliveryBlocked?: boolean
     emailDeliveryBlockedAt?: Date | string | null
     ticketsEmailToken?: string | null
+    seasonPassPurchaseId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -96869,11 +109045,13 @@ export namespace Prisma {
   export type SeasonPassEventCreateWithoutEventInput = {
     id?: string
     seasonPass: SeasonPassCreateNestedOneWithoutEventsInput
+    offer?: OfferCreateNestedOneWithoutSeasonPassEventsInput
   }
 
   export type SeasonPassEventUncheckedCreateWithoutEventInput = {
     id?: string
     seasonPassId: string
+    offerId?: string | null
   }
 
   export type SeasonPassEventCreateOrConnectWithoutEventInput = {
@@ -96966,6 +109144,118 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type EventThreadCreateWithoutEventInput = {
+    id?: string
+    organizationId: string
+    lane: $Enums.ConversationLane
+    kind?: $Enums.ConversationThreadKind
+    title: string
+    createdById?: string | null
+    closedAt?: Date | string | null
+    lastMessageAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    stationUser?: UserCreateNestedOneWithoutStationThreadsInput
+    messages?: EventMessageCreateNestedManyWithoutThreadInput
+    reads?: EventThreadReadCreateNestedManyWithoutThreadInput
+  }
+
+  export type EventThreadUncheckedCreateWithoutEventInput = {
+    id?: string
+    organizationId: string
+    lane: $Enums.ConversationLane
+    kind?: $Enums.ConversationThreadKind
+    title: string
+    stationUserId?: string | null
+    createdById?: string | null
+    closedAt?: Date | string | null
+    lastMessageAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    messages?: EventMessageUncheckedCreateNestedManyWithoutThreadInput
+    reads?: EventThreadReadUncheckedCreateNestedManyWithoutThreadInput
+  }
+
+  export type EventThreadCreateOrConnectWithoutEventInput = {
+    where: EventThreadWhereUniqueInput
+    create: XOR<EventThreadCreateWithoutEventInput, EventThreadUncheckedCreateWithoutEventInput>
+  }
+
+  export type EventThreadCreateManyEventInputEnvelope = {
+    data: EventThreadCreateManyEventInput | EventThreadCreateManyEventInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type StationCredentialCreateWithoutEventInput = {
+    id?: string
+    organizationId: string
+    sealed: string
+    rotatedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutStationCredentialInput
+  }
+
+  export type StationCredentialUncheckedCreateWithoutEventInput = {
+    id?: string
+    userId: string
+    organizationId: string
+    sealed: string
+    rotatedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StationCredentialCreateOrConnectWithoutEventInput = {
+    where: StationCredentialWhereUniqueInput
+    create: XOR<StationCredentialCreateWithoutEventInput, StationCredentialUncheckedCreateWithoutEventInput>
+  }
+
+  export type StationCredentialCreateManyEventInputEnvelope = {
+    data: StationCredentialCreateManyEventInput | StationCredentialCreateManyEventInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type ReportScheduleCreateWithoutEventInput = {
+    id?: string
+    frequency: string
+    weekday?: number | null
+    hour: number
+    recipients?: ReportScheduleCreaterecipientsInput | string[]
+    active?: boolean
+    nextRunAt: Date | string
+    lastSentAt?: Date | string | null
+    createdBy?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    organization: OrganizationCreateNestedOneWithoutReportSchedulesInput
+  }
+
+  export type ReportScheduleUncheckedCreateWithoutEventInput = {
+    id?: string
+    organizationId: string
+    frequency: string
+    weekday?: number | null
+    hour: number
+    recipients?: ReportScheduleCreaterecipientsInput | string[]
+    active?: boolean
+    nextRunAt: Date | string
+    lastSentAt?: Date | string | null
+    createdBy?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ReportScheduleCreateOrConnectWithoutEventInput = {
+    where: ReportScheduleWhereUniqueInput
+    create: XOR<ReportScheduleCreateWithoutEventInput, ReportScheduleUncheckedCreateWithoutEventInput>
+  }
+
+  export type ReportScheduleCreateManyEventInputEnvelope = {
+    data: ReportScheduleCreateManyEventInput | ReportScheduleCreateManyEventInput[]
+    skipDuplicates?: boolean
+  }
+
   export type OrganizationUpsertWithoutEventsInput = {
     update: XOR<OrganizationUpdateWithoutEventsInput, OrganizationUncheckedUpdateWithoutEventsInput>
     create: XOR<OrganizationCreateWithoutEventsInput, OrganizationUncheckedCreateWithoutEventsInput>
@@ -97026,6 +109316,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutEventsInput = {
@@ -97077,6 +109368,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUncheckedUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type VenueUpsertWithoutEventsInput = {
@@ -97213,33 +109505,6 @@ export namespace Prisma {
   export type OfferUpdateManyWithWhereWithoutEventInput = {
     where: OfferScalarWhereInput
     data: XOR<OfferUpdateManyMutationInput, OfferUncheckedUpdateManyWithoutEventInput>
-  }
-
-  export type OfferScalarWhereInput = {
-    AND?: OfferScalarWhereInput | OfferScalarWhereInput[]
-    OR?: OfferScalarWhereInput[]
-    NOT?: OfferScalarWhereInput | OfferScalarWhereInput[]
-    id?: StringFilter<"Offer"> | string
-    eventId?: StringFilter<"Offer"> | string
-    name?: StringFilter<"Offer"> | string
-    zone?: StringFilter<"Offer"> | string
-    description?: StringNullableFilter<"Offer"> | string | null
-    basePrice?: DecimalFilter<"Offer"> | Decimal | DecimalJsLike | number | string
-    fees?: DecimalFilter<"Offer"> | Decimal | DecimalJsLike | number | string
-    currency?: EnumCurrencyFilter<"Offer"> | $Enums.Currency
-    totalQuantity?: IntFilter<"Offer"> | number
-    remainingQuantity?: IntFilter<"Offer"> | number
-    soldQuantity?: IntFilter<"Offer"> | number
-    holdQuantity?: IntFilter<"Offer"> | number
-    minPerOrder?: IntFilter<"Offer"> | number
-    maxPerOrder?: IntFilter<"Offer"> | number
-    minAge?: IntNullableFilter<"Offer"> | number | null
-    restrictedCards?: StringNullableListFilter<"Offer">
-    startDate?: DateTimeFilter<"Offer"> | Date | string
-    endDate?: DateTimeFilter<"Offer"> | Date | string
-    isAvailable?: BoolFilter<"Offer"> | boolean
-    createdAt?: DateTimeFilter<"Offer"> | Date | string
-    updatedAt?: DateTimeFilter<"Offer"> | Date | string
   }
 
   export type TicketUpsertWithWhereUniqueWithoutEventInput = {
@@ -97494,6 +109759,7 @@ export namespace Prisma {
     id?: StringFilter<"SeasonPassEvent"> | string
     seasonPassId?: StringFilter<"SeasonPassEvent"> | string
     eventId?: StringFilter<"SeasonPassEvent"> | string
+    offerId?: StringNullableFilter<"SeasonPassEvent"> | string | null
   }
 
   export type SalePhaseUpsertWithWhereUniqueWithoutEventInput = {
@@ -97566,6 +109832,86 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"EventAssignment"> | Date | string
   }
 
+  export type EventThreadUpsertWithWhereUniqueWithoutEventInput = {
+    where: EventThreadWhereUniqueInput
+    update: XOR<EventThreadUpdateWithoutEventInput, EventThreadUncheckedUpdateWithoutEventInput>
+    create: XOR<EventThreadCreateWithoutEventInput, EventThreadUncheckedCreateWithoutEventInput>
+  }
+
+  export type EventThreadUpdateWithWhereUniqueWithoutEventInput = {
+    where: EventThreadWhereUniqueInput
+    data: XOR<EventThreadUpdateWithoutEventInput, EventThreadUncheckedUpdateWithoutEventInput>
+  }
+
+  export type EventThreadUpdateManyWithWhereWithoutEventInput = {
+    where: EventThreadScalarWhereInput
+    data: XOR<EventThreadUpdateManyMutationInput, EventThreadUncheckedUpdateManyWithoutEventInput>
+  }
+
+  export type EventThreadScalarWhereInput = {
+    AND?: EventThreadScalarWhereInput | EventThreadScalarWhereInput[]
+    OR?: EventThreadScalarWhereInput[]
+    NOT?: EventThreadScalarWhereInput | EventThreadScalarWhereInput[]
+    id?: StringFilter<"EventThread"> | string
+    eventId?: StringFilter<"EventThread"> | string
+    organizationId?: StringFilter<"EventThread"> | string
+    lane?: EnumConversationLaneFilter<"EventThread"> | $Enums.ConversationLane
+    kind?: EnumConversationThreadKindFilter<"EventThread"> | $Enums.ConversationThreadKind
+    title?: StringFilter<"EventThread"> | string
+    stationUserId?: StringNullableFilter<"EventThread"> | string | null
+    createdById?: StringNullableFilter<"EventThread"> | string | null
+    closedAt?: DateTimeNullableFilter<"EventThread"> | Date | string | null
+    lastMessageAt?: DateTimeNullableFilter<"EventThread"> | Date | string | null
+    createdAt?: DateTimeFilter<"EventThread"> | Date | string
+    updatedAt?: DateTimeFilter<"EventThread"> | Date | string
+  }
+
+  export type StationCredentialUpsertWithWhereUniqueWithoutEventInput = {
+    where: StationCredentialWhereUniqueInput
+    update: XOR<StationCredentialUpdateWithoutEventInput, StationCredentialUncheckedUpdateWithoutEventInput>
+    create: XOR<StationCredentialCreateWithoutEventInput, StationCredentialUncheckedCreateWithoutEventInput>
+  }
+
+  export type StationCredentialUpdateWithWhereUniqueWithoutEventInput = {
+    where: StationCredentialWhereUniqueInput
+    data: XOR<StationCredentialUpdateWithoutEventInput, StationCredentialUncheckedUpdateWithoutEventInput>
+  }
+
+  export type StationCredentialUpdateManyWithWhereWithoutEventInput = {
+    where: StationCredentialScalarWhereInput
+    data: XOR<StationCredentialUpdateManyMutationInput, StationCredentialUncheckedUpdateManyWithoutEventInput>
+  }
+
+  export type StationCredentialScalarWhereInput = {
+    AND?: StationCredentialScalarWhereInput | StationCredentialScalarWhereInput[]
+    OR?: StationCredentialScalarWhereInput[]
+    NOT?: StationCredentialScalarWhereInput | StationCredentialScalarWhereInput[]
+    id?: StringFilter<"StationCredential"> | string
+    userId?: StringFilter<"StationCredential"> | string
+    eventId?: StringFilter<"StationCredential"> | string
+    organizationId?: StringFilter<"StationCredential"> | string
+    sealed?: StringFilter<"StationCredential"> | string
+    rotatedAt?: DateTimeNullableFilter<"StationCredential"> | Date | string | null
+    createdAt?: DateTimeFilter<"StationCredential"> | Date | string
+    updatedAt?: DateTimeFilter<"StationCredential"> | Date | string
+  }
+
+  export type ReportScheduleUpsertWithWhereUniqueWithoutEventInput = {
+    where: ReportScheduleWhereUniqueInput
+    update: XOR<ReportScheduleUpdateWithoutEventInput, ReportScheduleUncheckedUpdateWithoutEventInput>
+    create: XOR<ReportScheduleCreateWithoutEventInput, ReportScheduleUncheckedCreateWithoutEventInput>
+  }
+
+  export type ReportScheduleUpdateWithWhereUniqueWithoutEventInput = {
+    where: ReportScheduleWhereUniqueInput
+    data: XOR<ReportScheduleUpdateWithoutEventInput, ReportScheduleUncheckedUpdateWithoutEventInput>
+  }
+
+  export type ReportScheduleUpdateManyWithWhereWithoutEventInput = {
+    where: ReportScheduleScalarWhereInput
+    data: XOR<ReportScheduleUpdateManyMutationInput, ReportScheduleUncheckedUpdateManyWithoutEventInput>
+  }
+
   export type OrganizationCreateWithoutEventSeriesInput = {
     id?: string
     name: string
@@ -97615,6 +109961,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutEventSeriesInput = {
@@ -97666,6 +110013,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassUncheckedCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutEventSeriesInput = {
@@ -97799,6 +110147,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutSeriesInput = {
@@ -97858,6 +110209,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadUncheckedCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialUncheckedCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutSeriesInput = {
@@ -97930,6 +110284,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutEventSeriesInput = {
@@ -97981,6 +110336,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUncheckedUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type VenueUpsertWithoutEventSeriesInput = {
@@ -98131,6 +110487,9 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutSalePhasesInput = {
@@ -98190,6 +110549,9 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadUncheckedCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialUncheckedCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutSalePhasesInput = {
@@ -98265,6 +110627,9 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutSalePhasesInput = {
@@ -98324,6 +110689,9 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUncheckedUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUncheckedUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type VenueCreateWithoutBlackoutsInput = {
@@ -98527,6 +110895,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutOffersInput = {
@@ -98586,6 +110957,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadUncheckedCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialUncheckedCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutOffersInput = {
@@ -98725,6 +111099,59 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type AccessZoneCreateWithoutOffersInput = {
+    id?: string
+    name: string
+    slug: string
+    capacity?: number | null
+    gateLabels?: AccessZoneCreategateLabelsInput | string[]
+    restricted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    venue: VenueCreateNestedOneWithoutAccessZonesInput
+    scans?: TicketScanCreateNestedManyWithoutZoneInput
+  }
+
+  export type AccessZoneUncheckedCreateWithoutOffersInput = {
+    id?: string
+    venueId: string
+    name: string
+    slug: string
+    capacity?: number | null
+    gateLabels?: AccessZoneCreategateLabelsInput | string[]
+    restricted?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    scans?: TicketScanUncheckedCreateNestedManyWithoutZoneInput
+  }
+
+  export type AccessZoneCreateOrConnectWithoutOffersInput = {
+    where: AccessZoneWhereUniqueInput
+    create: XOR<AccessZoneCreateWithoutOffersInput, AccessZoneUncheckedCreateWithoutOffersInput>
+  }
+
+  export type SeasonPassEventCreateWithoutOfferInput = {
+    id?: string
+    seasonPass: SeasonPassCreateNestedOneWithoutEventsInput
+    event: EventCreateNestedOneWithoutSeasonPassEventsInput
+  }
+
+  export type SeasonPassEventUncheckedCreateWithoutOfferInput = {
+    id?: string
+    seasonPassId: string
+    eventId: string
+  }
+
+  export type SeasonPassEventCreateOrConnectWithoutOfferInput = {
+    where: SeasonPassEventWhereUniqueInput
+    create: XOR<SeasonPassEventCreateWithoutOfferInput, SeasonPassEventUncheckedCreateWithoutOfferInput>
+  }
+
+  export type SeasonPassEventCreateManyOfferInputEnvelope = {
+    data: SeasonPassEventCreateManyOfferInput | SeasonPassEventCreateManyOfferInput[]
+    skipDuplicates?: boolean
+  }
+
   export type EventUpsertWithoutOffersInput = {
     update: XOR<EventUpdateWithoutOffersInput, EventUncheckedUpdateWithoutOffersInput>
     create: XOR<EventCreateWithoutOffersInput, EventUncheckedCreateWithoutOffersInput>
@@ -98793,6 +111220,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutOffersInput = {
@@ -98852,6 +111282,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUncheckedUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUncheckedUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type TicketUpsertWithWhereUniqueWithoutOfferInput = {
@@ -98917,6 +111350,38 @@ export namespace Prisma {
     data: XOR<DynamicPriceUpdateManyMutationInput, DynamicPriceUncheckedUpdateManyWithoutOfferInput>
   }
 
+  export type AccessZoneUpsertWithWhereUniqueWithoutOffersInput = {
+    where: AccessZoneWhereUniqueInput
+    update: XOR<AccessZoneUpdateWithoutOffersInput, AccessZoneUncheckedUpdateWithoutOffersInput>
+    create: XOR<AccessZoneCreateWithoutOffersInput, AccessZoneUncheckedCreateWithoutOffersInput>
+  }
+
+  export type AccessZoneUpdateWithWhereUniqueWithoutOffersInput = {
+    where: AccessZoneWhereUniqueInput
+    data: XOR<AccessZoneUpdateWithoutOffersInput, AccessZoneUncheckedUpdateWithoutOffersInput>
+  }
+
+  export type AccessZoneUpdateManyWithWhereWithoutOffersInput = {
+    where: AccessZoneScalarWhereInput
+    data: XOR<AccessZoneUpdateManyMutationInput, AccessZoneUncheckedUpdateManyWithoutOffersInput>
+  }
+
+  export type SeasonPassEventUpsertWithWhereUniqueWithoutOfferInput = {
+    where: SeasonPassEventWhereUniqueInput
+    update: XOR<SeasonPassEventUpdateWithoutOfferInput, SeasonPassEventUncheckedUpdateWithoutOfferInput>
+    create: XOR<SeasonPassEventCreateWithoutOfferInput, SeasonPassEventUncheckedCreateWithoutOfferInput>
+  }
+
+  export type SeasonPassEventUpdateWithWhereUniqueWithoutOfferInput = {
+    where: SeasonPassEventWhereUniqueInput
+    data: XOR<SeasonPassEventUpdateWithoutOfferInput, SeasonPassEventUncheckedUpdateWithoutOfferInput>
+  }
+
+  export type SeasonPassEventUpdateManyWithWhereWithoutOfferInput = {
+    where: SeasonPassEventScalarWhereInput
+    data: XOR<SeasonPassEventUpdateManyMutationInput, SeasonPassEventUncheckedUpdateManyWithoutOfferInput>
+  }
+
   export type EventCreateWithoutTicketsInput = {
     id?: string
     externalId?: string | null
@@ -98974,6 +111439,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutTicketsInput = {
@@ -99033,6 +111501,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadUncheckedCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialUncheckedCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutTicketsInput = {
@@ -99046,6 +111517,7 @@ export namespace Prisma {
     zone: string
     description?: string | null
     basePrice: Decimal | DecimalJsLike | number | string
+    cashPrice?: Decimal | DecimalJsLike | number | string | null
     fees?: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     totalQuantity: number
@@ -99064,6 +111536,8 @@ export namespace Prisma {
     event: EventCreateNestedOneWithoutOffersInput
     orderItems?: OrderItemCreateNestedManyWithoutOfferInput
     dynamicPrices?: DynamicPriceCreateNestedManyWithoutOfferInput
+    accessZones?: AccessZoneCreateNestedManyWithoutOffersInput
+    seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutOfferInput
   }
 
   export type OfferUncheckedCreateWithoutTicketsInput = {
@@ -99073,6 +111547,7 @@ export namespace Prisma {
     zone: string
     description?: string | null
     basePrice: Decimal | DecimalJsLike | number | string
+    cashPrice?: Decimal | DecimalJsLike | number | string | null
     fees?: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     totalQuantity: number
@@ -99090,6 +111565,8 @@ export namespace Prisma {
     updatedAt?: Date | string
     orderItems?: OrderItemUncheckedCreateNestedManyWithoutOfferInput
     dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutOfferInput
+    accessZones?: AccessZoneUncheckedCreateNestedManyWithoutOffersInput
+    seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutOfferInput
   }
 
   export type OfferCreateOrConnectWithoutTicketsInput = {
@@ -99394,6 +111871,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutTicketsInput = {
@@ -99453,6 +111933,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUncheckedUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUncheckedUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type OfferUpsertWithoutTicketsInput = {
@@ -99472,6 +111955,7 @@ export namespace Prisma {
     zone?: StringFieldUpdateOperationsInput | string
     description?: NullableStringFieldUpdateOperationsInput | string | null
     basePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    cashPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     fees?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     totalQuantity?: IntFieldUpdateOperationsInput | number
@@ -99490,6 +111974,8 @@ export namespace Prisma {
     event?: EventUpdateOneRequiredWithoutOffersNestedInput
     orderItems?: OrderItemUpdateManyWithoutOfferNestedInput
     dynamicPrices?: DynamicPriceUpdateManyWithoutOfferNestedInput
+    accessZones?: AccessZoneUpdateManyWithoutOffersNestedInput
+    seasonPassEvents?: SeasonPassEventUpdateManyWithoutOfferNestedInput
   }
 
   export type OfferUncheckedUpdateWithoutTicketsInput = {
@@ -99499,6 +111985,7 @@ export namespace Prisma {
     zone?: StringFieldUpdateOperationsInput | string
     description?: NullableStringFieldUpdateOperationsInput | string | null
     basePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    cashPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     fees?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     totalQuantity?: IntFieldUpdateOperationsInput | number
@@ -99516,6 +112003,8 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     orderItems?: OrderItemUncheckedUpdateManyWithoutOfferNestedInput
     dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutOfferNestedInput
+    accessZones?: AccessZoneUncheckedUpdateManyWithoutOffersNestedInput
+    seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutOfferNestedInput
   }
 
   export type OrderItemUpsertWithoutTicketsInput = {
@@ -99755,6 +112244,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutOrdersInput = {
@@ -99806,6 +112296,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassUncheckedCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutOrdersInput = {
@@ -99870,6 +112361,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutOrdersInput = {
@@ -99929,6 +112423,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadUncheckedCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialUncheckedCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutOrdersInput = {
@@ -99968,6 +112465,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
     eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
     assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutOrdersInput = {
@@ -100002,6 +112503,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
     eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
     assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadUncheckedCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageUncheckedCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadUncheckedCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutOrdersInput = {
@@ -100089,6 +112594,39 @@ export namespace Prisma {
   export type PaymentCreateOrConnectWithoutOrdersInput = {
     where: PaymentWhereUniqueInput
     create: XOR<PaymentCreateWithoutOrdersInput, PaymentUncheckedCreateWithoutOrdersInput>
+  }
+
+  export type SeasonPassPurchaseCreateWithoutOrdersInput = {
+    id?: string
+    userId?: string | null
+    buyerEmail: string
+    buyerName: string
+    quantity?: number
+    totalAmount: Decimal | DecimalJsLike | number | string
+    status?: $Enums.SeasonPassPurchaseStatus
+    seatSection?: string | null
+    expiresAt?: Date | string | null
+    createdAt?: Date | string
+    seasonPass: SeasonPassCreateNestedOneWithoutPurchasesInput
+  }
+
+  export type SeasonPassPurchaseUncheckedCreateWithoutOrdersInput = {
+    id?: string
+    seasonPassId: string
+    userId?: string | null
+    buyerEmail: string
+    buyerName: string
+    quantity?: number
+    totalAmount: Decimal | DecimalJsLike | number | string
+    status?: $Enums.SeasonPassPurchaseStatus
+    seatSection?: string | null
+    expiresAt?: Date | string | null
+    createdAt?: Date | string
+  }
+
+  export type SeasonPassPurchaseCreateOrConnectWithoutOrdersInput = {
+    where: SeasonPassPurchaseWhereUniqueInput
+    create: XOR<SeasonPassPurchaseCreateWithoutOrdersInput, SeasonPassPurchaseUncheckedCreateWithoutOrdersInput>
   }
 
   export type OrderItemCreateWithoutOrderInput = {
@@ -100329,6 +112867,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutOrdersInput = {
@@ -100380,6 +112919,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUncheckedUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type EventUpsertWithoutOrdersInput = {
@@ -100450,6 +112990,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutOrdersInput = {
@@ -100509,6 +113052,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUncheckedUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUncheckedUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type UserUpsertWithoutOrdersInput = {
@@ -100554,6 +113100,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
     eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
     assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutOrdersInput = {
@@ -100588,6 +113138,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
     eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
     assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUncheckedUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUncheckedUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUncheckedUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type PromotionUpsertWithoutOrdersInput = {
@@ -100682,6 +113236,45 @@ export namespace Prisma {
     processedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SeasonPassPurchaseUpsertWithoutOrdersInput = {
+    update: XOR<SeasonPassPurchaseUpdateWithoutOrdersInput, SeasonPassPurchaseUncheckedUpdateWithoutOrdersInput>
+    create: XOR<SeasonPassPurchaseCreateWithoutOrdersInput, SeasonPassPurchaseUncheckedCreateWithoutOrdersInput>
+    where?: SeasonPassPurchaseWhereInput
+  }
+
+  export type SeasonPassPurchaseUpdateToOneWithWhereWithoutOrdersInput = {
+    where?: SeasonPassPurchaseWhereInput
+    data: XOR<SeasonPassPurchaseUpdateWithoutOrdersInput, SeasonPassPurchaseUncheckedUpdateWithoutOrdersInput>
+  }
+
+  export type SeasonPassPurchaseUpdateWithoutOrdersInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
+    buyerEmail?: StringFieldUpdateOperationsInput | string
+    buyerName?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    totalAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    status?: EnumSeasonPassPurchaseStatusFieldUpdateOperationsInput | $Enums.SeasonPassPurchaseStatus
+    seatSection?: NullableStringFieldUpdateOperationsInput | string | null
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    seasonPass?: SeasonPassUpdateOneRequiredWithoutPurchasesNestedInput
+  }
+
+  export type SeasonPassPurchaseUncheckedUpdateWithoutOrdersInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    seasonPassId?: StringFieldUpdateOperationsInput | string
+    userId?: NullableStringFieldUpdateOperationsInput | string | null
+    buyerEmail?: StringFieldUpdateOperationsInput | string
+    buyerName?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    totalAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    status?: EnumSeasonPassPurchaseStatusFieldUpdateOperationsInput | $Enums.SeasonPassPurchaseStatus
+    seatSection?: NullableStringFieldUpdateOperationsInput | string | null
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type OrderItemUpsertWithWhereUniqueWithoutOrderInput = {
@@ -100784,6 +113377,7 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
@@ -100797,6 +113391,7 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutOrdersInput
     promotion?: PromotionCreateNestedOneWithoutOrdersInput
     payment?: PaymentCreateNestedOneWithoutOrdersInput
+    seasonPassPurchase?: SeasonPassPurchaseCreateNestedOneWithoutOrdersInput
     refunds?: RefundCreateNestedManyWithoutOrderInput
     fraudFlags?: FraudFlagCreateNestedManyWithoutOrderInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrderInput
@@ -100826,12 +113421,14 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
     emailDeliveryBlocked?: boolean
     emailDeliveryBlockedAt?: Date | string | null
     ticketsEmailToken?: string | null
+    seasonPassPurchaseId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     refunds?: RefundUncheckedCreateNestedManyWithoutOrderInput
@@ -100850,6 +113447,7 @@ export namespace Prisma {
     zone: string
     description?: string | null
     basePrice: Decimal | DecimalJsLike | number | string
+    cashPrice?: Decimal | DecimalJsLike | number | string | null
     fees?: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     totalQuantity: number
@@ -100868,6 +113466,8 @@ export namespace Prisma {
     event: EventCreateNestedOneWithoutOffersInput
     tickets?: TicketCreateNestedManyWithoutOfferInput
     dynamicPrices?: DynamicPriceCreateNestedManyWithoutOfferInput
+    accessZones?: AccessZoneCreateNestedManyWithoutOffersInput
+    seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutOfferInput
   }
 
   export type OfferUncheckedCreateWithoutOrderItemsInput = {
@@ -100877,6 +113477,7 @@ export namespace Prisma {
     zone: string
     description?: string | null
     basePrice: Decimal | DecimalJsLike | number | string
+    cashPrice?: Decimal | DecimalJsLike | number | string | null
     fees?: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     totalQuantity: number
@@ -100894,6 +113495,8 @@ export namespace Prisma {
     updatedAt?: Date | string
     tickets?: TicketUncheckedCreateNestedManyWithoutOfferInput
     dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutOfferInput
+    accessZones?: AccessZoneUncheckedCreateNestedManyWithoutOffersInput
+    seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutOfferInput
   }
 
   export type OfferCreateOrConnectWithoutOrderItemsInput = {
@@ -100995,6 +113598,7 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -101008,6 +113612,7 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutOrdersNestedInput
     promotion?: PromotionUpdateOneWithoutOrdersNestedInput
     payment?: PaymentUpdateOneWithoutOrdersNestedInput
+    seasonPassPurchase?: SeasonPassPurchaseUpdateOneWithoutOrdersNestedInput
     refunds?: RefundUpdateManyWithoutOrderNestedInput
     fraudFlags?: FraudFlagUpdateManyWithoutOrderNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrderNestedInput
@@ -101037,12 +113642,14 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
+    seasonPassPurchaseId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     refunds?: RefundUncheckedUpdateManyWithoutOrderNestedInput
@@ -101067,6 +113674,7 @@ export namespace Prisma {
     zone?: StringFieldUpdateOperationsInput | string
     description?: NullableStringFieldUpdateOperationsInput | string | null
     basePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    cashPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     fees?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     totalQuantity?: IntFieldUpdateOperationsInput | number
@@ -101085,6 +113693,8 @@ export namespace Prisma {
     event?: EventUpdateOneRequiredWithoutOffersNestedInput
     tickets?: TicketUpdateManyWithoutOfferNestedInput
     dynamicPrices?: DynamicPriceUpdateManyWithoutOfferNestedInput
+    accessZones?: AccessZoneUpdateManyWithoutOffersNestedInput
+    seasonPassEvents?: SeasonPassEventUpdateManyWithoutOfferNestedInput
   }
 
   export type OfferUncheckedUpdateWithoutOrderItemsInput = {
@@ -101094,6 +113704,7 @@ export namespace Prisma {
     zone?: StringFieldUpdateOperationsInput | string
     description?: NullableStringFieldUpdateOperationsInput | string | null
     basePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    cashPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     fees?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     totalQuantity?: IntFieldUpdateOperationsInput | number
@@ -101111,6 +113722,8 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     tickets?: TicketUncheckedUpdateManyWithoutOfferNestedInput
     dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutOfferNestedInput
+    accessZones?: AccessZoneUncheckedUpdateManyWithoutOffersNestedInput
+    seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutOfferNestedInput
   }
 
   export type TicketUpsertWithWhereUniqueWithoutOrderItemInput = {
@@ -101148,6 +113761,7 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
@@ -101160,6 +113774,7 @@ export namespace Prisma {
     event: EventCreateNestedOneWithoutOrdersInput
     user: UserCreateNestedOneWithoutOrdersInput
     promotion?: PromotionCreateNestedOneWithoutOrdersInput
+    seasonPassPurchase?: SeasonPassPurchaseCreateNestedOneWithoutOrdersInput
     items?: OrderItemCreateNestedManyWithoutOrderInput
     refunds?: RefundCreateNestedManyWithoutOrderInput
     fraudFlags?: FraudFlagCreateNestedManyWithoutOrderInput
@@ -101189,12 +113804,14 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
     emailDeliveryBlocked?: boolean
     emailDeliveryBlockedAt?: Date | string | null
     ticketsEmailToken?: string | null
+    seasonPassPurchaseId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -101248,6 +113865,7 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
@@ -101261,6 +113879,7 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutOrdersInput
     promotion?: PromotionCreateNestedOneWithoutOrdersInput
     payment?: PaymentCreateNestedOneWithoutOrdersInput
+    seasonPassPurchase?: SeasonPassPurchaseCreateNestedOneWithoutOrdersInput
     items?: OrderItemCreateNestedManyWithoutOrderInput
     fraudFlags?: FraudFlagCreateNestedManyWithoutOrderInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrderInput
@@ -101290,12 +113909,14 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
     emailDeliveryBlocked?: boolean
     emailDeliveryBlockedAt?: Date | string | null
     ticketsEmailToken?: string | null
+    seasonPassPurchaseId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -101338,6 +113959,7 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -101351,6 +113973,7 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutOrdersNestedInput
     promotion?: PromotionUpdateOneWithoutOrdersNestedInput
     payment?: PaymentUpdateOneWithoutOrdersNestedInput
+    seasonPassPurchase?: SeasonPassPurchaseUpdateOneWithoutOrdersNestedInput
     items?: OrderItemUpdateManyWithoutOrderNestedInput
     fraudFlags?: FraudFlagUpdateManyWithoutOrderNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrderNestedInput
@@ -101380,12 +114003,14 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
+    seasonPassPurchaseId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -101442,6 +114067,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutUsersInput = {
@@ -101493,6 +114119,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassUncheckedCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutUsersInput = {
@@ -101546,6 +114173,7 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
@@ -101558,6 +114186,7 @@ export namespace Prisma {
     event: EventCreateNestedOneWithoutOrdersInput
     promotion?: PromotionCreateNestedOneWithoutOrdersInput
     payment?: PaymentCreateNestedOneWithoutOrdersInput
+    seasonPassPurchase?: SeasonPassPurchaseCreateNestedOneWithoutOrdersInput
     items?: OrderItemCreateNestedManyWithoutOrderInput
     refunds?: RefundCreateNestedManyWithoutOrderInput
     fraudFlags?: FraudFlagCreateNestedManyWithoutOrderInput
@@ -101587,12 +114216,14 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
     emailDeliveryBlocked?: boolean
     emailDeliveryBlockedAt?: Date | string | null
     ticketsEmailToken?: string | null
+    seasonPassPurchaseId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -101847,6 +114478,121 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type EventThreadCreateWithoutStationUserInput = {
+    id?: string
+    organizationId: string
+    lane: $Enums.ConversationLane
+    kind?: $Enums.ConversationThreadKind
+    title: string
+    createdById?: string | null
+    closedAt?: Date | string | null
+    lastMessageAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    event: EventCreateNestedOneWithoutConversationThreadsInput
+    messages?: EventMessageCreateNestedManyWithoutThreadInput
+    reads?: EventThreadReadCreateNestedManyWithoutThreadInput
+  }
+
+  export type EventThreadUncheckedCreateWithoutStationUserInput = {
+    id?: string
+    eventId: string
+    organizationId: string
+    lane: $Enums.ConversationLane
+    kind?: $Enums.ConversationThreadKind
+    title: string
+    createdById?: string | null
+    closedAt?: Date | string | null
+    lastMessageAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    messages?: EventMessageUncheckedCreateNestedManyWithoutThreadInput
+    reads?: EventThreadReadUncheckedCreateNestedManyWithoutThreadInput
+  }
+
+  export type EventThreadCreateOrConnectWithoutStationUserInput = {
+    where: EventThreadWhereUniqueInput
+    create: XOR<EventThreadCreateWithoutStationUserInput, EventThreadUncheckedCreateWithoutStationUserInput>
+  }
+
+  export type EventThreadCreateManyStationUserInputEnvelope = {
+    data: EventThreadCreateManyStationUserInput | EventThreadCreateManyStationUserInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type EventMessageCreateWithoutAuthorInput = {
+    id?: string
+    authorKind?: $Enums.ConversationAuthor
+    body: string
+    internalNote?: boolean
+    createdAt?: Date | string
+    thread: EventThreadCreateNestedOneWithoutMessagesInput
+  }
+
+  export type EventMessageUncheckedCreateWithoutAuthorInput = {
+    id?: string
+    threadId: string
+    authorKind?: $Enums.ConversationAuthor
+    body: string
+    internalNote?: boolean
+    createdAt?: Date | string
+  }
+
+  export type EventMessageCreateOrConnectWithoutAuthorInput = {
+    where: EventMessageWhereUniqueInput
+    create: XOR<EventMessageCreateWithoutAuthorInput, EventMessageUncheckedCreateWithoutAuthorInput>
+  }
+
+  export type EventMessageCreateManyAuthorInputEnvelope = {
+    data: EventMessageCreateManyAuthorInput | EventMessageCreateManyAuthorInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type EventThreadReadCreateWithoutUserInput = {
+    lastReadAt?: Date | string
+    thread: EventThreadCreateNestedOneWithoutReadsInput
+  }
+
+  export type EventThreadReadUncheckedCreateWithoutUserInput = {
+    threadId: string
+    lastReadAt?: Date | string
+  }
+
+  export type EventThreadReadCreateOrConnectWithoutUserInput = {
+    where: EventThreadReadWhereUniqueInput
+    create: XOR<EventThreadReadCreateWithoutUserInput, EventThreadReadUncheckedCreateWithoutUserInput>
+  }
+
+  export type EventThreadReadCreateManyUserInputEnvelope = {
+    data: EventThreadReadCreateManyUserInput | EventThreadReadCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type StationCredentialCreateWithoutUserInput = {
+    id?: string
+    organizationId: string
+    sealed: string
+    rotatedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    event: EventCreateNestedOneWithoutStationCredentialsInput
+  }
+
+  export type StationCredentialUncheckedCreateWithoutUserInput = {
+    id?: string
+    eventId: string
+    organizationId: string
+    sealed: string
+    rotatedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StationCredentialCreateOrConnectWithoutUserInput = {
+    where: StationCredentialWhereUniqueInput
+    create: XOR<StationCredentialCreateWithoutUserInput, StationCredentialUncheckedCreateWithoutUserInput>
+  }
+
   export type OrganizationUpsertWithoutUsersInput = {
     update: XOR<OrganizationUpdateWithoutUsersInput, OrganizationUncheckedUpdateWithoutUsersInput>
     create: XOR<OrganizationCreateWithoutUsersInput, OrganizationUncheckedCreateWithoutUsersInput>
@@ -101907,6 +114653,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutUsersInput = {
@@ -101958,6 +114705,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUncheckedUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type AccessRoleUpsertWithoutUsersInput = {
@@ -102180,6 +114928,107 @@ export namespace Prisma {
     data: XOR<EventAssignmentUpdateManyMutationInput, EventAssignmentUncheckedUpdateManyWithoutCreatedByInput>
   }
 
+  export type EventThreadUpsertWithWhereUniqueWithoutStationUserInput = {
+    where: EventThreadWhereUniqueInput
+    update: XOR<EventThreadUpdateWithoutStationUserInput, EventThreadUncheckedUpdateWithoutStationUserInput>
+    create: XOR<EventThreadCreateWithoutStationUserInput, EventThreadUncheckedCreateWithoutStationUserInput>
+  }
+
+  export type EventThreadUpdateWithWhereUniqueWithoutStationUserInput = {
+    where: EventThreadWhereUniqueInput
+    data: XOR<EventThreadUpdateWithoutStationUserInput, EventThreadUncheckedUpdateWithoutStationUserInput>
+  }
+
+  export type EventThreadUpdateManyWithWhereWithoutStationUserInput = {
+    where: EventThreadScalarWhereInput
+    data: XOR<EventThreadUpdateManyMutationInput, EventThreadUncheckedUpdateManyWithoutStationUserInput>
+  }
+
+  export type EventMessageUpsertWithWhereUniqueWithoutAuthorInput = {
+    where: EventMessageWhereUniqueInput
+    update: XOR<EventMessageUpdateWithoutAuthorInput, EventMessageUncheckedUpdateWithoutAuthorInput>
+    create: XOR<EventMessageCreateWithoutAuthorInput, EventMessageUncheckedCreateWithoutAuthorInput>
+  }
+
+  export type EventMessageUpdateWithWhereUniqueWithoutAuthorInput = {
+    where: EventMessageWhereUniqueInput
+    data: XOR<EventMessageUpdateWithoutAuthorInput, EventMessageUncheckedUpdateWithoutAuthorInput>
+  }
+
+  export type EventMessageUpdateManyWithWhereWithoutAuthorInput = {
+    where: EventMessageScalarWhereInput
+    data: XOR<EventMessageUpdateManyMutationInput, EventMessageUncheckedUpdateManyWithoutAuthorInput>
+  }
+
+  export type EventMessageScalarWhereInput = {
+    AND?: EventMessageScalarWhereInput | EventMessageScalarWhereInput[]
+    OR?: EventMessageScalarWhereInput[]
+    NOT?: EventMessageScalarWhereInput | EventMessageScalarWhereInput[]
+    id?: StringFilter<"EventMessage"> | string
+    threadId?: StringFilter<"EventMessage"> | string
+    authorKind?: EnumConversationAuthorFilter<"EventMessage"> | $Enums.ConversationAuthor
+    authorId?: StringNullableFilter<"EventMessage"> | string | null
+    body?: StringFilter<"EventMessage"> | string
+    internalNote?: BoolFilter<"EventMessage"> | boolean
+    createdAt?: DateTimeFilter<"EventMessage"> | Date | string
+  }
+
+  export type EventThreadReadUpsertWithWhereUniqueWithoutUserInput = {
+    where: EventThreadReadWhereUniqueInput
+    update: XOR<EventThreadReadUpdateWithoutUserInput, EventThreadReadUncheckedUpdateWithoutUserInput>
+    create: XOR<EventThreadReadCreateWithoutUserInput, EventThreadReadUncheckedCreateWithoutUserInput>
+  }
+
+  export type EventThreadReadUpdateWithWhereUniqueWithoutUserInput = {
+    where: EventThreadReadWhereUniqueInput
+    data: XOR<EventThreadReadUpdateWithoutUserInput, EventThreadReadUncheckedUpdateWithoutUserInput>
+  }
+
+  export type EventThreadReadUpdateManyWithWhereWithoutUserInput = {
+    where: EventThreadReadScalarWhereInput
+    data: XOR<EventThreadReadUpdateManyMutationInput, EventThreadReadUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type EventThreadReadScalarWhereInput = {
+    AND?: EventThreadReadScalarWhereInput | EventThreadReadScalarWhereInput[]
+    OR?: EventThreadReadScalarWhereInput[]
+    NOT?: EventThreadReadScalarWhereInput | EventThreadReadScalarWhereInput[]
+    threadId?: StringFilter<"EventThreadRead"> | string
+    userId?: StringFilter<"EventThreadRead"> | string
+    lastReadAt?: DateTimeFilter<"EventThreadRead"> | Date | string
+  }
+
+  export type StationCredentialUpsertWithoutUserInput = {
+    update: XOR<StationCredentialUpdateWithoutUserInput, StationCredentialUncheckedUpdateWithoutUserInput>
+    create: XOR<StationCredentialCreateWithoutUserInput, StationCredentialUncheckedCreateWithoutUserInput>
+    where?: StationCredentialWhereInput
+  }
+
+  export type StationCredentialUpdateToOneWithWhereWithoutUserInput = {
+    where?: StationCredentialWhereInput
+    data: XOR<StationCredentialUpdateWithoutUserInput, StationCredentialUncheckedUpdateWithoutUserInput>
+  }
+
+  export type StationCredentialUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    sealed?: StringFieldUpdateOperationsInput | string
+    rotatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    event?: EventUpdateOneRequiredWithoutStationCredentialsNestedInput
+  }
+
+  export type StationCredentialUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    eventId?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    sealed?: StringFieldUpdateOperationsInput | string
+    rotatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type UserCreateWithoutSessionsInput = {
     id?: string
     email: string
@@ -102212,6 +115061,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
     eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
     assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutSessionsInput = {
@@ -102246,6 +115099,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
     eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
     assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadUncheckedCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageUncheckedCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadUncheckedCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutSessionsInput = {
@@ -102296,6 +115153,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
     eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
     assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -102330,6 +115191,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
     eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
     assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUncheckedUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUncheckedUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUncheckedUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type UserCreateWithoutAccessPolicyInput = {
@@ -102364,6 +115229,10 @@ export namespace Prisma {
     sessions?: SessionCreateNestedManyWithoutUserInput
     eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
     assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutAccessPolicyInput = {
@@ -102398,6 +115267,10 @@ export namespace Prisma {
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
     eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
     assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadUncheckedCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageUncheckedCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadUncheckedCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutAccessPolicyInput = {
@@ -102448,6 +115321,10 @@ export namespace Prisma {
     sessions?: SessionUpdateManyWithoutUserNestedInput
     eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
     assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutAccessPolicyInput = {
@@ -102482,6 +115359,10 @@ export namespace Prisma {
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
     eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
     assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUncheckedUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUncheckedUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUncheckedUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type OrganizationCreateWithoutAccessRolesInput = {
@@ -102533,6 +115414,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutAccessRolesInput = {
@@ -102584,6 +115466,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassUncheckedCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutAccessRolesInput = {
@@ -102623,6 +115506,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
     eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
     assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutAccessRoleInput = {
@@ -102657,6 +115544,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
     eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
     assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadUncheckedCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageUncheckedCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadUncheckedCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutAccessRoleInput = {
@@ -102729,6 +115620,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutAccessRolesInput = {
@@ -102780,6 +115672,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUncheckedUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type UserUpsertWithWhereUniqueWithoutAccessRoleInput = {
@@ -102830,6 +115723,10 @@ export namespace Prisma {
     sessions?: SessionCreateNestedManyWithoutUserInput
     accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
     assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutEventAssignmentsInput = {
@@ -102864,6 +115761,10 @@ export namespace Prisma {
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
     accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
     assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadUncheckedCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageUncheckedCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadUncheckedCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutEventAssignmentsInput = {
@@ -102928,6 +115829,9 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutStaffAssignmentsInput = {
@@ -102987,6 +115891,9 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedCreateNestedManyWithoutEventInput
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadUncheckedCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialUncheckedCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutStaffAssignmentsInput = {
@@ -103026,6 +115933,10 @@ export namespace Prisma {
     sessions?: SessionCreateNestedManyWithoutUserInput
     accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
     eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
+    stationThreads?: EventThreadCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutAssignmentsMadeInput = {
@@ -103060,6 +115971,10 @@ export namespace Prisma {
     sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
     accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
     eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
+    stationThreads?: EventThreadUncheckedCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageUncheckedCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadUncheckedCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutAssignmentsMadeInput = {
@@ -103110,6 +116025,10 @@ export namespace Prisma {
     sessions?: SessionUpdateManyWithoutUserNestedInput
     accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
     assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutEventAssignmentsInput = {
@@ -103144,6 +116063,10 @@ export namespace Prisma {
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
     accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
     assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUncheckedUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUncheckedUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUncheckedUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type EventUpsertWithoutStaffAssignmentsInput = {
@@ -103214,6 +116137,9 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutStaffAssignmentsInput = {
@@ -103273,6 +116199,9 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedUpdateManyWithoutEventNestedInput
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUncheckedUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUncheckedUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type UserUpsertWithoutAssignmentsMadeInput = {
@@ -103318,6 +116247,10 @@ export namespace Prisma {
     sessions?: SessionUpdateManyWithoutUserNestedInput
     accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
     eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
+    stationThreads?: EventThreadUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutAssignmentsMadeInput = {
@@ -103352,6 +116285,1018 @@ export namespace Prisma {
     sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
     accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
     eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
+    stationThreads?: EventThreadUncheckedUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUncheckedUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUncheckedUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUncheckedUpdateOneWithoutUserNestedInput
+  }
+
+  export type EventCreateWithoutConversationThreadsInput = {
+    id?: string
+    externalId?: string | null
+    slug: string
+    title: string
+    description?: string | null
+    image?: string | null
+    bannerImage?: string | null
+    category?: $Enums.EventCategory
+    genre?: string | null
+    rating?: string | null
+    startsAt: Date | string
+    endsAt?: Date | string | null
+    timezone: string
+    doorsAt?: Date | string | null
+    durationMinutes?: number | null
+    status?: $Enums.EventStatus
+    publishedAt?: Date | string | null
+    cancelledAt?: Date | string | null
+    announceAt?: Date | string | null
+    publishAt?: Date | string | null
+    salesStartAt?: Date | string | null
+    salesEndAt?: Date | string | null
+    rescheduledFrom?: Date | string | null
+    scheduleNote?: string | null
+    seriesOrder?: number | null
+    minPrice?: Decimal | DecimalJsLike | number | string
+    maxPrice?: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    totalCapacity: number
+    holdableCapacity?: number | null
+    allowResale?: boolean
+    transferAllowed?: boolean
+    refundable?: boolean
+    nonTransferable?: boolean
+    holdExpiration?: number
+    enableDynamic?: boolean
+    surgeThreshold?: number
+    surgePriceMultiplier?: number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    organization: OrganizationCreateNestedOneWithoutEventsInput
+    venue: VenueCreateNestedOneWithoutEventsInput
+    series?: EventSeriesCreateNestedOneWithoutEventsInput
+    offers?: OfferCreateNestedManyWithoutEventInput
+    tickets?: TicketCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutEventInput
+    orders?: OrderCreateNestedManyWithoutEventInput
+    dynamicPrices?: DynamicPriceCreateNestedManyWithoutEventInput
+    reviews?: ReviewCreateNestedManyWithoutEventInput
+    fraudFlags?: FraudFlagCreateNestedManyWithoutEventInput
+    seatMap?: EventSeatMapCreateNestedOneWithoutEventInput
+    holds?: SeatHoldCreateNestedManyWithoutEventInput
+    waitlistEntries?: WaitlistEntryCreateNestedManyWithoutEventInput
+    seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
+    salePhases?: SalePhaseCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutEventInput
+  }
+
+  export type EventUncheckedCreateWithoutConversationThreadsInput = {
+    id?: string
+    externalId?: string | null
+    slug: string
+    organizationId: string
+    venueId: string
+    title: string
+    description?: string | null
+    image?: string | null
+    bannerImage?: string | null
+    category?: $Enums.EventCategory
+    genre?: string | null
+    rating?: string | null
+    startsAt: Date | string
+    endsAt?: Date | string | null
+    timezone: string
+    doorsAt?: Date | string | null
+    durationMinutes?: number | null
+    status?: $Enums.EventStatus
+    publishedAt?: Date | string | null
+    cancelledAt?: Date | string | null
+    announceAt?: Date | string | null
+    publishAt?: Date | string | null
+    salesStartAt?: Date | string | null
+    salesEndAt?: Date | string | null
+    rescheduledFrom?: Date | string | null
+    scheduleNote?: string | null
+    seriesId?: string | null
+    seriesOrder?: number | null
+    minPrice?: Decimal | DecimalJsLike | number | string
+    maxPrice?: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    totalCapacity: number
+    holdableCapacity?: number | null
+    allowResale?: boolean
+    transferAllowed?: boolean
+    refundable?: boolean
+    nonTransferable?: boolean
+    holdExpiration?: number
+    enableDynamic?: boolean
+    surgeThreshold?: number
+    surgePriceMultiplier?: number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    offers?: OfferUncheckedCreateNestedManyWithoutEventInput
+    tickets?: TicketUncheckedCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutEventInput
+    orders?: OrderUncheckedCreateNestedManyWithoutEventInput
+    dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutEventInput
+    reviews?: ReviewUncheckedCreateNestedManyWithoutEventInput
+    fraudFlags?: FraudFlagUncheckedCreateNestedManyWithoutEventInput
+    seatMap?: EventSeatMapUncheckedCreateNestedOneWithoutEventInput
+    holds?: SeatHoldUncheckedCreateNestedManyWithoutEventInput
+    waitlistEntries?: WaitlistEntryUncheckedCreateNestedManyWithoutEventInput
+    seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
+    salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialUncheckedCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutEventInput
+  }
+
+  export type EventCreateOrConnectWithoutConversationThreadsInput = {
+    where: EventWhereUniqueInput
+    create: XOR<EventCreateWithoutConversationThreadsInput, EventUncheckedCreateWithoutConversationThreadsInput>
+  }
+
+  export type UserCreateWithoutStationThreadsInput = {
+    id?: string
+    email: string
+    emailVerified?: boolean
+    emailVerifiedAt?: Date | string | null
+    firstName: string
+    lastName: string
+    profileImage?: string | null
+    phone?: string | null
+    role?: $Enums.UserRole
+    password?: string | null
+    passwordResetToken?: string | null
+    passwordResetAt?: Date | string | null
+    provider?: string | null
+    providerId?: string | null
+    twoFactorEnabled?: boolean
+    twoFactorSecret?: string | null
+    active?: boolean
+    lastLogin?: Date | string | null
+    eventScoped?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    organization?: OrganizationCreateNestedOneWithoutUsersInput
+    accessRole?: AccessRoleCreateNestedOneWithoutUsersInput
+    orders?: OrderCreateNestedManyWithoutUserInput
+    reviews?: ReviewCreateNestedManyWithoutUserInput
+    fraudFlags?: FraudFlagCreateNestedManyWithoutUserInput
+    cart?: CartCreateNestedOneWithoutUserInput
+    wishlist?: WishlistCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
+    eventMessages?: EventMessageCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialCreateNestedOneWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutStationThreadsInput = {
+    id?: string
+    email: string
+    emailVerified?: boolean
+    emailVerifiedAt?: Date | string | null
+    firstName: string
+    lastName: string
+    profileImage?: string | null
+    phone?: string | null
+    role?: $Enums.UserRole
+    organizationId?: string | null
+    password?: string | null
+    passwordResetToken?: string | null
+    passwordResetAt?: Date | string | null
+    provider?: string | null
+    providerId?: string | null
+    twoFactorEnabled?: boolean
+    twoFactorSecret?: string | null
+    active?: boolean
+    lastLogin?: Date | string | null
+    eventScoped?: boolean
+    accessRoleId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    orders?: OrderUncheckedCreateNestedManyWithoutUserInput
+    reviews?: ReviewUncheckedCreateNestedManyWithoutUserInput
+    fraudFlags?: FraudFlagUncheckedCreateNestedManyWithoutUserInput
+    cart?: CartUncheckedCreateNestedOneWithoutUserInput
+    wishlist?: WishlistUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
+    eventMessages?: EventMessageUncheckedCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadUncheckedCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialUncheckedCreateNestedOneWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutStationThreadsInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutStationThreadsInput, UserUncheckedCreateWithoutStationThreadsInput>
+  }
+
+  export type EventMessageCreateWithoutThreadInput = {
+    id?: string
+    authorKind?: $Enums.ConversationAuthor
+    body: string
+    internalNote?: boolean
+    createdAt?: Date | string
+    author?: UserCreateNestedOneWithoutEventMessagesInput
+  }
+
+  export type EventMessageUncheckedCreateWithoutThreadInput = {
+    id?: string
+    authorKind?: $Enums.ConversationAuthor
+    authorId?: string | null
+    body: string
+    internalNote?: boolean
+    createdAt?: Date | string
+  }
+
+  export type EventMessageCreateOrConnectWithoutThreadInput = {
+    where: EventMessageWhereUniqueInput
+    create: XOR<EventMessageCreateWithoutThreadInput, EventMessageUncheckedCreateWithoutThreadInput>
+  }
+
+  export type EventMessageCreateManyThreadInputEnvelope = {
+    data: EventMessageCreateManyThreadInput | EventMessageCreateManyThreadInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type EventThreadReadCreateWithoutThreadInput = {
+    lastReadAt?: Date | string
+    user: UserCreateNestedOneWithoutThreadReadsInput
+  }
+
+  export type EventThreadReadUncheckedCreateWithoutThreadInput = {
+    userId: string
+    lastReadAt?: Date | string
+  }
+
+  export type EventThreadReadCreateOrConnectWithoutThreadInput = {
+    where: EventThreadReadWhereUniqueInput
+    create: XOR<EventThreadReadCreateWithoutThreadInput, EventThreadReadUncheckedCreateWithoutThreadInput>
+  }
+
+  export type EventThreadReadCreateManyThreadInputEnvelope = {
+    data: EventThreadReadCreateManyThreadInput | EventThreadReadCreateManyThreadInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type EventUpsertWithoutConversationThreadsInput = {
+    update: XOR<EventUpdateWithoutConversationThreadsInput, EventUncheckedUpdateWithoutConversationThreadsInput>
+    create: XOR<EventCreateWithoutConversationThreadsInput, EventUncheckedCreateWithoutConversationThreadsInput>
+    where?: EventWhereInput
+  }
+
+  export type EventUpdateToOneWithWhereWithoutConversationThreadsInput = {
+    where?: EventWhereInput
+    data: XOR<EventUpdateWithoutConversationThreadsInput, EventUncheckedUpdateWithoutConversationThreadsInput>
+  }
+
+  export type EventUpdateWithoutConversationThreadsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    externalId?: NullableStringFieldUpdateOperationsInput | string | null
+    slug?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    bannerImage?: NullableStringFieldUpdateOperationsInput | string | null
+    category?: EnumEventCategoryFieldUpdateOperationsInput | $Enums.EventCategory
+    genre?: NullableStringFieldUpdateOperationsInput | string | null
+    rating?: NullableStringFieldUpdateOperationsInput | string | null
+    startsAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    endsAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    timezone?: StringFieldUpdateOperationsInput | string
+    doorsAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    durationMinutes?: NullableIntFieldUpdateOperationsInput | number | null
+    status?: EnumEventStatusFieldUpdateOperationsInput | $Enums.EventStatus
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    announceAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    publishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salesStartAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salesEndAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    rescheduledFrom?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    scheduleNote?: NullableStringFieldUpdateOperationsInput | string | null
+    seriesOrder?: NullableIntFieldUpdateOperationsInput | number | null
+    minPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    maxPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    totalCapacity?: IntFieldUpdateOperationsInput | number
+    holdableCapacity?: NullableIntFieldUpdateOperationsInput | number | null
+    allowResale?: BoolFieldUpdateOperationsInput | boolean
+    transferAllowed?: BoolFieldUpdateOperationsInput | boolean
+    refundable?: BoolFieldUpdateOperationsInput | boolean
+    nonTransferable?: BoolFieldUpdateOperationsInput | boolean
+    holdExpiration?: IntFieldUpdateOperationsInput | number
+    enableDynamic?: BoolFieldUpdateOperationsInput | boolean
+    surgeThreshold?: FloatFieldUpdateOperationsInput | number
+    surgePriceMultiplier?: FloatFieldUpdateOperationsInput | number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    organization?: OrganizationUpdateOneRequiredWithoutEventsNestedInput
+    venue?: VenueUpdateOneRequiredWithoutEventsNestedInput
+    series?: EventSeriesUpdateOneWithoutEventsNestedInput
+    offers?: OfferUpdateManyWithoutEventNestedInput
+    tickets?: TicketUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutEventNestedInput
+    orders?: OrderUpdateManyWithoutEventNestedInput
+    dynamicPrices?: DynamicPriceUpdateManyWithoutEventNestedInput
+    reviews?: ReviewUpdateManyWithoutEventNestedInput
+    fraudFlags?: FraudFlagUpdateManyWithoutEventNestedInput
+    seatMap?: EventSeatMapUpdateOneWithoutEventNestedInput
+    holds?: SeatHoldUpdateManyWithoutEventNestedInput
+    waitlistEntries?: WaitlistEntryUpdateManyWithoutEventNestedInput
+    seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
+    salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutEventNestedInput
+  }
+
+  export type EventUncheckedUpdateWithoutConversationThreadsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    externalId?: NullableStringFieldUpdateOperationsInput | string | null
+    slug?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    venueId?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    bannerImage?: NullableStringFieldUpdateOperationsInput | string | null
+    category?: EnumEventCategoryFieldUpdateOperationsInput | $Enums.EventCategory
+    genre?: NullableStringFieldUpdateOperationsInput | string | null
+    rating?: NullableStringFieldUpdateOperationsInput | string | null
+    startsAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    endsAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    timezone?: StringFieldUpdateOperationsInput | string
+    doorsAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    durationMinutes?: NullableIntFieldUpdateOperationsInput | number | null
+    status?: EnumEventStatusFieldUpdateOperationsInput | $Enums.EventStatus
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    announceAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    publishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salesStartAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salesEndAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    rescheduledFrom?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    scheduleNote?: NullableStringFieldUpdateOperationsInput | string | null
+    seriesId?: NullableStringFieldUpdateOperationsInput | string | null
+    seriesOrder?: NullableIntFieldUpdateOperationsInput | number | null
+    minPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    maxPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    totalCapacity?: IntFieldUpdateOperationsInput | number
+    holdableCapacity?: NullableIntFieldUpdateOperationsInput | number | null
+    allowResale?: BoolFieldUpdateOperationsInput | boolean
+    transferAllowed?: BoolFieldUpdateOperationsInput | boolean
+    refundable?: BoolFieldUpdateOperationsInput | boolean
+    nonTransferable?: BoolFieldUpdateOperationsInput | boolean
+    holdExpiration?: IntFieldUpdateOperationsInput | number
+    enableDynamic?: BoolFieldUpdateOperationsInput | boolean
+    surgeThreshold?: FloatFieldUpdateOperationsInput | number
+    surgePriceMultiplier?: FloatFieldUpdateOperationsInput | number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    offers?: OfferUncheckedUpdateManyWithoutEventNestedInput
+    tickets?: TicketUncheckedUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutEventNestedInput
+    orders?: OrderUncheckedUpdateManyWithoutEventNestedInput
+    dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutEventNestedInput
+    reviews?: ReviewUncheckedUpdateManyWithoutEventNestedInput
+    fraudFlags?: FraudFlagUncheckedUpdateManyWithoutEventNestedInput
+    seatMap?: EventSeatMapUncheckedUpdateOneWithoutEventNestedInput
+    holds?: SeatHoldUncheckedUpdateManyWithoutEventNestedInput
+    waitlistEntries?: WaitlistEntryUncheckedUpdateManyWithoutEventNestedInput
+    seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
+    salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUncheckedUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutEventNestedInput
+  }
+
+  export type UserUpsertWithoutStationThreadsInput = {
+    update: XOR<UserUpdateWithoutStationThreadsInput, UserUncheckedUpdateWithoutStationThreadsInput>
+    create: XOR<UserCreateWithoutStationThreadsInput, UserUncheckedCreateWithoutStationThreadsInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutStationThreadsInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutStationThreadsInput, UserUncheckedUpdateWithoutStationThreadsInput>
+  }
+
+  export type UserUpdateWithoutStationThreadsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetToken?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    provider?: NullableStringFieldUpdateOperationsInput | string | null
+    providerId?: NullableStringFieldUpdateOperationsInput | string | null
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    organization?: OrganizationUpdateOneWithoutUsersNestedInput
+    accessRole?: AccessRoleUpdateOneWithoutUsersNestedInput
+    orders?: OrderUpdateManyWithoutUserNestedInput
+    reviews?: ReviewUpdateManyWithoutUserNestedInput
+    fraudFlags?: FraudFlagUpdateManyWithoutUserNestedInput
+    cart?: CartUpdateOneWithoutUserNestedInput
+    wishlist?: WishlistUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
+    eventMessages?: EventMessageUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutStationThreadsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    organizationId?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetToken?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    provider?: NullableStringFieldUpdateOperationsInput | string | null
+    providerId?: NullableStringFieldUpdateOperationsInput | string | null
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    accessRoleId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    orders?: OrderUncheckedUpdateManyWithoutUserNestedInput
+    reviews?: ReviewUncheckedUpdateManyWithoutUserNestedInput
+    fraudFlags?: FraudFlagUncheckedUpdateManyWithoutUserNestedInput
+    cart?: CartUncheckedUpdateOneWithoutUserNestedInput
+    wishlist?: WishlistUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
+    eventMessages?: EventMessageUncheckedUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUncheckedUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUncheckedUpdateOneWithoutUserNestedInput
+  }
+
+  export type EventMessageUpsertWithWhereUniqueWithoutThreadInput = {
+    where: EventMessageWhereUniqueInput
+    update: XOR<EventMessageUpdateWithoutThreadInput, EventMessageUncheckedUpdateWithoutThreadInput>
+    create: XOR<EventMessageCreateWithoutThreadInput, EventMessageUncheckedCreateWithoutThreadInput>
+  }
+
+  export type EventMessageUpdateWithWhereUniqueWithoutThreadInput = {
+    where: EventMessageWhereUniqueInput
+    data: XOR<EventMessageUpdateWithoutThreadInput, EventMessageUncheckedUpdateWithoutThreadInput>
+  }
+
+  export type EventMessageUpdateManyWithWhereWithoutThreadInput = {
+    where: EventMessageScalarWhereInput
+    data: XOR<EventMessageUpdateManyMutationInput, EventMessageUncheckedUpdateManyWithoutThreadInput>
+  }
+
+  export type EventThreadReadUpsertWithWhereUniqueWithoutThreadInput = {
+    where: EventThreadReadWhereUniqueInput
+    update: XOR<EventThreadReadUpdateWithoutThreadInput, EventThreadReadUncheckedUpdateWithoutThreadInput>
+    create: XOR<EventThreadReadCreateWithoutThreadInput, EventThreadReadUncheckedCreateWithoutThreadInput>
+  }
+
+  export type EventThreadReadUpdateWithWhereUniqueWithoutThreadInput = {
+    where: EventThreadReadWhereUniqueInput
+    data: XOR<EventThreadReadUpdateWithoutThreadInput, EventThreadReadUncheckedUpdateWithoutThreadInput>
+  }
+
+  export type EventThreadReadUpdateManyWithWhereWithoutThreadInput = {
+    where: EventThreadReadScalarWhereInput
+    data: XOR<EventThreadReadUpdateManyMutationInput, EventThreadReadUncheckedUpdateManyWithoutThreadInput>
+  }
+
+  export type EventThreadCreateWithoutMessagesInput = {
+    id?: string
+    organizationId: string
+    lane: $Enums.ConversationLane
+    kind?: $Enums.ConversationThreadKind
+    title: string
+    createdById?: string | null
+    closedAt?: Date | string | null
+    lastMessageAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    event: EventCreateNestedOneWithoutConversationThreadsInput
+    stationUser?: UserCreateNestedOneWithoutStationThreadsInput
+    reads?: EventThreadReadCreateNestedManyWithoutThreadInput
+  }
+
+  export type EventThreadUncheckedCreateWithoutMessagesInput = {
+    id?: string
+    eventId: string
+    organizationId: string
+    lane: $Enums.ConversationLane
+    kind?: $Enums.ConversationThreadKind
+    title: string
+    stationUserId?: string | null
+    createdById?: string | null
+    closedAt?: Date | string | null
+    lastMessageAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    reads?: EventThreadReadUncheckedCreateNestedManyWithoutThreadInput
+  }
+
+  export type EventThreadCreateOrConnectWithoutMessagesInput = {
+    where: EventThreadWhereUniqueInput
+    create: XOR<EventThreadCreateWithoutMessagesInput, EventThreadUncheckedCreateWithoutMessagesInput>
+  }
+
+  export type UserCreateWithoutEventMessagesInput = {
+    id?: string
+    email: string
+    emailVerified?: boolean
+    emailVerifiedAt?: Date | string | null
+    firstName: string
+    lastName: string
+    profileImage?: string | null
+    phone?: string | null
+    role?: $Enums.UserRole
+    password?: string | null
+    passwordResetToken?: string | null
+    passwordResetAt?: Date | string | null
+    provider?: string | null
+    providerId?: string | null
+    twoFactorEnabled?: boolean
+    twoFactorSecret?: string | null
+    active?: boolean
+    lastLogin?: Date | string | null
+    eventScoped?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    organization?: OrganizationCreateNestedOneWithoutUsersInput
+    accessRole?: AccessRoleCreateNestedOneWithoutUsersInput
+    orders?: OrderCreateNestedManyWithoutUserInput
+    reviews?: ReviewCreateNestedManyWithoutUserInput
+    fraudFlags?: FraudFlagCreateNestedManyWithoutUserInput
+    cart?: CartCreateNestedOneWithoutUserInput
+    wishlist?: WishlistCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadCreateNestedManyWithoutStationUserInput
+    threadReads?: EventThreadReadCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialCreateNestedOneWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutEventMessagesInput = {
+    id?: string
+    email: string
+    emailVerified?: boolean
+    emailVerifiedAt?: Date | string | null
+    firstName: string
+    lastName: string
+    profileImage?: string | null
+    phone?: string | null
+    role?: $Enums.UserRole
+    organizationId?: string | null
+    password?: string | null
+    passwordResetToken?: string | null
+    passwordResetAt?: Date | string | null
+    provider?: string | null
+    providerId?: string | null
+    twoFactorEnabled?: boolean
+    twoFactorSecret?: string | null
+    active?: boolean
+    lastLogin?: Date | string | null
+    eventScoped?: boolean
+    accessRoleId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    orders?: OrderUncheckedCreateNestedManyWithoutUserInput
+    reviews?: ReviewUncheckedCreateNestedManyWithoutUserInput
+    fraudFlags?: FraudFlagUncheckedCreateNestedManyWithoutUserInput
+    cart?: CartUncheckedCreateNestedOneWithoutUserInput
+    wishlist?: WishlistUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadUncheckedCreateNestedManyWithoutStationUserInput
+    threadReads?: EventThreadReadUncheckedCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialUncheckedCreateNestedOneWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutEventMessagesInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutEventMessagesInput, UserUncheckedCreateWithoutEventMessagesInput>
+  }
+
+  export type EventThreadUpsertWithoutMessagesInput = {
+    update: XOR<EventThreadUpdateWithoutMessagesInput, EventThreadUncheckedUpdateWithoutMessagesInput>
+    create: XOR<EventThreadCreateWithoutMessagesInput, EventThreadUncheckedCreateWithoutMessagesInput>
+    where?: EventThreadWhereInput
+  }
+
+  export type EventThreadUpdateToOneWithWhereWithoutMessagesInput = {
+    where?: EventThreadWhereInput
+    data: XOR<EventThreadUpdateWithoutMessagesInput, EventThreadUncheckedUpdateWithoutMessagesInput>
+  }
+
+  export type EventThreadUpdateWithoutMessagesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    lane?: EnumConversationLaneFieldUpdateOperationsInput | $Enums.ConversationLane
+    kind?: EnumConversationThreadKindFieldUpdateOperationsInput | $Enums.ConversationThreadKind
+    title?: StringFieldUpdateOperationsInput | string
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    closedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMessageAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    event?: EventUpdateOneRequiredWithoutConversationThreadsNestedInput
+    stationUser?: UserUpdateOneWithoutStationThreadsNestedInput
+    reads?: EventThreadReadUpdateManyWithoutThreadNestedInput
+  }
+
+  export type EventThreadUncheckedUpdateWithoutMessagesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    eventId?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    lane?: EnumConversationLaneFieldUpdateOperationsInput | $Enums.ConversationLane
+    kind?: EnumConversationThreadKindFieldUpdateOperationsInput | $Enums.ConversationThreadKind
+    title?: StringFieldUpdateOperationsInput | string
+    stationUserId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    closedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMessageAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    reads?: EventThreadReadUncheckedUpdateManyWithoutThreadNestedInput
+  }
+
+  export type UserUpsertWithoutEventMessagesInput = {
+    update: XOR<UserUpdateWithoutEventMessagesInput, UserUncheckedUpdateWithoutEventMessagesInput>
+    create: XOR<UserCreateWithoutEventMessagesInput, UserUncheckedCreateWithoutEventMessagesInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutEventMessagesInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutEventMessagesInput, UserUncheckedUpdateWithoutEventMessagesInput>
+  }
+
+  export type UserUpdateWithoutEventMessagesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetToken?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    provider?: NullableStringFieldUpdateOperationsInput | string | null
+    providerId?: NullableStringFieldUpdateOperationsInput | string | null
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    organization?: OrganizationUpdateOneWithoutUsersNestedInput
+    accessRole?: AccessRoleUpdateOneWithoutUsersNestedInput
+    orders?: OrderUpdateManyWithoutUserNestedInput
+    reviews?: ReviewUpdateManyWithoutUserNestedInput
+    fraudFlags?: FraudFlagUpdateManyWithoutUserNestedInput
+    cart?: CartUpdateOneWithoutUserNestedInput
+    wishlist?: WishlistUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUpdateManyWithoutStationUserNestedInput
+    threadReads?: EventThreadReadUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutEventMessagesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    organizationId?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetToken?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    provider?: NullableStringFieldUpdateOperationsInput | string | null
+    providerId?: NullableStringFieldUpdateOperationsInput | string | null
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    accessRoleId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    orders?: OrderUncheckedUpdateManyWithoutUserNestedInput
+    reviews?: ReviewUncheckedUpdateManyWithoutUserNestedInput
+    fraudFlags?: FraudFlagUncheckedUpdateManyWithoutUserNestedInput
+    cart?: CartUncheckedUpdateOneWithoutUserNestedInput
+    wishlist?: WishlistUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUncheckedUpdateManyWithoutStationUserNestedInput
+    threadReads?: EventThreadReadUncheckedUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUncheckedUpdateOneWithoutUserNestedInput
+  }
+
+  export type EventThreadCreateWithoutReadsInput = {
+    id?: string
+    organizationId: string
+    lane: $Enums.ConversationLane
+    kind?: $Enums.ConversationThreadKind
+    title: string
+    createdById?: string | null
+    closedAt?: Date | string | null
+    lastMessageAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    event: EventCreateNestedOneWithoutConversationThreadsInput
+    stationUser?: UserCreateNestedOneWithoutStationThreadsInput
+    messages?: EventMessageCreateNestedManyWithoutThreadInput
+  }
+
+  export type EventThreadUncheckedCreateWithoutReadsInput = {
+    id?: string
+    eventId: string
+    organizationId: string
+    lane: $Enums.ConversationLane
+    kind?: $Enums.ConversationThreadKind
+    title: string
+    stationUserId?: string | null
+    createdById?: string | null
+    closedAt?: Date | string | null
+    lastMessageAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    messages?: EventMessageUncheckedCreateNestedManyWithoutThreadInput
+  }
+
+  export type EventThreadCreateOrConnectWithoutReadsInput = {
+    where: EventThreadWhereUniqueInput
+    create: XOR<EventThreadCreateWithoutReadsInput, EventThreadUncheckedCreateWithoutReadsInput>
+  }
+
+  export type UserCreateWithoutThreadReadsInput = {
+    id?: string
+    email: string
+    emailVerified?: boolean
+    emailVerifiedAt?: Date | string | null
+    firstName: string
+    lastName: string
+    profileImage?: string | null
+    phone?: string | null
+    role?: $Enums.UserRole
+    password?: string | null
+    passwordResetToken?: string | null
+    passwordResetAt?: Date | string | null
+    provider?: string | null
+    providerId?: string | null
+    twoFactorEnabled?: boolean
+    twoFactorSecret?: string | null
+    active?: boolean
+    lastLogin?: Date | string | null
+    eventScoped?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    organization?: OrganizationCreateNestedOneWithoutUsersInput
+    accessRole?: AccessRoleCreateNestedOneWithoutUsersInput
+    orders?: OrderCreateNestedManyWithoutUserInput
+    reviews?: ReviewCreateNestedManyWithoutUserInput
+    fraudFlags?: FraudFlagCreateNestedManyWithoutUserInput
+    cart?: CartCreateNestedOneWithoutUserInput
+    wishlist?: WishlistCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageCreateNestedManyWithoutAuthorInput
+    stationCredential?: StationCredentialCreateNestedOneWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutThreadReadsInput = {
+    id?: string
+    email: string
+    emailVerified?: boolean
+    emailVerifiedAt?: Date | string | null
+    firstName: string
+    lastName: string
+    profileImage?: string | null
+    phone?: string | null
+    role?: $Enums.UserRole
+    organizationId?: string | null
+    password?: string | null
+    passwordResetToken?: string | null
+    passwordResetAt?: Date | string | null
+    provider?: string | null
+    providerId?: string | null
+    twoFactorEnabled?: boolean
+    twoFactorSecret?: string | null
+    active?: boolean
+    lastLogin?: Date | string | null
+    eventScoped?: boolean
+    accessRoleId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    orders?: OrderUncheckedCreateNestedManyWithoutUserInput
+    reviews?: ReviewUncheckedCreateNestedManyWithoutUserInput
+    fraudFlags?: FraudFlagUncheckedCreateNestedManyWithoutUserInput
+    cart?: CartUncheckedCreateNestedOneWithoutUserInput
+    wishlist?: WishlistUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadUncheckedCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageUncheckedCreateNestedManyWithoutAuthorInput
+    stationCredential?: StationCredentialUncheckedCreateNestedOneWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutThreadReadsInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutThreadReadsInput, UserUncheckedCreateWithoutThreadReadsInput>
+  }
+
+  export type EventThreadUpsertWithoutReadsInput = {
+    update: XOR<EventThreadUpdateWithoutReadsInput, EventThreadUncheckedUpdateWithoutReadsInput>
+    create: XOR<EventThreadCreateWithoutReadsInput, EventThreadUncheckedCreateWithoutReadsInput>
+    where?: EventThreadWhereInput
+  }
+
+  export type EventThreadUpdateToOneWithWhereWithoutReadsInput = {
+    where?: EventThreadWhereInput
+    data: XOR<EventThreadUpdateWithoutReadsInput, EventThreadUncheckedUpdateWithoutReadsInput>
+  }
+
+  export type EventThreadUpdateWithoutReadsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    lane?: EnumConversationLaneFieldUpdateOperationsInput | $Enums.ConversationLane
+    kind?: EnumConversationThreadKindFieldUpdateOperationsInput | $Enums.ConversationThreadKind
+    title?: StringFieldUpdateOperationsInput | string
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    closedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMessageAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    event?: EventUpdateOneRequiredWithoutConversationThreadsNestedInput
+    stationUser?: UserUpdateOneWithoutStationThreadsNestedInput
+    messages?: EventMessageUpdateManyWithoutThreadNestedInput
+  }
+
+  export type EventThreadUncheckedUpdateWithoutReadsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    eventId?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    lane?: EnumConversationLaneFieldUpdateOperationsInput | $Enums.ConversationLane
+    kind?: EnumConversationThreadKindFieldUpdateOperationsInput | $Enums.ConversationThreadKind
+    title?: StringFieldUpdateOperationsInput | string
+    stationUserId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    closedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMessageAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    messages?: EventMessageUncheckedUpdateManyWithoutThreadNestedInput
+  }
+
+  export type UserUpsertWithoutThreadReadsInput = {
+    update: XOR<UserUpdateWithoutThreadReadsInput, UserUncheckedUpdateWithoutThreadReadsInput>
+    create: XOR<UserCreateWithoutThreadReadsInput, UserUncheckedCreateWithoutThreadReadsInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutThreadReadsInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutThreadReadsInput, UserUncheckedUpdateWithoutThreadReadsInput>
+  }
+
+  export type UserUpdateWithoutThreadReadsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetToken?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    provider?: NullableStringFieldUpdateOperationsInput | string | null
+    providerId?: NullableStringFieldUpdateOperationsInput | string | null
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    organization?: OrganizationUpdateOneWithoutUsersNestedInput
+    accessRole?: AccessRoleUpdateOneWithoutUsersNestedInput
+    orders?: OrderUpdateManyWithoutUserNestedInput
+    reviews?: ReviewUpdateManyWithoutUserNestedInput
+    fraudFlags?: FraudFlagUpdateManyWithoutUserNestedInput
+    cart?: CartUpdateOneWithoutUserNestedInput
+    wishlist?: WishlistUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUpdateManyWithoutAuthorNestedInput
+    stationCredential?: StationCredentialUpdateOneWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutThreadReadsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    organizationId?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetToken?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    provider?: NullableStringFieldUpdateOperationsInput | string | null
+    providerId?: NullableStringFieldUpdateOperationsInput | string | null
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    accessRoleId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    orders?: OrderUncheckedUpdateManyWithoutUserNestedInput
+    reviews?: ReviewUncheckedUpdateManyWithoutUserNestedInput
+    fraudFlags?: FraudFlagUncheckedUpdateManyWithoutUserNestedInput
+    cart?: CartUncheckedUpdateOneWithoutUserNestedInput
+    wishlist?: WishlistUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUncheckedUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUncheckedUpdateManyWithoutAuthorNestedInput
+    stationCredential?: StationCredentialUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type OrganizationCreateWithoutPosTerminalsInput = {
@@ -103403,6 +117348,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutPosTerminalsInput = {
@@ -103454,6 +117400,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassUncheckedCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutPosTerminalsInput = {
@@ -103549,6 +117496,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutPosTerminalsInput = {
@@ -103600,6 +117548,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUncheckedUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type PosCashierSessionUpsertWithWhereUniqueWithoutTerminalInput = {
@@ -104027,6 +117976,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutDynamicPricesInput = {
@@ -104086,6 +118038,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadUncheckedCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialUncheckedCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutDynamicPricesInput = {
@@ -104099,6 +118054,7 @@ export namespace Prisma {
     zone: string
     description?: string | null
     basePrice: Decimal | DecimalJsLike | number | string
+    cashPrice?: Decimal | DecimalJsLike | number | string | null
     fees?: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     totalQuantity: number
@@ -104117,6 +118073,8 @@ export namespace Prisma {
     event: EventCreateNestedOneWithoutOffersInput
     tickets?: TicketCreateNestedManyWithoutOfferInput
     orderItems?: OrderItemCreateNestedManyWithoutOfferInput
+    accessZones?: AccessZoneCreateNestedManyWithoutOffersInput
+    seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutOfferInput
   }
 
   export type OfferUncheckedCreateWithoutDynamicPricesInput = {
@@ -104126,6 +118084,7 @@ export namespace Prisma {
     zone: string
     description?: string | null
     basePrice: Decimal | DecimalJsLike | number | string
+    cashPrice?: Decimal | DecimalJsLike | number | string | null
     fees?: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     totalQuantity: number
@@ -104143,6 +118102,8 @@ export namespace Prisma {
     updatedAt?: Date | string
     tickets?: TicketUncheckedCreateNestedManyWithoutOfferInput
     orderItems?: OrderItemUncheckedCreateNestedManyWithoutOfferInput
+    accessZones?: AccessZoneUncheckedCreateNestedManyWithoutOffersInput
+    seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutOfferInput
   }
 
   export type OfferCreateOrConnectWithoutDynamicPricesInput = {
@@ -104218,6 +118179,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutDynamicPricesInput = {
@@ -104277,6 +118241,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUncheckedUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUncheckedUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type OfferUpsertWithoutDynamicPricesInput = {
@@ -104296,6 +118263,7 @@ export namespace Prisma {
     zone?: StringFieldUpdateOperationsInput | string
     description?: NullableStringFieldUpdateOperationsInput | string | null
     basePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    cashPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     fees?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     totalQuantity?: IntFieldUpdateOperationsInput | number
@@ -104314,6 +118282,8 @@ export namespace Prisma {
     event?: EventUpdateOneRequiredWithoutOffersNestedInput
     tickets?: TicketUpdateManyWithoutOfferNestedInput
     orderItems?: OrderItemUpdateManyWithoutOfferNestedInput
+    accessZones?: AccessZoneUpdateManyWithoutOffersNestedInput
+    seasonPassEvents?: SeasonPassEventUpdateManyWithoutOfferNestedInput
   }
 
   export type OfferUncheckedUpdateWithoutDynamicPricesInput = {
@@ -104323,6 +118293,7 @@ export namespace Prisma {
     zone?: StringFieldUpdateOperationsInput | string
     description?: NullableStringFieldUpdateOperationsInput | string | null
     basePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    cashPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     fees?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     totalQuantity?: IntFieldUpdateOperationsInput | number
@@ -104340,6 +118311,8 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     tickets?: TicketUncheckedUpdateManyWithoutOfferNestedInput
     orderItems?: OrderItemUncheckedUpdateManyWithoutOfferNestedInput
+    accessZones?: AccessZoneUncheckedUpdateManyWithoutOffersNestedInput
+    seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutOfferNestedInput
   }
 
   export type OrderCreateWithoutPromotionInput = {
@@ -104361,6 +118334,7 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
@@ -104373,6 +118347,7 @@ export namespace Prisma {
     event: EventCreateNestedOneWithoutOrdersInput
     user: UserCreateNestedOneWithoutOrdersInput
     payment?: PaymentCreateNestedOneWithoutOrdersInput
+    seasonPassPurchase?: SeasonPassPurchaseCreateNestedOneWithoutOrdersInput
     items?: OrderItemCreateNestedManyWithoutOrderInput
     refunds?: RefundCreateNestedManyWithoutOrderInput
     fraudFlags?: FraudFlagCreateNestedManyWithoutOrderInput
@@ -104402,12 +118377,14 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
     emailDeliveryBlocked?: boolean
     emailDeliveryBlockedAt?: Date | string | null
     ticketsEmailToken?: string | null
+    seasonPassPurchaseId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -104499,6 +118476,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutFraudFlagsInput = {
@@ -104558,6 +118538,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadUncheckedCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialUncheckedCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutFraudFlagsInput = {
@@ -104584,6 +118567,7 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
@@ -104597,6 +118581,7 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutOrdersInput
     promotion?: PromotionCreateNestedOneWithoutOrdersInput
     payment?: PaymentCreateNestedOneWithoutOrdersInput
+    seasonPassPurchase?: SeasonPassPurchaseCreateNestedOneWithoutOrdersInput
     items?: OrderItemCreateNestedManyWithoutOrderInput
     refunds?: RefundCreateNestedManyWithoutOrderInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrderInput
@@ -104626,12 +118611,14 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
     emailDeliveryBlocked?: boolean
     emailDeliveryBlockedAt?: Date | string | null
     ticketsEmailToken?: string | null
+    seasonPassPurchaseId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -104735,6 +118722,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
     eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
     assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutFraudFlagsInput = {
@@ -104769,6 +118760,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
     eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
     assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadUncheckedCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageUncheckedCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadUncheckedCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutFraudFlagsInput = {
@@ -104844,6 +118839,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutFraudFlagsInput = {
@@ -104903,6 +118901,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUncheckedUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUncheckedUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type OrderUpsertWithoutFraudFlagsInput = {
@@ -104935,6 +118936,7 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -104948,6 +118950,7 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutOrdersNestedInput
     promotion?: PromotionUpdateOneWithoutOrdersNestedInput
     payment?: PaymentUpdateOneWithoutOrdersNestedInput
+    seasonPassPurchase?: SeasonPassPurchaseUpdateOneWithoutOrdersNestedInput
     items?: OrderItemUpdateManyWithoutOrderNestedInput
     refunds?: RefundUpdateManyWithoutOrderNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrderNestedInput
@@ -104977,12 +118980,14 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
+    seasonPassPurchaseId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -105098,6 +119103,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
     eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
     assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutFraudFlagsInput = {
@@ -105132,6 +119141,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
     eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
     assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUncheckedUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUncheckedUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUncheckedUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type OrganizationCreateWithoutPromoterPayoutsInput = {
@@ -105183,6 +119196,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutPromoterPayoutsInput = {
@@ -105234,6 +119248,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassUncheckedCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutPromoterPayoutsInput = {
@@ -105301,6 +119316,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutPromoterPayoutsInput = {
@@ -105352,6 +119368,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUncheckedUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type UserCreateWithoutCartInput = {
@@ -105386,6 +119403,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
     eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
     assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutCartInput = {
@@ -105420,6 +119441,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
     eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
     assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadUncheckedCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageUncheckedCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadUncheckedCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutCartInput = {
@@ -105470,6 +119495,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
     eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
     assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutCartInput = {
@@ -105504,6 +119533,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
     eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
     assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUncheckedUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUncheckedUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUncheckedUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type UserCreateWithoutWishlistInput = {
@@ -105538,6 +119571,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
     eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
     assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutWishlistInput = {
@@ -105572,6 +119609,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
     eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
     assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadUncheckedCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageUncheckedCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadUncheckedCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutWishlistInput = {
@@ -105622,6 +119663,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
     eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
     assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutWishlistInput = {
@@ -105656,6 +119701,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
     eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
     assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUncheckedUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUncheckedUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUncheckedUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type EventCreateWithoutReviewsInput = {
@@ -105715,6 +119764,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutReviewsInput = {
@@ -105774,6 +119826,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadUncheckedCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialUncheckedCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutReviewsInput = {
@@ -105813,6 +119868,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
     eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
     assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialCreateNestedOneWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutReviewsInput = {
@@ -105847,6 +119906,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
     eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
     assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadUncheckedCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageUncheckedCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadUncheckedCreateNestedManyWithoutUserInput
+    stationCredential?: StationCredentialUncheckedCreateNestedOneWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutReviewsInput = {
@@ -105922,6 +119985,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutReviewsInput = {
@@ -105981,6 +120047,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUncheckedUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUncheckedUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type UserUpsertWithoutReviewsInput = {
@@ -106026,6 +120095,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
     eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
     assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutReviewsInput = {
@@ -106060,6 +120133,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
     eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
     assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUncheckedUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUncheckedUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUncheckedUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type EventCreateWithoutWaitlistEntriesInput = {
@@ -106119,6 +120196,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutWaitlistEntriesInput = {
@@ -106178,6 +120258,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadUncheckedCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialUncheckedCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutWaitlistEntriesInput = {
@@ -106253,6 +120336,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutWaitlistEntriesInput = {
@@ -106312,6 +120398,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUncheckedUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUncheckedUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type TicketCreateWithoutTransfersInput = {
@@ -106487,6 +120576,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutApiKeysInput = {
@@ -106538,6 +120628,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassUncheckedCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutApiKeysInput = {
@@ -106605,6 +120696,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutApiKeysInput = {
@@ -106656,6 +120748,7 @@ export namespace Prisma {
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUncheckedUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationCreateWithoutFiscalProfileInput = {
@@ -106707,6 +120800,7 @@ export namespace Prisma {
     apiKeys?: ApiKeyCreateNestedManyWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutFiscalProfileInput = {
@@ -106758,6 +120852,7 @@ export namespace Prisma {
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
     seasonPasses?: SeasonPassUncheckedCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutFiscalProfileInput = {
@@ -106825,6 +120920,7 @@ export namespace Prisma {
     apiKeys?: ApiKeyUpdateManyWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutFiscalProfileInput = {
@@ -106876,6 +120972,7 @@ export namespace Prisma {
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUncheckedUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationCreateWithoutCfdiInvoicesInput = {
@@ -106927,6 +121024,7 @@ export namespace Prisma {
     apiKeys?: ApiKeyCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     seasonPasses?: SeasonPassCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutCfdiInvoicesInput = {
@@ -106978,6 +121076,7 @@ export namespace Prisma {
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     seasonPasses?: SeasonPassUncheckedCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutCfdiInvoicesInput = {
@@ -107004,6 +121103,7 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
@@ -107017,6 +121117,7 @@ export namespace Prisma {
     user: UserCreateNestedOneWithoutOrdersInput
     promotion?: PromotionCreateNestedOneWithoutOrdersInput
     payment?: PaymentCreateNestedOneWithoutOrdersInput
+    seasonPassPurchase?: SeasonPassPurchaseCreateNestedOneWithoutOrdersInput
     items?: OrderItemCreateNestedManyWithoutOrderInput
     refunds?: RefundCreateNestedManyWithoutOrderInput
     fraudFlags?: FraudFlagCreateNestedManyWithoutOrderInput
@@ -107046,12 +121147,14 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
     emailDeliveryBlocked?: boolean
     emailDeliveryBlockedAt?: Date | string | null
     ticketsEmailToken?: string | null
+    seasonPassPurchaseId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -107124,6 +121227,7 @@ export namespace Prisma {
     apiKeys?: ApiKeyUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutCfdiInvoicesInput = {
@@ -107175,6 +121279,7 @@ export namespace Prisma {
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     seasonPasses?: SeasonPassUncheckedUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrderUpsertWithoutCfdiInvoicesInput = {
@@ -107207,6 +121312,7 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -107220,6 +121326,7 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutOrdersNestedInput
     promotion?: PromotionUpdateOneWithoutOrdersNestedInput
     payment?: PaymentUpdateOneWithoutOrdersNestedInput
+    seasonPassPurchase?: SeasonPassPurchaseUpdateOneWithoutOrdersNestedInput
     items?: OrderItemUpdateManyWithoutOrderNestedInput
     refunds?: RefundUpdateManyWithoutOrderNestedInput
     fraudFlags?: FraudFlagUpdateManyWithoutOrderNestedInput
@@ -107249,12 +121356,14 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
+    seasonPassPurchaseId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -107311,6 +121420,7 @@ export namespace Prisma {
     apiKeys?: ApiKeyCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationUncheckedCreateWithoutSeasonPassesInput = {
@@ -107362,6 +121472,7 @@ export namespace Prisma {
     apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutOrganizationInput
     fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
     cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutOrganizationInput
   }
 
   export type OrganizationCreateOrConnectWithoutSeasonPassesInput = {
@@ -107441,11 +121552,13 @@ export namespace Prisma {
   export type SeasonPassEventCreateWithoutSeasonPassInput = {
     id?: string
     event: EventCreateNestedOneWithoutSeasonPassEventsInput
+    offer?: OfferCreateNestedOneWithoutSeasonPassEventsInput
   }
 
   export type SeasonPassEventUncheckedCreateWithoutSeasonPassInput = {
     id?: string
     eventId: string
+    offerId?: string | null
   }
 
   export type SeasonPassEventCreateOrConnectWithoutSeasonPassInput = {
@@ -107467,7 +121580,9 @@ export namespace Prisma {
     totalAmount: Decimal | DecimalJsLike | number | string
     status?: $Enums.SeasonPassPurchaseStatus
     seatSection?: string | null
+    expiresAt?: Date | string | null
     createdAt?: Date | string
+    orders?: OrderCreateNestedManyWithoutSeasonPassPurchaseInput
   }
 
   export type SeasonPassPurchaseUncheckedCreateWithoutSeasonPassInput = {
@@ -107479,7 +121594,9 @@ export namespace Prisma {
     totalAmount: Decimal | DecimalJsLike | number | string
     status?: $Enums.SeasonPassPurchaseStatus
     seatSection?: string | null
+    expiresAt?: Date | string | null
     createdAt?: Date | string
+    orders?: OrderUncheckedCreateNestedManyWithoutSeasonPassPurchaseInput
   }
 
   export type SeasonPassPurchaseCreateOrConnectWithoutSeasonPassInput = {
@@ -107552,6 +121669,7 @@ export namespace Prisma {
     apiKeys?: ApiKeyUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutOrganizationNestedInput
   }
 
   export type OrganizationUncheckedUpdateWithoutSeasonPassesInput = {
@@ -107603,6 +121721,7 @@ export namespace Prisma {
     apiKeys?: ApiKeyUncheckedUpdateManyWithoutOrganizationNestedInput
     fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
     cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutOrganizationNestedInput
   }
 
   export type VenueUpsertWithoutSeasonPassesInput = {
@@ -107725,6 +121844,7 @@ export namespace Prisma {
     totalAmount?: DecimalFilter<"SeasonPassPurchase"> | Decimal | DecimalJsLike | number | string
     status?: EnumSeasonPassPurchaseStatusFilter<"SeasonPassPurchase"> | $Enums.SeasonPassPurchaseStatus
     seatSection?: StringNullableFilter<"SeasonPassPurchase"> | string | null
+    expiresAt?: DateTimeNullableFilter<"SeasonPassPurchase"> | Date | string | null
     createdAt?: DateTimeFilter<"SeasonPassPurchase"> | Date | string
   }
 
@@ -107742,6 +121862,7 @@ export namespace Prisma {
     soldQuantity?: number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: boolean
+    onlineSale?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     organization: OrganizationCreateNestedOneWithoutSeasonPassesInput
@@ -107765,6 +121886,7 @@ export namespace Prisma {
     soldQuantity?: number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: boolean
+    onlineSale?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     purchases?: SeasonPassPurchaseUncheckedCreateNestedManyWithoutSeasonPassInput
@@ -107832,6 +121954,9 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutEventInput
   }
 
   export type EventUncheckedCreateWithoutSeasonPassEventsInput = {
@@ -107891,11 +122016,77 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedCreateNestedManyWithoutEventInput
     salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
     staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadUncheckedCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialUncheckedCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutEventInput
   }
 
   export type EventCreateOrConnectWithoutSeasonPassEventsInput = {
     where: EventWhereUniqueInput
     create: XOR<EventCreateWithoutSeasonPassEventsInput, EventUncheckedCreateWithoutSeasonPassEventsInput>
+  }
+
+  export type OfferCreateWithoutSeasonPassEventsInput = {
+    id?: string
+    name: string
+    zone: string
+    description?: string | null
+    basePrice: Decimal | DecimalJsLike | number | string
+    cashPrice?: Decimal | DecimalJsLike | number | string | null
+    fees?: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    totalQuantity: number
+    remainingQuantity: number
+    soldQuantity?: number
+    holdQuantity?: number
+    minPerOrder?: number
+    maxPerOrder?: number
+    minAge?: number | null
+    restrictedCards?: OfferCreaterestrictedCardsInput | string[]
+    startDate: Date | string
+    endDate: Date | string
+    isAvailable?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    event: EventCreateNestedOneWithoutOffersInput
+    tickets?: TicketCreateNestedManyWithoutOfferInput
+    orderItems?: OrderItemCreateNestedManyWithoutOfferInput
+    dynamicPrices?: DynamicPriceCreateNestedManyWithoutOfferInput
+    accessZones?: AccessZoneCreateNestedManyWithoutOffersInput
+  }
+
+  export type OfferUncheckedCreateWithoutSeasonPassEventsInput = {
+    id?: string
+    eventId: string
+    name: string
+    zone: string
+    description?: string | null
+    basePrice: Decimal | DecimalJsLike | number | string
+    cashPrice?: Decimal | DecimalJsLike | number | string | null
+    fees?: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    totalQuantity: number
+    remainingQuantity: number
+    soldQuantity?: number
+    holdQuantity?: number
+    minPerOrder?: number
+    maxPerOrder?: number
+    minAge?: number | null
+    restrictedCards?: OfferCreaterestrictedCardsInput | string[]
+    startDate: Date | string
+    endDate: Date | string
+    isAvailable?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    tickets?: TicketUncheckedCreateNestedManyWithoutOfferInput
+    orderItems?: OrderItemUncheckedCreateNestedManyWithoutOfferInput
+    dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutOfferInput
+    accessZones?: AccessZoneUncheckedCreateNestedManyWithoutOffersInput
+  }
+
+  export type OfferCreateOrConnectWithoutSeasonPassEventsInput = {
+    where: OfferWhereUniqueInput
+    create: XOR<OfferCreateWithoutSeasonPassEventsInput, OfferUncheckedCreateWithoutSeasonPassEventsInput>
   }
 
   export type SeasonPassUpsertWithoutEventsInput = {
@@ -107923,6 +122114,7 @@ export namespace Prisma {
     soldQuantity?: IntFieldUpdateOperationsInput | number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: BoolFieldUpdateOperationsInput | boolean
+    onlineSale?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneRequiredWithoutSeasonPassesNestedInput
@@ -107946,6 +122138,7 @@ export namespace Prisma {
     soldQuantity?: IntFieldUpdateOperationsInput | number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: BoolFieldUpdateOperationsInput | boolean
+    onlineSale?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     purchases?: SeasonPassPurchaseUncheckedUpdateManyWithoutSeasonPassNestedInput
@@ -108019,6 +122212,9 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutSeasonPassEventsInput = {
@@ -108078,6 +122274,78 @@ export namespace Prisma {
     waitlistEntries?: WaitlistEntryUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUncheckedUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUncheckedUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutEventNestedInput
+  }
+
+  export type OfferUpsertWithoutSeasonPassEventsInput = {
+    update: XOR<OfferUpdateWithoutSeasonPassEventsInput, OfferUncheckedUpdateWithoutSeasonPassEventsInput>
+    create: XOR<OfferCreateWithoutSeasonPassEventsInput, OfferUncheckedCreateWithoutSeasonPassEventsInput>
+    where?: OfferWhereInput
+  }
+
+  export type OfferUpdateToOneWithWhereWithoutSeasonPassEventsInput = {
+    where?: OfferWhereInput
+    data: XOR<OfferUpdateWithoutSeasonPassEventsInput, OfferUncheckedUpdateWithoutSeasonPassEventsInput>
+  }
+
+  export type OfferUpdateWithoutSeasonPassEventsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    zone?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    basePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    cashPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    fees?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    totalQuantity?: IntFieldUpdateOperationsInput | number
+    remainingQuantity?: IntFieldUpdateOperationsInput | number
+    soldQuantity?: IntFieldUpdateOperationsInput | number
+    holdQuantity?: IntFieldUpdateOperationsInput | number
+    minPerOrder?: IntFieldUpdateOperationsInput | number
+    maxPerOrder?: IntFieldUpdateOperationsInput | number
+    minAge?: NullableIntFieldUpdateOperationsInput | number | null
+    restrictedCards?: OfferUpdaterestrictedCardsInput | string[]
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    isAvailable?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    event?: EventUpdateOneRequiredWithoutOffersNestedInput
+    tickets?: TicketUpdateManyWithoutOfferNestedInput
+    orderItems?: OrderItemUpdateManyWithoutOfferNestedInput
+    dynamicPrices?: DynamicPriceUpdateManyWithoutOfferNestedInput
+    accessZones?: AccessZoneUpdateManyWithoutOffersNestedInput
+  }
+
+  export type OfferUncheckedUpdateWithoutSeasonPassEventsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    eventId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    zone?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    basePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    cashPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    fees?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    totalQuantity?: IntFieldUpdateOperationsInput | number
+    remainingQuantity?: IntFieldUpdateOperationsInput | number
+    soldQuantity?: IntFieldUpdateOperationsInput | number
+    holdQuantity?: IntFieldUpdateOperationsInput | number
+    minPerOrder?: IntFieldUpdateOperationsInput | number
+    maxPerOrder?: IntFieldUpdateOperationsInput | number
+    minAge?: NullableIntFieldUpdateOperationsInput | number | null
+    restrictedCards?: OfferUpdaterestrictedCardsInput | string[]
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    isAvailable?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    tickets?: TicketUncheckedUpdateManyWithoutOfferNestedInput
+    orderItems?: OrderItemUncheckedUpdateManyWithoutOfferNestedInput
+    dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutOfferNestedInput
+    accessZones?: AccessZoneUncheckedUpdateManyWithoutOffersNestedInput
   }
 
   export type SeasonPassCreateWithoutPurchasesInput = {
@@ -108094,6 +122362,7 @@ export namespace Prisma {
     soldQuantity?: number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: boolean
+    onlineSale?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     organization: OrganizationCreateNestedOneWithoutSeasonPassesInput
@@ -108117,6 +122386,7 @@ export namespace Prisma {
     soldQuantity?: number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: boolean
+    onlineSale?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
     events?: SeasonPassEventUncheckedCreateNestedManyWithoutSeasonPassInput
@@ -108125,6 +122395,94 @@ export namespace Prisma {
   export type SeasonPassCreateOrConnectWithoutPurchasesInput = {
     where: SeasonPassWhereUniqueInput
     create: XOR<SeasonPassCreateWithoutPurchasesInput, SeasonPassUncheckedCreateWithoutPurchasesInput>
+  }
+
+  export type OrderCreateWithoutSeasonPassPurchaseInput = {
+    id?: string
+    publicId: string
+    status?: $Enums.OrderStatus
+    buyerEmail: string
+    buyerName: string
+    buyerPhone?: string | null
+    billingAddress?: string | null
+    subtotal: Decimal | DecimalJsLike | number | string
+    fees: Decimal | DecimalJsLike | number | string
+    discountAmount?: Decimal | DecimalJsLike | number | string
+    taxAmount: Decimal | DecimalJsLike | number | string
+    totalAmount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    commissionAmount: Decimal | DecimalJsLike | number | string
+    paymentMethod?: $Enums.PaymentMethod
+    channel?: $Enums.SalesChannel
+    cashierId?: string | null
+    posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
+    expiresAt: Date | string
+    completedAt?: Date | string | null
+    refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    organization: OrganizationCreateNestedOneWithoutOrdersInput
+    event: EventCreateNestedOneWithoutOrdersInput
+    user: UserCreateNestedOneWithoutOrdersInput
+    promotion?: PromotionCreateNestedOneWithoutOrdersInput
+    payment?: PaymentCreateNestedOneWithoutOrdersInput
+    items?: OrderItemCreateNestedManyWithoutOrderInput
+    refunds?: RefundCreateNestedManyWithoutOrderInput
+    fraudFlags?: FraudFlagCreateNestedManyWithoutOrderInput
+    cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrderInput
+  }
+
+  export type OrderUncheckedCreateWithoutSeasonPassPurchaseInput = {
+    id?: string
+    publicId: string
+    organizationId: string
+    eventId: string
+    userId: string
+    status?: $Enums.OrderStatus
+    buyerEmail: string
+    buyerName: string
+    buyerPhone?: string | null
+    billingAddress?: string | null
+    subtotal: Decimal | DecimalJsLike | number | string
+    fees: Decimal | DecimalJsLike | number | string
+    discountAmount?: Decimal | DecimalJsLike | number | string
+    taxAmount: Decimal | DecimalJsLike | number | string
+    totalAmount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    promotionId?: string | null
+    commissionAmount: Decimal | DecimalJsLike | number | string
+    paymentId?: string | null
+    paymentMethod?: $Enums.PaymentMethod
+    channel?: $Enums.SalesChannel
+    cashierId?: string | null
+    posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
+    expiresAt: Date | string
+    completedAt?: Date | string | null
+    refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    items?: OrderItemUncheckedCreateNestedManyWithoutOrderInput
+    refunds?: RefundUncheckedCreateNestedManyWithoutOrderInput
+    fraudFlags?: FraudFlagUncheckedCreateNestedManyWithoutOrderInput
+    cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrderInput
+  }
+
+  export type OrderCreateOrConnectWithoutSeasonPassPurchaseInput = {
+    where: OrderWhereUniqueInput
+    create: XOR<OrderCreateWithoutSeasonPassPurchaseInput, OrderUncheckedCreateWithoutSeasonPassPurchaseInput>
+  }
+
+  export type OrderCreateManySeasonPassPurchaseInputEnvelope = {
+    data: OrderCreateManySeasonPassPurchaseInput | OrderCreateManySeasonPassPurchaseInput[]
+    skipDuplicates?: boolean
   }
 
   export type SeasonPassUpsertWithoutPurchasesInput = {
@@ -108152,6 +122510,7 @@ export namespace Prisma {
     soldQuantity?: IntFieldUpdateOperationsInput | number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: BoolFieldUpdateOperationsInput | boolean
+    onlineSale?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneRequiredWithoutSeasonPassesNestedInput
@@ -108175,9 +122534,946 @@ export namespace Prisma {
     soldQuantity?: IntFieldUpdateOperationsInput | number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: BoolFieldUpdateOperationsInput | boolean
+    onlineSale?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     events?: SeasonPassEventUncheckedUpdateManyWithoutSeasonPassNestedInput
+  }
+
+  export type OrderUpsertWithWhereUniqueWithoutSeasonPassPurchaseInput = {
+    where: OrderWhereUniqueInput
+    update: XOR<OrderUpdateWithoutSeasonPassPurchaseInput, OrderUncheckedUpdateWithoutSeasonPassPurchaseInput>
+    create: XOR<OrderCreateWithoutSeasonPassPurchaseInput, OrderUncheckedCreateWithoutSeasonPassPurchaseInput>
+  }
+
+  export type OrderUpdateWithWhereUniqueWithoutSeasonPassPurchaseInput = {
+    where: OrderWhereUniqueInput
+    data: XOR<OrderUpdateWithoutSeasonPassPurchaseInput, OrderUncheckedUpdateWithoutSeasonPassPurchaseInput>
+  }
+
+  export type OrderUpdateManyWithWhereWithoutSeasonPassPurchaseInput = {
+    where: OrderScalarWhereInput
+    data: XOR<OrderUpdateManyMutationInput, OrderUncheckedUpdateManyWithoutSeasonPassPurchaseInput>
+  }
+
+  export type UserCreateWithoutStationCredentialInput = {
+    id?: string
+    email: string
+    emailVerified?: boolean
+    emailVerifiedAt?: Date | string | null
+    firstName: string
+    lastName: string
+    profileImage?: string | null
+    phone?: string | null
+    role?: $Enums.UserRole
+    password?: string | null
+    passwordResetToken?: string | null
+    passwordResetAt?: Date | string | null
+    provider?: string | null
+    providerId?: string | null
+    twoFactorEnabled?: boolean
+    twoFactorSecret?: string | null
+    active?: boolean
+    lastLogin?: Date | string | null
+    eventScoped?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    organization?: OrganizationCreateNestedOneWithoutUsersInput
+    accessRole?: AccessRoleCreateNestedOneWithoutUsersInput
+    orders?: OrderCreateNestedManyWithoutUserInput
+    reviews?: ReviewCreateNestedManyWithoutUserInput
+    fraudFlags?: FraudFlagCreateNestedManyWithoutUserInput
+    cart?: CartCreateNestedOneWithoutUserInput
+    wishlist?: WishlistCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadCreateNestedManyWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutStationCredentialInput = {
+    id?: string
+    email: string
+    emailVerified?: boolean
+    emailVerifiedAt?: Date | string | null
+    firstName: string
+    lastName: string
+    profileImage?: string | null
+    phone?: string | null
+    role?: $Enums.UserRole
+    organizationId?: string | null
+    password?: string | null
+    passwordResetToken?: string | null
+    passwordResetAt?: Date | string | null
+    provider?: string | null
+    providerId?: string | null
+    twoFactorEnabled?: boolean
+    twoFactorSecret?: string | null
+    active?: boolean
+    lastLogin?: Date | string | null
+    eventScoped?: boolean
+    accessRoleId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    orders?: OrderUncheckedCreateNestedManyWithoutUserInput
+    reviews?: ReviewUncheckedCreateNestedManyWithoutUserInput
+    fraudFlags?: FraudFlagUncheckedCreateNestedManyWithoutUserInput
+    cart?: CartUncheckedCreateNestedOneWithoutUserInput
+    wishlist?: WishlistUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    accessPolicy?: UserAccessPolicyUncheckedCreateNestedOneWithoutUserInput
+    eventAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutUserInput
+    assignmentsMade?: EventAssignmentUncheckedCreateNestedManyWithoutCreatedByInput
+    stationThreads?: EventThreadUncheckedCreateNestedManyWithoutStationUserInput
+    eventMessages?: EventMessageUncheckedCreateNestedManyWithoutAuthorInput
+    threadReads?: EventThreadReadUncheckedCreateNestedManyWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutStationCredentialInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutStationCredentialInput, UserUncheckedCreateWithoutStationCredentialInput>
+  }
+
+  export type EventCreateWithoutStationCredentialsInput = {
+    id?: string
+    externalId?: string | null
+    slug: string
+    title: string
+    description?: string | null
+    image?: string | null
+    bannerImage?: string | null
+    category?: $Enums.EventCategory
+    genre?: string | null
+    rating?: string | null
+    startsAt: Date | string
+    endsAt?: Date | string | null
+    timezone: string
+    doorsAt?: Date | string | null
+    durationMinutes?: number | null
+    status?: $Enums.EventStatus
+    publishedAt?: Date | string | null
+    cancelledAt?: Date | string | null
+    announceAt?: Date | string | null
+    publishAt?: Date | string | null
+    salesStartAt?: Date | string | null
+    salesEndAt?: Date | string | null
+    rescheduledFrom?: Date | string | null
+    scheduleNote?: string | null
+    seriesOrder?: number | null
+    minPrice?: Decimal | DecimalJsLike | number | string
+    maxPrice?: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    totalCapacity: number
+    holdableCapacity?: number | null
+    allowResale?: boolean
+    transferAllowed?: boolean
+    refundable?: boolean
+    nonTransferable?: boolean
+    holdExpiration?: number
+    enableDynamic?: boolean
+    surgeThreshold?: number
+    surgePriceMultiplier?: number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    organization: OrganizationCreateNestedOneWithoutEventsInput
+    venue: VenueCreateNestedOneWithoutEventsInput
+    series?: EventSeriesCreateNestedOneWithoutEventsInput
+    offers?: OfferCreateNestedManyWithoutEventInput
+    tickets?: TicketCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutEventInput
+    orders?: OrderCreateNestedManyWithoutEventInput
+    dynamicPrices?: DynamicPriceCreateNestedManyWithoutEventInput
+    reviews?: ReviewCreateNestedManyWithoutEventInput
+    fraudFlags?: FraudFlagCreateNestedManyWithoutEventInput
+    seatMap?: EventSeatMapCreateNestedOneWithoutEventInput
+    holds?: SeatHoldCreateNestedManyWithoutEventInput
+    waitlistEntries?: WaitlistEntryCreateNestedManyWithoutEventInput
+    seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
+    salePhases?: SalePhaseCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleCreateNestedManyWithoutEventInput
+  }
+
+  export type EventUncheckedCreateWithoutStationCredentialsInput = {
+    id?: string
+    externalId?: string | null
+    slug: string
+    organizationId: string
+    venueId: string
+    title: string
+    description?: string | null
+    image?: string | null
+    bannerImage?: string | null
+    category?: $Enums.EventCategory
+    genre?: string | null
+    rating?: string | null
+    startsAt: Date | string
+    endsAt?: Date | string | null
+    timezone: string
+    doorsAt?: Date | string | null
+    durationMinutes?: number | null
+    status?: $Enums.EventStatus
+    publishedAt?: Date | string | null
+    cancelledAt?: Date | string | null
+    announceAt?: Date | string | null
+    publishAt?: Date | string | null
+    salesStartAt?: Date | string | null
+    salesEndAt?: Date | string | null
+    rescheduledFrom?: Date | string | null
+    scheduleNote?: string | null
+    seriesId?: string | null
+    seriesOrder?: number | null
+    minPrice?: Decimal | DecimalJsLike | number | string
+    maxPrice?: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    totalCapacity: number
+    holdableCapacity?: number | null
+    allowResale?: boolean
+    transferAllowed?: boolean
+    refundable?: boolean
+    nonTransferable?: boolean
+    holdExpiration?: number
+    enableDynamic?: boolean
+    surgeThreshold?: number
+    surgePriceMultiplier?: number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    offers?: OfferUncheckedCreateNestedManyWithoutEventInput
+    tickets?: TicketUncheckedCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutEventInput
+    orders?: OrderUncheckedCreateNestedManyWithoutEventInput
+    dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutEventInput
+    reviews?: ReviewUncheckedCreateNestedManyWithoutEventInput
+    fraudFlags?: FraudFlagUncheckedCreateNestedManyWithoutEventInput
+    seatMap?: EventSeatMapUncheckedCreateNestedOneWithoutEventInput
+    holds?: SeatHoldUncheckedCreateNestedManyWithoutEventInput
+    waitlistEntries?: WaitlistEntryUncheckedCreateNestedManyWithoutEventInput
+    seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
+    salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadUncheckedCreateNestedManyWithoutEventInput
+    reportSchedules?: ReportScheduleUncheckedCreateNestedManyWithoutEventInput
+  }
+
+  export type EventCreateOrConnectWithoutStationCredentialsInput = {
+    where: EventWhereUniqueInput
+    create: XOR<EventCreateWithoutStationCredentialsInput, EventUncheckedCreateWithoutStationCredentialsInput>
+  }
+
+  export type UserUpsertWithoutStationCredentialInput = {
+    update: XOR<UserUpdateWithoutStationCredentialInput, UserUncheckedUpdateWithoutStationCredentialInput>
+    create: XOR<UserCreateWithoutStationCredentialInput, UserUncheckedCreateWithoutStationCredentialInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutStationCredentialInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutStationCredentialInput, UserUncheckedUpdateWithoutStationCredentialInput>
+  }
+
+  export type UserUpdateWithoutStationCredentialInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetToken?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    provider?: NullableStringFieldUpdateOperationsInput | string | null
+    providerId?: NullableStringFieldUpdateOperationsInput | string | null
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    organization?: OrganizationUpdateOneWithoutUsersNestedInput
+    accessRole?: AccessRoleUpdateOneWithoutUsersNestedInput
+    orders?: OrderUpdateManyWithoutUserNestedInput
+    reviews?: ReviewUpdateManyWithoutUserNestedInput
+    fraudFlags?: FraudFlagUpdateManyWithoutUserNestedInput
+    cart?: CartUpdateOneWithoutUserNestedInput
+    wishlist?: WishlistUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUpdateManyWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutStationCredentialInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    emailVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    firstName?: StringFieldUpdateOperationsInput | string
+    lastName?: StringFieldUpdateOperationsInput | string
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    organizationId?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetToken?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    provider?: NullableStringFieldUpdateOperationsInput | string | null
+    providerId?: NullableStringFieldUpdateOperationsInput | string | null
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    twoFactorSecret?: NullableStringFieldUpdateOperationsInput | string | null
+    active?: BoolFieldUpdateOperationsInput | boolean
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eventScoped?: BoolFieldUpdateOperationsInput | boolean
+    accessRoleId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    orders?: OrderUncheckedUpdateManyWithoutUserNestedInput
+    reviews?: ReviewUncheckedUpdateManyWithoutUserNestedInput
+    fraudFlags?: FraudFlagUncheckedUpdateManyWithoutUserNestedInput
+    cart?: CartUncheckedUpdateOneWithoutUserNestedInput
+    wishlist?: WishlistUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
+    eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
+    assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUncheckedUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUncheckedUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUncheckedUpdateManyWithoutUserNestedInput
+  }
+
+  export type EventUpsertWithoutStationCredentialsInput = {
+    update: XOR<EventUpdateWithoutStationCredentialsInput, EventUncheckedUpdateWithoutStationCredentialsInput>
+    create: XOR<EventCreateWithoutStationCredentialsInput, EventUncheckedCreateWithoutStationCredentialsInput>
+    where?: EventWhereInput
+  }
+
+  export type EventUpdateToOneWithWhereWithoutStationCredentialsInput = {
+    where?: EventWhereInput
+    data: XOR<EventUpdateWithoutStationCredentialsInput, EventUncheckedUpdateWithoutStationCredentialsInput>
+  }
+
+  export type EventUpdateWithoutStationCredentialsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    externalId?: NullableStringFieldUpdateOperationsInput | string | null
+    slug?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    bannerImage?: NullableStringFieldUpdateOperationsInput | string | null
+    category?: EnumEventCategoryFieldUpdateOperationsInput | $Enums.EventCategory
+    genre?: NullableStringFieldUpdateOperationsInput | string | null
+    rating?: NullableStringFieldUpdateOperationsInput | string | null
+    startsAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    endsAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    timezone?: StringFieldUpdateOperationsInput | string
+    doorsAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    durationMinutes?: NullableIntFieldUpdateOperationsInput | number | null
+    status?: EnumEventStatusFieldUpdateOperationsInput | $Enums.EventStatus
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    announceAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    publishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salesStartAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salesEndAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    rescheduledFrom?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    scheduleNote?: NullableStringFieldUpdateOperationsInput | string | null
+    seriesOrder?: NullableIntFieldUpdateOperationsInput | number | null
+    minPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    maxPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    totalCapacity?: IntFieldUpdateOperationsInput | number
+    holdableCapacity?: NullableIntFieldUpdateOperationsInput | number | null
+    allowResale?: BoolFieldUpdateOperationsInput | boolean
+    transferAllowed?: BoolFieldUpdateOperationsInput | boolean
+    refundable?: BoolFieldUpdateOperationsInput | boolean
+    nonTransferable?: BoolFieldUpdateOperationsInput | boolean
+    holdExpiration?: IntFieldUpdateOperationsInput | number
+    enableDynamic?: BoolFieldUpdateOperationsInput | boolean
+    surgeThreshold?: FloatFieldUpdateOperationsInput | number
+    surgePriceMultiplier?: FloatFieldUpdateOperationsInput | number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    organization?: OrganizationUpdateOneRequiredWithoutEventsNestedInput
+    venue?: VenueUpdateOneRequiredWithoutEventsNestedInput
+    series?: EventSeriesUpdateOneWithoutEventsNestedInput
+    offers?: OfferUpdateManyWithoutEventNestedInput
+    tickets?: TicketUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutEventNestedInput
+    orders?: OrderUpdateManyWithoutEventNestedInput
+    dynamicPrices?: DynamicPriceUpdateManyWithoutEventNestedInput
+    reviews?: ReviewUpdateManyWithoutEventNestedInput
+    fraudFlags?: FraudFlagUpdateManyWithoutEventNestedInput
+    seatMap?: EventSeatMapUpdateOneWithoutEventNestedInput
+    holds?: SeatHoldUpdateManyWithoutEventNestedInput
+    waitlistEntries?: WaitlistEntryUpdateManyWithoutEventNestedInput
+    seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
+    salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutEventNestedInput
+  }
+
+  export type EventUncheckedUpdateWithoutStationCredentialsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    externalId?: NullableStringFieldUpdateOperationsInput | string | null
+    slug?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    venueId?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    bannerImage?: NullableStringFieldUpdateOperationsInput | string | null
+    category?: EnumEventCategoryFieldUpdateOperationsInput | $Enums.EventCategory
+    genre?: NullableStringFieldUpdateOperationsInput | string | null
+    rating?: NullableStringFieldUpdateOperationsInput | string | null
+    startsAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    endsAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    timezone?: StringFieldUpdateOperationsInput | string
+    doorsAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    durationMinutes?: NullableIntFieldUpdateOperationsInput | number | null
+    status?: EnumEventStatusFieldUpdateOperationsInput | $Enums.EventStatus
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    announceAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    publishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salesStartAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salesEndAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    rescheduledFrom?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    scheduleNote?: NullableStringFieldUpdateOperationsInput | string | null
+    seriesId?: NullableStringFieldUpdateOperationsInput | string | null
+    seriesOrder?: NullableIntFieldUpdateOperationsInput | number | null
+    minPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    maxPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    totalCapacity?: IntFieldUpdateOperationsInput | number
+    holdableCapacity?: NullableIntFieldUpdateOperationsInput | number | null
+    allowResale?: BoolFieldUpdateOperationsInput | boolean
+    transferAllowed?: BoolFieldUpdateOperationsInput | boolean
+    refundable?: BoolFieldUpdateOperationsInput | boolean
+    nonTransferable?: BoolFieldUpdateOperationsInput | boolean
+    holdExpiration?: IntFieldUpdateOperationsInput | number
+    enableDynamic?: BoolFieldUpdateOperationsInput | boolean
+    surgeThreshold?: FloatFieldUpdateOperationsInput | number
+    surgePriceMultiplier?: FloatFieldUpdateOperationsInput | number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    offers?: OfferUncheckedUpdateManyWithoutEventNestedInput
+    tickets?: TicketUncheckedUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutEventNestedInput
+    orders?: OrderUncheckedUpdateManyWithoutEventNestedInput
+    dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutEventNestedInput
+    reviews?: ReviewUncheckedUpdateManyWithoutEventNestedInput
+    fraudFlags?: FraudFlagUncheckedUpdateManyWithoutEventNestedInput
+    seatMap?: EventSeatMapUncheckedUpdateOneWithoutEventNestedInput
+    holds?: SeatHoldUncheckedUpdateManyWithoutEventNestedInput
+    waitlistEntries?: WaitlistEntryUncheckedUpdateManyWithoutEventNestedInput
+    seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
+    salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUncheckedUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutEventNestedInput
+  }
+
+  export type OrganizationCreateWithoutReportSchedulesInput = {
+    id?: string
+    name: string
+    slug: string
+    description?: string | null
+    type?: $Enums.OrgType
+    website?: string | null
+    logoUrl?: string | null
+    bannerUrl?: string | null
+    email: string
+    phone?: string | null
+    country: string
+    timezone?: string
+    currency?: $Enums.Currency
+    address?: string | null
+    city?: string | null
+    state?: string | null
+    postalCode?: string | null
+    bankAccountName?: string | null
+    bankCode?: string | null
+    bankRoutingNumber?: string | null
+    bankAccountNumber?: string | null
+    paypalEmail?: string | null
+    stripeAccountId?: string | null
+    taxId?: string | null
+    verified?: boolean
+    verifiedAt?: Date | string | null
+    kycStatus?: $Enums.KYCStatus
+    amlStatus?: $Enums.AMLStatus
+    commissionRate?: number
+    feesInclusive?: boolean
+    allowResale?: boolean
+    resaleCommission?: number
+    settings?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    venues?: VenueCreateNestedManyWithoutOrganizationInput
+    events?: EventCreateNestedManyWithoutOrganizationInput
+    eventSeries?: EventSeriesCreateNestedManyWithoutOrganizationInput
+    users?: UserCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleCreateNestedManyWithoutOrganizationInput
+    orders?: OrderCreateNestedManyWithoutOrganizationInput
+    promoterPayouts?: PromoterPayoutCreateNestedManyWithoutOrganizationInput
+    tenantTheme?: TenantThemeCreateNestedOneWithoutOrganizationInput
+    posTerminals?: PosTerminalCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutOrganizationInput
+    apiKeys?: ApiKeyCreateNestedManyWithoutOrganizationInput
+    fiscalProfile?: FiscalProfileCreateNestedOneWithoutOrganizationInput
+    cfdiInvoices?: CfdiInvoiceCreateNestedManyWithoutOrganizationInput
+    seasonPasses?: SeasonPassCreateNestedManyWithoutOrganizationInput
+  }
+
+  export type OrganizationUncheckedCreateWithoutReportSchedulesInput = {
+    id?: string
+    name: string
+    slug: string
+    description?: string | null
+    type?: $Enums.OrgType
+    website?: string | null
+    logoUrl?: string | null
+    bannerUrl?: string | null
+    email: string
+    phone?: string | null
+    country: string
+    timezone?: string
+    currency?: $Enums.Currency
+    address?: string | null
+    city?: string | null
+    state?: string | null
+    postalCode?: string | null
+    bankAccountName?: string | null
+    bankCode?: string | null
+    bankRoutingNumber?: string | null
+    bankAccountNumber?: string | null
+    paypalEmail?: string | null
+    stripeAccountId?: string | null
+    taxId?: string | null
+    verified?: boolean
+    verifiedAt?: Date | string | null
+    kycStatus?: $Enums.KYCStatus
+    amlStatus?: $Enums.AMLStatus
+    commissionRate?: number
+    feesInclusive?: boolean
+    allowResale?: boolean
+    resaleCommission?: number
+    settings?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    venues?: VenueUncheckedCreateNestedManyWithoutOrganizationInput
+    events?: EventUncheckedCreateNestedManyWithoutOrganizationInput
+    eventSeries?: EventSeriesUncheckedCreateNestedManyWithoutOrganizationInput
+    users?: UserUncheckedCreateNestedManyWithoutOrganizationInput
+    accessRoles?: AccessRoleUncheckedCreateNestedManyWithoutOrganizationInput
+    orders?: OrderUncheckedCreateNestedManyWithoutOrganizationInput
+    promoterPayouts?: PromoterPayoutUncheckedCreateNestedManyWithoutOrganizationInput
+    tenantTheme?: TenantThemeUncheckedCreateNestedOneWithoutOrganizationInput
+    posTerminals?: PosTerminalUncheckedCreateNestedManyWithoutOrganizationInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutOrganizationInput
+    apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutOrganizationInput
+    fiscalProfile?: FiscalProfileUncheckedCreateNestedOneWithoutOrganizationInput
+    cfdiInvoices?: CfdiInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+    seasonPasses?: SeasonPassUncheckedCreateNestedManyWithoutOrganizationInput
+  }
+
+  export type OrganizationCreateOrConnectWithoutReportSchedulesInput = {
+    where: OrganizationWhereUniqueInput
+    create: XOR<OrganizationCreateWithoutReportSchedulesInput, OrganizationUncheckedCreateWithoutReportSchedulesInput>
+  }
+
+  export type EventCreateWithoutReportSchedulesInput = {
+    id?: string
+    externalId?: string | null
+    slug: string
+    title: string
+    description?: string | null
+    image?: string | null
+    bannerImage?: string | null
+    category?: $Enums.EventCategory
+    genre?: string | null
+    rating?: string | null
+    startsAt: Date | string
+    endsAt?: Date | string | null
+    timezone: string
+    doorsAt?: Date | string | null
+    durationMinutes?: number | null
+    status?: $Enums.EventStatus
+    publishedAt?: Date | string | null
+    cancelledAt?: Date | string | null
+    announceAt?: Date | string | null
+    publishAt?: Date | string | null
+    salesStartAt?: Date | string | null
+    salesEndAt?: Date | string | null
+    rescheduledFrom?: Date | string | null
+    scheduleNote?: string | null
+    seriesOrder?: number | null
+    minPrice?: Decimal | DecimalJsLike | number | string
+    maxPrice?: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    totalCapacity: number
+    holdableCapacity?: number | null
+    allowResale?: boolean
+    transferAllowed?: boolean
+    refundable?: boolean
+    nonTransferable?: boolean
+    holdExpiration?: number
+    enableDynamic?: boolean
+    surgeThreshold?: number
+    surgePriceMultiplier?: number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    organization: OrganizationCreateNestedOneWithoutEventsInput
+    venue: VenueCreateNestedOneWithoutEventsInput
+    series?: EventSeriesCreateNestedOneWithoutEventsInput
+    offers?: OfferCreateNestedManyWithoutEventInput
+    tickets?: TicketCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountCreateNestedManyWithoutEventInput
+    orders?: OrderCreateNestedManyWithoutEventInput
+    dynamicPrices?: DynamicPriceCreateNestedManyWithoutEventInput
+    reviews?: ReviewCreateNestedManyWithoutEventInput
+    fraudFlags?: FraudFlagCreateNestedManyWithoutEventInput
+    seatMap?: EventSeatMapCreateNestedOneWithoutEventInput
+    holds?: SeatHoldCreateNestedManyWithoutEventInput
+    waitlistEntries?: WaitlistEntryCreateNestedManyWithoutEventInput
+    seasonPassEvents?: SeasonPassEventCreateNestedManyWithoutEventInput
+    salePhases?: SalePhaseCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialCreateNestedManyWithoutEventInput
+  }
+
+  export type EventUncheckedCreateWithoutReportSchedulesInput = {
+    id?: string
+    externalId?: string | null
+    slug: string
+    organizationId: string
+    venueId: string
+    title: string
+    description?: string | null
+    image?: string | null
+    bannerImage?: string | null
+    category?: $Enums.EventCategory
+    genre?: string | null
+    rating?: string | null
+    startsAt: Date | string
+    endsAt?: Date | string | null
+    timezone: string
+    doorsAt?: Date | string | null
+    durationMinutes?: number | null
+    status?: $Enums.EventStatus
+    publishedAt?: Date | string | null
+    cancelledAt?: Date | string | null
+    announceAt?: Date | string | null
+    publishAt?: Date | string | null
+    salesStartAt?: Date | string | null
+    salesEndAt?: Date | string | null
+    rescheduledFrom?: Date | string | null
+    scheduleNote?: string | null
+    seriesId?: string | null
+    seriesOrder?: number | null
+    minPrice?: Decimal | DecimalJsLike | number | string
+    maxPrice?: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    totalCapacity: number
+    holdableCapacity?: number | null
+    allowResale?: boolean
+    transferAllowed?: boolean
+    refundable?: boolean
+    nonTransferable?: boolean
+    holdExpiration?: number
+    enableDynamic?: boolean
+    surgeThreshold?: number
+    surgePriceMultiplier?: number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    offers?: OfferUncheckedCreateNestedManyWithoutEventInput
+    tickets?: TicketUncheckedCreateNestedManyWithoutEventInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedCreateNestedManyWithoutEventInput
+    orders?: OrderUncheckedCreateNestedManyWithoutEventInput
+    dynamicPrices?: DynamicPriceUncheckedCreateNestedManyWithoutEventInput
+    reviews?: ReviewUncheckedCreateNestedManyWithoutEventInput
+    fraudFlags?: FraudFlagUncheckedCreateNestedManyWithoutEventInput
+    seatMap?: EventSeatMapUncheckedCreateNestedOneWithoutEventInput
+    holds?: SeatHoldUncheckedCreateNestedManyWithoutEventInput
+    waitlistEntries?: WaitlistEntryUncheckedCreateNestedManyWithoutEventInput
+    seasonPassEvents?: SeasonPassEventUncheckedCreateNestedManyWithoutEventInput
+    salePhases?: SalePhaseUncheckedCreateNestedManyWithoutEventInput
+    staffAssignments?: EventAssignmentUncheckedCreateNestedManyWithoutEventInput
+    conversationThreads?: EventThreadUncheckedCreateNestedManyWithoutEventInput
+    stationCredentials?: StationCredentialUncheckedCreateNestedManyWithoutEventInput
+  }
+
+  export type EventCreateOrConnectWithoutReportSchedulesInput = {
+    where: EventWhereUniqueInput
+    create: XOR<EventCreateWithoutReportSchedulesInput, EventUncheckedCreateWithoutReportSchedulesInput>
+  }
+
+  export type OrganizationUpsertWithoutReportSchedulesInput = {
+    update: XOR<OrganizationUpdateWithoutReportSchedulesInput, OrganizationUncheckedUpdateWithoutReportSchedulesInput>
+    create: XOR<OrganizationCreateWithoutReportSchedulesInput, OrganizationUncheckedCreateWithoutReportSchedulesInput>
+    where?: OrganizationWhereInput
+  }
+
+  export type OrganizationUpdateToOneWithWhereWithoutReportSchedulesInput = {
+    where?: OrganizationWhereInput
+    data: XOR<OrganizationUpdateWithoutReportSchedulesInput, OrganizationUncheckedUpdateWithoutReportSchedulesInput>
+  }
+
+  export type OrganizationUpdateWithoutReportSchedulesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    type?: EnumOrgTypeFieldUpdateOperationsInput | $Enums.OrgType
+    website?: NullableStringFieldUpdateOperationsInput | string | null
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    bannerUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    country?: StringFieldUpdateOperationsInput | string
+    timezone?: StringFieldUpdateOperationsInput | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    city?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
+    postalCode?: NullableStringFieldUpdateOperationsInput | string | null
+    bankAccountName?: NullableStringFieldUpdateOperationsInput | string | null
+    bankCode?: NullableStringFieldUpdateOperationsInput | string | null
+    bankRoutingNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    bankAccountNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    paypalEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeAccountId?: NullableStringFieldUpdateOperationsInput | string | null
+    taxId?: NullableStringFieldUpdateOperationsInput | string | null
+    verified?: BoolFieldUpdateOperationsInput | boolean
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
+    amlStatus?: EnumAMLStatusFieldUpdateOperationsInput | $Enums.AMLStatus
+    commissionRate?: FloatFieldUpdateOperationsInput | number
+    feesInclusive?: BoolFieldUpdateOperationsInput | boolean
+    allowResale?: BoolFieldUpdateOperationsInput | boolean
+    resaleCommission?: FloatFieldUpdateOperationsInput | number
+    settings?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    venues?: VenueUpdateManyWithoutOrganizationNestedInput
+    events?: EventUpdateManyWithoutOrganizationNestedInput
+    eventSeries?: EventSeriesUpdateManyWithoutOrganizationNestedInput
+    users?: UserUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUpdateManyWithoutOrganizationNestedInput
+    orders?: OrderUpdateManyWithoutOrganizationNestedInput
+    promoterPayouts?: PromoterPayoutUpdateManyWithoutOrganizationNestedInput
+    tenantTheme?: TenantThemeUpdateOneWithoutOrganizationNestedInput
+    posTerminals?: PosTerminalUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutOrganizationNestedInput
+    apiKeys?: ApiKeyUpdateManyWithoutOrganizationNestedInput
+    fiscalProfile?: FiscalProfileUpdateOneWithoutOrganizationNestedInput
+    cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrganizationNestedInput
+    seasonPasses?: SeasonPassUpdateManyWithoutOrganizationNestedInput
+  }
+
+  export type OrganizationUncheckedUpdateWithoutReportSchedulesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    type?: EnumOrgTypeFieldUpdateOperationsInput | $Enums.OrgType
+    website?: NullableStringFieldUpdateOperationsInput | string | null
+    logoUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    bannerUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    country?: StringFieldUpdateOperationsInput | string
+    timezone?: StringFieldUpdateOperationsInput | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    city?: NullableStringFieldUpdateOperationsInput | string | null
+    state?: NullableStringFieldUpdateOperationsInput | string | null
+    postalCode?: NullableStringFieldUpdateOperationsInput | string | null
+    bankAccountName?: NullableStringFieldUpdateOperationsInput | string | null
+    bankCode?: NullableStringFieldUpdateOperationsInput | string | null
+    bankRoutingNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    bankAccountNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    paypalEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    stripeAccountId?: NullableStringFieldUpdateOperationsInput | string | null
+    taxId?: NullableStringFieldUpdateOperationsInput | string | null
+    verified?: BoolFieldUpdateOperationsInput | boolean
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    kycStatus?: EnumKYCStatusFieldUpdateOperationsInput | $Enums.KYCStatus
+    amlStatus?: EnumAMLStatusFieldUpdateOperationsInput | $Enums.AMLStatus
+    commissionRate?: FloatFieldUpdateOperationsInput | number
+    feesInclusive?: BoolFieldUpdateOperationsInput | boolean
+    allowResale?: BoolFieldUpdateOperationsInput | boolean
+    resaleCommission?: FloatFieldUpdateOperationsInput | number
+    settings?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    venues?: VenueUncheckedUpdateManyWithoutOrganizationNestedInput
+    events?: EventUncheckedUpdateManyWithoutOrganizationNestedInput
+    eventSeries?: EventSeriesUncheckedUpdateManyWithoutOrganizationNestedInput
+    users?: UserUncheckedUpdateManyWithoutOrganizationNestedInput
+    accessRoles?: AccessRoleUncheckedUpdateManyWithoutOrganizationNestedInput
+    orders?: OrderUncheckedUpdateManyWithoutOrganizationNestedInput
+    promoterPayouts?: PromoterPayoutUncheckedUpdateManyWithoutOrganizationNestedInput
+    tenantTheme?: TenantThemeUncheckedUpdateOneWithoutOrganizationNestedInput
+    posTerminals?: PosTerminalUncheckedUpdateManyWithoutOrganizationNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutOrganizationNestedInput
+    apiKeys?: ApiKeyUncheckedUpdateManyWithoutOrganizationNestedInput
+    fiscalProfile?: FiscalProfileUncheckedUpdateOneWithoutOrganizationNestedInput
+    cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+    seasonPasses?: SeasonPassUncheckedUpdateManyWithoutOrganizationNestedInput
+  }
+
+  export type EventUpsertWithoutReportSchedulesInput = {
+    update: XOR<EventUpdateWithoutReportSchedulesInput, EventUncheckedUpdateWithoutReportSchedulesInput>
+    create: XOR<EventCreateWithoutReportSchedulesInput, EventUncheckedCreateWithoutReportSchedulesInput>
+    where?: EventWhereInput
+  }
+
+  export type EventUpdateToOneWithWhereWithoutReportSchedulesInput = {
+    where?: EventWhereInput
+    data: XOR<EventUpdateWithoutReportSchedulesInput, EventUncheckedUpdateWithoutReportSchedulesInput>
+  }
+
+  export type EventUpdateWithoutReportSchedulesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    externalId?: NullableStringFieldUpdateOperationsInput | string | null
+    slug?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    bannerImage?: NullableStringFieldUpdateOperationsInput | string | null
+    category?: EnumEventCategoryFieldUpdateOperationsInput | $Enums.EventCategory
+    genre?: NullableStringFieldUpdateOperationsInput | string | null
+    rating?: NullableStringFieldUpdateOperationsInput | string | null
+    startsAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    endsAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    timezone?: StringFieldUpdateOperationsInput | string
+    doorsAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    durationMinutes?: NullableIntFieldUpdateOperationsInput | number | null
+    status?: EnumEventStatusFieldUpdateOperationsInput | $Enums.EventStatus
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    announceAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    publishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salesStartAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salesEndAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    rescheduledFrom?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    scheduleNote?: NullableStringFieldUpdateOperationsInput | string | null
+    seriesOrder?: NullableIntFieldUpdateOperationsInput | number | null
+    minPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    maxPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    totalCapacity?: IntFieldUpdateOperationsInput | number
+    holdableCapacity?: NullableIntFieldUpdateOperationsInput | number | null
+    allowResale?: BoolFieldUpdateOperationsInput | boolean
+    transferAllowed?: BoolFieldUpdateOperationsInput | boolean
+    refundable?: BoolFieldUpdateOperationsInput | boolean
+    nonTransferable?: BoolFieldUpdateOperationsInput | boolean
+    holdExpiration?: IntFieldUpdateOperationsInput | number
+    enableDynamic?: BoolFieldUpdateOperationsInput | boolean
+    surgeThreshold?: FloatFieldUpdateOperationsInput | number
+    surgePriceMultiplier?: FloatFieldUpdateOperationsInput | number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    organization?: OrganizationUpdateOneRequiredWithoutEventsNestedInput
+    venue?: VenueUpdateOneRequiredWithoutEventsNestedInput
+    series?: EventSeriesUpdateOneWithoutEventsNestedInput
+    offers?: OfferUpdateManyWithoutEventNestedInput
+    tickets?: TicketUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUpdateManyWithoutEventNestedInput
+    orders?: OrderUpdateManyWithoutEventNestedInput
+    dynamicPrices?: DynamicPriceUpdateManyWithoutEventNestedInput
+    reviews?: ReviewUpdateManyWithoutEventNestedInput
+    fraudFlags?: FraudFlagUpdateManyWithoutEventNestedInput
+    seatMap?: EventSeatMapUpdateOneWithoutEventNestedInput
+    holds?: SeatHoldUpdateManyWithoutEventNestedInput
+    waitlistEntries?: WaitlistEntryUpdateManyWithoutEventNestedInput
+    seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
+    salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUpdateManyWithoutEventNestedInput
+  }
+
+  export type EventUncheckedUpdateWithoutReportSchedulesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    externalId?: NullableStringFieldUpdateOperationsInput | string | null
+    slug?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    venueId?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    bannerImage?: NullableStringFieldUpdateOperationsInput | string | null
+    category?: EnumEventCategoryFieldUpdateOperationsInput | $Enums.EventCategory
+    genre?: NullableStringFieldUpdateOperationsInput | string | null
+    rating?: NullableStringFieldUpdateOperationsInput | string | null
+    startsAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    endsAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    timezone?: StringFieldUpdateOperationsInput | string
+    doorsAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    durationMinutes?: NullableIntFieldUpdateOperationsInput | number | null
+    status?: EnumEventStatusFieldUpdateOperationsInput | $Enums.EventStatus
+    publishedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    cancelledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    announceAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    publishAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salesStartAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salesEndAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    rescheduledFrom?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    scheduleNote?: NullableStringFieldUpdateOperationsInput | string | null
+    seriesId?: NullableStringFieldUpdateOperationsInput | string | null
+    seriesOrder?: NullableIntFieldUpdateOperationsInput | number | null
+    minPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    maxPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    totalCapacity?: IntFieldUpdateOperationsInput | number
+    holdableCapacity?: NullableIntFieldUpdateOperationsInput | number | null
+    allowResale?: BoolFieldUpdateOperationsInput | boolean
+    transferAllowed?: BoolFieldUpdateOperationsInput | boolean
+    refundable?: BoolFieldUpdateOperationsInput | boolean
+    nonTransferable?: BoolFieldUpdateOperationsInput | boolean
+    holdExpiration?: IntFieldUpdateOperationsInput | number
+    enableDynamic?: BoolFieldUpdateOperationsInput | boolean
+    surgeThreshold?: FloatFieldUpdateOperationsInput | number
+    surgePriceMultiplier?: FloatFieldUpdateOperationsInput | number
+    metadata?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    offers?: OfferUncheckedUpdateManyWithoutEventNestedInput
+    tickets?: TicketUncheckedUpdateManyWithoutEventNestedInput
+    paymentGatewayAccounts?: PaymentGatewayAccountUncheckedUpdateManyWithoutEventNestedInput
+    orders?: OrderUncheckedUpdateManyWithoutEventNestedInput
+    dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutEventNestedInput
+    reviews?: ReviewUncheckedUpdateManyWithoutEventNestedInput
+    fraudFlags?: FraudFlagUncheckedUpdateManyWithoutEventNestedInput
+    seatMap?: EventSeatMapUncheckedUpdateOneWithoutEventNestedInput
+    holds?: SeatHoldUncheckedUpdateManyWithoutEventNestedInput
+    waitlistEntries?: WaitlistEntryUncheckedUpdateManyWithoutEventNestedInput
+    seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
+    salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
+    staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUncheckedUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type VenueCreateManyOrganizationInput = {
@@ -108326,12 +123622,14 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
     emailDeliveryBlocked?: boolean
     emailDeliveryBlockedAt?: Date | string | null
     ticketsEmailToken?: string | null
+    seasonPassPurchaseId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -108435,6 +123733,22 @@ export namespace Prisma {
     soldQuantity?: number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: boolean
+    onlineSale?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ReportScheduleCreateManyOrganizationInput = {
+    id?: string
+    eventId?: string | null
+    frequency: string
+    weekday?: number | null
+    hour: number
+    recipients?: ReportScheduleCreaterecipientsInput | string[]
+    active?: boolean
+    nextRunAt: Date | string
+    lastSentAt?: Date | string | null
+    createdBy?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -108586,6 +123900,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutOrganizationInput = {
@@ -108645,6 +123962,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUncheckedUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUncheckedUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateManyWithoutOrganizationInput = {
@@ -108775,6 +124095,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
     eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
     assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutOrganizationInput = {
@@ -108809,6 +124133,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
     eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
     assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUncheckedUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUncheckedUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUncheckedUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateManyWithoutOrganizationInput = {
@@ -108887,6 +124215,7 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -108899,6 +124228,7 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutOrdersNestedInput
     promotion?: PromotionUpdateOneWithoutOrdersNestedInput
     payment?: PaymentUpdateOneWithoutOrdersNestedInput
+    seasonPassPurchase?: SeasonPassPurchaseUpdateOneWithoutOrdersNestedInput
     items?: OrderItemUpdateManyWithoutOrderNestedInput
     refunds?: RefundUpdateManyWithoutOrderNestedInput
     fraudFlags?: FraudFlagUpdateManyWithoutOrderNestedInput
@@ -108928,12 +124258,14 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
+    seasonPassPurchaseId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -108965,12 +124297,14 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
+    seasonPassPurchaseId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -109243,6 +124577,7 @@ export namespace Prisma {
     soldQuantity?: IntFieldUpdateOperationsInput | number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: BoolFieldUpdateOperationsInput | boolean
+    onlineSale?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     venue?: VenueUpdateOneWithoutSeasonPassesNestedInput
@@ -109265,6 +124600,7 @@ export namespace Prisma {
     soldQuantity?: IntFieldUpdateOperationsInput | number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: BoolFieldUpdateOperationsInput | boolean
+    onlineSale?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     events?: SeasonPassEventUncheckedUpdateManyWithoutSeasonPassNestedInput
@@ -109286,6 +124622,52 @@ export namespace Prisma {
     soldQuantity?: IntFieldUpdateOperationsInput | number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: BoolFieldUpdateOperationsInput | boolean
+    onlineSale?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ReportScheduleUpdateWithoutOrganizationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    frequency?: StringFieldUpdateOperationsInput | string
+    weekday?: NullableIntFieldUpdateOperationsInput | number | null
+    hour?: IntFieldUpdateOperationsInput | number
+    recipients?: ReportScheduleUpdaterecipientsInput | string[]
+    active?: BoolFieldUpdateOperationsInput | boolean
+    nextRunAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastSentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    event?: EventUpdateOneWithoutReportSchedulesNestedInput
+  }
+
+  export type ReportScheduleUncheckedUpdateWithoutOrganizationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    eventId?: NullableStringFieldUpdateOperationsInput | string | null
+    frequency?: StringFieldUpdateOperationsInput | string
+    weekday?: NullableIntFieldUpdateOperationsInput | number | null
+    hour?: IntFieldUpdateOperationsInput | number
+    recipients?: ReportScheduleUpdaterecipientsInput | string[]
+    active?: BoolFieldUpdateOperationsInput | boolean
+    nextRunAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastSentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ReportScheduleUncheckedUpdateManyWithoutOrganizationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    eventId?: NullableStringFieldUpdateOperationsInput | string | null
+    frequency?: StringFieldUpdateOperationsInput | string
+    weekday?: NullableIntFieldUpdateOperationsInput | number | null
+    hour?: IntFieldUpdateOperationsInput | number
+    recipients?: ReportScheduleUpdaterecipientsInput | string[]
+    active?: BoolFieldUpdateOperationsInput | boolean
+    nextRunAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastSentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -109362,6 +124744,7 @@ export namespace Prisma {
     soldQuantity?: number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: boolean
+    onlineSale?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -109399,6 +124782,7 @@ export namespace Prisma {
     slug: string
     capacity?: number | null
     gateLabels?: AccessZoneCreategateLabelsInput | string[]
+    restricted?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -109460,6 +124844,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutVenueInput = {
@@ -109519,6 +124906,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUncheckedUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUncheckedUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateManyWithoutVenueInput = {
@@ -109618,6 +125008,7 @@ export namespace Prisma {
     soldQuantity?: IntFieldUpdateOperationsInput | number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: BoolFieldUpdateOperationsInput | boolean
+    onlineSale?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     organization?: OrganizationUpdateOneRequiredWithoutSeasonPassesNestedInput
@@ -109640,6 +125031,7 @@ export namespace Prisma {
     soldQuantity?: IntFieldUpdateOperationsInput | number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: BoolFieldUpdateOperationsInput | boolean
+    onlineSale?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     events?: SeasonPassEventUncheckedUpdateManyWithoutSeasonPassNestedInput
@@ -109661,6 +125053,7 @@ export namespace Prisma {
     soldQuantity?: IntFieldUpdateOperationsInput | number
     benefits?: NullableJsonNullValueInput | InputJsonValue
     active?: BoolFieldUpdateOperationsInput | boolean
+    onlineSale?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -109754,8 +125147,10 @@ export namespace Prisma {
     slug?: StringFieldUpdateOperationsInput | string
     capacity?: NullableIntFieldUpdateOperationsInput | number | null
     gateLabels?: AccessZoneUpdategateLabelsInput | string[]
+    restricted?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    offers?: OfferUpdateManyWithoutAccessZonesNestedInput
     scans?: TicketScanUpdateManyWithoutZoneNestedInput
   }
 
@@ -109765,8 +125160,10 @@ export namespace Prisma {
     slug?: StringFieldUpdateOperationsInput | string
     capacity?: NullableIntFieldUpdateOperationsInput | number | null
     gateLabels?: AccessZoneUpdategateLabelsInput | string[]
+    restricted?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    offers?: OfferUncheckedUpdateManyWithoutAccessZonesNestedInput
     scans?: TicketScanUncheckedUpdateManyWithoutZoneNestedInput
   }
 
@@ -109776,6 +125173,7 @@ export namespace Prisma {
     slug?: StringFieldUpdateOperationsInput | string
     capacity?: NullableIntFieldUpdateOperationsInput | number | null
     gateLabels?: AccessZoneUpdategateLabelsInput | string[]
+    restricted?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -110192,6 +125590,89 @@ export namespace Prisma {
     idempotencyKey?: string | null
   }
 
+  export type OfferUpdateWithoutAccessZonesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    zone?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    basePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    cashPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    fees?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    totalQuantity?: IntFieldUpdateOperationsInput | number
+    remainingQuantity?: IntFieldUpdateOperationsInput | number
+    soldQuantity?: IntFieldUpdateOperationsInput | number
+    holdQuantity?: IntFieldUpdateOperationsInput | number
+    minPerOrder?: IntFieldUpdateOperationsInput | number
+    maxPerOrder?: IntFieldUpdateOperationsInput | number
+    minAge?: NullableIntFieldUpdateOperationsInput | number | null
+    restrictedCards?: OfferUpdaterestrictedCardsInput | string[]
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    isAvailable?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    event?: EventUpdateOneRequiredWithoutOffersNestedInput
+    tickets?: TicketUpdateManyWithoutOfferNestedInput
+    orderItems?: OrderItemUpdateManyWithoutOfferNestedInput
+    dynamicPrices?: DynamicPriceUpdateManyWithoutOfferNestedInput
+    seasonPassEvents?: SeasonPassEventUpdateManyWithoutOfferNestedInput
+  }
+
+  export type OfferUncheckedUpdateWithoutAccessZonesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    eventId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    zone?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    basePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    cashPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    fees?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    totalQuantity?: IntFieldUpdateOperationsInput | number
+    remainingQuantity?: IntFieldUpdateOperationsInput | number
+    soldQuantity?: IntFieldUpdateOperationsInput | number
+    holdQuantity?: IntFieldUpdateOperationsInput | number
+    minPerOrder?: IntFieldUpdateOperationsInput | number
+    maxPerOrder?: IntFieldUpdateOperationsInput | number
+    minAge?: NullableIntFieldUpdateOperationsInput | number | null
+    restrictedCards?: OfferUpdaterestrictedCardsInput | string[]
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    isAvailable?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    tickets?: TicketUncheckedUpdateManyWithoutOfferNestedInput
+    orderItems?: OrderItemUncheckedUpdateManyWithoutOfferNestedInput
+    dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutOfferNestedInput
+    seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutOfferNestedInput
+  }
+
+  export type OfferUncheckedUpdateManyWithoutAccessZonesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    eventId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    zone?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    basePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    cashPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    fees?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    totalQuantity?: IntFieldUpdateOperationsInput | number
+    remainingQuantity?: IntFieldUpdateOperationsInput | number
+    soldQuantity?: IntFieldUpdateOperationsInput | number
+    holdQuantity?: IntFieldUpdateOperationsInput | number
+    minPerOrder?: IntFieldUpdateOperationsInput | number
+    maxPerOrder?: IntFieldUpdateOperationsInput | number
+    minAge?: NullableIntFieldUpdateOperationsInput | number | null
+    restrictedCards?: OfferUpdaterestrictedCardsInput | string[]
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    isAvailable?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type TicketScanUpdateWithoutZoneInput = {
     id?: StringFieldUpdateOperationsInput | string
     scannedBy?: StringFieldUpdateOperationsInput | string
@@ -110240,6 +125721,7 @@ export namespace Prisma {
     zone: string
     description?: string | null
     basePrice: Decimal | DecimalJsLike | number | string
+    cashPrice?: Decimal | DecimalJsLike | number | string | null
     fees?: Decimal | DecimalJsLike | number | string
     currency?: $Enums.Currency
     totalQuantity: number
@@ -110320,12 +125802,14 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
     emailDeliveryBlocked?: boolean
     emailDeliveryBlockedAt?: Date | string | null
     ticketsEmailToken?: string | null
+    seasonPassPurchaseId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -110406,6 +125890,7 @@ export namespace Prisma {
   export type SeasonPassEventCreateManyEventInput = {
     id?: string
     seasonPassId: string
+    offerId?: string | null
   }
 
   export type SalePhaseCreateManyEventInput = {
@@ -110438,12 +125923,52 @@ export namespace Prisma {
     updatedAt?: Date | string
   }
 
+  export type EventThreadCreateManyEventInput = {
+    id?: string
+    organizationId: string
+    lane: $Enums.ConversationLane
+    kind?: $Enums.ConversationThreadKind
+    title: string
+    stationUserId?: string | null
+    createdById?: string | null
+    closedAt?: Date | string | null
+    lastMessageAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StationCredentialCreateManyEventInput = {
+    id?: string
+    userId: string
+    organizationId: string
+    sealed: string
+    rotatedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ReportScheduleCreateManyEventInput = {
+    id?: string
+    organizationId: string
+    frequency: string
+    weekday?: number | null
+    hour: number
+    recipients?: ReportScheduleCreaterecipientsInput | string[]
+    active?: boolean
+    nextRunAt: Date | string
+    lastSentAt?: Date | string | null
+    createdBy?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
   export type OfferUpdateWithoutEventInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     zone?: StringFieldUpdateOperationsInput | string
     description?: NullableStringFieldUpdateOperationsInput | string | null
     basePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    cashPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     fees?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     totalQuantity?: IntFieldUpdateOperationsInput | number
@@ -110462,6 +125987,8 @@ export namespace Prisma {
     tickets?: TicketUpdateManyWithoutOfferNestedInput
     orderItems?: OrderItemUpdateManyWithoutOfferNestedInput
     dynamicPrices?: DynamicPriceUpdateManyWithoutOfferNestedInput
+    accessZones?: AccessZoneUpdateManyWithoutOffersNestedInput
+    seasonPassEvents?: SeasonPassEventUpdateManyWithoutOfferNestedInput
   }
 
   export type OfferUncheckedUpdateWithoutEventInput = {
@@ -110470,6 +125997,7 @@ export namespace Prisma {
     zone?: StringFieldUpdateOperationsInput | string
     description?: NullableStringFieldUpdateOperationsInput | string | null
     basePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    cashPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     fees?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     totalQuantity?: IntFieldUpdateOperationsInput | number
@@ -110488,6 +126016,8 @@ export namespace Prisma {
     tickets?: TicketUncheckedUpdateManyWithoutOfferNestedInput
     orderItems?: OrderItemUncheckedUpdateManyWithoutOfferNestedInput
     dynamicPrices?: DynamicPriceUncheckedUpdateManyWithoutOfferNestedInput
+    accessZones?: AccessZoneUncheckedUpdateManyWithoutOffersNestedInput
+    seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutOfferNestedInput
   }
 
   export type OfferUncheckedUpdateManyWithoutEventInput = {
@@ -110496,6 +126026,7 @@ export namespace Prisma {
     zone?: StringFieldUpdateOperationsInput | string
     description?: NullableStringFieldUpdateOperationsInput | string | null
     basePrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    cashPrice?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     fees?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
     totalQuantity?: IntFieldUpdateOperationsInput | number
@@ -110660,6 +126191,7 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -110672,6 +126204,7 @@ export namespace Prisma {
     user?: UserUpdateOneRequiredWithoutOrdersNestedInput
     promotion?: PromotionUpdateOneWithoutOrdersNestedInput
     payment?: PaymentUpdateOneWithoutOrdersNestedInput
+    seasonPassPurchase?: SeasonPassPurchaseUpdateOneWithoutOrdersNestedInput
     items?: OrderItemUpdateManyWithoutOrderNestedInput
     refunds?: RefundUpdateManyWithoutOrderNestedInput
     fraudFlags?: FraudFlagUpdateManyWithoutOrderNestedInput
@@ -110701,12 +126234,14 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
+    seasonPassPurchaseId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -110738,12 +126273,14 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
+    seasonPassPurchaseId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -110970,16 +126507,19 @@ export namespace Prisma {
   export type SeasonPassEventUpdateWithoutEventInput = {
     id?: StringFieldUpdateOperationsInput | string
     seasonPass?: SeasonPassUpdateOneRequiredWithoutEventsNestedInput
+    offer?: OfferUpdateOneWithoutSeasonPassEventsNestedInput
   }
 
   export type SeasonPassEventUncheckedUpdateWithoutEventInput = {
     id?: StringFieldUpdateOperationsInput | string
     seasonPassId?: StringFieldUpdateOperationsInput | string
+    offerId?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type SeasonPassEventUncheckedUpdateManyWithoutEventInput = {
     id?: StringFieldUpdateOperationsInput | string
     seasonPassId?: StringFieldUpdateOperationsInput | string
+    offerId?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type SalePhaseUpdateWithoutEventInput = {
@@ -111068,6 +126608,127 @@ export namespace Prisma {
     revokes?: EventAssignmentUpdaterevokesInput | string[]
     station?: NullableStringFieldUpdateOperationsInput | string | null
     createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventThreadUpdateWithoutEventInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    lane?: EnumConversationLaneFieldUpdateOperationsInput | $Enums.ConversationLane
+    kind?: EnumConversationThreadKindFieldUpdateOperationsInput | $Enums.ConversationThreadKind
+    title?: StringFieldUpdateOperationsInput | string
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    closedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMessageAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    stationUser?: UserUpdateOneWithoutStationThreadsNestedInput
+    messages?: EventMessageUpdateManyWithoutThreadNestedInput
+    reads?: EventThreadReadUpdateManyWithoutThreadNestedInput
+  }
+
+  export type EventThreadUncheckedUpdateWithoutEventInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    lane?: EnumConversationLaneFieldUpdateOperationsInput | $Enums.ConversationLane
+    kind?: EnumConversationThreadKindFieldUpdateOperationsInput | $Enums.ConversationThreadKind
+    title?: StringFieldUpdateOperationsInput | string
+    stationUserId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    closedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMessageAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    messages?: EventMessageUncheckedUpdateManyWithoutThreadNestedInput
+    reads?: EventThreadReadUncheckedUpdateManyWithoutThreadNestedInput
+  }
+
+  export type EventThreadUncheckedUpdateManyWithoutEventInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    lane?: EnumConversationLaneFieldUpdateOperationsInput | $Enums.ConversationLane
+    kind?: EnumConversationThreadKindFieldUpdateOperationsInput | $Enums.ConversationThreadKind
+    title?: StringFieldUpdateOperationsInput | string
+    stationUserId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    closedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMessageAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StationCredentialUpdateWithoutEventInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    sealed?: StringFieldUpdateOperationsInput | string
+    rotatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutStationCredentialNestedInput
+  }
+
+  export type StationCredentialUncheckedUpdateWithoutEventInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    sealed?: StringFieldUpdateOperationsInput | string
+    rotatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StationCredentialUncheckedUpdateManyWithoutEventInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    sealed?: StringFieldUpdateOperationsInput | string
+    rotatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ReportScheduleUpdateWithoutEventInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    frequency?: StringFieldUpdateOperationsInput | string
+    weekday?: NullableIntFieldUpdateOperationsInput | number | null
+    hour?: IntFieldUpdateOperationsInput | number
+    recipients?: ReportScheduleUpdaterecipientsInput | string[]
+    active?: BoolFieldUpdateOperationsInput | boolean
+    nextRunAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastSentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    organization?: OrganizationUpdateOneRequiredWithoutReportSchedulesNestedInput
+  }
+
+  export type ReportScheduleUncheckedUpdateWithoutEventInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    frequency?: StringFieldUpdateOperationsInput | string
+    weekday?: NullableIntFieldUpdateOperationsInput | number | null
+    hour?: IntFieldUpdateOperationsInput | number
+    recipients?: ReportScheduleUpdaterecipientsInput | string[]
+    active?: BoolFieldUpdateOperationsInput | boolean
+    nextRunAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastSentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ReportScheduleUncheckedUpdateManyWithoutEventInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    frequency?: StringFieldUpdateOperationsInput | string
+    weekday?: NullableIntFieldUpdateOperationsInput | number | null
+    hour?: IntFieldUpdateOperationsInput | number
+    recipients?: ReportScheduleUpdaterecipientsInput | string[]
+    active?: BoolFieldUpdateOperationsInput | boolean
+    nextRunAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    lastSentAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -111175,6 +126836,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateWithoutSeriesInput = {
@@ -111234,6 +126898,9 @@ export namespace Prisma {
     seasonPassEvents?: SeasonPassEventUncheckedUpdateManyWithoutEventNestedInput
     salePhases?: SalePhaseUncheckedUpdateManyWithoutEventNestedInput
     staffAssignments?: EventAssignmentUncheckedUpdateManyWithoutEventNestedInput
+    conversationThreads?: EventThreadUncheckedUpdateManyWithoutEventNestedInput
+    stationCredentials?: StationCredentialUncheckedUpdateManyWithoutEventNestedInput
+    reportSchedules?: ReportScheduleUncheckedUpdateManyWithoutEventNestedInput
   }
 
   export type EventUncheckedUpdateManyWithoutSeriesInput = {
@@ -111326,6 +126993,12 @@ export namespace Prisma {
     activeTo: Date | string
     createdAt?: Date | string
     updatedAt?: Date | string
+  }
+
+  export type SeasonPassEventCreateManyOfferInput = {
+    id?: string
+    seasonPassId: string
+    eventId: string
   }
 
   export type TicketUpdateWithoutOfferInput = {
@@ -111474,6 +127147,62 @@ export namespace Prisma {
     activeTo?: DateTimeFieldUpdateOperationsInput | Date | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type AccessZoneUpdateWithoutOffersInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    capacity?: NullableIntFieldUpdateOperationsInput | number | null
+    gateLabels?: AccessZoneUpdategateLabelsInput | string[]
+    restricted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    venue?: VenueUpdateOneRequiredWithoutAccessZonesNestedInput
+    scans?: TicketScanUpdateManyWithoutZoneNestedInput
+  }
+
+  export type AccessZoneUncheckedUpdateWithoutOffersInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    venueId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    capacity?: NullableIntFieldUpdateOperationsInput | number | null
+    gateLabels?: AccessZoneUpdategateLabelsInput | string[]
+    restricted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    scans?: TicketScanUncheckedUpdateManyWithoutZoneNestedInput
+  }
+
+  export type AccessZoneUncheckedUpdateManyWithoutOffersInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    venueId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    slug?: StringFieldUpdateOperationsInput | string
+    capacity?: NullableIntFieldUpdateOperationsInput | number | null
+    gateLabels?: AccessZoneUpdategateLabelsInput | string[]
+    restricted?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SeasonPassEventUpdateWithoutOfferInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    seasonPass?: SeasonPassUpdateOneRequiredWithoutEventsNestedInput
+    event?: EventUpdateOneRequiredWithoutSeasonPassEventsNestedInput
+  }
+
+  export type SeasonPassEventUncheckedUpdateWithoutOfferInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    seasonPassId?: StringFieldUpdateOperationsInput | string
+    eventId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type SeasonPassEventUncheckedUpdateManyWithoutOfferInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    seasonPassId?: StringFieldUpdateOperationsInput | string
+    eventId?: StringFieldUpdateOperationsInput | string
   }
 
   export type FraudFlagCreateManyTicketInput = {
@@ -112061,12 +127790,14 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
     emailDeliveryBlocked?: boolean
     emailDeliveryBlockedAt?: Date | string | null
     ticketsEmailToken?: string | null
+    seasonPassPurchaseId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -112090,6 +127821,7 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -112102,6 +127834,7 @@ export namespace Prisma {
     event?: EventUpdateOneRequiredWithoutOrdersNestedInput
     user?: UserUpdateOneRequiredWithoutOrdersNestedInput
     promotion?: PromotionUpdateOneWithoutOrdersNestedInput
+    seasonPassPurchase?: SeasonPassPurchaseUpdateOneWithoutOrdersNestedInput
     items?: OrderItemUpdateManyWithoutOrderNestedInput
     refunds?: RefundUpdateManyWithoutOrderNestedInput
     fraudFlags?: FraudFlagUpdateManyWithoutOrderNestedInput
@@ -112131,12 +127864,14 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
+    seasonPassPurchaseId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -112168,12 +127903,14 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
+    seasonPassPurchaseId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -112201,12 +127938,14 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
     emailDeliveryBlocked?: boolean
     emailDeliveryBlockedAt?: Date | string | null
     ticketsEmailToken?: string | null
+    seasonPassPurchaseId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -112279,6 +128018,34 @@ export namespace Prisma {
     updatedAt?: Date | string
   }
 
+  export type EventThreadCreateManyStationUserInput = {
+    id?: string
+    eventId: string
+    organizationId: string
+    lane: $Enums.ConversationLane
+    kind?: $Enums.ConversationThreadKind
+    title: string
+    createdById?: string | null
+    closedAt?: Date | string | null
+    lastMessageAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type EventMessageCreateManyAuthorInput = {
+    id?: string
+    threadId: string
+    authorKind?: $Enums.ConversationAuthor
+    body: string
+    internalNote?: boolean
+    createdAt?: Date | string
+  }
+
+  export type EventThreadReadCreateManyUserInput = {
+    threadId: string
+    lastReadAt?: Date | string
+  }
+
   export type OrderUpdateWithoutUserInput = {
     id?: StringFieldUpdateOperationsInput | string
     publicId?: StringFieldUpdateOperationsInput | string
@@ -112298,6 +128065,7 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -112310,6 +128078,7 @@ export namespace Prisma {
     event?: EventUpdateOneRequiredWithoutOrdersNestedInput
     promotion?: PromotionUpdateOneWithoutOrdersNestedInput
     payment?: PaymentUpdateOneWithoutOrdersNestedInput
+    seasonPassPurchase?: SeasonPassPurchaseUpdateOneWithoutOrdersNestedInput
     items?: OrderItemUpdateManyWithoutOrderNestedInput
     refunds?: RefundUpdateManyWithoutOrderNestedInput
     fraudFlags?: FraudFlagUpdateManyWithoutOrderNestedInput
@@ -112339,12 +128108,14 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
+    seasonPassPurchaseId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -112376,12 +128147,14 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
+    seasonPassPurchaseId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -112590,6 +128363,94 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type EventThreadUpdateWithoutStationUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    lane?: EnumConversationLaneFieldUpdateOperationsInput | $Enums.ConversationLane
+    kind?: EnumConversationThreadKindFieldUpdateOperationsInput | $Enums.ConversationThreadKind
+    title?: StringFieldUpdateOperationsInput | string
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    closedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMessageAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    event?: EventUpdateOneRequiredWithoutConversationThreadsNestedInput
+    messages?: EventMessageUpdateManyWithoutThreadNestedInput
+    reads?: EventThreadReadUpdateManyWithoutThreadNestedInput
+  }
+
+  export type EventThreadUncheckedUpdateWithoutStationUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    eventId?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    lane?: EnumConversationLaneFieldUpdateOperationsInput | $Enums.ConversationLane
+    kind?: EnumConversationThreadKindFieldUpdateOperationsInput | $Enums.ConversationThreadKind
+    title?: StringFieldUpdateOperationsInput | string
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    closedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMessageAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    messages?: EventMessageUncheckedUpdateManyWithoutThreadNestedInput
+    reads?: EventThreadReadUncheckedUpdateManyWithoutThreadNestedInput
+  }
+
+  export type EventThreadUncheckedUpdateManyWithoutStationUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    eventId?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    lane?: EnumConversationLaneFieldUpdateOperationsInput | $Enums.ConversationLane
+    kind?: EnumConversationThreadKindFieldUpdateOperationsInput | $Enums.ConversationThreadKind
+    title?: StringFieldUpdateOperationsInput | string
+    createdById?: NullableStringFieldUpdateOperationsInput | string | null
+    closedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMessageAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventMessageUpdateWithoutAuthorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    authorKind?: EnumConversationAuthorFieldUpdateOperationsInput | $Enums.ConversationAuthor
+    body?: StringFieldUpdateOperationsInput | string
+    internalNote?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    thread?: EventThreadUpdateOneRequiredWithoutMessagesNestedInput
+  }
+
+  export type EventMessageUncheckedUpdateWithoutAuthorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    threadId?: StringFieldUpdateOperationsInput | string
+    authorKind?: EnumConversationAuthorFieldUpdateOperationsInput | $Enums.ConversationAuthor
+    body?: StringFieldUpdateOperationsInput | string
+    internalNote?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventMessageUncheckedUpdateManyWithoutAuthorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    threadId?: StringFieldUpdateOperationsInput | string
+    authorKind?: EnumConversationAuthorFieldUpdateOperationsInput | $Enums.ConversationAuthor
+    body?: StringFieldUpdateOperationsInput | string
+    internalNote?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventThreadReadUpdateWithoutUserInput = {
+    lastReadAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    thread?: EventThreadUpdateOneRequiredWithoutReadsNestedInput
+  }
+
+  export type EventThreadReadUncheckedUpdateWithoutUserInput = {
+    threadId?: StringFieldUpdateOperationsInput | string
+    lastReadAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventThreadReadUncheckedUpdateManyWithoutUserInput = {
+    threadId?: StringFieldUpdateOperationsInput | string
+    lastReadAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type UserCreateManyAccessRoleInput = {
     id?: string
     email: string
@@ -112647,6 +128508,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUpdateOneWithoutUserNestedInput
     eventAssignments?: EventAssignmentUpdateManyWithoutUserNestedInput
     assignmentsMade?: EventAssignmentUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutAccessRoleInput = {
@@ -112681,6 +128546,10 @@ export namespace Prisma {
     accessPolicy?: UserAccessPolicyUncheckedUpdateOneWithoutUserNestedInput
     eventAssignments?: EventAssignmentUncheckedUpdateManyWithoutUserNestedInput
     assignmentsMade?: EventAssignmentUncheckedUpdateManyWithoutCreatedByNestedInput
+    stationThreads?: EventThreadUncheckedUpdateManyWithoutStationUserNestedInput
+    eventMessages?: EventMessageUncheckedUpdateManyWithoutAuthorNestedInput
+    threadReads?: EventThreadReadUncheckedUpdateManyWithoutUserNestedInput
+    stationCredential?: StationCredentialUncheckedUpdateOneWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateManyWithoutAccessRoleInput = {
@@ -112706,6 +128575,62 @@ export namespace Prisma {
     eventScoped?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventMessageCreateManyThreadInput = {
+    id?: string
+    authorKind?: $Enums.ConversationAuthor
+    authorId?: string | null
+    body: string
+    internalNote?: boolean
+    createdAt?: Date | string
+  }
+
+  export type EventThreadReadCreateManyThreadInput = {
+    userId: string
+    lastReadAt?: Date | string
+  }
+
+  export type EventMessageUpdateWithoutThreadInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    authorKind?: EnumConversationAuthorFieldUpdateOperationsInput | $Enums.ConversationAuthor
+    body?: StringFieldUpdateOperationsInput | string
+    internalNote?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    author?: UserUpdateOneWithoutEventMessagesNestedInput
+  }
+
+  export type EventMessageUncheckedUpdateWithoutThreadInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    authorKind?: EnumConversationAuthorFieldUpdateOperationsInput | $Enums.ConversationAuthor
+    authorId?: NullableStringFieldUpdateOperationsInput | string | null
+    body?: StringFieldUpdateOperationsInput | string
+    internalNote?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventMessageUncheckedUpdateManyWithoutThreadInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    authorKind?: EnumConversationAuthorFieldUpdateOperationsInput | $Enums.ConversationAuthor
+    authorId?: NullableStringFieldUpdateOperationsInput | string | null
+    body?: StringFieldUpdateOperationsInput | string
+    internalNote?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventThreadReadUpdateWithoutThreadInput = {
+    lastReadAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutThreadReadsNestedInput
+  }
+
+  export type EventThreadReadUncheckedUpdateWithoutThreadInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    lastReadAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EventThreadReadUncheckedUpdateManyWithoutThreadInput = {
+    userId?: StringFieldUpdateOperationsInput | string
+    lastReadAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type PosCashierSessionCreateManyTerminalInput = {
@@ -112811,12 +128736,14 @@ export namespace Prisma {
     channel?: $Enums.SalesChannel
     cashierId?: string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt: Date | string
     completedAt?: Date | string | null
     refundedAt?: Date | string | null
     emailDeliveryBlocked?: boolean
     emailDeliveryBlockedAt?: Date | string | null
     ticketsEmailToken?: string | null
+    seasonPassPurchaseId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -112840,6 +128767,7 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -112852,6 +128780,7 @@ export namespace Prisma {
     event?: EventUpdateOneRequiredWithoutOrdersNestedInput
     user?: UserUpdateOneRequiredWithoutOrdersNestedInput
     payment?: PaymentUpdateOneWithoutOrdersNestedInput
+    seasonPassPurchase?: SeasonPassPurchaseUpdateOneWithoutOrdersNestedInput
     items?: OrderItemUpdateManyWithoutOrderNestedInput
     refunds?: RefundUpdateManyWithoutOrderNestedInput
     fraudFlags?: FraudFlagUpdateManyWithoutOrderNestedInput
@@ -112881,12 +128810,14 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
+    seasonPassPurchaseId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -112918,12 +128849,14 @@ export namespace Prisma {
     channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
     cashierId?: NullableStringFieldUpdateOperationsInput | string | null
     posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
     emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
+    seasonPassPurchaseId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -112931,6 +128864,7 @@ export namespace Prisma {
   export type SeasonPassEventCreateManySeasonPassInput = {
     id?: string
     eventId: string
+    offerId?: string | null
   }
 
   export type SeasonPassPurchaseCreateManySeasonPassInput = {
@@ -112942,22 +128876,26 @@ export namespace Prisma {
     totalAmount: Decimal | DecimalJsLike | number | string
     status?: $Enums.SeasonPassPurchaseStatus
     seatSection?: string | null
+    expiresAt?: Date | string | null
     createdAt?: Date | string
   }
 
   export type SeasonPassEventUpdateWithoutSeasonPassInput = {
     id?: StringFieldUpdateOperationsInput | string
     event?: EventUpdateOneRequiredWithoutSeasonPassEventsNestedInput
+    offer?: OfferUpdateOneWithoutSeasonPassEventsNestedInput
   }
 
   export type SeasonPassEventUncheckedUpdateWithoutSeasonPassInput = {
     id?: StringFieldUpdateOperationsInput | string
     eventId?: StringFieldUpdateOperationsInput | string
+    offerId?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type SeasonPassEventUncheckedUpdateManyWithoutSeasonPassInput = {
     id?: StringFieldUpdateOperationsInput | string
     eventId?: StringFieldUpdateOperationsInput | string
+    offerId?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type SeasonPassPurchaseUpdateWithoutSeasonPassInput = {
@@ -112969,7 +128907,9 @@ export namespace Prisma {
     totalAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     status?: EnumSeasonPassPurchaseStatusFieldUpdateOperationsInput | $Enums.SeasonPassPurchaseStatus
     seatSection?: NullableStringFieldUpdateOperationsInput | string | null
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    orders?: OrderUpdateManyWithoutSeasonPassPurchaseNestedInput
   }
 
   export type SeasonPassPurchaseUncheckedUpdateWithoutSeasonPassInput = {
@@ -112981,7 +128921,9 @@ export namespace Prisma {
     totalAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     status?: EnumSeasonPassPurchaseStatusFieldUpdateOperationsInput | $Enums.SeasonPassPurchaseStatus
     seatSection?: NullableStringFieldUpdateOperationsInput | string | null
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    orders?: OrderUncheckedUpdateManyWithoutSeasonPassPurchaseNestedInput
   }
 
   export type SeasonPassPurchaseUncheckedUpdateManyWithoutSeasonPassInput = {
@@ -112993,7 +128935,156 @@ export namespace Prisma {
     totalAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     status?: EnumSeasonPassPurchaseStatusFieldUpdateOperationsInput | $Enums.SeasonPassPurchaseStatus
     seatSection?: NullableStringFieldUpdateOperationsInput | string | null
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type OrderCreateManySeasonPassPurchaseInput = {
+    id?: string
+    publicId: string
+    organizationId: string
+    eventId: string
+    userId: string
+    status?: $Enums.OrderStatus
+    buyerEmail: string
+    buyerName: string
+    buyerPhone?: string | null
+    billingAddress?: string | null
+    subtotal: Decimal | DecimalJsLike | number | string
+    fees: Decimal | DecimalJsLike | number | string
+    discountAmount?: Decimal | DecimalJsLike | number | string
+    taxAmount: Decimal | DecimalJsLike | number | string
+    totalAmount: Decimal | DecimalJsLike | number | string
+    currency?: $Enums.Currency
+    promotionId?: string | null
+    commissionAmount: Decimal | DecimalJsLike | number | string
+    paymentId?: string | null
+    paymentMethod?: $Enums.PaymentMethod
+    channel?: $Enums.SalesChannel
+    cashierId?: string | null
+    posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
+    expiresAt: Date | string
+    completedAt?: Date | string | null
+    refundedAt?: Date | string | null
+    emailDeliveryBlocked?: boolean
+    emailDeliveryBlockedAt?: Date | string | null
+    ticketsEmailToken?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type OrderUpdateWithoutSeasonPassPurchaseInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    publicId?: StringFieldUpdateOperationsInput | string
+    status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+    buyerEmail?: StringFieldUpdateOperationsInput | string
+    buyerName?: StringFieldUpdateOperationsInput | string
+    buyerPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    billingAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    fees?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    discountAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    taxAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    totalAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    commissionAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    paymentMethod?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
+    cashierId?: NullableStringFieldUpdateOperationsInput | string | null
+    posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    organization?: OrganizationUpdateOneRequiredWithoutOrdersNestedInput
+    event?: EventUpdateOneRequiredWithoutOrdersNestedInput
+    user?: UserUpdateOneRequiredWithoutOrdersNestedInput
+    promotion?: PromotionUpdateOneWithoutOrdersNestedInput
+    payment?: PaymentUpdateOneWithoutOrdersNestedInput
+    items?: OrderItemUpdateManyWithoutOrderNestedInput
+    refunds?: RefundUpdateManyWithoutOrderNestedInput
+    fraudFlags?: FraudFlagUpdateManyWithoutOrderNestedInput
+    cfdiInvoices?: CfdiInvoiceUpdateManyWithoutOrderNestedInput
+  }
+
+  export type OrderUncheckedUpdateWithoutSeasonPassPurchaseInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    publicId?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    eventId?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+    buyerEmail?: StringFieldUpdateOperationsInput | string
+    buyerName?: StringFieldUpdateOperationsInput | string
+    buyerPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    billingAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    fees?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    discountAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    taxAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    totalAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    promotionId?: NullableStringFieldUpdateOperationsInput | string | null
+    commissionAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    paymentId?: NullableStringFieldUpdateOperationsInput | string | null
+    paymentMethod?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
+    cashierId?: NullableStringFieldUpdateOperationsInput | string | null
+    posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    items?: OrderItemUncheckedUpdateManyWithoutOrderNestedInput
+    refunds?: RefundUncheckedUpdateManyWithoutOrderNestedInput
+    fraudFlags?: FraudFlagUncheckedUpdateManyWithoutOrderNestedInput
+    cfdiInvoices?: CfdiInvoiceUncheckedUpdateManyWithoutOrderNestedInput
+  }
+
+  export type OrderUncheckedUpdateManyWithoutSeasonPassPurchaseInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    publicId?: StringFieldUpdateOperationsInput | string
+    organizationId?: StringFieldUpdateOperationsInput | string
+    eventId?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    status?: EnumOrderStatusFieldUpdateOperationsInput | $Enums.OrderStatus
+    buyerEmail?: StringFieldUpdateOperationsInput | string
+    buyerName?: StringFieldUpdateOperationsInput | string
+    buyerPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    billingAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    subtotal?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    fees?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    discountAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    taxAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    totalAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    currency?: EnumCurrencyFieldUpdateOperationsInput | $Enums.Currency
+    promotionId?: NullableStringFieldUpdateOperationsInput | string | null
+    commissionAmount?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    paymentId?: NullableStringFieldUpdateOperationsInput | string | null
+    paymentMethod?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+    channel?: EnumSalesChannelFieldUpdateOperationsInput | $Enums.SalesChannel
+    cashierId?: NullableStringFieldUpdateOperationsInput | string | null
+    posOps?: NullableJsonNullValueInput | InputJsonValue
+    attendees?: NullableJsonNullValueInput | InputJsonValue
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    completedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    refundedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    emailDeliveryBlocked?: BoolFieldUpdateOperationsInput | boolean
+    emailDeliveryBlockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    ticketsEmailToken?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
 
