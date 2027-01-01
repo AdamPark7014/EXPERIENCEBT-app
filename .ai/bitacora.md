@@ -15,6 +15,15 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 ---
 
+## 01-01-2027 17:45–18:50 UTC (claude, nube) · Capataz de las pantallas nuevas; en main, sin desplegar
+- Ronda final en los 11 anchos, claro y oscuro: tienda (abonos), panel del cliente (zonas, abonos, reportes) y consola (abonos y reportes, Accesos del evento) con 10 automático; revisadas también a ojo. El único fallo de la ronda completa del panel (un 502 a 360 px) fue del ensayo: repetido, 10.
+- **Falla real en producción encontrada:** la imagen del panel deja sus archivos públicos en `public/public` (Next ya crea `public` por `lib/brand-file.ts` y `cp -a` anida). En vivo, la foto de entrada, íconos de módulos, `recinto3d.html` y `sw.js` del panel contestan una página. Corregido en los tres Dockerfile y `imagenes-servidor.yml` ahora lo prueba. Taquilla y tienda en vivo están bien.
+- Abonos y reportes de un cliente dejan de ser pestaña de la ficha: página `/clients/:id/ventas`, con enlace junto a «Nuevo evento».
+- Accesos del evento: la columna «Estación» enseñaba el id de la cuenta; ahora «Quién escaneó» con nombre (API `scannedByName`, sin migración). En tableta cabe sin desplazarse.
+- La barra inferior del teléfono lleva cinco destinos como máximo (en los grandes eran seis); menú de tableta con botones de 44 px.
+- Pruebas: API 823, panel, tienda y tipos en verde. Código: a293dd7, 5ee441b, 27413595.
+- **Pendiente:** permiso de Adam para subir API, panel y tienda.
+
 ## 01-01-2027 13:01–17:45 UTC (claude, nube + PC de Adam) · ebdf5a25 en producción (API, panel y tienda)
 
 - **Adam:** «Sí, súbelo» (13:01 UTC) y «Sí, súbelo a producción» (17:38 UTC): respaldo, migración y subida, sin borrar copias de regreso.
@@ -80,14 +89,6 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 - Se queda como está lo ya instalado (respaldo diario local y `respaldo-offsite`); no se pidió quitarlo. Cancelada la revisión del 30-12 (corrida automática de las 09:17 UTC y la copia de fuera de las 16:00 UTC).
 - **No volver a proponer respaldos** hasta que haya datos reales o Adam lo pida.
 
-## 30-12-2026 05:04–05:30 UTC (claude, nube + PC de Adam) · 7e020b0d en producción
-
-- **Adam (05:04:59 UTC):** «Sí, sube API, panel, taquilla y tienda, versión 7e020b0d, y quita las copias de regreso anteriores.»
-- **Cambios:** API 05:26:50, panel 05:27:12, taquilla 05:27:28, tienda 05:27:45 UTC. Regreso: 8dd40552; las 1ecb6d00 se quitaron.
-- **Respaldo:** `C:\dev\datos\respaldos-experiencebt\20261230-7e020b0d.dump` (57 tablas, legible).
-- **Espacio:** el primer intento se detuvo solo porque no alcanzaba el mínimo de 8.4 GB. Se cargaron las imágenes por flujo desde la PC, sin dejar los archivos en el servidor, y las cuatro antes de cambiar nada. Quedan 8.49 GB.
-- **Revisado en vivo:** Feria (inicio, boletos, cuenta), panel y taquilla abren sin errores a 390 px; CentumPay registró sus avisos al primer intento.
-
 ## Contexto fijo
 
 - **Repo:** GitHub `AdamPark7014/EXPERIENCEBT-app` (local `C:\dev\apps\EXPERIENCEBT-app`).
@@ -107,9 +108,10 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 ## Pendientes vivos
 
-Actualizado: 01-01-2027, 17:45 UTC. En producción ebdf5a25 en API, panel y tienda (regreso: `antes-ebdf5a25`, que es 7db20f67) y 7e020b0d en taquilla (regreso: 8dd40552).
+Actualizado: 01-01-2027, 18:50 UTC. En producción ebdf5a25 en API, panel y tienda (regreso: `antes-ebdf5a25`, que es 7db20f67) y 7e020b0d en taquilla (regreso: 8dd40552).
 
-- **(01-01) Zonas por boleto, abonos en línea y reportes por correo:** en vivo con ebdf5a25 desde las 17:41 UTC. Falta marcar en cada recinto qué boletos entran por cada zona, publicar un abono y programar un reporte; probar los tres en vivo; capataz de diseño de las pantallas nuevas. El abono que registra el personal (`POST season/purchase`) sigue sin emitir boletos y las apps no venden abonos.
+- **(01-01) Por subir con permiso de Adam (27413595: API, panel y tienda, sin migración):** correcciones del capataz y las imágenes del panel, que en vivo no cargan (foto de entrada, íconos, plano 3D).
+- **(01-01) Zonas por boleto, abonos en línea y reportes por correo:** en vivo con ebdf5a25 desde las 17:41 UTC. Falta marcar en cada recinto qué boletos entran por cada zona, publicar un abono y programar un reporte; probar los tres en vivo. El abono que registra el personal (`POST season/purchase`) sigue sin emitir boletos y las apps no venden abonos.
 - **(01-01) Limpieza del servidor:** en la próxima subida, quitar las copias 7e020b0d de API, panel y tienda (regla de una por parte; no se borraron en esta) y `/opt/experiencebt/migra-20270101`.
 - **(01-01) Siguen faltando:** PAC para facturas, devolución por API de CentumPay y Wallet (fuera de esta ronda).
 - **(30-12) Ensayo de la apertura (afa4d52):** en vivo con 7db20f67 desde las 17:32 UTC.
