@@ -15,6 +15,13 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 ---
 
+## 02-01-2027 00:28–00:40 UTC (claude, nube + PC de Adam) · 82340caa en producción (API, panel y tienda)
+- Adam aprobó con dos tarjetas (00:28 y 00:31 UTC; la PC solo acepta la que llega con su sesión ya abierta: abrirla antes de pedir el permiso).
+- En vivo desde las 00:33 UTC: API `04009d719fa8`, panel `2444bd53571c`, tienda `9ab0083cdfc2`. Sin migración; taquilla y worker sin tocar. Regreso: `antes-82340caa` (= ebdf5a25).
+- Comprobado: la foto de entrada, los íconos, el plano 3D y `sw.js` del panel ya responden como archivo; API sana; Feria inicio, `/boletos`, `/abonos` y entrada de taquilla 200; registros sin errores.
+- Sin comprobar en vivo: pantallas internas con sesión y una compra de abono.
+- Quedan 12 GB libres. No se borró nada: API, panel y tienda tienen tres copias (ebdf5a25, 7db20f67 y 7e020b0d); la regla es una.
+
 ## 01-01-2027 17:45–18:50 UTC (claude, nube) · Capataz de las pantallas nuevas; en main, sin desplegar
 - Ronda final en los 11 anchos, claro y oscuro: tienda (abonos), panel del cliente (zonas, abonos, reportes) y consola (abonos y reportes, Accesos del evento) con 10 automático; revisadas también a ojo. El único fallo de la ronda completa del panel (un 502 a 360 px) fue del ensayo: repetido, 10.
 - **Falla real en producción encontrada:** la imagen del panel deja sus archivos públicos en `public/public` (Next ya crea `public` por `lib/brand-file.ts` y `cp -a` anida). En vivo, la foto de entrada, íconos de módulos, `recinto3d.html` y `sw.js` del panel contestan una página. Corregido en los tres Dockerfile y `imagenes-servidor.yml` ahora lo prueba. Taquilla y tienda en vivo están bien.
@@ -83,12 +90,6 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 - **Público (ad730cce):** apartado con señal lenta, un pago fallido no suelta los lugares, aviso local cuando toca en la fila, errores en español.
 - **Pruebas:** Android, iPhone y iPad en verde con datos de prueba. Sin probar con cuentas reales.
 
-## 30-12-2026 07:34 UTC · Decisión de Adam: dejar los respaldos por ahora
-
-- **Adam (07:34 UTC):** no al respaldo cada hora y no dedicar más trabajo a respaldos: «No existe un solo dato real en la aplicación». La base todavía no opera ningún evento real; lo que hay son datos de prueba mientras se construye el sistema.
-- Se queda como está lo ya instalado (respaldo diario local y `respaldo-offsite`); no se pidió quitarlo. Cancelada la revisión del 30-12 (corrida automática de las 09:17 UTC y la copia de fuera de las 16:00 UTC).
-- **No volver a proponer respaldos** hasta que haya datos reales o Adam lo pida.
-
 ## Contexto fijo
 
 - **Repo:** GitHub `AdamPark7014/EXPERIENCEBT-app` (local `C:\dev\apps\EXPERIENCEBT-app`).
@@ -108,11 +109,10 @@ Reglas de trabajo: `AGENTS.md`. `docs/DEPLOY-ITERATE.md`, solo al desplegar. Sol
 
 ## Pendientes vivos
 
-Actualizado: 01-01-2027, 18:50 UTC. En producción ebdf5a25 en API, panel y tienda (regreso: `antes-ebdf5a25`, que es 7db20f67) y 7e020b0d en taquilla (regreso: 8dd40552).
+Actualizado: 02-01-2027, 00:40 UTC. En producción 82340caa en API, panel y tienda (regreso: `antes-82340caa`, que es ebdf5a25) y 7e020b0d en taquilla (regreso: 8dd40552).
 
-- **(01-01) Por subir con permiso de Adam (27413595: API, panel y tienda, sin migración):** correcciones del capataz y las imágenes del panel, que en vivo no cargan (foto de entrada, íconos, plano 3D).
 - **(01-01) Zonas por boleto, abonos en línea y reportes por correo:** en vivo con ebdf5a25 desde las 17:41 UTC. Falta marcar en cada recinto qué boletos entran por cada zona, publicar un abono y programar un reporte; probar los tres en vivo. El abono que registra el personal (`POST season/purchase`) sigue sin emitir boletos y las apps no venden abonos.
-- **(01-01) Limpieza del servidor:** en la próxima subida, quitar las copias 7e020b0d de API, panel y tienda (regla de una por parte; no se borraron en esta) y `/opt/experiencebt/migra-20270101`.
+- **(02-01) Limpieza del servidor:** con permiso de Adam, quitar las copias 7db20f67 y 7e020b0d de API, panel y tienda (regla de una por parte) y `/opt/experiencebt/migra-20270101`.
 - **(01-01) Siguen faltando:** PAC para facturas, devolución por API de CentumPay y Wallet (fuera de esta ronda).
 - **(30-12) Ensayo de la apertura (afa4d52):** en vivo con 7db20f67 desde las 17:32 UTC.
 - **(30-12) Gasto de tokens:** al terminar la ronda actual de apps, panel y tienda, el coordinador abre un hilo nuevo por ronda (elección suya, Adam puede cambiarla); lo programado o a medias se cierra en su hilo. Falta que Adam cambie el párrafo «Bitácora» de las instrucciones del proyecto.
